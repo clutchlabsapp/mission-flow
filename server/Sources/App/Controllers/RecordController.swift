@@ -58,6 +58,7 @@ struct RecordController: RouteCollection {
 
     struct RelatedListResult: Content {
         let list: RelatedList
+        let columns: [FieldDef]
         let page: RecordPage
     }
 
@@ -79,7 +80,9 @@ struct RecordController: RouteCollection {
                 pageSize: list.rowLimit,
                 filters: [ReportFilter(field: list.viaField, op: .eq, value: .string(id.uuidString))]
             ))
-            results.append(RelatedListResult(list: list, page: page))
+            let columns = list.columns.compactMap { childSchema.field($0) }
+                .filter { ctx.fieldAccess(object: list.childObject, field: $0.apiName) != .hidden }
+            results.append(RelatedListResult(list: list, columns: columns, page: page))
         }
         return results
     }
@@ -93,6 +96,13 @@ struct RecordController: RouteCollection {
     func lookup(req: Request) async throws -> [LookupResult] {
         let apiName = try req.parameters.require("object")
         let schema = try await req.metadata.schema(apiName)
+
+        // `?id=` resolves one record's label, for rendering an existing value.
+        if let id = try? req.query.get(UUID.self, at: "id") {
+            let record = try await service(req).get(schema: schema, id: id)
+            return [LookupResult(id: record.id, label: (record.data[schema.nameField] ?? .null).displayString)]
+        }
+
         let term = try? req.query.get(String.self, at: "q")
         let page = try await service(req).list(schema: schema, query: RecordListQuery(
             page: 1,

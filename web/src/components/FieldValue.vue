@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { FieldDef } from '../types'
 
-const props = defineProps<{ field: FieldDef; value: unknown; recordId?: string | null }>()
+const props = defineProps<{ field: FieldDef; value: unknown; reference?: { id: string; label: string } | null }>()
 
 const display = computed(() => {
   const v = props.value
@@ -23,15 +23,15 @@ const display = computed(() => {
     case 'datetime':
       return new Date(String(v)).toLocaleString()
     default:
-      return String(v)
+      return props.field.type === 'reference' ? (props.reference?.label ?? String(v)) : String(v)
   }
 })
 </script>
 
 <template>
-  <a v-if="field.type === 'reference' && value" :href="`/o/${field.referenceTo}/${value}`">
-    <slot name="reference">{{ display }}</slot>
-  </a>
+  <router-link v-if="field.type === 'reference' && value" :to="`/o/${field.referenceTo}/${value}`">
+    {{ reference?.label ?? display }}
+  </router-link>
   <a v-else-if="field.type === 'email' && value" :href="`mailto:${value}`">{{ display }}</a>
   <a v-else-if="field.type === 'url' && value" :href="String(value)" target="_blank" rel="noreferrer">{{ display }}</a>
   <span v-else>{{ display }}</span>

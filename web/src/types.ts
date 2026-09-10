@@ -106,10 +106,16 @@ export interface LayoutDef {
 
 export type RecordData = Record<string, unknown>
 
+export interface RecordRef {
+  id: string
+  label: string
+}
+
 export interface RecordDTO {
   id: string
   objectApiName: string
   data: RecordData
+  references: Record<string, RecordRef>
   ownerId?: string | null
   ownerName?: string | null
   createdAt?: string

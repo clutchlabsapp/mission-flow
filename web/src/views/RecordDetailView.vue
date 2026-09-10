@@ -3,14 +3,14 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import FieldValue from '../components/FieldValue.vue'
-import type { LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
+import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
 
 const route = useRoute()
 const router = useRouter()
 const detail = ref<ObjectDetail | null>(null)
 const layout = ref<LayoutDef | null>(null)
 const record = ref<RecordDTO | null>(null)
-const related = ref<{ list: RelatedList; page: RecordPage }[]>([])
+const related = ref<{ list: RelatedList; columns: FieldDef[]; page: RecordPage }[]>([])
 const error = ref('')
 
 const title = computed(() => {
@@ -74,7 +74,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
           <template v-if="fieldDef(item.fieldApiName)">
             <label>{{ fieldDef(item.fieldApiName)!.label }}</label>
             <div>
-              <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" />
+              <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" :reference="record.references[item.fieldApiName]" />
             </div>
           </template>
         </div>
@@ -86,16 +86,21 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
       <table v-if="entry.page.records.length">
         <thead>
           <tr>
-            <th v-for="column in entry.list.columns" :key="column">{{ column }}</th>
+            <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="child in entry.page.records" :key="child.id">
-            <td v-for="(column, index) in entry.list.columns" :key="column">
+            <td v-for="(column, index) in entry.columns" :key="column.apiName">
               <router-link v-if="index === 0" :to="`/o/${entry.list.childObject}/${child.id}`">
-                {{ child.data[column] ?? '—' }}
+                <FieldValue :field="column" :value="child.data[column.apiName]" :reference="child.references[column.apiName]" />
               </router-link>
-              <template v-else>{{ child.data[column] ?? '—' }}</template>
+              <FieldValue
+                v-else
+                :field="column"
+                :value="child.data[column.apiName]"
+                :reference="child.references[column.apiName]"
+              />
             </td>
           </tr>
         </tbody>

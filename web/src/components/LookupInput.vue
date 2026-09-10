@@ -36,11 +36,10 @@ async function loadCurrent() {
     return
   }
   try {
-    const record = await api.get<{ data: Record<string, unknown> }>(
-      `/records/${props.referenceTo}/${props.modelValue}`,
+    const matches = await api.get<{ id: string; label: string }[]>(
+      `/lookup/${props.referenceTo}?id=${props.modelValue}`,
     )
-    const label = Object.values(record.data).find((v) => typeof v === 'string' && v) ?? String(props.modelValue)
-    selectedLabel.value = String(label)
+    selectedLabel.value = matches[0]?.label ?? String(props.modelValue)
     term.value = selectedLabel.value
   } catch {
     term.value = String(props.modelValue)

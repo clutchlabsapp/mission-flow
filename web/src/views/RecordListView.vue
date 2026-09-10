@@ -97,9 +97,9 @@ watch(() => route.params.object, () => {
           <tr v-for="record in page.records" :key="record.id">
             <td v-for="(column, index) in columns" :key="column.apiName">
               <router-link v-if="index === 0" :to="`/o/${detail.schema.apiName}/${record.id}`">
-                <FieldValue :field="column" :value="record.data[column.apiName]" />
+                <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
               </router-link>
-              <FieldValue v-else :field="column" :value="record.data[column.apiName]" />
+              <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
             </td>
             <td class="muted">{{ record.ownerName ?? '—' }}</td>
           </tr>

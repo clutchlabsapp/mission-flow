@@ -2,10 +2,17 @@ import Fluent
 import SQLKit
 import Vapor
 
+struct RecordRef: Content {
+    var id: UUID
+    var label: String
+}
+
 struct RecordDTO: Content {
     var id: UUID
     var objectApiName: String
     var data: [String: JSONValue]
+    /// Display labels for lookup fields, keyed by field apiName.
+    var references: [String: RecordRef]
     var ownerId: UUID?
     var ownerName: String?
     var createdAt: Date?
@@ -138,8 +145,10 @@ struct RecordService {
         let countRow = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
         let total = (try? countRow?.decode(column: "total", as: Int.self)) ?? rows.count
 
-        let records = try rows.map { try dto(row: $0, schema: schema) }
-        return RecordPage(records: try await withOwnerNames(records), total: total, page: page, pageSize: pageSize)
+        var records = try rows.map { try dto(row: $0, schema: schema) }
+        records = try await withOwnerNames(records)
+        records = try await withReferences(records, schema: schema)
+        return RecordPage(records: records, total: total, page: page, pageSize: pageSize)
     }
 
     func get(schema: ObjectSchema, id: UUID) async throws -> RecordDTO {
@@ -154,7 +163,8 @@ struct RecordService {
             throw Abort(.forbidden, reason: "You do not have access to this record")
         }
         let dto = try makeDTO(row, schema: schema)
-        return try await withOwnerNames([dto]).first ?? dto
+        let resolved = try await withReferences(try await withOwnerNames([dto]), schema: schema)
+        return resolved.first ?? dto
     }
 
     private func visible(_ schema: ObjectSchema, ownerID: UUID?) -> Bool {
@@ -182,7 +192,7 @@ struct RecordService {
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
         try await row.save(on: db)
-        return try makeDTO(row, schema: schema)
+        return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
     }
 
     func update(schema: ObjectSchema, id: UUID, input: [String: JSONValue], ownerID: UUID?) async throws -> RecordDTO {
@@ -207,7 +217,7 @@ struct RecordService {
         }
         row.updatedBy = user.userID
         try await row.save(on: db)
-        return try makeDTO(row, schema: schema)
+        return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
     }
 
     func delete(schema: ObjectSchema, id: UUID) async throws {
@@ -283,6 +293,7 @@ struct RecordService {
             id: id,
             objectApiName: schema.apiName,
             data: visibleData(schema, FormulaSupport.computed(schema: schema, values: data, user: user)),
+            references: [:],
             ownerId: ownerID ?? nil,
             ownerName: nil,
             createdAt: try? row.decode(column: "created_at", as: Date?.self),
@@ -297,6 +308,7 @@ struct RecordService {
             id: try row.requireID(),
             objectApiName: schema.apiName,
             data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user)),
+            references: [:],
             ownerId: row.$owner.id,
             ownerName: nil,
             createdAt: row.createdAt,
@@ -315,6 +327,45 @@ struct RecordService {
         return records.map { record in
             var copy = record
             copy.ownerName = record.ownerId.flatMap { names[$0] }
+            return copy
+        }
+    }
+
+    /// Resolves lookup values to display labels: one query per referenced
+    /// object for the whole page, not one per record.
+    func withReferences(_ records: [RecordDTO], schema: ObjectSchema) async throws -> [RecordDTO] {
+        let lookups = schema.referenceFields.filter {
+            user.fieldAccess(object: schema.apiName, field: $0.apiName) != .hidden
+        }
+        guard !lookups.isEmpty, !records.isEmpty else { return records }
+
+        var idsByObject: [String: Set<UUID>] = [:]
+        for field in lookups {
+            guard let target = field.referenceTo else { continue }
+            for record in records {
+                if let id = (record.data[field.apiName] ?? .null).stringValue.flatMap(UUID.init(uuidString:)) {
+                    idsByObject[target, default: []].insert(id)
+                }
+            }
+        }
+
+        var labels: [UUID: String] = [:]
+        let metadata = MetadataService(db: db)
+        for (objectApiName, ids) in idsByObject {
+            guard let targetSchema = try? await metadata.schema(objectApiName) else { continue }
+            let rows = try await RecordRow.query(on: db).filter(\.$id ~~ Array(ids)).all()
+            for row in rows {
+                let computed = FormulaSupport.computed(schema: targetSchema, values: row.data, user: user)
+                labels[try row.requireID()] = (computed[targetSchema.nameField] ?? .null).displayString
+            }
+        }
+
+        return records.map { record in
+            var copy = record
+            for field in lookups {
+                guard let id = (record.data[field.apiName] ?? .null).stringValue.flatMap(UUID.init(uuidString:)) else { continue }
+                copy.references[field.apiName] = RecordRef(id: id, label: labels[id] ?? id.uuidString)
+            }
             return copy
         }
     }
