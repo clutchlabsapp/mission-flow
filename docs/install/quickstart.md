@@ -1,0 +1,118 @@
+[Documentation](../README.md) › [Installation](README.md)
+
+# Quickstart
+
+Six steps from a clean checkout to a working system. Each one ends with a check — if a check fails, stop there and see [Troubleshooting](troubleshooting.md).
+
+## 1. Get the code
+
+```bash
+git clone https://github.com/clutchlabsapp/mission-flow.git
+cd mission-flow
+```
+
+**Check:** `ls` shows `server/`, `web/`, `docs/`, and `Makefile`.
+
+## 2. Start the database
+
+```bash
+make db
+```
+
+This runs Postgres 16 in Docker, listening on **port 5433** so it cannot
+collide with a Postgres you already run on 5432. Data lives in a Docker volume
+called `pgdata` and survives restarts.
+
+**Check:**
+
+```bash
+docker compose ps
+```
+
+The `db` service shows state `running` and `(healthy)`. If it says `starting`,
+wait ten seconds and run it again.
+
+## 3. Create the tables
+
+```bash
+make migrate
+```
+
+The first run downloads and builds the Swift dependencies. Expect **five to
+fifteen minutes** and a lot of scrolling output — this happens once. Later
+builds take seconds.
+
+**Check:** the last lines read:
+
+```
+[ INFO ] [Migrator] Finished prepare [database-id: psql, migration: App.CreateSchema]
+Migration successful
+```
+
+## 4. Load the starter schema
+
+```bash
+make seed
+```
+
+This creates the eight starter objects (Person, Group, Membership, Initiative,
+Participation, Transaction, Interaction, Task), their page layouts, two
+profiles (Standard User and Read Only), and one administrator.
+
+**Check:** you see eleven `seeded ...` lines, ending with:
+
+```
+[ INFO ] seeded admin admin@missionflow.local (password: changeme123)
+```
+
+To choose your own credentials instead, run it with arguments — do this before
+anyone else can reach the server:
+
+```bash
+cd server && swift run App seed --email you@example.org --password "a-long-passphrase"
+```
+
+Passwords must be at least 10 characters. `make seed` is safe to re-run: it
+skips anything that already exists.
+
+## 5. Start the API
+
+```bash
+make server
+```
+
+Leave it running and open a second terminal.
+
+**Check:**
+
+```bash
+curl http://localhost:8080/health
+```
+
+Returns `{"status":"ok"}`.
+
+## 6. Start the web app
+
+```bash
+make web
+```
+
+**Check:** open <http://localhost:5173>, sign in with the credentials from step
+5, and you land on a home page listing six objects — People, Groups,
+Initiatives, Transactions, Interactions, Tasks.
+
+That's a working install. Read the [User Guide](../guide/README.md) next, or the
+[Administrator Guide](../admin/README.md) if you're the one setting it up for
+others.
+
+![The Mission Flow sign-in page](../images/signin.png)
+
+*Step 6: the sign-in page, served by the Vite dev server on port 5173.*
+
+![The home page after signing in, listing People, Groups, Initiatives, Transactions, Interactions and Tasks](../images/home.png)
+
+*A working install: six objects in the left nav, and Setup below them because you signed in as an administrator.*
+
+---
+
+Next: [What gets installed](what-gets-installed.md)

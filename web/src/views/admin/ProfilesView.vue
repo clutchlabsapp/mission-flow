@@ -25,18 +25,21 @@ async function load() {
 }
 
 async function select(profile: ProfileDTO) {
-  selected.value = JSON.parse(JSON.stringify(profile))
   notice.value = ''
+  // Fill in every object before rendering: a profile stores only the objects
+  // it was given, and the checkboxes bind straight to this map.
+  const draft: ProfileDTO = JSON.parse(JSON.stringify(profile))
   for (const object of session.objects) {
-    if (!schemas.value[object.apiName]) {
-      schemas.value[object.apiName] = await api.get<ObjectDetail>(`/metadata/objects/${object.apiName}`)
-    }
-    if (!selected.value!.permissions.objects[object.apiName]) {
-      selected.value!.permissions.objects[object.apiName] = {
+    if (!draft.permissions.objects[object.apiName]) {
+      draft.permissions.objects[object.apiName] = {
         create: false, read: false, edit: false, delete: false, viewAll: false, modifyAll: false,
       }
     }
+    if (!schemas.value[object.apiName]) {
+      schemas.value[object.apiName] = await api.get<ObjectDetail>(`/metadata/objects/${object.apiName}`)
+    }
   }
+  selected.value = draft
 }
 
 function fieldAccess(objectApiName: string, fieldApiName: string): FieldAccess {

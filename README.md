@@ -64,16 +64,18 @@ never "Group by".
 
 | Guide | For |
 | --- | --- |
-| [Installing Mission Flow](docs/install.md) | Setting up a server |
-| [Administrator Guide](docs/admin-guide.md) | Objects, fields, validation rules, layouts, permissions |
-| [User Guide](docs/user-guide.md) | Day-to-day work: people, money, activity, reports |
-| [Architecture](docs/architecture.md) | How the metadata engine works inside |
+| [Installation](docs/install/README.md) | Setting up a server |
+| [User Guide](docs/guide/README.md) | Day-to-day work: people, money, activity, reports |
+| [Administrator Guide](docs/admin/README.md) | Objects, fields, validation rules, layouts, permissions |
+| [Architecture](docs/development/architecture.md) | How the metadata engine works inside |
+
+Start at the [documentation index](docs/README.md).
 
 ## How it works
 
 Objects, layouts, reports and permissions are rows in Postgres, not code. Saving
 a field in the admin UI updates one JSONB document and the next request sees it —
-no migration, no restart, no deploy. See [docs/architecture.md](docs/architecture.md).
+no migration, no restart, no deploy. See [docs/development/architecture.md](docs/development/architecture.md).
 
 ## Tests
 

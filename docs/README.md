@@ -1,19 +1,69 @@
 # Mission Flow documentation
 
-| Guide | For | Read it |
-| --- | --- | --- |
-| [Installing Mission Flow](install.md) | Whoever sets the server up | Top to bottom, once |
-| [Administrator Guide](admin-guide.md) | Whoever shapes the schema, layouts and permissions | By lookup, when you need it |
-| [User Guide](user-guide.md) | Everyone using the CRM day to day | Whichever section matches your task |
-| [Architecture](architecture.md) | Developers working on the code | When you need to know how it works inside |
+## [Installation](install/README.md)
 
-Each guide is written to a different shape, on purpose. Install is a runbook
-with one supported path and a check after every step. The administrator guide
-is reference tables paired with short explanations of consequences. The user
-guide is one self-contained task per section, because nobody reads a CRM manual
-front to back — they search it mid-task.
+Getting a server running, from prerequisites to production hardening.
 
-The guides describe the eight objects a new install ships with (Person, Group,
-Membership, Initiative, Participation, Transaction, Interaction, Task). If your
-administrator has renamed or added objects, the screens will match your setup
-rather than these examples; the mechanics are the same.
+| | |
+| --- | --- |
+| [Prerequisites](install/prerequisites.md) | What has to be on the machine first |
+| [Quickstart](install/quickstart.md) | Six steps to a working system |
+| [What gets installed](install/what-gets-installed.md) | The pieces, the ports, the tables |
+| [Configuration](install/configuration.md) | Environment variables, your own Postgres, tests |
+| [Going to production](install/production.md) | What to change before real users |
+| [Troubleshooting](install/troubleshooting.md) | Failures people actually hit |
+
+## [User Guide](guide/README.md)
+
+Day-to-day work, one task per section.
+
+| | |
+| --- | --- |
+| [Getting started](guide/getting-started.md) | Signing in and finding your way around |
+| [People and groups](guide/people-and-groups.md) | Adding people, families and organizations |
+| [Money](guide/money.md) | Pledges, gifts and payments |
+| [Activity](guide/activity.md) | Interactions and tasks |
+| [Initiatives](guide/initiatives.md) | Appeals, events and who took part |
+| [Finding and reporting](guide/finding-and-reporting.md) | Search, reports, CSV export |
+| [When something goes wrong](guide/when-something-goes-wrong.md) | Error messages and missing records |
+
+## [Administrator Guide](admin/README.md)
+
+Shaping the system: objects, fields, rules, layouts and access.
+
+| | |
+| --- | --- |
+| [The starter schema](admin/starter-schema.md) | What ships, and why it's shaped that way |
+| [Objects](admin/objects.md) | Creating objects and their properties |
+| [Fields](admin/fields.md) | The sixteen field types |
+| [Relationships](admin/relationships.md) | Lookups and delete behavior |
+| [Formulas](admin/formulas.md) | The expression language |
+| [Validation rules](admin/validation-rules.md) | Blocking bad saves |
+| [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
+| [Permissions](admin/permissions.md) | Object, field and record-level access |
+| [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
+| [Reports](admin/reports.md) | How saved reports behave |
+| [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
+| [Naming rules](admin/naming.md) | Reserved words |
+
+## [Development](development/architecture.md)
+
+[Architecture](development/architecture.md) — how the metadata engine works inside.
+
+---
+
+## About these guides
+
+Each guide is written to a different shape, deliberately.
+
+**Installation** is a runbook: one supported path, a check after every step,
+and branching kept out of the main line. **The administrator guide** is
+reference tables paired with short explanations of consequences, because admins
+arrive with a specific question and their mistakes affect everyone. **The user
+guide** is one self-contained task per section, because nobody reads a CRM
+manual front to back — they search it mid-task.
+
+Screenshots show the eight objects a new install ships with: Person, Group,
+Membership, Initiative, Participation, Transaction, Interaction and Task. If
+your administrator has renamed or added objects, your screens will differ in
+their labels; the mechanics are the same.
