@@ -10,6 +10,9 @@ public func configure(_ app: Application) async throws {
 
     app.migrations.add(CreateSchema())
 
+    // Replace the default stack so our error middleware formats every failure.
+    app.middleware = .init()
+    app.middleware.use(AppErrorMiddleware())
     app.middleware.use(CORSMiddleware(configuration: .init(
         allowedOrigin: .originBased,
         allowedMethods: [.GET, .POST, .PATCH, .PUT, .DELETE, .OPTIONS],

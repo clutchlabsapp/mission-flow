@@ -96,7 +96,28 @@ struct RecordQuery {
         }
     }
 
+    /// Text search. Formula fields are not stored, so when the name field is a
+    /// formula we search every stored text-like field instead.
+    func searchClause(term: String) -> SQLQueryString {
+        let pattern = "%\(term)%"
+        let nameField = schema.field(schema.nameField)
+        if let nameField, !nameField.isComputed {
+            return "(data ->> \(bind: nameField.apiName)) ILIKE \(bind: pattern)"
+        }
+        let searchable = schema.fields.filter {
+            !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
+        }
+        guard !searchable.isEmpty else { return "TRUE" }
+        var sql: SQLQueryString = "FALSE"
+        for field in searchable {
+            sql = "\(sql) OR (data ->> \(bind: field.apiName)) ILIKE \(bind: pattern)"
+        }
+        return sql
+    }
+
     func orderBy(_ sorts: [ReportSort]) throws -> SQLQueryString? {
+        // Computed fields have no column to sort on.
+        let sorts = sorts.filter { SystemColumn(rawValue: $0.field) != nil || schema.field($0.field)?.isComputed == false }
         guard !sorts.isEmpty else { return nil }
         var sql: SQLQueryString = ""
         for (index, sort) in sorts.enumerated() {

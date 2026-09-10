@@ -111,7 +111,7 @@ struct RecordService {
             conditions.append(combined)
         }
         if let search = query.search, !search.isEmpty {
-            conditions.append("(data ->> \(bind: schema.nameField)) ILIKE \(bind: "%\(search)%")")
+            conditions.append(builder.searchClause(term: search))
         }
 
         var whereSQL: SQLQueryString = "object_api_name = \(bind: schema.apiName) AND deleted_at IS NULL"
@@ -220,12 +220,17 @@ struct RecordService {
         guard canDelete(schema, ownerID: row.$owner.id) else {
             throw Abort(.forbidden, reason: "You cannot delete this record")
         }
-        try await cascade(from: schema, id: id)
-        try await row.delete(on: db)
+        // One transaction, so a `restrict` further down the tree rolls back the
+        // cascades and lookup clears made before it.
+        try await db.transaction { transaction in
+            let scoped = RecordService(db: transaction, user: user)
+            try await scoped.cascade(from: schema, id: id)
+            try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
+        }
     }
 
     /// Applies each child object's delete constraint before removing the parent.
-    private func cascade(from schema: ObjectSchema, id: UUID) async throws {
+    func cascade(from schema: ObjectSchema, id: UUID) async throws {
         let all = try await MetadataService(db: db).allSchemas()
         for child in all {
             for field in child.referenceFields where field.referenceTo == schema.apiName {
