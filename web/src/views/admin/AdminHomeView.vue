@@ -31,6 +31,7 @@ async function create() {
       labelPlural: draft.value.labelPlural || `${draft.value.label}s`,
       nameField: 'name',
       sharingModel: 'publicRead',
+      showInNavigation: true,
       fields: [{ apiName: 'name', label: 'Name', type: 'text', required: true, maxLength: 120 }],
       validationRules: [],
     })

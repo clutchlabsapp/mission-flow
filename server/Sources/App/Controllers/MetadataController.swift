@@ -15,14 +15,28 @@ struct MetadataController: RouteCollection {
         let apiName: String
         let label: String
         let labelPlural: String
+        let showInNavigation: Bool
+        let displayOrder: Int?
         let permission: ObjectPermission
     }
 
     func objects(req: Request) async throws -> [ObjectSummary] {
         let ctx = try req.requireAuth()
         return try await req.metadata.allSchemas()
-            .map { ObjectSummary(apiName: $0.apiName, label: $0.label, labelPlural: $0.labelPlural, permission: ctx.object($0.apiName)) }
+            .map {
+                ObjectSummary(
+                    apiName: $0.apiName,
+                    label: $0.label,
+                    labelPlural: $0.labelPlural,
+                    showInNavigation: $0.showInNavigation,
+                    displayOrder: $0.displayOrder,
+                    permission: ctx.object($0.apiName)
+                )
+            }
             .filter { $0.permission.read }
+            .sorted {
+                ($0.displayOrder ?? Int.max, $0.labelPlural) < ($1.displayOrder ?? Int.max, $1.labelPlural)
+            }
     }
 
     struct ObjectDetail: Content {

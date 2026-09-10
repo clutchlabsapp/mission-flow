@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import { logout, session } from './session'
 
 const router = useRouter()
-const objects = computed(() => session.objects)
+// Junction objects (Membership, Participation) are reached from related lists.
+const objects = computed(() => session.objects.filter((o) => o.showInNavigation))
 
 async function signOut() {
   await logout()

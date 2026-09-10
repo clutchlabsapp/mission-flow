@@ -145,7 +145,16 @@ watch(() => route.params.object, load, { immediate: true })
             <option value="publicReadWrite">Public read/write</option>
           </select>
         </div>
-        <div class="field" style="grid-column: span 2">
+        <div class="field">
+          <label>Show in navigation</label>
+          <input v-model="schema.showInNavigation" type="checkbox" />
+          <div class="help">Turn this off for junction objects reached from related lists</div>
+        </div>
+        <div class="field">
+          <label>Navigation order</label>
+          <input v-model.number="schema.displayOrder as number" type="number" min="1" />
+        </div>
+        <div class="field" style="grid-column: span 3">
           <label>Description</label>
           <input v-model="schema.description as string" />
         </div>

@@ -10,7 +10,7 @@ import { session } from '../session'
     </div>
   </div>
   <div class="grid cols-3">
-    <router-link v-for="o in session.objects" :key="o.apiName" class="card" :to="`/o/${o.apiName}`">
+    <router-link v-for="o in session.objects.filter((o) => o.showInNavigation)" :key="o.apiName" class="card" :to="`/o/${o.apiName}`">
       <strong>{{ o.labelPlural }}</strong>
       <div class="muted" style="margin-top: 6px">
         {{ o.permission.create ? 'Create, view' : 'View' }}

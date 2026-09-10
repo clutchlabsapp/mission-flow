@@ -23,6 +23,25 @@ make web       # UI on :5173
 Then sign in at http://localhost:5173 as `admin@missionflow.local` / `changeme123`
 (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding).
 
+## What's installed by default
+
+Eight objects, meant to be extended rather than replaced:
+
+| Object | What it holds |
+| --- | --- |
+| **Person** | An individual |
+| **Group** | Families, households, companies, foundations, agencies — anything people belong to |
+| **Membership** | How a person is connected to a group: role, dates, primary flag |
+| **Initiative** | A time-bound effort you attribute results to: appeal, event, drive, grant cycle |
+| **Participation** | A person's involvement in an initiative: invited, registered, attended, declined |
+| **Transaction** | Money in or out, staged from pledged through committed to received |
+| **Interaction** | Something that already happened: call, email, meeting, note |
+| **Task** | Something that still needs doing; the record owner is the assignee |
+
+Membership and Participation are junction objects — they exist because a role or
+an attendance status is a fact about a *pair* of records, not about either one.
+They're hidden from the nav bar and reached through related lists.
+
 ## What ships
 
 **For users** — list views with search, sort and paging; record detail pages with
@@ -33,6 +52,13 @@ with filters, filter logic and CSV export.
 including lookups, picklists and formulas), and validation rules; a page layout
 builder; profiles with per-object, per-field and ownership-based permissions;
 user management.
+
+## Vocabulary
+
+**Group** means one thing in this product: the record type above. It is
+deliberately not reused for anything else — user access grouping is called an
+**Access Group**, and the report control that buckets rows is **Summarize by**,
+never "Group by".
 
 ## How it works
 

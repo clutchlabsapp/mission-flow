@@ -81,6 +81,22 @@ Context variables: `$User.id`, `$User.name`, `$User.email`, `$User.isAdmin`.
 Expressions are compiled when the schema is saved, so a broken rule is rejected
 at setup time rather than at the user's next save.
 
+## Naming rules
+
+A metadata-driven product has to be strict about words, because admins will see
+them in three places at once (object names, permission screens, report builders).
+
+- **Group** is the record type that holds families and organizations. Nothing
+  else may use the word. Grouping users for access is an **Access Group**, and
+  the report control that buckets rows is **Summarize by**.
+- **Initiative**, not Program — "program" already means service delivery in most
+  mission organizations, and an object by that name would collide with it.
+- **Interaction** is past tense, **Task** is future tense. Keeping them apart is
+  what lets "what do I do today" be a list view rather than a filter.
+- An object's **API name is permanent** (`SchemaValidator` blocks renames) while
+  its **label is editable** at any time. So API names should be neutral and
+  durable; labels can follow the language a particular org actually uses.
+
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's

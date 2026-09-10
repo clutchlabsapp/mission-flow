@@ -49,6 +49,8 @@ export interface ObjectSchema {
   description?: string
   nameField: string
   sharingModel: 'private' | 'publicRead' | 'publicReadWrite'
+  showInNavigation: boolean
+  displayOrder?: number | null
   fields: FieldDef[]
   validationRules: ValidationRule[]
 }
@@ -68,6 +70,8 @@ export interface ObjectSummary {
   apiName: string
   label: string
   labelPlural: string
+  showInNavigation: boolean
+  displayOrder?: number | null
   permission: ObjectPermission
 }
 

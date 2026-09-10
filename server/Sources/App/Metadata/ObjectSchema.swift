@@ -171,6 +171,10 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
     /// Field whose value titles the record in lists, lookups and page headers.
     public var nameField: String
     public var sharingModel: SharingModel
+    /// Junction objects are reached through related lists, not the nav bar.
+    public var showInNavigation: Bool
+    /// Lower numbers sort first in the nav; unset sorts last, alphabetically.
+    public var displayOrder: Int?
     public var fields: [FieldDef]
     public var validationRules: [ValidationRule]
 
@@ -181,6 +185,8 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
         description: String? = nil,
         nameField: String,
         sharingModel: SharingModel = .publicRead,
+        showInNavigation: Bool = true,
+        displayOrder: Int? = nil,
         fields: [FieldDef],
         validationRules: [ValidationRule] = []
     ) {
@@ -190,6 +196,8 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
         self.description = description
         self.nameField = nameField
         self.sharingModel = sharingModel
+        self.showInNavigation = showInNavigation
+        self.displayOrder = displayOrder
         self.fields = fields
         self.validationRules = validationRules
     }
@@ -202,6 +210,8 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
         description = try c.decodeIfPresent(String.self, forKey: .description)
         nameField = try c.decode(String.self, forKey: .nameField)
         sharingModel = try c.decodeIfPresent(SharingModel.self, forKey: .sharingModel) ?? .publicRead
+        showInNavigation = try c.decodeIfPresent(Bool.self, forKey: .showInNavigation) ?? true
+        displayOrder = try c.decodeIfPresent(Int.self, forKey: .displayOrder)
         fields = try c.decode([FieldDef].self, forKey: .fields)
         validationRules = try c.decodeIfPresent([ValidationRule].self, forKey: .validationRules) ?? []
     }
