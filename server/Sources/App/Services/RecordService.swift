@@ -271,14 +271,18 @@ struct RecordService {
         }
     }
 
+    /// Continues from the highest number ever issued — including deleted
+    /// records — so a delete can never hand the same number out twice.
     private func applyAutoNumbers(schema: ObjectSchema, values: [String: JSONValue]) async throws -> [String: JSONValue] {
         var result = values
         for field in schema.fields where field.type == .autoNumber {
-            let count = try await RecordRow.query(on: db)
-                .filter(\.$objectApiName == schema.apiName)
-                .count()
+            let row = try await sql.raw("""
+                SELECT MAX(substring(data ->> \(bind: field.apiName) from '(\\d+)$')::bigint) AS highest
+                FROM records WHERE object_api_name = \(bind: schema.apiName)
+                """).first()
+            let highest = (try? row?.decode(column: "highest", as: Int?.self)) ?? nil
             let format = field.defaultValue?.displayString ?? "{0}"
-            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String(count + 1)))
+            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String((highest ?? 0) + 1)))
         }
         return result
     }

@@ -28,6 +28,13 @@ function toggleMulti(option: string, checked: boolean) {
 }
 
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
+
+// <input type="datetime-local"> only accepts YYYY-MM-DDTHH:mm; the API stores
+// a full ISO timestamp.
+const localDateTime = computed({
+  get: () => String(props.modelValue ?? '').slice(0, 16),
+  set: (v: string) => emit('update:modelValue', v),
+})
 </script>
 
 <template>
@@ -85,7 +92,7 @@ const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((
     />
 
     <input v-else-if="field.type === 'date'" v-model="value as string" type="date" :disabled="disabled" />
-    <input v-else-if="field.type === 'datetime'" v-model="value as string" type="datetime-local" :disabled="disabled" />
+    <input v-else-if="field.type === 'datetime'" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
     <input v-else-if="field.type === 'email'" v-model="value as string" type="email" :disabled="disabled" />
     <input v-else-if="field.type === 'url'" v-model="value as string" type="url" :disabled="disabled" />
     <input

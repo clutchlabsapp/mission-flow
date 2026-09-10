@@ -272,7 +272,25 @@ enum DateFormat {
         return formatter
     }()
 
+    /// Browsers submit datetime-local values without seconds or a zone, so
+    /// several shapes have to round-trip.
+    private static let accepted: [String] = [
+        "yyyy-MM-dd'T'HH:mm:ss'Z'",
+        "yyyy-MM-dd'T'HH:mm:ss",
+        "yyyy-MM-dd'T'HH:mm",
+        "yyyy-MM-dd HH:mm:ss",
+        "yyyy-MM-dd",
+    ]
+
     static func parse(_ string: String) -> Date? {
-        dateTime.date(from: string) ?? date.date(from: string) ?? ISO8601DateFormatter().date(from: string)
+        let trimmed = string.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        for format in accepted {
+            let formatter = DateFormatter()
+            formatter.dateFormat = format
+            formatter.timeZone = TimeZone(identifier: "UTC")
+            if let date = formatter.date(from: trimmed) { return date }
+        }
+        return ISO8601DateFormatter().date(from: trimmed)
     }
 }

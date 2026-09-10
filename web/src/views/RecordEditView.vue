@@ -3,7 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type ApiError } from '../api'
 import FieldInput from '../components/FieldInput.vue'
-import type { LayoutDef, ObjectDetail, RecordDTO } from '../types'
+import { session } from '../session'
+import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +14,10 @@ const values = ref<Record<string, unknown>>({})
 const fieldErrors = ref<Record<string, string>>({})
 const error = ref('')
 const busy = ref(false)
+// Ownership decides who may edit a record, and on Tasks it is the assignee.
+// Only administrators can hand a record to someone else.
+const owners = ref<UserPublic[]>([])
+const ownerId = ref<string | null>(null)
 
 const isNew = computed(() => !route.params.id)
 
@@ -29,17 +34,24 @@ async function load() {
   const object = route.params.object as string
   detail.value = await api.get<ObjectDetail>(`/metadata/objects/${object}`)
   layout.value = await api.get<LayoutDef>(`/metadata/objects/${object}/layout`)
+  if (session.user?.isAdmin && !owners.value.length) {
+    owners.value = (await api.get<UserPublic[]>('/admin/users')).filter((u) => u.isActive)
+  }
   if (isNew.value) {
     const defaults: Record<string, unknown> = {}
     for (const field of detail.value.schema.fields) {
       if (field.defaultValue !== undefined && field.defaultValue !== null) {
         defaults[field.apiName] = field.defaultValue
       }
+      // ?person=<id> arrives from a related list's New button
+      const fromQuery = route.query[field.apiName]
+      if (typeof fromQuery === 'string' && fromQuery) defaults[field.apiName] = fromQuery
     }
     values.value = defaults
   } else {
     const record = await api.get<RecordDTO>(`/records/${object}/${route.params.id}`)
     values.value = { ...record.data }
+    ownerId.value = record.ownerId ?? null
   }
 }
 
@@ -53,9 +65,10 @@ async function save() {
     if (editable(field.apiName)) payload[field.apiName] = values.value[field.apiName] ?? null
   }
   try {
+    const body = { data: payload, ownerId: session.user?.isAdmin ? ownerId.value : undefined }
     const saved = isNew.value
-      ? await api.post<RecordDTO>(`/records/${object}`, { data: payload })
-      : await api.patch<RecordDTO>(`/records/${object}/${route.params.id}`, { data: payload })
+      ? await api.post<RecordDTO>(`/records/${object}`, body)
+      : await api.patch<RecordDTO>(`/records/${object}/${route.params.id}`, body)
     router.push(`/o/${object}/${saved.id}`)
   } catch (e) {
     const apiError = e as ApiError
@@ -84,6 +97,20 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
     <div v-if="error" class="banner error">{{ error }}</div>
 
     <form class="card" @submit.prevent="save">
+      <div v-if="session.user?.isAdmin" style="margin-bottom: 22px">
+        <div class="section-title">Ownership</div>
+        <div class="grid cols-2">
+          <div class="field">
+            <label>Owner</label>
+            <select v-model="ownerId">
+              <option :value="null">{{ isNew ? 'Me' : 'Unchanged' }}</option>
+              <option v-for="user in owners" :key="user.id" :value="user.id">{{ user.name }}</option>
+            </select>
+            <div class="help">The owner may edit this record; on a Task, the owner is the assignee</div>
+          </div>
+        </div>
+      </div>
+
       <div v-for="section in layout.sections" :key="section.label" style="margin-bottom: 22px">
         <div class="section-title">{{ section.label }}</div>
         <div class="grid" :class="`cols-${section.columns}`">

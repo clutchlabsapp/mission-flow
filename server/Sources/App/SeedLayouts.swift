@@ -22,7 +22,7 @@ extension SeedData {
                                 columns: ["name", "amount", "stage", "transactionDate"]),
                     RelatedList(label: "Interactions", childObject: "interaction", viaField: "group",
                                 columns: ["subject", "type", "interactionDate"]),
-                    RelatedList(label: "Open Tasks", childObject: "task", viaField: "group",
+                    RelatedList(label: "Tasks", childObject: "task", viaField: "group",
                                 columns: ["subject", "status", "dueDate"]),
                 ],
                 listViewColumns: ["name", "type", "city", "phone"]
@@ -45,7 +45,7 @@ extension SeedData {
                                 columns: ["initiative", "status", "participationDate"]),
                     RelatedList(label: "Interactions", childObject: "interaction", viaField: "person",
                                 columns: ["subject", "type", "interactionDate"]),
-                    RelatedList(label: "Open Tasks", childObject: "task", viaField: "person",
+                    RelatedList(label: "Tasks", childObject: "task", viaField: "person",
                                 columns: ["subject", "status", "dueDate"]),
                 ],
                 listViewColumns: ["fullName", "email", "phone", "primaryGroup", "personType"]

@@ -60,6 +60,15 @@ deliberately not reused for anything else — user access grouping is called an
 **Access Group**, and the report control that buckets rows is **Summarize by**,
 never "Group by".
 
+## Documentation
+
+| Guide | For |
+| --- | --- |
+| [Installing Mission Flow](docs/install.md) | Setting up a server |
+| [Administrator Guide](docs/admin-guide.md) | Objects, fields, validation rules, layouts, permissions |
+| [User Guide](docs/user-guide.md) | Day-to-day work: people, money, activity, reports |
+| [Architecture](docs/architecture.md) | How the metadata engine works inside |
+
 ## How it works
 
 Objects, layouts, reports and permissions are rows in Postgres, not code. Saving

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
+import { session } from '../session'
 import FieldValue from '../components/FieldValue.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
 
@@ -20,6 +21,16 @@ const title = computed(() => {
 
 function fieldDef(apiName: string) {
   return detail.value?.schema.fields.find((f) => f.apiName === apiName)
+}
+
+function canCreate(objectApiName: string) {
+  return session.objects.find((o) => o.apiName === objectApiName)?.permission.create ?? false
+}
+
+/// Link to the child object's new-record form with the lookup back to this
+/// record already filled in.
+function newChildLink(childObject: string, viaField: string) {
+  return `/o/${childObject}/new?${viaField}=${route.params.id}`
 }
 
 async function load() {
@@ -82,25 +93,36 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
     </div>
 
     <div v-for="entry in related" :key="entry.list.label" class="card">
-      <div class="section-title">{{ entry.list.label }} ({{ entry.page.total }})</div>
+      <div class="toolbar" style="justify-content: space-between">
+        <div class="section-title" style="border: 0; margin: 0">
+          {{ entry.list.label }} ({{ entry.page.total }})
+        </div>
+        <router-link
+          v-if="canCreate(entry.list.childObject)"
+          class="btn"
+          :to="newChildLink(entry.list.childObject, entry.list.viaField)"
+        >
+          New
+        </router-link>
+      </div>
       <table v-if="entry.page.records.length">
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="child in entry.page.records" :key="child.id">
-            <td v-for="(column, index) in entry.columns" :key="column.apiName">
-              <router-link v-if="index === 0" :to="`/o/${entry.list.childObject}/${child.id}`">
-                <FieldValue :field="column" :value="child.data[column.apiName]" :reference="child.references[column.apiName]" />
-              </router-link>
+            <td v-for="column in entry.columns" :key="column.apiName">
               <FieldValue
-                v-else
                 :field="column"
                 :value="child.data[column.apiName]"
                 :reference="child.references[column.apiName]"
               />
+            </td>
+            <td class="right" style="width: 70px">
+              <router-link :to="`/o/${entry.list.childObject}/${child.id}`">View</router-link>
             </td>
           </tr>
         </tbody>
