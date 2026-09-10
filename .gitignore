@@ -1,7 +1,6 @@
 .DS_Store
 .build/
 .swiftpm/
-Package.resolved
 node_modules/
 dist/
 .env

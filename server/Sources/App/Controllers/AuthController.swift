@@ -31,12 +31,18 @@ struct AuthController: RouteCollection {
         let expires = Date().addingTimeInterval(Double(ttlDays) * 86400)
         try await UserSession(token: token, userID: try user.requireID(), expiresAt: expires).save(on: req.db)
 
+        // Secure cookies are dropped by browsers over plain HTTP, so containers
+        // behind a proxy that terminates TLS elsewhere can override the default.
+        let secureCookie = Environment.get("SESSION_COOKIE_SECURE")
+            .map { ["true", "1", "yes"].contains($0.lowercased()) }
+            ?? (req.application.environment == .production)
+
         let response = Response(status: .ok)
         try response.content.encode(user.asPublic())
         response.cookies[sessionCookieName] = HTTPCookies.Value(
             string: token,
             expires: expires,
-            isSecure: req.application.environment == .production,
+            isSecure: secureCookie,
             isHTTPOnly: true,
             sameSite: .lax
         )

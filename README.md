@@ -12,6 +12,18 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Running it
 
+Containers, all three services:
+
+```bash
+cp .env.example .env          # optional; every value has a default
+docker compose up -d --build  # db + api + web
+docker compose --profile seed run --rm seed
+```
+
+Then open <http://localhost:3000>.
+
+Or run it locally for development:
+
 ```bash
 make db        # Postgres 16 on :5433 via docker compose
 make migrate   # create the system tables
