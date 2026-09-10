@@ -158,6 +158,7 @@ label .req { color: var(--danger); }
 }
 .banner.error { background: #fdeceb; color: #8c1f1a; border: 1px solid #f3c9c7; }
 .banner.info { background: #eaf4f1; color: var(--brand-dark); border: 1px solid #cfe4de; }
+.banner.warn { background: #fdf6e8; color: #8a5a12; border: 1px solid #f0ddb8; }
 
 .pill {
   display: inline-block;
