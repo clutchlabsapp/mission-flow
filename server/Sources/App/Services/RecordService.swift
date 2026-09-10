@@ -1,0 +1,316 @@
+import Fluent
+import SQLKit
+import Vapor
+
+struct RecordDTO: Content {
+    var id: UUID
+    var objectApiName: String
+    var data: [String: JSONValue]
+    var ownerId: UUID?
+    var ownerName: String?
+    var createdAt: Date?
+    var updatedAt: Date?
+    var canEdit: Bool
+    var canDelete: Bool
+}
+
+struct RecordPage: Content {
+    var records: [RecordDTO]
+    var total: Int
+    var page: Int
+    var pageSize: Int
+}
+
+struct RecordListQuery: Content {
+    var page: Int?
+    var pageSize: Int?
+    var search: String?
+    var sortField: String?
+    var sortDirection: SortDirection?
+    var filters: [ReportFilter]?
+    var filterLogic: String?
+}
+
+/// Reads and writes records of any metadata-defined object.
+struct RecordService {
+    let db: Database
+    let user: AuthContext
+
+    private var sql: SQLDatabase {
+        get throws {
+            guard let sql = db as? SQLDatabase else {
+                throw Abort(.internalServerError, reason: "SQL database required")
+            }
+            return sql
+        }
+    }
+
+    // MARK: - Access control
+
+    func requireRead(_ schema: ObjectSchema) throws {
+        guard user.object(schema.apiName).read else {
+            throw Abort(.forbidden, reason: "You do not have access to \(schema.labelPlural)")
+        }
+    }
+
+    func canEdit(_ schema: ObjectSchema, ownerID: UUID?) -> Bool {
+        let perm = user.object(schema.apiName)
+        guard perm.edit else { return false }
+        if perm.modifyAll { return true }
+        if ownerID == user.userID { return true }
+        return schema.sharingModel == .publicReadWrite
+    }
+
+    func canDelete(_ schema: ObjectSchema, ownerID: UUID?) -> Bool {
+        let perm = user.object(schema.apiName)
+        guard perm.delete else { return false }
+        return perm.modifyAll || ownerID == user.userID
+    }
+
+    /// Row-level visibility, expressed in SQL so paging stays correct.
+    private func sharingClause(_ schema: ObjectSchema) -> SQLQueryString? {
+        let perm = user.object(schema.apiName)
+        if user.isAdmin || perm.viewAll || perm.modifyAll { return nil }
+        if schema.sharingModel == .privateAccess {
+            return "owner_id = \(bind: user.userID)"
+        }
+        return nil
+    }
+
+    // MARK: - Field-level security
+
+    func visibleData(_ schema: ObjectSchema, _ data: [String: JSONValue]) -> [String: JSONValue] {
+        var result: [String: JSONValue] = [:]
+        for field in schema.fields {
+            guard user.fieldAccess(object: schema.apiName, field: field.apiName) != .hidden else { continue }
+            result[field.apiName] = data[field.apiName] ?? .null
+        }
+        return result
+    }
+
+    private func writableInput(_ schema: ObjectSchema, _ input: [String: JSONValue]) -> [String: JSONValue] {
+        input.filter { key, _ in
+            user.fieldAccess(object: schema.apiName, field: key) == .edit
+        }
+    }
+
+    // MARK: - Read
+
+    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let page = max(query.page ?? 1, 1)
+        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
+        let builder = RecordQuery(schema: schema)
+
+        var conditions: [SQLQueryString] = []
+        if let sharing = sharingClause(schema) { conditions.append(sharing) }
+        if let combined = try FilterLogic.combine(
+            try (query.filters ?? []).map { try builder.clause(for: $0) },
+            logic: query.filterLogic
+        ) {
+            conditions.append(combined)
+        }
+        if let search = query.search, !search.isEmpty {
+            conditions.append("(data ->> \(bind: schema.nameField)) ILIKE \(bind: "%\(search)%")")
+        }
+
+        var whereSQL: SQLQueryString = "object_api_name = \(bind: schema.apiName) AND deleted_at IS NULL"
+        for condition in conditions {
+            whereSQL = "\(whereSQL) AND (\(condition))"
+        }
+
+        let sorts: [ReportSort] = {
+            if let field = query.sortField {
+                return [ReportSort(field: field, direction: query.sortDirection ?? .asc)]
+            }
+            return [ReportSort(field: "updatedAt", direction: .desc)]
+        }()
+        let orderSQL = try builder.orderBy(sorts) ?? "updated_at DESC"
+
+        let offset = (page - 1) * pageSize
+        let rows = try await sql.raw("""
+            SELECT id, data, owner_id, created_at, updated_at
+            FROM records WHERE \(whereSQL)
+            ORDER BY \(orderSQL)
+            LIMIT \(bind: pageSize) OFFSET \(bind: offset)
+            """).all()
+
+        let countRow = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
+        let total = (try? countRow?.decode(column: "total", as: Int.self)) ?? rows.count
+
+        let records = try rows.map { try dto(row: $0, schema: schema) }
+        return RecordPage(records: try await withOwnerNames(records), total: total, page: page, pageSize: pageSize)
+    }
+
+    func get(schema: ObjectSchema, id: UUID) async throws -> RecordDTO {
+        try requireRead(schema)
+        guard let row = try await RecordRow.query(on: db)
+            .filter(\.$id == id)
+            .filter(\.$objectApiName == schema.apiName)
+            .first() else {
+            throw Abort(.notFound, reason: "Record not found")
+        }
+        guard visible(schema, ownerID: row.$owner.id) else {
+            throw Abort(.forbidden, reason: "You do not have access to this record")
+        }
+        let dto = try makeDTO(row, schema: schema)
+        return try await withOwnerNames([dto]).first ?? dto
+    }
+
+    private func visible(_ schema: ObjectSchema, ownerID: UUID?) -> Bool {
+        let perm = user.object(schema.apiName)
+        if user.isAdmin || perm.viewAll || perm.modifyAll { return true }
+        if schema.sharingModel == .privateAccess { return ownerID == user.userID }
+        return true
+    }
+
+    // MARK: - Write
+
+    func create(schema: ObjectSchema, input: [String: JSONValue], ownerID: UUID?) async throws -> RecordDTO {
+        guard user.object(schema.apiName).create else {
+            throw Abort(.forbidden, reason: "You cannot create \(schema.labelPlural)")
+        }
+        let validator = ValidationService(db: db, schema: schema)
+        var values = try await validator.validate(
+            input: writableInput(schema, input),
+            existing: nil,
+            recordID: nil,
+            user: user
+        )
+        values = try await applyAutoNumbers(schema: schema, values: values)
+
+        let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
+        let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
+        try await row.save(on: db)
+        return try makeDTO(row, schema: schema)
+    }
+
+    func update(schema: ObjectSchema, id: UUID, input: [String: JSONValue], ownerID: UUID?) async throws -> RecordDTO {
+        guard let row = try await RecordRow.query(on: db)
+            .filter(\.$id == id)
+            .filter(\.$objectApiName == schema.apiName)
+            .first() else {
+            throw Abort(.notFound, reason: "Record not found")
+        }
+        guard canEdit(schema, ownerID: row.$owner.id) else {
+            throw Abort(.forbidden, reason: "You cannot edit this record")
+        }
+        let validator = ValidationService(db: db, schema: schema)
+        row.data = try await validator.validate(
+            input: writableInput(schema, input),
+            existing: row.data,
+            recordID: id,
+            user: user
+        )
+        if let ownerID, user.isAdmin || user.object(schema.apiName).modifyAll {
+            row.$owner.id = ownerID
+        }
+        row.updatedBy = user.userID
+        try await row.save(on: db)
+        return try makeDTO(row, schema: schema)
+    }
+
+    func delete(schema: ObjectSchema, id: UUID) async throws {
+        guard let row = try await RecordRow.query(on: db)
+            .filter(\.$id == id)
+            .filter(\.$objectApiName == schema.apiName)
+            .first() else {
+            throw Abort(.notFound, reason: "Record not found")
+        }
+        guard canDelete(schema, ownerID: row.$owner.id) else {
+            throw Abort(.forbidden, reason: "You cannot delete this record")
+        }
+        try await cascade(from: schema, id: id)
+        try await row.delete(on: db)
+    }
+
+    /// Applies each child object's delete constraint before removing the parent.
+    private func cascade(from schema: ObjectSchema, id: UUID) async throws {
+        let all = try await MetadataService(db: db).allSchemas()
+        for child in all {
+            for field in child.referenceFields where field.referenceTo == schema.apiName {
+                let children = try await sql.raw("""
+                    SELECT id FROM records
+                    WHERE object_api_name = \(bind: child.apiName)
+                      AND deleted_at IS NULL
+                      AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
+                    """).all()
+                guard !children.isEmpty else { continue }
+                switch field.deleteConstraint ?? .setNull {
+                case .restrict:
+                    throw Abort(.conflict, reason: "Cannot delete: \(children.count) \(child.labelPlural) still reference this record")
+                case .cascade:
+                    for childRow in children {
+                        let childID = try childRow.decode(column: "id", as: UUID.self)
+                        try await cascade(from: child, id: childID)
+                        try await RecordRow.query(on: db).filter(\.$id == childID).delete()
+                    }
+                case .setNull:
+                    try await sql.raw("""
+                        UPDATE records SET data = data - \(bind: field.apiName)
+                        WHERE object_api_name = \(bind: child.apiName)
+                          AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
+                        """).run()
+                }
+            }
+        }
+    }
+
+    private func applyAutoNumbers(schema: ObjectSchema, values: [String: JSONValue]) async throws -> [String: JSONValue] {
+        var result = values
+        for field in schema.fields where field.type == .autoNumber {
+            let count = try await RecordRow.query(on: db)
+                .filter(\.$objectApiName == schema.apiName)
+                .count()
+            let format = field.defaultValue?.displayString ?? "{0}"
+            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String(count + 1)))
+        }
+        return result
+    }
+
+    // MARK: - DTO mapping
+
+    private func dto(row: SQLRow, schema: ObjectSchema) throws -> RecordDTO {
+        let id = try row.decode(column: "id", as: UUID.self)
+        let data = try row.decode(column: "data", as: [String: JSONValue].self)
+        let ownerID = try? row.decode(column: "owner_id", as: UUID?.self)
+        return RecordDTO(
+            id: id,
+            objectApiName: schema.apiName,
+            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: data, user: user)),
+            ownerId: ownerID ?? nil,
+            ownerName: nil,
+            createdAt: try? row.decode(column: "created_at", as: Date?.self),
+            updatedAt: try? row.decode(column: "updated_at", as: Date?.self),
+            canEdit: canEdit(schema, ownerID: ownerID ?? nil),
+            canDelete: canDelete(schema, ownerID: ownerID ?? nil)
+        )
+    }
+
+    private func makeDTO(_ row: RecordRow, schema: ObjectSchema) throws -> RecordDTO {
+        RecordDTO(
+            id: try row.requireID(),
+            objectApiName: schema.apiName,
+            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user)),
+            ownerId: row.$owner.id,
+            ownerName: nil,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+            canEdit: canEdit(schema, ownerID: row.$owner.id),
+            canDelete: canDelete(schema, ownerID: row.$owner.id)
+        )
+    }
+
+    /// One extra query resolves every owner name for a page of records.
+    private func withOwnerNames(_ records: [RecordDTO]) async throws -> [RecordDTO] {
+        let ids = Set(records.compactMap(\.ownerId))
+        guard !ids.isEmpty else { return records }
+        let owners = try await User.query(on: db).filter(\.$id ~~ Array(ids)).all()
+        let names = Dictionary(uniqueKeysWithValues: owners.map { ($0.id!, $0.name) })
+        return records.map { record in
+            var copy = record
+            copy.ownerName = record.ownerId.flatMap { names[$0] }
+            return copy
+        }
+    }
+}

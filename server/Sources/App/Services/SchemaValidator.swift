@@ -1,0 +1,120 @@
+import Vapor
+
+/// Guards object metadata before it is saved: names, references, formulas, and
+/// changes that would strand existing data.
+enum SchemaValidator {
+    static let reservedNames: Set<String> = ["id", "ownerId", "createdAt", "updatedAt", "createdBy", "updatedBy", "objectApiName"]
+
+    static func validate(_ schema: ObjectSchema, previous: ObjectSchema?, others: [ObjectSchema]) throws {
+        try checkApiName(schema.apiName, what: "Object")
+        guard !schema.fields.isEmpty else {
+            throw Abort(.badRequest, reason: "An object needs at least one field")
+        }
+
+        var seen = Set<String>()
+        for field in schema.fields {
+            try checkApiName(field.apiName, what: "Field")
+            guard !reservedNames.contains(field.apiName) else {
+                throw Abort(.badRequest, reason: "'\(field.apiName)' is a reserved field name")
+            }
+            guard seen.insert(field.apiName).inserted else {
+                throw Abort(.badRequest, reason: "Duplicate field '\(field.apiName)'")
+            }
+            try checkField(field, schema: schema, others: others)
+        }
+
+        guard let nameField = schema.field(schema.nameField) else {
+            throw Abort(.badRequest, reason: "nameField '\(schema.nameField)' is not a field on this object")
+        }
+        guard nameField.type != .multipicklist else {
+            throw Abort(.badRequest, reason: "The name field cannot be a multi-select picklist")
+        }
+
+        for rule in schema.validationRules {
+            try checkApiName(rule.apiName, what: "Validation rule")
+            do {
+                _ = try Evaluator.evaluate(
+                    rule.condition,
+                    context: FormulaContext(fields: FormulaSupport.fieldContext(schema: schema, values: [:]), variables: sampleUserVariables)
+                )
+            } catch {
+                throw Abort(.badRequest, reason: "Validation rule '\(rule.label)': \(error)")
+            }
+            if let errorField = rule.errorField, schema.field(errorField) == nil {
+                throw Abort(.badRequest, reason: "Validation rule '\(rule.label)' targets unknown field '\(errorField)'")
+            }
+        }
+
+        if let previous {
+            // Changing a field's type would reinterpret stored JSON values.
+            for old in previous.fields {
+                guard let new = schema.field(old.apiName) else { continue }
+                if new.type != old.type {
+                    throw Abort(.badRequest, reason: "Field '\(old.apiName)' cannot change type from \(old.type.rawValue) to \(new.type.rawValue); create a new field instead")
+                }
+                if old.type == .reference, new.referenceTo != old.referenceTo {
+                    throw Abort(.badRequest, reason: "Field '\(old.apiName)' cannot change what it references")
+                }
+            }
+        }
+    }
+
+    private static var sampleUserVariables: [String: JSONValue] {
+        [
+            "$User.id": .string(UUID().uuidString),
+            "$User.name": .string("sample"),
+            "$User.email": .string("sample@example.org"),
+            "$User.isAdmin": .bool(false),
+        ]
+    }
+
+    private static func checkField(_ field: FieldDef, schema: ObjectSchema, others: [ObjectSchema]) throws {
+        switch field.type {
+        case .picklist, .multipicklist:
+            guard let values = field.picklistValues, !values.isEmpty else {
+                throw Abort(.badRequest, reason: "Picklist '\(field.label)' needs at least one value")
+            }
+            var seen = Set<String>()
+            for value in values where !seen.insert(value.value).inserted {
+                throw Abort(.badRequest, reason: "Picklist '\(field.label)' has duplicate value '\(value.value)'")
+            }
+        case .reference:
+            guard let target = field.referenceTo else {
+                throw Abort(.badRequest, reason: "Lookup '\(field.label)' must name the object it references")
+            }
+            let known = others.map(\.apiName) + [schema.apiName]
+            guard known.contains(target) else {
+                throw Abort(.badRequest, reason: "Lookup '\(field.label)' references unknown object '\(target)'")
+            }
+        case .formula:
+            guard let formula = field.formula, !formula.isEmpty else {
+                throw Abort(.badRequest, reason: "Formula field '\(field.label)' needs an expression")
+            }
+            // Formula fields may reference every field except themselves.
+            var context = FormulaSupport.fieldContext(schema: schema, values: [:])
+            context.removeValue(forKey: field.apiName)
+            do {
+                _ = try Evaluator.evaluate(formula, context: FormulaContext(fields: context, variables: sampleUserVariables))
+            } catch {
+                throw Abort(.badRequest, reason: "Formula field '\(field.label)': \(error)")
+            }
+            guard !field.required, !field.unique else {
+                throw Abort(.badRequest, reason: "Formula field '\(field.label)' cannot be required or unique")
+            }
+        default:
+            break
+        }
+    }
+
+    private static func checkApiName(_ name: String, what: String) throws {
+        guard !name.isEmpty, name.count <= 60 else {
+            throw Abort(.badRequest, reason: "\(what) API name must be 1-60 characters")
+        }
+        guard let first = name.first, first.isLetter else {
+            throw Abort(.badRequest, reason: "\(what) API name must start with a letter")
+        }
+        guard name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) else {
+            throw Abort(.badRequest, reason: "\(what) API name may contain only letters, numbers and underscores")
+        }
+    }
+}
