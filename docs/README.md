@@ -47,6 +47,15 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Naming rules](admin/naming.md) | Reserved words |
 
+## [Integrations](integrations/README.md)
+
+Connecting Mission Flow to other systems.
+
+| | |
+| --- | --- |
+| [The event feed](integrations/events.md) | Polling record changes by cursor |
+| [API tokens](integrations/api-tokens.md) | Credentials for integrations |
+
 ## [Development](development/architecture.md)
 
 [Architecture](development/architecture.md) — how the metadata engine works inside.
