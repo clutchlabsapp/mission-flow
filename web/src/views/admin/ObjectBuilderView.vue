@@ -15,6 +15,7 @@ const editingIndex = ref(-1)
 const editingRule = ref<ValidationRule | null>(null)
 const ruleIndex = ref(-1)
 const ruleCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
+const formulaCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
 
 const fieldTypes: FieldType[] = [
   'text', 'textarea', 'email', 'phone', 'url',
@@ -25,6 +26,12 @@ const fieldTypes: FieldType[] = [
 
 const isPicklist = computed(() => editingField.value?.type === 'picklist' || editingField.value?.type === 'multipicklist')
 const existingFieldNames = computed(() => schema.value?.fields.map((f) => f.apiName) ?? [])
+
+/// A path the admin can copy, using a lookup this object actually has.
+const lookupExample = computed(() => {
+  const lookup = schema.value?.fields.find((f) => f.type === 'reference')
+  return lookup ? `${lookup.apiName}.name` : 'lookupField.name'
+})
 
 async function load() {
   error.value = ''
@@ -43,11 +50,13 @@ async function save() {
 }
 
 function newField() {
+  formulaCheck.value = null
   editingIndex.value = -1
   editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false }
 }
 
 function editField(index: number) {
+  formulaCheck.value = null
   editingIndex.value = index
   editingField.value = JSON.parse(JSON.stringify(schema.value!.fields[index]))
 }
@@ -82,6 +91,15 @@ function editRule(index: number) {
   ruleIndex.value = index
   ruleCheck.value = null
   editingRule.value = JSON.parse(JSON.stringify(schema.value!.validationRules[index]))
+}
+
+async function checkFormula() {
+  formulaCheck.value = await api.post('/admin/objects/validate-formula', {
+    expression: editingField.value!.formula ?? '',
+    objectApiName: route.params.object,
+    allowRelationships: true,
+    fieldApiName: editingField.value!.apiName,
+  })
 }
 
 async function checkCondition() {
@@ -294,12 +312,25 @@ watch(() => route.params.object, load, { immediate: true })
         <label>
           Formula
           <HelpTip
-            text="Calculated when the record is read, never stored. It can use any field on **this** record, but not fields on a lookup's target. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
+            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
             label="Help for Formula"
           />
         </label>
         <input v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
-        <div class="help">Available fields: {{ existingFieldNames.join(', ') }}</div>
+        <div class="btn-row" style="margin-top: 8px">
+          <button type="button" @click="checkFormula">Check syntax</button>
+          <span
+            v-if="formulaCheck"
+            class="help"
+            :style="{ color: formulaCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }"
+          >
+            {{ formulaCheck.valid ? 'Expression is valid' : formulaCheck.error }}
+          </span>
+        </div>
+        <div class="help">
+          Fields on this record: {{ existingFieldNames.join(', ') }}.
+          Read through a lookup with a dot, e.g. <code>{{ lookupExample }}</code>.
+        </div>
       </div>
 
       <div v-if="isPicklist">

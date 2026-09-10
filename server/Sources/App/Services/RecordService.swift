@@ -145,7 +145,15 @@ struct RecordService {
         let countRow = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
         let total = (try? countRow?.decode(column: "total", as: Int.self)) ?? rows.count
 
-        var records = try rows.map { try dto(row: $0, schema: schema) }
+        let decoded: [(id: UUID, data: [String: JSONValue])] = try rows.map {
+            (try $0.decode(column: "id", as: UUID.self), try $0.decode(column: "data", as: [String: JSONValue].self))
+        }
+        let related = try await RelatedValueResolver(db: db, user: user)
+            .resolve(paths: FormulaSupport.relationshipPaths(schema: schema), schema: schema, records: decoded)
+
+        var records = try rows.enumerated().map { index, row in
+            try dto(row: row, schema: schema, related: related[decoded[index].id] ?? [:])
+        }
         records = try await withOwnerNames(records)
         records = try await withReferences(records, schema: schema)
         return RecordPage(records: records, total: total, page: page, pageSize: pageSize)
@@ -162,7 +170,7 @@ struct RecordService {
         guard visible(schema, ownerID: row.$owner.id) else {
             throw Abort(.forbidden, reason: "You do not have access to this record")
         }
-        let dto = try makeDTO(row, schema: schema)
+        let dto = try makeDTO(row, schema: schema, related: try await relatedValues(for: row, schema: schema))
         let resolved = try await withReferences(try await withOwnerNames([dto]), schema: schema)
         return resolved.first ?? dto
     }
@@ -192,7 +200,8 @@ struct RecordService {
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
         try await row.save(on: db)
-        return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
+        let related = try await relatedValues(for: row, schema: schema)
+        return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
 
     func update(schema: ObjectSchema, id: UUID, input: [String: JSONValue], ownerID: UUID?) async throws -> RecordDTO {
@@ -217,7 +226,8 @@ struct RecordService {
         }
         row.updatedBy = user.userID
         try await row.save(on: db)
-        return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
+        let related = try await relatedValues(for: row, schema: schema)
+        return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
 
     func delete(schema: ObjectSchema, id: UUID) async throws {
@@ -287,16 +297,25 @@ struct RecordService {
         return result
     }
 
+    /// Relationship values for one record, for formulas that read through lookups.
+    private func relatedValues(for row: RecordRow, schema: ObjectSchema) async throws -> [String: JSONValue] {
+        let paths = FormulaSupport.relationshipPaths(schema: schema)
+        guard !paths.isEmpty, let id = row.id else { return [:] }
+        let resolved = try await RelatedValueResolver(db: db, user: user)
+            .resolve(paths: paths, schema: schema, records: [(id: id, data: row.data)])
+        return resolved[id] ?? [:]
+    }
+
     // MARK: - DTO mapping
 
-    private func dto(row: SQLRow, schema: ObjectSchema) throws -> RecordDTO {
+    private func dto(row: SQLRow, schema: ObjectSchema, related: [String: JSONValue]) throws -> RecordDTO {
         let id = try row.decode(column: "id", as: UUID.self)
         let data = try row.decode(column: "data", as: [String: JSONValue].self)
         let ownerID = try? row.decode(column: "owner_id", as: UUID?.self)
         return RecordDTO(
             id: id,
             objectApiName: schema.apiName,
-            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: data, user: user)),
+            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: data, user: user, related: related)),
             references: [:],
             ownerId: ownerID ?? nil,
             ownerName: nil,
@@ -307,11 +326,11 @@ struct RecordService {
         )
     }
 
-    private func makeDTO(_ row: RecordRow, schema: ObjectSchema) throws -> RecordDTO {
+    private func makeDTO(_ row: RecordRow, schema: ObjectSchema, related: [String: JSONValue]) throws -> RecordDTO {
         RecordDTO(
             id: try row.requireID(),
             objectApiName: schema.apiName,
-            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user)),
+            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user, related: related)),
             references: [:],
             ownerId: row.$owner.id,
             ownerName: nil,
@@ -354,13 +373,24 @@ struct RecordService {
         }
 
         var labels: [UUID: String] = [:]
-        let metadata = MetadataService(db: db)
+        // One metadata read for the page rather than one per referenced object.
+        let schemas = try await MetadataService(db: db).allSchemas()
+            .reduce(into: [String: ObjectSchema]()) { $0[$1.apiName] = $1 }
         for (objectApiName, ids) in idsByObject {
-            guard let targetSchema = try? await metadata.schema(objectApiName) else { continue }
+            guard let targetSchema = schemas[objectApiName] else { continue }
             let rows = try await RecordRow.query(on: db).filter(\.$id ~~ Array(ids)).all()
+            let targetPaths = FormulaSupport.relationshipPaths(schema: targetSchema)
+            let targetRelated = try await RelatedValueResolver(db: db, user: user).resolve(
+                paths: targetPaths,
+                schema: targetSchema,
+                records: rows.compactMap { row in row.id.map { (id: $0, data: row.data) } }
+            )
             for row in rows {
-                let computed = FormulaSupport.computed(schema: targetSchema, values: row.data, user: user)
-                labels[try row.requireID()] = (computed[targetSchema.nameField] ?? .null).displayString
+                let id = try row.requireID()
+                let computed = FormulaSupport.computed(
+                    schema: targetSchema, values: row.data, user: user, related: targetRelated[id] ?? [:]
+                )
+                labels[id] = (computed[targetSchema.nameField] ?? .null).displayString
             }
         }
 

@@ -88,6 +88,10 @@ struct AdminObjectController: RouteCollection {
     struct FormulaCheck: Content {
         let expression: String
         let objectApiName: String
+        /// Formula fields may read through lookups; validation rules may not.
+        let allowRelationships: Bool?
+        /// Set when checking a formula field, so it cannot reference itself.
+        let fieldApiName: String?
     }
 
     struct FormulaCheckResult: Content {
@@ -102,13 +106,19 @@ struct AdminObjectController: RouteCollection {
         let ctx = try req.requireAuth()
         let check = try req.content.decode(FormulaCheck.self)
         let schema = try await req.metadata.schema(check.objectApiName)
+        let others = try await req.metadata.allSchemas().filter { $0.apiName != schema.apiName }
         do {
-            let context = FormulaContext(
-                fields: FormulaSupport.fieldContext(schema: schema, values: [:]),
+            let value = try FormulaChecker.check(
+                check.expression,
+                schema: schema,
+                schemas: SchemaValidator.schemaGraph(schema, others: others),
+                allowRelationships: check.allowRelationships ?? false,
+                excluding: check.fieldApiName,
                 variables: FormulaSupport.userVariables(ctx)
             )
-            let value = try Evaluator.evaluate(check.expression, context: context)
             return FormulaCheckResult(valid: true, error: nil, sample: value)
+        } catch let abort as AbortError {
+            return FormulaCheckResult(valid: false, error: abort.reason, sample: nil)
         } catch let error as FormulaError {
             return FormulaCheckResult(valid: false, error: error.description, sample: nil)
         } catch {

@@ -48,6 +48,10 @@ Modify All, can delete a record. Public read/write does not grant that.
 Private objects are filtered in SQL, not in the app, so record counts and
 paging reflect what the user can actually see.
 
+Formula fields that read through lookups obey all three layers as well: a value
+the viewer isn't allowed to see comes back blank, so a formula can't be used to
+reach around a permission.
+
 ### Reading the layers together
 
 A user editing a Transaction they don't own needs: `edit` on Transaction, the
