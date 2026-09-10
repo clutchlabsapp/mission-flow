@@ -1,0 +1,155 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { api } from '../../api'
+import { session } from '../../session'
+import HelpTip from '../../components/HelpTip.vue'
+import type { FieldAccess, ObjectDetail, ObjectPermission, PermissionSet } from '../../types'
+
+interface ProfileDTO {
+  id: string
+  name: string
+  description?: string | null
+  permissions: PermissionSet
+  userCount: number
+}
+
+const profiles = ref<ProfileDTO[]>([])
+const selected = ref<ProfileDTO | null>(null)
+const schemas = ref<Record<string, ObjectDetail>>({})
+const error = ref('')
+const notice = ref('')
+
+const permissionKeys: (keyof ObjectPermission)[] = ['create', 'read', 'edit', 'delete', 'viewAll', 'modifyAll']
+
+async function load() {
+  profiles.value = await api.get<ProfileDTO[]>('/admin/profiles')
+}
+
+async function select(profile: ProfileDTO) {
+  notice.value = ''
+  // Fill in every object before rendering: a profile stores only the objects
+  // it was given, and the checkboxes bind straight to this map.
+  const draft: ProfileDTO = JSON.parse(JSON.stringify(profile))
+  for (const object of session.objects) {
+    if (!draft.permissions.objects[object.apiName]) {
+      draft.permissions.objects[object.apiName] = {
+        create: false, read: false, edit: false, delete: false, viewAll: false, modifyAll: false,
+      }
+    }
+    if (!schemas.value[object.apiName]) {
+      schemas.value[object.apiName] = await api.get<ObjectDetail>(`/metadata/objects/${object.apiName}`)
+    }
+  }
+  selected.value = draft
+}
+
+function fieldAccess(objectApiName: string, fieldApiName: string): FieldAccess {
+  return selected.value!.permissions.fields[`${objectApiName}.${fieldApiName}`] ?? 'edit'
+}
+
+function setFieldAccess(objectApiName: string, fieldApiName: string, access: FieldAccess) {
+  selected.value!.permissions.fields[`${objectApiName}.${fieldApiName}`] = access
+}
+
+async function save() {
+  error.value = ''
+  notice.value = ''
+  try {
+    await api.put(`/admin/profiles/${selected.value!.id}`, {
+      name: selected.value!.name,
+      description: selected.value!.description,
+      permissions: selected.value!.permissions,
+    })
+    notice.value = 'Profile saved.'
+    await load()
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+async function create() {
+  const name = prompt('Profile name')
+  if (!name) return
+  await api.post('/admin/profiles', { name, description: '', permissions: { objects: {}, fields: {} } })
+  await load()
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="page-header">
+    <h1>Profiles</h1>
+    <button class="primary" @click="create">New Profile</button>
+  </div>
+
+  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="notice" class="banner info">{{ notice }}</div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>Name</th><th>Description</th><th>Users</th><th></th></tr></thead>
+      <tbody>
+        <tr v-for="profile in profiles" :key="profile.id">
+          <td>{{ profile.name }}</td>
+          <td class="muted">{{ profile.description }}</td>
+          <td>{{ profile.userCount }}</td>
+          <td class="right"><button @click="select(profile)">Edit permissions</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <template v-if="selected">
+    <div class="page-header">
+      <h1>{{ selected.name }}</h1>
+      <button class="primary" @click="save">Save profile</button>
+    </div>
+
+    <div v-for="object in session.objects" :key="object.apiName" class="card">
+      <div class="section-title">
+        {{ object.labelPlural }}
+        <HelpTip
+          text="**create/read/edit/delete** are the basics. **viewAll** shows every record regardless of owner or sharing model; **modifyAll** also allows editing and deleting them. Grant those two sparingly. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+          label="Help for object permissions"
+        />
+      </div>
+      <div class="toolbar">
+        <label v-for="key in permissionKeys" :key="key" style="margin: 0; display: flex; gap: 5px; color: var(--text)">
+          <input v-model="selected.permissions.objects[object.apiName][key]" type="checkbox" />
+          {{ key }}
+        </label>
+      </div>
+      <table v-if="schemas[object.apiName]">
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th style="width: 200px">
+              Access
+              <HelpTip
+                text="**Hidden** strips the field from every response, so it cannot be seen in a report, an export, or through the API. **Read only** shows it but blocks writes. Unset fields default to Edit."
+                label="Help for field access"
+                align="right"
+              />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="field in schemas[object.apiName].schema.fields" :key="field.apiName">
+            <td>{{ field.label }} <span class="muted">({{ field.apiName }})</span></td>
+            <td>
+              <select
+                :value="fieldAccess(object.apiName, field.apiName)"
+                @change="setFieldAccess(object.apiName, field.apiName, ($event.target as HTMLSelectElement).value as FieldAccess)"
+              >
+                <option value="edit">Edit</option>
+                <option value="read">Read only</option>
+                <option value="hidden">Hidden</option>
+              </select>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+</template>

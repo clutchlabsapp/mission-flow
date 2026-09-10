@@ -1,0 +1,405 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { api } from '../../api'
+import { session } from '../../session'
+import HelpTip from '../../components/HelpTip.vue'
+import type { FieldDef, FieldType, ObjectSchema, ValidationRule } from '../../types'
+
+const route = useRoute()
+const schema = ref<ObjectSchema | null>(null)
+const error = ref('')
+const notice = ref('')
+const editingField = ref<FieldDef | null>(null)
+const editingIndex = ref(-1)
+const editingRule = ref<ValidationRule | null>(null)
+const ruleIndex = ref(-1)
+const ruleCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
+
+const fieldTypes: FieldType[] = [
+  'text', 'textarea', 'email', 'phone', 'url',
+  'number', 'currency', 'percent', 'checkbox',
+  'date', 'datetime', 'picklist', 'multipicklist',
+  'reference', 'autoNumber', 'formula',
+]
+
+const isPicklist = computed(() => editingField.value?.type === 'picklist' || editingField.value?.type === 'multipicklist')
+const existingFieldNames = computed(() => schema.value?.fields.map((f) => f.apiName) ?? [])
+
+async function load() {
+  error.value = ''
+  schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
+}
+
+async function save() {
+  error.value = ''
+  notice.value = ''
+  try {
+    schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}`, schema.value)
+    notice.value = 'Saved. The change is live immediately.'
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+function newField() {
+  editingIndex.value = -1
+  editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false }
+}
+
+function editField(index: number) {
+  editingIndex.value = index
+  editingField.value = JSON.parse(JSON.stringify(schema.value!.fields[index]))
+}
+
+function applyField() {
+  if (!editingField.value || !schema.value) return
+  if (editingIndex.value >= 0) {
+    schema.value.fields[editingIndex.value] = editingField.value
+  } else {
+    schema.value.fields.push(editingField.value)
+  }
+  editingField.value = null
+}
+
+function removeField(index: number) {
+  if (!confirm('Remove this field? Stored values stay in the database but stop being shown.')) return
+  schema.value!.fields.splice(index, 1)
+}
+
+function addPicklistValue() {
+  const field = editingField.value!
+  field.picklistValues = [...(field.picklistValues ?? []), { value: '', label: '', active: true }]
+}
+
+function newRule() {
+  ruleIndex.value = -1
+  ruleCheck.value = null
+  editingRule.value = { apiName: '', label: '', condition: '', errorMessage: '', errorField: null, active: true }
+}
+
+function editRule(index: number) {
+  ruleIndex.value = index
+  ruleCheck.value = null
+  editingRule.value = JSON.parse(JSON.stringify(schema.value!.validationRules[index]))
+}
+
+async function checkCondition() {
+  ruleCheck.value = await api.post('/admin/objects/validate-formula', {
+    expression: editingRule.value!.condition,
+    objectApiName: route.params.object,
+  })
+}
+
+function applyRule() {
+  if (!editingRule.value || !schema.value) return
+  if (ruleIndex.value >= 0) {
+    schema.value.validationRules[ruleIndex.value] = editingRule.value
+  } else {
+    schema.value.validationRules.push(editingRule.value)
+  }
+  editingRule.value = null
+}
+
+watch(() => route.params.object, load, { immediate: true })
+</script>
+
+<template>
+  <template v-if="schema">
+    <div class="page-header">
+      <div>
+        <div class="sub">Object Manager</div>
+        <h1>{{ schema.labelPlural }}</h1>
+        <div class="sub">{{ schema.apiName }}</div>
+      </div>
+      <div class="btn-row">
+        <router-link class="btn" :to="`/admin/objects/${schema.apiName}/layout`">Edit layout</router-link>
+        <button class="primary" @click="save">Save object</button>
+      </div>
+    </div>
+
+    <div v-if="error" class="banner error">{{ error }}</div>
+    <div v-if="notice" class="banner info">{{ notice }}</div>
+
+    <div class="card">
+      <div class="section-title">Properties</div>
+      <div class="grid cols-3">
+        <div class="field">
+          <label>Label</label>
+          <input v-model="schema.label" />
+        </div>
+        <div class="field">
+          <label>Plural label</label>
+          <input v-model="schema.labelPlural" />
+        </div>
+        <div class="field">
+          <label>
+            Name field
+            <HelpTip
+              text="The field that titles a record everywhere it appears: list views, lookups, related lists and page headers. It can be a text, formula or auto-number field, but not a multi-select picklist."
+              label="Help for Name field"
+            />
+          </label>
+          <select v-model="schema.nameField">
+            <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>
+            Sharing model
+            <HelpTip
+              text="Who can see and edit records **someone else owns**. Private means only the owner; public read lets everyone look; public read/write lets everyone edit. Deleting is stricter everywhere: owners only, unless a profile grants Modify All. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+              label="Help for Sharing model"
+            />
+          </label>
+          <select v-model="schema.sharingModel">
+            <option value="private">Private (owner only)</option>
+            <option value="publicRead">Public read</option>
+            <option value="publicReadWrite">Public read/write</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>
+            Show in navigation
+            <HelpTip
+              text="Turn this off for junction objects like Membership, which people reach through a related list rather than the left nav. Hidden objects still work everywhere else."
+              label="Help for Show in navigation"
+            />
+          </label>
+          <input v-model="schema.showInNavigation" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>
+            Navigation order
+            <HelpTip
+              text="Lower numbers sort first in the left nav. Leave it blank to sort last, alphabetically."
+              label="Help for Navigation order"
+            />
+          </label>
+          <input v-model.number="schema.displayOrder as number" type="number" min="1" />
+        </div>
+        <div class="field" style="grid-column: span 3">
+          <label>Description</label>
+          <input v-model="schema.description as string" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Fields</div>
+      <table>
+        <thead>
+          <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="(field, index) in schema.fields" :key="field.apiName">
+            <td>{{ field.label }}</td>
+            <td class="muted">{{ field.apiName }}</td>
+            <td>
+              {{ field.type }}
+              <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
+            </td>
+            <td>{{ field.required ? 'Yes' : '' }}</td>
+            <td class="right">
+              <div class="btn-row" style="justify-content: flex-end">
+                <button @click="editField(index)">Edit</button>
+                <button class="danger" @click="removeField(index)">Remove</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="btn-row" style="margin-top: 12px"><button @click="newField">Add field</button></div>
+    </div>
+
+    <div v-if="editingField" class="card">
+      <div class="section-title">{{ editingIndex >= 0 ? 'Edit field' : 'New field' }}</div>
+      <div class="grid cols-3">
+        <div class="field">
+          <label>API name</label>
+          <input v-model="editingField.apiName" :disabled="editingIndex >= 0" />
+        </div>
+        <div class="field">
+          <label>Label</label>
+          <input v-model="editingField.label" />
+        </div>
+        <div class="field">
+          <label>
+            Type
+            <HelpTip
+              text="A field's type is **permanent** once the field is saved, because stored values were written under its rules. To change type, add a new field and move the data. [Field types](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md)"
+              label="Help for Type"
+            />
+          </label>
+          <select v-model="editingField.type" :disabled="editingIndex >= 0">
+            <option v-for="type in fieldTypes" :key="type" :value="type">{{ type }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid cols-3">
+        <div class="field">
+          <label>Required</label>
+          <input v-model="editingField.required" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>
+            Unique
+            <HelpTip
+              text="Refuses a save when another record already holds the same value. Blank values are always allowed, and formula fields cannot be unique."
+              label="Help for Unique"
+            />
+          </label>
+          <input v-model="editingField.unique" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>
+            Help text
+            <HelpTip
+              text="Shown to users as a **?** tooltip beside this field, on both the edit form and the detail page. Links are supported: write them as `[label](https://example.org)`."
+              label="Help for Help text"
+            />
+          </label>
+          <input v-model="editingField.helpText as string" />
+        </div>
+      </div>
+
+      <div v-if="editingField.type === 'reference'" class="grid cols-3">
+        <div class="field">
+          <label>References</label>
+          <select v-model="editingField.referenceTo as string">
+            <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>
+            On parent delete
+            <HelpTip
+              text="What happens to **this** record when the record it points at is deleted. Clear the lookup keeps this record; delete these records suits junctions like Membership; block the delete protects history like Transactions. [Relationships](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/relationships.md)"
+              label="Help for On parent delete"
+            />
+          </label>
+          <select v-model="editingField.deleteConstraint as string">
+            <option value="setNull">Clear the lookup</option>
+            <option value="cascade">Delete these records</option>
+            <option value="restrict">Block the delete</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Relationship name</label>
+          <input v-model="editingField.relationshipName as string" />
+        </div>
+      </div>
+
+      <div v-if="editingField.type === 'formula'" class="field">
+        <label>
+          Formula
+          <HelpTip
+            text="Calculated when the record is read, never stored. It can use any field on **this** record, but not fields on a lookup's target. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
+            label="Help for Formula"
+          />
+        </label>
+        <input v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
+        <div class="help">Available fields: {{ existingFieldNames.join(', ') }}</div>
+      </div>
+
+      <div v-if="isPicklist">
+        <div class="section-title">Picklist values</div>
+        <div v-for="(option, index) in editingField.picklistValues ?? []" :key="index" class="toolbar">
+          <input v-model="option.value" placeholder="value" style="max-width: 180px" />
+          <input v-model="option.label" placeholder="Label" style="max-width: 220px" />
+          <label style="margin: 0"><input v-model="option.active" type="checkbox" /> active</label>
+          <button @click="editingField.picklistValues!.splice(index, 1)">Remove</button>
+        </div>
+        <button @click="addPicklistValue">Add value</button>
+      </div>
+
+      <div class="btn-row" style="margin-top: 14px">
+        <button class="primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
+          Apply
+        </button>
+        <button @click="editingField = null">Cancel</button>
+        <span class="muted">Applying edits the draft; press Save object to persist.</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Validation rules</div>
+      <table v-if="schema.validationRules.length">
+        <thead>
+          <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
+            <td>{{ rule.label }}</td>
+            <td><code>{{ rule.condition }}</code></td>
+            <td>{{ rule.errorMessage }}</td>
+            <td>{{ rule.active ? 'Yes' : 'No' }}</td>
+            <td class="right">
+              <div class="btn-row" style="justify-content: flex-end">
+                <button @click="editRule(index)">Edit</button>
+                <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-else class="empty">No validation rules.</div>
+      <div class="btn-row" style="margin-top: 12px"><button @click="newRule">Add rule</button></div>
+    </div>
+
+    <div v-if="editingRule" class="card">
+      <div class="section-title">{{ ruleIndex >= 0 ? 'Edit rule' : 'New rule' }}</div>
+      <div class="grid cols-2">
+        <div class="field">
+          <label>API name</label>
+          <input v-model="editingRule.apiName" />
+        </div>
+        <div class="field">
+          <label>Label</label>
+          <input v-model="editingRule.label" />
+        </div>
+      </div>
+      <div class="field">
+        <label>
+          Condition — the save is blocked when this is true
+          <HelpTip
+            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
+            label="Help for Condition"
+          />
+        </label>
+        <input v-model="editingRule.condition" placeholder='amount <= 0' />
+        <div v-if="ruleCheck" class="help" :style="{ color: ruleCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }">
+          {{ ruleCheck.valid ? 'Expression is valid' : ruleCheck.error }}
+        </div>
+      </div>
+      <div class="grid cols-2">
+        <div class="field">
+          <label>Error message</label>
+          <input v-model="editingRule.errorMessage" />
+        </div>
+        <div class="field">
+          <label>
+            Show error on field
+            <HelpTip
+              text="Attaches the message to one field so the form highlights it. Leave it on Whole record for a rule that spans several fields."
+              label="Help for Show error on field"
+            />
+          </label>
+          <select v-model="editingRule.errorField as string">
+            <option :value="null">Whole record</option>
+            <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Active</label>
+        <input v-model="editingRule.active" type="checkbox" />
+      </div>
+      <div class="btn-row">
+        <button @click="checkCondition">Check syntax</button>
+        <button class="primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">Apply</button>
+        <button @click="editingRule = null">Cancel</button>
+      </div>
+    </div>
+  </template>
+</template>

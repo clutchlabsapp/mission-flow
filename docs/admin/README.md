@@ -1,0 +1,39 @@
+[Documentation](../README.md) › Administrator Guide
+
+# Administrator Guide
+
+Reference for the people who shape the system. Everything here is edited under
+**Setup** in the left nav, which only administrators see.
+
+Changes take effect on the next request. There is no migration to run, no
+restart, and no deploy — an object definition is a row in the database, and
+saving it is the whole operation.
+
+| Page | What's in it |
+| --- | --- |
+| [The starter schema](starter-schema.md) | The eight objects a new install ships with, and the reasoning behind them |
+| [Objects](objects.md) | Creating objects; labels, name field, sharing model, navigation |
+| [Fields](fields.md) | All sixteen types, with what each accepts and enforces |
+| [Relationships](relationships.md) | Lookups, and what a delete does to the records below it |
+| [Formulas](formulas.md) | Operators, functions, context variables, calculated fields |
+| [Validation rules](validation-rules.md) | Conditions that block a save, and how to write them |
+| [Page layouts](layouts.md) | Sections, field placement, list columns, related lists |
+| [Permissions](permissions.md) | Object, field and record-ownership access |
+| [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
+| [Reports](reports.md) | Filters, filter logic, and whose permissions apply |
+| [Changing a live schema](changing-a-live-schema.md) | What's refused on an object that holds data, and why |
+| [Naming rules](naming.md) | Words the product reserves |
+
+## Where to start
+
+Setting up for the first time: read [The starter schema](starter-schema.md),
+then [Permissions](permissions.md) and [Users and profiles](users-and-profiles.md)
+so people can sign in with the right access. Extend the schema after that.
+
+Before changing an object that already holds records, read
+[Changing a live schema](changing-a-live-schema.md) — a few changes are refused
+outright to protect data, and knowing which ones saves a wasted afternoon.
+
+---
+
+Next: [The starter schema](starter-schema.md)

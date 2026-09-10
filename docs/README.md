@@ -1,0 +1,70 @@
+# Mission Flow documentation
+
+## [Installation](install/README.md)
+
+Getting a server running, from prerequisites to production hardening.
+
+| | |
+| --- | --- |
+| [Prerequisites](install/prerequisites.md) | What has to be on the machine first |
+| [Quickstart](install/quickstart.md) | Six steps to a working system |
+| [Running in containers](install/containers.md) | Database, API and web app from one compose file |
+| [What gets installed](install/what-gets-installed.md) | The pieces, the ports, the tables |
+| [Configuration](install/configuration.md) | Environment variables, your own Postgres, tests |
+| [Going to production](install/production.md) | What to change before real users |
+| [Troubleshooting](install/troubleshooting.md) | Failures people actually hit |
+
+## [User Guide](guide/README.md)
+
+Day-to-day work, one task per section.
+
+| | |
+| --- | --- |
+| [Getting started](guide/getting-started.md) | Signing in and finding your way around |
+| [People and groups](guide/people-and-groups.md) | Adding people, families and organizations |
+| [Money](guide/money.md) | Pledges, gifts and payments |
+| [Activity](guide/activity.md) | Interactions and tasks |
+| [Initiatives](guide/initiatives.md) | Appeals, events and who took part |
+| [Finding and reporting](guide/finding-and-reporting.md) | Search, reports, CSV export |
+| [When something goes wrong](guide/when-something-goes-wrong.md) | Error messages and missing records |
+
+## [Administrator Guide](admin/README.md)
+
+Shaping the system: objects, fields, rules, layouts and access.
+
+| | |
+| --- | --- |
+| [The starter schema](admin/starter-schema.md) | What ships, and why it's shaped that way |
+| [Objects](admin/objects.md) | Creating objects and their properties |
+| [Fields](admin/fields.md) | The sixteen field types |
+| [Relationships](admin/relationships.md) | Lookups and delete behavior |
+| [Formulas](admin/formulas.md) | The expression language |
+| [Validation rules](admin/validation-rules.md) | Blocking bad saves |
+| [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
+| [Permissions](admin/permissions.md) | Object, field and record-level access |
+| [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
+| [Reports](admin/reports.md) | How saved reports behave |
+| [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
+| [Naming rules](admin/naming.md) | Reserved words |
+
+## [Development](development/architecture.md)
+
+[Architecture](development/architecture.md) — how the metadata engine works inside.
+
+---
+
+## About these guides
+
+Each guide is written to a different shape, deliberately.
+
+**Installation** is a runbook: one supported path, a check after every step,
+and branching kept out of the main line. **The administrator guide** is
+reference tables paired with short explanations of consequences, because admins
+arrive with a specific question and their mistakes affect everyone. **The user
+guide** is one self-contained task per section, because nobody reads a CRM
+manual front to back — they search it mid-task.
+
+Screenshots show the eight objects a new install ships with: Person, Group,
+Membership, Initiative, Participation, Transaction, Interaction and Task. If
+your administrator has renamed or added objects, your screens will differ in
+their labels; the mechanics are the same.

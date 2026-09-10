@@ -1,0 +1,87 @@
+name: mission-flow
+
+# Shared by the api, migrate and seed services — they run the same image with
+# different commands.
+x-api-environment: &api-environment
+  DATABASE_URL: postgres://${POSTGRES_USER:-missionflow}:${POSTGRES_PASSWORD:-missionflow}@db:5432/${POSTGRES_DB:-missionflow}
+  SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
+  # Secure cookies need HTTPS. Leave false for local compose; set it to true
+  # once a TLS-terminating proxy sits in front of the web service.
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-missionflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
+      POSTGRES_DB: ${POSTGRES_DB:-missionflow}
+    ports:
+      # 5433 on the host so it can't collide with a local Postgres on 5432.
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-missionflow}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot: creates the system tables, then exits. The api waits for it.
+  migrate:
+    build:
+      context: ./server
+    image: mission-flow-api
+    command: ["migrate", "--yes"]
+    environment: *api-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./server
+    image: mission-flow-api
+    environment: *api-environment
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+    image: mission-flow-web
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Loads the starter schema and the first administrator. Not part of `up`:
+  #   docker compose --profile seed run --rm seed
+  seed:
+    profiles: ["seed"]
+    build:
+      context: ./server
+    image: mission-flow-api
+    command: ["seed"]
+    environment: *api-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  pgdata:

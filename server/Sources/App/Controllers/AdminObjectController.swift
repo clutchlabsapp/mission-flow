@@ -1,0 +1,126 @@
+import Fluent
+import Vapor
+
+/// Admin CRUD over object metadata. Saving here is what "creating an object"
+/// means — no DDL runs, the definition simply changes.
+struct AdminObjectController: RouteCollection {
+    func boot(routes: RoutesBuilder) throws {
+        let objects = routes.grouped("objects")
+        objects.get(use: index)
+        objects.post(use: create)
+        objects.get(":object", use: show)
+        objects.put(":object", use: update)
+        objects.delete(":object", use: delete)
+        objects.post("validate-formula", use: validateFormula)
+    }
+
+    struct ObjectRow: Content {
+        let apiName: String
+        let label: String
+        let labelPlural: String
+        let fieldCount: Int
+        let recordCount: Int
+        let isActive: Bool
+    }
+
+    func index(req: Request) async throws -> [ObjectRow] {
+        let definitions = try await ObjectDefinition.query(on: req.db).sort(\.$apiName).all()
+        var rows: [ObjectRow] = []
+        for definition in definitions {
+            let count = try await RecordRow.query(on: req.db)
+                .filter(\.$objectApiName == definition.apiName)
+                .count()
+            rows.append(ObjectRow(
+                apiName: definition.apiName,
+                label: definition.objectSchema.label,
+                labelPlural: definition.objectSchema.labelPlural,
+                fieldCount: definition.objectSchema.fields.count,
+                recordCount: count,
+                isActive: definition.isActive
+            ))
+        }
+        return rows
+    }
+
+    func show(req: Request) async throws -> ObjectSchema {
+        try await find(req: req).objectSchema
+    }
+
+    func create(req: Request) async throws -> ObjectSchema {
+        let schema = try req.content.decode(ObjectSchema.self)
+        let existing = try await MetadataService(db: req.db).allSchemas()
+        try SchemaValidator.validate(schema, previous: nil, others: existing)
+        guard try await ObjectDefinition.query(on: req.db).filter(\.$apiName == schema.apiName).count() == 0 else {
+            throw Abort(.conflict, reason: "An object named '\(schema.apiName)' already exists")
+        }
+        let definition = ObjectDefinition(objectSchema: schema)
+        try await definition.save(on: req.db)
+        return schema
+    }
+
+    func update(req: Request) async throws -> ObjectSchema {
+        let definition = try await find(req: req)
+        let schema = try req.content.decode(ObjectSchema.self)
+        guard schema.apiName == definition.apiName else {
+            throw Abort(.badRequest, reason: "An object's API name cannot be changed")
+        }
+        let others = try await MetadataService(db: req.db).allSchemas().filter { $0.apiName != schema.apiName }
+        try SchemaValidator.validate(schema, previous: definition.objectSchema, others: others)
+        definition.objectSchema = schema
+        try await definition.save(on: req.db)
+        return schema
+    }
+
+    /// Deactivates rather than dropping, so records stay recoverable.
+    func delete(req: Request) async throws -> HTTPStatus {
+        let definition = try await find(req: req)
+        let dependents = try await MetadataService(db: req.db).allSchemas().filter { other in
+            other.apiName != definition.apiName && other.referenceFields.contains { $0.referenceTo == definition.apiName }
+        }
+        guard dependents.isEmpty else {
+            throw Abort(.conflict, reason: "\(dependents.map { $0.label }.joined(separator: ", ")) still reference this object")
+        }
+        definition.isActive = false
+        try await definition.save(on: req.db)
+        return .noContent
+    }
+
+    struct FormulaCheck: Content {
+        let expression: String
+        let objectApiName: String
+    }
+
+    struct FormulaCheckResult: Content {
+        let valid: Bool
+        let error: String?
+        let sample: JSONValue?
+    }
+
+    /// Compiles an expression against the object's fields so the admin UI can
+    /// show errors before the rule is saved.
+    func validateFormula(req: Request) async throws -> FormulaCheckResult {
+        let ctx = try req.requireAuth()
+        let check = try req.content.decode(FormulaCheck.self)
+        let schema = try await req.metadata.schema(check.objectApiName)
+        do {
+            let context = FormulaContext(
+                fields: FormulaSupport.fieldContext(schema: schema, values: [:]),
+                variables: FormulaSupport.userVariables(ctx)
+            )
+            let value = try Evaluator.evaluate(check.expression, context: context)
+            return FormulaCheckResult(valid: true, error: nil, sample: value)
+        } catch let error as FormulaError {
+            return FormulaCheckResult(valid: false, error: error.description, sample: nil)
+        } catch {
+            return FormulaCheckResult(valid: false, error: "\(error)", sample: nil)
+        }
+    }
+
+    private func find(req: Request) async throws -> ObjectDefinition {
+        let apiName = try req.parameters.require("object")
+        guard let definition = try await ObjectDefinition.query(on: req.db).filter(\.$apiName == apiName).first() else {
+            throw Abort(.notFound, reason: "Unknown object '\(apiName)'")
+        }
+        return definition
+    }
+}

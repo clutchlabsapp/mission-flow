@@ -1,0 +1,82 @@
+import Fluent
+import Vapor
+
+struct AuthController: RouteCollection {
+    func boot(routes: RoutesBuilder) throws {
+        let auth = routes.grouped("auth")
+        auth.post("login", use: login)
+        auth.post("logout", use: logout)
+        auth.get("me", use: me)
+    }
+
+    struct LoginRequest: Content {
+        let email: String
+        let password: String
+    }
+
+    func login(req: Request) async throws -> Response {
+        let input = try req.content.decode(LoginRequest.self)
+        guard let user = try await User.query(on: req.db)
+            .filter(\.$email == input.email.lowercased())
+            .with(\.$profile)
+            .first(),
+            user.isActive,
+            try Bcrypt.verify(input.password, created: user.passwordHash)
+        else {
+            throw Abort(.unauthorized, reason: "Invalid email or password")
+        }
+
+        let ttlDays = Int(Environment.get("SESSION_TTL_DAYS") ?? "14") ?? 14
+        let token = [UInt8].random(count: 32).base64.replacingOccurrences(of: "/", with: "_")
+        let expires = Date().addingTimeInterval(Double(ttlDays) * 86400)
+        try await UserSession(token: token, userID: try user.requireID(), expiresAt: expires).save(on: req.db)
+
+        // Secure cookies are dropped by browsers over plain HTTP, so containers
+        // behind a proxy that terminates TLS elsewhere can override the default.
+        let secureCookie = Environment.get("SESSION_COOKIE_SECURE")
+            .map { ["true", "1", "yes"].contains($0.lowercased()) }
+            ?? (req.application.environment == .production)
+
+        let response = Response(status: .ok)
+        try response.content.encode(user.asPublic())
+        response.cookies[sessionCookieName] = HTTPCookies.Value(
+            string: token,
+            expires: expires,
+            isSecure: secureCookie,
+            isHTTPOnly: true,
+            sameSite: .lax
+        )
+        return response
+    }
+
+    func logout(req: Request) async throws -> Response {
+        if let token = req.cookies[sessionCookieName]?.string {
+            try await UserSession.query(on: req.db).filter(\.$token == token).delete()
+        }
+        let response = Response(status: .noContent)
+        response.cookies[sessionCookieName] = .expired
+        return response
+    }
+
+    struct MeResponse: Content {
+        let user: User.Public
+        let permissions: PermissionSet
+    }
+
+    func me(req: Request) async throws -> MeResponse {
+        let ctx = try req.requireAuth()
+        guard let user = try await User.query(on: req.db)
+            .filter(\.$id == ctx.userID)
+            .with(\.$profile)
+            .first() else {
+            throw Abort(.unauthorized)
+        }
+        return MeResponse(user: user.asPublic(), permissions: ctx.permissions)
+    }
+}
+
+extension HTTPCookies.Value {
+    static var expired: HTTPCookies.Value {
+        HTTPCookies.Value(string: "", expires: Date(timeIntervalSince1970: 0), isHTTPOnly: true)
+    }
+}

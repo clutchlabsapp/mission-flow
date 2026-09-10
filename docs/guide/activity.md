@@ -1,0 +1,58 @@
+[Documentation](../README.md) › [User Guide](README.md)
+
+# Activity
+
+Logging what happened, and tracking what still needs doing.
+
+## Log a call, email or meeting
+
+Interactions are things that already happened. Log them so the next person to
+pick up the relationship knows where it stands.
+
+1. Open the person, group or initiative it concerned.
+2. In the **Interactions** related list, select **New**.
+3. Enter a **Subject** — short and specific, e.g. "Thank-you call for spring
+   gift".
+4. Choose the **Type**: Call, Email, Meeting, Note or Event.
+5. Set the **Date** it happened.
+6. Write what came of it in **Summary**.
+7. Select **Save**.
+
+If it hasn't happened yet, it's a [task](#create-a-task), not an interaction.
+
+![The new interaction form with subject, type, date, related records and summary](../images/interaction-new.png)
+
+## Create a task
+
+1. Open the person, group or initiative it relates to — or select **Tasks** for
+   one that stands alone.
+2. In the **Tasks** related list, select **New**.
+3. Enter the **Subject**: what needs doing.
+4. Leave **Status** as *Open*.
+5. Set the **Priority** and a **Due Date**.
+6. Select **Save**.
+
+The task belongs to whoever created it, and the owner is the assignee. To hand
+a task to a colleague, ask an administrator — they see an **Owner** picker at
+the top of the edit form.
+
+As work progresses, edit the task and move **Status** to *In Progress*,
+*Waiting*, *Done* or *Cancelled*. Mark tasks Done rather than deleting them;
+the record of what was handled is often the useful part.
+
+## See what's due
+
+1. Select **Tasks**.
+2. Select the **Due Date** column header to sort by date. Select it again to
+   flip the order.
+
+For a saved view you can come back to — "my open tasks, soonest first" — build
+it as a [report](finding-and-reporting.md#build-a-report) with a filter of Status *equals* open.
+
+![The Tasks list sorted by due date, showing status, priority and related people](../images/tasks-list.png)
+
+*Selecting a column header sorts by it; selecting it again reverses the order.*
+
+---
+
+Next: [Initiatives](initiatives.md)
