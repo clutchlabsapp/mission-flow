@@ -191,7 +191,16 @@ struct RecordService {
 
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
-        try await row.save(on: db)
+        try await db.transaction { transaction in
+            try await row.save(on: transaction)
+            try await ChangeLog(db: transaction).record(.created(
+                objectApiName: schema.apiName,
+                recordID: try row.requireID(),
+                actorID: user.userID,
+                ownerID: row.$owner.id,
+                data: row.data
+            ))
+        }
         return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
     }
 
@@ -206,6 +215,7 @@ struct RecordService {
             throw Abort(.forbidden, reason: "You cannot edit this record")
         }
         let validator = ValidationService(db: db, schema: schema)
+        let before = row.data
         row.data = try await validator.validate(
             input: writableInput(schema, input),
             existing: row.data,
@@ -216,7 +226,18 @@ struct RecordService {
             row.$owner.id = ownerID
         }
         row.updatedBy = user.userID
-        try await row.save(on: db)
+        let after = row.data
+        try await db.transaction { transaction in
+            try await row.save(on: transaction)
+            try await ChangeLog(db: transaction).record(RecordChange.updated(
+                objectApiName: schema.apiName,
+                recordID: id,
+                actorID: user.userID,
+                ownerID: row.$owner.id,
+                before: before,
+                after: after
+            ))
+        }
         return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
     }
 
@@ -232,20 +253,32 @@ struct RecordService {
         }
         // One transaction, so a `restrict` further down the tree rolls back the
         // cascades and lookup clears made before it.
+        let data = row.data
+        let ownerID = row.$owner.id
         try await db.transaction { transaction in
             let scoped = RecordService(db: transaction, user: user)
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
+            try await ChangeLog(db: transaction).record(.deleted(
+                objectApiName: schema.apiName,
+                recordID: id,
+                actorID: user.userID,
+                ownerID: ownerID,
+                data: data
+            ))
         }
     }
 
     /// Applies each child object's delete constraint before removing the parent.
+    /// Every record this touches emits its own change, so an integration sees the
+    /// cascade rather than silently losing track of the children.
     func cascade(from schema: ObjectSchema, id: UUID) async throws {
         let all = try await MetadataService(db: db).allSchemas()
+        let log = ChangeLog(db: db)
         for child in all {
             for field in child.referenceFields where field.referenceTo == schema.apiName {
                 let children = try await sql.raw("""
-                    SELECT id FROM records
+                    SELECT id, data, owner_id FROM records
                     WHERE object_api_name = \(bind: child.apiName)
                       AND deleted_at IS NULL
                       AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
@@ -257,15 +290,41 @@ struct RecordService {
                 case .cascade:
                     for childRow in children {
                         let childID = try childRow.decode(column: "id", as: UUID.self)
+                        let childData = try childRow.decode(column: "data", as: [String: JSONValue].self)
+                        let childOwner = (try? childRow.decode(column: "owner_id", as: UUID?.self)) ?? nil
                         try await cascade(from: child, id: childID)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
+                        try await log.record(.deleted(
+                            objectApiName: child.apiName,
+                            recordID: childID,
+                            actorID: user.userID,
+                            ownerID: childOwner,
+                            data: childData
+                        ))
                     }
                 case .setNull:
+                    // Scoped to live rows so an already-deleted child is left alone.
                     try await sql.raw("""
                         UPDATE records SET data = data - \(bind: field.apiName)
                         WHERE object_api_name = \(bind: child.apiName)
+                          AND deleted_at IS NULL
                           AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
                         """).run()
+                    for childRow in children {
+                        let childID = try childRow.decode(column: "id", as: UUID.self)
+                        let before = try childRow.decode(column: "data", as: [String: JSONValue].self)
+                        let childOwner = (try? childRow.decode(column: "owner_id", as: UUID?.self)) ?? nil
+                        var after = before
+                        after.removeValue(forKey: field.apiName)
+                        try await log.record(RecordChange.updated(
+                            objectApiName: child.apiName,
+                            recordID: childID,
+                            actorID: user.userID,
+                            ownerID: childOwner,
+                            before: before,
+                            after: after
+                        ))
+                    }
                 }
             }
         }

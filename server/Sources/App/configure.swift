@@ -9,6 +9,7 @@ public func configure(_ app: Application) async throws {
     app.databases.use(.postgres(configuration: config), as: .psql)
 
     app.migrations.add(CreateSchema())
+    app.migrations.add(AddEventLog())
 
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()
