@@ -326,8 +326,9 @@ Say you want every gift over $1,000 received this spring.
 1. Select **Reports**, then **New Report**.
 2. Name it — "Spring gifts over $1,000".
 3. Choose the **Object**: Transactions.
-4. Tick the **Columns** you want: Transaction Number, Amount, Stage, Date,
-   Person.
+4. Under **Columns**, tick what you want to see and untick what you don't —
+   the first few are ticked for you. For this report: Transaction Number,
+   Amount, Stage, Date, Person.
 5. Under Filters, select **Add filter** three times and set:
    - Amount — *at least* — 1000
    - Stage — *equals* — received

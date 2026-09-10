@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../session'
+import FieldValue from '../components/FieldValue.vue'
 import type { FieldDef, FilterOperator, ObjectDetail, RecordPage, ReportDef, ReportSummary } from '../types'
 
 const route = useRoute()
@@ -205,7 +206,13 @@ watch(() => route.params.id, load, { immediate: true })
       </thead>
       <tbody>
         <tr v-for="record in preview.page.records.slice(0, 20)" :key="record.id">
-          <td v-for="column in preview.columns" :key="column.apiName">{{ record.data[column.apiName] ?? '—' }}</td>
+          <td v-for="column in preview.columns" :key="column.apiName">
+            <FieldValue
+              :field="column"
+              :value="record.data[column.apiName]"
+              :reference="record.references[column.apiName]"
+            />
+          </td>
         </tr>
       </tbody>
     </table>

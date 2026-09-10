@@ -132,10 +132,11 @@ That's a working install. Read the [User Guide](user-guide.md) next, or the
 | API | localhost:8080 | Swift + Vapor |
 | Web app | localhost:5173 | Vite dev server, proxies `/api` to port 8080 |
 
-Seven tables get created. Six hold system data (`users`, `user_sessions`,
-`profiles`, `object_definitions`, `page_layouts`, `reports`); the seventh,
-`records`, holds every CRM record of every object as JSONB. Adding fields and
-objects later never adds tables.
+Eight tables get created. Six hold system data (`users`, `user_sessions`,
+`profiles`, `object_definitions`, `page_layouts`, `reports`), one — `records` —
+holds every CRM record of every object as JSONB, and `_fluent_migrations` is
+bookkeeping for the migration runner. Adding fields and objects later never
+adds tables.
 
 ## Configuration
 
