@@ -257,12 +257,31 @@ enum FormulaSupport {
         ]
     }
 
+    /// Every relationship path used by the object's formula fields.
+    static func relationshipPaths(schema: ObjectSchema) -> Set<String> {
+        schema.fields
+            .filter { $0.isComputed }
+            .compactMap(\.formula)
+            .reduce(into: Set<String>()) { $0.formUnion(FormulaPaths.relationshipPaths(in: $1)) }
+    }
+
     /// Evaluates formula fields for display. Failures render as blank.
-    static func computed(schema: ObjectSchema, values: [String: JSONValue], user: AuthContext) -> [String: JSONValue] {
+    /// - Parameter related: values read through lookups, keyed by path. Paths
+    ///   the user may not see are absent and evaluate as blank.
+    static func computed(
+        schema: ObjectSchema,
+        values: [String: JSONValue],
+        user: AuthContext,
+        related: [String: JSONValue] = [:]
+    ) -> [String: JSONValue] {
         let formulaFields = schema.fields.filter { $0.isComputed && $0.formula != nil }
         guard !formulaFields.isEmpty else { return values }
         var result = values
-        let context = FormulaContext(fields: fieldContext(schema: schema, values: values), variables: userVariables(user))
+        var fields = fieldContext(schema: schema, values: values)
+        for path in relationshipPaths(schema: schema) {
+            fields[path] = related[path] ?? .null
+        }
+        let context = FormulaContext(fields: fields, variables: userVariables(user))
         for field in formulaFields {
             result[field.apiName] = (try? Evaluator.evaluate(field.formula!, context: context)) ?? .null
         }

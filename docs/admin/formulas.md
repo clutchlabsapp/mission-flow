@@ -46,8 +46,6 @@ TRIM(firstName & " " & lastName)
 
 Limits worth knowing:
 
-- **Same record only.** A formula can read any field on its own record, but not
-  fields on a lookup's target. `TEXT(primaryGroup)` gives you an id, not a name.
 - **Not required, not unique.** Both are rejected — the value isn't the user's
   to control.
 - **Not sortable in the database.** Clicking a formula column header won't
@@ -55,6 +53,58 @@ Limits worth knowing:
 - **Search adapts.** When an object's name field is a formula, list-view search
   covers every stored text field instead, so searching People for "Chen" still
   works even though `fullName` isn't stored.
+
+## Reading through lookups
+
+A formula can follow a lookup with a dot. On Transaction:
+
+```
+group.name                  the donor group's name
+person.primaryGroup.city    the donor's group's city — two hops
+```
+
+Each dot is one hop, and at most **three** hops are allowed. Every hop is
+another batch of queries when records are read, which is why the ceiling is low.
+
+![The field editor checking the formula person.primaryGroup.city](../images/formula-editor.png)
+
+*Check syntax compiles the path against the schema, so a wrong field name is
+caught here rather than at save time.*
+
+![A transaction's Attribution section showing Donor Group and Donor City filled in from related records](../images/formula-related-values.png)
+
+*Two formula fields reading through lookups: one hop, and two.*
+
+### What's refused
+
+| Written | Why it's rejected |
+| --- | --- |
+| `group.nope` | `nope` isn't a field on Group |
+| `amount.name` | `amount` isn't a lookup, so nothing can be read through it |
+| `person.fullName` | Formulas cannot read other formulas — reference the fields it's built from |
+| `a.b.c.d.e` | More than three hops |
+
+The rule against reading another formula is what makes cycles impossible: two
+objects can't end up waiting on each other's calculations. It's a deliberate
+restriction and may loosen later.
+
+### Permissions still apply
+
+A related value is only read if the person viewing the record is allowed to see
+it. If their profile can't read the related object, or hides the field being
+read, or the related record is private and owned by someone else, the formula
+gets a blank for that value instead — the same as if the lookup were empty.
+
+This means two people can legitimately see different values in the same formula
+field, and it means a formula can never be used to reach around permissions.
+Write formulas so a blank reads sensibly: `BLANKVALUE(group.name, "—")` rather
+than `"Given by " & group.name`.
+
+### What it costs
+
+Values are fetched in batches: for a page of records, one query per referenced
+object per hop, not one query per record. A page of 100 transactions carrying a
+two-hop formula costs the same handful of queries as a page of 10.
 
 ---
 

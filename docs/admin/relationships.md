@@ -30,6 +30,13 @@ A lookup can point at its own object (Initiative → Parent Initiative).
 
 *Choosing the reference type reveals the three settings that define the relationship.*
 
+## Reading values through a lookup
+
+A lookup isn't only a link — [formula fields](formulas.md#reading-through-lookups)
+can read values through it with a dot, up to three hops:
+`person.primaryGroup.city`. Permissions are re-checked at every hop, so a
+related value the viewer can't see comes back blank rather than leaking.
+
 ---
 
 Next: [Formulas](formulas.md)

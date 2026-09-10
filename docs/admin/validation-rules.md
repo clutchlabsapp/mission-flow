@@ -32,6 +32,18 @@ ISBLANK(person) AND ISBLANK(group)
 save. Use it — a rule that references a misspelled field is rejected when the
 object is saved, but the message is easier to read here.
 
+Unlike [formula fields](formulas.md#reading-through-lookups), a validation rule
+can only use fields stored on **this** record. Two things are refused when the
+object is saved:
+
+- **Reading through a lookup** (`group.name`). A related value the saving user
+  isn't allowed to see would come back blank, quietly weakening the rule for
+  exactly the people it constrains — so rules don't traverse at all.
+- **Referencing a formula field.** Formula values are calculated on read and
+  never stored, so there is nothing for a rule to test at save time.
+
+Write the rule against the fields the user is actually filling in.
+
 Rules run on both create and edit, and on API writes as well as UI ones.
 Existing records that violate a new rule are left alone until someone edits
 them, at which point the save is blocked. Adding a strict rule to an object with
