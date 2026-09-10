@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
+import HelpTip from '../../components/HelpTip.vue'
 import type { UserPublic } from '../../types'
 
 interface ProfileDTO {
@@ -88,7 +89,32 @@ onMounted(load)
   <div class="card">
     <table>
       <thead>
-        <tr><th>Name</th><th>Email</th><th>Profile</th><th>Admin</th><th>Active</th><th></th></tr>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>
+            Profile
+            <HelpTip
+              text="The bundle of permissions this person carries. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+              label="Help for Profile"
+            />
+          </th>
+          <th>
+            Admin
+            <HelpTip
+              text="Administrators bypass every permission and see Setup. Nothing can be hidden from them, so keep this rare. You cannot remove your own administrator flag."
+              label="Help for Admin"
+            />
+          </th>
+          <th>
+            Active
+            <HelpTip
+              text="Unticking signs the person out immediately and blocks future sign-ins, while keeping the records they own. Use it instead of deleting people who leave."
+              label="Help for Active"
+            />
+          </th>
+          <th></th>
+        </tr>
       </thead>
       <tbody>
         <tr v-for="user in users" :key="user.id">

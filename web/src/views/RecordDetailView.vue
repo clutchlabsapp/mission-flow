@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../session'
 import FieldValue from '../components/FieldValue.vue'
+import HelpTip from '../components/HelpTip.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
 
 const route = useRoute()
@@ -83,7 +84,14 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
       <div class="grid" :class="`cols-${section.columns}`">
         <div v-for="item in section.fields" :key="item.fieldApiName" class="field">
           <template v-if="fieldDef(item.fieldApiName)">
-            <label>{{ fieldDef(item.fieldApiName)!.label }}</label>
+            <label>
+              {{ fieldDef(item.fieldApiName)!.label }}
+              <HelpTip
+                v-if="fieldDef(item.fieldApiName)!.helpText"
+                :text="fieldDef(item.fieldApiName)!.helpText!"
+                :label="`Help for ${fieldDef(item.fieldApiName)!.label}`"
+              />
+            </label>
             <div>
               <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" :reference="record.references[item.fieldApiName]" />
             </div>

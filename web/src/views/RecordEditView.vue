@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type ApiError } from '../api'
 import FieldInput from '../components/FieldInput.vue'
+import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
 import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
 
@@ -40,6 +41,9 @@ async function load() {
   if (isNew.value) {
     const defaults: Record<string, unknown> = {}
     for (const field of detail.value.schema.fields) {
+      // Auto-numbers keep their format string in defaultValue, and formulas are
+      // computed — neither is a value to prefill.
+      if (field.type === 'autoNumber' || field.type === 'formula') continue
       if (field.defaultValue !== undefined && field.defaultValue !== null) {
         defaults[field.apiName] = field.defaultValue
       }
@@ -101,12 +105,17 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
         <div class="section-title">Ownership</div>
         <div class="grid cols-2">
           <div class="field">
-            <label>Owner</label>
+            <label>
+              Owner
+              <HelpTip
+                text="The owner can always edit and delete this record, whatever the object's sharing model says. On a Task, the owner is the person the task is assigned to. Only administrators can change it. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+                label="Help for Owner"
+              />
+            </label>
             <select v-model="ownerId">
               <option :value="null">{{ isNew ? 'Me' : 'Unchanged' }}</option>
               <option v-for="user in owners" :key="user.id" :value="user.id">{{ user.name }}</option>
             </select>
-            <div class="help">The owner may edit this record; on a Task, the owner is the assignee</div>
           </div>
         </div>
       </div>

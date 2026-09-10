@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
+import HelpTip from '../../components/HelpTip.vue'
 import type { LayoutDef, ObjectSchema } from '../../types'
 
 const route = useRoute()
@@ -119,7 +120,13 @@ watch(() => route.params.object, load, { immediate: true })
     <div class="btn-row" style="margin-bottom: 20px"><button @click="addSection">Add section</button></div>
 
     <div class="card">
-      <div class="section-title">List view columns</div>
+      <div class="section-title">
+        List view columns
+        <HelpTip
+          text="The columns shown when someone opens this object from the left nav. The **first** column is the link to the record, so put something recognisable there."
+          label="Help for List view columns"
+        />
+      </div>
       <div class="grid cols-3">
         <label v-for="field in schema.fields" :key="field.apiName" style="display: flex; gap: 6px; color: var(--text)">
           <input
@@ -135,7 +142,13 @@ watch(() => route.params.object, load, { immediate: true })
     </div>
 
     <div class="card">
-      <div class="section-title">Related lists</div>
+      <div class="section-title">
+        Related lists
+        <HelpTip
+          text="Child records shown at the bottom of this object's page. Name the child object and the lookup field on it that points back here — Person's Transactions list uses `transaction` via `person`. Each list gets a **New** button that fills that lookup in. [Page layouts](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/layouts.md)"
+          label="Help for Related lists"
+        />
+      </div>
       <div v-for="(list, index) in layout.relatedLists" :key="index" class="toolbar">
         <input v-model="list.label" placeholder="Label" style="max-width: 160px" />
         <select v-model="list.childObject" style="max-width: 170px">

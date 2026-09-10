@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldDef } from '../types'
+import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
 
 const props = defineProps<{
@@ -29,6 +30,13 @@ function toggleMulti(option: string, checked: boolean) {
 
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
 
+// Values the user never types, so the empty box says where they come from.
+const generatedPlaceholder = computed(() => {
+  if (props.field.type === 'autoNumber') return 'Assigned when saved'
+  if (props.field.type === 'formula') return 'Calculated'
+  return undefined
+})
+
 // <input type="datetime-local"> only accepts YYYY-MM-DDTHH:mm; the API stores
 // a full ISO timestamp.
 const localDateTime = computed({
@@ -42,6 +50,7 @@ const localDateTime = computed({
     <label>
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
+      <HelpTip v-if="field.helpText" :text="field.helpText" :label="`Help for ${field.label}`" />
     </label>
 
     <textarea v-if="field.type === 'textarea'" v-model="value as string" :disabled="disabled" />
@@ -100,10 +109,10 @@ const localDateTime = computed({
       v-model="value as string"
       type="text"
       :maxlength="field.maxLength"
+      :placeholder="generatedPlaceholder"
       :disabled="disabled || field.type === 'formula' || field.type === 'autoNumber'"
     />
 
-    <div v-if="field.helpText" class="help">{{ field.helpText }}</div>
     <div v-if="error" class="error">{{ error }}</div>
   </div>
 </template>

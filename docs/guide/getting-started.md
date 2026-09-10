@@ -18,6 +18,15 @@ set a new one.
 
 ![The Mission Flow sign-in page with email and password fields](../images/signin.png)
 
+## Getting help inside the app
+
+A **?** beside a field or a setting opens a short explanation — hover it, tab to
+it, or tap it on a touchscreen. Some of them link back into these guides for the
+longer version.
+
+Your administrator can add help to any field, so the ones you see may be
+specific to your organization.
+
 ## What's in the left nav
 
 **Objects** — the records you work with:

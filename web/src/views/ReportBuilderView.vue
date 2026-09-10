@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../session'
 import FieldValue from '../components/FieldValue.vue'
+import HelpTip from '../components/HelpTip.vue'
 import type { FieldDef, FilterOperator, ObjectDetail, RecordPage, ReportDef, ReportSummary } from '../types'
 
 const route = useRoute()
@@ -151,7 +152,13 @@ watch(() => route.params.id, load, { immediate: true })
   </div>
 
   <div class="card">
-    <div class="section-title">Filters</div>
+    <div class="section-title">
+      Filters
+      <HelpTip
+        text="Filters combine with AND unless you write filter logic below, which refers to each filter by its number: `1 AND (2 OR 3)`. A report only ever shows records the person running it is allowed to see. [Reports](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/reports.md)"
+        label="Help for Filters"
+      />
+    </div>
     <div v-for="(filter, index) in definition.filters" :key="index" class="toolbar">
       <span class="pill">{{ index + 1 }}</span>
       <select v-model="filter.field" style="max-width: 200px">
@@ -180,7 +187,13 @@ watch(() => route.params.id, load, { immediate: true })
   </div>
 
   <div class="card">
-    <div class="section-title">Sort &amp; limit</div>
+    <div class="section-title">
+      Sort &amp; limit
+      <HelpTip
+        text="Row limit caps how many rows the report returns, and Export CSV exports the rows shown — so raise it before exporting everything. Formula fields cannot be sorted, because there is no stored column behind them."
+        label="Help for Sort and limit"
+      />
+    </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
       <select v-model="sort.field" style="max-width: 200px">
         <option v-for="field in availableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>

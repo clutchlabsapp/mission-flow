@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { session } from '../../session'
+import HelpTip from '../../components/HelpTip.vue'
 import type { FieldAccess, ObjectDetail, ObjectPermission, PermissionSet } from '../../types'
 
 interface ProfileDTO {
@@ -106,7 +107,13 @@ onMounted(load)
     </div>
 
     <div v-for="object in session.objects" :key="object.apiName" class="card">
-      <div class="section-title">{{ object.labelPlural }}</div>
+      <div class="section-title">
+        {{ object.labelPlural }}
+        <HelpTip
+          text="**create/read/edit/delete** are the basics. **viewAll** shows every record regardless of owner or sharing model; **modifyAll** also allows editing and deleting them. Grant those two sparingly. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+          label="Help for object permissions"
+        />
+      </div>
       <div class="toolbar">
         <label v-for="key in permissionKeys" :key="key" style="margin: 0; display: flex; gap: 5px; color: var(--text)">
           <input v-model="selected.permissions.objects[object.apiName][key]" type="checkbox" />
@@ -114,7 +121,19 @@ onMounted(load)
         </label>
       </div>
       <table v-if="schemas[object.apiName]">
-        <thead><tr><th>Field</th><th style="width: 200px">Access</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th style="width: 200px">
+              Access
+              <HelpTip
+                text="**Hidden** strips the field from every response, so it cannot be seen in a report, an export, or through the API. **Read only** shows it but blocks writes. Unset fields default to Edit."
+                label="Help for field access"
+                align="right"
+              />
+            </th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="field in schemas[object.apiName].schema.fields" :key="field.apiName">
             <td>{{ field.label }} <span class="muted">({{ field.apiName }})</span></td>

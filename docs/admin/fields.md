@@ -11,6 +11,32 @@ and adding one never locks a table.
 
 *Add field opens an editor below the field list. Apply updates the draft; Save object persists it.*
 
+## Help text
+
+Every field takes optional help text. It appears as a **?** beside the field's
+label — on the edit form and on the detail page — and opens on hover, on
+keyboard focus, or on tap.
+
+![A transaction form with the Stage field's help tooltip open](../images/help-tooltip.png)
+
+*Field help, as users see it.*
+
+Write it as plain text with a small amount of formatting:
+
+| Syntax | Renders as |
+| --- | --- |
+| `[label](https://example.org)` | A link, opened in a new tab |
+| `` `code` `` | Inline code |
+| `**bold**` | Bold |
+
+Only `http` and `https` links are turned into anchors, and any other markup is
+escaped and shown as literal text — help text cannot inject HTML into the page.
+
+Good help text explains a decision the user has to make, not the obvious. "The
+date this happened" earns its place only when paired with something like
+"Interactions are a record of the past — if it still needs doing, create a Task
+instead."
+
 ## Text and contact types
 
 | Type | Accepts | Notes |

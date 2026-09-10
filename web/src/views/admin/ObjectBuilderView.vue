@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
+import HelpTip from '../../components/HelpTip.vue'
 import type { FieldDef, FieldType, ObjectSchema, ValidationRule } from '../../types'
 
 const route = useRoute()
@@ -132,13 +133,25 @@ watch(() => route.params.object, load, { immediate: true })
           <input v-model="schema.labelPlural" />
         </div>
         <div class="field">
-          <label>Name field</label>
+          <label>
+            Name field
+            <HelpTip
+              text="The field that titles a record everywhere it appears: list views, lookups, related lists and page headers. It can be a text, formula or auto-number field, but not a multi-select picklist."
+              label="Help for Name field"
+            />
+          </label>
           <select v-model="schema.nameField">
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label>Sharing model</label>
+          <label>
+            Sharing model
+            <HelpTip
+              text="Who can see and edit records **someone else owns**. Private means only the owner; public read lets everyone look; public read/write lets everyone edit. Deleting is stricter everywhere: owners only, unless a profile grants Modify All. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+              label="Help for Sharing model"
+            />
+          </label>
           <select v-model="schema.sharingModel">
             <option value="private">Private (owner only)</option>
             <option value="publicRead">Public read</option>
@@ -146,12 +159,23 @@ watch(() => route.params.object, load, { immediate: true })
           </select>
         </div>
         <div class="field">
-          <label>Show in navigation</label>
+          <label>
+            Show in navigation
+            <HelpTip
+              text="Turn this off for junction objects like Membership, which people reach through a related list rather than the left nav. Hidden objects still work everywhere else."
+              label="Help for Show in navigation"
+            />
+          </label>
           <input v-model="schema.showInNavigation" type="checkbox" />
-          <div class="help">Turn this off for junction objects reached from related lists</div>
         </div>
         <div class="field">
-          <label>Navigation order</label>
+          <label>
+            Navigation order
+            <HelpTip
+              text="Lower numbers sort first in the left nav. Leave it blank to sort last, alphabetically."
+              label="Help for Navigation order"
+            />
+          </label>
           <input v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
         <div class="field" style="grid-column: span 3">
@@ -200,7 +224,13 @@ watch(() => route.params.object, load, { immediate: true })
           <input v-model="editingField.label" />
         </div>
         <div class="field">
-          <label>Type</label>
+          <label>
+            Type
+            <HelpTip
+              text="A field's type is **permanent** once the field is saved, because stored values were written under its rules. To change type, add a new field and move the data. [Field types](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md)"
+              label="Help for Type"
+            />
+          </label>
           <select v-model="editingField.type" :disabled="editingIndex >= 0">
             <option v-for="type in fieldTypes" :key="type" :value="type">{{ type }}</option>
           </select>
@@ -212,11 +242,23 @@ watch(() => route.params.object, load, { immediate: true })
           <input v-model="editingField.required" type="checkbox" />
         </div>
         <div class="field">
-          <label>Unique</label>
+          <label>
+            Unique
+            <HelpTip
+              text="Refuses a save when another record already holds the same value. Blank values are always allowed, and formula fields cannot be unique."
+              label="Help for Unique"
+            />
+          </label>
           <input v-model="editingField.unique" type="checkbox" />
         </div>
         <div class="field">
-          <label>Help text</label>
+          <label>
+            Help text
+            <HelpTip
+              text="Shown to users as a **?** tooltip beside this field, on both the edit form and the detail page. Links are supported: write them as `[label](https://example.org)`."
+              label="Help for Help text"
+            />
+          </label>
           <input v-model="editingField.helpText as string" />
         </div>
       </div>
@@ -229,7 +271,13 @@ watch(() => route.params.object, load, { immediate: true })
           </select>
         </div>
         <div class="field">
-          <label>On parent delete</label>
+          <label>
+            On parent delete
+            <HelpTip
+              text="What happens to **this** record when the record it points at is deleted. Clear the lookup keeps this record; delete these records suits junctions like Membership; block the delete protects history like Transactions. [Relationships](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/relationships.md)"
+              label="Help for On parent delete"
+            />
+          </label>
           <select v-model="editingField.deleteConstraint as string">
             <option value="setNull">Clear the lookup</option>
             <option value="cascade">Delete these records</option>
@@ -243,7 +291,13 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
 
       <div v-if="editingField.type === 'formula'" class="field">
-        <label>Formula</label>
+        <label>
+          Formula
+          <HelpTip
+            text="Calculated when the record is read, never stored. It can use any field on **this** record, but not fields on a lookup's target. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
+            label="Help for Formula"
+          />
+        </label>
         <input v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
         <div class="help">Available fields: {{ existingFieldNames.join(', ') }}</div>
       </div>
@@ -306,7 +360,13 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
       </div>
       <div class="field">
-        <label>Condition — the save is blocked when this is true</label>
+        <label>
+          Condition — the save is blocked when this is true
+          <HelpTip
+            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
+            label="Help for Condition"
+          />
+        </label>
         <input v-model="editingRule.condition" placeholder='amount <= 0' />
         <div v-if="ruleCheck" class="help" :style="{ color: ruleCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }">
           {{ ruleCheck.valid ? 'Expression is valid' : ruleCheck.error }}
@@ -318,7 +378,13 @@ watch(() => route.params.object, load, { immediate: true })
           <input v-model="editingRule.errorMessage" />
         </div>
         <div class="field">
-          <label>Show error on field</label>
+          <label>
+            Show error on field
+            <HelpTip
+              text="Attaches the message to one field so the form highlights it. Leave it on Whole record for a rule that spans several fields."
+              label="Help for Show error on field"
+            />
+          </label>
           <select v-model="editingRule.errorField as string">
             <option :value="null">Whole record</option>
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>

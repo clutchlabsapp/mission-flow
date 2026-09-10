@@ -46,6 +46,15 @@ Deleting deactivates an object rather than dropping it: records stay in the
 database, the object disappears from the app. If another object has a lookup
 pointing at it, the delete is refused until that lookup is removed.
 
+## Help where it's needed
+
+Setup screens carry **?** icons next to the settings that most often trip people
+up — sharing model, name field, field type, delete behavior, validation
+conditions, filter logic. Hover or focus one for a sentence or two and, where
+there's more to say, a link into these guides.
+
+![The object properties panel with the sharing model tooltip open](../images/help-tooltip-admin.png)
+
 ## The object page
 
 ![The Transaction object page showing properties, sixteen fields and two validation rules](../images/admin-object-builder.png)
