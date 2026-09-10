@@ -49,7 +49,8 @@ enum Evaluator {
         case .binary(let op, let lhs, let rhs):
             // Short-circuit the logical operators.
             if op == "AND" {
-                return .bool(truthy(try evaluate(expr: lhs, context: context)) && truthy(try evaluate(expr: rhs, context: context)))
+                if !truthy(try evaluate(expr: lhs, context: context)) { return .bool(false) }
+                return .bool(truthy(try evaluate(expr: rhs, context: context)))
             }
             if op == "OR" {
                 if truthy(try evaluate(expr: lhs, context: context)) { return .bool(true) }

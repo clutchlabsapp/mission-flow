@@ -117,7 +117,7 @@ struct AdminUserController: RouteCollection {
     }
 
     func showProfile(req: Request) async throws -> ProfileDTO {
-        let profile = try await findProfile(req)
+        let profile = try await findProfile(req: req)
         let id = try profile.requireID()
         let count = try await User.query(on: req.db).filter(\.$profile.$id == id).count()
         return ProfileDTO(id: id, name: profile.name, description: profile.description, permissions: profile.permissions, userCount: count)
@@ -137,17 +137,17 @@ struct AdminUserController: RouteCollection {
     }
 
     func updateProfile(req: Request) async throws -> ProfileDTO {
-        let profile = try await findProfile(req)
+        let profile = try await findProfile(req: req)
         let input = try req.content.decode(ProfileInput.self)
         profile.name = input.name
         profile.description = input.description
         profile.permissions = input.permissions
         try await profile.save(on: req.db)
-        return try await showProfile(req)
+        return try await showProfile(req: req)
     }
 
     func deleteProfile(req: Request) async throws -> HTTPStatus {
-        let profile = try await findProfile(req)
+        let profile = try await findProfile(req: req)
         let id = try profile.requireID()
         guard try await User.query(on: req.db).filter(\.$profile.$id == id).count() == 0 else {
             throw Abort(.conflict, reason: "Reassign this profile's users before deleting it")

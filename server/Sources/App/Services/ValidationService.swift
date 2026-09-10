@@ -1,7 +1,7 @@
 import Fluent
 import Vapor
 
-struct FieldError: Content, Equatable {
+struct FieldError: Content, Error, Equatable {
     let field: String?
     let message: String
 }

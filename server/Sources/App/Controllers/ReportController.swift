@@ -43,7 +43,7 @@ struct ReportController: RouteCollection {
     }
 
     func show(req: Request) async throws -> ReportSummary {
-        try summary(try await find(req))
+        try summary(try await find(req: req))
     }
 
     struct ReportInput: Content {
@@ -62,7 +62,7 @@ struct ReportController: RouteCollection {
     }
 
     func update(req: Request) async throws -> ReportSummary {
-        let report = try await find(req)
+        let report = try await find(req: req)
         let input = try req.content.decode(ReportInput.self)
         try await validate(input.definition, req: req)
         report.name = input.name
@@ -73,7 +73,7 @@ struct ReportController: RouteCollection {
     }
 
     func delete(req: Request) async throws -> HTTPStatus {
-        try await find(req).delete(on: req.db)
+        try await find(req: req).delete(on: req.db)
         return .noContent
     }
 
@@ -84,7 +84,7 @@ struct ReportController: RouteCollection {
     }
 
     func run(req: Request) async throws -> ReportResult {
-        try await execute(try await find(req).definition, req: req)
+        try await execute(try await find(req: req).definition, req: req)
     }
 
     func preview(req: Request) async throws -> ReportResult {

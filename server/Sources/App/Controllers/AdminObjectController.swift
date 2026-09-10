@@ -43,7 +43,7 @@ struct AdminObjectController: RouteCollection {
     }
 
     func show(req: Request) async throws -> ObjectSchema {
-        try await find(req).objectSchema
+        try await find(req: req).objectSchema
     }
 
     func create(req: Request) async throws -> ObjectSchema {
@@ -59,7 +59,7 @@ struct AdminObjectController: RouteCollection {
     }
 
     func update(req: Request) async throws -> ObjectSchema {
-        let definition = try await find(req)
+        let definition = try await find(req: req)
         let schema = try req.content.decode(ObjectSchema.self)
         guard schema.apiName == definition.apiName else {
             throw Abort(.badRequest, reason: "An object's API name cannot be changed")
@@ -73,12 +73,12 @@ struct AdminObjectController: RouteCollection {
 
     /// Deactivates rather than dropping, so records stay recoverable.
     func delete(req: Request) async throws -> HTTPStatus {
-        let definition = try await find(req)
+        let definition = try await find(req: req)
         let dependents = try await MetadataService(db: req.db).allSchemas().filter { other in
             other.apiName != definition.apiName && other.referenceFields.contains { $0.referenceTo == definition.apiName }
         }
         guard dependents.isEmpty else {
-            throw Abort(.conflict, reason: "\(dependents.map(\.label).joined(separator: ", ")) still reference this object")
+            throw Abort(.conflict, reason: "\(dependents.map { $0.label }.joined(separator: ", ")) still reference this object")
         }
         definition.isActive = false
         try await definition.save(on: req.db)
