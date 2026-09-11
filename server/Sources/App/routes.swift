@@ -19,4 +19,5 @@ func routes(_ app: Application) throws {
     try admin.register(collection: AdminLayoutController())
     try admin.register(collection: AdminUserController())
     try admin.register(collection: AdminTokenController())
+    try admin.register(collection: AdminAuditController())
 }

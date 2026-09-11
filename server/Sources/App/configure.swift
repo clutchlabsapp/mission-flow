@@ -12,6 +12,7 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(AddEventLog())
     app.migrations.add(AddApiTokens())
     app.migrations.add(AddFieldHistory())
+    app.migrations.add(AddAuditLog())
 
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()

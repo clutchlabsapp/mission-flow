@@ -23,6 +23,9 @@ struct AuthController: RouteCollection {
             user.isActive,
             try Bcrypt.verify(input.password, created: user.passwordHash)
         else {
+            // Deliberately vague to the caller, specific in the log: a run of
+            // these against one address is what an admin needs to see.
+            await req.audit(AuditAction.signInFailed, actorEmail: input.email.lowercased())
             throw Abort(.unauthorized, reason: "Invalid email or password")
         }
 
@@ -36,6 +39,13 @@ struct AuthController: RouteCollection {
         let secureCookie = Environment.get("SESSION_COOKIE_SECURE")
             .map { ["true", "1", "yes"].contains($0.lowercased()) }
             ?? (req.application.environment == .production)
+
+        await req.audit(
+            AuditAction.signIn,
+            target: "user",
+            targetID: try user.requireID().uuidString,
+            actorEmail: user.email
+        )
 
         let response = Response(status: .ok)
         try response.content.encode(user.asPublic())
@@ -52,6 +62,7 @@ struct AuthController: RouteCollection {
     func logout(req: Request) async throws -> Response {
         if let token = req.cookies[sessionCookieName]?.string {
             try await UserSession.query(on: req.db).filter(\.$token == token).delete()
+            await req.audit(AuditAction.signOut)
         }
         let response = Response(status: .noContent)
         response.cookies[sessionCookieName] = .expired

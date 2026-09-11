@@ -47,6 +47,16 @@ struct AdminUserController: RouteCollection {
         )
         try await user.save(on: req.db)
         try await user.$profile.load(on: req.db)
+        await req.audit(
+            AuditAction.userCreated,
+            target: "user",
+            targetID: try user.requireID().uuidString,
+            detail: [
+                "email": .string(user.email),
+                "isAdmin": .bool(user.isAdmin),
+                "profileId": input.profileId.map { .string($0.uuidString) } ?? .null,
+            ]
+        )
         return user.asPublic()
     }
 
@@ -65,33 +75,47 @@ struct AdminUserController: RouteCollection {
             throw Abort(.notFound, reason: "User not found")
         }
         let input = try req.content.decode(UpdateUserInput.self)
-        if let name = input.name { user.name = name }
+        var changed: [String: JSONValue] = [:]
+        if let name = input.name { user.name = name; changed["name"] = .string(name) }
         if let password = input.password {
             guard password.count >= 10 else {
                 throw Abort(.badRequest, reason: "Password must be at least 10 characters")
             }
             user.passwordHash = try Bcrypt.hash(password)
             try await UserSession.query(on: req.db).filter(\.$user.$id == id).delete()
+            // The fact of a reset is auditable; the password is never stored.
+            changed["passwordReset"] = .bool(true)
         }
-        if let profileId = input.profileId { user.$profile.id = profileId }
+        if let profileId = input.profileId {
+            user.$profile.id = profileId
+            changed["profileId"] = .string(profileId.uuidString)
+        }
         // An admin cannot lock themselves out.
         if let isAdmin = input.isAdmin {
             guard id != ctx.userID || isAdmin else {
                 throw Abort(.badRequest, reason: "You cannot remove your own admin access")
             }
             user.isAdmin = isAdmin
+            changed["isAdmin"] = .bool(isAdmin)
         }
         if let isActive = input.isActive {
             guard id != ctx.userID || isActive else {
                 throw Abort(.badRequest, reason: "You cannot deactivate yourself")
             }
             user.isActive = isActive
+            changed["isActive"] = .bool(isActive)
             if !isActive {
                 try await UserSession.query(on: req.db).filter(\.$user.$id == id).delete()
             }
         }
         try await user.save(on: req.db)
         try await user.$profile.load(on: req.db)
+        await req.audit(
+            AuditAction.userUpdated,
+            target: "user",
+            targetID: id.uuidString,
+            detail: changed.merging(["email": .string(user.email)]) { current, _ in current }
+        )
         return user.asPublic()
     }
 
@@ -133,6 +157,12 @@ struct AdminUserController: RouteCollection {
         let input = try req.content.decode(ProfileInput.self)
         let profile = Profile(name: input.name, description: input.description, permissions: input.permissions)
         try await profile.save(on: req.db)
+        await req.audit(
+            AuditAction.profileCreated,
+            target: "profile",
+            targetID: try profile.requireID().uuidString,
+            detail: ["name": .string(profile.name)]
+        )
         return ProfileDTO(id: try profile.requireID(), name: profile.name, description: profile.description, permissions: profile.permissions, userCount: 0)
     }
 
@@ -143,6 +173,18 @@ struct AdminUserController: RouteCollection {
         profile.description = input.description
         profile.permissions = input.permissions
         try await profile.save(on: req.db)
+        // The whole permission set, not a diff: "what could this profile do
+        // after the change" is the question asked of a permissions audit, and
+        // profile edits are rare enough to afford it.
+        await req.audit(
+            AuditAction.profileUpdated,
+            target: "profile",
+            targetID: try profile.requireID().uuidString,
+            detail: [
+                "name": .string(profile.name),
+                "permissions": permissionDetail(profile.permissions),
+            ]
+        )
         return try await showProfile(req: req)
     }
 
@@ -153,7 +195,35 @@ struct AdminUserController: RouteCollection {
             throw Abort(.conflict, reason: "Reassign this profile's users before deleting it")
         }
         try await profile.delete(on: req.db)
+        await req.audit(
+            AuditAction.profileDeleted,
+            target: "profile",
+            targetID: id.uuidString,
+            detail: ["name": .string(profile.name)]
+        )
         return .noContent
+    }
+
+    /// Renders a permission set as plain JSON for the audit detail.
+    private func permissionDetail(_ permissions: PermissionSet) -> JSONValue {
+        var objects: [String: JSONValue] = [:]
+        for (apiName, permission) in permissions.objects {
+            var granted: [JSONValue] = []
+            if permission.create { granted.append(.string("create")) }
+            if permission.read { granted.append(.string("read")) }
+            if permission.edit { granted.append(.string("edit")) }
+            if permission.delete { granted.append(.string("delete")) }
+            if permission.viewAll { granted.append(.string("viewAll")) }
+            if permission.modifyAll { granted.append(.string("modifyAll")) }
+            guard !granted.isEmpty else { continue }
+            objects[apiName] = .array(granted)
+        }
+        var detail: [String: JSONValue] = ["objects": .object(objects)]
+        let restricted = permissions.fields.filter { $0.value != .edit }
+        if !restricted.isEmpty {
+            detail["fields"] = .object(restricted.mapValues { .string($0.rawValue) })
+        }
+        return .object(detail)
     }
 
     private func findProfile(req: Request) async throws -> Profile {

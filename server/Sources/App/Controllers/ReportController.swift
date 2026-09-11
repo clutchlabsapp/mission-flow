@@ -84,7 +84,21 @@ struct ReportController: RouteCollection {
     }
 
     func run(req: Request) async throws -> ReportResult {
-        try await execute(try await find(req: req).definition, req: req)
+        let report = try await find(req: req)
+        let result = try await execute(report.definition, req: req)
+        // The CSV is assembled in the browser from exactly these rows, so the
+        // run is the moment the data left the database.
+        await req.audit(
+            AuditAction.reportRun,
+            target: "report",
+            targetID: try report.requireID().uuidString,
+            detail: [
+                "name": .string(report.name),
+                "object": .string(report.definition.objectApiName),
+                "rows": .number(Double(result.page.records.count)),
+            ]
+        )
+        return result
     }
 
     func preview(req: Request) async throws -> ReportResult {

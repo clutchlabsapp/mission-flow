@@ -55,6 +55,12 @@ struct AdminObjectController: RouteCollection {
         }
         let definition = ObjectDefinition(objectSchema: schema)
         try await definition.save(on: req.db)
+        await req.audit(
+            AuditAction.objectCreated,
+            target: "object",
+            targetID: schema.apiName,
+            detail: ["label": .string(schema.label)]
+        )
         return schema
     }
 
@@ -65,9 +71,16 @@ struct AdminObjectController: RouteCollection {
             throw Abort(.badRequest, reason: "An object's API name cannot be changed")
         }
         let others = try await MetadataService(db: req.db).allSchemas().filter { $0.apiName != schema.apiName }
-        try SchemaValidator.validate(schema, previous: definition.objectSchema, others: others)
+        let previous = definition.objectSchema
+        try SchemaValidator.validate(schema, previous: previous, others: others)
         definition.objectSchema = schema
         try await definition.save(on: req.db)
+        await req.audit(
+            AuditAction.objectUpdated,
+            target: "object",
+            targetID: schema.apiName,
+            detail: SchemaDiff.detail(from: previous, to: schema)
+        )
         return schema
     }
 
@@ -82,6 +95,7 @@ struct AdminObjectController: RouteCollection {
         }
         definition.isActive = false
         try await definition.save(on: req.db)
+        await req.audit(AuditAction.objectDeleted, target: "object", targetID: definition.apiName)
         return .noContent
     }
 

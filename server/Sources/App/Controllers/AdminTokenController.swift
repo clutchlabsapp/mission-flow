@@ -85,6 +85,16 @@ struct AdminTokenController: RouteCollection {
         )
         try await token.save(on: req.db)
         token.$user.value = user
+        await req.audit(
+            AuditAction.tokenCreated,
+            target: "apiToken",
+            targetID: try token.requireID().uuidString,
+            detail: [
+                "name": .string(token.name),
+                "actsAs": .string(user.email),
+                "actsAsIsAdmin": .bool(user.isAdmin),
+            ]
+        )
         return CreatedTokenDTO(token: try dto(token), plaintext: generated.plaintext)
     }
 
@@ -106,12 +116,25 @@ struct AdminTokenController: RouteCollection {
         if let isActive = input.isActive { token.isActive = isActive }
         if let expiresAt = input.expiresAt { token.expiresAt = expiresAt }
         try await token.save(on: req.db)
+        await req.audit(
+            AuditAction.tokenUpdated,
+            target: "apiToken",
+            targetID: id.uuidString,
+            detail: ["name": .string(token.name), "isActive": .bool(token.isActive)]
+        )
         return try dto(token)
     }
 
     func revoke(req: Request) async throws -> HTTPStatus {
         let id = try req.parameters.require("id", as: UUID.self)
+        let name = try await ApiToken.find(id, on: req.db)?.name
         try await ApiToken.query(on: req.db).filter(\.$id == id).delete()
+        await req.audit(
+            AuditAction.tokenRevoked,
+            target: "apiToken",
+            targetID: id.uuidString,
+            detail: name.map { ["name": .string($0)] } ?? [:]
+        )
         return .noContent
     }
 }

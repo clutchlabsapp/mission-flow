@@ -43,6 +43,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
 | [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
+| [Audit log](admin/audit-log.md) | Schema, permission, sign-in and report-run events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Reports](admin/reports.md) | How saved reports behave |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
