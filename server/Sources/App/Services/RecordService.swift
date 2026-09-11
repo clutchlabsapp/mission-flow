@@ -193,7 +193,7 @@ struct RecordService {
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
         try await db.transaction { transaction in
             try await row.save(on: transaction)
-            try await ChangeLog(db: transaction).record(.created(
+            try await ChangeLog(db: transaction, schema: schema).record(.created(
                 objectApiName: schema.apiName,
                 recordID: try row.requireID(),
                 actorID: user.userID,
@@ -216,6 +216,7 @@ struct RecordService {
         }
         let validator = ValidationService(db: db, schema: schema)
         let before = row.data
+        let priorOwnerID = row.$owner.id
         row.data = try await validator.validate(
             input: writableInput(schema, input),
             existing: row.data,
@@ -229,11 +230,12 @@ struct RecordService {
         let after = row.data
         try await db.transaction { transaction in
             try await row.save(on: transaction)
-            try await ChangeLog(db: transaction).record(RecordChange.updated(
+            try await ChangeLog(db: transaction, schema: schema).record(RecordChange.updated(
                 objectApiName: schema.apiName,
                 recordID: id,
                 actorID: user.userID,
                 ownerID: row.$owner.id,
+                priorOwnerID: priorOwnerID,
                 before: before,
                 after: after
             ))
@@ -259,7 +261,7 @@ struct RecordService {
             let scoped = RecordService(db: transaction, user: user)
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
-            try await ChangeLog(db: transaction).record(.deleted(
+            try await ChangeLog(db: transaction, schema: schema).record(.deleted(
                 objectApiName: schema.apiName,
                 recordID: id,
                 actorID: user.userID,
@@ -274,8 +276,8 @@ struct RecordService {
     /// cascade rather than silently losing track of the children.
     func cascade(from schema: ObjectSchema, id: UUID) async throws {
         let all = try await MetadataService(db: db).allSchemas()
-        let log = ChangeLog(db: db)
         for child in all {
+            let log = ChangeLog(db: db, schema: child)
             for field in child.referenceFields where field.referenceTo == schema.apiName {
                 let children = try await sql.raw("""
                     SELECT id, data, owner_id FROM records
@@ -321,6 +323,7 @@ struct RecordService {
                             recordID: childID,
                             actorID: user.userID,
                             ownerID: childOwner,
+                            priorOwnerID: childOwner,
                             before: before,
                             after: after
                         ))

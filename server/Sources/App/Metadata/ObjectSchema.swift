@@ -38,6 +38,10 @@ public struct FieldDef: Codable, Sendable, Equatable {
     public var unique: Bool
     public var helpText: String?
     public var defaultValue: JSONValue?
+    /// Whether changes to this field are kept in the permanent audit trail.
+    /// Absent means yes: history is opt-out, because a field nobody thought to
+    /// tick is exactly the one an auditor asks about later.
+    public var trackHistory: Bool?
 
     // text
     public var maxLength: Int?
@@ -65,6 +69,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         unique: Bool = false,
         helpText: String? = nil,
         defaultValue: JSONValue? = nil,
+        trackHistory: Bool? = nil,
         maxLength: Int? = nil,
         precision: Int? = nil,
         scale: Int? = nil,
@@ -85,6 +90,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         self.unique = unique
         self.helpText = helpText
         self.defaultValue = defaultValue
+        self.trackHistory = trackHistory
         self.maxLength = maxLength
         self.precision = precision
         self.scale = scale
@@ -108,6 +114,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         unique = try c.decodeIfPresent(Bool.self, forKey: .unique) ?? false
         helpText = try c.decodeIfPresent(String.self, forKey: .helpText)
         defaultValue = try c.decodeIfPresent(JSONValue.self, forKey: .defaultValue)
+        trackHistory = try c.decodeIfPresent(Bool.self, forKey: .trackHistory)
         maxLength = try c.decodeIfPresent(Int.self, forKey: .maxLength)
         precision = try c.decodeIfPresent(Int.self, forKey: .precision)
         scale = try c.decodeIfPresent(Int.self, forKey: .scale)
@@ -124,6 +131,10 @@ public struct FieldDef: Codable, Sendable, Equatable {
 
     /// Formula fields are computed on read and never stored.
     public var isComputed: Bool { type == .formula }
+
+    /// A formula field has no stored value to have changed, so it is never
+    /// tracked whatever the flag says.
+    public var tracksHistory: Bool { !isComputed && (trackHistory ?? true) }
 }
 
 /// Blocks a save when `condition` evaluates to true.
@@ -222,5 +233,9 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
 
     public var referenceFields: [FieldDef] {
         fields.filter { $0.type == .reference }
+    }
+
+    public var trackedFields: [FieldDef] {
+        fields.filter(\.tracksHistory)
     }
 }

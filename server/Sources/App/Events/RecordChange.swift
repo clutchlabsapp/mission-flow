@@ -15,6 +15,8 @@ struct RecordChange: Sendable {
     /// Record owner at the time of the change, so a consumer on a `private`
     /// object can be held to the same row-level visibility as a user.
     let ownerID: UUID?
+    /// Owner before the change, when it moved. Nil unless ownership changed.
+    let priorOwnerID: UUID?
     /// The record after the write. For a delete, its final state.
     let data: [String: JSONValue]
     /// Previous values of the fields that actually changed. Nil unless `updated`.
@@ -27,7 +29,7 @@ struct RecordChange: Sendable {
         ownerID: UUID?,
         data: [String: JSONValue]
     ) -> RecordChange {
-        RecordChange(kind: .created, objectApiName: objectApiName, recordID: recordID, actorID: actorID, ownerID: ownerID, data: data, prior: nil)
+        RecordChange(kind: .created, objectApiName: objectApiName, recordID: recordID, actorID: actorID, ownerID: ownerID, priorOwnerID: nil, data: data, prior: nil)
     }
 
     static func deleted(
@@ -37,25 +39,37 @@ struct RecordChange: Sendable {
         ownerID: UUID?,
         data: [String: JSONValue]
     ) -> RecordChange {
-        RecordChange(kind: .deleted, objectApiName: objectApiName, recordID: recordID, actorID: actorID, ownerID: ownerID, data: data, prior: nil)
+        RecordChange(kind: .deleted, objectApiName: objectApiName, recordID: recordID, actorID: actorID, ownerID: ownerID, priorOwnerID: nil, data: data, prior: nil)
     }
 
     /// Returns nil when nothing actually changed, so a no-op save emits nothing.
+    /// A reassignment counts as a change even when no field moved.
     static func updated(
         objectApiName: String,
         recordID: UUID,
         actorID: UUID?,
         ownerID: UUID?,
+        priorOwnerID: UUID?,
         before: [String: JSONValue],
         after: [String: JSONValue]
     ) -> RecordChange? {
         let changed = changedKeys(before: before, after: after)
-        guard !changed.isEmpty else { return nil }
+        let ownerMoved = ownerID != priorOwnerID
+        guard !changed.isEmpty || ownerMoved else { return nil }
         var prior: [String: JSONValue] = [:]
         for key in changed {
             prior[key] = before[key] ?? .null
         }
-        return RecordChange(kind: .updated, objectApiName: objectApiName, recordID: recordID, actorID: actorID, ownerID: ownerID, data: after, prior: prior)
+        return RecordChange(
+            kind: .updated,
+            objectApiName: objectApiName,
+            recordID: recordID,
+            actorID: actorID,
+            ownerID: ownerID,
+            priorOwnerID: ownerMoved ? priorOwnerID : nil,
+            data: after,
+            prior: prior
+        )
     }
 
     /// Keys whose value differs, treating a missing key and an explicit null as

@@ -19,6 +19,8 @@ export interface FieldDef {
   unique?: boolean
   helpText?: string
   defaultValue?: unknown
+  /** Absent means tracked: field history is opt-out. */
+  trackHistory?: boolean
   maxLength?: number
   precision?: number
   scale?: number

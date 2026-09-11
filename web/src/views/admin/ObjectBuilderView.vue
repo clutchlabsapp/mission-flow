@@ -261,6 +261,20 @@ watch(() => route.params.object, load, { immediate: true })
           </label>
           <input v-model="editingField.helpText as string" />
         </div>
+        <div v-if="editingField.type !== 'formula'" class="field">
+          <label>
+            Track history
+            <HelpTip
+              text="Keeps every change to this field — old value, new value, who and when — on the record's History list, permanently. On by default: untracked history cannot be recovered later. Turn it off for fields that change constantly and nobody audits."
+              label="Help for Track history"
+            />
+          </label>
+          <input
+            type="checkbox"
+            :checked="editingField.trackHistory !== false"
+            @change="editingField.trackHistory = ($event.target as HTMLInputElement).checked"
+          />
+        </div>
       </div>
 
       <div v-if="editingField.type === 'reference'" class="grid cols-3">

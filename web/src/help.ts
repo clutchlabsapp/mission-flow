@@ -15,6 +15,7 @@ export const docs = {
   money: `${DOCS}/guide/money.md`,
   events: `${DOCS}/integrations/events.md`,
   apiTokens: `${DOCS}/integrations/api-tokens.md`,
+  fieldHistory: `${DOCS}/admin/field-history.md`,
 }
 
 const ESCAPES: Record<string, string> = {

@@ -42,6 +42,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
+| [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Reports](admin/reports.md) | How saved reports behave |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
