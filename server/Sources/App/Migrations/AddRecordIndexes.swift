@@ -10,12 +10,14 @@ import SQLKit
 struct AddRecordIndexes: AsyncMigration {
     func prepare(on database: Database) async throws {
         guard let sql = database as? SQLDatabase else { return }
+        let dialect = RecordDialect(sql)
 
-        // List views order by updated_at within an object. The NULLS LAST has to
-        // match the query's, or Postgres ignores the index and sorts the object.
+        // List views order by updated_at within an object. On Postgres the
+        // NULLS LAST has to match the query's or the index is ignored; SQLite
+        // rejects NULLS LAST in an index and sorts NULLs last under DESC anyway.
         try await sql.raw("""
             CREATE INDEX IF NOT EXISTS records_object_updated_idx
-            ON records (object_api_name, updated_at DESC NULLS LAST)
+            ON records (object_api_name, \(raw: dialect.descending("updated_at")))
             WHERE deleted_at IS NULL
             """).run()
 
@@ -27,8 +29,11 @@ struct AddRecordIndexes: AsyncMigration {
             """).run()
 
         // Only the multi-select `includes` filter emits containment, and even
-        // that plans as a scan once object_api_name is in the predicate.
-        try await sql.raw("DROP INDEX IF EXISTS records_data_gin").run()
+        // that plans as a scan once object_api_name is in the predicate. The
+        // index only ever existed on Postgres.
+        if dialect.usesBinaryJSON {
+            try await sql.raw("DROP INDEX IF EXISTS records_data_gin").run()
+        }
 
         // Superseded by records_object_updated_idx, which leads on the same column.
         try await sql.raw("DROP INDEX IF EXISTS records_object_idx").run()
@@ -37,9 +42,12 @@ struct AddRecordIndexes: AsyncMigration {
 
     func revert(on database: Database) async throws {
         guard let sql = database as? SQLDatabase else { return }
+        let dialect = RecordDialect(sql)
         try await sql.raw("CREATE INDEX IF NOT EXISTS records_object_idx ON records (object_api_name) WHERE deleted_at IS NULL").run()
         try await sql.raw("CREATE INDEX IF NOT EXISTS records_owner_idx ON records (owner_id)").run()
-        try await sql.raw("CREATE INDEX IF NOT EXISTS records_data_gin ON records USING GIN (data jsonb_path_ops)").run()
+        if dialect.usesBinaryJSON {
+            try await sql.raw("CREATE INDEX IF NOT EXISTS records_data_gin ON records USING GIN (data jsonb_path_ops)").run()
+        }
         try await sql.raw("DROP INDEX IF EXISTS records_object_updated_idx").run()
         try await sql.raw("DROP INDEX IF EXISTS records_object_owner_idx").run()
     }

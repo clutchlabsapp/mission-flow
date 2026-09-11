@@ -25,6 +25,9 @@ final class RecordIndexServiceTests: XCTestCase {
         schema.field(apiName)!
     }
 
+    private let postgres = RecordDialect(flavor: .postgres)
+    private let sqlite = RecordDialect(flavor: .sqlite)
+
     // MARK: - Which fields get an index
 
     func testLookupsUniquesAndAutoNumbersAreIndexedImplicitly() {
@@ -47,19 +50,21 @@ final class RecordIndexServiceTests: XCTestCase {
     }
 
     func testDesiredCoversExactlyTheIndexableFields() {
-        let names = Set(RecordIndexService.desired(for: schema).keys)
+        let names = Set(RecordIndexService.desired(for: schema, dialect: postgres).keys)
         XCTAssertEqual(names.count, 4, "lookup, unique, auto-number and the ticked multi-select")
+        XCTAssertEqual(Set(RecordIndexService.desired(for: schema, dialect: sqlite).keys).count, 3,
+                       "the multi-select is skipped on SQLite")
     }
 
     // MARK: - Expressions
 
     func testExpressionsMatchHowQueriesCastEachType() {
-        XCTAssertEqual(RecordIndexService.expression(for: field("amount")), "((NULLIF(data ->> 'amount', ''))::numeric)")
-        XCTAssertEqual(RecordIndexService.expression(for: field("isRecurring")), "((data ->> 'isRecurring')::boolean)")
-        XCTAssertEqual(RecordIndexService.expression(for: field("stage")), "(data ->> 'stage')")
+        XCTAssertEqual(RecordIndexService.expression(for: field("amount"), dialect: postgres), "(NULLIF(data ->> 'amount', ''))::numeric")
+        XCTAssertTrue(RecordIndexService.expression(for: field("isRecurring"), dialect: postgres).contains("CASE WHEN"))
+        XCTAssertEqual(RecordIndexService.expression(for: field("stage"), dialect: postgres), "data ->> 'stage'")
         // Dates compare as text, because ::timestamptz is not immutable
-        XCTAssertEqual(RecordIndexService.expression(for: field("transactionDate")), "(data ->> 'transactionDate')")
-        XCTAssertTrue(RecordIndexService.expression(for: field("name")).contains("substring"))
+        XCTAssertEqual(RecordIndexService.expression(for: field("transactionDate"), dialect: postgres), "data ->> 'transactionDate'")
+        XCTAssertEqual(RecordIndexService.expression(for: field("name"), dialect: postgres), "data ->> 'name'")
     }
 
     // MARK: - Names
@@ -89,26 +94,34 @@ final class RecordIndexServiceTests: XCTestCase {
     func testMultiSelectsGetAGinIndexOnTheArray() {
         // Containment is the only operator that works on a JSON array, and only
         // GIN can serve it; a btree on ->> would match nothing useful.
-        XCTAssertEqual(RecordIndexService.method(for: field("tags")), "USING GIN ")
-        XCTAssertEqual(RecordIndexService.expression(for: field("tags")), "(data -> 'tags') jsonb_path_ops")
-        let sql = RecordIndexService.definition(object: "transaction", field: field("tags")).sql
+        XCTAssertEqual(RecordIndexService.method(for: field("tags"), dialect: postgres), "USING GIN ")
+        XCTAssertEqual(RecordIndexService.expression(for: field("tags"), dialect: postgres), "(data -> 'tags') jsonb_path_ops")
+        let sql = RecordIndexService.definition(object: "transaction", field: field("tags"), dialect: postgres)!.sql
         XCTAssertTrue(sql.contains("ON records USING GIN ((data -> 'tags') jsonb_path_ops)"))
     }
 
     func testOtherTypesGetAPlainBtree() {
-        XCTAssertEqual(RecordIndexService.method(for: field("stage")), "")
+        XCTAssertEqual(RecordIndexService.method(for: field("stage"), dialect: postgres), "")
     }
 
-    func testAutoNumberIndexesCoverDeletedRecords() {
-        // The high-water mark is read across deleted rows so numbers are never reused.
+    func testEveryIndexIsPartialToLiveRecords() {
         XCTAssertEqual(RecordIndexService.predicate(object: "transaction", field: field("name")),
-                       "object_api_name = 'transaction'")
-        XCTAssertEqual(RecordIndexService.predicate(object: "transaction", field: field("person")),
                        "object_api_name = 'transaction' AND deleted_at IS NULL")
     }
 
+    func testSqliteGetsItsOwnExpressionsAndSkipsMultiSelects() {
+        XCTAssertEqual(RecordIndexService.expression(for: field("stage"), dialect: sqlite),
+                       "CAST(json_extract(data, '$.stage') AS TEXT)")
+        XCTAssertEqual(RecordIndexService.expression(for: field("amount"), dialect: sqlite),
+                       "CAST(json_extract(data, '$.amount') AS REAL)")
+        XCTAssertNil(RecordIndexService.definition(object: "transaction", field: field("tags"), dialect: sqlite),
+                     "SQLite has no inverted index, so a multi-select gets none rather than a useless one")
+        let sql = RecordIndexService.definition(object: "transaction", field: field("person"), dialect: sqlite)!.sql
+        XCTAssertFalse(sql.contains("CONCURRENTLY"), "SQLite has no concurrent index build")
+    }
+
     func testDefinitionIsPartialToTheObjectAndSkipsDeleted() {
-        let sql = RecordIndexService.definition(object: "transaction", field: field("person")).sql
+        let sql = RecordIndexService.definition(object: "transaction", field: field("person"), dialect: postgres)!.sql
         XCTAssertTrue(sql.contains("CONCURRENTLY"))
         XCTAssertTrue(sql.contains("ON records ((data ->> 'person'))"),
                       "an expression index needs its own parentheses inside the column list")

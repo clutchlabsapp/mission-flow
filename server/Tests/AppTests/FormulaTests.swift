@@ -31,6 +31,17 @@ final class FormulaTests: XCTestCase {
         XCTAssertEqual(try eval("CONTAINS(email, \"@\")", ["email": .string("a@b.org")]), .bool(true))
     }
 
+    func testBlankComparesAsZeroAgainstNumbers() throws {
+        // A blank must not compare as text here: "" < "0" is true, which made
+        // every validation rule of the form `amount < 0` fire on empty fields.
+        XCTAssertEqual(try eval("amount < 0", ["amount": .null]), .bool(false))
+        XCTAssertEqual(try eval("amount <= 0", ["amount": .null]), .bool(true))
+        XCTAssertEqual(try eval("amount > 0", ["amount": .null]), .bool(false))
+        XCTAssertEqual(try eval("amount >= 5", ["amount": .string("")]), .bool(false))
+        // Dates still compare as text
+        XCTAssertEqual(try eval("a < b", ["a": .string("2026-01-01"), "b": .string("2026-06-01")]), .bool(true))
+    }
+
     func testBlankHandling() throws {
         XCTAssertEqual(try eval("ISBLANK(email)", ["email": .null]), .bool(true))
         XCTAssertEqual(try eval("ISBLANK(email)", ["email": .string("   ")]), .bool(true))

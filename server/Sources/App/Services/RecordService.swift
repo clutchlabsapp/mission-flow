@@ -107,7 +107,7 @@ struct RecordService {
         try requireRead(schema)
         let page = max(query.page ?? 1, 1)
         let pageSize = min(max(query.pageSize ?? 50, 1), 500)
-        let builder = RecordQuery(schema: schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
 
         var conditions: [SQLQueryString] = []
         if let sharing = sharingClause(schema) { conditions.append(sharing) }
@@ -258,7 +258,7 @@ struct RecordService {
                     SELECT id FROM records
                     WHERE object_api_name = \(bind: child.apiName)
                       AND deleted_at IS NULL
-                      AND data ->> \(try JSONKey.literal(field.apiName)) = \(bind: id.uuidString)
+                      AND \(try RecordDialect(try sql).text(field.apiName)) = \(bind: id.uuidString)
                     """).all()
                 guard !children.isEmpty else { continue }
                 switch field.deleteConstraint ?? .setNull {
@@ -273,29 +273,28 @@ struct RecordService {
                 case .setNull:
                     // deleted_at has to be here for the lookup's partial index
                     // to apply: without it this is a sequential scan.
+                    let dialect = RecordDialect(try sql)
                     try await sql.raw("""
-                        UPDATE records SET data = data - \(bind: field.apiName)
+                        UPDATE records SET data = \(try dialect.withoutKey(field.apiName))
                         WHERE object_api_name = \(bind: child.apiName)
                           AND deleted_at IS NULL
-                          AND data ->> \(try JSONKey.literal(field.apiName)) = \(bind: id.uuidString)
+                          AND \(try dialect.text(field.apiName)) = \(bind: id.uuidString)
                         """).run()
                 }
             }
         }
     }
 
-    /// Continues from the highest number ever issued — including deleted
-    /// records — so a delete can never hand the same number out twice.
+    /// Numbers come from a counter row per object and field, so they never
+    /// repeat after a delete and cost one row update rather than a scan.
     private func applyAutoNumbers(schema: ObjectSchema, values: [String: JSONValue]) async throws -> [String: JSONValue] {
         var result = values
         for field in schema.fields where field.type == .autoNumber {
-            let row = try await sql.raw("""
-                SELECT MAX(substring(data ->> \(try JSONKey.literal(field.apiName)) from '(\\d+)$')::bigint) AS highest
-                FROM records WHERE object_api_name = \(bind: schema.apiName)
-                """).first()
-            let highest = (try? row?.decode(column: "highest", as: Int?.self)) ?? nil
+            let next = try await RecordCounter.next(
+                object: schema.apiName, field: field.apiName, schema: schema, db: db
+            )
             let format = field.defaultValue?.displayString ?? "{0}"
-            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String((highest ?? 0) + 1)))
+            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String(next)))
         }
         return result
     }

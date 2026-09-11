@@ -202,7 +202,7 @@ struct ValidationService {
                 SELECT 1 FROM records
                 WHERE object_api_name = \(bind: schema.apiName)
                   AND deleted_at IS NULL
-                  AND data ->> \(try JSONKey.literal(field.apiName)) = \(bind: value.displayString)
+                  AND \(try RecordDialect(sql).text(field.apiName)) = \(bind: value.displayString)
                 """
             if let recordID {
                 query = "\(query) AND id <> \(bind: recordID)"

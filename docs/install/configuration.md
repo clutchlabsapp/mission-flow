@@ -10,7 +10,7 @@ shell or set them in your process manager.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgres://missionflow:missionflow@localhost:5433/missionflow` | Postgres connection string |
+| `DATABASE_URL` | `postgres://missionflow:missionflow@localhost:5433/missionflow` | Which database to use — see below |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
 | `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
 | `ADMIN_PASSWORD` | `changeme123` | Used by `make seed` only |
@@ -20,6 +20,38 @@ The port is a command-line flag, not a variable:
 ```bash
 cd server && swift run App serve --hostname 0.0.0.0 --port 9000
 ```
+
+## Choosing a database
+
+Mission Flow runs on **Postgres** or **SQLite**, chosen entirely by
+`DATABASE_URL`. Both are supported paths, and the same test suite runs against
+both on every change.
+
+```bash
+DATABASE_URL=postgres://user:password@host:5432/missionflow   # Postgres
+DATABASE_URL=sqlite://mission-flow.sqlite                     # a file, relative
+DATABASE_URL=sqlite:///var/lib/mission-flow/db.sqlite         # a file, absolute
+```
+
+SQLite needs nothing installed — no server, no container, no credentials. The
+whole system is one file you can copy or back up with `cp`.
+
+### Which to pick
+
+| | Postgres | SQLite |
+| --- | --- | --- |
+| Setup | A server to run and back up | One file |
+| Concurrent writes | Many at once | One at a time; readers are never blocked |
+| Filtering a multi-select field | Indexed | Scans the object |
+| Everything else | Indexed | Indexed |
+
+For a single organisation with a handful of staff editing records, SQLite is
+genuinely enough, and much less to operate. Choose Postgres when several people
+write at once all day, when the data runs to hundreds of thousands of records,
+or when your hosting already provides it.
+
+**You can change your mind**, but not in place: there is no built-in migration
+between the two, so switching means exporting and re-importing.
 
 ### Using your own Postgres
 
@@ -53,8 +85,19 @@ differs.
 cd server && swift test
 ```
 
-Eighteen tests covering the formula language and the schema guardrails. They
-don't need a database.
+The suite covers the formula language, the schema guardrails, and the record,
+query, formula and indexing behaviour against a real database.
+
+SQLite runs always — it needs nothing installed. To run the same tests against
+Postgres as well, point `TEST_DATABASE_URL` at a database they may create and
+drop tables in:
+
+```bash
+cd server && TEST_DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow_test swift test
+```
+
+Every integration test runs once per available engine, so a change that works on
+one and breaks the other fails the build.
 
 ---
 

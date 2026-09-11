@@ -48,62 +48,56 @@ struct RecordIndexService {
 
     // MARK: - What each field type needs indexing as
 
-    /// Multi-select values are stored as JSON arrays and filtered with the
-    /// containment operator, which only GIN can serve.
-    static func method(for field: FieldDef) -> String {
-        field.type == .multipicklist ? "USING GIN " : ""
+    /// Multi-select values are arrays matched by containment, which only an
+    /// inverted index can serve. Postgres has GIN; SQLite has nothing
+    /// equivalent, and those fields are skipped there instead.
+    static func method(for field: FieldDef, dialect: RecordDialect) -> String {
+        field.type == .multipicklist && dialect.supportsArrayIndexes ? "USING GIN " : ""
     }
 
-    /// Must match how `RecordQuery` casts the field, or the planner won't use it.
-    static func expression(for field: FieldDef) -> String {
+    /// Must match the expression `RecordQuery` emits, or neither engine's
+    /// planner will use the index.
+    static func expression(for field: FieldDef, dialect: RecordDialect) -> String {
         let key = field.apiName
         switch field.type {
         case .multipicklist:
             // The operator class belongs inside the index's column list.
-            return "(data -> '\(key)') jsonb_path_ops"
+            return (try? dialect.arrayIndexSQL(key)) ?? ""
         case .number, .currency, .percent:
-            return "((NULLIF(data ->> '\(key)', ''))::numeric)"
+            return (try? dialect.numberSQL(key)) ?? ""
         case .checkbox:
-            return "((data ->> '\(key)')::boolean)"
-        case .autoNumber:
-            // Serves the high-water mark read on every create.
-            return "((substring(data ->> '\(key)' from '(\\d+)$'))::bigint)"
+            return (try? dialect.booleanSQL(key)) ?? ""
         default:
-            // Text, dates and picklists all compare as text; ISO dates sort
-            // chronologically that way, and a text cast is immutable where a
-            // timestamptz cast is not, so it can actually be indexed.
-            return "(data ->> '\(key)')"
+            // Text, dates, picklists and auto-numbers all compare as text.
+            return (try? dialect.textSQL(key)) ?? ""
         }
     }
 
-    /// Auto-numbers are read across deleted records too — that is what stops a
-    /// deleted record's number being handed out twice — so their index cannot
-    /// carry the `deleted_at` predicate the others use.
     static func predicate(object: String, field: FieldDef) -> String {
-        field.type == .autoNumber
-            ? "object_api_name = '\(object)'"
-            : "object_api_name = '\(object)' AND deleted_at IS NULL"
+        "object_api_name = '\(object)' AND deleted_at IS NULL"
     }
 
-    static func definition(object: String, field: FieldDef) -> (name: String, sql: String) {
-        let expression = expression(for: field)
+    /// `nil` when this engine cannot index this kind of field.
+    static func definition(object: String, field: FieldDef, dialect: RecordDialect) -> (name: String, sql: String)? {
+        if field.type == .multipicklist, !dialect.supportsArrayIndexes { return nil }
+        let expression = expression(for: field, dialect: dialect)
+        guard !expression.isEmpty else { return nil }
         let predicate = predicate(object: object, field: field)
-        // The name covers the predicate as well, so redefining either rebuilds
-        // the index rather than leaving a stale one under the same name.
+        // The name covers the expression and the predicate, so redefining
+        // either rebuilds the index rather than leaving a stale one behind.
         let name = indexName(object: object, field: field.apiName, expression: "\(expression) WHERE \(predicate)")
         // The expression needs its own parentheses inside the index's column
-        // list, or Postgres parses `data ->> 'x'` as a column name.
-        let sql = """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS "\(name)" ON records \(method(for: field))(\(expression)) \
-            WHERE \(predicate)
-            """
-        return (name, sql)
+        // list, or the engine parses it as a column name.
+        return (name, dialect.createIndex(
+            name: name, expression: expression, predicate: predicate,
+            method: method(for: field, dialect: dialect)
+        ))
     }
 
-    static func desired(for schema: ObjectSchema) -> [String: String] {
+    static func desired(for schema: ObjectSchema, dialect: RecordDialect) -> [String: String] {
         var wanted: [String: String] = [:]
         for field in schema.fields where field.needsIndex {
-            let definition = definition(object: schema.apiName, field: field)
+            guard let definition = definition(object: schema.apiName, field: field, dialect: dialect) else { continue }
             wanted[definition.name] = definition.sql
         }
         return wanted
@@ -127,13 +121,14 @@ struct RecordIndexService {
     func sync(schema: ObjectSchema, isActive: Bool = true) async throws -> Report {
         guard let sql = db as? SQLDatabase else { return Report() }
 
-        let wanted = isActive ? Self.desired(for: schema) : [:]
+        let dialect = RecordDialect(sql)
+        let wanted = isActive ? Self.desired(for: schema, dialect: dialect) : [:]
         let existing = try await existingIndexes(object: schema.apiName, on: sql)
         var report = Report()
 
         for (name, valid) in existing where wanted[name] == nil || !valid {
             do {
-                try await sql.raw("DROP INDEX CONCURRENTLY IF EXISTS \(raw: quoted(name))").run()
+                try await sql.raw("\(raw: dialect.dropIndex(name: name))").run()
                 report.dropped.append(name)
             } catch {
                 logger.warning("could not drop index \(name): \(error)")
@@ -179,25 +174,35 @@ struct RecordIndexService {
     /// The object is read from the index's own predicate rather than its name,
     /// so truncated names can never make one object drop another's index.
     private func existingIndexes(object: String, on sql: SQLDatabase) async throws -> [String: Bool] {
-        let rows = try await sql.raw("""
-            SELECT c.relname AS name, pg_get_indexdef(i.indexrelid) AS definition, i.indisvalid AS valid
-            FROM pg_index i
-            JOIN pg_class c ON c.oid = i.indexrelid
-            JOIN pg_class t ON t.oid = i.indrelid
-            WHERE t.relname = 'records' AND c.relname LIKE \(bind: "\(Self.namePrefix)%")
-            """).all()
+        let query: SQLQueryString
+        switch DatabaseFlavor(sql) {
+        case .postgres:
+            query = """
+                SELECT c.relname AS name, pg_get_indexdef(i.indexrelid) AS definition, i.indisvalid AS valid
+                FROM pg_index i
+                JOIN pg_class c ON c.oid = i.indexrelid
+                JOIN pg_class t ON t.oid = i.indrelid
+                WHERE t.relname = 'records' AND c.relname LIKE \(bind: "\(Self.namePrefix)%")
+                """
+        case .sqlite:
+            // SQLite stores the statement it was given, and has no notion of an
+            // invalid index, so everything it reports is usable.
+            query = """
+                SELECT name, sql AS definition, 1 AS valid FROM sqlite_master
+                WHERE type = 'index' AND tbl_name = 'records' AND name LIKE \(bind: "\(Self.namePrefix)%")
+                """
+        }
+        let rows = try await sql.raw(query).all()
 
         var found: [String: Bool] = [:]
         for row in rows {
             guard let name = try? row.decode(column: "name", as: String.self),
                   let definition = try? row.decode(column: "definition", as: String.self),
-                  definition.contains("object_api_name = '\(object)'::text") else { continue }
-            found[name] = (try? row.decode(column: "valid", as: Bool.self)) ?? false
+                  definition.contains("object_api_name = '\(object)'") else { continue }
+            found[name] = (try? row.decode(column: "valid", as: Bool.self))
+                ?? ((try? row.decode(column: "valid", as: Int.self)) == 1)
         }
         return found
     }
 
-    private func quoted(_ identifier: String) -> String {
-        "\"\(identifier.replacingOccurrences(of: "\"", with: ""))\""
-    }
 }
