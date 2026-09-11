@@ -27,75 +27,86 @@ definition of an object *is a row*:
 Adding a field is an `UPDATE` on one row. No DDL runs at runtime, so an admin
 mistake cannot lock a table or drop a column.
 
-The cost is that queries go through JSONB. `records` carries a GIN index on
-`data`, plus btree indexes on `object_api_name` and `owner_id`;
-`Services/RecordQuery.swift` casts each field to its metadata-declared type
-(`::numeric`, `::timestamptz`, `::boolean`) so filters and sorts behave like
-typed columns.
+The cost is that queries go through JSONB. `Services/RecordQuery.swift` casts
+each field to its metadata-declared type (`::numeric`, `::timestamptz`,
+`::boolean`) so filters and sorts behave like typed columns.
 
-## Request path
+### Indexes
 
+| Index | Serves |
+| --- | --- |
+| `records_pkey (id)` | Record lookups, and the batched `id IN (…)` fetches behind reference labels and cross-object formulas |
+| `records_object_updated_idx (object_api_name, updated_at DESC NULLS LAST) WHERE deleted_at IS NULL` | Every list view's page and ordering. The `NULLS LAST` must match the ORDER BY the app emits, or Postgres ignores the index and sorts the whole object |
+| `records_object_owner_idx (object_api_name, owner_id) WHERE deleted_at IS NULL` | Private-sharing reads, which add `owner_id = $me`, and object counts |
+| `records_object_created_idx (object_api_name, created_at DESC NULLS LAST) WHERE deleted_at IS NULL` | Sorting a list view by created date |
+
+Outside the records table: `user_sessions (user_id)` and `(expires_at)` for
+signing a user out everywhere and for purging expired sessions,
+`page_layouts (object_api_name)` for the metadata read on nearly every request,
+and `users (profile_id)` for the per-profile user counts.
+
+Measured on 370k records with 300k in a single object: a list page is 0.09 ms
+against 40 ms without the ordering index.
+
+There is deliberately **no GIN index on `data`**. One existed originally
+(`jsonb_path_ops`); at 370k records it was the largest index on the table at
+36 MB, took zero scans across a full benchmark of the app's real queries, and
+paid write cost on every insert. Only the multi-select `includes` filter emits
+the containment operator it serves, and even that plans as a scan once
+`object_api_name` is in the predicate.
+
+### Per-field indexes
+
+A field marked `indexed` in metadata — and every lookup, unique field and
+auto-number, which are indexed implicitly — gets a partial expression index:
+
+```sql
+CREATE INDEX CONCURRENTLY mfidx_transaction_person_… ON records ((data ->> 'person'))
+WHERE object_api_name = 'transaction' AND deleted_at IS NULL
 ```
-Request
-  └─ SessionAuthMiddleware      opaque cookie → user + profile permissions
-      └─ RequireAuth / RequireAdmin
-          └─ Controller         parses input, loads ObjectSchema from Postgres
-              └─ RecordService  object + field + row-level access
-                  └─ ValidationService  coercion, field rules, uniqueness,
-                     │                   reference integrity
-                     └─ Evaluator       admin-authored validation rules
-                         └─ SQL         JSONB read/write
-```
 
-## Access control
+`Services/RecordIndexService.swift` owns this. Saving an object diffs what the
+schema wants against what the database has and creates or drops the difference;
+`swift run App reindex` does the same for every object, and both are safe to
+repeat. Index names are derived from the object, the field, the expression *and*
+the predicate, so redefining any of them produces a new name and the stale index
+is dropped rather than silently left behind.
 
-Three layers, all evaluated server-side:
+Three details decide whether Postgres will actually use these:
 
-1. **Object** — the profile's `create/read/edit/delete` plus the escalations
-   `viewAll` and `modifyAll`.
-2. **Field** — `hidden`, `read`, or `edit` per `object.field`. Hidden fields are
-   stripped from every response and ignored on write, so the client never sees
-   or sets them.
-3. **Row** — each record has an `owner_id`. The object's `sharingModel`
-   (`private`, `publicRead`, `publicReadWrite`) decides what non-owners get.
-   Private objects add an `owner_id = $me` clause to the SQL itself, which keeps
-   paging and totals honest.
+- **The expression must match the query's.** `RecordQuery` casts numbers to
+  `numeric` and checkboxes to `boolean`, so the index carries the same cast.
+  Dates compare as text rather than `timestamptz`, because a `timestamptz` cast
+  is not immutable and therefore cannot be indexed at all — ISO dates order
+  correctly as text anyway.
+- **The JSONB key must be a literal, not a bind parameter.** `data ->> $1` does
+  not match an index built on `data ->> 'amount'`. Keys are rendered through
+  `JSONKey.literal`, which rejects anything outside letters, digits and
+  underscores, so no user input reaches the SQL.
+- **The predicate must match too.** Auto-number indexes deliberately omit
+  `deleted_at IS NULL`, because the high-water mark is read across deleted
+  records so a number is never handed out twice. Every *other* query has to
+  carry that predicate to use its index — a cascading `setNull` update that
+  omitted it ran as an 11.9 ms sequential scan where the index does 0.069 ms.
+- **Multi-select fields need GIN, not btree.** Their values are JSON arrays
+  matched by containment, so `RecordIndexService` builds
+  `USING GIN ((data -> 'field') jsonb_path_ops)` for them, and `RecordQuery`
+  emits containment for multi-selects and equality for everything else rather
+  than an `OR` of both, which would make neither index usable.
 
-Admins bypass all three.
+Measured on 370k records, 300k in one object:
 
-## The formula language
+| | Without | With |
+| --- | --- | --- |
+| Create a transaction (auto-number) | 199 ms | 42 ms |
+| A person's five related lists | 121 ms | 38 ms |
+| Create a person (unique check) | 11,353 ms | 19 ms |
 
-`Sources/App/Formula` is a lexer, recursive-descent parser, and tree-walking
-evaluator over `JSONValue`. It backs two things:
+### Still unindexed
 
-- **Validation rules** — the condition is evaluated on save; `true` blocks it
-  and returns the admin's error message, attached to a field when specified.
-- **Formula fields** — computed on read, never stored.
-
-Operators: `+ - * / & = == != <> < <= > >= AND OR NOT`.
-Functions: `IF AND OR NOT ISBLANK ISNULL NOTBLANK BLANKVALUE LEN UPPER LOWER
-TRIM TEXT VALUE CONTAINS STARTSWITH ENDSWITH INCLUDES ABS ROUND FLOOR CEILING
-MIN MAX TODAY NOW YEAR MONTH DAY DAYSBETWEEN`.
-Context variables: `$User.id`, `$User.name`, `$User.email`, `$User.isAdmin`.
-
-Expressions are compiled when the schema is saved, so a broken rule is rejected
-at setup time rather than at the user's next save.
-
-## Naming rules
-
-A metadata-driven product has to be strict about words, because admins will see
-them in three places at once (object names, permission screens, report builders).
-
-- **Group** is the record type that holds families and organizations. Nothing
-  else may use the word. Grouping users for access is an **Access Group**, and
-  the report control that buckets rows is **Summarize by**.
-- **Initiative**, not Program — "program" already means service delivery in most
-  mission organizations, and an object by that name would collide with it.
-- **Interaction** is past tense, **Task** is future tense. Keeping them apart is
-  what lets "what do I do today" be a list view rather than a filter.
-- An object's **API name is permanent** (`SchemaValidator` blocks renames) while
-  its **label is editable** at any time. So API names should be neutral and
-  durable; labels can follow the language a particular org actually uses.
+List-view search is `ILIKE '%term%'`, which no btree can serve; it needs a
+trigram index (`pg_trgm`) and is not wired up. Pagination counts remain O(rows
+in the object) — 12 ms at 300k.
 
 ## Guardrails on schema edits
 

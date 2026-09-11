@@ -12,6 +12,7 @@ struct AdminObjectController: RouteCollection {
         objects.put(":object", use: update)
         objects.delete(":object", use: delete)
         objects.post("validate-formula", use: validateFormula)
+        objects.post(":object", "reindex", use: reindex)
     }
 
     struct ObjectRow: Content {
@@ -55,6 +56,7 @@ struct AdminObjectController: RouteCollection {
         }
         let definition = ObjectDefinition(objectSchema: schema)
         try await definition.save(on: req.db)
+        try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
         return schema
     }
 
@@ -68,6 +70,7 @@ struct AdminObjectController: RouteCollection {
         try SchemaValidator.validate(schema, previous: definition.objectSchema, others: others)
         definition.objectSchema = schema
         try await definition.save(on: req.db)
+        try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
         return schema
     }
 
@@ -82,6 +85,9 @@ struct AdminObjectController: RouteCollection {
         }
         definition.isActive = false
         try await definition.save(on: req.db)
+        // A deactivated object stops being queried, so its indexes are dead weight.
+        try await RecordIndexService(db: req.db, logger: req.logger)
+            .sync(schema: definition.objectSchema, isActive: false)
         return .noContent
     }
 
@@ -124,6 +130,14 @@ struct AdminObjectController: RouteCollection {
         } catch {
             return FormulaCheckResult(valid: false, error: "\(error)", sample: nil)
         }
+    }
+
+    /// Rebuilds this object's indexes. Useful after a restore, or if a build
+    /// failed while the schema was being saved.
+    func reindex(req: Request) async throws -> RecordIndexService.Report {
+        let definition = try await find(req: req)
+        return try await RecordIndexService(db: req.db, logger: req.logger)
+            .sync(schema: definition.objectSchema, isActive: definition.isActive)
     }
 
     private func find(req: Request) async throws -> ObjectDefinition {

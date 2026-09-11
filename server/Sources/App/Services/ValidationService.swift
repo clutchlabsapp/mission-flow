@@ -1,4 +1,5 @@
 import Fluent
+import SQLKit
 import Vapor
 
 struct FieldError: Content, Error, Equatable {
@@ -182,19 +183,37 @@ struct ValidationService {
 
     // MARK: - Cross-record checks
 
+    /// One indexed lookup per unique field. This used to load every record of
+    /// the object and compare in memory, which cost 11 seconds per save at 50k
+    /// records and would eventually run out of memory.
     private func checkUnique(values: [String: JSONValue], recordID: UUID?) async throws -> [FieldError] {
+        let uniqueFields = schema.fields.filter(\.unique)
+        guard !uniqueFields.isEmpty else { return [] }
+        guard let sql = db as? SQLDatabase else {
+            throw Abort(.internalServerError, reason: "SQL database required")
+        }
+
         var errors: [FieldError] = []
-        for field in schema.fields where field.unique {
+        for field in uniqueFields {
             let value = values[field.apiName] ?? .null
             guard !value.isBlank else { continue }
-            var query = RecordRow.query(on: db)
-                .filter(\.$objectApiName == schema.apiName)
+
+            var query: SQLQueryString = """
+                SELECT 1 FROM records
+                WHERE object_api_name = \(bind: schema.apiName)
+                  AND deleted_at IS NULL
+                  AND \(try RecordDialect(sql).text(field.apiName)) = \(bind: value.displayString)
+                """
             if let recordID {
-                query = query.filter(\.$id != recordID)
+                query = "\(query) AND id <> \(bind: recordID)"
             }
-            let matches = try await query.all()
-            if matches.contains(where: { ($0.data[field.apiName] ?? .null).displayString == value.displayString }) {
-                errors.append(FieldError(field: field.apiName, message: "\(field.label) must be unique; '\(value.displayString)' is already used"))
+            query = "\(query) LIMIT 1"
+
+            if try await sql.raw(query).first() != nil {
+                errors.append(FieldError(
+                    field: field.apiName,
+                    message: "\(field.label) must be unique; '\(value.displayString)' is already used"
+                ))
             }
         }
         return errors

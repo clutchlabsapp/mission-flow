@@ -76,7 +76,12 @@ enum Evaluator {
         case "!=":
             return .bool(!equals(l, r))
         case "<", "<=", ">", ">=":
-            if let a = l.doubleValue, let b = r.doubleValue {
+            // A blank compares as zero against a number, the same way
+            // arithmetic already treats it. Without this, `amount < 0` on an
+            // empty amount fell through to comparing "" against "0" as text,
+            // which is true — so the rule fired on every blank field.
+            if let a = numericForComparison(l), let b = numericForComparison(r),
+               l.doubleValue != nil || r.doubleValue != nil {
                 return .bool(compare(op, a, b))
             }
             // ISO date/datetime strings order correctly as text.
@@ -102,6 +107,12 @@ enum Evaluator {
         default:
             throw FormulaError.syntax("unknown operator '\(op)'")
         }
+    }
+
+    /// A number, or zero for a blank. `nil` for text that is neither.
+    private static func numericForComparison(_ value: JSONValue) -> Double? {
+        if let number = value.doubleValue { return number }
+        return value.isBlank ? 0 : nil
     }
 
     private static func compare(_ op: String, _ a: Double, _ b: Double) -> Bool {

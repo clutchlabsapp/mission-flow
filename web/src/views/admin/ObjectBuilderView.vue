@@ -24,6 +24,14 @@ const fieldTypes: FieldType[] = [
   'reference', 'autoNumber', 'formula',
 ]
 
+/// Lookups, unique fields and auto-numbers are indexed whether or not the box
+/// is ticked, because the system itself queries them.
+const indexedImplicitly = computed(() => {
+  const field = editingField.value
+  if (!field) return false
+  return field.unique === true || field.type === 'reference' || field.type === 'autoNumber'
+})
+
 const isPicklist = computed(() => editingField.value?.type === 'picklist' || editingField.value?.type === 'multipicklist')
 const existingFieldNames = computed(() => schema.value?.fields.map((f) => f.apiName) ?? [])
 
@@ -52,7 +60,7 @@ async function save() {
 function newField() {
   formulaCheck.value = null
   editingIndex.value = -1
-  editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false }
+  editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false, indexed: false }
 }
 
 function editField(index: number) {
@@ -207,7 +215,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">Fields</div>
       <table>
         <thead>
-          <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th></th></tr>
+          <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="(field, index) in schema.fields" :key="field.apiName">
@@ -218,6 +226,11 @@ watch(() => route.params.object, load, { immediate: true })
               <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
             </td>
             <td>{{ field.required ? 'Yes' : '' }}</td>
+            <td>
+              <span v-if="field.indexed || field.unique || field.type === 'reference' || field.type === 'autoNumber'">
+                Yes
+              </span>
+            </td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
                 <button @click="editField(index)">Edit</button>
@@ -258,6 +271,22 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="field">
           <label>Required</label>
           <input v-model="editingField.required" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>
+            Indexed
+            <HelpTip
+              :text="`Gives this field its own database index, so filtering and sorting on it stops scanning every record of the object. Costs a little on every write. Lookups, unique fields and auto-numbers are always indexed. [Indexing](${'https://github.com/clutchlabsapp/mission-flow/blob/main/docs'}/admin/fields.md)`"
+              label="Help for Indexed"
+            />
+          </label>
+          <input
+            v-model="editingField.indexed"
+            type="checkbox"
+            :disabled="indexedImplicitly"
+            :checked="editingField.indexed || indexedImplicitly"
+          />
+          <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
         </div>
         <div class="field">
           <label>

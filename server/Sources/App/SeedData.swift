@@ -39,7 +39,7 @@ enum SeedData {
         showInNavigation: true,
         displayOrder: 20,
         fields: [
-            FieldDef(apiName: "name", label: "Name", type: .text, required: true, maxLength: 160),
+            FieldDef(apiName: "name", label: "Name", type: .text, required: true, indexed: true, maxLength: 160),
             FieldDef(apiName: "type", label: "Type", type: .picklist, required: true,
                      helpText: "Families and organizations share this object because they behave the same way: people belong to them and money comes from them. Type is what separates them in list views and reports.",
                      picklistValues: pick([
@@ -77,12 +77,12 @@ enum SeedData {
         showInNavigation: true,
         displayOrder: 10,
         fields: [
-            FieldDef(apiName: "firstName", label: "First Name", type: .text, required: true, maxLength: 60),
-            FieldDef(apiName: "lastName", label: "Last Name", type: .text, required: true, maxLength: 60),
+            FieldDef(apiName: "firstName", label: "First Name", type: .text, required: true, indexed: true, maxLength: 60),
+            FieldDef(apiName: "lastName", label: "Last Name", type: .text, required: true, indexed: true, maxLength: 60),
             FieldDef(apiName: "fullName", label: "Full Name", type: .formula,
                      helpText: "Calculated from the first and last name, so it cannot be typed into. Searching People still matches email, phone and notes.",
                      formula: "TRIM(firstName & \" \" & lastName)", formulaReturnType: .text),
-            FieldDef(apiName: "email", label: "Email", type: .email, unique: true),
+            FieldDef(apiName: "email", label: "Email", type: .email, unique: true, indexed: true),
             FieldDef(apiName: "phone", label: "Phone", type: .phone),
             FieldDef(apiName: "primaryGroup", label: "Primary Group", type: .reference,
                      helpText: "The family or organization this person is mainly associated with. For extra roles — a board seat elsewhere, a second household — add a Membership from the Groups related list. [User guide](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/guide/people-and-groups.md)",

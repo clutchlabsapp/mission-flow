@@ -54,6 +54,25 @@ session cookie is sent without any CORS configuration, and the API doesn't have
 to be exposed publicly at all — you can drop the `api` port mapping in
 production and nothing in the browser notices.
 
+## Running without Postgres
+
+The compose file runs Postgres because that is the right default for a shared
+server. For a small installation you can drop it and give the API a SQLite file
+on a volume instead:
+
+```yaml
+services:
+  api:
+    environment:
+      DATABASE_URL: sqlite:///data/mission-flow.sqlite
+    volumes:
+      - missionflow-data:/data
+```
+
+Then `db` and `migrate` are no longer needed as separate services — run
+`docker compose run --rm api migrate --yes` once, and `seed` the same way.
+Back up by copying the file out of the volume.
+
 ## Configuration
 
 Compose reads a `.env` file in the project root. Copy `.env.example` and edit

@@ -8,7 +8,7 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 - **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16
 - **Web** — Vue 3, Vite, TypeScript
-- **Storage** — system tables for users and metadata; every CRM record lives in one `records` table as JSONB
+- **Storage** — Postgres or SQLite, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
 ## Running it
 
