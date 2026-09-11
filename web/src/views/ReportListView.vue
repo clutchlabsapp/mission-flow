@@ -30,7 +30,7 @@ onMounted(load)
   </div>
   <div v-if="error" class="banner error">{{ error }}</div>
   <div class="card">
-    <table v-if="reports.length">
+    <table v-if="reports.length" class="stack">
       <thead>
         <tr><th>Name</th><th>Object</th><th>Columns</th><th></th></tr>
       </thead>
@@ -40,8 +40,8 @@ onMounted(load)
             <router-link :to="`/reports/${report.id}`">{{ report.name }}</router-link>
             <div class="muted">{{ report.description }}</div>
           </td>
-          <td>{{ report.definition.objectApiName }}</td>
-          <td>{{ report.definition.columns.length }}</td>
+          <td data-label="Object">{{ report.definition.objectApiName }}</td>
+          <td data-label="Columns">{{ report.definition.columns.length }}</td>
           <td class="right">
             <div class="btn-row" style="justify-content: flex-end">
               <router-link class="btn" :to="`/reports/${report.id}/edit`">Edit</router-link>

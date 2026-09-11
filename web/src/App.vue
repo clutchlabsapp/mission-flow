@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { logout, session } from './session'
 import { branding, logoUrl, preference, setMode } from './theme'
 
 const router = useRouter()
+const route = useRoute()
+
+// On a narrow screen the navigation is a drawer. It closes on every move, so
+// tapping a link never leaves it covering the page you asked for.
+const navOpen = ref(false)
+watch(() => route.fullPath, () => (navOpen.value = false))
 // Junction objects (Membership, Participation) are reached from related lists.
 const objects = computed(() => session.objects.filter((o) => o.showInNavigation))
 
@@ -22,8 +28,9 @@ async function signOut() {
   <div v-if="!session.user" class="main">
     <router-view />
   </div>
-  <div v-else class="layout">
-    <nav class="sidebar">
+  <div v-else class="layout" :class="{ 'nav-open': navOpen }">
+    <div v-if="navOpen" class="nav-backdrop" @click="navOpen = false"></div>
+    <nav class="sidebar" @keydown.esc="navOpen = false">
       <router-link to="/" class="brand">
         <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="brand-logo" />
         <span v-else>{{ branding.appName }}</span>
@@ -45,7 +52,12 @@ async function signOut() {
     </nav>
     <div class="main">
       <header class="topbar">
-        <strong>{{ session.user.name }}</strong>
+        <button class="icon-button nav-toggle" aria-label="Menu" @click="navOpen = !navOpen">☰</button>
+        <router-link to="/" class="topbar-brand">
+          <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" />
+          <span v-else>{{ branding.appName }}</span>
+        </router-link>
+        <strong class="hide-narrow">{{ session.user.name }}</strong>
         <div class="btn-row">
           <span class="pill">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
           <button

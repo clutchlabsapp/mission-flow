@@ -213,22 +213,24 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div v-if="preview" class="card">
     <div class="section-title">Preview ({{ preview.page.total }} rows)</div>
-    <table v-if="preview.page.records.length">
-      <thead>
-        <tr><th v-for="column in preview.columns" :key="column.apiName">{{ column.label }}</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="record in preview.page.records.slice(0, 20)" :key="record.id">
-          <td v-for="column in preview.columns" :key="column.apiName">
-            <FieldValue
-              :field="column"
-              :value="record.data[column.apiName]"
-              :reference="record.references[column.apiName]"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <div v-else class="empty">No rows matched.</div>
+    <div class="table-wrap">
+      <table v-if="preview.page.records.length">
+        <thead>
+          <tr><th v-for="column in preview.columns" :key="column.apiName">{{ column.label }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="record in preview.page.records.slice(0, 20)" :key="record.id">
+            <td v-for="column in preview.columns" :key="column.apiName">
+              <FieldValue
+                :field="column"
+                :value="record.data[column.apiName]"
+                :reference="record.references[column.apiName]"
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div v-else class="empty">No rows matched.</div>
+    </div>
   </div>
 </template>

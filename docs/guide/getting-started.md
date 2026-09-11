@@ -52,6 +52,23 @@ records together, so you create them from the record they belong to — see
 
 *The home page after signing in.*
 
+## On a phone or tablet
+
+Every screen works at phone width, including Setup. Two things move:
+
+- The left nav becomes a drawer. Tap **☰** in the top bar to open it; it closes
+  again as soon as you pick something.
+- Lists stop being a wide table. Each record becomes a labelled block with its
+  name on top, so you read down the page instead of sideways.
+
+| The nav drawer | A list on a phone |
+| --- | --- |
+| ![The navigation drawer open over the page](../images/phone-nav.png) | ![A people list as stacked blocks](../images/phone-list.png) |
+
+The sun or moon in the top bar switches between the light and dark themes. Your
+choice is remembered in that browser, so a phone and a laptop are set
+separately.
+
 ---
 
 Next: [People and groups](people-and-groups.md)

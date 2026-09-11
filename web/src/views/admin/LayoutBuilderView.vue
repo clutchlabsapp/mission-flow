@@ -89,26 +89,28 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="spacer"></div>
         <button class="danger" @click="layout.sections.splice(sectionIndex, 1)">Remove section</button>
       </div>
-      <table>
-        <tbody>
-          <tr v-for="(field, fieldIndex) in section.fields" :key="field.fieldApiName">
-            <td>{{ fieldLabel(field.fieldApiName) }} <span class="muted">({{ field.fieldApiName }})</span></td>
-            <td style="width: 130px">
-              <label style="margin: 0"><input v-model="field.readOnly" type="checkbox" /> read only</label>
-            </td>
-            <td style="width: 130px">
-              <label style="margin: 0"><input v-model="field.required" type="checkbox" /> required</label>
-            </td>
-            <td class="right" style="width: 160px">
-              <div class="btn-row" style="justify-content: flex-end">
-                <button @click="move(sectionIndex, fieldIndex, -1)">↑</button>
-                <button @click="move(sectionIndex, fieldIndex, 1)">↓</button>
-                <button class="danger" @click="section.fields.splice(fieldIndex, 1)">×</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr v-for="(field, fieldIndex) in section.fields" :key="field.fieldApiName">
+              <td>{{ fieldLabel(field.fieldApiName) }} <span class="muted">({{ field.fieldApiName }})</span></td>
+              <td style="width: 130px">
+                <label style="margin: 0"><input v-model="field.readOnly" type="checkbox" /> read only</label>
+              </td>
+              <td style="width: 130px">
+                <label style="margin: 0"><input v-model="field.required" type="checkbox" /> required</label>
+              </td>
+              <td class="right" style="width: 160px">
+                <div class="btn-row" style="justify-content: flex-end">
+                  <button @click="move(sectionIndex, fieldIndex, -1)">↑</button>
+                  <button @click="move(sectionIndex, fieldIndex, 1)">↓</button>
+                  <button class="danger" @click="section.fields.splice(fieldIndex, 1)">×</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div class="btn-row" style="margin-top: 10px">
         <select style="max-width: 240px" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
           <option value="">Add field…</option>

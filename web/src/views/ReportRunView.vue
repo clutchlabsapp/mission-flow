@@ -64,22 +64,24 @@ watch(() => route.params.id, load, { immediate: true })
       </div>
     </div>
     <div class="card">
-      <table v-if="page && page.records.length">
-        <thead>
-          <tr><th v-for="column in columns" :key="column.apiName">{{ column.label }}</th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="record in page.records" :key="record.id">
-            <td v-for="(column, index) in columns" :key="column.apiName">
-              <router-link v-if="index === 0" :to="`/o/${record.objectApiName}/${record.id}`">
-                <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
-              </router-link>
-              <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-else class="empty">No rows matched.</div>
+      <div class="table-wrap">
+        <table v-if="page && page.records.length">
+          <thead>
+            <tr><th v-for="column in columns" :key="column.apiName">{{ column.label }}</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="record in page.records" :key="record.id">
+              <td v-for="(column, index) in columns" :key="column.apiName">
+                <router-link v-if="index === 0" :to="`/o/${record.objectApiName}/${record.id}`">
+                  <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+                </router-link>
+                <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="empty">No rows matched.</div>
+      </div>
     </div>
   </template>
 </template>

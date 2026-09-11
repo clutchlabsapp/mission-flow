@@ -204,7 +204,7 @@ watch(() => route.params.object, load, { immediate: true })
           </label>
           <input v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
-        <div class="field" style="grid-column: span 3">
+        <div class="field span-all">
           <label>Description</label>
           <input v-model="schema.description as string" />
         </div>
@@ -213,33 +213,35 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div class="card">
       <div class="section-title">Fields</div>
-      <table>
-        <thead>
-          <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="(field, index) in schema.fields" :key="field.apiName">
-            <td>{{ field.label }}</td>
-            <td class="muted">{{ field.apiName }}</td>
-            <td>
-              {{ field.type }}
-              <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
-            </td>
-            <td>{{ field.required ? 'Yes' : '' }}</td>
-            <td>
-              <span v-if="field.indexed || field.unique || field.type === 'reference' || field.type === 'autoNumber'">
-                Yes
-              </span>
-            </td>
-            <td class="right">
-              <div class="btn-row" style="justify-content: flex-end">
-                <button @click="editField(index)">Edit</button>
-                <button class="danger" @click="removeField(index)">Remove</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(field, index) in schema.fields" :key="field.apiName">
+              <td>{{ field.label }}</td>
+              <td class="muted">{{ field.apiName }}</td>
+              <td>
+                {{ field.type }}
+                <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
+              </td>
+              <td>{{ field.required ? 'Yes' : '' }}</td>
+              <td>
+                <span v-if="field.indexed || field.unique || field.type === 'reference' || field.type === 'autoNumber'">
+                  Yes
+                </span>
+              </td>
+              <td class="right">
+                <div class="btn-row" style="justify-content: flex-end">
+                  <button @click="editField(index)">Edit</button>
+                  <button class="danger" @click="removeField(index)">Remove</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div class="btn-row" style="margin-top: 12px"><button @click="newField">Add field</button></div>
     </div>
 
@@ -384,26 +386,28 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div class="card">
       <div class="section-title">Validation rules</div>
-      <table v-if="schema.validationRules.length">
-        <thead>
-          <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
-            <td>{{ rule.label }}</td>
-            <td><code>{{ rule.condition }}</code></td>
-            <td>{{ rule.errorMessage }}</td>
-            <td>{{ rule.active ? 'Yes' : 'No' }}</td>
-            <td class="right">
-              <div class="btn-row" style="justify-content: flex-end">
-                <button @click="editRule(index)">Edit</button>
-                <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-else class="empty">No validation rules.</div>
+      <div class="table-wrap">
+        <table v-if="schema.validationRules.length">
+          <thead>
+            <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
+              <td>{{ rule.label }}</td>
+              <td><code>{{ rule.condition }}</code></td>
+              <td>{{ rule.errorMessage }}</td>
+              <td>{{ rule.active ? 'Yes' : 'No' }}</td>
+              <td class="right">
+                <div class="btn-row" style="justify-content: flex-end">
+                  <button @click="editRule(index)">Edit</button>
+                  <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="empty">No validation rules.</div>
+      </div>
       <div class="btn-row" style="margin-top: 12px"><button @click="newRule">Add rule</button></div>
     </div>
 

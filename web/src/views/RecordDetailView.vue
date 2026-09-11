@@ -113,7 +113,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
           New
         </router-link>
       </div>
-      <table v-if="entry.page.records.length">
+      <table v-if="entry.page.records.length" class="stack">
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
@@ -122,7 +122,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
         </thead>
         <tbody>
           <tr v-for="child in entry.page.records" :key="child.id">
-            <td v-for="column in entry.columns" :key="column.apiName">
+            <td v-for="column in entry.columns" :key="column.apiName" :data-label="column.label">
               <FieldValue
                 :field="column"
                 :value="child.data[column.apiName]"
