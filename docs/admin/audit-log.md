@@ -5,6 +5,11 @@
 **Setup → Audit Log** records what administrators and the system did, as opposed
 to what changed inside records. It is kept permanently.
 
+![The audit log listing sign-ins, a report run, a schema change, tokens issued and a user created](../images/admin-audit-log.png)
+
+*Filter by an action family such as **user**, or search for a person's email or
+a record id.*
+
 The questions asked of a CRM in an audit are rarely "who edited this donation" —
 that is [field history](field-history.md). They are usually:
 

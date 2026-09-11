@@ -11,6 +11,11 @@ Authorization: Bearer mf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 **Setup → API tokens → New token.** A token needs a name and a **user to act
 as**.
 
+![The API tokens screen listing two tokens, both acting as an Integration Service user](../images/admin-api-tokens.png)
+
+*Only a prefix of each token is shown — the full value appears once, when it is
+issued.*
+
 That last part is the whole permission model: a token inherits its user's
 profile, and every check in the system applies to it unchanged. There is no
 separate set of integration permissions to keep in step with the real ones.

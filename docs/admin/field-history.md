@@ -5,6 +5,10 @@
 Every record carries a **History** list showing what changed, what it changed
 from, who changed it and when. It is kept permanently and never pruned.
 
+![A record's History list showing a created entry, three field changes and an owner change](../images/record-history.png)
+
+*History sits at the bottom of every record's detail page, newest first.*
+
 ## What gets recorded
 
 | Change | What is stored |
@@ -25,6 +29,10 @@ Memberships, each Membership gets its own deletion entry.
 
 **Tracking is on by default.** Every field is tracked unless you turn it off, on
 the field's editor in the Object Manager.
+
+![The field editor, with the Track history checkbox ticked](../images/admin-field-editor.png)
+
+*Track history sits with the other field settings, on by default.*
 
 That default is deliberate. History cannot be reconstructed after the fact — if
 a field was untracked when it changed, that change is simply gone. The cost of
