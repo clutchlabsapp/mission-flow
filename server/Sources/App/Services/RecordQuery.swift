@@ -2,6 +2,29 @@ import Fluent
 import SQLKit
 import Vapor
 
+/// Renders a field's API name as a SQL literal for JSONB key access.
+///
+/// The key must be a literal, not a bind parameter: Postgres matches an
+/// expression index by the parsed expression, and `data ->> $1` does not match
+/// an index built on `data ->> 'amount'`. API names are validated to letters,
+/// digits and underscores when the schema is saved; anything else is rejected
+/// here as well, so this can never carry user input into SQL.
+enum JSONKey {
+    static func literal(_ apiName: String) throws -> SQLQueryString {
+        guard !apiName.isEmpty,
+              apiName.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) else {
+            throw Abort(.badRequest, reason: "Invalid field name '\(apiName)'")
+        }
+        return "\(raw: "'\(apiName)'")"
+    }
+
+    /// For call sites that cannot throw; unsafe names fall back to a key that
+    /// matches nothing rather than being interpolated.
+    static func safeLiteral(_ apiName: String) -> SQLQueryString {
+        (try? literal(apiName)) ?? "\(raw: "'\u{0}'")"
+    }
+}
+
 /// Columns that live on the table itself rather than inside the JSONB blob.
 enum SystemColumn: String, CaseIterable {
     case id, ownerId, createdAt, updatedAt, createdBy, updatedBy
@@ -32,13 +55,15 @@ struct RecordQuery {
         }
         switch field.type {
         case .number, .currency, .percent:
-            return "NULLIF(data ->> \(bind: fieldName), '')::numeric"
+            return "NULLIF(data ->> \(try JSONKey.literal(fieldName)), '')::numeric"
         case .checkbox:
-            return "(data ->> \(bind: fieldName))::boolean"
+            return "(data ->> \(try JSONKey.literal(fieldName)))::boolean"
         case .date, .datetime:
-            return "NULLIF(data ->> \(bind: fieldName), '')::timestamptz"
+            // ISO dates order correctly as text, and a text cast is immutable
+            // where ::timestamptz is not — which is what makes it indexable.
+            return "data ->> \(try JSONKey.literal(fieldName))"
         default:
-            return "data ->> \(bind: fieldName)"
+            return "data ->> \(try JSONKey.literal(fieldName))"
         }
     }
 
@@ -48,18 +73,18 @@ struct RecordQuery {
 
         switch filter.op {
         case .isNull:
-            return "(\(lhs)) IS NULL OR (data ->> \(bind: filter.field)) = ''"
+            return "(\(lhs)) IS NULL OR (data ->> \(JSONKey.safeLiteral(filter.field))) = ''"
         case .notNull:
-            return "(\(lhs)) IS NOT NULL AND (data ->> \(bind: filter.field)) <> ''"
+            return "(\(lhs)) IS NOT NULL AND (data ->> \(JSONKey.safeLiteral(filter.field))) <> ''"
         case .contains:
-            return "(data ->> \(bind: filter.field)) ILIKE \(bind: "%\(value.displayString)%")"
+            return "(data ->> \(JSONKey.safeLiteral(filter.field))) ILIKE \(bind: "%\(value.displayString)%")"
         case .startsWith:
-            return "(data ->> \(bind: filter.field)) ILIKE \(bind: "\(value.displayString)%")"
+            return "(data ->> \(JSONKey.safeLiteral(filter.field))) ILIKE \(bind: "\(value.displayString)%")"
         case .includes:
             let values = value.arrayValue?.map(\.displayString) ?? [value.displayString]
             var sql: SQLQueryString = "FALSE"
             for candidate in values {
-                sql = "\(sql) OR (data -> \(bind: filter.field)) @> \(bind: "[\"\(candidate)\"]")::jsonb OR (data ->> \(bind: filter.field)) = \(bind: candidate)"
+                sql = "\(sql) OR (data -> \(JSONKey.safeLiteral(filter.field))) @> \(bind: "[\"\(candidate)\"]")::jsonb OR (data ->> \(JSONKey.safeLiteral(filter.field))) = \(bind: candidate)"
             }
             return sql
         case .eq, .ne, .lt, .lte, .gt, .gte:
@@ -90,7 +115,7 @@ struct RecordQuery {
         case .checkbox:
             return "\(bind: value.boolValue ?? false)::boolean"
         case .date, .datetime:
-            return "\(bind: value.displayString)::timestamptz"
+            return "\(bind: value.displayString)"
         default:
             return "\(bind: value.displayString)"
         }
@@ -102,7 +127,7 @@ struct RecordQuery {
         let pattern = "%\(term)%"
         let nameField = schema.field(schema.nameField)
         if let nameField, !nameField.isComputed {
-            return "(data ->> \(bind: nameField.apiName)) ILIKE \(bind: pattern)"
+            return "(data ->> \(JSONKey.safeLiteral(nameField.apiName))) ILIKE \(bind: pattern)"
         }
         let searchable = schema.fields.filter {
             !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
@@ -110,7 +135,7 @@ struct RecordQuery {
         guard !searchable.isEmpty else { return "TRUE" }
         var sql: SQLQueryString = "FALSE"
         for field in searchable {
-            sql = "\(sql) OR (data ->> \(bind: field.apiName)) ILIKE \(bind: pattern)"
+            sql = "\(sql) OR (data ->> \(JSONKey.safeLiteral(field.apiName))) ILIKE \(bind: pattern)"
         }
         return sql
     }

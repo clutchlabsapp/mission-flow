@@ -36,6 +36,17 @@ make migrate && make seed
 Postgres 16 or later is required — the `records` table uses JSONB path
 operators and a GIN index.
 
+## Rebuilding indexes
+
+```bash
+cd server && swift run App reindex
+```
+
+Creates any per-field index a saved schema expects and drops ones it no longer
+does. Normally unnecessary — saving an object does this — but useful after
+restoring a database, or if a build was interrupted. It only touches what
+differs.
+
 ## Running the tests
 
 ```bash

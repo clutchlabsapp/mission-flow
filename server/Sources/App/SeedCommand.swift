@@ -24,6 +24,8 @@ struct SeedCommand: AsyncCommand {
             }
         }
 
+        try await RecordIndexService(db: db, logger: logger).syncAll()
+
         for (objectApiName, layout) in SeedData.layouts {
             if try await PageLayout.query(on: db).filter(\.$objectApiName == objectApiName).count() == 0 {
                 try await PageLayout(objectApiName: objectApiName, name: "\(objectApiName) Layout", isDefault: true, definition: layout).save(on: db)

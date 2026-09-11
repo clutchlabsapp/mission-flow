@@ -22,6 +22,7 @@ public func configure(_ app: Application) async throws {
     )), at: .beginning)
 
     app.asyncCommands.use(SeedCommand(), as: "seed")
+    app.asyncCommands.use(ReindexCommand(), as: "reindex")
 
     app.routes.defaultMaxBodySize = "10mb"
     try routes(app)

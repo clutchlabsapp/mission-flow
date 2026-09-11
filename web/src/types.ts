@@ -17,6 +17,7 @@ export interface FieldDef {
   type: FieldType
   required?: boolean
   unique?: boolean
+  indexed?: boolean
   helpText?: string
   defaultValue?: unknown
   maxLength?: number

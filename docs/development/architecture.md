@@ -49,84 +49,51 @@ paid write cost on every insert. Only the multi-select `includes` filter emits
 the containment operator it serves, and even that plans as a scan once
 `object_api_name` is in the predicate.
 
-### What is not indexed yet
+### Per-field indexes
 
-Filters, sorts and searches on individual metadata fields still scan every row
-of that object — roughly 35 ms per query at 300k rows, growing linearly. Two
-paths hit this today: report filters, and related lists, which look children up
-by `data ->> '<lookup>'`.
+A field marked `indexed` in metadata — and every lookup, unique field and
+auto-number, which are indexed implicitly — gets a partial expression index:
 
-The fix is a partial expression index per field
-(`ON records ((data ->> 'person')) WHERE object_api_name = 'transaction'`),
-which measured 0.019 ms against 35 ms. Doing that generally means letting an
-admin mark a field as indexed and having the schema-save path issue
-`CREATE INDEX CONCURRENTLY` — runtime DDL, which this architecture otherwise
-avoids, though a partial expression index rewrites no data and builds without
-locking writes.
-
-## Request path
-
-```
-Request
-  └─ SessionAuthMiddleware      opaque cookie → user + profile permissions
-      └─ RequireAuth / RequireAdmin
-          └─ Controller         parses input, loads ObjectSchema from Postgres
-              └─ RecordService  object + field + row-level access
-                  └─ ValidationService  coercion, field rules, uniqueness,
-                     │                   reference integrity
-                     └─ Evaluator       admin-authored validation rules
-                         └─ SQL         JSONB read/write
+```sql
+CREATE INDEX CONCURRENTLY mfidx_transaction_person_… ON records ((data ->> 'person'))
+WHERE object_api_name = 'transaction' AND deleted_at IS NULL
 ```
 
-## Access control
+`Services/RecordIndexService.swift` owns this. Saving an object diffs what the
+schema wants against what the database has and creates or drops the difference;
+`swift run App reindex` does the same for every object, and both are safe to
+repeat. Index names are derived from the object, the field, the expression *and*
+the predicate, so redefining any of them produces a new name and the stale index
+is dropped rather than silently left behind.
 
-Three layers, all evaluated server-side:
+Three details decide whether Postgres will actually use these:
 
-1. **Object** — the profile's `create/read/edit/delete` plus the escalations
-   `viewAll` and `modifyAll`.
-2. **Field** — `hidden`, `read`, or `edit` per `object.field`. Hidden fields are
-   stripped from every response and ignored on write, so the client never sees
-   or sets them.
-3. **Row** — each record has an `owner_id`. The object's `sharingModel`
-   (`private`, `publicRead`, `publicReadWrite`) decides what non-owners get.
-   Private objects add an `owner_id = $me` clause to the SQL itself, which keeps
-   paging and totals honest.
+- **The expression must match the query's.** `RecordQuery` casts numbers to
+  `numeric` and checkboxes to `boolean`, so the index carries the same cast.
+  Dates compare as text rather than `timestamptz`, because a `timestamptz` cast
+  is not immutable and therefore cannot be indexed at all — ISO dates order
+  correctly as text anyway.
+- **The JSONB key must be a literal, not a bind parameter.** `data ->> $1` does
+  not match an index built on `data ->> 'amount'`. Keys are rendered through
+  `JSONKey.literal`, which rejects anything outside letters, digits and
+  underscores, so no user input reaches the SQL.
+- **The predicate must match too.** Auto-number indexes deliberately omit
+  `deleted_at IS NULL`, because the high-water mark is read across deleted
+  records so a number is never handed out twice.
 
-Admins bypass all three.
+Measured on 370k records, 300k in one object:
 
-## The formula language
+| | Without | With |
+| --- | --- | --- |
+| Create a transaction (auto-number) | 199 ms | 42 ms |
+| A person's five related lists | 121 ms | 38 ms |
+| Create a person (unique check) | 11,353 ms | 19 ms |
 
-`Sources/App/Formula` is a lexer, recursive-descent parser, and tree-walking
-evaluator over `JSONValue`. It backs two things:
+### Still unindexed
 
-- **Validation rules** — the condition is evaluated on save; `true` blocks it
-  and returns the admin's error message, attached to a field when specified.
-- **Formula fields** — computed on read, never stored.
-
-Operators: `+ - * / & = == != <> < <= > >= AND OR NOT`.
-Functions: `IF AND OR NOT ISBLANK ISNULL NOTBLANK BLANKVALUE LEN UPPER LOWER
-TRIM TEXT VALUE CONTAINS STARTSWITH ENDSWITH INCLUDES ABS ROUND FLOOR CEILING
-MIN MAX TODAY NOW YEAR MONTH DAY DAYSBETWEEN`.
-Context variables: `$User.id`, `$User.name`, `$User.email`, `$User.isAdmin`.
-
-Expressions are compiled when the schema is saved, so a broken rule is rejected
-at setup time rather than at the user's next save.
-
-## Naming rules
-
-A metadata-driven product has to be strict about words, because admins will see
-them in three places at once (object names, permission screens, report builders).
-
-- **Group** is the record type that holds families and organizations. Nothing
-  else may use the word. Grouping users for access is an **Access Group**, and
-  the report control that buckets rows is **Summarize by**.
-- **Initiative**, not Program — "program" already means service delivery in most
-  mission organizations, and an object by that name would collide with it.
-- **Interaction** is past tense, **Task** is future tense. Keeping them apart is
-  what lets "what do I do today" be a list view rather than a filter.
-- An object's **API name is permanent** (`SchemaValidator` blocks renames) while
-  its **label is editable** at any time. So API names should be neutral and
-  durable; labels can follow the language a particular org actually uses.
+List-view search is `ILIKE '%term%'`, which no btree can serve; it needs a
+trigram index (`pg_trgm`) and is not wired up. Pagination counts remain O(rows
+in the object) — 12 ms at 300k.
 
 ## Guardrails on schema edits
 

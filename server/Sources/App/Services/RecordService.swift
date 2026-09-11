@@ -258,7 +258,7 @@ struct RecordService {
                     SELECT id FROM records
                     WHERE object_api_name = \(bind: child.apiName)
                       AND deleted_at IS NULL
-                      AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
+                      AND data ->> \(try JSONKey.literal(field.apiName)) = \(bind: id.uuidString)
                     """).all()
                 guard !children.isEmpty else { continue }
                 switch field.deleteConstraint ?? .setNull {
@@ -274,7 +274,7 @@ struct RecordService {
                     try await sql.raw("""
                         UPDATE records SET data = data - \(bind: field.apiName)
                         WHERE object_api_name = \(bind: child.apiName)
-                          AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
+                          AND data ->> \(try JSONKey.literal(field.apiName)) = \(bind: id.uuidString)
                         """).run()
                 }
             }
@@ -287,7 +287,7 @@ struct RecordService {
         var result = values
         for field in schema.fields where field.type == .autoNumber {
             let row = try await sql.raw("""
-                SELECT MAX(substring(data ->> \(bind: field.apiName) from '(\\d+)$')::bigint) AS highest
+                SELECT MAX(substring(data ->> \(try JSONKey.literal(field.apiName)) from '(\\d+)$')::bigint) AS highest
                 FROM records WHERE object_api_name = \(bind: schema.apiName)
                 """).first()
             let highest = (try? row?.decode(column: "highest", as: Int?.self)) ?? nil

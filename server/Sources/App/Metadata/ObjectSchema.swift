@@ -36,6 +36,9 @@ public struct FieldDef: Codable, Sendable, Equatable {
     public var type: FieldType
     public var required: Bool
     public var unique: Bool
+    /// Gives this field its own database index, so filters and sorts on it stop
+    /// scanning every record of the object.
+    public var indexed: Bool
     public var helpText: String?
     public var defaultValue: JSONValue?
 
@@ -63,6 +66,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         type: FieldType,
         required: Bool = false,
         unique: Bool = false,
+        indexed: Bool = false,
         helpText: String? = nil,
         defaultValue: JSONValue? = nil,
         maxLength: Int? = nil,
@@ -83,6 +87,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         self.type = type
         self.required = required
         self.unique = unique
+        self.indexed = indexed
         self.helpText = helpText
         self.defaultValue = defaultValue
         self.maxLength = maxLength
@@ -106,6 +111,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         type = try c.decode(FieldType.self, forKey: .type)
         required = try c.decodeIfPresent(Bool.self, forKey: .required) ?? false
         unique = try c.decodeIfPresent(Bool.self, forKey: .unique) ?? false
+        indexed = try c.decodeIfPresent(Bool.self, forKey: .indexed) ?? false
         helpText = try c.decodeIfPresent(String.self, forKey: .helpText)
         defaultValue = try c.decodeIfPresent(JSONValue.self, forKey: .defaultValue)
         maxLength = try c.decodeIfPresent(Int.self, forKey: .maxLength)
@@ -124,6 +130,14 @@ public struct FieldDef: Codable, Sendable, Equatable {
 
     /// Formula fields are computed on read and never stored.
     public var isComputed: Bool { type == .formula }
+
+    /// Lookups back related lists, unique fields are checked on every save, and
+    /// auto-numbers need their high-water mark — all three are indexed whether
+    /// or not an admin ticked the box.
+    public var needsIndex: Bool {
+        guard !isComputed else { return false }
+        return indexed || unique || type == .reference || type == .autoNumber
+    }
 }
 
 /// Blocks a save when `condition` evaluates to true.
