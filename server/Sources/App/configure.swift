@@ -10,6 +10,7 @@ public func configure(_ app: Application) async throws {
 
     app.migrations.add(CreateSchema())
     app.migrations.add(AddRecordIndexes())
+    app.migrations.add(AddSupportingIndexes())
 
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()

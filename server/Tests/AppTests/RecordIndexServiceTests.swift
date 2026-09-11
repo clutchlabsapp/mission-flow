@@ -15,6 +15,8 @@ final class RecordIndexServiceTests: XCTestCase {
             FieldDef(apiName: "person", label: "Person", type: .reference, referenceTo: "person"),
             FieldDef(apiName: "reference", label: "Reference", type: .text, unique: true),
             FieldDef(apiName: "notes", label: "Notes", type: .textarea),
+            FieldDef(apiName: "tags", label: "Tags", type: .multipicklist, indexed: true,
+                     picklistValues: [PicklistValue(value: "a", label: "A")]),
             FieldDef(apiName: "summary", label: "Summary", type: .formula, formula: "UPPER(stage)"),
         ]
     )
@@ -46,7 +48,7 @@ final class RecordIndexServiceTests: XCTestCase {
 
     func testDesiredCoversExactlyTheIndexableFields() {
         let names = Set(RecordIndexService.desired(for: schema).keys)
-        XCTAssertEqual(names.count, 3, "lookup, unique and auto-number")
+        XCTAssertEqual(names.count, 4, "lookup, unique, auto-number and the ticked multi-select")
     }
 
     // MARK: - Expressions
@@ -82,6 +84,19 @@ final class RecordIndexServiceTests: XCTestCase {
         let text = RecordIndexService.indexName(object: "o", field: "f", expression: "(data ->> 'f')")
         let numeric = RecordIndexService.indexName(object: "o", field: "f", expression: "((data ->> 'f')::numeric)")
         XCTAssertNotEqual(text, numeric, "a redefined index must be rebuilt under a new name")
+    }
+
+    func testMultiSelectsGetAGinIndexOnTheArray() {
+        // Containment is the only operator that works on a JSON array, and only
+        // GIN can serve it; a btree on ->> would match nothing useful.
+        XCTAssertEqual(RecordIndexService.method(for: field("tags")), "USING GIN ")
+        XCTAssertEqual(RecordIndexService.expression(for: field("tags")), "(data -> 'tags') jsonb_path_ops")
+        let sql = RecordIndexService.definition(object: "transaction", field: field("tags")).sql
+        XCTAssertTrue(sql.contains("ON records USING GIN ((data -> 'tags') jsonb_path_ops)"))
+    }
+
+    func testOtherTypesGetAPlainBtree() {
+        XCTAssertEqual(RecordIndexService.method(for: field("stage")), "")
     }
 
     func testAutoNumberIndexesCoverDeletedRecords() {

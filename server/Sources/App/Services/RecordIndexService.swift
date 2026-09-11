@@ -48,10 +48,19 @@ struct RecordIndexService {
 
     // MARK: - What each field type needs indexing as
 
+    /// Multi-select values are stored as JSON arrays and filtered with the
+    /// containment operator, which only GIN can serve.
+    static func method(for field: FieldDef) -> String {
+        field.type == .multipicklist ? "USING GIN " : ""
+    }
+
     /// Must match how `RecordQuery` casts the field, or the planner won't use it.
     static func expression(for field: FieldDef) -> String {
         let key = field.apiName
         switch field.type {
+        case .multipicklist:
+            // The operator class belongs inside the index's column list.
+            return "(data -> '\(key)') jsonb_path_ops"
         case .number, .currency, .percent:
             return "((NULLIF(data ->> '\(key)', ''))::numeric)"
         case .checkbox:
@@ -85,7 +94,7 @@ struct RecordIndexService {
         // The expression needs its own parentheses inside the index's column
         // list, or Postgres parses `data ->> 'x'` as a column name.
         let sql = """
-            CREATE INDEX CONCURRENTLY IF NOT EXISTS "\(name)" ON records (\(expression)) \
+            CREATE INDEX CONCURRENTLY IF NOT EXISTS "\(name)" ON records \(method(for: field))(\(expression)) \
             WHERE \(predicate)
             """
         return (name, sql)

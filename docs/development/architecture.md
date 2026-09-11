@@ -38,6 +38,12 @@ each field to its metadata-declared type (`::numeric`, `::timestamptz`,
 | `records_pkey (id)` | Record lookups, and the batched `id IN (…)` fetches behind reference labels and cross-object formulas |
 | `records_object_updated_idx (object_api_name, updated_at DESC NULLS LAST) WHERE deleted_at IS NULL` | Every list view's page and ordering. The `NULLS LAST` must match the ORDER BY the app emits, or Postgres ignores the index and sorts the whole object |
 | `records_object_owner_idx (object_api_name, owner_id) WHERE deleted_at IS NULL` | Private-sharing reads, which add `owner_id = $me`, and object counts |
+| `records_object_created_idx (object_api_name, created_at DESC NULLS LAST) WHERE deleted_at IS NULL` | Sorting a list view by created date |
+
+Outside the records table: `user_sessions (user_id)` and `(expires_at)` for
+signing a user out everywhere and for purging expired sessions,
+`page_layouts (object_api_name)` for the metadata read on nearly every request,
+and `users (profile_id)` for the per-profile user counts.
 
 Measured on 370k records with 300k in a single object: a list page is 0.09 ms
 against 40 ms without the ordering index.
@@ -79,7 +85,14 @@ Three details decide whether Postgres will actually use these:
   underscores, so no user input reaches the SQL.
 - **The predicate must match too.** Auto-number indexes deliberately omit
   `deleted_at IS NULL`, because the high-water mark is read across deleted
-  records so a number is never handed out twice.
+  records so a number is never handed out twice. Every *other* query has to
+  carry that predicate to use its index — a cascading `setNull` update that
+  omitted it ran as an 11.9 ms sequential scan where the index does 0.069 ms.
+- **Multi-select fields need GIN, not btree.** Their values are JSON arrays
+  matched by containment, so `RecordIndexService` builds
+  `USING GIN ((data -> 'field') jsonb_path_ops)` for them, and `RecordQuery`
+  emits containment for multi-selects and equality for everything else rather
+  than an `OR` of both, which would make neither index usable.
 
 Measured on 370k records, 300k in one object:
 

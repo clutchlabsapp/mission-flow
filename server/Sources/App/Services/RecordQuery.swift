@@ -83,8 +83,17 @@ struct RecordQuery {
         case .includes:
             let values = value.arrayValue?.map(\.displayString) ?? [value.displayString]
             var sql: SQLQueryString = "FALSE"
+            // Multi-selects hold JSON arrays and match by containment, which GIN
+            // serves; everything else is a scalar and matches by equality, which
+            // the field's btree serves. Mixing both shapes in one OR would make
+            // neither index usable.
+            let isMultiSelect = schema.field(filter.field)?.type == .multipicklist
             for candidate in values {
-                sql = "\(sql) OR (data -> \(JSONKey.safeLiteral(filter.field))) @> \(bind: "[\"\(candidate)\"]")::jsonb OR (data ->> \(JSONKey.safeLiteral(filter.field))) = \(bind: candidate)"
+                if isMultiSelect {
+                    sql = "\(sql) OR (data -> \(JSONKey.safeLiteral(filter.field))) @> \(bind: "[\"\(candidate)\"]")::jsonb"
+                } else {
+                    sql = "\(sql) OR (data ->> \(JSONKey.safeLiteral(filter.field))) = \(bind: candidate)"
+                }
             }
             return sql
         case .eq, .ne, .lt, .lte, .gt, .gte:

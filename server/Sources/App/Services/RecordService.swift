@@ -271,9 +271,12 @@ struct RecordService {
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
                     }
                 case .setNull:
+                    // deleted_at has to be here for the lookup's partial index
+                    // to apply: without it this is a sequential scan.
                     try await sql.raw("""
                         UPDATE records SET data = data - \(bind: field.apiName)
                         WHERE object_api_name = \(bind: child.apiName)
+                          AND deleted_at IS NULL
                           AND data ->> \(try JSONKey.literal(field.apiName)) = \(bind: id.uuidString)
                         """).run()
                 }

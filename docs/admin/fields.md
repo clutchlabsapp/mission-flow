@@ -60,6 +60,10 @@ queries them:
 around 1.5 MB per 50k records for a text field. Index the fields people filter,
 sort and search on; leave notes fields and rarely used pickers alone.
 
+**Multi-select picklists** get a different kind of index automatically, because
+their values are lists rather than single values. Filtering them with *includes*
+uses it; the other operators do not.
+
 **What it doesn't help.** List-view search uses a "contains" match, which a
 normal index can't serve. That needs a different index type and isn't wired up
 yet.
