@@ -27,11 +27,42 @@ definition of an object *is a row*:
 Adding a field is an `UPDATE` on one row. No DDL runs at runtime, so an admin
 mistake cannot lock a table or drop a column.
 
-The cost is that queries go through JSONB. `records` carries a GIN index on
-`data`, plus btree indexes on `object_api_name` and `owner_id`;
-`Services/RecordQuery.swift` casts each field to its metadata-declared type
-(`::numeric`, `::timestamptz`, `::boolean`) so filters and sorts behave like
-typed columns.
+The cost is that queries go through JSONB. `Services/RecordQuery.swift` casts
+each field to its metadata-declared type (`::numeric`, `::timestamptz`,
+`::boolean`) so filters and sorts behave like typed columns.
+
+### Indexes
+
+| Index | Serves |
+| --- | --- |
+| `records_pkey (id)` | Record lookups, and the batched `id IN (…)` fetches behind reference labels and cross-object formulas |
+| `records_object_updated_idx (object_api_name, updated_at DESC NULLS LAST) WHERE deleted_at IS NULL` | Every list view's page and ordering. The `NULLS LAST` must match the ORDER BY the app emits, or Postgres ignores the index and sorts the whole object |
+| `records_object_owner_idx (object_api_name, owner_id) WHERE deleted_at IS NULL` | Private-sharing reads, which add `owner_id = $me`, and object counts |
+
+Measured on 370k records with 300k in a single object: a list page is 0.09 ms
+against 40 ms without the ordering index.
+
+There is deliberately **no GIN index on `data`**. One existed originally
+(`jsonb_path_ops`); at 370k records it was the largest index on the table at
+36 MB, took zero scans across a full benchmark of the app's real queries, and
+paid write cost on every insert. Only the multi-select `includes` filter emits
+the containment operator it serves, and even that plans as a scan once
+`object_api_name` is in the predicate.
+
+### What is not indexed yet
+
+Filters, sorts and searches on individual metadata fields still scan every row
+of that object — roughly 35 ms per query at 300k rows, growing linearly. Two
+paths hit this today: report filters, and related lists, which look children up
+by `data ->> '<lookup>'`.
+
+The fix is a partial expression index per field
+(`ON records ((data ->> 'person')) WHERE object_api_name = 'transaction'`),
+which measured 0.019 ms against 35 ms. Doing that generally means letting an
+admin mark a field as indexed and having the schema-save path issue
+`CREATE INDEX CONCURRENTLY` — runtime DDL, which this architecture otherwise
+avoids, though a partial expression index rewrites no data and builds without
+locking writes.
 
 ## Request path
 
