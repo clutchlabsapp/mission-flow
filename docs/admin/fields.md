@@ -64,9 +64,12 @@ sort and search on; leave notes fields and rarely used pickers alone.
 their values are lists rather than single values. Filtering them with *includes*
 uses it; the other operators do not.
 
-**What it doesn't help.** List-view search uses a "contains" match, which a
-normal index can't serve. That needs a different index type and isn't wired up
-yet.
+**Search is handled separately.** List-view search uses a "contains" match,
+which a normal index can't serve, so the system builds its own search index over
+each object's name field — or, where the name is a formula, over its text
+fields. You don't tick anything to get it, and it keeps itself current as
+records change. Terms shorter than three characters can't use it and fall back
+to a slower scan.
 
 If an index build ever fails — a restore, a server killed mid-build — the
 command `swift run App reindex` puts every object back in order. It only

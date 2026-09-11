@@ -102,11 +102,36 @@ Measured on 370k records, 300k in one object:
 | A person's five related lists | 121 ms | 38 ms |
 | Create a person (unique check) | 11,353 ms | 19 ms |
 
+### Search
+
+List-view search is a substring match, which no btree can serve, so each engine
+gets the index it is good at. The searchable fields are the same on both: an
+object's name field, or every plain text field when the name is a formula.
+
+- **Postgres** keeps the `ILIKE '%term%'` query and indexes each searchable
+  field with `GIN ((data ->> 'field') gin_trgm_ops)`, built by
+  `RecordIndexService` alongside the ordinary indexes. `pg_trgm` is created by
+  the `CreateSearchIndex` migration; if the database user may not install
+  extensions the migration logs a warning and search falls back to scanning.
+- **SQLite** has no trigram operator class, so `SearchIndexService` maintains an
+  FTS5 table, `record_search`, tokenized `trigram`. `RecordQuery` then filters
+  with `id IN (SELECT record_id FROM record_search WHERE … body MATCH ?)`.
+  Creates, updates, deletes and cascades keep it current; `App reindex` rebuilds
+  it.
+
+Terms under three characters have no trigram to look up, on either engine, so
+they fall back to a scan — correct, just not fast.
+
+Measured on 50k people:
+
+| | Without | With |
+| --- | --- | --- |
+| Postgres, `ILIKE` on three fields | 21.5 ms | 0.763 ms |
+| SQLite, `LIKE` on six fields | 71.3 ms | 0.289 ms |
+
 ### Still unindexed
 
-List-view search is `ILIKE '%term%'`, which no btree can serve; it needs a
-trigram index (`pg_trgm`) and is not wired up. Pagination counts remain O(rows
-in the object) — 12 ms at 300k.
+Pagination counts remain O(rows in the object) — 12 ms at 300k.
 
 ## Guardrails on schema edits
 

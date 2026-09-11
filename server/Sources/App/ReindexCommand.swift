@@ -6,11 +6,12 @@ import Vapor
 struct ReindexCommand: AsyncCommand {
     struct Signature: CommandSignature {}
 
-    var help: String { "Creates missing per-field indexes and drops ones no longer wanted" }
+    var help: String { "Rebuilds per-field indexes and the search index" }
 
     func run(using context: CommandContext, signature: Signature) async throws {
         let logger = context.application.logger
         let reports = try await RecordIndexService(db: context.application.db, logger: logger).syncAll()
+        try await SearchIndexService(db: context.application.db, logger: logger).rebuildAll()
 
         for (object, report) in reports.sorted(by: { $0.key < $1.key }) {
             logger.info("""

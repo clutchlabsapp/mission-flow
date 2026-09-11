@@ -57,6 +57,7 @@ struct AdminObjectController: RouteCollection {
         let definition = ObjectDefinition(objectSchema: schema)
         try await definition.save(on: req.db)
         try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
+        try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
         return schema
     }
 
@@ -71,6 +72,8 @@ struct AdminObjectController: RouteCollection {
         definition.objectSchema = schema
         try await definition.save(on: req.db)
         try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
+        // Which fields are searchable may have changed with the save.
+        try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
         return schema
     }
 

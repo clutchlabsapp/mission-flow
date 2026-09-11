@@ -37,6 +37,7 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(AddRecordIndexes())
     app.migrations.add(AddSupportingIndexes())
     app.migrations.add(CreateRecordCounters())
+    app.migrations.add(CreateSearchIndex())
 
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()

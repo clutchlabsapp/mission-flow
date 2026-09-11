@@ -237,4 +237,19 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
     public var referenceFields: [FieldDef] {
         fields.filter { $0.type == .reference }
     }
+
+    /// The fields list-view search covers: the name field when it is stored, or
+    /// every stored text-like field when the name is calculated.
+    ///
+    /// One definition, used by the search query, the SQLite search index and
+    /// the Postgres trigram indexes, so the three cannot disagree about what
+    /// "searchable" means.
+    public var searchableFields: [FieldDef] {
+        if let name = field(nameField), !name.isComputed {
+            return [name]
+        }
+        return fields.filter {
+            !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
+        }
+    }
 }

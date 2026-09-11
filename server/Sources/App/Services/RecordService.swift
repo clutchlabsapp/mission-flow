@@ -200,6 +200,7 @@ struct RecordService {
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
         try await row.save(on: db)
+        try await SearchIndexService(db: db).record(id: try row.requireID(), schema: schema, data: values)
         let related = try await relatedValues(for: row, schema: schema)
         return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
@@ -226,6 +227,7 @@ struct RecordService {
         }
         row.updatedBy = user.userID
         try await row.save(on: db)
+        try await SearchIndexService(db: db).record(id: id, schema: schema, data: row.data)
         let related = try await relatedValues(for: row, schema: schema)
         return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
@@ -246,6 +248,7 @@ struct RecordService {
             let scoped = RecordService(db: transaction, user: user)
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
+            try await SearchIndexService(db: transaction).remove(ids: [id])
         }
     }
 
@@ -269,8 +272,10 @@ struct RecordService {
                         let childID = try childRow.decode(column: "id", as: UUID.self)
                         try await cascade(from: child, id: childID)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
+                        try await SearchIndexService(db: db).remove(ids: [childID])
                     }
                 case .setNull:
+                    // The cleared value may have been part of the search text.
                     // deleted_at has to be here for the lookup's partial index
                     // to apply: without it this is a sequential scan.
                     let dialect = RecordDialect(try sql)

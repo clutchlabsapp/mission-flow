@@ -62,6 +62,13 @@ struct RecordDialect {
         }
     }
 
+    /// The indexable form of a text field for substring search. Postgres only:
+    /// SQLite uses its FTS5 table instead.
+    func trigramIndexSQL(_ key: String) throws -> String {
+        let key = try JSONKey.validated(key)
+        return "(data ->> '\(key)') gin_trgm_ops"
+    }
+
     /// The indexable form of a multi-select field. Postgres only.
     func arrayIndexSQL(_ key: String) throws -> String {
         let key = try JSONKey.validated(key)
