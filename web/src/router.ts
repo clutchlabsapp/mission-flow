@@ -17,6 +17,7 @@ const routes = [
   { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue'), meta: { admin: true } },
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
+  { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue'), meta: { admin: true } },
 ]
 
 export const router = createRouter({

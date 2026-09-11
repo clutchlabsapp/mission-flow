@@ -2,10 +2,15 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { logout, session } from './session'
+import { branding, logoUrl, preference, setMode } from './theme'
 
 const router = useRouter()
 // Junction objects (Membership, Participation) are reached from related lists.
 const objects = computed(() => session.objects.filter((o) => o.showInNavigation))
+
+function toggleTheme() {
+  setMode(preference.resolved === 'dark' ? 'light' : 'dark')
+}
 
 async function signOut() {
   await logout()
@@ -19,7 +24,10 @@ async function signOut() {
   </div>
   <div v-else class="layout">
     <nav class="sidebar">
-      <div class="brand">Mission Flow</div>
+      <router-link to="/" class="brand">
+        <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="brand-logo" />
+        <span v-else>{{ branding.appName }}</span>
+      </router-link>
       <router-link to="/">Home</router-link>
       <div class="section">Objects</div>
       <router-link v-for="o in objects" :key="o.apiName" :to="`/o/${o.apiName}`">
@@ -32,6 +40,7 @@ async function signOut() {
         <router-link to="/admin">Object Manager</router-link>
         <router-link to="/admin/users">Users</router-link>
         <router-link to="/admin/profiles">Profiles</router-link>
+        <router-link to="/admin/branding">Branding</router-link>
       </template>
     </nav>
     <div class="main">
@@ -39,6 +48,14 @@ async function signOut() {
         <strong>{{ session.user.name }}</strong>
         <div class="btn-row">
           <span class="pill">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
+          <button
+            class="icon-button"
+            :title="preference.resolved === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
+            :aria-label="preference.resolved === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
+            @click="toggleTheme"
+          >
+            {{ preference.resolved === 'dark' ? '☀' : '☾' }}
+          </button>
           <button @click="signOut">Sign out</button>
         </div>
       </header>

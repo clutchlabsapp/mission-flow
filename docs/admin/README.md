@@ -22,6 +22,7 @@ saving it is the whole operation.
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
 | [Reports](reports.md) | Filters, filter logic, and whose permissions apply |
 | [Changing a live schema](changing-a-live-schema.md) | What's refused on an object that holds data, and why |
+| [Branding](branding.md) | The app's name, logo, colours, and the light and dark themes |
 | [Naming rules](naming.md) | Words the product reserves |
 
 ## Where to start

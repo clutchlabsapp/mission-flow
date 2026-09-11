@@ -45,6 +45,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Reports](admin/reports.md) | How saved reports behave |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
+| [Branding](admin/branding.md) | Name, logo, colours, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |
 
 ## [Development](development/architecture.md)

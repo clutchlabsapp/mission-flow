@@ -177,3 +177,19 @@ export interface PermissionSet {
   objects: Record<string, ObjectPermission>
   fields: Record<string, FieldAccess>
 }
+
+export type ThemeMode = 'light' | 'dark' | 'system'
+
+export interface Palette {
+  accent: string
+  sidebar: string
+}
+
+export interface Branding {
+  appName: string
+  defaultMode: ThemeMode
+  light: Palette
+  dark: Palette
+  hasLogo: boolean
+  logoVersion: string | null
+}

@@ -1,16 +1,67 @@
+/* Two built-in bases — light and dark. Branding supplies only the accent and
+   navigation colours; everything else is fixed here so no colour an admin
+   picks can make text unreadable. `theme.ts` writes the branded values and the
+   handful derived from them onto :root at runtime. */
 :root {
+  color-scheme: light;
   --bg: #f4f6f9;
   --surface: #ffffff;
+  --surface-2: #f0f3f7;
+  --surface-3: #eef1f6;
+  --row-hover: #f7f9fb;
   --border: #d8dde6;
   --text: #16325c;
   --muted: #54698d;
+
   --brand: #1b7f6b;
-  --brand-dark: #14614f;
+  --brand-strong: #14614f;
+  --on-brand: #ffffff;
+
   --danger: #c23934;
+  --danger-bg: #fdeceb;
+  --danger-border: #f3c9c7;
+  --danger-text: #8c1f1a;
+
+  --info-bg: color-mix(in srgb, var(--brand) 11%, var(--surface));
+  --info-border: color-mix(in srgb, var(--brand) 28%, var(--surface));
+  --info-text: var(--brand-strong);
+
+  --sidebar-bg: #08312a;
+  --sidebar-text: rgba(255, 255, 255, 0.82);
+  --sidebar-strong: #ffffff;
+  --sidebar-muted: rgba(255, 255, 255, 0.5);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: rgba(255, 255, 255, 0.14);
+
   --radius: 6px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-strong: 0 4px 14px rgba(22, 50, 92, 0.16);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   color: var(--text);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12161c;
+  --surface: #1a2029;
+  --surface-2: #222b36;
+  --surface-3: #273140;
+  --row-hover: #1f2732;
+  --border: #323d4c;
+  --text: #e6ebf3;
+  --muted: #9cabc0;
+
+  --danger: #ff7b72;
+  --danger-bg: #3a1f1e;
+  --danger-border: #5c2f2c;
+  --danger-text: #ffb4ae;
+
+  --info-bg: color-mix(in srgb, var(--brand) 16%, var(--surface));
+  --info-border: color-mix(in srgb, var(--brand) 34%, var(--surface));
+  --info-text: var(--brand);
+
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-strong: 0 4px 14px rgba(0, 0, 0, 0.55);
 }
 
 * { box-sizing: border-box; }
@@ -21,7 +72,7 @@ body {
   font-size: 14px;
 }
 
-a { color: var(--brand-dark); text-decoration: none; }
+a { color: var(--brand-strong); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 .layout { display: flex; min-height: 100vh; }
@@ -29,30 +80,30 @@ a:hover { text-decoration: underline; }
 .sidebar {
   width: 220px;
   flex-shrink: 0;
-  background: #08312a;
-  color: #d7e5e1;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
   padding: 16px 0;
 }
 .sidebar .brand {
   font-size: 18px;
   font-weight: 600;
-  color: #fff;
+  color: var(--sidebar-strong);
   padding: 0 18px 16px;
 }
 .sidebar a {
   display: block;
   padding: 8px 18px;
-  color: #cfe0dc;
+  color: var(--sidebar-text);
   text-decoration: none;
 }
-.sidebar a:hover { background: rgba(255, 255, 255, 0.08); }
-.sidebar a.router-link-active { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.sidebar a:hover { background: var(--sidebar-hover); }
+.sidebar a.router-link-active { background: var(--sidebar-active); color: var(--sidebar-strong); }
 .sidebar .section {
   padding: 16px 18px 6px;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #7fa79e;
+  color: var(--sidebar-muted);
 }
 
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -96,21 +147,21 @@ button, .btn {
   padding: 7px 14px;
   cursor: pointer;
 }
-button:hover, .btn:hover { background: #f0f3f7; text-decoration: none; }
+button:hover, .btn:hover { background: var(--surface-2); text-decoration: none; }
 button.primary, .btn.primary {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
-button.primary:hover, .btn.primary:hover { background: var(--brand-dark); }
-button.danger { color: var(--danger); border-color: #f0c8c6; }
+button.primary:hover, .btn.primary:hover { background: var(--brand-strong); }
+button.danger { color: var(--danger); border-color: var(--danger-border); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); cursor: pointer; white-space: nowrap; }
-tbody tr:hover { background: #f7f9fb; }
+tbody tr:hover { background: var(--row-hover); }
 
 input, select, textarea {
   font: inherit;
@@ -118,7 +169,7 @@ input, select, textarea {
   padding: 7px 9px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
 }
 input[type="checkbox"] { width: auto; }
@@ -156,14 +207,14 @@ label .req { color: var(--danger); }
   margin-bottom: 14px;
   font-size: 13px;
 }
-.banner.error { background: #fdeceb; color: #8c1f1a; border: 1px solid #f3c9c7; }
-.banner.info { background: #eaf4f1; color: var(--brand-dark); border: 1px solid #cfe4de; }
+.banner.error { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
+.banner.info { background: var(--info-bg); color: var(--info-text); border: 1px solid var(--info-border); }
 
 .pill {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 10px;
-  background: #eef1f6;
+  background: var(--surface-3);
   font-size: 12px;
   color: var(--muted);
 }
@@ -181,7 +232,7 @@ label .req { color: var(--danger); }
   top: 100%;
   left: 0;
   right: 0;
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -189,7 +240,7 @@ label .req { color: var(--danger); }
   overflow-y: auto;
 }
 .lookup-results div { padding: 7px 10px; cursor: pointer; }
-.lookup-results div:hover { background: #f0f3f7; }
+.lookup-results div:hover { background: var(--surface-2); }
 
 /* --- help tooltips -------------------------------------------------------- */
 
@@ -220,7 +271,7 @@ label .req { color: var(--danger); }
 .help-tip-icon:focus-visible {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .help-tip-bubble {
@@ -234,7 +285,7 @@ label .req { color: var(--danger); }
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: 0 4px 14px rgba(22, 50, 92, 0.16);
+  box-shadow: var(--shadow-strong);
   color: var(--text);
   font-size: 12.5px;
   font-weight: 400;
@@ -245,9 +296,9 @@ label .req { color: var(--danger); }
   text-align: left;
 }
 .help-tip-bubble.right { left: auto; right: -6px; }
-.help-tip-bubble a { color: var(--brand-dark); text-decoration: underline; }
+.help-tip-bubble a { color: var(--brand-strong); text-decoration: underline; }
 .help-tip-bubble code {
-  background: #eef1f6;
+  background: var(--surface-3);
   border-radius: 3px;
   padding: 1px 4px;
   font-size: 11.5px;
@@ -256,3 +307,69 @@ label .req { color: var(--danger); }
 @media (max-width: 620px) {
   .help-tip-bubble { max-width: 220px; }
 }
+
+/* --- branding ------------------------------------------------------------- */
+
+.sidebar .brand {
+  display: block;
+  color: var(--sidebar-strong);
+}
+.sidebar .brand:hover { text-decoration: none; }
+.brand-logo {
+  display: block;
+  max-width: 100%;
+  max-height: 40px;
+  object-fit: contain;
+}
+
+.icon-button {
+  width: 30px;
+  padding: 0;
+  height: 30px;
+  line-height: 1;
+  font-size: 15px;
+}
+
+.swatch-row { display: flex; gap: 10px; align-items: center; }
+.swatch-row input[type="color"] {
+  width: 44px;
+  height: 32px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.swatch-row input[type="text"] { max-width: 130px; }
+
+.preset-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.preset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+}
+.preset .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+
+.logo-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--sidebar-bg);
+  margin-bottom: 12px;
+}
+.logo-preview img { max-height: 48px; max-width: 220px; object-fit: contain; }
+.logo-preview .name { color: var(--sidebar-strong); font-weight: 600; }
+
+.login {
+  max-width: 380px;
+  margin: 12vh auto;
+  padding: 0 16px;
+}
+.login h1 { text-align: center; font-size: 24px; }
+.login-logo { display: block; max-width: 240px; max-height: 72px; margin: 0 auto 8px; object-fit: contain; }
