@@ -14,6 +14,8 @@ interface HistoryEntry {
   fieldLabel: string | null
   oldValue: unknown
   newValue: unknown
+  oldLabel: string | null
+  newLabel: string | null
   actorId: string | null
   actorName: string | null
 }
@@ -48,7 +50,9 @@ function display(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
   if (Array.isArray(value)) return value.join('; ')
   if (typeof value === 'object') {
-    const fields = Object.entries(value as Record<string, unknown>)
+    // Sorted: a snapshot comes back as a JSON object, whose key order is
+    // arbitrary, and a list that reshuffles between entries is hard to read.
+    const fields = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))
     if (!fields.length) return '—'
     return fields.map(([key, v]) => `${key}: ${display(v)}`).join(', ')
   }
@@ -98,8 +102,8 @@ watch(page, load)
         <tr v-for="entry in entries" :key="entry.id">
           <td class="muted">{{ when(entry.changedAt) }}</td>
           <td>{{ describe(entry) }}</td>
-          <td class="muted">{{ display(entry.oldValue) }}</td>
-          <td>{{ display(entry.newValue) }}</td>
+          <td class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
+          <td>{{ entry.newLabel ?? display(entry.newValue) }}</td>
           <td class="muted">{{ entry.actorName ?? '—' }}</td>
         </tr>
       </tbody>

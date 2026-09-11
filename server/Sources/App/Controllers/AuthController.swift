@@ -40,12 +40,8 @@ struct AuthController: RouteCollection {
             .map { ["true", "1", "yes"].contains($0.lowercased()) }
             ?? (req.application.environment == .production)
 
-        await req.audit(
-            AuditAction.signIn,
-            target: "user",
-            targetID: try user.requireID().uuidString,
-            actorEmail: user.email
-        )
+        // No target: the actor column already names who signed in.
+        await req.audit(AuditAction.signIn, actorEmail: user.email)
 
         let response = Response(status: .ok)
         try response.content.encode(user.asPublic())

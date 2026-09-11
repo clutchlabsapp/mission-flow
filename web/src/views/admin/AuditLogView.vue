@@ -80,9 +80,23 @@ function describe(value: unknown): string {
   return String(value)
 }
 
+/// Names first, then alphabetical: JSON object order is arbitrary, and a log
+/// whose columns reshuffle between rows is hard to scan.
+const DETAIL_ORDER = ['name', 'label', 'email', 'object']
+
 function detailText(entry: AuditEntry) {
-  const parts = Object.entries(entry.detail).map(([key, value]) => `${key}: ${describe(value)}`)
-  if (entry.targetId && !entry.detail.name) parts.unshift(`${entry.targetType ?? 'target'}: ${entry.targetId}`)
+  const rank = (key: string) => {
+    const index = DETAIL_ORDER.indexOf(key)
+    return index === -1 ? DETAIL_ORDER.length : index
+  }
+  const parts = Object.entries(entry.detail)
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([key, value]) => `${key}: ${describe(value)}`)
+  // The id is only worth showing when nothing more readable names the target.
+  const named = ['name', 'label', 'email'].some((key) => entry.detail[key])
+  if (entry.targetId && !named) {
+    parts.unshift(`${entry.targetType ?? 'target'}: ${entry.targetId}`)
+  }
   return parts.join(' · ') || '—'
 }
 

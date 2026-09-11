@@ -16,6 +16,10 @@ struct HistoryController: RouteCollection {
         let fieldLabel: String?
         let oldValue: JSONValue?
         let newValue: JSONValue?
+        /// Human-readable stand-ins where the stored value is an id — an owner
+        /// change reads as two names, not two UUIDs.
+        let oldLabel: String?
+        let newLabel: String?
         let actorId: UUID?
         let actorName: String?
     }
@@ -63,7 +67,14 @@ struct HistoryController: RouteCollection {
             .range((page - 1) * pageSize ..< page * pageSize)
             .all()
 
-        let actorNames = try await names(for: rows.compactMap(\.actorID), on: req.db)
+        // Owner changes store user ids; resolve them in the same round trip as
+        // the actors so the trail reads as names throughout.
+        let ownerIDs = rows
+            .filter { $0.changeType == "ownerChanged" }
+            .flatMap { [$0.oldValue, $0.newValue] }
+            .compactMap { $0?.stringValue }
+            .compactMap(UUID.init(uuidString:))
+        let userNames = try await names(for: rows.compactMap(\.actorID) + ownerIDs, on: req.db)
 
         let entries = rows.map { row in
             HistoryEntryDTO(
@@ -72,10 +83,12 @@ struct HistoryController: RouteCollection {
                 changeType: row.changeType,
                 field: row.fieldApiName,
                 fieldLabel: row.fieldApiName.flatMap { schema.field($0)?.label },
-                oldValue: redact(row.oldValue, apiName: apiName, ctx: ctx),
-                newValue: redact(row.newValue, apiName: apiName, ctx: ctx),
+                oldValue: readable(row.oldValue, schema: schema, ctx: ctx),
+                newValue: readable(row.newValue, schema: schema, ctx: ctx),
+                oldLabel: userLabel(row.oldValue, changeType: row.changeType, names: userNames),
+                newLabel: userLabel(row.newValue, changeType: row.changeType, names: userNames),
                 actorId: row.actorID,
-                actorName: row.actorID.flatMap { actorNames[$0] }
+                actorName: row.actorID.flatMap { userNames[$0] }
             )
         }
 
@@ -83,13 +96,24 @@ struct HistoryController: RouteCollection {
     }
 
     /// Snapshots on `created` and `deleted` carry every tracked field, so hidden
-    /// ones are stripped out of them the same way they are from a record read.
-    /// The per-field rows are already excluded by the query above.
-    private func redact(_ value: JSONValue?, apiName: String, ctx: AuthContext) -> JSONValue? {
+    /// ones are stripped out of them the same way they are from a record read,
+    /// and the rest are keyed by label — this is a screen people read. The
+    /// per-field rows are already excluded by the query above.
+    private func readable(_ value: JSONValue?, schema: ObjectSchema, ctx: AuthContext) -> JSONValue? {
         guard let value, case .object(let fields) = value else { return value }
-        return .object(fields.filter { key, _ in
-            ctx.fieldAccess(object: apiName, field: key) != .hidden
-        })
+        var result: [String: JSONValue] = [:]
+        for (key, fieldValue) in fields {
+            guard ctx.fieldAccess(object: schema.apiName, field: key) != .hidden else { continue }
+            // A field since removed from the schema keeps its API name.
+            result[schema.field(key)?.label ?? key] = fieldValue
+        }
+        return .object(result)
+    }
+
+    private func userLabel(_ value: JSONValue?, changeType: String, names: [UUID: String]) -> String? {
+        guard changeType == "ownerChanged",
+              let id = value?.stringValue.flatMap(UUID.init(uuidString:)) else { return nil }
+        return names[id] ?? "Unknown user"
     }
 
     private func names(for ids: [UUID], on db: Database) async throws -> [UUID: String] {

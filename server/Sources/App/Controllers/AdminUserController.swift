@@ -32,6 +32,7 @@ struct AdminUserController: RouteCollection {
 
     func create(req: Request) async throws -> User.Public {
         let input = try req.content.decode(CreateUserInput.self)
+
         guard input.password.count >= 10 else {
             throw Abort(.badRequest, reason: "Password must be at least 10 characters")
         }
@@ -54,7 +55,7 @@ struct AdminUserController: RouteCollection {
             detail: [
                 "email": .string(user.email),
                 "isAdmin": .bool(user.isAdmin),
-                "profileId": input.profileId.map { .string($0.uuidString) } ?? .null,
+                "profile": .string(user.$profile.value??.name ?? "None"),
             ]
         )
         return user.asPublic()
@@ -88,7 +89,9 @@ struct AdminUserController: RouteCollection {
         }
         if let profileId = input.profileId {
             user.$profile.id = profileId
-            changed["profileId"] = .string(profileId.uuidString)
+            changed["profile"] = .string(
+                try await Profile.find(profileId, on: req.db)?.name ?? profileId.uuidString
+            )
         }
         // An admin cannot lock themselves out.
         if let isAdmin = input.isAdmin {
