@@ -38,21 +38,14 @@ struct EventController: RouteCollection {
         let cursor: Int
     }
 
-    /// Events become readable only once they are older than the lag window. A
-    /// sequence hands out ids in request order but transactions commit out of
-    /// order, so without this a consumer could step over an event that had not
-    /// landed yet and never see it again.
-    private var lagSeconds: Double {
-        Double(Environment.get("EVENT_LAG_SECONDS") ?? "5") ?? 5
-    }
-
+    /// Events become readable only once they are older than the lag window —
+    /// see `EventVisibility`, which the write path holds itself to as well.
+    ///
     /// The cutoff is computed here rather than with the database's own clock.
     /// `occurred_at` is stamped by the app when the event is written, so the
     /// comparison is against the same clock either way — and a bound date is
     /// the same SQL on Postgres and SQLite, which date arithmetic is not.
-    private var readableBefore: Date {
-        Date().addingTimeInterval(-lagSeconds)
-    }
+    private var readableBefore: Date { EventVisibility.readableBefore }
 
     private func sql(_ req: Request) throws -> SQLDatabase {
         guard let sql = req.db as? SQLDatabase else {

@@ -4,6 +4,13 @@ import Logging
 @main
 enum Entrypoint {
     static func main() async throws {
+        // Before anything else. The health check runs every few seconds inside
+        // the container, and booting the application to answer it would open a
+        // database pool each time.
+        if CommandLine.arguments.dropFirst().first == HealthCheck.commandName {
+            exit(HealthCheck.run(arguments: Array(CommandLine.arguments.dropFirst(2))))
+        }
+
         var env = try Environment.detect()
         try LoggingSystem.bootstrap(from: &env)
         let app = try await Application.make(env)

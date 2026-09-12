@@ -101,6 +101,33 @@ struct RecordService {
         }
     }
 
+    /// Runs a write and the logs that describe it in one transaction, and
+    /// checks the promise the event feed depends on: a consumer only starts
+    /// reading an event once it is older than `EventVisibility.lagSeconds`, so
+    /// a transaction that takes longer than that between logging a change and
+    /// committing it can have its event stepped over and never delivered.
+    ///
+    /// Nothing here can prevent that — the ids are handed out at insert and the
+    /// order they commit in is the database's business — but a write that
+    /// outruns the window is exactly what an operator needs told, because the
+    /// remedy is theirs: raise the window above the slowest write.
+    private func writing<T: Sendable>(
+        _ what: @autoclosure () -> String,
+        _ body: @escaping @Sendable (any Database) async throws -> T
+    ) async throws -> T {
+        let started = Date()
+        let result = try await db.transaction { try await body($0) }
+        let elapsed = Date().timeIntervalSince(started)
+        if elapsed > EventVisibility.lagSeconds {
+            db.logger.warning("""
+                A \(what()) took \(String(format: "%.1f", elapsed))s, longer than the \
+                \(String(format: "%.0f", EventVisibility.lagSeconds))s event lag window: its events may not \
+                reach a consumer that polled during the write. Raise EVENT_LAG_SECONDS above the slowest write.
+                """)
+        }
+        return result
+    }
+
     // MARK: - Read
 
     /// Everything that narrows a query — the object, sharing, the view's own
@@ -253,12 +280,13 @@ struct RecordService {
         values = try await applyAutoNumbers(schema: schema, values: values)
 
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
-        let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
+        let stored = values
+        let row = RecordRow(objectApiName: schema.apiName, data: stored, ownerID: owner, createdBy: user.userID)
         // The record, its search entry and its logs go in together: a rolled
         // back save must not leave a search hit or an event behind.
-        try await db.transaction { transaction in
+        try await writing("create on \(schema.apiName)") { transaction in
             try await row.save(on: transaction)
-            try await SearchIndexService(db: transaction).record(id: try row.requireID(), schema: schema, data: values)
+            try await SearchIndexService(db: transaction).record(id: try row.requireID(), schema: schema, data: stored)
             try await ChangeLog(db: transaction, schema: schema).record(.created(
                 objectApiName: schema.apiName,
                 recordID: try row.requireID(),
@@ -295,7 +323,7 @@ struct RecordService {
         }
         row.updatedBy = user.userID
         let after = row.data
-        try await db.transaction { transaction in
+        try await writing("save on \(schema.apiName)") { transaction in
             try await row.save(on: transaction)
             try await SearchIndexService(db: transaction).record(id: id, schema: schema, data: after)
             try await ChangeLog(db: transaction, schema: schema).record(RecordChange.updated(
@@ -326,8 +354,8 @@ struct RecordService {
         // cascades and lookup clears made before it.
         let data = row.data
         let ownerID = row.$owner.id
-        try await db.transaction { transaction in
-            let scoped = RecordService(db: transaction, user: user)
+        try await writing("delete on \(schema.apiName)") { transaction in
+            let scoped = RecordService(db: transaction, user: self.user)
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
             try await SearchIndexService(db: transaction).remove(ids: [id])

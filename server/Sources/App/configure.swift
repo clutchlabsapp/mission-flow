@@ -52,6 +52,11 @@ func configureDatabase(_ app: Application, url: String) throws {
 }
 
 public func configure(_ app: Application) async throws {
+    // One place decides the port, so `serve` and `health` cannot disagree
+    // about where the server is. A `--port` on the command line still wins,
+    // which is what the Vapor serve command does with it.
+    app.http.server.configuration.port = HealthCheck.configuredPort()
+
     let url = Environment.get("DATABASE_URL") ?? "postgres://missionflow:missionflow@localhost:5433/missionflow"
     try configureDatabase(app, url: url)
 

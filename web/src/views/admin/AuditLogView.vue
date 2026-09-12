@@ -157,37 +157,39 @@ onMounted(async () => {
   </div>
 
   <div class="card">
-    <table v-if="entries.length">
-      <thead>
-        <tr>
-          <th style="width: 170px">When</th>
-          <th style="width: 150px">Action</th>
-          <th style="width: 190px">Who</th>
-          <th>Detail</th>
-          <th style="width: 120px">
-            From
-            <HelpTip
-              text="The address the request came from. Behind a reverse proxy this is the forwarded client address, so make sure the proxy sets X-Forwarded-For."
-              label="Help for From"
-            />
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="entry in entries" :key="entry.id">
-          <td class="muted">{{ when(entry.at) }}</td>
-          <td>{{ label(entry) }}</td>
-          <td>
-            {{ entry.actorName ?? entry.actorEmail ?? 'Unknown' }}
-            <div v-if="entry.actorName && entry.actorEmail" class="muted" style="font-size: 12px">
-              {{ entry.actorEmail }}
-            </div>
-          </td>
-          <td class="muted">{{ detailText(entry) }}</td>
-          <td class="muted">{{ entry.ip ?? '—' }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="entries.length" class="table-wrap">
+      <table class="stack">
+        <thead>
+          <tr>
+            <th style="width: 170px">When</th>
+            <th style="width: 150px">Action</th>
+            <th style="width: 190px">Who</th>
+            <th>Detail</th>
+            <th style="width: 120px">
+              From
+              <HelpTip
+                text="The address the request came from. Behind a reverse proxy this is the forwarded client address, so make sure the proxy sets X-Forwarded-For."
+                label="Help for From"
+              />
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="entry in entries" :key="entry.id">
+            <td data-label="When" class="muted">{{ when(entry.at) }}</td>
+            <td data-label="Action">{{ label(entry) }}</td>
+            <td data-label="Who">
+              {{ entry.actorName ?? entry.actorEmail ?? 'Unknown' }}
+              <div v-if="entry.actorName && entry.actorEmail" class="muted" style="font-size: 12px">
+                {{ entry.actorEmail }}
+              </div>
+            </td>
+            <td data-label="Detail" class="muted">{{ detailText(entry) }}</td>
+            <td data-label="From" class="muted">{{ entry.ip ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <div v-else class="empty">Nothing recorded yet.</div>
 
     <div v-if="pageCount > 1" class="btn-row">

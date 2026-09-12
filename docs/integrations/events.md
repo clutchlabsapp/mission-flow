@@ -76,6 +76,19 @@ withheld until it is a few seconds old, by which time anything with a lower id
 has settled. Without this a consumer could step over an event and never see it
 again. The window is `EVENT_LAG_SECONDS`, default 5.
 
+The window is a promise about writes, so it has to be bigger than the slowest
+one. A save that takes longer than the window between recording its change and
+committing — a delete cascading through thousands of children is the realistic
+case — can still be stepped over by a consumer that polled while it ran, and
+that event is then never delivered. The server measures every write and logs a
+warning naming the save when one outruns the window, so the answer is to watch
+the log and raise `EVENT_LAG_SECONDS` above the slowest write you see. Raising
+it costs only delivery latency.
+
+If you cannot afford to miss an event at all, treat the feed as a prompt rather
+than the record: re-read the records it names through the API, and reconcile
+periodically against the object itself.
+
 **The log is pruned.** `EVENT_RETENTION_DAYS`, default 7. A consumer offline
 longer than that has to resync from the record API rather than catch up. The
 log is a delivery queue — for permanent history, see field history and the

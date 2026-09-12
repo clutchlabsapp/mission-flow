@@ -4,6 +4,9 @@ name: mission-flow
 # different commands.
 x-app-environment: &app-environment
   DATABASE_URL: postgres://${POSTGRES_USER:-missionflow}:${POSTGRES_PASSWORD:-missionflow}@db:5432/${POSTGRES_DB:-missionflow}
+  # The server listens here and its health check probes here; one setting, so
+  # the two cannot be told different things.
+  PORT: ${PORT:-8080}
   SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
   # Caddy sets the forwarding headers, so the app can believe them: it marks
   # the session cookie Secure when Caddy says the browser is on HTTPS, and
