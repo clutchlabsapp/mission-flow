@@ -6,7 +6,8 @@ Read these in order the first time. After that, [Configuration](configuration.md
 and [Troubleshooting](troubleshooting.md) are the two you'll come back to.
 
 Working on the code? Follow the [Quickstart](quickstart.md). Standing up a
-server? [Running in containers](containers.md) does all three services at once.
+server? [Running in containers](containers.md) brings the whole thing up at
+once, with HTTPS.
 
 | Page | What's in it |
 | --- | --- |

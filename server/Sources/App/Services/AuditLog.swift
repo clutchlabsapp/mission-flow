@@ -68,15 +68,33 @@ extension Request {
         return result
     }
 
-    /// The proxy-forwarded address when there is one, since production runs
-    /// behind TLS termination and the peer address is then the proxy.
+    /// The caller's address.
+    ///
+    /// `X-Forwarded-For` is only believed when the deployment says a proxy sets
+    /// it. Anyone can send that header, so trusting it unconditionally would
+    /// let a caller write whatever address they liked into the audit log — and
+    /// this server can now be reached directly, without a proxy in front.
     private var clientIP: String? {
-        if let forwarded = headers.first(name: .xForwardedFor)?
-            .split(separator: ",").first?
-            .trimmingCharacters(in: .whitespaces), !forwarded.isEmpty {
+        if TrustedProxy.isConfigured,
+           let forwarded = headers.first(name: .xForwardedFor)?
+               .split(separator: ",").first?
+               .trimmingCharacters(in: .whitespaces), !forwarded.isEmpty {
             return forwarded
         }
         return peerAddress?.ipAddress
+    }
+}
+
+/// Whether a reverse proxy in front of this server sets the forwarding
+/// headers.
+///
+/// Deployments that terminate TLS elsewhere — which is every public one — set
+/// `TRUSTED_PROXY=true`, and the compose file does it for them. A server
+/// reached directly falls back to the connection's own address, which cannot
+/// be forged.
+enum TrustedProxy {
+    static var isConfigured: Bool {
+        ["true", "1", "yes"].contains((Environment.get("TRUSTED_PROXY") ?? "").lowercased())
     }
 }
 

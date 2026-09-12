@@ -1,4 +1,4 @@
-.PHONY: db server web dev migrate seed test up down logs ps seed-docker rebuild
+.PHONY: db server web dev migrate seed test build-web serve-all up down logs ps seed-docker rebuild
 
 db:
 	docker compose up -d db
@@ -15,6 +15,14 @@ seed:
 web:
 	cd web && npm run dev
 
+# Builds the web app and serves it from the API, the way the container does.
+# One process, one port — no Vite, no proxy.
+build-web:
+	cd web && npm run build
+
+serve-all: build-web
+	cd server && WEB_ROOT=$(CURDIR)/web/dist swift run App serve --hostname 0.0.0.0 --port 8080
+
 test:
 	cd server && swift test
 
@@ -30,7 +38,7 @@ rebuild:
 	docker compose build --no-cache
 
 logs:
-	docker compose logs -f api web
+	docker compose logs -f app caddy
 
 ps:
 	docker compose ps

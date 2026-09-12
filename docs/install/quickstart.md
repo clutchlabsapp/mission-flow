@@ -105,6 +105,23 @@ That's a working install. Read the [User Guide](../guide/README.md) next, or the
 [Administrator Guide](../admin/README.md) if you're the one setting it up for
 others.
 
+## Steps 5 and 6 in one
+
+The two servers above are the working setup: Vite reloads the browser as you
+edit, and proxies `/api` to the Swift server behind it.
+
+For anything other than front-end work, one command does both:
+
+```bash
+make serve-all
+```
+
+That builds the web app and hands it to the API process to serve, which is
+exactly what the container does — one port, no proxy, and open
+<http://localhost:8080>. It is the quicker way to try the thing, and the honest
+way to check something works the way it will in production. The cost is that
+front-end changes need the build re-running, which is why `make web` exists.
+
 ![The Mission Flow sign-in page](../images/signin.png)
 
 *Step 6: the sign-in page, served by the Vite dev server on port 5173.*

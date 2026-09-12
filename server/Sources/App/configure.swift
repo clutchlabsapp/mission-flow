@@ -70,6 +70,11 @@ public func configure(_ app: Application) async throws {
     app.asyncCommands.use(SeedCommand(), as: "seed")
     app.asyncCommands.use(ReindexCommand(), as: "reindex")
 
+    // After the error and CORS middleware, so a file response still gets the
+    // same treatment as any other, and before the router, which never sees a
+    // request the web app answers.
+    app.serveWebApp(from: Environment.get("WEB_ROOT"))
+
     app.routes.defaultMaxBodySize = "10mb"
     try routes(app)
 
