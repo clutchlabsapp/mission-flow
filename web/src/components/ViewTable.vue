@@ -1,0 +1,167 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import FieldValue from './FieldValue.vue'
+import { groupLabel } from '../groups'
+import type { FieldDef, ObjectDetail, ViewAggregate, ViewGroup, ViewResult } from '../types'
+
+const props = defineProps<{ result: ViewResult; schema: ObjectDetail | null; linkRecords?: boolean }>()
+
+const definition = computed(() => props.result.definition)
+const isSummarized = computed(() => definition.value.summarizeBy.length > 0)
+/// Groups alone, with no records underneath.
+const groupsOnly = computed(() => isSummarized.value && !definition.value.showRows)
+
+function field(apiName: string): FieldDef | undefined {
+  return props.schema?.schema.fields.find((f) => f.apiName === apiName)
+}
+
+function label(apiName: string): string {
+  return field(apiName)?.label ?? apiName
+}
+
+const AGGREGATE_WORDS: Record<string, string> = {
+  count: 'Count', sum: 'Sum of', avg: 'Average', min: 'Smallest', max: 'Largest',
+}
+
+function aggregateLabel(aggregate: ViewAggregate): string {
+  if (!aggregate.field) return 'Records'
+  if (aggregate.function === 'count') return `${label(aggregate.field)} filled in`
+  return `${AGGREGATE_WORDS[aggregate.function]} ${label(aggregate.field)}`
+}
+
+/// Every group already shows its record count, so a plain Count aggregate
+/// would print the same number twice.
+const shownAggregates = computed(() => definition.value.aggregates.filter((a) => a.field))
+
+function aggregateKey(aggregate: ViewAggregate): string {
+  return aggregate.field ? `${aggregate.function}:${aggregate.field}` : aggregate.function
+}
+
+/** A total reads as the field it came from: money as money, counts as whole numbers. */
+function formatAggregate(group: ViewGroup, aggregate: ViewAggregate): string {
+  const value = group.values[aggregateKey(aggregate)]
+  if (value === null || value === undefined) return '—'
+  const type = aggregate.field ? field(aggregate.field)?.type : undefined
+  if (aggregate.function === 'count') return String(Math.round(value))
+  if (type === 'currency') {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(value)
+  }
+  if (type === 'percent') return `${round(value)}%`
+  return round(value)
+}
+
+function round(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+}
+
+/** The group's own heading: "Won" or "Won · Austin". */
+function groupHeading(group: ViewGroup): string {
+  return groupLabel(group.keys, definition.value.summarizeBy, props.schema)
+}
+
+function recordLink(id: string): string {
+  return `/o/${definition.value.objectApiName}/${id}`
+}
+</script>
+
+<template>
+  <!-- One row per group: no records read, so nothing to expand. -->
+  <div v-if="groupsOnly" class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th v-for="name in definition.summarizeBy" :key="name">{{ label(name) }}</th>
+          <th>Records</th>
+          <th v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="right">
+            {{ aggregateLabel(aggregate) }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(group, index) in result.summary?.groups ?? []" :key="index">
+          <td v-for="(key, level) in group.keys" :key="level">{{ groupHeading({ ...group, keys: [key] }) }}</td>
+          <td>{{ group.count }}</td>
+          <td v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="right">
+            {{ formatAggregate(group, aggregate) }}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot v-if="result.summary">
+        <tr>
+          <td :colspan="definition.summarizeBy.length"><strong>Total</strong></td>
+          <td><strong>{{ result.summary.total.count }}</strong></td>
+          <td v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="right">
+            <strong>{{ formatAggregate(result.summary.total, aggregate) }}</strong>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- Records under their group headings. -->
+  <template v-else-if="isSummarized">
+    <div v-for="(group, index) in result.summary?.groups ?? []" :key="index" class="view-group">
+      <div class="view-group-header">
+        <strong>{{ groupHeading(group) }}</strong>
+        <span class="muted">{{ group.count }} record(s)</span>
+        <span class="spacer"></span>
+        <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="pill">
+          {{ aggregateLabel(aggregate) }}: {{ formatAggregate(group, aggregate) }}
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table class="stack">
+          <thead>
+            <tr><th v-for="column in result.columns" :key="column.apiName">{{ column.label }}</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="record in group.records" :key="record.id">
+              <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
+                <router-link v-if="position === 0 && linkRecords !== false" :to="recordLink(record.id)">
+                  <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+                </router-link>
+                <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="group.records.length < group.count" class="muted group-note">
+        Showing {{ group.records.length }} of {{ group.count }} — raise the row limit to see more.
+      </div>
+    </div>
+    <div v-if="result.summary" class="view-group-header total-row">
+      <strong>Total</strong>
+      <span class="muted">{{ result.summary.total.count }} record(s)</span>
+      <span class="spacer"></span>
+      <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="pill">
+        {{ aggregateLabel(aggregate) }}: {{ formatAggregate(result.summary.total, aggregate) }}
+      </span>
+    </div>
+  </template>
+
+  <!-- A plain list. -->
+  <div v-else-if="result.page.records.length" class="table-wrap">
+    <table class="stack">
+      <thead>
+        <tr>
+          <th v-for="column in result.columns" :key="column.apiName">{{ column.label }}</th>
+          <th>Owner</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="record in result.page.records" :key="record.id">
+          <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
+            <router-link v-if="position === 0 && linkRecords !== false" :to="recordLink(record.id)">
+              <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+            </router-link>
+            <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+          </td>
+          <td class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div v-else class="empty">No records matched.</div>
+</template>

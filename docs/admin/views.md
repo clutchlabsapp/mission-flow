@@ -1,0 +1,111 @@
+[Documentation](../README.md) › [Administrator Guide](README.md) › Views
+
+# Views
+
+A **view** is one saved question about one object: which records, which columns,
+in what order, and — when you summarize it — what the groups and totals are.
+
+There is only one of these concepts. The screen you get when you select an
+object in the left nav is a view. What used to be called a report is a view
+that summarizes. They are built in the same place and share the same filters,
+so there is nothing to learn twice.
+
+![The Transactions list with a view picker, search and Edit view](../images/view-list-picker.png)
+
+*Every object list runs a view. The picker switches between them.*
+
+## Which view an object opens on
+
+Every object has a **default view**, created with the object and named "All
+People", "All Groups" and so on. An administrator can make any shared view the
+default from the view's own editor. One view per object can be the default, and
+a private view cannot be one — nobody else could open it.
+
+After that, whichever view a person last used on an object is the one they get
+next time, remembered in their browser.
+
+## Filters
+
+| Operator | Meaning |
+| --- | --- |
+| `equals` / `not equal to` | Exact match |
+| `less than` / `at most` / `greater than` / `at least` | Ordered comparison; works on numbers and dates |
+| `contains` / `starts with` | Text match, case-insensitive |
+| `includes` | Any of the given values, for multi-select picklists |
+| `is blank` / `is not blank` | Empty or not |
+
+Filters combine with AND unless you write **filter logic**, which references
+filters by their number:
+
+```
+1 AND (2 OR 3)
+```
+
+The search box on a list screen narrows whichever view is open without changing
+it.
+
+## Summarizing
+
+**Summarize by** a field to group the records; add a total to work out a figure
+for each group.
+
+| Total | What it gives you |
+| --- | --- |
+| Sum | Added up, for numbers, money and percentages |
+| Average | The mean |
+| Smallest / Largest | The lowest and highest value |
+| Count with a value | How many records have that field filled in |
+
+Every group already shows how many records it holds, so there is no plain
+"count" total to add.
+
+You can group by up to two fields — stage, then month, say. **Keep the records
+on screen under each group** decides what the view looks like:
+
+- **Ticked**: group headings with their totals, and the records underneath. Good
+  for working through the records themselves.
+- **Unticked**: one row per group and nothing else. Good for the numbers alone,
+  and the shape a [dashboard](../guide/dashboards.md) chart reads.
+
+![A view summarized by stage, one row per group with totals](../images/view-summary.png)
+
+Grouping and totals are worked out by the database over every matching record,
+not just the page you can see, so the totals are right even when the rows are
+capped by the row limit. Two things follow from that:
+
+- **Calculated fields cannot be grouped or totalled.** A formula is worked out
+  per record after the records are read, so there is nothing stored to group by.
+- **Hidden fields are refused, not ignored.** A total over a field your profile
+  cannot see would tell you about it anyway, so the view is rejected instead.
+
+## Who can see a view
+
+| Setting | Who gets it |
+| --- | --- |
+| Only me | You alone |
+| Everyone | Anyone who can read the object |
+| Chosen profiles | Anyone who can read the object and carries one of the profiles you tick |
+
+Administrators can see and edit every view. Otherwise only the person who made
+a view can change or delete it — sharing a view does not hand it over.
+
+A view never widens access to records. It shows only records the person running
+it is allowed to see, and never a field hidden from their profile, so two people
+opening the same view can honestly see different row counts.
+
+## Saving and limits
+
+Columns and filters are checked against the object when the view is saved, so a
+view naming a field that no longer exists is refused rather than failing later.
+
+**Row limit** is how many records a page of the view holds; **Preview** runs the
+definition without saving it; **Export CSV** on a view exports the rows shown,
+so raise the limit before exporting everything.
+
+![The view builder: columns, filters, summarize and a live preview](../images/view-builder.png)
+
+*Preview runs the view without keeping it.*
+
+---
+
+Next: [Changing a live schema](changing-a-live-schema.md)

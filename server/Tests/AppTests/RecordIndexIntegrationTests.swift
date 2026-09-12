@@ -6,20 +6,28 @@ import XCTest
 /// Index syncing against a real database: what it creates, that re-running
 /// changes nothing, and that unticking a field removes its index.
 final class RecordIndexIntegrationTests: DualDriverTestCase {
+    /// Postgres also gets a trigram index per searchable field — `name` on the
+    /// org fixture — so every count here depends on the engine under test.
+    private func trigramCount(_ harness: DatabaseHarness) async throws -> Int {
+        guard let sql = harness.db as? SQLDatabase, DatabaseFlavor(sql) == .postgres else { return 0 }
+        return await RecordIndexService.trigramAvailable(on: sql) ? Fixture.org.searchableFields.count : 0
+    }
+
     func testSyncCreatesIndexesAndIsIdempotent() async throws {
         try await forEachDatabase { harness in
             try await harness.define(Fixture.org)
             let service = RecordIndexService(db: harness.db)
+            // name (ticked) and code (unique) — city is neither
+            let expected = try await 2 + self.trigramCount(harness)
 
             let first = try await service.sync(schema: Fixture.org)
             XCTAssertTrue(first.failed.isEmpty, "[\(harness.driver)] \(first.failed)")
-            // name (ticked) and code (unique) — city is neither
-            XCTAssertEqual(first.created.count, 2)
+            XCTAssertEqual(first.created.count, expected)
 
             let second = try await service.sync(schema: Fixture.org)
             XCTAssertTrue(second.created.isEmpty, "a second run creates nothing")
             XCTAssertTrue(second.dropped.isEmpty, "a second run drops nothing")
-            XCTAssertEqual(second.unchanged.count, 2)
+            XCTAssertEqual(second.unchanged.count, expected)
         }
     }
 
@@ -36,9 +44,11 @@ final class RecordIndexIntegrationTests: DualDriverTestCase {
                 return copy
             }
 
+            let expected = try await self.trigramCount(harness)
             let report = try await service.sync(schema: reduced)
             XCTAssertEqual(report.dropped.count, 1)
-            XCTAssertEqual(report.unchanged.count, 1, "the unique field keeps its index")
+            XCTAssertEqual(report.unchanged.count, 1 + expected,
+                           "the unique field keeps its index, and search keeps its own")
         }
     }
 
@@ -48,8 +58,9 @@ final class RecordIndexIntegrationTests: DualDriverTestCase {
             let service = RecordIndexService(db: harness.db)
             _ = try await service.sync(schema: Fixture.org)
 
+            let expected = try await 2 + self.trigramCount(harness)
             let report = try await service.sync(schema: Fixture.org, isActive: false)
-            XCTAssertEqual(report.dropped.count, 2)
+            XCTAssertEqual(report.dropped.count, expected)
             XCTAssertTrue(report.created.isEmpty)
         }
     }

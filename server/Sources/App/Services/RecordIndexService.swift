@@ -94,13 +94,34 @@ struct RecordIndexService {
         ))
     }
 
-    static func desired(for schema: ObjectSchema, dialect: RecordDialect) -> [String: String] {
+    static func desired(
+        for schema: ObjectSchema, dialect: RecordDialect, trigram: Bool = false
+    ) -> [String: String] {
         var wanted: [String: String] = [:]
         for field in schema.fields where field.needsIndex {
             guard let definition = definition(object: schema.apiName, field: field, dialect: dialect) else { continue }
             wanted[definition.name] = definition.sql
         }
+        // Substring search. Only Postgres indexes it this way; SQLite keeps a
+        // separate FTS5 table, maintained by SearchIndexService.
+        if trigram, dialect.flavor == .postgres {
+            for field in schema.searchableFields {
+                guard let definition = trigramDefinition(object: schema.apiName, field: field, dialect: dialect) else { continue }
+                wanted[definition.name] = definition.sql
+            }
+        }
         return wanted
+    }
+
+    static func trigramDefinition(
+        object: String, field: FieldDef, dialect: RecordDialect
+    ) -> (name: String, sql: String)? {
+        guard let expression = try? dialect.trigramIndexSQL(field.apiName) else { return nil }
+        let predicate = predicate(object: object, field: field)
+        let name = indexName(object: object, field: field.apiName, expression: "\(expression) WHERE \(predicate)")
+        return (name, dialect.createIndex(
+            name: name, expression: expression, predicate: predicate, method: "USING GIN "
+        ))
     }
 
     // MARK: - Syncing
@@ -122,7 +143,8 @@ struct RecordIndexService {
         guard let sql = db as? SQLDatabase else { return Report() }
 
         let dialect = RecordDialect(sql)
-        let wanted = isActive ? Self.desired(for: schema, dialect: dialect) : [:]
+        let trigram = isActive ? await Self.trigramAvailable(on: sql) : false
+        let wanted = isActive ? Self.desired(for: schema, dialect: dialect, trigram: trigram) : [:]
         let existing = try await existingIndexes(object: schema.apiName, on: sql)
         var report = Report()
 
@@ -166,6 +188,14 @@ struct RecordIndexService {
             reports[schema.apiName] = try await sync(schema: schema)
         }
         return reports
+    }
+
+    /// Whether Postgres has pg_trgm installed. A database that refuses the
+    /// extension simply gets scanning search instead of an error.
+    static func trigramAvailable(on sql: SQLDatabase) async -> Bool {
+        guard DatabaseFlavor(sql) == .postgres else { return false }
+        let row = try? await sql.raw("SELECT 1 AS ok FROM pg_extension WHERE extname = 'pg_trgm'").first()
+        return row != nil
     }
 
     // MARK: - Reading what the database has

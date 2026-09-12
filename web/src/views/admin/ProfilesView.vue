@@ -87,17 +87,19 @@ onMounted(load)
   <div v-if="notice" class="banner info">{{ notice }}</div>
 
   <div class="card">
-    <table>
-      <thead><tr><th>Name</th><th>Description</th><th>Users</th><th></th></tr></thead>
-      <tbody>
-        <tr v-for="profile in profiles" :key="profile.id">
-          <td>{{ profile.name }}</td>
-          <td class="muted">{{ profile.description }}</td>
-          <td>{{ profile.userCount }}</td>
-          <td class="right"><button @click="select(profile)">Edit permissions</button></td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Description</th><th>Users</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="profile in profiles" :key="profile.id">
+            <td>{{ profile.name }}</td>
+            <td class="muted">{{ profile.description }}</td>
+            <td>{{ profile.userCount }}</td>
+            <td class="right"><button @click="select(profile)">Edit permissions</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <template v-if="selected">
@@ -120,36 +122,38 @@ onMounted(load)
           {{ key }}
         </label>
       </div>
-      <table v-if="schemas[object.apiName]">
-        <thead>
-          <tr>
-            <th>Field</th>
-            <th style="width: 200px">
-              Access
-              <HelpTip
-                text="**Hidden** strips the field from every response, so it cannot be seen in a report, an export, or through the API. **Read only** shows it but blocks writes. Unset fields default to Edit."
-                label="Help for field access"
-                align="right"
-              />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="field in schemas[object.apiName].schema.fields" :key="field.apiName">
-            <td>{{ field.label }} <span class="muted">({{ field.apiName }})</span></td>
-            <td>
-              <select
-                :value="fieldAccess(object.apiName, field.apiName)"
-                @change="setFieldAccess(object.apiName, field.apiName, ($event.target as HTMLSelectElement).value as FieldAccess)"
-              >
-                <option value="edit">Edit</option>
-                <option value="read">Read only</option>
-                <option value="hidden">Hidden</option>
-              </select>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table v-if="schemas[object.apiName]">
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th style="width: 200px">
+                Access
+                <HelpTip
+                  text="**Hidden** strips the field from every response, so it cannot be seen in a report, an export, or through the API. **Read only** shows it but blocks writes. Unset fields default to Edit."
+                  label="Help for field access"
+                  align="right"
+                />
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="field in schemas[object.apiName].schema.fields" :key="field.apiName">
+              <td>{{ field.label }} <span class="muted">({{ field.apiName }})</span></td>
+              <td>
+                <select
+                  :value="fieldAccess(object.apiName, field.apiName)"
+                  @change="setFieldAccess(object.apiName, field.apiName, ($event.target as HTMLSelectElement).value as FieldAccess)"
+                >
+                  <option value="edit">Edit</option>
+                  <option value="read">Read only</option>
+                  <option value="hidden">Hidden</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </template>
 </template>

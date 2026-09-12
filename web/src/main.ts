@@ -1,6 +1,10 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router'
+import { loadBranding } from './theme'
 import './styles.css'
 
-createApp(App).use(router).mount('#app')
+// The look is settled before the first paint, so nothing flashes.
+loadBranding().then(() => {
+  createApp(App).use(router).mount('#app')
+})

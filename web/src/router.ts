@@ -1,22 +1,31 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteLocationGeneric, RouteRecordRaw } from 'vue-router'
 import { loadSession, session } from './session'
 
-const routes = [
+const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
   { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
   { path: '/o/:object', name: 'object-list', component: () => import('./views/RecordListView.vue') },
   { path: '/o/:object/new', name: 'record-new', component: () => import('./views/RecordEditView.vue') },
   { path: '/o/:object/:id', name: 'record-detail', component: () => import('./views/RecordDetailView.vue') },
   { path: '/o/:object/:id/edit', name: 'record-edit', component: () => import('./views/RecordEditView.vue') },
-  { path: '/reports', name: 'reports', component: () => import('./views/ReportListView.vue') },
-  { path: '/reports/new', name: 'report-new', component: () => import('./views/ReportBuilderView.vue') },
-  { path: '/reports/:id', name: 'report-run', component: () => import('./views/ReportRunView.vue') },
-  { path: '/reports/:id/edit', name: 'report-edit', component: () => import('./views/ReportBuilderView.vue') },
+  { path: '/views', name: 'views', component: () => import('./views/ViewListView.vue') },
+  { path: '/views/new', name: 'view-new', component: () => import('./views/ViewBuilderView.vue') },
+  { path: '/views/:id', name: 'view-run', component: () => import('./views/ViewRunView.vue') },
+  { path: '/views/:id/edit', name: 'view-edit', component: () => import('./views/ViewBuilderView.vue') },
+  { path: '/dashboards', name: 'dashboards', component: () => import('./views/DashboardListView.vue') },
+  { path: '/dashboards/new', name: 'dashboard-new', component: () => import('./views/DashboardBuilderView.vue') },
+  { path: '/dashboards/:id', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
+  { path: '/dashboards/:id/edit', name: 'dashboard-edit', component: () => import('./views/DashboardBuilderView.vue') },
+  // Saved reports were the same thing under another name.
+  { path: '/reports', redirect: '/views' },
+  { path: '/reports/:id', redirect: (to: RouteLocationGeneric) => `/views/${to.params.id}` },
   { path: '/admin', name: 'admin', component: () => import('./views/admin/AdminHomeView.vue'), meta: { admin: true } },
   { path: '/admin/objects/:object', name: 'admin-object', component: () => import('./views/admin/ObjectBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue'), meta: { admin: true } },
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
+  { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue'), meta: { admin: true } },
 ]
 
 export const router = createRouter({

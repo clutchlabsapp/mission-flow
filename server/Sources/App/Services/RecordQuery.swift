@@ -45,7 +45,7 @@ struct RecordQuery {
         }
     }
 
-    func clause(for filter: ReportFilter) throws -> SQLQueryString {
+    func clause(for filter: ViewFilter) throws -> SQLQueryString {
         let value = filter.value ?? .null
         let field = schema.field(filter.field)
 
@@ -126,19 +126,26 @@ struct RecordQuery {
         }
     }
 
-    /// Text search. Formula fields are not stored, so when the name field is a
-    /// formula we search every stored text-like field instead.
+    /// Text search over the object's searchable fields.
+    ///
+    /// On SQLite this goes through the FTS5 table, whose trigram tokenizer
+    /// matches substrings. On Postgres it stays a plain `ILIKE`, which the GIN
+    /// trigram indexes serve. Terms too short for trigram matching fall back to
+    /// scanning on both.
     func searchClause(term: String) -> SQLQueryString {
+        let searchable = schema.searchableFields
+        guard !searchable.isEmpty else { return "TRUE" }
+
+        if dialect.flavor == .sqlite, SearchIndexService.canUseIndex(term: term) {
+            return """
+                id IN (SELECT record_id FROM \(raw: SearchIndexService.table) \
+                WHERE object_api_name = \(bind: schema.apiName) \
+                AND body MATCH \(bind: SearchIndexService.matchExpression(for: term)))
+                """
+        }
+
         let pattern = "%\(term)%"
         let like = dialect.caseInsensitiveLike
-        let nameField = schema.field(schema.nameField)
-        if let nameField, !nameField.isComputed, let lhs = try? dialect.text(nameField.apiName) {
-            return "(\(lhs)) \(like) \(bind: pattern)"
-        }
-        let searchable = schema.fields.filter {
-            !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
-        }
-        guard !searchable.isEmpty else { return "TRUE" }
         var sql: SQLQueryString = "FALSE"
         for field in searchable {
             guard let lhs = try? dialect.text(field.apiName) else { continue }
@@ -147,7 +154,7 @@ struct RecordQuery {
         return sql
     }
 
-    func orderBy(_ sorts: [ReportSort]) throws -> SQLQueryString? {
+    func orderBy(_ sorts: [ViewSort]) throws -> SQLQueryString? {
         // Computed fields have no column to sort on.
         let sorts = sorts.filter { SystemColumn(rawValue: $0.field) != nil || schema.field($0.field)?.isComputed == false }
         guard !sorts.isEmpty else { return nil }

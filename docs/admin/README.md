@@ -20,8 +20,9 @@ saving it is the whole operation.
 | [Page layouts](layouts.md) | Sections, field placement, list columns, related lists |
 | [Permissions](permissions.md) | Object, field and record-ownership access |
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
-| [Reports](reports.md) | Filters, filter logic, and whose permissions apply |
+| [Views](views.md) | List screens and reports in one: filters, summaries, and who sees them |
 | [Changing a live schema](changing-a-live-schema.md) | What's refused on an object that holds data, and why |
+| [Branding](branding.md) | The app's name, logo, colours, and the light and dark themes |
 | [Naming rules](naming.md) | Words the product reserves |
 
 ## Where to start

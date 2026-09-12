@@ -70,7 +70,7 @@ outgoing money is added to your totals.
 
 ![The Transactions list view with numbers, amounts, stages and dates](../images/transactions-list.png)
 
-*The full list. To filter by amount, stage or date, build a [report](finding-and-reporting.md#build-a-report).*
+*The full list. To filter by amount, stage or date, make a [view](finding-and-summarizing.md#make-your-own-view).*
 
 ---
 

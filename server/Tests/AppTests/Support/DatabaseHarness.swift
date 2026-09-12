@@ -55,6 +55,10 @@ final class DatabaseHarness {
         app.migrations.add(AddRecordIndexes())
         app.migrations.add(AddSupportingIndexes())
         app.migrations.add(CreateRecordCounters())
+        app.migrations.add(CreateSearchIndex())
+        app.migrations.add(CreateBranding())
+        app.migrations.add(CreateViews())
+        app.migrations.add(CreateDashboards())
         try await app.autoMigrate()
     }
 
@@ -78,12 +82,13 @@ final class DatabaseHarness {
     }
 
     func makeUser(email: String = "tester@example.org", isAdmin: Bool = true,
-                  permissions: PermissionSet = PermissionSet()) async throws -> AuthContext {
+                  permissions: PermissionSet = PermissionSet(),
+                  profileID: UUID? = nil) async throws -> AuthContext {
         let user = User(email: email, passwordHash: "x", name: "Tester", isAdmin: isAdmin)
         try await user.save(on: db)
         return AuthContext(
             userID: try user.requireID(), name: user.name, email: user.email,
-            isAdmin: isAdmin, permissions: permissions
+            isAdmin: isAdmin, profileID: profileID, permissions: permissions
         )
     }
 

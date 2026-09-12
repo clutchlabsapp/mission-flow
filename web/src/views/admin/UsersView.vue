@@ -87,57 +87,59 @@ onMounted(load)
   </div>
 
   <div class="card">
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Email</th>
-          <th>
-            Profile
-            <HelpTip
-              text="The bundle of permissions this person carries. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
-              label="Help for Profile"
-            />
-          </th>
-          <th>
-            Admin
-            <HelpTip
-              text="Administrators bypass every permission and see Setup. Nothing can be hidden from them, so keep this rare. You cannot remove your own administrator flag."
-              label="Help for Admin"
-            />
-          </th>
-          <th>
-            Active
-            <HelpTip
-              text="Unticking signs the person out immediately and blocks future sign-ins, while keeping the records they own. Use it instead of deleting people who leave."
-              label="Help for Active"
-            />
-          </th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="user in users" :key="user.id">
-          <td>{{ user.name }}</td>
-          <td class="muted">{{ user.email }}</td>
-          <td>
-            <select
-              :value="user.profileID ?? ''"
-              @change="update(user, { profileId: ($event.target as HTMLSelectElement).value || null })"
-            >
-              <option value="">None</option>
-              <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
-            </select>
-          </td>
-          <td>
-            <input type="checkbox" :checked="user.isAdmin" @change="update(user, { isAdmin: ($event.target as HTMLInputElement).checked })" />
-          </td>
-          <td>
-            <input type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
-          </td>
-          <td class="right"><button @click="resetPassword(user)">Reset password</button></td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>
+              Profile
+              <HelpTip
+                text="The bundle of permissions this person carries. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+                label="Help for Profile"
+              />
+            </th>
+            <th>
+              Admin
+              <HelpTip
+                text="Administrators bypass every permission and see Setup. Nothing can be hidden from them, so keep this rare. You cannot remove your own administrator flag."
+                label="Help for Admin"
+              />
+            </th>
+            <th>
+              Active
+              <HelpTip
+                text="Unticking signs the person out immediately and blocks future sign-ins, while keeping the records they own. Use it instead of deleting people who leave."
+                label="Help for Active"
+              />
+            </th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="user in users" :key="user.id">
+            <td>{{ user.name }}</td>
+            <td class="muted">{{ user.email }}</td>
+            <td>
+              <select
+                :value="user.profileID ?? ''"
+                @change="update(user, { profileId: ($event.target as HTMLSelectElement).value || null })"
+              >
+                <option value="">None</option>
+                <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
+              </select>
+            </td>
+            <td>
+              <input type="checkbox" :checked="user.isAdmin" @change="update(user, { isAdmin: ($event.target as HTMLInputElement).checked })" />
+            </td>
+            <td>
+              <input type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
+            </td>
+            <td class="right"><button @click="resetPassword(user)">Reset password</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>

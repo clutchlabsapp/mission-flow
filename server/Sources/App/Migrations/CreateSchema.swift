@@ -92,8 +92,14 @@ struct CreateSchema: AsyncMigration {
     }
 
     func revert(on database: Database) async throws {
+        // `reports` is gone once CreateViews has run, and a later migration
+        // may have taken others with it, so a missing table is not a failure.
         for table in ["reports", "page_layouts", "records", "object_definitions", "user_sessions", "users", "profiles"] {
-            try await database.schema(table).delete()
+            if let sql = database as? SQLDatabase {
+                try await sql.raw("DROP TABLE IF EXISTS \(raw: table)").run()
+            } else {
+                try await database.schema(table).delete()
+            }
         }
     }
 }

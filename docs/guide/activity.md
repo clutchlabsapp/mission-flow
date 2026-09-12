@@ -47,7 +47,7 @@ the record of what was handled is often the useful part.
    flip the order.
 
 For a saved view you can come back to — "my open tasks, soonest first" — build
-it as a [report](finding-and-reporting.md#build-a-report) with a filter of Status *equals* open.
+it as a [view](finding-and-summarizing.md#make-your-own-view) with a filter of Status *equals* open.
 
 ![The Tasks list sorted by due date, showing status, priority and related people](../images/tasks-list.png)
 

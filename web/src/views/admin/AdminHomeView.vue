@@ -79,24 +79,26 @@ onMounted(load)
   </div>
 
   <div class="card">
-    <table>
-      <thead>
-        <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th></th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="object in objects" :key="object.apiName">
-          <td>
-            <router-link :to="`/admin/objects/${object.apiName}`">{{ object.labelPlural }}</router-link>
-            <span v-if="!object.isActive" class="pill" style="margin-left: 6px">inactive</span>
-          </td>
-          <td class="muted">{{ object.apiName }}</td>
-          <td>{{ object.fieldCount }}</td>
-          <td>{{ object.recordCount }}</td>
-          <td class="right">
-            <router-link class="btn" :to="`/admin/objects/${object.apiName}/layout`">Layout</router-link>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="object in objects" :key="object.apiName">
+            <td>
+              <router-link :to="`/admin/objects/${object.apiName}`">{{ object.labelPlural }}</router-link>
+              <span v-if="!object.isActive" class="pill" style="margin-left: 6px">inactive</span>
+            </td>
+            <td class="muted">{{ object.apiName }}</td>
+            <td>{{ object.fieldCount }}</td>
+            <td>{{ object.recordCount }}</td>
+            <td class="right">
+              <router-link class="btn" :to="`/admin/objects/${object.apiName}/layout`">Layout</router-link>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>

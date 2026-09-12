@@ -34,7 +34,7 @@ struct RecordListQuery: Content {
     var search: String?
     var sortField: String?
     var sortDirection: SortDirection?
-    var filters: [ReportFilter]?
+    var filters: [ViewFilter]?
     var filterLogic: String?
 }
 
@@ -103,12 +103,11 @@ struct RecordService {
 
     // MARK: - Read
 
-    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
-        try requireRead(schema)
-        let page = max(query.page ?? 1, 1)
-        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
-        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
-
+    /// Everything that narrows a query — the object, sharing, the view's own
+    /// filters and the search box. Rows and summaries are the same question
+    /// asked two ways, so they build this once.
+    private func whereClause(schema: ObjectSchema, query: RecordListQuery,
+                             builder: RecordQuery) throws -> SQLQueryString {
         var conditions: [SQLQueryString] = []
         if let sharing = sharingClause(schema) { conditions.append(sharing) }
         if let combined = try FilterLogic.combine(
@@ -125,12 +124,21 @@ struct RecordService {
         for condition in conditions {
             whereSQL = "\(whereSQL) AND (\(condition))"
         }
+        return whereSQL
+    }
 
-        let sorts: [ReportSort] = {
+    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let page = max(query.page ?? 1, 1)
+        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+
+        let sorts: [ViewSort] = {
             if let field = query.sortField {
-                return [ReportSort(field: field, direction: query.sortDirection ?? .asc)]
+                return [ViewSort(field: field, direction: query.sortDirection ?? .asc)]
             }
-            return [ReportSort(field: "updatedAt", direction: .desc)]
+            return [ViewSort(field: "updatedAt", direction: .desc)]
         }()
         let orderSQL = try builder.orderBy(sorts) ?? "updated_at DESC"
 
@@ -157,6 +165,53 @@ struct RecordService {
         records = try await withOwnerNames(records)
         records = try await withReferences(records, schema: schema)
         return RecordPage(records: records, total: total, page: page, pageSize: pageSize)
+    }
+
+    /// The matching record count without reading the records, for a view that
+    /// shows only its groups.
+    func count(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+        let row = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
+        let total = (try? row?.decode(column: "total", as: Int.self)) ?? 0
+        return RecordPage(records: [], total: total, page: 1, pageSize: query.pageSize ?? 0)
+    }
+
+    /// Runs a view: its rows, its groups, or both. A view that shows only its
+    /// groups never reads a record.
+    func run(schema: ObjectSchema, query: RecordListQuery,
+             definition: ViewDef) async throws -> (page: RecordPage, summary: ViewSummaryResult?) {
+        let wantsRows = !definition.isSummarized || definition.showRows
+        let page = wantsRows
+            ? try await list(schema: schema, query: query)
+            : try await count(schema: schema, query: query)
+        guard definition.isSummarized else { return (page, nil) }
+
+        var summary = try await summarize(schema: schema, query: query, definition: definition)
+        if definition.showRows {
+            summary.groups = ViewSummarizer.bucket(page.records, into: summary.groups,
+                                                   definition: definition, schema: schema)
+        }
+        return (page, summary)
+    }
+
+    func summarize(schema: ObjectSchema, query: RecordListQuery, definition: ViewDef) async throws -> ViewSummaryResult {
+        try requireRead(schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+        return try await summarizer(schema: schema).run(definition: definition, where: whereSQL, on: try sql)
+    }
+
+    /// Checked before a view is saved, so a definition that cannot be grouped
+    /// is refused at the point someone writes it rather than when it runs.
+    func validateSummary(schema: ObjectSchema, definition: ViewDef) throws {
+        try summarizer(schema: schema).validate(definition)
+    }
+
+    private func summarizer(schema: ObjectSchema) throws -> ViewSummarizer {
+        ViewSummarizer(schema: schema, user: user,
+                       builder: RecordQuery(schema: schema, dialect: RecordDialect(try sql)))
     }
 
     func get(schema: ObjectSchema, id: UUID) async throws -> RecordDTO {
@@ -200,6 +255,7 @@ struct RecordService {
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
         try await row.save(on: db)
+        try await SearchIndexService(db: db).record(id: try row.requireID(), schema: schema, data: values)
         let related = try await relatedValues(for: row, schema: schema)
         return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
@@ -226,6 +282,7 @@ struct RecordService {
         }
         row.updatedBy = user.userID
         try await row.save(on: db)
+        try await SearchIndexService(db: db).record(id: id, schema: schema, data: row.data)
         let related = try await relatedValues(for: row, schema: schema)
         return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
@@ -246,6 +303,7 @@ struct RecordService {
             let scoped = RecordService(db: transaction, user: user)
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
+            try await SearchIndexService(db: transaction).remove(ids: [id])
         }
     }
 
@@ -269,8 +327,10 @@ struct RecordService {
                         let childID = try childRow.decode(column: "id", as: UUID.self)
                         try await cascade(from: child, id: childID)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
+                        try await SearchIndexService(db: db).remove(ids: [childID])
                     }
                 case .setNull:
+                    // The cleared value may have been part of the search text.
                     // deleted_at has to be here for the lookup's partial index
                     // to apply: without it this is a sequential scan.
                     let dialect = RecordDialect(try sql)

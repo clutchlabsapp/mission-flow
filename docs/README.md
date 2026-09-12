@@ -25,7 +25,8 @@ Day-to-day work, one task per section.
 | [Money](guide/money.md) | Pledges, gifts and payments |
 | [Activity](guide/activity.md) | Interactions and tasks |
 | [Initiatives](guide/initiatives.md) | Appeals, events and who took part |
-| [Finding and reporting](guide/finding-and-reporting.md) | Search, reports, CSV export |
+| [Finding and summarizing](guide/finding-and-summarizing.md) | Search, views, totals, CSV export |
+| [Dashboards](guide/dashboards.md) | Tiles, charts and gauges built from views |
 | [When something goes wrong](guide/when-something-goes-wrong.md) | Error messages and missing records |
 
 ## [Administrator Guide](admin/README.md)
@@ -43,8 +44,9 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
-| [Reports](admin/reports.md) | How saved reports behave |
+| [Views](admin/views.md) | List screens and reports, and how they behave |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
+| [Branding](admin/branding.md) | Name, logo, colours, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |
 
 ## [Development](development/architecture.md)

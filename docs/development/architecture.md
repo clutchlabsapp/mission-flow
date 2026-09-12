@@ -102,11 +102,84 @@ Measured on 370k records, 300k in one object:
 | A person's five related lists | 121 ms | 38 ms |
 | Create a person (unique check) | 11,353 ms | 19 ms |
 
+### Search
+
+List-view search is a substring match, which no btree can serve, so each engine
+gets the index it is good at. The searchable fields are the same on both: an
+object's name field, or every plain text field when the name is a formula.
+
+- **Postgres** keeps the `ILIKE '%term%'` query and indexes each searchable
+  field with `GIN ((data ->> 'field') gin_trgm_ops)`, built by
+  `RecordIndexService` alongside the ordinary indexes. `pg_trgm` is created by
+  the `CreateSearchIndex` migration; if the database user may not install
+  extensions the migration logs a warning and search falls back to scanning.
+- **SQLite** has no trigram operator class, so `SearchIndexService` maintains an
+  FTS5 table, `record_search`, tokenized `trigram`. `RecordQuery` then filters
+  with `id IN (SELECT record_id FROM record_search WHERE … body MATCH ?)`.
+  Creates, updates, deletes and cascades keep it current; `App reindex` rebuilds
+  it.
+
+Terms under three characters have no trigram to look up, on either engine, so
+they fall back to a scan — correct, just not fast.
+
+Measured on 50k people:
+
+| | Without | With |
+| --- | --- | --- |
+| Postgres, `ILIKE` on three fields | 21.5 ms | 0.763 ms |
+| SQLite, `LIKE` on six fields | 71.3 ms | 0.289 ms |
+
 ### Still unindexed
 
-List-view search is `ILIKE '%term%'`, which no btree can serve; it needs a
-trigram index (`pg_trgm`) and is not wired up. Pagination counts remain O(rows
-in the object) — 12 ms at 300k.
+Pagination counts remain O(rows in the object) — 12 ms at 300k.
+
+## Views
+
+A list screen and a report were the same query with two front ends, so there is
+one saved definition — `ViewDef` — behind both. It carries the object, columns,
+filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
+`aggregates`.
+
+`RecordService.run` answers it in the shape the definition asks for:
+
+- **Rows** come from `list`, as any list screen always did.
+- **Groups** come from `ViewSummarizer`: one `GROUP BY` over the same WHERE
+  clause the rows use, extracted into `whereClause` so the two cannot drift.
+  Aggregates run in SQL, so a summary over 300k records reads no records at all.
+- **Both** bucket the page's records under their groups. The counts come from
+  SQL and the records from Swift, and the two disagree by default — a checkbox
+  groups as `true` on Postgres and `1` on SQLite, and 500 comes back as 500.0 —
+  so `GroupKey` canonicalizes both sides in one place, and a group key is
+  decoded as the type its expression produced rather than as text.
+
+Only stored fields can be grouped or totalled: a formula is evaluated per record
+after the read. Hidden fields are refused rather than dropped, so an aggregate
+never implies a value the reader cannot see.
+
+A dashboard tile names a view and a figure; running a dashboard runs each view
+separately, as the person looking, and a tile whose view they cannot see carries
+its reason instead of a number rather than failing the page. Charts are Vega-Lite specs,
+compiled to Vega by a Vite plugin at build time: the browser downloads the
+runtime that draws them, not the compiler that produced them (~80 KB gzipped
+saved). The runtime is assembled from the Vega packages these charts use rather
+than the published bundle, which also carries map projections, force layouts,
+wordclouds and hierarchies. What remains — ~145 KB gzipped — sits in the
+dashboard's own lazily loaded chunk, which no other screen pays for.
+
+Because a compiled spec has its colours baked in, the ones that vary are not in
+it: the accent and the surface are Vega signals the runtime sets from the app's
+CSS tokens, and the categorical colours are a scheme registered for the theme in
+use. So a tile follows the branding and the theme without being redrawn by
+hand. The categorical
+palette is a fixed, colour-blind-validated order rather than hues generated from
+the brand accent, which would put indistinguishable neighbours beside each
+other; the accent colours single-series charts, where the axis carries
+identity.
+
+Views are metadata rather than records, so visibility is decided on the view
+(`private`, `shared`, or named `profiles`) instead of by the record sharing
+rules. Every object gets a default view when it is created, seeded from the
+columns its layout named, which is why a list screen has no "no view yet" case.
 
 ## Guardrails on schema edits
 
