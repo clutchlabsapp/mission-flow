@@ -88,26 +88,28 @@ watch(page, load)
 
     <div v-if="error" class="banner error">{{ error }}</div>
 
-    <table v-if="entries.length">
-      <thead>
-        <tr>
-          <th style="width: 170px">When</th>
-          <th style="width: 150px">What</th>
-          <th>From</th>
-          <th>To</th>
-          <th style="width: 150px">By</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="entry in entries" :key="entry.id">
-          <td class="muted">{{ when(entry.changedAt) }}</td>
-          <td>{{ describe(entry) }}</td>
-          <td class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
-          <td>{{ entry.newLabel ?? display(entry.newValue) }}</td>
-          <td class="muted">{{ entry.actorName ?? '—' }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="entries.length" class="table-wrap">
+      <table class="stack">
+        <thead>
+          <tr>
+            <th style="width: 170px">When</th>
+            <th style="width: 150px">What</th>
+            <th>From</th>
+            <th>To</th>
+            <th style="width: 150px">By</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="entry in entries" :key="entry.id">
+            <td data-label="When" class="muted">{{ when(entry.changedAt) }}</td>
+            <td data-label="What">{{ describe(entry) }}</td>
+            <td data-label="From" class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
+            <td data-label="To">{{ entry.newLabel ?? display(entry.newValue) }}</td>
+            <td data-label="By" class="muted">{{ entry.actorName ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <div v-else-if="loaded" class="empty">No changes recorded yet.</div>
 
     <div v-if="pageCount > 1" class="btn-row">

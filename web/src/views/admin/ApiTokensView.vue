@@ -152,55 +152,57 @@ onMounted(load)
   </div>
 
   <div class="card">
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Token</th>
-          <th>Acts as</th>
-          <th>
-            Active
-            <HelpTip
-              text="Unticking stops the token working but keeps the row, so you can see it existed. Revoke deletes it."
-              label="Help for Active"
-            />
-          </th>
-          <th>Expires</th>
-          <th>
-            Last used
-            <HelpTip
-              text="Stamped at most every five minutes — accurate enough to spot a token nothing calls any more."
-              label="Help for Last used"
-            />
-          </th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="token in tokens" :key="token.id">
-          <td>{{ token.name }}</td>
-          <td class="muted">{{ token.prefix }}…</td>
-          <td>
-            {{ token.userName ?? '—' }}
-            <span v-if="token.userIsAdmin" class="pill" style="margin-left: 6px">admin</span>
-          </td>
-          <td>
-            <input
-              type="checkbox"
-              :checked="token.isActive"
-              @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
-            />
-          </td>
-          <td class="muted">{{ formatDate(token.expiresAt) }}</td>
-          <td class="muted">{{ formatDate(token.lastUsedAt) }}</td>
-          <td class="right"><button @click="revoke(token)">Revoke</button></td>
-        </tr>
-        <tr v-if="!tokens.length">
-          <td colspan="7" class="muted">
-            No tokens yet. An integration needs one to read the event feed.
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Token</th>
+            <th>Acts as</th>
+            <th>
+              Active
+              <HelpTip
+                text="Unticking stops the token working but keeps the row, so you can see it existed. Revoke deletes it."
+                label="Help for Active"
+              />
+            </th>
+            <th>Expires</th>
+            <th>
+              Last used
+              <HelpTip
+                text="Stamped at most every five minutes — accurate enough to spot a token nothing calls any more."
+                label="Help for Last used"
+              />
+            </th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="token in tokens" :key="token.id">
+            <td>{{ token.name }}</td>
+            <td class="muted">{{ token.prefix }}…</td>
+            <td>
+              {{ token.userName ?? '—' }}
+              <span v-if="token.userIsAdmin" class="pill" style="margin-left: 6px">admin</span>
+            </td>
+            <td>
+              <input
+                type="checkbox"
+                :checked="token.isActive"
+                @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
+              />
+            </td>
+            <td class="muted">{{ formatDate(token.expiresAt) }}</td>
+            <td class="muted">{{ formatDate(token.lastUsedAt) }}</td>
+            <td class="right"><button @click="revoke(token)">Revoke</button></td>
+          </tr>
+          <tr v-if="!tokens.length">
+            <td colspan="7" class="muted">
+              No tokens yet. An integration needs one to read the event feed.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </template>
