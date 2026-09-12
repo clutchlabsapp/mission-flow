@@ -246,3 +246,40 @@ export interface Branding {
   hasLogo: boolean
   logoVersion: string | null
 }
+
+export type TileKind = 'metric' | 'gauge' | 'bar' | 'column' | 'line' | 'pie' | 'donut' | 'table'
+
+export interface DashboardTile {
+  id: string
+  viewId: string
+  title?: string | null
+  kind: TileKind
+  /** An aggregate's key, or `count` for the record count every group carries. */
+  measure: string
+  target?: number | null
+  width: number
+}
+
+export interface Dashboard {
+  id: string
+  name: string
+  description?: string | null
+  tiles: DashboardTile[]
+  visibility: ViewVisibility
+  visibleToProfiles: string[]
+  createdBy?: string | null
+  canEdit: boolean
+  updatedAt?: string
+}
+
+/** What one tile drew, or why it couldn't. */
+export interface TileResult {
+  tileId: string
+  viewName?: string
+  objectApiName?: string
+  definition?: ViewDef
+  columns?: FieldDef[]
+  page?: RecordPage
+  summary?: ViewSummaryResult | null
+  error?: string
+}

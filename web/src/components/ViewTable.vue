@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import FieldValue from './FieldValue.vue'
+import { groupLabel } from '../groups'
 import type { FieldDef, ObjectDetail, ViewAggregate, ViewGroup, ViewResult } from '../types'
 
 const props = defineProps<{ result: ViewResult; schema: ObjectDetail | null; linkRecords?: boolean }>()
@@ -55,14 +56,7 @@ function round(value: number): string {
 
 /** The group's own heading: "Won" or "Won · Austin". */
 function groupHeading(group: ViewGroup): string {
-  return group.keys
-    .map((key, index) => {
-      const def = field(definition.value.summarizeBy[index])
-      if (key === null) return '(blank)'
-      if (def?.type === 'checkbox') return key === 'true' ? 'Yes' : 'No'
-      return def?.picklistValues?.find((p) => p.value === key)?.label ?? key
-    })
-    .join(' · ')
+  return groupLabel(group.keys, definition.value.summarizeBy, props.schema)
 }
 
 function recordLink(id: string): string {

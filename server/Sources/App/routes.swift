@@ -13,6 +13,7 @@ func routes(_ app: Application) throws {
     try secured.register(collection: MetadataController())
     try secured.register(collection: RecordController())
     try secured.register(collection: ViewController())
+    try secured.register(collection: DashboardController())
 
     let admin = secured.grouped("admin").grouped(RequireAdminMiddleware())
     try admin.register(collection: AdminObjectController())

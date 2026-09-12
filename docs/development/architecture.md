@@ -156,6 +156,14 @@ Only stored fields can be grouped or totalled: a formula is evaluated per record
 after the read. Hidden fields are refused rather than dropped, so an aggregate
 never implies a value the reader cannot see.
 
+A dashboard tile names a view and a figure; running a dashboard runs each view
+separately, as the person looking, and a tile whose view they cannot see carries
+its reason instead of a number rather than failing the page. Charts take the
+categorical palette from a fixed, colour-blind-validated order rather than
+generating hues from the brand accent, which would put indistinguishable
+neighbours beside each other; the accent colours single-series charts, where the
+axis carries identity.
+
 Views are metadata rather than records, so visibility is decided on the view
 (`private`, `shared`, or named `profiles`) instead of by the record sharing
 rules. Every object gets a default view when it is created, seeded from the

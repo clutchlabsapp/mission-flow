@@ -26,6 +26,7 @@ Day-to-day work, one task per section.
 | [Activity](guide/activity.md) | Interactions and tasks |
 | [Initiatives](guide/initiatives.md) | Appeals, events and who took part |
 | [Finding and summarizing](guide/finding-and-summarizing.md) | Search, views, totals, CSV export |
+| [Dashboards](guide/dashboards.md) | Tiles, charts and gauges built from views |
 | [When something goes wrong](guide/when-something-goes-wrong.md) | Error messages and missing records |
 
 ## [Administrator Guide](admin/README.md)

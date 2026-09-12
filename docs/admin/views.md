@@ -65,7 +65,7 @@ on screen under each group** decides what the view looks like:
 - **Ticked**: group headings with their totals, and the records underneath. Good
   for working through the records themselves.
 - **Unticked**: one row per group and nothing else. Good for the numbers alone,
-  and the shape a dashboard chart reads.
+  and the shape a [dashboard](../guide/dashboards.md) chart reads.
 
 ![A view summarized by stage, one row per group with totals](../images/view-summary.png)
 

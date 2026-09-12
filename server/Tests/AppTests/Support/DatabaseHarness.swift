@@ -58,6 +58,7 @@ final class DatabaseHarness {
         app.migrations.add(CreateSearchIndex())
         app.migrations.add(CreateBranding())
         app.migrations.add(CreateViews())
+        app.migrations.add(CreateDashboards())
         try await app.autoMigrate()
     }
 

@@ -13,6 +13,10 @@ const routes: RouteRecordRaw[] = [
   { path: '/views/new', name: 'view-new', component: () => import('./views/ViewBuilderView.vue') },
   { path: '/views/:id', name: 'view-run', component: () => import('./views/ViewRunView.vue') },
   { path: '/views/:id/edit', name: 'view-edit', component: () => import('./views/ViewBuilderView.vue') },
+  { path: '/dashboards', name: 'dashboards', component: () => import('./views/DashboardListView.vue') },
+  { path: '/dashboards/new', name: 'dashboard-new', component: () => import('./views/DashboardBuilderView.vue') },
+  { path: '/dashboards/:id', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
+  { path: '/dashboards/:id/edit', name: 'dashboard-edit', component: () => import('./views/DashboardBuilderView.vue') },
   // Saved reports were the same thing under another name.
   { path: '/reports', redirect: '/views' },
   { path: '/reports/:id', redirect: (to: RouteLocationGeneric) => `/views/${to.params.id}` },

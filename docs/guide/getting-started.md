@@ -44,6 +44,9 @@ specific to your organization.
 what the list screens run, and what you summarize when you want figures rather
 than records.
 
+**Dashboards** — pages of figures built from those views: totals, charts and
+progress bars. See [Dashboards](dashboards.md).
+
 **Setup** appears only if you're an administrator.
 
 You won't find Memberships or Participations in the nav. They connect two

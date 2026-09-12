@@ -13,6 +13,7 @@ to whichever matches what you're doing.
 | [Activity](activity.md) | Log a call, email or meeting · create a task · see what's due |
 | [Initiatives](initiatives.md) | Set up an initiative · track who's coming |
 | [Finding and summarizing](finding-and-summarizing.md) | Search and sort · make a view · summarize it · export to a spreadsheet |
+| [Dashboards](dashboards.md) | Pages of figures, each tile drawn from a view |
 | [When something goes wrong](when-something-goes-wrong.md) | Messages that block a save · missing records and fields |
 
 ## The short version
