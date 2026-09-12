@@ -1,6 +1,21 @@
-import embed from 'vega-embed'
-import type { VisualizationSpec } from 'vega-embed'
+import { transforms } from 'vega-dataflow'
+import * as encode from 'vega-encode'
+import { parse } from 'vega-parser'
+import * as tx from 'vega-transforms'
+import { scheme } from 'vega-scale'
+import { extend } from 'vega-util'
+
+import { View } from 'vega-view'
+import * as vtx from 'vega-view-transforms'
+import { Handler as TooltipHandler } from 'vega-tooltip'
+import compiledSpecs from 'virtual:vega-specs'
 import type { TileKind } from './types'
+
+// The Vega runtime, assembled from the pieces these charts use. The published
+// `vega` bundle also carries geographic projections, force layouts, wordclouds
+// and hierarchies — none of which a bar chart needs, and all of which a browser
+// would otherwise download.
+extend(transforms, tx, vtx, encode)
 
 /**
  * Categorical slots in a fixed order, stepped once for each surface. The order
@@ -21,24 +36,11 @@ const CATEGORICAL = {
 /** Past the eighth slot a chart needs fewer series, not more hues. */
 export const MAXIMUM_SLICES = CATEGORICAL.light.length
 
-export function categorical(count: number, mode: 'light' | 'dark'): string[] {
-  const slots = CATEGORICAL[mode]
-  return Array.from({ length: Math.min(count, slots.length) }, (_, index) => slots[index])
-}
-
 /** Reads a CSS custom property, so charts follow the branding and the theme. */
 function token(name: string, fallback: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   return value || fallback
 }
-
-export const chartColors = () => ({
-  text: token('--text', '#16325c'),
-  muted: token('--muted', '#54698d'),
-  grid: token('--border', '#d8dde6'),
-  accent: token('--brand', '#1b7f6b'),
-  surface: token('--surface', '#ffffff'),
-})
 
 export interface ChartRow {
   label: string
@@ -46,127 +48,80 @@ export interface ChartRow {
 }
 
 /**
- * The chart as a Vega-Lite spec: what to draw, described once, rather than a
- * pile of renderer options. Text, grid and surface come from the app's own
- * tokens, so a chart follows the theme and the branding without being redrawn
- * by hand.
+ * The theme, as Vega config. Colours are never compiled into a spec: the same
+ * drawing is themed by what the page says at the moment it is drawn.
  */
-export function specFor(
-  kind: TileKind,
-  rows: ChartRow[],
-  measureLabel: string,
-  mode: 'light' | 'dark',
-): VisualizationSpec {
-  const colors = chartColors()
-  const isRound = kind === 'pie' || kind === 'donut'
-  const labels = rows.map((row) => row.label)
+function themeConfig(mode: 'light' | 'dark') {
+  const text = token('--text', '#16325c')
+  const muted = token('--muted', '#54698d')
+  const grid = token('--border', '#d8dde6')
 
-  const config = {
-    background: 'transparent',
-    font: 'inherit',
+  return {
+    background: null,
     // Grid and axes stay recessive: the marks carry the reading.
     axis: {
-      labelColor: colors.muted,
-      titleColor: colors.muted,
-      gridColor: colors.grid,
-      domainColor: colors.grid,
-      tickColor: colors.grid,
+      labelColor: muted,
+      titleColor: muted,
+      gridColor: grid,
+      domainColor: grid,
+      tickColor: grid,
       labelFontSize: 11,
       titleFontSize: 11,
-      titlePadding: 8,
     },
-    legend: {
-      labelColor: colors.text,
-      titleColor: colors.muted,
-      labelFontSize: 11,
-      symbolType: 'square',
-    },
+    legend: { labelColor: text, titleColor: muted, labelFontSize: 11, symbolType: 'square' },
+    // No box drawn around the plotting area; the grid is enough.
     view: { stroke: null },
+    style: { 'guide-label': { font: 'inherit' }, 'guide-title': { font: 'inherit' } },
   }
-
-  const value = {
-    field: 'value',
-    type: 'quantitative' as const,
-    title: measureLabel,
-    axis: { format: '~s' },
-  }
-  // Categories keep the order the view gave them, rather than being re-sorted
-  // by size, so the same group sits in the same place run after run.
-  const category = { field: 'label', type: 'nominal' as const, title: null, sort: labels }
-  // Upright labels, truncated rather than turned on their side: a tile is wide
-  // and short, and sideways text costs more height than it saves.
-  const acrossTheBottom = { ...category, axis: { labelAngle: 0, labelLimit: 90 } }
-  const tooltip = [
-    { field: 'label', type: 'nominal' as const, title: 'Group' },
-    { field: 'value', type: 'quantitative' as const, title: measureLabel, format: ',' },
-  ]
-
-  if (isRound) {
-    return {
-      $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
-      data: { values: rows },
-      // A hairline of the surface colour keeps neighbouring slices apart
-      // without adding another colour.
-      mark: { type: 'arc', innerRadius: kind === 'donut' ? 55 : 0, stroke: colors.surface, strokeWidth: 2 },
-      encoding: {
-        theta: { field: 'value', type: 'quantitative', stack: true },
-        color: {
-          ...category,
-          scale: { domain: labels, range: categorical(rows.length, mode) },
-          legend: { orient: 'top', title: null },
-        },
-        tooltip,
-      },
-      autosize: { type: 'fit', contains: 'padding' },
-      width: 'container',
-      height: 'container',
-      config,
-    } as VisualizationSpec
-  }
-
-  if (kind === 'line') {
-    return {
-      $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
-      data: { values: rows },
-      mark: {
-        type: 'line',
-        color: colors.accent,
-        strokeWidth: 2,
-        point: { filled: true, size: 64, color: colors.accent },
-      },
-      encoding: { x: acrossTheBottom, y: value, tooltip },
-      autosize: { type: 'fit', contains: 'padding' },
-      width: 'container',
-      height: 'container',
-      config,
-    } as VisualizationSpec
-  }
-
-  // One series, so the axis names each mark and a single colour — the install's
-  // own accent — is the honest choice.
-  const horizontal = kind === 'bar'
-  return {
-    $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
-    data: { values: rows },
-    mark: { type: 'bar', color: colors.accent, cornerRadiusEnd: 4 },
-    encoding: {
-      x: horizontal ? value : acrossTheBottom,
-      y: horizontal ? category : value,
-      tooltip,
-    },
-    autosize: { type: 'fit', contains: 'padding' },
-    width: 'container',
-    height: 'container',
-    config,
-  } as VisualizationSpec
 }
 
-/** Draws a spec into an element, replacing whatever was there. */
-export async function render(element: HTMLElement, spec: VisualizationSpec) {
-  const result = await embed(element, spec, {
-    actions: false,
+export const isChart = (kind: TileKind): kind is keyof typeof compiledSpecs => kind in compiledSpecs
+
+/**
+ * A compiled spec carries Vega-Lite's own config — its default blue and its
+ * own type scale — and a spec's config outranks the one handed to the parser.
+ * The theme is therefore merged into it rather than passed alongside it.
+ */
+function themed(spec: Record<string, unknown>, mode: 'light' | 'dark') {
+  const base = (spec.config ?? {}) as Record<string, unknown>
+  const theme = themeConfig(mode) as Record<string, unknown>
+  const config: Record<string, unknown> = { ...base }
+  for (const [key, value] of Object.entries(theme)) {
+    const existing = config[key]
+    config[key] = value && typeof value === 'object' && existing && typeof existing === 'object'
+      ? { ...(existing as object), ...(value as object) }
+      : value
+  }
+  // Vega-Lite also writes a white background into the spec itself, which is
+  // not a config value and would sit as a white pane behind a dark tile.
+  return { ...spec, background: null, config }
+}
+
+/**
+ * Draws one chart into an element and returns its view, ready to be finalized.
+ * The spec was compiled at build time; only the data and the theme are new.
+ */
+export async function render(
+  element: HTMLElement,
+  kind: TileKind,
+  rows: ChartRow[],
+  mode: 'light' | 'dark',
+) {
+  if (!isChart(kind)) return null
+  // The grouped colours arrive as a scheme, the only place Vega lets a scale's
+  // range be named rather than written into the spec. Every tile on a page
+  // shares one theme, so one registration serves them all.
+  scheme('missionflow', CATEGORICAL[mode])
+
+  const view = new View(parse(themed(compiledSpecs[kind] as unknown as Record<string, unknown>, mode) as never), {
     renderer: 'svg',
-    tooltip: { theme: 'custom' },
+    container: element,
+    hover: true,
   })
-  return result.view
+  view.tooltip(new TooltipHandler({ theme: 'custom' }).call)
+  view.signal('accentColor', token('--brand', '#1b7f6b'))
+  view.signal('surfaceColor', token('--surface', '#ffffff'))
+  view.data('table', rows)
+  await view.runAsync()
+  return view
 }

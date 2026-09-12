@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { MAXIMUM_SLICES, render, specFor } from '../charts'
+import { MAXIMUM_SLICES, render } from '../charts'
 import { groupLabel } from '../groups'
 import { preference } from '../theme'
 import ViewTable from './ViewTable.vue'
@@ -69,7 +69,7 @@ async function draw() {
     ? folded(groups.value)
     : groups.value.map((group) => ({ label: labelFor(group), value: figure(group) }))
 
-  view = await render(plot.value, specFor(props.tile.kind, rows, measureLabel.value, preference.resolved))
+  view = await render(plot.value, props.tile.kind, rows, preference.resolved)
 }
 
 onMounted(draw)
@@ -84,6 +84,7 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
   <div class="card tile" :style="{ gridColumn: `span ${Math.min(tile.width, 4)}` }">
     <div class="tile-header">
       <strong>{{ title }}</strong>
+      <span v-if="tile.kind !== 'metric' && tile.kind !== 'table'" class="muted tile-measure">{{ measureLabel }}</span>
       <router-link v-if="result?.viewName" class="muted" :to="`/views/${tile.viewId}`">Open view</router-link>
     </div>
 

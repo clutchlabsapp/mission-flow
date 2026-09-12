@@ -158,10 +158,19 @@ never implies a value the reader cannot see.
 
 A dashboard tile names a view and a figure; running a dashboard runs each view
 separately, as the person looking, and a tile whose view they cannot see carries
-its reason instead of a number rather than failing the page. Charts are Vega-Lite specs
-built from the app's own CSS tokens, so a tile follows the theme and the
-branding without being redrawn by hand; Vega rides in the dashboard's own lazily
-loaded chunk (~300 KB gzipped), which no other screen pays for. The categorical
+its reason instead of a number rather than failing the page. Charts are Vega-Lite specs,
+compiled to Vega by a Vite plugin at build time: the browser downloads the
+runtime that draws them, not the compiler that produced them (~80 KB gzipped
+saved). The runtime is assembled from the Vega packages these charts use rather
+than the published bundle, which also carries map projections, force layouts,
+wordclouds and hierarchies. What remains — ~145 KB gzipped — sits in the
+dashboard's own lazily loaded chunk, which no other screen pays for.
+
+Because a compiled spec has its colours baked in, the ones that vary are not in
+it: the accent and the surface are Vega signals the runtime sets from the app's
+CSS tokens, and the categorical colours are a scheme registered for the theme in
+use. So a tile follows the branding and the theme without being redrawn by
+hand. The categorical
 palette is a fixed, colour-blind-validated order rather than hues generated from
 the brand accent, which would put indistinguishable neighbours beside each
 other; the accent colours single-series charts, where the axis carries
