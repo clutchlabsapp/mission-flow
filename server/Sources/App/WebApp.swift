@@ -21,6 +21,15 @@ struct WebAppMiddleware: AsyncMiddleware {
     /// so it is stated once, here.
     static let reservedPrefixes = ["/api", "/health"]
 
+    /// Built files live here under content-hashed names. A miss is a miss: the
+    /// name identifies exact bytes, so if they are gone the request is asking
+    /// for a build that no longer exists — usually a browser holding an old
+    /// page open across a deploy. Answering it with the app's HTML would send
+    /// back a document where a script was expected, and the browser reports
+    /// that as a syntax error in a file it cannot show. A 404 says what
+    /// actually happened.
+    static let assetPrefix = "/assets/"
+
     init(root: String) {
         self.root = root.hasSuffix("/") ? root : root + "/"
     }
@@ -55,6 +64,7 @@ struct WebAppMiddleware: AsyncMiddleware {
     /// means nothing was built — the request then continues to the router and
     /// comes back as an ordinary 404 rather than a confusing blank page.
     private func resolve(_ urlPath: String) -> Resolved? {
+        let decodedPath = urlPath.removingPercentEncoding ?? urlPath
         if let decoded = urlPath.removingPercentEncoding,
            !decoded.contains(".."),
            let candidate = safePath(decoded),
@@ -68,6 +78,9 @@ struct WebAppMiddleware: AsyncMiddleware {
                 isHashed: decoded.hasPrefix("/assets/")
             )
         }
+
+        // Never fall back for a build file: see `assetPrefix`.
+        guard !decodedPath.hasPrefix(Self.assetPrefix) else { return nil }
 
         let index = root + "index.html"
         guard FileManager.default.fileExists(atPath: index) else { return nil }

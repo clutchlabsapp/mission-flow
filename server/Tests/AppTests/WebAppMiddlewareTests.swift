@@ -51,6 +51,15 @@ final class WebAppMiddlewareTests: XCTestCase {
         XCTAssertContains(response.body.string, "Mission Flow")
     }
 
+    /// A build file that is gone is gone. Falling back to the app's HTML would
+    /// hand a browser a document where it asked for a script, which it reports
+    /// as a syntax error in a file that does not exist any more.
+    func testAMissingBuildFileIsNotFoundRatherThanTheApp() async throws {
+        let response = try await get("/assets/gone-after-a-deploy.js")
+        XCTAssertEqual(response.status, .notFound)
+        XCTAssertFalse(response.body.string.contains("Mission Flow"))
+    }
+
     /// A deep link typed or refreshed in the browser is the app's, not a 404.
     func testUnknownPathsFallBackToTheApp() async throws {
         let response = try await get("/o/person/some-uuid/edit")
