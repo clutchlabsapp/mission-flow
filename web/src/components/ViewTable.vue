@@ -4,7 +4,13 @@ import FieldValue from './FieldValue.vue'
 import { groupLabel } from '../groups'
 import type { FieldDef, ObjectDetail, ViewAggregate, ViewGroup, ViewResult } from '../types'
 
-const props = defineProps<{ result: ViewResult; schema: ObjectDetail | null; linkRecords?: boolean }>()
+/// `linkRecords` needs a stated default: Vue turns an absent boolean prop into
+/// `false`, not `undefined`, so a default of "on unless asked otherwise" has to
+/// be written down or every caller that stays quiet loses its record links.
+const props = withDefaults(
+  defineProps<{ result: ViewResult; schema: ObjectDetail | null; linkRecords?: boolean }>(),
+  { linkRecords: true },
+)
 
 const definition = computed(() => props.result.definition)
 const isSummarized = computed(() => definition.value.summarizeBy.length > 0)
@@ -117,7 +123,7 @@ function recordLink(id: string): string {
           <tbody>
             <tr v-for="record in group.records" :key="record.id">
               <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
-                <router-link v-if="position === 0 && linkRecords !== false" :to="recordLink(record.id)">
+                <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
                   <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
                 </router-link>
                 <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
@@ -152,7 +158,7 @@ function recordLink(id: string): string {
       <tbody>
         <tr v-for="record in result.page.records" :key="record.id">
           <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
-            <router-link v-if="position === 0 && linkRecords !== false" :to="recordLink(record.id)">
+            <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
               <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
             </router-link>
             <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
