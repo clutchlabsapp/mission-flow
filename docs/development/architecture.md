@@ -133,6 +133,34 @@ Measured on 50k people:
 
 Pagination counts remain O(rows in the object) — 12 ms at 300k.
 
+## Views
+
+A list screen and a report were the same query with two front ends, so there is
+one saved definition — `ViewDef` — behind both. It carries the object, columns,
+filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
+`aggregates`.
+
+`RecordService.run` answers it in the shape the definition asks for:
+
+- **Rows** come from `list`, as any list screen always did.
+- **Groups** come from `ViewSummarizer`: one `GROUP BY` over the same WHERE
+  clause the rows use, extracted into `whereClause` so the two cannot drift.
+  Aggregates run in SQL, so a summary over 300k records reads no records at all.
+- **Both** bucket the page's records under their groups. The counts come from
+  SQL and the records from Swift, and the two disagree by default — a checkbox
+  groups as `true` on Postgres and `1` on SQLite, and 500 comes back as 500.0 —
+  so `GroupKey` canonicalizes both sides in one place, and a group key is
+  decoded as the type its expression produced rather than as text.
+
+Only stored fields can be grouped or totalled: a formula is evaluated per record
+after the read. Hidden fields are refused rather than dropped, so an aggregate
+never implies a value the reader cannot see.
+
+Views are metadata rather than records, so visibility is decided on the view
+(`private`, `shared`, or named `profiles`) instead of by the record sharing
+rules. Every object gets a default view when it is created, seeded from the
+columns its layout named, which is why a list screen has no "no view yet" case.
+
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's

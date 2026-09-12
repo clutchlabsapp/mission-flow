@@ -247,7 +247,7 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Filters
       <HelpTip
-        text="Filters combine with AND unless you write filter logic below, which refers to each filter by its number: `1 AND (2 OR 3)`. A view only ever shows records the person running it is allowed to see. [Reports](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/reports.md)"
+        text="Filters combine with AND unless you write filter logic below, which refers to each filter by its number: `1 AND (2 OR 3)`. A view only ever shows records the person running it is allowed to see. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md)"
         label="Help for Filters"
       />
     </div>
@@ -282,7 +282,7 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Summarize
       <HelpTip
-        text="Summarizing groups the records and works out a figure for each group — a count, a sum, an average. Group by up to two fields. Calculated fields are worked out per record after the read, so they cannot be grouped or totalled. [Reports](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/reports.md)"
+        text="Summarizing groups the records and works out a figure for each group — a count, a sum, an average. Group by up to two fields. Calculated fields are worked out per record after the read, so they cannot be grouped or totalled. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md)"
         label="Help for Summarize"
       />
     </div>

@@ -50,4 +50,4 @@ Sessions last 14 days by default (`SESSION_TTL_DAYS`).
 
 ---
 
-Next: [Reports](reports.md)
+Next: [Views](views.md)

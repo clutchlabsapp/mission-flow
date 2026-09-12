@@ -40,7 +40,9 @@ specific to your organization.
 | **Interactions** | Calls, emails, meetings and notes that already happened |
 | **Tasks** | Things that still need doing |
 
-**Reports** — saved lists you can filter and export.
+**Views** — every saved list you can see, across all the objects. A view is
+what the list screens run, and what you summarize when you want figures rather
+than records.
 
 **Setup** appears only if you're an administrator.
 

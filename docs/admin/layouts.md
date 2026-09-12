@@ -2,11 +2,11 @@
 
 # Page layouts
 
-What each object's detail page, edit form and list view show.
+What each object's detail page and edit form show.
 
 **Object Manager → an object → Edit layout.**
 
-A layout controls the detail page, the edit form, the list view columns, and
+A layout controls the detail page, the edit form, and
 the related lists. Each object has one.
 
 | Piece | What it does |
@@ -15,7 +15,7 @@ the related lists. Each object has one.
 | Field | Placed in a section; reorder with ↑ ↓ |
 | Read only | Shown but not editable, even to users who could edit it |
 | Required | Required on this layout even if the field itself is optional |
-| List view columns | Which columns the object's list view shows. The first is the link |
+| List columns | Not here — the columns of a list screen belong to its [view](views.md) |
 | Related lists | Child records shown at the bottom of the detail page |
 
 A related list needs three things: the child object, the lookup field on that
@@ -29,9 +29,9 @@ user, so hiding a field in a profile doesn't leave a gap in the form.
 An object with no saved layout falls back to a generated one: every field in a
 single Details section, first five fields as list columns.
 
-![The layout builder with two sections, list view column checkboxes and five related lists](../images/admin-layout-builder.png)
+![The layout builder with two sections and five related lists](../images/admin-layout-builder.png)
 
-*Sections and their fields, then list view columns, then related lists.*
+*Sections and their fields, then related lists.*
 
 ---
 
