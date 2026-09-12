@@ -21,6 +21,30 @@ struct ChangeLog {
         try await record(change)
     }
 
+    /// A file arriving on a record or leaving it is a change to that record, so
+    /// it goes on the feed like any other — by name and size. The bytes never
+    /// travel: a consumer that wants them asks for the file.
+    func recordAttachment(_ kind: AttachmentChange, file: StoredFile, recordID: UUID, actorID: UUID?) async throws {
+        try await EventRow(
+            objectApiName: schema.apiName,
+            type: kind.rawValue,
+            recordID: recordID,
+            actorID: actorID,
+            data: [
+                "filename": .string(file.filename),
+                "contentType": .string(file.contentType),
+                "size": .number(Double(file.size)),
+                "sha256": .string(file.sha256),
+                "fileId": .string(file.id?.uuidString ?? ""),
+            ]
+        ).save(on: db)
+    }
+
+    enum AttachmentChange: String {
+        case attached = "fileAttached"
+        case detached = "fileDetached"
+    }
+
     // MARK: - Audit trail
 
     private func appendHistory(_ change: RecordChange, at: Date) async throws {

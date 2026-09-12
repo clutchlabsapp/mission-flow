@@ -33,6 +33,7 @@ extension Application {
         migrations.add(AddApiTokens())
         migrations.add(AddFieldHistory())
         migrations.add(AddAuditLog())
+        migrations.add(AddAttachments())
     }
 }
 

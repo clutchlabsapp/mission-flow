@@ -359,6 +359,10 @@ struct RecordService {
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
             try await SearchIndexService(db: transaction).remove(ids: [id])
+            // Files attached only to this record go with it; ones shared with
+            // another record stay.
+            try await AttachmentService(db: transaction, user: self.user)
+                .removeAll(objectApiName: schema.apiName, recordID: id)
             try await ChangeLog(db: transaction, schema: schema).record(.deleted(
                 objectApiName: schema.apiName,
                 recordID: id,
@@ -395,6 +399,8 @@ struct RecordService {
                         try await cascade(from: child, id: childID)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
                         try await SearchIndexService(db: db).remove(ids: [childID])
+                        try await AttachmentService(db: db, user: user)
+                            .removeAll(objectApiName: child.apiName, recordID: childID)
                         try await log.record(.deleted(
                             objectApiName: child.apiName,
                             recordID: childID,
