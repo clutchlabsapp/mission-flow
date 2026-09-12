@@ -4,7 +4,7 @@ import Vapor
 func routes(_ app: Application) throws {
     app.get("health") { _ in ["status": "ok"] }
 
-    let api = app.grouped("api").grouped(SessionAuthMiddleware())
+    let api = app.grouped("api").grouped(AuthenticationMiddleware())
     try api.register(collection: AuthController())
     // The login screen carries the logo, so branding is readable signed out.
     try api.register(collection: BrandingController())
@@ -14,10 +14,14 @@ func routes(_ app: Application) throws {
     try secured.register(collection: RecordController())
     try secured.register(collection: ViewController())
     try secured.register(collection: DashboardController())
+    try secured.register(collection: EventController())
+    try secured.register(collection: HistoryController())
 
     let admin = secured.grouped("admin").grouped(RequireAdminMiddleware())
     try admin.register(collection: AdminObjectController())
     try admin.register(collection: AdminLayoutController())
     try admin.register(collection: AdminUserController())
     try admin.register(collection: AdminBrandingController())
+    try admin.register(collection: AdminTokenController())
+    try admin.register(collection: AdminAuditController())
 }

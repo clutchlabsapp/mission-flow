@@ -13,6 +13,10 @@ export const docs = {
   starterSchema: `${DOCS}/admin/starter-schema.md`,
   userGuide: `${DOCS}/guide/README.md`,
   money: `${DOCS}/guide/money.md`,
+  events: `${DOCS}/integrations/events.md`,
+  apiTokens: `${DOCS}/integrations/api-tokens.md`,
+  fieldHistory: `${DOCS}/admin/field-history.md`,
+  auditLog: `${DOCS}/admin/audit-log.md`,
 }
 
 const ESCAPES: Record<string, string> = {

@@ -21,6 +21,8 @@ saving it is the whole operation.
 | [Permissions](permissions.md) | Object, field and record-ownership access |
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
 | [Views](views.md) | List screens and reports in one: filters, summaries, and who sees them |
+| [Field history](field-history.md) | What changed on a record, and choosing what to track |
+| [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
 | [Changing a live schema](changing-a-live-schema.md) | What's refused on an object that holds data, and why |
 | [Branding](branding.md) | The app's name, logo, colours, and the light and dark themes |
 | [Naming rules](naming.md) | Words the product reserves |
@@ -30,6 +32,10 @@ saving it is the whole operation.
 Setting up for the first time: read [The starter schema](starter-schema.md),
 then [Permissions](permissions.md) and [Users and profiles](users-and-profiles.md)
 so people can sign in with the right access. Extend the schema after that.
+
+Two things are recorded permanently and are worth knowing about before an
+auditor asks: [field history](field-history.md) for changes to record data, and
+the [audit log](audit-log.md) for everything administrators do.
 
 Before changing an object that already holds records, read
 [Changing a live schema](changing-a-live-schema.md) — a few changes are refused

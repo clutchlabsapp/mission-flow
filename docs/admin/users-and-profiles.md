@@ -42,6 +42,19 @@ guard exists so an org can't lock itself out of its own Setup.
 
 Sessions last 14 days by default (`SESSION_TTL_DAYS`).
 
+### Users for integrations
+
+An [API token](../integrations/api-tokens.md) acts as a user and inherits that
+user's profile. So an integration that needs to read the change feed gets a
+user of its own, with a profile granting only the objects it needs — not an
+administrator's token.
+
+Kept that way, an integration's access is visible in the same two screens as
+everybody else's, and deactivating the user stops every token it holds.
+
+Sign-ins, failed sign-ins, user changes and profile changes are all recorded in
+the [audit log](audit-log.md).
+
 ![The Profiles list showing three profiles with descriptions and user counts](../images/admin-profiles.png)
 
 ![The Users list with inline profile, admin and active controls, and a reset password button](../images/admin-users.png)

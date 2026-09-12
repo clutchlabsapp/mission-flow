@@ -6,15 +6,31 @@ The pieces that end up running, and the tables behind them.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| Postgres 16 | localhost:5433, Docker volume `pgdata` | user/password/database are all `missionflow` |
+| Postgres 16 or SQLite | Postgres at localhost:5433, Docker volume `pgdata`; SQLite is a file | Chosen by `DATABASE_URL` |
 | API | localhost:8080 | Swift + Vapor |
 | Web app | localhost:5173 | Vite dev server, proxies `/api` to port 8080 |
 
-Eight tables get created. Six hold system data (`users`, `user_sessions`,
-`profiles`, `object_definitions`, `page_layouts`, `reports`), one — `records` —
-holds every CRM record of every object as JSONB, and `_fluent_migrations` is
-bookkeeping for the migration runner. Adding fields and objects later never
-adds tables.
+Fifteen tables get created, and adding fields and objects later never adds more.
+
+| Table | Holds |
+| --- | --- |
+| `users`, `user_sessions`, `profiles` | Accounts, sign-ins, permission sets |
+| `api_tokens` | Bearer credentials for [integrations](../integrations/api-tokens.md) |
+| `object_definitions`, `page_layouts` | The metadata that defines every object and screen |
+| `views`, `dashboards` | Saved [views](../admin/views.md) and the dashboards drawn from them |
+| `branding` | Name, logo and palettes |
+| `records` | Every CRM record of every object, as JSON |
+| `record_counters` | Per-object record counts, kept current rather than counted on demand |
+| `events` | The [change feed](../integrations/events.md) integrations poll — pruned on a retention window |
+| `field_history` | Permanent [record change history](../admin/field-history.md) |
+| `audit_log` | Permanent [administrative and security events](../admin/audit-log.md) |
+| `_fluent_migrations` | Bookkeeping for the migration runner |
+
+On Postgres a search index is added per object; on SQLite there is one FTS5
+table for search. Neither is something you manage by hand.
+
+`events` is the only table that is ever pruned. The two history tables are kept
+for ever, which is why they are separate from it.
 
 ---
 

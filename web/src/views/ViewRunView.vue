@@ -49,6 +49,10 @@ function downloadCsv() {
   link.download = `${view.value?.name ?? 'view'}.csv`
   link.click()
   URL.revokeObjectURL(link.href)
+  // Tell the server the rows left as a file. The audit log records exports
+  // rather than runs, because a view backs every list screen and runs fire on
+  // ordinary browsing. A failure here must not lose the user their download.
+  api.post(`/views/${route.params.id}/exported`, { rows: rows.length }).catch(() => {})
 }
 
 watch(() => route.params.id, () => { page.value = 1; load() }, { immediate: true })

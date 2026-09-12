@@ -1,0 +1,94 @@
+import Foundation
+import Fluent
+
+/// Fans one record change out to every log that wants it. Callers pass the
+/// transaction the record itself was written on, which is what makes the
+/// outbox guarantee hold — and what stops the feed and the audit trail from
+/// ever disagreeing about what happened.
+struct ChangeLog {
+    let db: Database
+    let schema: ObjectSchema
+
+    func record(_ change: RecordChange) async throws {
+        // One timestamp for both logs: they describe the same moment.
+        let at = Date()
+        try await EventRow(change, occurredAt: at).save(on: db)
+        try await appendHistory(change, at: at)
+    }
+
+    func record(_ change: RecordChange?) async throws {
+        guard let change else { return }
+        try await record(change)
+    }
+
+    // MARK: - Audit trail
+
+    private func appendHistory(_ change: RecordChange, at: Date) async throws {
+        for row in historyRows(change, at: at) {
+            try await row.save(on: db)
+        }
+    }
+
+    private func historyRows(_ change: RecordChange, at: Date) -> [FieldHistoryRow] {
+        func row(
+            _ changeType: String,
+            field: String? = nil,
+            old: JSONValue? = nil,
+            new: JSONValue? = nil
+        ) -> FieldHistoryRow {
+            FieldHistoryRow(
+                changedAt: at,
+                objectApiName: change.objectApiName,
+                recordID: change.recordID,
+                changeType: changeType,
+                fieldApiName: field,
+                oldValue: old,
+                newValue: new,
+                actorID: change.actorID
+            )
+        }
+
+        switch change.kind {
+        case .created:
+            // One row with a snapshot rather than a row per field: it keeps
+            // "what was this when it was created" answerable without turning
+            // every insert into a dozen audit writes.
+            return [row("created", new: .object(snapshot(change.data)))]
+
+        case .deleted:
+            return [row("deleted", old: .object(snapshot(change.data)))]
+
+        case .updated:
+            var rows: [FieldHistoryRow] = []
+            for (field, oldValue) in (change.prior ?? [:]).sorted(by: { $0.key < $1.key }) {
+                guard schema.field(field)?.tracksHistory == true else { continue }
+                rows.append(row(
+                    "updated",
+                    field: field,
+                    old: oldValue,
+                    new: change.data[field] ?? .null
+                ))
+            }
+            if let priorOwnerID = change.priorOwnerID {
+                rows.append(row(
+                    "ownerChanged",
+                    old: .string(priorOwnerID.uuidString),
+                    new: change.ownerID.map { .string($0.uuidString) } ?? .null
+                ))
+            }
+            return rows
+        }
+    }
+
+    /// Tracked fields that actually hold a value. Blanks are left out so a
+    /// snapshot reads as "these were set", not as a schema dump.
+    private func snapshot(_ data: [String: JSONValue]) -> [String: JSONValue] {
+        var result: [String: JSONValue] = [:]
+        for field in schema.trackedFields {
+            let value = data[field.apiName] ?? .null
+            guard !value.isBlank else { continue }
+            result[field.apiName] = value
+        }
+        return result
+    }
+}

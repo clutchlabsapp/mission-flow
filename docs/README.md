@@ -43,11 +43,22 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
+| [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
+| [Audit log](admin/audit-log.md) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Views](admin/views.md) | List screens and reports, and how they behave |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Branding](admin/branding.md) | Name, logo, colours, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |
+
+## [Integrations](integrations/README.md)
+
+Connecting Mission Flow to other systems.
+
+| | |
+| --- | --- |
+| [The event feed](integrations/events.md) | Polling record changes by cursor |
+| [API tokens](integrations/api-tokens.md) | Credentials for integrations |
 
 ## [Development](development/architecture.md)
 

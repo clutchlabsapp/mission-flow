@@ -51,14 +51,8 @@ final class DatabaseHarness {
             app.databases.use(.postgres(configuration: config), as: .psql)
         }
 
-        app.migrations.add(CreateSchema())
-        app.migrations.add(AddRecordIndexes())
-        app.migrations.add(AddSupportingIndexes())
-        app.migrations.add(CreateRecordCounters())
-        app.migrations.add(CreateSearchIndex())
-        app.migrations.add(CreateBranding())
-        app.migrations.add(CreateViews())
-        app.migrations.add(CreateDashboards())
+        // The app's own list, so a migration can never be missing under test.
+        app.registerMigrations()
         try await app.autoMigrate()
     }
 

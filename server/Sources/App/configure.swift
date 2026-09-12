@@ -14,6 +14,28 @@ func sqlitePath(from url: String) -> String? {
     return path.isEmpty ? nil : path
 }
 
+/// Every migration, in order.
+///
+/// One list, used by the app and by the test harness alike — when they were two
+/// lists, a migration added to the app was simply missing under test, and the
+/// failure came out as a confusing "no such table".
+extension Application {
+    func registerMigrations() {
+        migrations.add(CreateSchema())
+        migrations.add(AddRecordIndexes())
+        migrations.add(AddSupportingIndexes())
+        migrations.add(CreateRecordCounters())
+        migrations.add(CreateSearchIndex())
+        migrations.add(CreateBranding())
+        migrations.add(CreateViews())
+        migrations.add(CreateDashboards())
+        migrations.add(AddEventLog())
+        migrations.add(AddApiTokens())
+        migrations.add(AddFieldHistory())
+        migrations.add(AddAuditLog())
+    }
+}
+
 /// Postgres or SQLite, chosen by the installer through `DATABASE_URL`.
 ///
 /// - `postgres://user:password@host:port/database`
@@ -33,14 +55,7 @@ public func configure(_ app: Application) async throws {
     let url = Environment.get("DATABASE_URL") ?? "postgres://missionflow:missionflow@localhost:5433/missionflow"
     try configureDatabase(app, url: url)
 
-    app.migrations.add(CreateSchema())
-    app.migrations.add(AddRecordIndexes())
-    app.migrations.add(AddSupportingIndexes())
-    app.migrations.add(CreateRecordCounters())
-    app.migrations.add(CreateSearchIndex())
-    app.migrations.add(CreateBranding())
-    app.migrations.add(CreateViews())
-    app.migrations.add(CreateDashboards())
+    app.registerMigrations()
 
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()
@@ -57,4 +72,6 @@ public func configure(_ app: Application) async throws {
 
     app.routes.defaultMaxBodySize = "10mb"
     try routes(app)
+
+    EventRetention.schedule(on: app)
 }

@@ -14,6 +14,8 @@ shell or set them in your process manager.
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
 | `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
 | `ADMIN_PASSWORD` | `changeme123` | Used by `make seed` only |
+| `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
+| `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle |
 
 The port is a command-line flag, not a variable:
 

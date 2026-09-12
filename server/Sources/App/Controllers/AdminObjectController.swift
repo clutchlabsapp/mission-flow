@@ -59,6 +59,12 @@ struct AdminObjectController: RouteCollection {
         try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
         try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
         try await DefaultViewService.ensure(for: schema, on: req.db)
+        await req.audit(
+            AuditAction.objectCreated,
+            target: "object",
+            targetID: schema.apiName,
+            detail: ["label": .string(schema.label)]
+        )
         return schema
     }
 
@@ -69,12 +75,19 @@ struct AdminObjectController: RouteCollection {
             throw Abort(.badRequest, reason: "An object's API name cannot be changed")
         }
         let others = try await MetadataService(db: req.db).allSchemas().filter { $0.apiName != schema.apiName }
-        try SchemaValidator.validate(schema, previous: definition.objectSchema, others: others)
+        let previous = definition.objectSchema
+        try SchemaValidator.validate(schema, previous: previous, others: others)
         definition.objectSchema = schema
         try await definition.save(on: req.db)
         try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
         // Which fields are searchable may have changed with the save.
         try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
+        await req.audit(
+            AuditAction.objectUpdated,
+            target: "object",
+            targetID: schema.apiName,
+            detail: SchemaDiff.detail(from: previous, to: schema)
+        )
         return schema
     }
 
@@ -92,6 +105,7 @@ struct AdminObjectController: RouteCollection {
         // A deactivated object stops being queried, so its indexes are dead weight.
         try await RecordIndexService(db: req.db, logger: req.logger)
             .sync(schema: definition.objectSchema, isActive: false)
+        await req.audit(AuditAction.objectDeleted, target: "object", targetID: definition.apiName)
         return .noContent
     }
 

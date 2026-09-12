@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import HelpTip from './HelpTip.vue'
+import { api, type ApiError } from '../api'
+import { docs } from '../help'
+
+const props = defineProps<{ object: string; recordId: string }>()
+
+interface HistoryEntry {
+  id: number
+  changedAt: string
+  changeType: string
+  field: string | null
+  fieldLabel: string | null
+  oldValue: unknown
+  newValue: unknown
+  oldLabel: string | null
+  newLabel: string | null
+  actorId: string | null
+  actorName: string | null
+}
+
+const entries = ref<HistoryEntry[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 20
+const loaded = ref(false)
+const error = ref('')
+
+const pageCount = computed(() => Math.max(Math.ceil(total.value / pageSize), 1))
+
+async function load() {
+  error.value = ''
+  try {
+    const result = await api.get<{ entries: HistoryEntry[]; total: number }>(
+      `/records/${props.object}/${props.recordId}/history?page=${page.value}&pageSize=${pageSize}`,
+    )
+    entries.value = result.entries
+    total.value = result.total
+  } catch (e) {
+    error.value = (e as ApiError).message
+  }
+  loaded.value = true
+}
+
+/// Renders a stored value the way the audit trail should read it: a blank is
+/// named rather than shown as empty, and a snapshot lists what was set.
+function display(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (Array.isArray(value)) return value.join('; ')
+  if (typeof value === 'object') {
+    // Sorted: a snapshot comes back as a JSON object, whose key order is
+    // arbitrary, and a list that reshuffles between entries is hard to read.
+    const fields = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))
+    if (!fields.length) return '—'
+    return fields.map(([key, v]) => `${key}: ${display(v)}`).join(', ')
+  }
+  return String(value)
+}
+
+function describe(entry: HistoryEntry): string {
+  switch (entry.changeType) {
+    case 'created': return 'Created'
+    case 'deleted': return 'Deleted'
+    case 'ownerChanged': return 'Owner changed'
+    default: return entry.fieldLabel ?? entry.field ?? 'Changed'
+  }
+}
+
+function when(value: string) {
+  return new Date(value).toLocaleString()
+}
+
+watch(() => [props.object, props.recordId], () => { page.value = 1; load() }, { immediate: true })
+watch(page, load)
+</script>
+
+<template>
+  <div class="card">
+    <div class="section-title">
+      History
+      <HelpTip
+        :text="`Every tracked field change, kept permanently. Administrators choose which fields are tracked; formula fields are never tracked because they are calculated rather than stored. [Field history](${docs.fieldHistory})`"
+        label="Help for History"
+      />
+    </div>
+
+    <div v-if="error" class="banner error">{{ error }}</div>
+
+    <table v-if="entries.length">
+      <thead>
+        <tr>
+          <th style="width: 170px">When</th>
+          <th style="width: 150px">What</th>
+          <th>From</th>
+          <th>To</th>
+          <th style="width: 150px">By</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="entry in entries" :key="entry.id">
+          <td class="muted">{{ when(entry.changedAt) }}</td>
+          <td>{{ describe(entry) }}</td>
+          <td class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
+          <td>{{ entry.newLabel ?? display(entry.newValue) }}</td>
+          <td class="muted">{{ entry.actorName ?? '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div v-else-if="loaded" class="empty">No changes recorded yet.</div>
+
+    <div v-if="pageCount > 1" class="btn-row">
+      <button :disabled="page <= 1" @click="page -= 1">Previous</button>
+      <span class="muted">Page {{ page }} of {{ pageCount }}</span>
+      <button :disabled="page >= pageCount" @click="page += 1">Next</button>
+    </div>
+  </div>
+</template>

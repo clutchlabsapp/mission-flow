@@ -7,7 +7,7 @@ The sixteen field types, what each accepts, and the settings that matter.
 Sixteen types. Every value is stored as JSON, so a field costs nothing to add
 and adding one never locks a table.
 
-![The field editor with API name, label, type, required and unique settings](../images/admin-field-editor.png)
+![The field editor with API name, label, type, required, unique, help text and track history settings](../images/admin-field-editor.png)
 
 *Add field opens an editor below the field list. Apply updates the draft; Save object persists it.*
 
@@ -74,6 +74,20 @@ to a slower scan.
 If an index build ever fails — a restore, a server killed mid-build — the
 command `swift run App reindex` puts every object back in order. It only
 touches what differs, so it is safe to run any time.
+
+## Track history
+
+Every field keeps a permanent record of its changes — old value, new value, who
+and when — on the record's History list. It is **on by default**, because
+history cannot be reconstructed after the fact: a field that was untracked when
+it changed has simply lost that change.
+
+Turn it off for fields that change constantly and that nobody will audit.
+Formula fields are never tracked whatever the checkbox says, having no stored
+value to have changed.
+
+See [Field history](field-history.md) for what the History list shows.
+
 
 ## Text and contact types
 

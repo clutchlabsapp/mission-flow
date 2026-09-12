@@ -6,7 +6,7 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Stack
 
-- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16
+- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16 or SQLite
 - **Web** — Vue 3, Vite, TypeScript
 - **Storage** — Postgres or SQLite, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
@@ -63,7 +63,12 @@ with filters, filter logic and CSV export.
 **For admins** — an object manager for creating objects, fields (16 types
 including lookups, picklists and formulas), and validation rules; a page layout
 builder; profiles with per-object, per-field and ownership-based permissions;
-user management.
+user management; a permanent audit log of schema changes, permission changes,
+sign-ins and CSV exports.
+
+**For integrations** — a change feed every save appends to, polled by cursor, so
+an automation platform watches Mission Flow with one connection instead of a
+webhook per automation. API tokens are issued in Setup.
 
 ## Vocabulary
 
@@ -78,16 +83,37 @@ never "Group by".
 | --- | --- |
 | [Installation](docs/install/README.md) | Setting up a server |
 | [User Guide](docs/guide/README.md) | Day-to-day work: people, money, activity, reports |
-| [Administrator Guide](docs/admin/README.md) | Objects, fields, validation rules, layouts, permissions |
+| [Administrator Guide](docs/admin/README.md) | Objects, fields, validation rules, layouts, permissions, history |
+| [Integrations](docs/integrations/README.md) | The event feed, API tokens, connecting Windmill, n8n or Power Automate |
 | [Architecture](docs/development/architecture.md) | How the metadata engine works inside |
 
 Start at the [documentation index](docs/README.md).
 
 ## How it works
 
-Objects, layouts, reports and permissions are rows in Postgres, not code. Saving
-a field in the admin UI updates one JSONB document and the next request sees it —
-no migration, no restart, no deploy. See [docs/development/architecture.md](docs/development/architecture.md).
+Objects, layouts, views and permissions are rows in the database, not code.
+Saving a field in the admin UI updates one JSON document and the next request
+sees it — no migration, no restart, no deploy. See [docs/development/architecture.md](docs/development/architecture.md).
+
+## Watching for changes
+
+Every save appends to an append-only event log, written in the same transaction
+as the record. Integrations read it with a cursor:
+
+```bash
+curl -H "Authorization: Bearer mf_..." \
+  "http://localhost:8080/api/events?after=0&object=Transaction"
+```
+
+Store the `cursor` that comes back, pass it as `after` next time. Windmill, n8n,
+Power Automate and a cron script all consume it the same way, and adding an
+automation on their side needs no configuration here. See
+[docs/integrations/events.md](docs/integrations/events.md).
+
+Record changes are also kept permanently as
+[field history](docs/admin/field-history.md), and administrative actions in an
+[audit log](docs/admin/audit-log.md). Those are separate from the feed on
+purpose — the feed is pruned, they are not.
 
 ## Tests
 

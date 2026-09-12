@@ -51,6 +51,7 @@ struct AdminLayoutController: RouteCollection {
         } else {
             try await PageLayout(objectApiName: apiName, name: "\(schema.label) Layout", isDefault: true, definition: definition).save(on: req.db)
         }
+        await req.audit(AuditAction.layoutSaved, target: "object", targetID: apiName)
         return definition
     }
 }

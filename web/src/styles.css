@@ -26,6 +26,10 @@
   --info-border: color-mix(in srgb, var(--brand) 28%, var(--surface));
   --info-text: var(--brand-strong);
 
+  --warn-bg: #fdf6e8;
+  --warn-border: #f0ddb8;
+  --warn-text: #8a5a12;
+
   --sidebar-bg: #08312a;
   --sidebar-text: rgba(255, 255, 255, 0.82);
   --sidebar-strong: #ffffff;
@@ -59,6 +63,10 @@
   --info-bg: color-mix(in srgb, var(--brand) 16%, var(--surface));
   --info-border: color-mix(in srgb, var(--brand) 34%, var(--surface));
   --info-text: var(--brand);
+
+  --warn-bg: #3a2f16;
+  --warn-border: #5c4a22;
+  --warn-text: #f0d089;
 
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-strong: 0 4px 14px rgba(0, 0, 0, 0.55);
@@ -212,6 +220,7 @@ label .req { color: var(--danger); }
 }
 .banner.error { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
 .banner.info { background: var(--info-bg); color: var(--info-text); border: 1px solid var(--info-border); }
+.banner.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
 
 .pill {
   display: inline-block;

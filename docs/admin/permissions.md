@@ -29,7 +29,9 @@ default to Edit.
 
 Hidden means hidden: the field is stripped from every API response and ignored
 on write. A user with a hidden field cannot see it in a report, an export, or
-by calling the API directly.
+by calling the API directly — nor in that record's
+[history](field-history.md), nor in the
+[change feed](../integrations/events.md) if they hold an API token.
 
 ### Layer 3 — record ownership
 
@@ -46,7 +48,9 @@ Deletion is stricter than editing everywhere: only the owner, or someone with
 Modify All, can delete a record. Public read/write does not grant that.
 
 Private objects are filtered in SQL, not in the app, so record counts and
-paging reflect what the user can actually see.
+paging reflect what the user can actually see. The
+[change feed](../integrations/events.md) applies the same rule: a token whose
+user does not own a private record never sees its changes.
 
 Formula fields that read through lookups obey all three layers as well: a value
 the viewer isn't allowed to see comes back blank, so a formula can't be used to

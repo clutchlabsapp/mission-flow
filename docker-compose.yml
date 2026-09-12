@@ -10,6 +10,8 @@ x-api-environment: &api-environment
   SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
   ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
   ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
+  EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
+  EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
 
 services:
   db:

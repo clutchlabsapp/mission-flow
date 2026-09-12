@@ -14,6 +14,7 @@ struct ViewController: RouteCollection {
         views.delete(":id", use: delete)
         views.get(":id", "run", use: run)
         views.post("preview", use: preview)
+        views.post(":id", "exported", use: exported)
     }
 
     struct ViewSummary: Content {
@@ -156,6 +157,32 @@ struct ViewController: RouteCollection {
 
     func preview(req: Request) async throws -> ViewResult {
         try await execute(try req.content.decode(ViewDef.self), req: req)
+    }
+
+    struct ExportReport: Content {
+        let rows: Int
+    }
+
+    /// Records that someone took a view's rows out of the system as a file.
+    ///
+    /// A run is not the same event any more: a view backs every list screen, so
+    /// runs fire on ordinary browsing and auditing them would bury the entries
+    /// that matter. The export is the deliberate act, and it is reported by the
+    /// browser because that is where the file is assembled.
+    func exported(req: Request) async throws -> HTTPStatus {
+        let view = try await find(req: req)
+        let report = try? req.content.decode(ExportReport.self)
+        await req.audit(
+            AuditAction.viewExported,
+            target: "view",
+            targetID: try view.requireID().uuidString,
+            detail: [
+                "name": .string(view.name),
+                "object": .string(view.objectApiName),
+                "rows": .number(Double(report?.rows ?? 0)),
+            ]
+        )
+        return .noContent
     }
 
     private func execute(_ definition: ViewDef, req: Request) async throws -> ViewResult {
