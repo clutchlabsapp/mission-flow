@@ -1,18 +1,61 @@
 import Fluent
 import FluentPostgresDriver
+import FluentSQLiteDriver
 import Vapor
+
+/// The file a SQLite URL points at, or `nil` when the URL is not SQLite.
+///
+/// `sqlite://mission-flow.sqlite` is relative to the working directory;
+/// `sqlite:///var/lib/mission-flow/db.sqlite` is absolute.
+func sqlitePath(from url: String) -> String? {
+    guard url.hasPrefix("sqlite:") else { return nil }
+    var path = String(url.dropFirst("sqlite:".count))
+    if path.hasPrefix("//") { path = String(path.dropFirst(2)) }
+    return path.isEmpty ? nil : path
+}
+
+/// Every migration, in order.
+///
+/// One list, used by the app and by the test harness alike — when they were two
+/// lists, a migration added to the app was simply missing under test, and the
+/// failure came out as a confusing "no such table".
+extension Application {
+    func registerMigrations() {
+        migrations.add(CreateSchema())
+        migrations.add(AddRecordIndexes())
+        migrations.add(AddSupportingIndexes())
+        migrations.add(CreateRecordCounters())
+        migrations.add(CreateSearchIndex())
+        migrations.add(CreateBranding())
+        migrations.add(CreateViews())
+        migrations.add(CreateDashboards())
+        migrations.add(AddEventLog())
+        migrations.add(AddApiTokens())
+        migrations.add(AddFieldHistory())
+        migrations.add(AddAuditLog())
+    }
+}
+
+/// Postgres or SQLite, chosen by the installer through `DATABASE_URL`.
+///
+/// - `postgres://user:password@host:port/database`
+/// - `sqlite://relative/path.sqlite` or `sqlite:///absolute/path.sqlite`
+func configureDatabase(_ app: Application, url: String) throws {
+    if let path = sqlitePath(from: url) {
+        app.logger.info("using SQLite at \(path)")
+        app.databases.use(.sqlite(.file(path)), as: .sqlite)
+    } else {
+        var config = try SQLPostgresConfiguration(url: url)
+        config.coreConfiguration.tls = .disable
+        app.databases.use(.postgres(configuration: config), as: .psql)
+    }
+}
 
 public func configure(_ app: Application) async throws {
     let url = Environment.get("DATABASE_URL") ?? "postgres://missionflow:missionflow@localhost:5433/missionflow"
-    var config = try SQLPostgresConfiguration(url: url)
-    config.coreConfiguration.tls = .disable
-    app.databases.use(.postgres(configuration: config), as: .psql)
+    try configureDatabase(app, url: url)
 
-    app.migrations.add(CreateSchema())
-    app.migrations.add(AddEventLog())
-    app.migrations.add(AddApiTokens())
-    app.migrations.add(AddFieldHistory())
-    app.migrations.add(AddAuditLog())
+    app.registerMigrations()
 
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()
@@ -25,6 +68,7 @@ public func configure(_ app: Application) async throws {
     )), at: .beginning)
 
     app.asyncCommands.use(SeedCommand(), as: "seed")
+    app.asyncCommands.use(ReindexCommand(), as: "reindex")
 
     app.routes.defaultMaxBodySize = "10mb"
     try routes(app)

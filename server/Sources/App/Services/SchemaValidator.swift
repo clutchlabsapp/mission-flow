@@ -30,13 +30,19 @@ enum SchemaValidator {
             throw Abort(.badRequest, reason: "The name field cannot be a multi-select picklist")
         }
 
+        let graph = schemaGraph(schema, others: others)
         for rule in schema.validationRules {
             try checkApiName(rule.apiName, what: "Validation rule")
             do {
-                _ = try Evaluator.evaluate(
+                _ = try FormulaChecker.check(
                     rule.condition,
-                    context: FormulaContext(fields: FormulaSupport.fieldContext(schema: schema, values: [:]), variables: sampleUserVariables)
+                    schema: schema,
+                    schemas: graph,
+                    allowRelationships: false,
+                    variables: sampleUserVariables
                 )
+            } catch let abort as AbortError {
+                throw Abort(.badRequest, reason: "Validation rule '\(rule.label)': \(abort.reason)")
             } catch {
                 throw Abort(.badRequest, reason: "Validation rule '\(rule.label)': \(error)")
             }
@@ -68,6 +74,12 @@ enum SchemaValidator {
         ]
     }
 
+    static func schemaGraph(_ schema: ObjectSchema, others: [ObjectSchema]) -> [String: ObjectSchema] {
+        var graph = others.reduce(into: [String: ObjectSchema]()) { $0[$1.apiName] = $1 }
+        graph[schema.apiName] = schema
+        return graph
+    }
+
     private static func checkField(_ field: FieldDef, schema: ObjectSchema, others: [ObjectSchema]) throws {
         switch field.type {
         case .picklist, .multipicklist:
@@ -90,11 +102,18 @@ enum SchemaValidator {
             guard let formula = field.formula, !formula.isEmpty else {
                 throw Abort(.badRequest, reason: "Formula field '\(field.label)' needs an expression")
             }
-            // Formula fields may reference every field except themselves.
-            var context = FormulaSupport.fieldContext(schema: schema, values: [:])
-            context.removeValue(forKey: field.apiName)
+            // Every field except itself, plus values read through lookups.
             do {
-                _ = try Evaluator.evaluate(formula, context: FormulaContext(fields: context, variables: sampleUserVariables))
+                _ = try FormulaChecker.check(
+                    formula,
+                    schema: schema,
+                    schemas: schemaGraph(schema, others: others),
+                    allowRelationships: true,
+                    excluding: field.apiName,
+                    variables: sampleUserVariables
+                )
+            } catch let abort as AbortError {
+                throw Abort(.badRequest, reason: "Formula field '\(field.label)': \(abort.reason)")
             } catch {
                 throw Abort(.badRequest, reason: "Formula field '\(field.label)': \(error)")
             }

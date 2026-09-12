@@ -8,7 +8,7 @@ export const docs = {
   validationRules: `${DOCS}/admin/validation-rules.md`,
   layouts: `${DOCS}/admin/layouts.md`,
   permissions: `${DOCS}/admin/permissions.md`,
-  reports: `${DOCS}/admin/reports.md`,
+  views: `${DOCS}/admin/views.md`,
   schemaChanges: `${DOCS}/admin/changing-a-live-schema.md`,
   starterSchema: `${DOCS}/admin/starter-schema.md`,
   userGuide: `${DOCS}/guide/README.md`,

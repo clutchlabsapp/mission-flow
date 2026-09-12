@@ -6,11 +6,14 @@ func routes(_ app: Application) throws {
 
     let api = app.grouped("api").grouped(AuthenticationMiddleware())
     try api.register(collection: AuthController())
+    // The login screen carries the logo, so branding is readable signed out.
+    try api.register(collection: BrandingController())
 
     let secured = api.grouped(RequireAuthMiddleware())
     try secured.register(collection: MetadataController())
     try secured.register(collection: RecordController())
-    try secured.register(collection: ReportController())
+    try secured.register(collection: ViewController())
+    try secured.register(collection: DashboardController())
     try secured.register(collection: EventController())
     try secured.register(collection: HistoryController())
 
@@ -18,6 +21,7 @@ func routes(_ app: Application) throws {
     try admin.register(collection: AdminObjectController())
     try admin.register(collection: AdminLayoutController())
     try admin.register(collection: AdminUserController())
+    try admin.register(collection: AdminBrandingController())
     try admin.register(collection: AdminTokenController())
     try admin.register(collection: AdminAuditController())
 }

@@ -46,4 +46,4 @@ invitation list is better for knowing who didn't come.
 
 ---
 
-Next: [Finding and reporting](finding-and-reporting.md)
+Next: [Finding and summarizing](finding-and-summarizing.md)

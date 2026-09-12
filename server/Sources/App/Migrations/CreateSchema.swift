@@ -80,16 +80,26 @@ struct CreateSchema: AsyncMigration {
             .create()
 
         guard let sql = database as? SQLDatabase else { return }
-        // JSONB + GIN so filters on arbitrary metadata fields stay indexable.
-        try await sql.raw("ALTER TABLE records ALTER COLUMN data TYPE JSONB USING data::jsonb").run()
+        let dialect = RecordDialect(sql)
+
+        // Postgres stores the blob as JSONB; SQLite keeps JSON as text, which
+        // its JSON functions read natively.
+        if dialect.usesBinaryJSON {
+            try await sql.raw("ALTER TABLE records ALTER COLUMN data TYPE JSONB USING data::jsonb").run()
+        }
         try await sql.raw("CREATE INDEX records_object_idx ON records (object_api_name) WHERE deleted_at IS NULL").run()
         try await sql.raw("CREATE INDEX records_owner_idx ON records (owner_id)").run()
-        try await sql.raw("CREATE INDEX records_data_gin ON records USING GIN (data jsonb_path_ops)").run()
     }
 
     func revert(on database: Database) async throws {
+        // `reports` is gone once CreateViews has run, and a later migration
+        // may have taken others with it, so a missing table is not a failure.
         for table in ["reports", "page_layouts", "records", "object_definitions", "user_sessions", "users", "profiles"] {
-            try await database.schema(table).delete()
+            if let sql = database as? SQLDatabase {
+                try await sql.raw("DROP TABLE IF EXISTS \(raw: table)").run()
+            } else {
+                try await database.schema(table).delete()
+            }
         }
     }
 }

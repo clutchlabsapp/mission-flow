@@ -9,9 +9,9 @@ extension LayoutDef: Content {}
 extension LayoutSection: Content {}
 extension LayoutFieldRef: Content {}
 extension RelatedList: Content {}
-extension ReportDef: Content {}
-extension ReportFilter: Content {}
-extension ReportSort: Content {}
+extension ViewDef: Content {}
+extension ViewFilter: Content {}
+extension ViewSort: Content {}
 extension PermissionSet: Content {}
 extension ObjectPermission: Content {}
 extension JSONValue: Content {}

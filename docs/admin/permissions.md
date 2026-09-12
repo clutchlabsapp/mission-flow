@@ -52,6 +52,10 @@ paging reflect what the user can actually see. The
 [change feed](../integrations/events.md) applies the same rule: a token whose
 user does not own a private record never sees its changes.
 
+Formula fields that read through lookups obey all three layers as well: a value
+the viewer isn't allowed to see comes back blank, so a formula can't be used to
+reach around a permission.
+
 ### Reading the layers together
 
 A user editing a Transaction they don't own needs: `edit` on Transaction, the

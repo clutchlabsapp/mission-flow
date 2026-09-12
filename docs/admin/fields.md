@@ -37,6 +37,44 @@ date this happened" earns its place only when paired with something like
 "Interactions are a record of the past — if it still needs doing, create a Task
 instead."
 
+## Indexing a field
+
+Records of every object share one table, so a filter or sort on a field reads
+every record of that object unless the field has an index. At 300k records that
+is roughly 35 ms per query, growing linearly.
+
+Ticking **Indexed** on a field creates one for it. Saving the object builds the
+index immediately — a few seconds on a large object — and unticking it drops it.
+Nothing has to be run by hand.
+
+Three kinds of field are indexed automatically, because the system itself
+queries them:
+
+| Field | Why |
+| --- | --- |
+| Lookups | Related lists find children by their lookup |
+| Unique fields | Every save checks the value isn't taken |
+| Auto-numbers | Every create reads the highest number issued |
+
+**What it costs.** Each index is a little slower on write and takes disk —
+around 1.5 MB per 50k records for a text field. Index the fields people filter,
+sort and search on; leave notes fields and rarely used pickers alone.
+
+**Multi-select picklists** get a different kind of index automatically, because
+their values are lists rather than single values. Filtering them with *includes*
+uses it; the other operators do not.
+
+**Search is handled separately.** List-view search uses a "contains" match,
+which a normal index can't serve, so the system builds its own search index over
+each object's name field — or, where the name is a formula, over its text
+fields. You don't tick anything to get it, and it keeps itself current as
+records change. Terms shorter than three characters can't use it and fall back
+to a slower scan.
+
+If an index build ever fails — a restore, a server killed mid-build — the
+command `swift run App reindex` puts every object back in order. It only
+touches what differs, so it is safe to run any time.
+
 ## Track history
 
 Every field keeps a permanent record of its changes — old value, new value, who
@@ -49,6 +87,7 @@ Formula fields are never tracked whatever the checkbox says, having no stored
 value to have changed.
 
 See [Field history](field-history.md) for what the History list shows.
+
 
 ## Text and contact types
 

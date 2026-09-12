@@ -13,6 +13,8 @@ struct AuthContext: Sendable {
     let name: String
     let email: String
     let isAdmin: Bool
+    /// Which profile the user carries, for views shared with named profiles.
+    let profileID: UUID?
     let permissions: PermissionSet
     /// Set when the caller authenticated with an API token rather than a session.
     var tokenID: UUID? = nil
@@ -115,6 +117,7 @@ struct AuthenticationMiddleware: AsyncMiddleware {
             name: user.name,
             email: user.email,
             isAdmin: user.isAdmin,
+            profileID: user.$profile.id,
             permissions: user.profile?.permissions ?? PermissionSet(),
             tokenID: tokenID
         )

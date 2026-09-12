@@ -23,7 +23,9 @@ enum AuditAction {
     static let tokenUpdated = "token.updated"
     static let tokenRevoked = "token.revoked"
 
-    static let reportRun = "report.run"
+    /// Not "view run": a view backs every list screen, so runs fire on ordinary
+    /// browsing. The export is the deliberate act worth recording.
+    static let viewExported = "view.exported"
 }
 
 extension Request {

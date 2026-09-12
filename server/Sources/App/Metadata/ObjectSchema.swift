@@ -36,6 +36,9 @@ public struct FieldDef: Codable, Sendable, Equatable {
     public var type: FieldType
     public var required: Bool
     public var unique: Bool
+    /// Gives this field its own database index, so filters and sorts on it stop
+    /// scanning every record of the object.
+    public var indexed: Bool
     public var helpText: String?
     public var defaultValue: JSONValue?
     /// Whether changes to this field are kept in the permanent audit trail.
@@ -67,6 +70,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         type: FieldType,
         required: Bool = false,
         unique: Bool = false,
+        indexed: Bool = false,
         helpText: String? = nil,
         defaultValue: JSONValue? = nil,
         trackHistory: Bool? = nil,
@@ -88,6 +92,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         self.type = type
         self.required = required
         self.unique = unique
+        self.indexed = indexed
         self.helpText = helpText
         self.defaultValue = defaultValue
         self.trackHistory = trackHistory
@@ -112,6 +117,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         type = try c.decode(FieldType.self, forKey: .type)
         required = try c.decodeIfPresent(Bool.self, forKey: .required) ?? false
         unique = try c.decodeIfPresent(Bool.self, forKey: .unique) ?? false
+        indexed = try c.decodeIfPresent(Bool.self, forKey: .indexed) ?? false
         helpText = try c.decodeIfPresent(String.self, forKey: .helpText)
         defaultValue = try c.decodeIfPresent(JSONValue.self, forKey: .defaultValue)
         trackHistory = try c.decodeIfPresent(Bool.self, forKey: .trackHistory)
@@ -135,6 +141,14 @@ public struct FieldDef: Codable, Sendable, Equatable {
     /// A formula field has no stored value to have changed, so it is never
     /// tracked whatever the flag says.
     public var tracksHistory: Bool { !isComputed && (trackHistory ?? true) }
+
+    /// Lookups back related lists, unique fields are checked on every save, and
+    /// auto-numbers need their high-water mark — all three are indexed whether
+    /// or not an admin ticked the box.
+    public var needsIndex: Bool {
+        guard !isComputed else { return false }
+        return indexed || unique || type == .reference || type == .autoNumber
+    }
 }
 
 /// Blocks a save when `condition` evaluates to true.
@@ -237,5 +251,20 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
 
     public var trackedFields: [FieldDef] {
         fields.filter(\.tracksHistory)
+    }
+
+    /// The fields list-view search covers: the name field when it is stored, or
+    /// every stored text-like field when the name is calculated.
+    ///
+    /// One definition, used by the search query, the SQLite search index and
+    /// the Postgres trigram indexes, so the three cannot disagree about what
+    /// "searchable" means.
+    public var searchableFields: [FieldDef] {
+        if let name = field(nameField), !name.isComputed {
+            return [name]
+        }
+        return fields.filter {
+            !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
+        }
     }
 }

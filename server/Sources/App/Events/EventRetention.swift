@@ -1,5 +1,4 @@
 import Fluent
-import SQLKit
 import Vapor
 
 /// Prunes the event log on a retention window. The log is a delivery queue, not
@@ -11,13 +10,14 @@ enum EventRetention {
     }
 
     static func prune(on db: Database) async throws -> Int {
-        guard let sql = db as? SQLDatabase else { return 0 }
-        let rows = try await sql.raw("""
-            DELETE FROM events
-            WHERE occurred_at < now() - make_interval(secs => \(bind: Double(days) * 86_400))
-            RETURNING id
-            """).all()
-        return rows.count
+        // A bound cutoff rather than the database's own date arithmetic, which
+        // differs between the two engines — and `occurred_at` is stamped by the
+        // app anyway, so this compares like with like.
+        let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
+        let stale = try await EventRow.query(on: db).filter(\.$occurredAt < cutoff).count()
+        guard stale > 0 else { return 0 }
+        try await EventRow.query(on: db).filter(\.$occurredAt < cutoff).delete()
+        return stale
     }
 
     /// Runs hourly. The first pass is deliberately delayed so the one-shot

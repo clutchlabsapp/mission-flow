@@ -29,6 +29,10 @@ struct AuthController: RouteCollection {
             throw Abort(.unauthorized, reason: "Invalid email or password")
         }
 
+        // Nothing else removes expired sessions, so they would accumulate for
+        // every user who simply stops coming back. Indexed, and usually a no-op.
+        try? await UserSession.query(on: req.db).filter(\.$expiresAt < Date()).delete()
+
         let ttlDays = Int(Environment.get("SESSION_TTL_DAYS") ?? "14") ?? 14
         let token = [UInt8].random(count: 32).base64.replacingOccurrences(of: "/", with: "_")
         let expires = Date().addingTimeInterval(Double(ttlDays) * 86400)

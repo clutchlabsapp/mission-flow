@@ -61,7 +61,7 @@ const LABELS: Record<string, string> = {
   'token.created': 'API token issued',
   'token.updated': 'API token changed',
   'token.revoked': 'API token revoked',
-  'report.run': 'Report run',
+  'view.exported': 'Exported CSV',
 }
 
 function label(entry: AuditEntry) {
@@ -117,7 +117,7 @@ onMounted(async () => {
   <div class="page-header">
     <div>
       <h1>Audit Log</h1>
-      <div class="sub">Schema changes, permission changes, sign-ins and report runs</div>
+      <div class="sub">Schema changes, permission changes, sign-ins and exports</div>
     </div>
   </div>
 

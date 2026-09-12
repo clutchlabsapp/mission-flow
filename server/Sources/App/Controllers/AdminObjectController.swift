@@ -12,6 +12,7 @@ struct AdminObjectController: RouteCollection {
         objects.put(":object", use: update)
         objects.delete(":object", use: delete)
         objects.post("validate-formula", use: validateFormula)
+        objects.post(":object", "reindex", use: reindex)
     }
 
     struct ObjectRow: Content {
@@ -55,6 +56,9 @@ struct AdminObjectController: RouteCollection {
         }
         let definition = ObjectDefinition(objectSchema: schema)
         try await definition.save(on: req.db)
+        try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
+        try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
+        try await DefaultViewService.ensure(for: schema, on: req.db)
         await req.audit(
             AuditAction.objectCreated,
             target: "object",
@@ -75,6 +79,9 @@ struct AdminObjectController: RouteCollection {
         try SchemaValidator.validate(schema, previous: previous, others: others)
         definition.objectSchema = schema
         try await definition.save(on: req.db)
+        try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
+        // Which fields are searchable may have changed with the save.
+        try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
         await req.audit(
             AuditAction.objectUpdated,
             target: "object",
@@ -95,6 +102,9 @@ struct AdminObjectController: RouteCollection {
         }
         definition.isActive = false
         try await definition.save(on: req.db)
+        // A deactivated object stops being queried, so its indexes are dead weight.
+        try await RecordIndexService(db: req.db, logger: req.logger)
+            .sync(schema: definition.objectSchema, isActive: false)
         await req.audit(AuditAction.objectDeleted, target: "object", targetID: definition.apiName)
         return .noContent
     }
@@ -102,6 +112,10 @@ struct AdminObjectController: RouteCollection {
     struct FormulaCheck: Content {
         let expression: String
         let objectApiName: String
+        /// Formula fields may read through lookups; validation rules may not.
+        let allowRelationships: Bool?
+        /// Set when checking a formula field, so it cannot reference itself.
+        let fieldApiName: String?
     }
 
     struct FormulaCheckResult: Content {
@@ -116,18 +130,32 @@ struct AdminObjectController: RouteCollection {
         let ctx = try req.requireAuth()
         let check = try req.content.decode(FormulaCheck.self)
         let schema = try await req.metadata.schema(check.objectApiName)
+        let others = try await req.metadata.allSchemas().filter { $0.apiName != schema.apiName }
         do {
-            let context = FormulaContext(
-                fields: FormulaSupport.fieldContext(schema: schema, values: [:]),
+            let value = try FormulaChecker.check(
+                check.expression,
+                schema: schema,
+                schemas: SchemaValidator.schemaGraph(schema, others: others),
+                allowRelationships: check.allowRelationships ?? false,
+                excluding: check.fieldApiName,
                 variables: FormulaSupport.userVariables(ctx)
             )
-            let value = try Evaluator.evaluate(check.expression, context: context)
             return FormulaCheckResult(valid: true, error: nil, sample: value)
+        } catch let abort as AbortError {
+            return FormulaCheckResult(valid: false, error: abort.reason, sample: nil)
         } catch let error as FormulaError {
             return FormulaCheckResult(valid: false, error: error.description, sample: nil)
         } catch {
             return FormulaCheckResult(valid: false, error: "\(error)", sample: nil)
         }
+    }
+
+    /// Rebuilds this object's indexes. Useful after a restore, or if a build
+    /// failed while the schema was being saved.
+    func reindex(req: Request) async throws -> RecordIndexService.Report {
+        let definition = try await find(req: req)
+        return try await RecordIndexService(db: req.db, logger: req.logger)
+            .sync(schema: definition.objectSchema, isActive: definition.isActive)
     }
 
     private func find(req: Request) async throws -> ObjectDefinition {

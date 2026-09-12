@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '../session'
+import { branding, logoUrl } from '../theme'
 
 const email = ref('')
 const password = ref('')
@@ -25,8 +26,9 @@ async function submit() {
 </script>
 
 <template>
-  <div style="max-width: 380px; margin: 12vh auto">
-    <h1 style="text-align: center">Mission Flow</h1>
+  <div class="login">
+    <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="login-logo" />
+    <h1>{{ branding.appName }}</h1>
     <form class="card" @submit.prevent="submit">
       <div v-if="error" class="banner error">{{ error }}</div>
       <div class="field">

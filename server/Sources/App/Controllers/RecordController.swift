@@ -78,7 +78,7 @@ struct RecordController: RouteCollection {
             let page = try await service.list(schema: childSchema, query: RecordListQuery(
                 page: 1,
                 pageSize: list.rowLimit,
-                filters: [ReportFilter(field: list.viaField, op: .eq, value: .string(id.uuidString))]
+                filters: [ViewFilter(field: list.viaField, op: .eq, value: .string(id.uuidString))]
             ))
             let columns = list.columns.compactMap { childSchema.field($0) }
                 .filter { ctx.fieldAccess(object: list.childObject, field: $0.apiName) != .hidden }

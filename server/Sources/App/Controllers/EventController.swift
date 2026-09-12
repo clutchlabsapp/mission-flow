@@ -46,6 +46,14 @@ struct EventController: RouteCollection {
         Double(Environment.get("EVENT_LAG_SECONDS") ?? "5") ?? 5
     }
 
+    /// The cutoff is computed here rather than with the database's own clock.
+    /// `occurred_at` is stamped by the app when the event is written, so the
+    /// comparison is against the same clock either way — and a bound date is
+    /// the same SQL on Postgres and SQLite, which date arithmetic is not.
+    private var readableBefore: Date {
+        Date().addingTimeInterval(-lagSeconds)
+    }
+
     private func sql(_ req: Request) throws -> SQLDatabase {
         guard let sql = req.db as? SQLDatabase else {
             throw Abort(.internalServerError, reason: "SQL database required")
@@ -59,7 +67,7 @@ struct EventController: RouteCollection {
         _ = try req.requireAuth()
         let row = try await sql(req).raw("""
             SELECT COALESCE(MAX(id), 0) AS cursor FROM events
-            WHERE occurred_at < now() - make_interval(secs => \(bind: lagSeconds))
+            WHERE occurred_at < \(bind: readableBefore)
             """).first()
         return CursorResponse(cursor: (try? row?.decode(column: "cursor", as: Int.self)) ?? 0)
     }
@@ -71,7 +79,7 @@ struct EventController: RouteCollection {
         let objects = commaSeparated(req, "object")
         let types = commaSeparated(req, "type")
 
-        var whereSQL: SQLQueryString = "id > \(bind: after) AND occurred_at < now() - make_interval(secs => \(bind: lagSeconds))"
+        var whereSQL: SQLQueryString = "id > \(bind: after) AND occurred_at < \(bind: readableBefore)"
         if let clause = inClause(column: "object_api_name", values: objects) {
             whereSQL = "\(whereSQL) AND \(clause)"
         }

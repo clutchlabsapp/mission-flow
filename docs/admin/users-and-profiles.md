@@ -63,4 +63,4 @@ the [audit log](audit-log.md).
 
 ---
 
-Next: [Reports](reports.md)
+Next: [Views](views.md)

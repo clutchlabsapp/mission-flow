@@ -6,9 +6,9 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Stack
 
-- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16
+- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16 or SQLite
 - **Web** — Vue 3, Vite, TypeScript
-- **Storage** — system tables for users and metadata; every CRM record lives in one `records` table as JSONB
+- **Storage** — Postgres or SQLite, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
 ## Running it
 
@@ -64,7 +64,7 @@ with filters, filter logic and CSV export.
 including lookups, picklists and formulas), and validation rules; a page layout
 builder; profiles with per-object, per-field and ownership-based permissions;
 user management; a permanent audit log of schema changes, permission changes,
-sign-ins and report runs.
+sign-ins and CSV exports.
 
 **For integrations** — a change feed every save appends to, polled by cursor, so
 an automation platform watches Mission Flow with one connection instead of a
@@ -91,9 +91,9 @@ Start at the [documentation index](docs/README.md).
 
 ## How it works
 
-Objects, layouts, reports and permissions are rows in Postgres, not code. Saving
-a field in the admin UI updates one JSONB document and the next request sees it —
-no migration, no restart, no deploy. See [docs/development/architecture.md](docs/development/architecture.md).
+Objects, layouts, views and permissions are rows in the database, not code.
+Saving a field in the admin UI updates one JSON document and the next request
+sees it — no migration, no restart, no deploy. See [docs/development/architecture.md](docs/development/architecture.md).
 
 ## Watching for changes
 

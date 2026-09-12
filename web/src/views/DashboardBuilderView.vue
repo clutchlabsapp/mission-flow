@@ -1,0 +1,234 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api'
+import HelpTip from '../components/HelpTip.vue'
+import { session } from '../session'
+import type { Dashboard, DashboardTile, SavedView, TileKind, ViewVisibility } from '../types'
+
+const route = useRoute()
+const router = useRouter()
+
+const name = ref('')
+const description = ref('')
+const tiles = ref<DashboardTile[]>([])
+const visibility = ref<ViewVisibility>('private')
+const visibleToProfiles = ref<string[]>([])
+const views = ref<SavedView[]>([])
+const profiles = ref<{ id: string; name: string }[]>([])
+const error = ref('')
+
+const isNew = computed(() => !route.params.id)
+
+const kinds: { value: TileKind; label: string; needsGroups: boolean }[] = [
+  { value: 'metric', label: 'Big number', needsGroups: false },
+  { value: 'gauge', label: 'Progress to a target', needsGroups: false },
+  { value: 'column', label: 'Column chart', needsGroups: true },
+  { value: 'bar', label: 'Bar chart', needsGroups: true },
+  { value: 'line', label: 'Line chart', needsGroups: true },
+  { value: 'pie', label: 'Pie chart', needsGroups: true },
+  { value: 'donut', label: 'Donut chart', needsGroups: true },
+  { value: 'table', label: 'The view’s own table', needsGroups: false },
+]
+
+function viewFor(tile: DashboardTile): SavedView | undefined {
+  return views.value.find((v) => v.id === tile.viewId)
+}
+
+/** Which figures a tile can draw: the record count, plus the view's totals. */
+function measures(tile: DashboardTile): { value: string; label: string }[] {
+  const view = viewFor(tile)
+  const options = [{ value: 'count', label: 'Number of records' }]
+  for (const aggregate of view?.definition.aggregates ?? []) {
+    if (!aggregate.field) continue
+    options.push({
+      value: `${aggregate.function}:${aggregate.field}`,
+      label: `${aggregate.function} of ${aggregate.field}`,
+    })
+  }
+  return options
+}
+
+/** A chart needs groups to plot, which only a summarized view has. */
+function kindsFor(tile: DashboardTile) {
+  const summarized = (viewFor(tile)?.definition.summarizeBy.length ?? 0) > 0
+  return kinds.filter((kind) => summarized || !kind.needsGroups)
+}
+
+async function load() {
+  views.value = await api.get<SavedView[]>('/views')
+  profiles.value = session.user?.isAdmin ? await api.get('/admin/profiles') : []
+  if (isNew.value) return
+  const dashboard = await api.get<Dashboard>(`/dashboards/${route.params.id}`)
+  name.value = dashboard.name
+  description.value = dashboard.description ?? ''
+  tiles.value = dashboard.tiles
+  visibility.value = dashboard.visibility
+  visibleToProfiles.value = dashboard.visibleToProfiles
+}
+
+function addTile() {
+  const view = views.value[0]
+  if (!view) return
+  tiles.value.push({
+    id: crypto.randomUUID(),
+    viewId: view.id,
+    title: '',
+    kind: 'metric',
+    measure: 'count',
+    target: null,
+    width: 1,
+  })
+}
+
+function onViewChange(tile: DashboardTile) {
+  // The new view may not have the figure or the groups the old one did.
+  if (!measures(tile).some((m) => m.value === tile.measure)) tile.measure = 'count'
+  if (!kindsFor(tile).some((k) => k.value === tile.kind)) tile.kind = 'metric'
+}
+
+function move(index: number, delta: number) {
+  const next = index + delta
+  if (next < 0 || next >= tiles.value.length) return
+  const [tile] = tiles.value.splice(index, 1)
+  tiles.value.splice(next, 0, tile)
+}
+
+function toggleProfile(id: string, checked: boolean) {
+  const set = new Set(visibleToProfiles.value)
+  checked ? set.add(id) : set.delete(id)
+  visibleToProfiles.value = [...set]
+}
+
+async function save() {
+  error.value = ''
+  try {
+    const body = {
+      name: name.value,
+      description: description.value,
+      tiles: tiles.value,
+      visibility: visibility.value,
+      visibleToProfiles: visibleToProfiles.value,
+    }
+    const saved = isNew.value
+      ? await api.post<Dashboard>('/dashboards', body)
+      : await api.patch<Dashboard>(`/dashboards/${route.params.id}`, body)
+    router.push(`/dashboards/${saved.id}`)
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+watch(() => route.params.id, load, { immediate: true })
+</script>
+
+<template>
+  <div class="page-header">
+    <h1>{{ isNew ? 'New Dashboard' : 'Edit Dashboard' }}</h1>
+    <div class="btn-row">
+      <button class="primary" :disabled="!name" @click="save">Save</button>
+    </div>
+  </div>
+
+  <div v-if="error" class="banner error">{{ error }}</div>
+
+  <div class="card">
+    <div class="grid cols-2">
+      <div class="field">
+        <label>Dashboard name <span class="req">*</span></label>
+        <input v-model="name" type="text" maxlength="80" />
+      </div>
+      <div class="field">
+        <label>
+          Who can see it
+          <HelpTip
+            text="Sharing the dashboard does not share the views on it. Each tile is run as whoever is looking, so a tile whose view they cannot see says so instead of showing a number."
+            label="Help for dashboard visibility"
+          />
+        </label>
+        <select v-model="visibility">
+          <option value="private">Only me</option>
+          <option value="shared">Everyone</option>
+          <option value="profiles">Chosen profiles</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <input v-model="description" type="text" />
+    </div>
+    <div v-if="visibility === 'profiles'" class="field">
+      <label>Profiles</label>
+      <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
+        <input
+          type="checkbox"
+          :checked="visibleToProfiles.includes(profile.id)"
+          @change="toggleProfile(profile.id, ($event.target as HTMLInputElement).checked)"
+        />
+        {{ profile.name }}
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">
+      Tiles
+      <HelpTip
+        text="Each tile draws one figure from one view. Charts need a **summarized** view — one with a *Summarize by* — because that is what has groups to plot."
+        label="Help for tiles"
+      />
+    </div>
+
+    <div v-for="(tile, index) in tiles" :key="tile.id" class="card tile-editor">
+      <div class="grid cols-3">
+        <div class="field">
+          <label>View</label>
+          <select v-model="tile.viewId" @change="onViewChange(tile)">
+            <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Draw it as</label>
+          <select v-model="tile.kind">
+            <option v-for="kind in kindsFor(tile)" :key="kind.value" :value="kind.value">{{ kind.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Figure</label>
+          <select v-model="tile.measure">
+            <option v-for="measure in measures(tile)" :key="measure.value" :value="measure.value">
+              {{ measure.label }}
+            </option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Title</label>
+          <input v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
+        </div>
+        <div class="field">
+          <label>Width</label>
+          <select v-model.number="tile.width">
+            <option :value="1">Quarter</option>
+            <option :value="2">Half</option>
+            <option :value="3">Three quarters</option>
+            <option :value="4">Full width</option>
+          </select>
+        </div>
+        <div v-if="tile.kind === 'gauge'" class="field">
+          <label>Target <span class="req">*</span></label>
+          <input v-model.number="tile.target as number" type="number" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button :disabled="index === 0" @click="move(index, -1)">↑</button>
+        <button :disabled="index === tiles.length - 1" @click="move(index, 1)">↓</button>
+        <button class="danger" @click="tiles.splice(index, 1)">Remove tile</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button :disabled="!views.length" @click="addTile">Add tile</button>
+      <span v-if="!views.length" class="muted">Make a view first — a tile has to draw one.</span>
+    </div>
+  </div>
+</template>

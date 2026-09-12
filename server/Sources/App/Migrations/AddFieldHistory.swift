@@ -18,12 +18,25 @@ struct AddFieldHistory: AsyncMigration {
             .create()
 
         guard let sql = database as? SQLDatabase else { return }
-        try await sql.raw("ALTER TABLE field_history ALTER COLUMN delta TYPE JSONB USING delta::jsonb").run()
+        let dialect = RecordDialect(sql)
+
+        if dialect.usesBinaryJSON {
+            try await sql.raw("ALTER TABLE field_history ALTER COLUMN delta TYPE JSONB USING delta::jsonb").run()
+        }
         // "Everything that happened to this record", newest first.
-        try await sql.raw("CREATE INDEX field_history_record_idx ON field_history (record_id, id DESC)").run()
+        try await sql.raw("""
+            CREATE INDEX field_history_record_idx
+            ON field_history (record_id, \(raw: dialect.descending("id")))
+            """).run()
         // "Everything this person changed", and "when did this field last move".
-        try await sql.raw("CREATE INDEX field_history_actor_idx ON field_history (actor_id, changed_at DESC)").run()
-        try await sql.raw("CREATE INDEX field_history_field_idx ON field_history (object_api_name, field_api_name, changed_at DESC)").run()
+        try await sql.raw("""
+            CREATE INDEX field_history_actor_idx
+            ON field_history (actor_id, \(raw: dialect.descending("changed_at")))
+            """).run()
+        try await sql.raw("""
+            CREATE INDEX field_history_field_idx
+            ON field_history (object_api_name, field_api_name, \(raw: dialect.descending("changed_at")))
+            """).run()
     }
 
     func revert(on database: Database) async throws {

@@ -2,7 +2,7 @@ import Fluent
 import SQLKit
 import Vapor
 
-/// Columns that live on the table itself rather than inside the JSONB blob.
+/// Columns that live on the table itself rather than inside the JSON blob.
 enum SystemColumn: String, CaseIterable {
     case id, ownerId, createdAt, updatedAt, createdBy, updatedBy
 
@@ -18,9 +18,11 @@ enum SystemColumn: String, CaseIterable {
     }
 }
 
-/// Turns metadata-defined filters and sorts into SQL over the JSONB `data` column.
+/// Turns metadata-defined filters and sorts into SQL over the JSON `data`
+/// column. Engine differences live in `RecordDialect`, not here.
 struct RecordQuery {
     let schema: ObjectSchema
+    let dialect: RecordDialect
 
     /// SQL expression yielding the field's value, cast to a comparable type.
     func expression(for fieldName: String) throws -> SQLQueryString {
@@ -32,37 +34,58 @@ struct RecordQuery {
         }
         switch field.type {
         case .number, .currency, .percent:
-            return "NULLIF(data ->> \(bind: fieldName), '')::numeric"
+            return try dialect.number(fieldName)
         case .checkbox:
-            return "(data ->> \(bind: fieldName))::boolean"
-        case .date, .datetime:
-            return "NULLIF(data ->> \(bind: fieldName), '')::timestamptz"
+            return try dialect.boolean(fieldName)
         default:
-            return "data ->> \(bind: fieldName)"
+            // Text, dates and picklists all compare as text; ISO dates order
+            // chronologically that way, and a text cast can be indexed where a
+            // timestamp cast cannot.
+            return try dialect.text(fieldName)
         }
     }
 
-    func clause(for filter: ReportFilter) throws -> SQLQueryString {
-        let lhs = try expression(for: filter.field)
+    func clause(for filter: ViewFilter) throws -> SQLQueryString {
         let value = filter.value ?? .null
+        let field = schema.field(filter.field)
 
         switch filter.op {
         case .isNull:
-            return "(\(lhs)) IS NULL OR (data ->> \(bind: filter.field)) = ''"
+            let lhs = try expression(for: filter.field)
+            // An empty multi-select reads as the text "[]" on both engines, and
+            // the formula engine already counts it as blank.
+            if field?.type == .multipicklist {
+                return "(\(lhs)) IS NULL OR (\(lhs)) = '' OR (\(lhs)) = '[]'"
+            }
+            return "(\(lhs)) IS NULL OR (\(lhs)) = ''"
         case .notNull:
-            return "(\(lhs)) IS NOT NULL AND (data ->> \(bind: filter.field)) <> ''"
+            let lhs = try expression(for: filter.field)
+            if field?.type == .multipicklist {
+                return "(\(lhs)) IS NOT NULL AND (\(lhs)) <> '' AND (\(lhs)) <> '[]'"
+            }
+            return "(\(lhs)) IS NOT NULL AND (\(lhs)) <> ''"
         case .contains:
-            return "(data ->> \(bind: filter.field)) ILIKE \(bind: "%\(value.displayString)%")"
+            let lhs = try textExpression(for: filter.field)
+            return "(\(lhs)) \(dialect.caseInsensitiveLike) \(bind: "%\(value.displayString)%")"
         case .startsWith:
-            return "(data ->> \(bind: filter.field)) ILIKE \(bind: "\(value.displayString)%")"
+            let lhs = try textExpression(for: filter.field)
+            return "(\(lhs)) \(dialect.caseInsensitiveLike) \(bind: "\(value.displayString)%")"
         case .includes:
             let values = value.arrayValue?.map(\.displayString) ?? [value.displayString]
             var sql: SQLQueryString = "FALSE"
+            // Multi-selects hold arrays and match by containment; everything
+            // else is a scalar and matches by equality. Mixing both shapes in
+            // one OR would stop either index being usable.
             for candidate in values {
-                sql = "\(sql) OR (data -> \(bind: filter.field)) @> \(bind: "[\"\(candidate)\"]")::jsonb OR (data ->> \(bind: filter.field)) = \(bind: candidate)"
+                if field?.type == .multipicklist {
+                    sql = "\(sql) OR \(try dialect.arrayContains(filter.field, value: candidate))"
+                } else {
+                    sql = "\(sql) OR (\(try textExpression(for: filter.field))) = \(bind: candidate)"
+                }
             }
             return sql
         case .eq, .ne, .lt, .lte, .gt, .gte:
+            let lhs = try expression(for: filter.field)
             let op: SQLQueryString
             switch filter.op {
             case .eq: op = "="
@@ -76,46 +99,62 @@ struct RecordQuery {
         }
     }
 
-    /// Binds the comparison value using the same cast as the left-hand side.
+    /// Text form of a field, for the operators that are always textual.
+    private func textExpression(for fieldName: String) throws -> SQLQueryString {
+        if let system = SystemColumn(rawValue: fieldName) {
+            return "\(raw: system.column)"
+        }
+        return try dialect.text(fieldName)
+    }
+
+    /// Binds the comparison value to match the cast on the left-hand side.
     private func typedBind(_ value: JSONValue, for fieldName: String) throws -> SQLQueryString {
         if SystemColumn(rawValue: fieldName) != nil {
-            return "\(bind: value.displayString)::text"
+            return "\(bind: value.displayString)"
         }
         guard let field = schema.field(fieldName) else {
             throw Abort(.badRequest, reason: "Unknown field '\(fieldName)'")
         }
         switch field.type {
         case .number, .currency, .percent:
-            return "\(bind: value.doubleValue ?? 0)::numeric"
+            return "\(bind: value.doubleValue ?? 0)"
         case .checkbox:
-            return "\(bind: value.boolValue ?? false)::boolean"
-        case .date, .datetime:
-            return "\(bind: value.displayString)::timestamptz"
+            // Both engines normalise booleans to 1/0 in `RecordDialect`.
+            return "\(bind: (value.boolValue ?? false) ? 1 : 0)"
         default:
             return "\(bind: value.displayString)"
         }
     }
 
-    /// Text search. Formula fields are not stored, so when the name field is a
-    /// formula we search every stored text-like field instead.
+    /// Text search over the object's searchable fields.
+    ///
+    /// On SQLite this goes through the FTS5 table, whose trigram tokenizer
+    /// matches substrings. On Postgres it stays a plain `ILIKE`, which the GIN
+    /// trigram indexes serve. Terms too short for trigram matching fall back to
+    /// scanning on both.
     func searchClause(term: String) -> SQLQueryString {
-        let pattern = "%\(term)%"
-        let nameField = schema.field(schema.nameField)
-        if let nameField, !nameField.isComputed {
-            return "(data ->> \(bind: nameField.apiName)) ILIKE \(bind: pattern)"
-        }
-        let searchable = schema.fields.filter {
-            !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
-        }
+        let searchable = schema.searchableFields
         guard !searchable.isEmpty else { return "TRUE" }
+
+        if dialect.flavor == .sqlite, SearchIndexService.canUseIndex(term: term) {
+            return """
+                id IN (SELECT record_id FROM \(raw: SearchIndexService.table) \
+                WHERE object_api_name = \(bind: schema.apiName) \
+                AND body MATCH \(bind: SearchIndexService.matchExpression(for: term)))
+                """
+        }
+
+        let pattern = "%\(term)%"
+        let like = dialect.caseInsensitiveLike
         var sql: SQLQueryString = "FALSE"
         for field in searchable {
-            sql = "\(sql) OR (data ->> \(bind: field.apiName)) ILIKE \(bind: pattern)"
+            guard let lhs = try? dialect.text(field.apiName) else { continue }
+            sql = "\(sql) OR (\(lhs)) \(like) \(bind: pattern)"
         }
         return sql
     }
 
-    func orderBy(_ sorts: [ReportSort]) throws -> SQLQueryString? {
+    func orderBy(_ sorts: [ViewSort]) throws -> SQLQueryString? {
         // Computed fields have no column to sort on.
         let sorts = sorts.filter { SystemColumn(rawValue: $0.field) != nil || schema.field($0.field)?.isComputed == false }
         guard !sorts.isEmpty else { return nil }

@@ -17,6 +17,7 @@ export interface FieldDef {
   type: FieldType
   required?: boolean
   unique?: boolean
+  indexed?: boolean
   helpText?: string
   defaultValue?: unknown
   /** Absent means tracked: field history is opt-out. */
@@ -141,27 +142,80 @@ export type FilterOperator =
   | 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte'
   | 'contains' | 'startsWith' | 'includes' | 'isNull' | 'notNull'
 
-export interface ReportFilter {
+export interface ViewFilter {
   field: string
   op: FilterOperator
   value?: unknown
 }
 
-export interface ReportDef {
+export type AggregateFunction = 'count' | 'sum' | 'avg' | 'min' | 'max'
+
+export interface ViewAggregate {
+  function: AggregateFunction
+  field?: string | null
+}
+
+export interface ViewDef {
   objectApiName: string
   columns: string[]
-  filters: ReportFilter[]
+  filters: ViewFilter[]
   filterLogic?: string | null
   sorts: { field: string; direction: 'asc' | 'desc' }[]
   rowLimit: number
+  summarizeBy: string[]
+  aggregates: ViewAggregate[]
+  /// Whether the records stay on screen under their group headings.
+  showRows: boolean
 }
 
-export interface ReportSummary {
+export type ViewVisibility = 'private' | 'shared' | 'profiles'
+
+export interface SavedView {
   id: string
   name: string
   description?: string | null
-  definition: ReportDef
+  objectApiName: string
+  definition: ViewDef
+  visibility: ViewVisibility
+  visibleToProfiles: string[]
+  isDefault: boolean
+  createdBy?: string | null
+  canEdit: boolean
   updatedAt?: string
+}
+
+export interface ViewGroup {
+  keys: (string | null)[]
+  count: number
+  values: Record<string, number | null>
+  records: RecordDTO[]
+}
+
+export interface ViewSummaryResult {
+  groups: ViewGroup[]
+  total: ViewGroup
+}
+
+export interface ViewResult {
+  definition: ViewDef
+  columns: FieldDef[]
+  page: RecordPage
+  summary: ViewSummaryResult | null
+}
+
+/** An empty view of an object, for the builder to start from. */
+export function blankView(objectApiName: string, columns: string[] = []): ViewDef {
+  return {
+    objectApiName,
+    columns,
+    filters: [],
+    filterLogic: null,
+    sorts: [],
+    rowLimit: 50,
+    summarizeBy: [],
+    aggregates: [],
+    showRows: true,
+  }
 }
 
 export interface UserPublic {
@@ -177,4 +231,57 @@ export interface UserPublic {
 export interface PermissionSet {
   objects: Record<string, ObjectPermission>
   fields: Record<string, FieldAccess>
+}
+
+export type ThemeMode = 'light' | 'dark' | 'system'
+
+export interface Palette {
+  accent: string
+  sidebar: string
+}
+
+export interface Branding {
+  appName: string
+  defaultMode: ThemeMode
+  light: Palette
+  dark: Palette
+  hasLogo: boolean
+  logoVersion: string | null
+}
+
+export type TileKind = 'metric' | 'gauge' | 'bar' | 'column' | 'line' | 'pie' | 'donut' | 'table'
+
+export interface DashboardTile {
+  id: string
+  viewId: string
+  title?: string | null
+  kind: TileKind
+  /** An aggregate's key, or `count` for the record count every group carries. */
+  measure: string
+  target?: number | null
+  width: number
+}
+
+export interface Dashboard {
+  id: string
+  name: string
+  description?: string | null
+  tiles: DashboardTile[]
+  visibility: ViewVisibility
+  visibleToProfiles: string[]
+  createdBy?: string | null
+  canEdit: boolean
+  updatedAt?: string
+}
+
+/** What one tile drew, or why it couldn't. */
+export interface TileResult {
+  tileId: string
+  viewName?: string
+  objectApiName?: string
+  definition?: ViewDef
+  columns?: FieldDef[]
+  page?: RecordPage
+  summary?: ViewSummaryResult | null
+  error?: string
 }

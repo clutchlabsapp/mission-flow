@@ -19,8 +19,13 @@ struct AddEventLog: AsyncMigration {
             .create()
 
         guard let sql = database as? SQLDatabase else { return }
-        try await sql.raw("ALTER TABLE events ALTER COLUMN data TYPE JSONB USING data::jsonb").run()
-        try await sql.raw("ALTER TABLE events ALTER COLUMN prior TYPE JSONB USING prior::jsonb").run()
+        let dialect = RecordDialect(sql)
+
+        // Postgres stores the blobs as JSONB; SQLite keeps JSON as text.
+        if dialect.usesBinaryJSON {
+            try await sql.raw("ALTER TABLE events ALTER COLUMN data TYPE JSONB USING data::jsonb").run()
+            try await sql.raw("ALTER TABLE events ALTER COLUMN prior TYPE JSONB USING prior::jsonb").run()
+        }
         // Consumers page by id filtered to the objects they care about.
         try await sql.raw("CREATE INDEX events_object_id_idx ON events (object_api_name, id)").run()
         // Pruning scans by age.

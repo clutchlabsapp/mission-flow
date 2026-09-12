@@ -15,6 +15,7 @@ const editingIndex = ref(-1)
 const editingRule = ref<ValidationRule | null>(null)
 const ruleIndex = ref(-1)
 const ruleCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
+const formulaCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
 
 const fieldTypes: FieldType[] = [
   'text', 'textarea', 'email', 'phone', 'url',
@@ -23,8 +24,22 @@ const fieldTypes: FieldType[] = [
   'reference', 'autoNumber', 'formula',
 ]
 
+/// Lookups, unique fields and auto-numbers are indexed whether or not the box
+/// is ticked, because the system itself queries them.
+const indexedImplicitly = computed(() => {
+  const field = editingField.value
+  if (!field) return false
+  return field.unique === true || field.type === 'reference' || field.type === 'autoNumber'
+})
+
 const isPicklist = computed(() => editingField.value?.type === 'picklist' || editingField.value?.type === 'multipicklist')
 const existingFieldNames = computed(() => schema.value?.fields.map((f) => f.apiName) ?? [])
+
+/// A path the admin can copy, using a lookup this object actually has.
+const lookupExample = computed(() => {
+  const lookup = schema.value?.fields.find((f) => f.type === 'reference')
+  return lookup ? `${lookup.apiName}.name` : 'lookupField.name'
+})
 
 async function load() {
   error.value = ''
@@ -43,11 +58,13 @@ async function save() {
 }
 
 function newField() {
+  formulaCheck.value = null
   editingIndex.value = -1
-  editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false }
+  editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false, indexed: false }
 }
 
 function editField(index: number) {
+  formulaCheck.value = null
   editingIndex.value = index
   editingField.value = JSON.parse(JSON.stringify(schema.value!.fields[index]))
 }
@@ -82,6 +99,15 @@ function editRule(index: number) {
   ruleIndex.value = index
   ruleCheck.value = null
   editingRule.value = JSON.parse(JSON.stringify(schema.value!.validationRules[index]))
+}
+
+async function checkFormula() {
+  formulaCheck.value = await api.post('/admin/objects/validate-formula', {
+    expression: editingField.value!.formula ?? '',
+    objectApiName: route.params.object,
+    allowRelationships: true,
+    fieldApiName: editingField.value!.apiName,
+  })
 }
 
 async function checkCondition() {
@@ -178,7 +204,7 @@ watch(() => route.params.object, load, { immediate: true })
           </label>
           <input v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
-        <div class="field" style="grid-column: span 3">
+        <div class="field span-all">
           <label>Description</label>
           <input v-model="schema.description as string" />
         </div>
@@ -187,28 +213,35 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div class="card">
       <div class="section-title">Fields</div>
-      <table>
-        <thead>
-          <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th></th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="(field, index) in schema.fields" :key="field.apiName">
-            <td>{{ field.label }}</td>
-            <td class="muted">{{ field.apiName }}</td>
-            <td>
-              {{ field.type }}
-              <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
-            </td>
-            <td>{{ field.required ? 'Yes' : '' }}</td>
-            <td class="right">
-              <div class="btn-row" style="justify-content: flex-end">
-                <button @click="editField(index)">Edit</button>
-                <button class="danger" @click="removeField(index)">Remove</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(field, index) in schema.fields" :key="field.apiName">
+              <td>{{ field.label }}</td>
+              <td class="muted">{{ field.apiName }}</td>
+              <td>
+                {{ field.type }}
+                <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
+              </td>
+              <td>{{ field.required ? 'Yes' : '' }}</td>
+              <td>
+                <span v-if="field.indexed || field.unique || field.type === 'reference' || field.type === 'autoNumber'">
+                  Yes
+                </span>
+              </td>
+              <td class="right">
+                <div class="btn-row" style="justify-content: flex-end">
+                  <button @click="editField(index)">Edit</button>
+                  <button class="danger" @click="removeField(index)">Remove</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <div class="btn-row" style="margin-top: 12px"><button @click="newField">Add field</button></div>
     </div>
 
@@ -240,6 +273,22 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="field">
           <label>Required</label>
           <input v-model="editingField.required" type="checkbox" />
+        </div>
+        <div class="field">
+          <label>
+            Indexed
+            <HelpTip
+              :text="`Gives this field its own database index, so filtering and sorting on it stops scanning every record of the object. Costs a little on every write. Lookups, unique fields and auto-numbers are always indexed. [Indexing](${'https://github.com/clutchlabsapp/mission-flow/blob/main/docs'}/admin/fields.md)`"
+              label="Help for Indexed"
+            />
+          </label>
+          <input
+            v-model="editingField.indexed"
+            type="checkbox"
+            :disabled="indexedImplicitly"
+            :checked="editingField.indexed || indexedImplicitly"
+          />
+          <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
         </div>
         <div class="field">
           <label>
@@ -308,12 +357,25 @@ watch(() => route.params.object, load, { immediate: true })
         <label>
           Formula
           <HelpTip
-            text="Calculated when the record is read, never stored. It can use any field on **this** record, but not fields on a lookup's target. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
+            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
             label="Help for Formula"
           />
         </label>
         <input v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
-        <div class="help">Available fields: {{ existingFieldNames.join(', ') }}</div>
+        <div class="btn-row" style="margin-top: 8px">
+          <button type="button" @click="checkFormula">Check syntax</button>
+          <span
+            v-if="formulaCheck"
+            class="help"
+            :style="{ color: formulaCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }"
+          >
+            {{ formulaCheck.valid ? 'Expression is valid' : formulaCheck.error }}
+          </span>
+        </div>
+        <div class="help">
+          Fields on this record: {{ existingFieldNames.join(', ') }}.
+          Read through a lookup with a dot, e.g. <code>{{ lookupExample }}</code>.
+        </div>
       </div>
 
       <div v-if="isPicklist">
@@ -338,26 +400,28 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div class="card">
       <div class="section-title">Validation rules</div>
-      <table v-if="schema.validationRules.length">
-        <thead>
-          <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
-        </thead>
-        <tbody>
-          <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
-            <td>{{ rule.label }}</td>
-            <td><code>{{ rule.condition }}</code></td>
-            <td>{{ rule.errorMessage }}</td>
-            <td>{{ rule.active ? 'Yes' : 'No' }}</td>
-            <td class="right">
-              <div class="btn-row" style="justify-content: flex-end">
-                <button @click="editRule(index)">Edit</button>
-                <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-else class="empty">No validation rules.</div>
+      <div class="table-wrap">
+        <table v-if="schema.validationRules.length">
+          <thead>
+            <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
+              <td>{{ rule.label }}</td>
+              <td><code>{{ rule.condition }}</code></td>
+              <td>{{ rule.errorMessage }}</td>
+              <td>{{ rule.active ? 'Yes' : 'No' }}</td>
+              <td class="right">
+                <div class="btn-row" style="justify-content: flex-end">
+                  <button @click="editRule(index)">Edit</button>
+                  <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="empty">No validation rules.</div>
+      </div>
       <div class="btn-row" style="margin-top: 12px"><button @click="newRule">Add rule</button></div>
     </div>
 

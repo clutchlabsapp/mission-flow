@@ -34,7 +34,7 @@ struct RecordListQuery: Content {
     var search: String?
     var sortField: String?
     var sortDirection: SortDirection?
-    var filters: [ReportFilter]?
+    var filters: [ViewFilter]?
     var filterLogic: String?
 }
 
@@ -103,12 +103,11 @@ struct RecordService {
 
     // MARK: - Read
 
-    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
-        try requireRead(schema)
-        let page = max(query.page ?? 1, 1)
-        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
-        let builder = RecordQuery(schema: schema)
-
+    /// Everything that narrows a query — the object, sharing, the view's own
+    /// filters and the search box. Rows and summaries are the same question
+    /// asked two ways, so they build this once.
+    private func whereClause(schema: ObjectSchema, query: RecordListQuery,
+                             builder: RecordQuery) throws -> SQLQueryString {
         var conditions: [SQLQueryString] = []
         if let sharing = sharingClause(schema) { conditions.append(sharing) }
         if let combined = try FilterLogic.combine(
@@ -125,12 +124,21 @@ struct RecordService {
         for condition in conditions {
             whereSQL = "\(whereSQL) AND (\(condition))"
         }
+        return whereSQL
+    }
 
-        let sorts: [ReportSort] = {
+    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let page = max(query.page ?? 1, 1)
+        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+
+        let sorts: [ViewSort] = {
             if let field = query.sortField {
-                return [ReportSort(field: field, direction: query.sortDirection ?? .asc)]
+                return [ViewSort(field: field, direction: query.sortDirection ?? .asc)]
             }
-            return [ReportSort(field: "updatedAt", direction: .desc)]
+            return [ViewSort(field: "updatedAt", direction: .desc)]
         }()
         let orderSQL = try builder.orderBy(sorts) ?? "updated_at DESC"
 
@@ -145,10 +153,65 @@ struct RecordService {
         let countRow = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
         let total = (try? countRow?.decode(column: "total", as: Int.self)) ?? rows.count
 
-        var records = try rows.map { try dto(row: $0, schema: schema) }
+        let decoded: [(id: UUID, data: [String: JSONValue])] = try rows.map {
+            (try $0.decode(column: "id", as: UUID.self), try $0.decode(column: "data", as: [String: JSONValue].self))
+        }
+        let related = try await RelatedValueResolver(db: db, user: user)
+            .resolve(paths: FormulaSupport.relationshipPaths(schema: schema), schema: schema, records: decoded)
+
+        var records = try rows.enumerated().map { index, row in
+            try dto(row: row, schema: schema, related: related[decoded[index].id] ?? [:])
+        }
         records = try await withOwnerNames(records)
         records = try await withReferences(records, schema: schema)
         return RecordPage(records: records, total: total, page: page, pageSize: pageSize)
+    }
+
+    /// The matching record count without reading the records, for a view that
+    /// shows only its groups.
+    func count(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+        let row = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
+        let total = (try? row?.decode(column: "total", as: Int.self)) ?? 0
+        return RecordPage(records: [], total: total, page: 1, pageSize: query.pageSize ?? 0)
+    }
+
+    /// Runs a view: its rows, its groups, or both. A view that shows only its
+    /// groups never reads a record.
+    func run(schema: ObjectSchema, query: RecordListQuery,
+             definition: ViewDef) async throws -> (page: RecordPage, summary: ViewSummaryResult?) {
+        let wantsRows = !definition.isSummarized || definition.showRows
+        let page = wantsRows
+            ? try await list(schema: schema, query: query)
+            : try await count(schema: schema, query: query)
+        guard definition.isSummarized else { return (page, nil) }
+
+        var summary = try await summarize(schema: schema, query: query, definition: definition)
+        if definition.showRows {
+            summary.groups = ViewSummarizer.bucket(page.records, into: summary.groups,
+                                                   definition: definition, schema: schema)
+        }
+        return (page, summary)
+    }
+
+    func summarize(schema: ObjectSchema, query: RecordListQuery, definition: ViewDef) async throws -> ViewSummaryResult {
+        try requireRead(schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+        return try await summarizer(schema: schema).run(definition: definition, where: whereSQL, on: try sql)
+    }
+
+    /// Checked before a view is saved, so a definition that cannot be grouped
+    /// is refused at the point someone writes it rather than when it runs.
+    func validateSummary(schema: ObjectSchema, definition: ViewDef) throws {
+        try summarizer(schema: schema).validate(definition)
+    }
+
+    private func summarizer(schema: ObjectSchema) throws -> ViewSummarizer {
+        ViewSummarizer(schema: schema, user: user,
+                       builder: RecordQuery(schema: schema, dialect: RecordDialect(try sql)))
     }
 
     func get(schema: ObjectSchema, id: UUID) async throws -> RecordDTO {
@@ -162,7 +225,7 @@ struct RecordService {
         guard visible(schema, ownerID: row.$owner.id) else {
             throw Abort(.forbidden, reason: "You do not have access to this record")
         }
-        let dto = try makeDTO(row, schema: schema)
+        let dto = try makeDTO(row, schema: schema, related: try await relatedValues(for: row, schema: schema))
         let resolved = try await withReferences(try await withOwnerNames([dto]), schema: schema)
         return resolved.first ?? dto
     }
@@ -191,8 +254,11 @@ struct RecordService {
 
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let row = RecordRow(objectApiName: schema.apiName, data: values, ownerID: owner, createdBy: user.userID)
+        // The record, its search entry and its logs go in together: a rolled
+        // back save must not leave a search hit or an event behind.
         try await db.transaction { transaction in
             try await row.save(on: transaction)
+            try await SearchIndexService(db: transaction).record(id: try row.requireID(), schema: schema, data: values)
             try await ChangeLog(db: transaction, schema: schema).record(.created(
                 objectApiName: schema.apiName,
                 recordID: try row.requireID(),
@@ -201,7 +267,8 @@ struct RecordService {
                 data: row.data
             ))
         }
-        return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
+        let related = try await relatedValues(for: row, schema: schema)
+        return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
 
     func update(schema: ObjectSchema, id: UUID, input: [String: JSONValue], ownerID: UUID?) async throws -> RecordDTO {
@@ -230,6 +297,7 @@ struct RecordService {
         let after = row.data
         try await db.transaction { transaction in
             try await row.save(on: transaction)
+            try await SearchIndexService(db: transaction).record(id: id, schema: schema, data: after)
             try await ChangeLog(db: transaction, schema: schema).record(RecordChange.updated(
                 objectApiName: schema.apiName,
                 recordID: id,
@@ -240,7 +308,8 @@ struct RecordService {
                 after: after
             ))
         }
-        return try await withReferences([try makeDTO(row, schema: schema)], schema: schema)[0]
+        let related = try await relatedValues(for: row, schema: schema)
+        return try await withReferences([try makeDTO(row, schema: schema, related: related)], schema: schema)[0]
     }
 
     func delete(schema: ObjectSchema, id: UUID) async throws {
@@ -261,6 +330,7 @@ struct RecordService {
             let scoped = RecordService(db: transaction, user: user)
             try await scoped.cascade(from: schema, id: id)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
+            try await SearchIndexService(db: transaction).remove(ids: [id])
             try await ChangeLog(db: transaction, schema: schema).record(.deleted(
                 objectApiName: schema.apiName,
                 recordID: id,
@@ -283,7 +353,7 @@ struct RecordService {
                     SELECT id, data, owner_id FROM records
                     WHERE object_api_name = \(bind: child.apiName)
                       AND deleted_at IS NULL
-                      AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
+                      AND \(try RecordDialect(try sql).text(field.apiName)) = \(bind: id.uuidString)
                     """).all()
                 guard !children.isEmpty else { continue }
                 switch field.deleteConstraint ?? .setNull {
@@ -296,6 +366,7 @@ struct RecordService {
                         let childOwner = (try? childRow.decode(column: "owner_id", as: UUID?.self)) ?? nil
                         try await cascade(from: child, id: childID)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
+                        try await SearchIndexService(db: db).remove(ids: [childID])
                         try await log.record(.deleted(
                             objectApiName: child.apiName,
                             recordID: childID,
@@ -305,12 +376,15 @@ struct RecordService {
                         ))
                     }
                 case .setNull:
-                    // Scoped to live rows so an already-deleted child is left alone.
+                    // Scoped to live rows so an already-deleted child is left
+                    // alone. deleted_at also lets the lookup's partial index
+                    // apply: without it this is a sequential scan.
+                    let dialect = RecordDialect(try sql)
                     try await sql.raw("""
-                        UPDATE records SET data = data - \(bind: field.apiName)
+                        UPDATE records SET data = \(try dialect.withoutKey(field.apiName))
                         WHERE object_api_name = \(bind: child.apiName)
                           AND deleted_at IS NULL
-                          AND data ->> \(bind: field.apiName) = \(bind: id.uuidString)
+                          AND \(try dialect.text(field.apiName)) = \(bind: id.uuidString)
                         """).run()
                     for childRow in children {
                         let childID = try childRow.decode(column: "id", as: UUID.self)
@@ -333,32 +407,39 @@ struct RecordService {
         }
     }
 
-    /// Continues from the highest number ever issued — including deleted
-    /// records — so a delete can never hand the same number out twice.
+    /// Numbers come from a counter row per object and field, so they never
+    /// repeat after a delete and cost one row update rather than a scan.
     private func applyAutoNumbers(schema: ObjectSchema, values: [String: JSONValue]) async throws -> [String: JSONValue] {
         var result = values
         for field in schema.fields where field.type == .autoNumber {
-            let row = try await sql.raw("""
-                SELECT MAX(substring(data ->> \(bind: field.apiName) from '(\\d+)$')::bigint) AS highest
-                FROM records WHERE object_api_name = \(bind: schema.apiName)
-                """).first()
-            let highest = (try? row?.decode(column: "highest", as: Int?.self)) ?? nil
+            let next = try await RecordCounter.next(
+                object: schema.apiName, field: field.apiName, schema: schema, db: db
+            )
             let format = field.defaultValue?.displayString ?? "{0}"
-            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String((highest ?? 0) + 1)))
+            result[field.apiName] = .string(format.replacingOccurrences(of: "{0}", with: String(next)))
         }
         return result
     }
 
+    /// Relationship values for one record, for formulas that read through lookups.
+    private func relatedValues(for row: RecordRow, schema: ObjectSchema) async throws -> [String: JSONValue] {
+        let paths = FormulaSupport.relationshipPaths(schema: schema)
+        guard !paths.isEmpty, let id = row.id else { return [:] }
+        let resolved = try await RelatedValueResolver(db: db, user: user)
+            .resolve(paths: paths, schema: schema, records: [(id: id, data: row.data)])
+        return resolved[id] ?? [:]
+    }
+
     // MARK: - DTO mapping
 
-    private func dto(row: SQLRow, schema: ObjectSchema) throws -> RecordDTO {
+    private func dto(row: SQLRow, schema: ObjectSchema, related: [String: JSONValue]) throws -> RecordDTO {
         let id = try row.decode(column: "id", as: UUID.self)
         let data = try row.decode(column: "data", as: [String: JSONValue].self)
         let ownerID = try? row.decode(column: "owner_id", as: UUID?.self)
         return RecordDTO(
             id: id,
             objectApiName: schema.apiName,
-            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: data, user: user)),
+            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: data, user: user, related: related)),
             references: [:],
             ownerId: ownerID ?? nil,
             ownerName: nil,
@@ -369,11 +450,11 @@ struct RecordService {
         )
     }
 
-    private func makeDTO(_ row: RecordRow, schema: ObjectSchema) throws -> RecordDTO {
+    private func makeDTO(_ row: RecordRow, schema: ObjectSchema, related: [String: JSONValue]) throws -> RecordDTO {
         RecordDTO(
             id: try row.requireID(),
             objectApiName: schema.apiName,
-            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user)),
+            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user, related: related)),
             references: [:],
             ownerId: row.$owner.id,
             ownerName: nil,
@@ -416,13 +497,24 @@ struct RecordService {
         }
 
         var labels: [UUID: String] = [:]
-        let metadata = MetadataService(db: db)
+        // One metadata read for the page rather than one per referenced object.
+        let schemas = try await MetadataService(db: db).allSchemas()
+            .reduce(into: [String: ObjectSchema]()) { $0[$1.apiName] = $1 }
         for (objectApiName, ids) in idsByObject {
-            guard let targetSchema = try? await metadata.schema(objectApiName) else { continue }
+            guard let targetSchema = schemas[objectApiName] else { continue }
             let rows = try await RecordRow.query(on: db).filter(\.$id ~~ Array(ids)).all()
+            let targetPaths = FormulaSupport.relationshipPaths(schema: targetSchema)
+            let targetRelated = try await RelatedValueResolver(db: db, user: user).resolve(
+                paths: targetPaths,
+                schema: targetSchema,
+                records: rows.compactMap { row in row.id.map { (id: $0, data: row.data) } }
+            )
             for row in rows {
-                let computed = FormulaSupport.computed(schema: targetSchema, values: row.data, user: user)
-                labels[try row.requireID()] = (computed[targetSchema.nameField] ?? .null).displayString
+                let id = try row.requireID()
+                let computed = FormulaSupport.computed(
+                    schema: targetSchema, values: row.data, user: user, related: targetRelated[id] ?? [:]
+                )
+                labels[id] = (computed[targetSchema.nameField] ?? .null).displayString
             }
         }
 

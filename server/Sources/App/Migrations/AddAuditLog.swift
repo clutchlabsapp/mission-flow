@@ -18,11 +18,19 @@ struct AddAuditLog: AsyncMigration {
             .create()
 
         guard let sql = database as? SQLDatabase else { return }
-        try await sql.raw("ALTER TABLE audit_log ALTER COLUMN detail TYPE JSONB USING detail::jsonb").run()
+        let dialect = RecordDialect(sql)
+
+        if dialect.usesBinaryJSON {
+            try await sql.raw("ALTER TABLE audit_log ALTER COLUMN detail TYPE JSONB USING detail::jsonb").run()
+        }
         // The log is read newest-first, usually narrowed to one actor or action.
-        try await sql.raw("CREATE INDEX audit_log_at_idx ON audit_log (id DESC)").run()
-        try await sql.raw("CREATE INDEX audit_log_actor_idx ON audit_log (actor_id, id DESC)").run()
-        try await sql.raw("CREATE INDEX audit_log_action_idx ON audit_log (action, id DESC)").run()
+        for (name, columns) in [
+            ("audit_log_at_idx", dialect.descending("id")),
+            ("audit_log_actor_idx", "actor_id, \(dialect.descending("id"))"),
+            ("audit_log_action_idx", "action, \(dialect.descending("id"))"),
+        ] {
+            try await sql.raw("CREATE INDEX \(raw: name) ON audit_log (\(raw: columns))").run()
+        }
     }
 
     func revert(on database: Database) async throws {
