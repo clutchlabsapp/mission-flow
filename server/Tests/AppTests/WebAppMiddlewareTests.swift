@@ -51,6 +51,23 @@ final class WebAppMiddlewareTests: XCTestCase {
         XCTAssertContains(response.body.string, "Mission Flow")
     }
 
+    /// A link inside the build that points outside it is not a way out of the
+    /// build: standardizing a path resolves `..` but not links, so the check
+    /// follows links before comparing.
+    func testASymlinkOutOfTheBuildIsRefused() async throws {
+        let secret = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mission-flow-secret-\(UUID().uuidString).txt").path
+        try "the private key".write(toFile: secret, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(atPath: secret) }
+        try FileManager.default.createSymbolicLink(atPath: root + "/escape.txt", withDestinationPath: secret)
+
+        let response = try await get("/escape.txt")
+        XCTAssertFalse(response.body.string.contains("the private key"), "served a file from outside the build")
+        // It falls back to the app, the same as any path that names no file
+        // inside the build.
+        XCTAssertContains(response.body.string, "Mission Flow")
+    }
+
     /// A build file that is gone is gone. Falling back to the app's HTML would
     /// hand a browser a document where it asked for a script, which it reports
     /// as a syntax error in a file that does not exist any more.

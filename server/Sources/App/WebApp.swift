@@ -88,16 +88,20 @@ struct WebAppMiddleware: AsyncMiddleware {
     }
 
     /// Joins the request path to the root and refuses anything that escapes it.
-    /// The `..` check above catches the obvious form; this catches the rest,
-    /// including symlinks pointing outside the build.
+    ///
+    /// The `..` check above catches the obvious form. This catches the rest by
+    /// following symlinks on both sides before comparing: standardizing a path
+    /// resolves `..` but not links, so a link inside the build pointing out of
+    /// it would otherwise pass. Both sides are resolved, so a build directory
+    /// that is itself reached through a link still matches.
     private func safePath(_ decoded: String) -> String? {
         let joined = root + decoded.drop(while: { $0 == "/" })
-        let standardized = URL(fileURLWithPath: joined).standardizedFileURL.path
-        let resolvedRoot = URL(fileURLWithPath: root).standardizedFileURL.path
-        guard standardized == resolvedRoot || standardized.hasPrefix(resolvedRoot + "/") else {
+        let resolved = URL(fileURLWithPath: joined).resolvingSymlinksInPath().standardizedFileURL.path
+        let resolvedRoot = URL(fileURLWithPath: root).resolvingSymlinksInPath().standardizedFileURL.path
+        guard resolved == resolvedRoot || resolved.hasPrefix(resolvedRoot + "/") else {
             return nil
         }
-        return standardized
+        return resolved
     }
 
     private func isDirectory(_ path: String) -> Bool {
