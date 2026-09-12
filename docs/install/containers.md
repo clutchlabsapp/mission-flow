@@ -159,9 +159,12 @@ One image, built in three stages:
 1. **Node** builds the web app — type-check included — and writes a `.br` and a
    `.gz` beside every compressible file.
 2. **Swift** compiles a release binary with a statically linked standard
-   library.
+   library, then strips it — the symbols are more than half its size and
+   nothing in production reads them.
 3. The runtime stage is plain `ubuntu:noble` carrying the binary, the built web
-   app, a CA bundle and `curl` for the health check.
+   app and a CA bundle. No HTTP client: the container's health check is
+   `App health`, a subcommand of the binary, so the image carries neither
+   `curl` nor the TLS and Kerberos libraries that come with it.
 
 No toolchain of either kind ships in the final image, and it runs as a non-root
 `missionflow` user.

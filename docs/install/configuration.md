@@ -11,6 +11,7 @@ shell or set them in your process manager.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | `postgres://missionflow:missionflow@localhost:5433/missionflow` | Which database to use — see below |
+| `PORT` | `8080` | The port the server listens on, and the one its health check probes |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
 | `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
 | `ADMIN_PASSWORD` | `changeme123` | Used by `make seed` only |

@@ -35,15 +35,22 @@ COPY server/Tests ./Tests
 RUN swift build -c release --product App --static-swift-stdlib
 
 WORKDIR /staging
+# Stripped: the symbols are more than half the binary — 196 MB down to 91 MB —
+# and nothing in production reads them. A crash report loses its symbol names;
+# `swift test` and a debug build are untouched, since both build from source.
 RUN BIN="$(swift build --package-path /build -c release --show-bin-path)" \
     && cp "$BIN/App" ./ \
+    && strip -s ./App \
     && find -L "$BIN/" -regex '.*\.resources$' -exec cp -Ra {} ./ \;
 
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
 
+# No curl: the health check is a subcommand of the binary, so the image does
+# not carry an HTTP client — and the TLS, Kerberos and LDAP libraries that come
+# with one — for the sake of one request every ten seconds.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates tzdata curl \
+        ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --user-group --create-home --system --skel /dev/null --home-dir /app missionflow
@@ -58,8 +65,11 @@ ENV WEB_ROOT=/app/public
 USER missionflow:missionflow
 EXPOSE 8080
 
+# The binary checks itself, reading the same PORT the server listens on.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
-    CMD curl -fsS http://localhost:8080/health || exit 1
+    CMD ["./App", "health"]
 
 ENTRYPOINT ["./App"]
-CMD ["serve", "--env", "production", "--hostname", "0.0.0.0", "--port", "8080"]
+# No --port: PORT decides, so the server and the health check cannot be told
+# different things.
+CMD ["serve", "--env", "production", "--hostname", "0.0.0.0"]
