@@ -1,17 +1,25 @@
 name: mission-flow
 
-# Shared by the api, migrate and seed services — they run the same image with
+# Shared by the app, migrate and seed services — they run the same image with
 # different commands.
-x-api-environment: &api-environment
+x-app-environment: &app-environment
   DATABASE_URL: postgres://${POSTGRES_USER:-missionflow}:${POSTGRES_PASSWORD:-missionflow}@db:5432/${POSTGRES_DB:-missionflow}
   SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
-  # Secure cookies need HTTPS. Leave false for local compose; set it to true
-  # once a TLS-terminating proxy sits in front of the web service.
-  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+  # Caddy sets the forwarding headers, so the app can believe them: it marks
+  # the session cookie Secure when Caddy says the browser is on HTTPS, and
+  # records the real client address rather than Caddy's.
+  TRUSTED_PROXY: "true"
+  # Only needed to override that, for a proxy that forwards no X-Forwarded-Proto.
+  # SESSION_COOKIE_SECURE: "true"
   ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
   ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
   EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
   EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
+
+x-app-build: &app-build
+  # The root, because the image carries the API and the web app it serves.
+  context: .
+  dockerfile: server/Dockerfile
 
 services:
   db:
@@ -20,9 +28,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-missionflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
       POSTGRES_DB: ${POSTGRES_DB:-missionflow}
-    ports:
-      # 5433 on the host so it can't collide with a local Postgres on 5432.
-      - "${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -32,25 +37,23 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # One-shot: creates the system tables, then exits. The api waits for it.
+  # One-shot: creates the system tables, then exits. The app waits for it.
   migrate:
-    build:
-      context: ./server
-    image: mission-flow-api
+    build: *app-build
+    image: mission-flow
     command: ["migrate", "--yes"]
-    environment: *api-environment
+    environment: *app-environment
     depends_on:
       db:
         condition: service_healthy
     restart: "no"
 
-  api:
-    build:
-      context: ./server
-    image: mission-flow-api
-    environment: *api-environment
-    ports:
-      - "${API_PORT:-8080}:8080"
+  # Serves the API and the web app together. Not published directly: Caddy is
+  # the only way in, so there is one place TLS is handled.
+  app:
+    build: *app-build
+    image: mission-flow
+    environment: *app-environment
     depends_on:
       db:
         condition: service_healthy
@@ -58,14 +61,27 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  web:
-    build:
-      context: ./web
-    image: mission-flow-web
+  # Terminates TLS and forwards everything to the app.
+  #
+  # Set DOMAIN to a public hostname and Caddy obtains and renews a certificate
+  # on its own — no ACME client to install, no renewal to schedule. Left unset
+  # it serves plain HTTP on :80, which is what a local trial wants.
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:-:80}
     ports:
-      - "${WEB_PORT:-3000}:80"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and ACME account keys. Losing this volume means asking
+      # Let's Encrypt for everything again, against their rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
-      api:
+      app:
         condition: service_healthy
     restart: unless-stopped
 
@@ -73,11 +89,10 @@ services:
   #   docker compose --profile seed run --rm seed
   seed:
     profiles: ["seed"]
-    build:
-      context: ./server
-    image: mission-flow-api
+    build: *app-build
+    image: mission-flow
     command: ["seed"]
-    environment: *api-environment
+    environment: *app-environment
     depends_on:
       db:
         condition: service_healthy
@@ -87,3 +102,5 @@ services:
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:

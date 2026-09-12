@@ -38,11 +38,7 @@ struct AuthController: RouteCollection {
         let expires = Date().addingTimeInterval(Double(ttlDays) * 86400)
         try await UserSession(token: token, userID: try user.requireID(), expiresAt: expires).save(on: req.db)
 
-        // Secure cookies are dropped by browsers over plain HTTP, so containers
-        // behind a proxy that terminates TLS elsewhere can override the default.
-        let secureCookie = Environment.get("SESSION_COOKIE_SECURE")
-            .map { ["true", "1", "yes"].contains($0.lowercased()) }
-            ?? (req.application.environment == .production)
+        let secureCookie = req.browserIsOnHTTPS
 
         // No target: the actor column already names who signed in.
         await req.audit(AuditAction.signIn, actorEmail: user.email)
@@ -83,6 +79,34 @@ struct AuthController: RouteCollection {
             throw Abort(.unauthorized)
         }
         return MeResponse(user: user.asPublic(), permissions: ctx.permissions)
+    }
+}
+
+extension Request {
+    /// Whether the browser reached us over HTTPS, which decides if the session
+    /// cookie may be marked `Secure`.
+    ///
+    /// TLS is terminated in front, so the connection here is plain either way
+    /// and the answer has to come from the proxy's `X-Forwarded-Proto` — and
+    /// only when the deployment says a proxy sets it, since anyone can send
+    /// that header.
+    ///
+    /// `SESSION_COOKIE_SECURE` still overrides, for a setup that forwards no
+    /// such header. Without the override this is worked out per request rather
+    /// than configured once, which matters because getting it wrong is quiet in
+    /// both directions: too eager and sign-in fails on a plain-HTTP install,
+    /// too lax and the cookie travels unencrypted on a real one.
+    var browserIsOnHTTPS: Bool {
+        if let configured = Environment.get("SESSION_COOKIE_SECURE") {
+            return ["true", "1", "yes"].contains(configured.lowercased())
+        }
+        if TrustedProxy.isConfigured,
+           let proto = headers.first(name: "X-Forwarded-Proto")?
+               .split(separator: ",").first?
+               .trimmingCharacters(in: .whitespaces) {
+            return proto.lowercased() == "https"
+        }
+        return application.environment == .production
     }
 }
 

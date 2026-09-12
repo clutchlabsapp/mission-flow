@@ -7,33 +7,42 @@ Every object type, field, relationship, and validation rule is defined as data, 
 ## Stack
 
 - **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16 or SQLite
-- **Web** — Vue 3, Vite, TypeScript
+- **Web** — Vue 3, Vite, TypeScript, built and then served by the API itself
 - **Storage** — Postgres or SQLite, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
 ## Running it
 
-Containers, all three services:
+Containers:
 
 ```bash
 cp .env.example .env          # optional; every value has a default
-docker compose up -d --build  # db + api + web
+docker compose up -d --build  # database, app, and Caddy in front
 docker compose --profile seed run --rm seed
 ```
 
-Then open <http://localhost:3000>.
+Then open <http://localhost>. Set `DOMAIN` to a public hostname and Caddy
+obtains and renews an HTTPS certificate on its own — no ACME client to install,
+no renewal to schedule.
 
-Or run it locally for development:
+Or run it locally:
 
 ```bash
-make db        # Postgres 16 on :5433 via docker compose
-make migrate   # create the system tables
-make seed      # admin user, two profiles, starter schema
-make server    # API on :8080
-make web       # UI on :5173
+make db         # Postgres 16 on :5433 via docker compose
+make migrate    # create the system tables
+make seed       # admin user, two profiles, starter schema
+make serve-all  # build the web app and serve everything on :8080
 ```
 
-Then sign in at http://localhost:5173 as `admin@missionflow.local` / `changeme123`
-(override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding).
+Then sign in at <http://localhost:8080> as `admin@missionflow.local` /
+`changeme123` (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding).
+
+While working on the front end, run `make server` and `make web` instead, for
+Vite's hot reload on :5173.
+
+One server answers the browser and the API. Which paths are the API, which are
+immutable assets, and which fall back to the single-page app are decided in the
+application, so nothing in front of it has to be told — Caddy's whole config is
+a hostname and `reverse_proxy`.
 
 ## What's installed by default
 

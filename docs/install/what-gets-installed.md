@@ -7,8 +7,11 @@ The pieces that end up running, and the tables behind them.
 | Piece | Where | Notes |
 | --- | --- | --- |
 | Postgres 16 or SQLite | Postgres at localhost:5433, Docker volume `pgdata`; SQLite is a file | Chosen by `DATABASE_URL` |
-| API | localhost:8080 | Swift + Vapor |
-| Web app | localhost:5173 | Vite dev server, proxies `/api` to port 8080 |
+| App | localhost:8080 | Swift + Vapor, serving the API and the built web app |
+| Caddy | localhost:80 and :443 | Containers only; terminates TLS and forwards to the app |
+
+While working on the front end the Vite dev server runs on localhost:5173
+instead, proxying `/api` to port 8080 — see the [Quickstart](quickstart.md).
 
 Fifteen tables get created, and adding fields and objects later never adds more.
 
