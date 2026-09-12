@@ -158,11 +158,14 @@ never implies a value the reader cannot see.
 
 A dashboard tile names a view and a figure; running a dashboard runs each view
 separately, as the person looking, and a tile whose view they cannot see carries
-its reason instead of a number rather than failing the page. Charts take the
-categorical palette from a fixed, colour-blind-validated order rather than
-generating hues from the brand accent, which would put indistinguishable
-neighbours beside each other; the accent colours single-series charts, where the
-axis carries identity.
+its reason instead of a number rather than failing the page. Charts are Vega-Lite specs
+built from the app's own CSS tokens, so a tile follows the theme and the
+branding without being redrawn by hand; Vega rides in the dashboard's own lazily
+loaded chunk (~300 KB gzipped), which no other screen pays for. The categorical
+palette is a fixed, colour-blind-validated order rather than hues generated from
+the brand accent, which would put indistinguishable neighbours beside each
+other; the accent colours single-series charts, where the axis carries
+identity.
 
 Views are metadata rather than records, so visibility is decided on the view
 (`private`, `shared`, or named `profiles`) instead of by the record sharing
