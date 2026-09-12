@@ -43,7 +43,7 @@ final class RecordQueryIntegrationTests: DualDriverTestCase {
         try await forEachDatabase { harness in
             let (_, records, orgID) = try await seed(harness)
 
-            func filtered(_ filters: [ReportFilter], logic: String? = nil) async throws -> [String] {
+            func filtered(_ filters: [ViewFilter], logic: String? = nil) async throws -> [String] {
                 let page = try await records.list(schema: Fixture.deal,
                                                   query: RecordListQuery(filters: filters, filterLogic: logic))
                 return titles(page).sorted()

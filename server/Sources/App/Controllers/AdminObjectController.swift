@@ -58,6 +58,7 @@ struct AdminObjectController: RouteCollection {
         try await definition.save(on: req.db)
         try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
         try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
+        try await DefaultViewService.ensure(for: schema, on: req.db)
         return schema
     }
 

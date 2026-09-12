@@ -45,7 +45,7 @@ struct RecordQuery {
         }
     }
 
-    func clause(for filter: ReportFilter) throws -> SQLQueryString {
+    func clause(for filter: ViewFilter) throws -> SQLQueryString {
         let value = filter.value ?? .null
         let field = schema.field(filter.field)
 
@@ -154,7 +154,7 @@ struct RecordQuery {
         return sql
     }
 
-    func orderBy(_ sorts: [ReportSort]) throws -> SQLQueryString? {
+    func orderBy(_ sorts: [ViewSort]) throws -> SQLQueryString? {
         // Computed fields have no column to sort on.
         let sorts = sorts.filter { SystemColumn(rawValue: $0.field) != nil || schema.field($0.field)?.isComputed == false }
         guard !sorts.isEmpty else { return nil }

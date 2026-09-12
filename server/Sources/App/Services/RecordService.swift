@@ -34,7 +34,7 @@ struct RecordListQuery: Content {
     var search: String?
     var sortField: String?
     var sortDirection: SortDirection?
-    var filters: [ReportFilter]?
+    var filters: [ViewFilter]?
     var filterLogic: String?
 }
 
@@ -103,12 +103,11 @@ struct RecordService {
 
     // MARK: - Read
 
-    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
-        try requireRead(schema)
-        let page = max(query.page ?? 1, 1)
-        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
-        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
-
+    /// Everything that narrows a query — the object, sharing, the view's own
+    /// filters and the search box. Rows and summaries are the same question
+    /// asked two ways, so they build this once.
+    private func whereClause(schema: ObjectSchema, query: RecordListQuery,
+                             builder: RecordQuery) throws -> SQLQueryString {
         var conditions: [SQLQueryString] = []
         if let sharing = sharingClause(schema) { conditions.append(sharing) }
         if let combined = try FilterLogic.combine(
@@ -125,12 +124,21 @@ struct RecordService {
         for condition in conditions {
             whereSQL = "\(whereSQL) AND (\(condition))"
         }
+        return whereSQL
+    }
 
-        let sorts: [ReportSort] = {
+    func list(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let page = max(query.page ?? 1, 1)
+        let pageSize = min(max(query.pageSize ?? 50, 1), 500)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+
+        let sorts: [ViewSort] = {
             if let field = query.sortField {
-                return [ReportSort(field: field, direction: query.sortDirection ?? .asc)]
+                return [ViewSort(field: field, direction: query.sortDirection ?? .asc)]
             }
-            return [ReportSort(field: "updatedAt", direction: .desc)]
+            return [ViewSort(field: "updatedAt", direction: .desc)]
         }()
         let orderSQL = try builder.orderBy(sorts) ?? "updated_at DESC"
 
@@ -157,6 +165,35 @@ struct RecordService {
         records = try await withOwnerNames(records)
         records = try await withReferences(records, schema: schema)
         return RecordPage(records: records, total: total, page: page, pageSize: pageSize)
+    }
+
+    /// The matching record count without reading the records, for a view that
+    /// shows only its groups.
+    func count(schema: ObjectSchema, query: RecordListQuery) async throws -> RecordPage {
+        try requireRead(schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+        let row = try await sql.raw("SELECT COUNT(*) AS total FROM records WHERE \(whereSQL)").first()
+        let total = (try? row?.decode(column: "total", as: Int.self)) ?? 0
+        return RecordPage(records: [], total: total, page: 1, pageSize: query.pageSize ?? 0)
+    }
+
+    func summarize(schema: ObjectSchema, query: RecordListQuery, definition: ViewDef) async throws -> ViewSummaryResult {
+        try requireRead(schema)
+        let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
+        let whereSQL = try whereClause(schema: schema, query: query, builder: builder)
+        return try await summarizer(schema: schema).run(definition: definition, where: whereSQL, on: try sql)
+    }
+
+    /// Checked before a view is saved, so a definition that cannot be grouped
+    /// is refused at the point someone writes it rather than when it runs.
+    func validateSummary(schema: ObjectSchema, definition: ViewDef) throws {
+        try summarizer(schema: schema).validate(definition)
+    }
+
+    private func summarizer(schema: ObjectSchema) throws -> ViewSummarizer {
+        ViewSummarizer(schema: schema, user: user,
+                       builder: RecordQuery(schema: schema, dialect: RecordDialect(try sql)))
     }
 
     func get(schema: ObjectSchema, id: UUID) async throws -> RecordDTO {

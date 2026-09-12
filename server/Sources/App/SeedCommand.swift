@@ -33,6 +33,8 @@ struct SeedCommand: AsyncCommand {
             }
         }
 
+        try await DefaultViewService.ensureAll(on: db)
+
         var standardProfileID: UUID?
         for profile in SeedData.profiles {
             if let existing = try await Profile.query(on: db).filter(\.$name == profile.name).first() {
