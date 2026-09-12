@@ -15,7 +15,7 @@ shell or set them in your process manager.
 | `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
 | `ADMIN_PASSWORD` | `changeme123` | Used by `make seed` only |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
-| `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle |
+| `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle. Must exceed your slowest write; the server warns when one outruns it |
 
 The port is a command-line flag, not a variable:
 
