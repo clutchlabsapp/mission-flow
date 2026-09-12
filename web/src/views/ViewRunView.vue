@@ -1,0 +1,86 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { api } from '../api'
+import ViewTable from '../components/ViewTable.vue'
+import type { ObjectDetail, SavedView, ViewResult } from '../types'
+
+const route = useRoute()
+const view = ref<SavedView | null>(null)
+const result = ref<ViewResult | null>(null)
+const schema = ref<ObjectDetail | null>(null)
+const page = ref(1)
+const error = ref('')
+
+async function load() {
+  error.value = ''
+  try {
+    view.value = await api.get<SavedView>(`/views/${route.params.id}`)
+    schema.value = await api.get<ObjectDetail>(`/metadata/objects/${view.value.objectApiName}`)
+    await run()
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+async function run() {
+  result.value = await api.get<ViewResult>(`/views/${route.params.id}/run?page=${page.value}`)
+}
+
+function turnPage(delta: number) {
+  page.value += delta
+  run()
+}
+
+/** The export is the rows as shown, so it follows the view's own columns. */
+function downloadCsv() {
+  if (!result.value) return
+  const columns = result.value.columns
+  const rows = result.value.summary && !result.value.definition.showRows
+    ? []
+    : (result.value.summary?.groups.flatMap((g) => g.records) ?? result.value.page.records)
+  const escape = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
+  const body = [
+    columns.map((c) => escape(c.label)).join(','),
+    ...rows.map((record) => columns.map((c) => escape(record.data[c.apiName])).join(',')),
+  ].join('\n')
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' }))
+  link.download = `${view.value?.name ?? 'view'}.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+
+watch(() => route.params.id, () => { page.value = 1; load() }, { immediate: true })
+</script>
+
+<template>
+  <div v-if="error" class="banner error">{{ error }}</div>
+  <template v-if="view && result">
+    <div class="page-header">
+      <div>
+        <h1>{{ view.name }}</h1>
+        <div class="sub">
+          {{ result.page.total }} record(s)
+          <span v-if="view.description"> · {{ view.description }}</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <router-link class="btn" :to="`/o/${view.objectApiName}?view=${view.id}`">
+          Open in {{ schema?.schema.labelPlural ?? 'list' }}
+        </router-link>
+        <button @click="downloadCsv">Export CSV</button>
+        <router-link v-if="view.canEdit" class="btn" :to="`/views/${view.id}/edit`">Edit</router-link>
+      </div>
+    </div>
+
+    <div class="card">
+      <ViewTable :result="result" :schema="schema" />
+      <div v-if="result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
+        <button :disabled="page === 1" @click="turnPage(-1)">Previous</button>
+        <span class="muted">Page {{ page }} of {{ Math.ceil(result.page.total / result.definition.rowLimit) }}</span>
+        <button :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">Next</button>
+      </div>
+    </div>
+  </template>
+</template>

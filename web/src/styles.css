@@ -483,3 +483,24 @@ label .req { color: var(--danger); }
     padding-top: 6px;
   }
 }
+
+/* --- views ---------------------------------------------------------------- */
+
+.view-group { margin-bottom: 18px; }
+.view-group-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  margin-bottom: 6px;
+}
+.view-group-header .pill { background: var(--surface); }
+.total-row { background: var(--info-bg); border: 1px solid var(--info-border); }
+.group-note { font-size: 12px; padding: 4px 10px; }
+
+.view-picker { display: flex; align-items: center; gap: 8px; }
+.view-picker select { max-width: 260px; }
+tfoot td { border-top: 2px solid var(--border); }

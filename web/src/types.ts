@@ -140,27 +140,80 @@ export type FilterOperator =
   | 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte'
   | 'contains' | 'startsWith' | 'includes' | 'isNull' | 'notNull'
 
-export interface ReportFilter {
+export interface ViewFilter {
   field: string
   op: FilterOperator
   value?: unknown
 }
 
-export interface ReportDef {
+export type AggregateFunction = 'count' | 'sum' | 'avg' | 'min' | 'max'
+
+export interface ViewAggregate {
+  function: AggregateFunction
+  field?: string | null
+}
+
+export interface ViewDef {
   objectApiName: string
   columns: string[]
-  filters: ReportFilter[]
+  filters: ViewFilter[]
   filterLogic?: string | null
   sorts: { field: string; direction: 'asc' | 'desc' }[]
   rowLimit: number
+  summarizeBy: string[]
+  aggregates: ViewAggregate[]
+  /// Whether the records stay on screen under their group headings.
+  showRows: boolean
 }
 
-export interface ReportSummary {
+export type ViewVisibility = 'private' | 'shared' | 'profiles'
+
+export interface SavedView {
   id: string
   name: string
   description?: string | null
-  definition: ReportDef
+  objectApiName: string
+  definition: ViewDef
+  visibility: ViewVisibility
+  visibleToProfiles: string[]
+  isDefault: boolean
+  createdBy?: string | null
+  canEdit: boolean
   updatedAt?: string
+}
+
+export interface ViewGroup {
+  keys: (string | null)[]
+  count: number
+  values: Record<string, number | null>
+  records: RecordDTO[]
+}
+
+export interface ViewSummaryResult {
+  groups: ViewGroup[]
+  total: ViewGroup
+}
+
+export interface ViewResult {
+  definition: ViewDef
+  columns: FieldDef[]
+  page: RecordPage
+  summary: ViewSummaryResult | null
+}
+
+/** An empty view of an object, for the builder to start from. */
+export function blankView(objectApiName: string, columns: string[] = []): ViewDef {
+  return {
+    objectApiName,
+    columns,
+    filters: [],
+    filterLogic: null,
+    sorts: [],
+    rowLimit: 50,
+    summarizeBy: [],
+    aggregates: [],
+    showRows: true,
+  }
 }
 
 export interface UserPublic {

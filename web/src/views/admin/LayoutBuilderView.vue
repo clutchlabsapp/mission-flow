@@ -122,25 +122,12 @@ watch(() => route.params.object, load, { immediate: true })
     <div class="btn-row" style="margin-bottom: 20px"><button @click="addSection">Add section</button></div>
 
     <div class="card">
-      <div class="section-title">
-        List view columns
-        <HelpTip
-          text="The columns shown when someone opens this object from the left nav. The **first** column is the link to the record, so put something recognisable there."
-          label="Help for List view columns"
-        />
-      </div>
-      <div class="grid cols-3">
-        <label v-for="field in schema.fields" :key="field.apiName" style="display: flex; gap: 6px; color: var(--text)">
-          <input
-            type="checkbox"
-            :checked="layout.listViewColumns.includes(field.apiName)"
-            @change="($event.target as HTMLInputElement).checked
-              ? layout.listViewColumns.push(field.apiName)
-              : layout.listViewColumns.splice(layout.listViewColumns.indexOf(field.apiName), 1)"
-          />
-          {{ field.label }}
-        </label>
-      </div>
+      <div class="section-title">List columns</div>
+      <p class="muted" style="margin: 0">
+        Columns on the list screen belong to a view now, not to the layout.
+        <router-link :to="`/o/${route.params.object}`">Open {{ schema.labelPlural }}</router-link>
+        and edit the view it opens on.
+      </p>
     </div>
 
     <div class="card">

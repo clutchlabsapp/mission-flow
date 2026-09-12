@@ -41,7 +41,7 @@ async function signOut() {
         {{ o.labelPlural }}
       </router-link>
       <div class="section">Analyze</div>
-      <router-link to="/reports">Reports</router-link>
+      <router-link to="/views">Views</router-link>
       <template v-if="session.user.isAdmin">
         <div class="section">Setup</div>
         <router-link to="/admin">Object Manager</router-link>

@@ -1,68 +1,79 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
-import FieldValue from '../components/FieldValue.vue'
-import type { FieldDef, LayoutDef, ObjectDetail, RecordPage } from '../types'
+import HelpTip from '../components/HelpTip.vue'
+import ViewTable from '../components/ViewTable.vue'
+import type { ObjectDetail, SavedView, ViewResult } from '../types'
 
 const route = useRoute()
+const router = useRouter()
+
 const detail = ref<ObjectDetail | null>(null)
-const layout = ref<LayoutDef | null>(null)
-const page = ref<RecordPage | null>(null)
-const columns = ref<FieldDef[]>([])
+const views = ref<SavedView[]>([])
+const current = ref<SavedView | null>(null)
+const result = ref<ViewResult | null>(null)
 const search = ref('')
-const sortField = ref('')
-const sortDirection = ref<'asc' | 'desc'>('asc')
-const pageNumber = ref(1)
+const page = ref(1)
 const error = ref('')
+
+const objectApiName = computed(() => route.params.object as string)
+const rowLimit = computed(() => result.value?.definition.rowLimit ?? 50)
+const pageCount = computed(() => Math.ceil((result.value?.page.total ?? 0) / rowLimit.value))
+
+/// Which view each object was last left on, so coming back lands where you were.
+const remembered = (object: string) => {
+  try { return localStorage.getItem(`mission-flow-view-${object}`) } catch { return null }
+}
+const remember = (object: string, id: string) => {
+  try { localStorage.setItem(`mission-flow-view-${object}`, id) } catch { /* storage may be blocked */ }
+}
 
 async function load() {
   error.value = ''
-  const object = route.params.object as string
+  page.value = 1
+  search.value = ''
   try {
-    detail.value = await api.get<ObjectDetail>(`/metadata/objects/${object}`)
-    layout.value = await api.get<LayoutDef>(`/metadata/objects/${object}/layout`)
-    columns.value = layout.value.listViewColumns
-      .map((name) => detail.value!.schema.fields.find((f) => f.apiName === name))
-      .filter((f): f is FieldDef => !!f)
-    await loadRecords()
+    detail.value = await api.get<ObjectDetail>(`/metadata/objects/${objectApiName.value}`)
+    views.value = await api.get<SavedView[]>(`/views?object=${objectApiName.value}`)
+    const wanted = (route.query.view as string) || remembered(objectApiName.value)
+    current.value = views.value.find((v) => v.id === wanted)
+      ?? views.value.find((v) => v.isDefault)
+      ?? views.value[0]
+      ?? null
+    await run()
   } catch (e) {
     error.value = (e as Error).message
   }
 }
 
-async function loadRecords() {
-  const object = route.params.object as string
-  const params = new URLSearchParams({ page: String(pageNumber.value), pageSize: '25' })
+async function run() {
+  if (!current.value) return
+  const params = new URLSearchParams({ page: String(page.value) })
   if (search.value) params.set('search', search.value)
-  if (sortField.value) {
-    params.set('sortField', sortField.value)
-    params.set('sortDirection', sortDirection.value)
-  }
-  page.value = await api.get<RecordPage>(`/records/${object}?${params}`)
+  result.value = await api.get<ViewResult>(`/views/${current.value.id}/run?${params}`)
 }
 
-function sortBy(field: string) {
-  if (sortField.value === field) {
-    sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
-  } else {
-    sortField.value = field
-    sortDirection.value = 'asc'
-  }
-  loadRecords()
+function chooseView(id: string) {
+  current.value = views.value.find((v) => v.id === id) ?? current.value
+  if (current.value) remember(objectApiName.value, current.value.id)
+  page.value = 1
+  router.replace({ query: { ...route.query, view: id } })
+  run()
 }
 
 function turnPage(delta: number) {
-  pageNumber.value = Math.max(1, pageNumber.value + delta)
-  loadRecords()
+  page.value += delta
+  run()
 }
 
-watch(() => route.params.object, () => {
-  pageNumber.value = 1
-  search.value = ''
-  sortField.value = ''
-  load()
-}, { immediate: true })
+let searchTimer: number | undefined
+function onSearch() {
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => { page.value = 1; run() }, 200)
+}
+
+watch(() => route.params.object, load, { immediate: true })
 </script>
 
 <template>
@@ -71,7 +82,7 @@ watch(() => route.params.object, () => {
     <div class="page-header">
       <div>
         <h1>{{ detail.schema.labelPlural }}</h1>
-        <div class="sub">{{ page?.total ?? 0 }} record(s)</div>
+        <div class="sub">{{ result?.page.total ?? 0 }} record(s)</div>
       </div>
       <router-link v-if="detail.permission.create" class="btn primary" :to="`/o/${detail.schema.apiName}/new`">
         New {{ detail.schema.label }}
@@ -80,37 +91,28 @@ watch(() => route.params.object, () => {
 
     <div class="card">
       <div class="toolbar">
-        <input v-model="search" type="search" placeholder="Search…" @input="pageNumber = 1; loadRecords()" />
+        <div class="view-picker">
+          <select v-if="views.length > 1" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
+            <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
+          </select>
+          <strong v-else-if="current">{{ current.name }}</strong>
+          <HelpTip
+            text="A view decides which records you see, which columns show, and how they are sorted or summarized. Change one in **Views**, or make your own — it is the same thing a report is."
+            label="Help for views"
+          />
+        </div>
+        <input v-model="search" type="search" placeholder="Search…" @input="onSearch" />
+        <span class="spacer"></span>
+        <router-link v-if="current?.canEdit" class="btn" :to="`/views/${current.id}/edit`">Edit view</router-link>
+        <router-link class="btn" :to="`/views/new?object=${objectApiName}`">New view</router-link>
       </div>
 
-      <table v-if="page && page.records.length" class="stack">
-        <thead>
-          <tr>
-            <th v-for="column in columns" :key="column.apiName" @click="sortBy(column.apiName)">
-              {{ column.label }}
-              <span v-if="sortField === column.apiName">{{ sortDirection === 'asc' ? '▲' : '▼' }}</span>
-            </th>
-            <th>Owner</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="record in page.records" :key="record.id">
-            <td v-for="(column, index) in columns" :key="column.apiName" :data-label="column.label">
-              <router-link v-if="index === 0" :to="`/o/${detail.schema.apiName}/${record.id}`">
-                <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
-              </router-link>
-              <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
-            </td>
-            <td class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <div v-else class="empty">No records yet.</div>
+      <ViewTable v-if="result" :result="result" :schema="detail" />
 
-      <div v-if="page && page.total > page.pageSize" class="btn-row" style="margin-top: 14px">
-        <button :disabled="pageNumber === 1" @click="turnPage(-1)">Previous</button>
-        <span class="muted">Page {{ page.page }} of {{ Math.ceil(page.total / page.pageSize) }}</span>
-        <button :disabled="pageNumber * page.pageSize >= page.total" @click="turnPage(1)">Next</button>
+      <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
+        <button :disabled="page === 1" @click="turnPage(-1)">Previous</button>
+        <span class="muted">Page {{ page }} of {{ pageCount }}</span>
+        <button :disabled="page >= pageCount" @click="turnPage(1)">Next</button>
       </div>
     </div>
   </template>
