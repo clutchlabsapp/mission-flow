@@ -28,7 +28,7 @@ extend(transforms, tx, vtx, encode)
  * the single-series charts, where identity comes from the axis rather than the
  * colour.
  */
-const CATEGORICAL = {
+export const CATEGORICAL = {
   light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948'],
   dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'],
 }
@@ -51,6 +51,13 @@ export interface ChartRow {
  * The theme, as Vega config. Colours are never compiled into a spec: the same
  * drawing is themed by what the page says at the moment it is drawn.
  */
+export function chartTokens() {
+  return {
+    accent: token('--brand', '#1b7f6b'),
+    surface: token('--surface', '#ffffff'),
+  }
+}
+
 function themeConfig(mode: 'light' | 'dark') {
   const text = token('--text', '#16325c')
   const muted = token('--muted', '#54698d')

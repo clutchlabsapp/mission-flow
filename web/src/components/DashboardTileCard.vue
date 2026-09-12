@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { MAXIMUM_SLICES, render } from '../charts'
+import { isChart, MAXIMUM_SLICES, render } from '../charts'
+import { downloadSpec, vegaLiteExport } from '../export'
 import { groupLabel } from '../groups'
+import { session } from '../session'
 import { preference } from '../theme'
 import ViewTable from './ViewTable.vue'
 import type { DashboardTile, ObjectDetail, TileResult, ViewGroup } from '../types'
@@ -42,6 +44,26 @@ const gaugePercent = computed(() => {
   return Math.min(Math.round((figure(total.value) / target) * 100), 999)
 })
 
+/// The rows as drawn, which is what an exported spec should carry.
+function plotted(): { label: string; value: number }[] {
+  const isRound = props.tile.kind === 'pie' || props.tile.kind === 'donut'
+  return isRound
+    ? folded(groups.value)
+    : groups.value.map((group) => ({ label: labelFor(group), value: figure(group) }))
+}
+
+/// Exporting hands over the chart's definition, not records anyone could not
+/// already see — but it is a developer's errand, so only administrators are
+/// offered it.
+const canExport = computed(() =>
+  session.user?.isAdmin === true && groups.value.length > 0 && isChart(props.tile.kind))
+
+function exportSpec() {
+  if (!props.result) return
+  const name = props.tile.title || props.result.viewName || 'chart'
+  downloadSpec(name, vegaLiteExport(props.tile, props.result, props.schema ?? null, plotted(), preference.resolved))
+}
+
 function labelFor(group: ViewGroup): string {
   return groupLabel(group.keys, props.result?.definition?.summarizeBy ?? [], props.schema ?? null)
 }
@@ -64,12 +86,7 @@ async function draw() {
   view = null
   if (!plot.value || !groups.value.length) return
 
-  const isRound = props.tile.kind === 'pie' || props.tile.kind === 'donut'
-  const rows = isRound
-    ? folded(groups.value)
-    : groups.value.map((group) => ({ label: labelFor(group), value: figure(group) }))
-
-  view = await render(plot.value, props.tile.kind, rows, preference.resolved)
+  view = await render(plot.value, props.tile.kind, plotted(), preference.resolved)
 }
 
 onMounted(draw)
@@ -85,6 +102,14 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
     <div class="tile-header">
       <strong>{{ title }}</strong>
       <span v-if="tile.kind !== 'metric' && tile.kind !== 'table'" class="muted tile-measure">{{ measureLabel }}</span>
+      <button
+        v-if="canExport"
+        class="link-button muted"
+        title="Download this chart as a Vega-Lite spec"
+        @click="exportSpec"
+      >
+        Export spec
+      </button>
       <router-link v-if="result?.viewName" class="muted" :to="`/views/${tile.viewId}`">Open view</router-link>
     </div>
 

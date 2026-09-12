@@ -61,6 +61,16 @@ is looking, so:
 
 That is deliberate. A dashboard is never a way around permissions.
 
+## Exporting a chart's definition
+
+Administrators see **Export spec** on each chart tile. It downloads the chart as
+a Vega-Lite JSON file — the same definition the tile draws, with the fields named
+after your data (`stage`, `sum_of_amount`) and the current rows carried along
+under their own name.
+
+The file opens as-is in the Vega editor, and works in Deneb for Power BI: point
+its `data` at your own source in place of the rows it came with.
+
 ## Keeping it current
 
 Tiles are worked out when the page loads. **Refresh** runs them all again
