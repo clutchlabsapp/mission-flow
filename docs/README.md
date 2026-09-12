@@ -81,3 +81,10 @@ Screenshots show the eight objects a new install ships with: Person, Group,
 Membership, Initiative, Participation, Transaction, Interaction and Task. If
 your administrator has renamed or added objects, your screens will differ in
 their labels; the mechanics are the same.
+
+---
+
+Mission Flow is free software under the [GNU Affero General Public License,
+version 3](../LICENSE). You may use, modify and redistribute it, including
+commercially; if you run a modified version as a service, its users are
+entitled to your source.
