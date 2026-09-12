@@ -240,6 +240,26 @@ Views are metadata rather than records, so visibility is decided on the view
 rules. Every object gets a default view when it is created, seeded from the
 columns its layout named, which is why a list screen has no "no view yet" case.
 
+## Files
+
+Two tables. `files` holds the bytes, keyed by the SHA-256 of the content: the
+same document uploaded twice is one row, so a policy PDF attached to forty
+records is stored once. `attachments` links a file to a record, with a role
+saying whether it hangs off the record or is referred to from inside its
+content. Both directions are indexed, because both are asked: what is on this
+record, and who may read this file.
+
+A file is readable through the records it is attached to — if you can read any
+one of them, you can read the file. That is the loosest of the reasonable rules
+and the reason attaching one is audited. The bytes are deleted when the last
+attachment to them goes, so there are no orphans to collect and nothing kept
+alive by a record nobody can reach.
+
+The content decides the media type, never the filename or the browser's header,
+and downloads carry the hash as their ETag under a policy that lets an uploaded
+SVG do nothing. 10 MB is the cap: what fits in memory per request without
+streaming. Raising it means chunked rows, not a bigger number.
+
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's

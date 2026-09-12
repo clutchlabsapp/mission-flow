@@ -573,3 +573,32 @@ tfoot td { border-top: 2px solid var(--border); }
   cursor: pointer;
 }
 .link-button:hover { background: none; color: var(--text); }
+
+/* --- files on a record ---------------------------------------------------- */
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.dropzone.over { border-color: var(--brand); background: var(--info-bg); }
+.dropzone.busy { opacity: 0.6; }
+.dropzone input[type="file"] { max-width: 280px; border: 0; background: none; padding: 0; }
+
+.file-thumb {
+  height: 28px;
+  width: 28px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.shared-note, .inline-note { font-size: 12px; }
+.inline-note { margin-top: 10px; }

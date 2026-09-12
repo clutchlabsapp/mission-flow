@@ -5,6 +5,7 @@ import { api } from '../api'
 import { session } from '../session'
 import FieldValue from '../components/FieldValue.vue'
 import HelpTip from '../components/HelpTip.vue'
+import RecordFiles from '../components/RecordFiles.vue'
 import RecordHistory from '../components/RecordHistory.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
 
@@ -138,6 +139,12 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
       </table>
       <div v-else class="empty">Nothing here yet.</div>
     </div>
+
+    <RecordFiles
+      :object="String(route.params.object)"
+      :record-id="String(route.params.id)"
+      :can-edit="record.canEdit"
+    />
 
     <RecordHistory :object="String(route.params.object)" :record-id="String(route.params.id)" />
   </template>

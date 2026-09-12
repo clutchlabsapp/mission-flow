@@ -285,3 +285,19 @@ export interface TileResult {
   summary?: ViewSummaryResult | null
   error?: string
 }
+
+export type AttachmentRole = 'attachment' | 'inline'
+
+export interface AttachedFile {
+  id: string
+  fileId: string
+  filename: string
+  contentType: string
+  size: number
+  role: AttachmentRole
+  attachedBy?: string | null
+  attachedByName?: string | null
+  createdAt?: string
+  /** How many *other* records share these bytes. */
+  attachedElsewhere: number
+}
