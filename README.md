@@ -129,3 +129,30 @@ purpose — the feed is pruned, they are not.
 ```bash
 cd server && swift test
 ```
+
+## License
+
+Mission Flow is free software under the **GNU Affero General Public License,
+version 3** — see [LICENSE](LICENSE).
+
+Copyright © 2026 Clutch Labs.
+
+In practice, for the people this is built for:
+
+- **Use it for anything, including commercially.** Run it for your
+  organization, deploy it for a client, charge for your time. Nothing here
+  restricts that.
+- **Change it however you like.** Fork it, rip parts out, build something else
+  on top.
+- **If you share it, share the source** — and for the AGPL specifically, that
+  includes *running a modified version as a service*. Anyone using your hosted
+  copy is entitled to its source. This is the clause that distinguishes the
+  AGPL from the plain GPL, and the reason it is the licence here: a CRM is
+  software people host, and a closed hosted fork is exactly the outcome this
+  guards against.
+
+If the AGPL does not suit your situation, ask — other arrangements are
+possible.
+
+**Mission Flow** is the name of this project. The licence covers the code, not
+the name: forks are welcome and should carry a name of their own.
