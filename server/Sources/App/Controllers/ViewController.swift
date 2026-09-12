@@ -173,14 +173,9 @@ struct ViewController: RouteCollection {
             filterLogic: definition.filterLogic
         ).withSorts(definition.sorts)
 
-        // One row per group means the records themselves are never read.
-        let wantsRows = !definition.isSummarized || definition.showRows
-        let page = wantsRows
-            ? try await service.list(schema: schema, query: query)
-            : try await service.count(schema: schema, query: query)
-        let summary = definition.isSummarized
-            ? try await service.summarize(schema: schema, query: query, definition: definition)
-            : nil
+        let run = try await service.run(schema: schema, query: query, definition: definition)
+        let page = run.page
+        let summary = run.summary
 
         let columns = definition.columns.compactMap { schema.field($0) }
             .filter { ctx.fieldAccess(object: schema.apiName, field: $0.apiName) != .hidden }

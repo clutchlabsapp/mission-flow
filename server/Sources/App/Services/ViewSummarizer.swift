@@ -9,6 +9,8 @@ struct ViewGroup: Content {
     var keys: [String?]
     var count: Int
     var values: [String: Double?]
+    /// The records of this group, when the view keeps its rows on screen.
+    var records: [RecordDTO] = []
 }
 
 struct ViewSummaryResult: Content {
@@ -108,6 +110,31 @@ struct ViewSummarizer {
         return ViewSummaryResult(groups: groups, total: total)
     }
 
+    /// Files each record under the group its own values put it in. Counts and
+    /// totals came from SQL over every matching record; these rows are only
+    /// the page that was read, so a group can show fewer rows than it counts.
+    static func bucket(_ records: [RecordDTO], into groups: [ViewGroup],
+                       definition: ViewDef, schema: ObjectSchema) -> [ViewGroup] {
+        var byKey: [String: [RecordDTO]] = [:]
+        for record in records {
+            let keys = definition.summarizeBy.map { name in
+                GroupKey.canonical(value: record.data[name], field: schema.field(name))
+            }
+            byKey[identity(keys), default: []].append(record)
+        }
+        return groups.map { group in
+            var copy = group
+            copy.records = byKey[identity(group.keys)] ?? []
+            return copy
+        }
+    }
+
+    /// A group is identified by its levels together; the separator cannot
+    /// appear in a canonical key.
+    private static func identity(_ keys: [String?]) -> String {
+        keys.map { $0 ?? "\u{0}null" }.joined(separator: "\u{0}")
+    }
+
     private func aggregateSQL(_ aggregate: ViewAggregate) throws -> SQLQueryString {
         guard let field = aggregate.field else { return "COUNT(*)" }
         let expression = try builder.expression(for: field)
@@ -119,6 +146,18 @@ struct ViewSummarizer {
         case .avg: return "AVG(\(expression))"
         case .min: return "MIN(\(expression))"
         case .max: return "MAX(\(expression))"
+        }
+    }
+
+    /// A group key comes back typed as its expression: a number field groups
+    /// on a numeric cast and a checkbox on an integer, so asking for text
+    /// first would hand back the raw bytes on Postgres.
+    private func rawKey(from row: any SQLRow, column: String, field: FieldDef?) -> String? {
+        switch field?.type {
+        case .number, .currency, .percent, .checkbox:
+            return number(from: row, column: column).map { String($0) }
+        default:
+            return try? row.decode(column: column, as: String?.self)
         }
     }
 
@@ -135,14 +174,15 @@ struct ViewSummarizer {
     }
 
     private func decode(row: any SQLRow, definition: ViewDef, groupCount: Int) -> ViewGroup {
-        let keys = (0..<groupCount).map { index in
-            try? row.decode(column: "g\(index)", as: String?.self) ?? nil
+        let keys = (0..<groupCount).map { index -> String? in
+            let field = schema.field(definition.summarizeBy[index])
+            return GroupKey.canonical(sql: rawKey(from: row, column: "g\(index)", field: field), field: field)
         }
         var values: [String: Double?] = [:]
         for (index, aggregate) in definition.aggregates.enumerated() {
             values[aggregate.key] = number(from: row, column: "a\(index)")
         }
         let count = Int(number(from: row, column: "row_count") ?? 0)
-        return ViewGroup(keys: keys.map { $0 ?? nil }, count: count, values: values)
+        return ViewGroup(keys: keys, count: count, values: values)
     }
 }

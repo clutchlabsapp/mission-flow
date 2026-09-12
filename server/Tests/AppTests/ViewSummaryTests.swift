@@ -118,6 +118,45 @@ final class ViewSummaryTests: DualDriverTestCase {
         }
     }
 
+    func testRowsLandUnderTheirOwnGroupHeading() async throws {
+        try await forEachDatabase { harness in
+            let records = try await seed(harness)
+            // Grouping by a checkbox is where the engines disagree most: one
+            // returns "true", the other 1.
+            let definition = ViewDef(objectApiName: "deal", columns: ["title", "closed"],
+                                     summarizeBy: ["closed"],
+                                     aggregates: [ViewAggregate(function: .sum, field: "amount")],
+                                     showRows: true)
+            let run = try await records.run(schema: Fixture.deal, query: RecordListQuery(), definition: definition)
+            let summary = try XCTUnwrap(run.summary)
+
+            XCTAssertEqual(summary.groups.map(\.keys), [["false"]], "every seeded deal is open")
+            XCTAssertEqual(summary.groups.first?.records.count, 5, "[\(harness.driver)] rows found their group")
+            XCTAssertEqual(summary.groups.first?.count, 5)
+
+            // A number groups the same way whether it arrives as 500 or 500.0.
+            let byAmount = ViewDef(objectApiName: "deal", columns: ["title"], summarizeBy: ["amount"],
+                                   aggregates: [ViewAggregate(function: .count)], showRows: true)
+            let amounts = try await records.run(schema: Fixture.deal, query: RecordListQuery(), definition: byAmount)
+            let groups = try XCTUnwrap(amounts.summary).groups
+            XCTAssertEqual(groups.map(\.keys), [["0"], ["75"], ["250"], ["500"], ["1000"]])
+            XCTAssertTrue(groups.allSatisfy { $0.records.count == 1 },
+                          "[\(harness.driver)] every row placed: \(groups.map { ($0.keys, $0.records.count) })")
+        }
+    }
+
+    func testAViewOfGroupsAloneReadsNoRecords() async throws {
+        try await forEachDatabase { harness in
+            let records = try await seed(harness)
+            let definition = ViewDef(objectApiName: "deal", columns: ["title"], summarizeBy: ["stage"],
+                                     aggregates: [ViewAggregate(function: .count)], showRows: false)
+            let run = try await records.run(schema: Fixture.deal, query: RecordListQuery(), definition: definition)
+            XCTAssertTrue(run.page.records.isEmpty, "no records were read")
+            XCTAssertEqual(run.page.total, 5, "but the total still counts them")
+            XCTAssertEqual(try XCTUnwrap(run.summary).groups.count, 3)
+        }
+    }
+
     func testHiddenFieldsCannotBeGrouped() async throws {
         try await forEachDatabase { harness in
             for schema in Fixture.all { try await harness.define(schema) }

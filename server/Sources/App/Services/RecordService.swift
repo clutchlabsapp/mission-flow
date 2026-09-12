@@ -178,6 +178,24 @@ struct RecordService {
         return RecordPage(records: [], total: total, page: 1, pageSize: query.pageSize ?? 0)
     }
 
+    /// Runs a view: its rows, its groups, or both. A view that shows only its
+    /// groups never reads a record.
+    func run(schema: ObjectSchema, query: RecordListQuery,
+             definition: ViewDef) async throws -> (page: RecordPage, summary: ViewSummaryResult?) {
+        let wantsRows = !definition.isSummarized || definition.showRows
+        let page = wantsRows
+            ? try await list(schema: schema, query: query)
+            : try await count(schema: schema, query: query)
+        guard definition.isSummarized else { return (page, nil) }
+
+        var summary = try await summarize(schema: schema, query: query, definition: definition)
+        if definition.showRows {
+            summary.groups = ViewSummarizer.bucket(page.records, into: summary.groups,
+                                                   definition: definition, schema: schema)
+        }
+        return (page, summary)
+    }
+
     func summarize(schema: ObjectSchema, query: RecordListQuery, definition: ViewDef) async throws -> ViewSummaryResult {
         try requireRead(schema)
         let builder = RecordQuery(schema: schema, dialect: RecordDialect(try sql))
