@@ -62,7 +62,10 @@ Connecting Mission Flow to other systems.
 
 ## [Development](development/architecture.md)
 
-[Architecture](development/architecture.md) — how the metadata engine works inside.
+| | |
+| --- | --- |
+| [Architecture](development/architecture.md) | How the metadata engine works inside |
+| [LLM features](development/llm-integration-notes.md) | Design notes for work that is **not built** — plan only |
 
 ---
 
