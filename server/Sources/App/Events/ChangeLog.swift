@@ -8,10 +8,13 @@ import Fluent
 struct ChangeLog {
     let db: Database
     let schema: ObjectSchema
+    /// The transaction's moment, read from the database rather than this
+    /// process — the feed's lag window is only meaningful if every server
+    /// stamps and compares against one clock. See `DatabaseClock`.
+    let at: Date
 
     func record(_ change: RecordChange) async throws {
         // One timestamp for both logs: they describe the same moment.
-        let at = Date()
         try await EventRow(change, occurredAt: at).save(on: db)
         try await appendHistory(change, at: at)
     }

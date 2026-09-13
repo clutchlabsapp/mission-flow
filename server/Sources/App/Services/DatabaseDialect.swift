@@ -153,6 +153,27 @@ struct RecordDialect {
     var usesBinaryJSON: Bool {
         flavor == .postgres
     }
+
+    // MARK: - The database's own clock
+
+    /// The database's current time, in the representation a `Date` is stored
+    /// in — so the value can be compared against a timestamp column, and read
+    /// back into Swift, without conversion.
+    ///
+    /// Postgres has a timestamp type and `now()` returns it. SQLite has no date
+    /// type: Fluent stores a `Date` as a float of seconds since 1970, and
+    /// `CURRENT_TIMESTAMP` would return *text* — which SQLite orders after every
+    /// number, so a comparison against it silently matches nothing. The julian
+    /// day arithmetic below is that same float.
+    var nowSQL: String {
+        switch flavor {
+        case .postgres: return "now()"
+        // 2440587.5 is the julian day at the unix epoch.
+        case .sqlite: return "((julianday('now') - 2440587.5) * 86400.0)"
+        }
+    }
+
+    var now: SQLQueryString { "\(raw: nowSQL)" }
 }
 
 /// Field API names are validated before they reach SQL.

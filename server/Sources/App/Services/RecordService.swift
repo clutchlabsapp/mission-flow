@@ -113,10 +113,15 @@ struct RecordService {
     /// remedy is theirs: raise the window above the slowest write.
     private func writing<T: Sendable>(
         _ what: @autoclosure () -> String,
-        _ body: @escaping @Sendable (any Database) async throws -> T
+        _ body: @escaping @Sendable (any Database, Date) async throws -> T
     ) async throws -> T {
         let started = Date()
-        let result = try await db.transaction { try await body($0) }
+        // One moment for the whole transaction, taken from the database so
+        // every server agrees on it. Read inside, so on Postgres it is the
+        // transaction's own start time.
+        let result = try await db.transaction { transaction in
+            try await body(transaction, DatabaseClock.now(on: transaction))
+        }
         let elapsed = Date().timeIntervalSince(started)
         if elapsed > EventVisibility.lagSeconds {
             db.logger.warning("""
@@ -284,10 +289,10 @@ struct RecordService {
         let row = RecordRow(objectApiName: schema.apiName, data: stored, ownerID: owner, createdBy: user.userID)
         // The record, its search entry and its logs go in together: a rolled
         // back save must not leave a search hit or an event behind.
-        try await writing("create on \(schema.apiName)") { transaction in
+        try await writing("create on \(schema.apiName)") { transaction, at in
             try await row.save(on: transaction)
             try await SearchIndexService(db: transaction).record(id: try row.requireID(), schema: schema, data: stored)
-            try await ChangeLog(db: transaction, schema: schema).record(.created(
+            try await ChangeLog(db: transaction, schema: schema, at: at).record(.created(
                 objectApiName: schema.apiName,
                 recordID: try row.requireID(),
                 actorID: user.userID,
@@ -323,10 +328,10 @@ struct RecordService {
         }
         row.updatedBy = user.userID
         let after = row.data
-        try await writing("save on \(schema.apiName)") { transaction in
+        try await writing("save on \(schema.apiName)") { transaction, at in
             try await row.save(on: transaction)
             try await SearchIndexService(db: transaction).record(id: id, schema: schema, data: after)
-            try await ChangeLog(db: transaction, schema: schema).record(RecordChange.updated(
+            try await ChangeLog(db: transaction, schema: schema, at: at).record(RecordChange.updated(
                 objectApiName: schema.apiName,
                 recordID: id,
                 actorID: user.userID,
@@ -354,12 +359,12 @@ struct RecordService {
         // cascades and lookup clears made before it.
         let data = row.data
         let ownerID = row.$owner.id
-        try await writing("delete on \(schema.apiName)") { transaction in
+        try await writing("delete on \(schema.apiName)") { transaction, at in
             let scoped = RecordService(db: transaction, user: self.user)
-            try await scoped.cascade(from: schema, id: id)
+            try await scoped.cascade(from: schema, id: id, at: at)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
             try await SearchIndexService(db: transaction).remove(ids: [id])
-            try await ChangeLog(db: transaction, schema: schema).record(.deleted(
+            try await ChangeLog(db: transaction, schema: schema, at: at).record(.deleted(
                 objectApiName: schema.apiName,
                 recordID: id,
                 actorID: user.userID,
@@ -372,10 +377,10 @@ struct RecordService {
     /// Applies each child object's delete constraint before removing the parent.
     /// Every record this touches emits its own change, so an integration sees the
     /// cascade rather than silently losing track of the children.
-    func cascade(from schema: ObjectSchema, id: UUID) async throws {
+    func cascade(from schema: ObjectSchema, id: UUID, at: Date) async throws {
         let all = try await MetadataService(db: db).allSchemas()
         for child in all {
-            let log = ChangeLog(db: db, schema: child)
+            let log = ChangeLog(db: db, schema: child, at: at)
             for field in child.referenceFields where field.referenceTo == schema.apiName {
                 let children = try await sql.raw("""
                     SELECT id, data, owner_id FROM records
@@ -392,7 +397,7 @@ struct RecordService {
                         let childID = try childRow.decode(column: "id", as: UUID.self)
                         let childData = try childRow.decode(column: "data", as: [String: JSONValue].self)
                         let childOwner = (try? childRow.decode(column: "owner_id", as: UUID?.self)) ?? nil
-                        try await cascade(from: child, id: childID)
+                        try await cascade(from: child, id: childID, at: at)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
                         try await SearchIndexService(db: db).remove(ids: [childID])
                         try await log.record(.deleted(

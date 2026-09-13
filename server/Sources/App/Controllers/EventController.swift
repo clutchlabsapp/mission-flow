@@ -41,11 +41,12 @@ struct EventController: RouteCollection {
     /// Events become readable only once they are older than the lag window —
     /// see `EventVisibility`, which the write path holds itself to as well.
     ///
-    /// The cutoff is computed here rather than with the database's own clock.
-    /// `occurred_at` is stamped by the app when the event is written, so the
-    /// comparison is against the same clock either way — and a bound date is
-    /// the same SQL on Postgres and SQLite, which date arithmetic is not.
-    private var readableBefore: Date { EventVisibility.readableBefore }
+    /// The cutoff, on the database's clock — the same one the write path
+    /// stamps with, which is what makes the window mean anything when more
+    /// than one server is running.
+    private func readableBefore(_ req: Request) async throws -> Date {
+        EventVisibility.readableBefore(now: try await DatabaseClock.now(on: req.db))
+    }
 
     private func sql(_ req: Request) throws -> SQLDatabase {
         guard let sql = req.db as? SQLDatabase else {
@@ -60,7 +61,7 @@ struct EventController: RouteCollection {
         _ = try req.requireAuth()
         let row = try await sql(req).raw("""
             SELECT COALESCE(MAX(id), 0) AS cursor FROM events
-            WHERE occurred_at < \(bind: readableBefore)
+            WHERE occurred_at < \(bind: try await readableBefore(req))
             """).first()
         return CursorResponse(cursor: (try? row?.decode(column: "cursor", as: Int.self)) ?? 0)
     }
@@ -72,7 +73,8 @@ struct EventController: RouteCollection {
         let objects = commaSeparated(req, "object")
         let types = commaSeparated(req, "type")
 
-        var whereSQL: SQLQueryString = "id > \(bind: after) AND occurred_at < \(bind: readableBefore)"
+        let cutoff = try await readableBefore(req)
+        var whereSQL: SQLQueryString = "id > \(bind: after) AND occurred_at < \(bind: cutoff)"
         if let clause = inClause(column: "object_api_name", values: objects) {
             whereSQL = "\(whereSQL) AND \(clause)"
         }

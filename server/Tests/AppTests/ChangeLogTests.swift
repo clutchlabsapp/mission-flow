@@ -171,6 +171,65 @@ final class ChangeLogTests: DualDriverTestCase {
         }
     }
 
+    /// The feed's lag window only means anything if the timestamp written and
+    /// the cutoff read come from one clock. Behind a load balancer the servers'
+    /// own clocks are not that clock, so neither side may use them.
+    func testTimestampsComeFromTheDatabaseNotTheServer() async throws {
+        try await forEachDatabase { harness in
+            let (_, records) = try await setUp(harness)
+
+            let before = try await DatabaseClock.now(on: harness.db)
+            _ = try await records.create(schema: Fixture.org, input: ["name": .string("Acme")], ownerID: nil)
+            let after = try await DatabaseClock.now(on: harness.db)
+
+            let stamped = try await events(harness).first?.occurredAt
+            let unwrapped = try XCTUnwrap(stamped)
+            XCTAssertGreaterThanOrEqual(unwrapped, before.addingTimeInterval(-1))
+            XCTAssertLessThanOrEqual(unwrapped, after.addingTimeInterval(1))
+        }
+    }
+
+    /// One write is one moment. A cascade writes many rows across several
+    /// objects, and they describe a single atomic change — so they carry a
+    /// single timestamp, not one per row.
+    func testEverythingOneWriteTouchesSharesATimestamp() async throws {
+        try await forEachDatabase { harness in
+            let (_, records) = try await setUp(harness)
+
+            let org = try await records.create(schema: Fixture.org, input: ["name": .string("Acme")], ownerID: nil)
+            let deal = try await records.create(schema: Fixture.deal,
+                                                input: ["title": .string("Renewal"), "org": .string(org.id.uuidString)],
+                                                ownerID: nil)
+            _ = try await records.create(schema: Fixture.note,
+                                         input: ["body": .string("Called"), "deal": .string(deal.id.uuidString)],
+                                         ownerID: nil)
+
+            let mark = try await events(harness).count
+            try await records.delete(schema: Fixture.deal, id: deal.id)
+
+            let cascade = try await events(harness).dropFirst(mark)
+            XCTAssertGreaterThan(cascade.count, 1, "the cascade should touch more than one record")
+            XCTAssertEqual(Set(cascade.map(\.occurredAt)).count, 1,
+                           "every row of one cascade carries the same moment")
+        }
+    }
+
+    /// Pruning takes a lock so that one server does it rather than all of them.
+    /// The lock is transaction-scoped, so the commit releases it — a
+    /// session-scoped one would be held by whichever pooled connection ran the
+    /// first prune and would wedge every prune after it.
+    func testPruningCanRunAgainAfterwards() async throws {
+        try await forEachDatabase { harness in
+            let (_, records) = try await setUp(harness)
+            _ = try await records.create(schema: Fixture.org, input: ["name": .string("Acme")], ownerID: nil)
+
+            let first = try await EventRetention.prune(on: harness.db)
+            let second = try await EventRetention.prune(on: harness.db)
+            XCTAssertNotNil(first, "the first prune claims the lock")
+            XCTAssertNotNil(second, "and the commit releases it for the next one")
+        }
+    }
+
     func testPruningKeepsWhatIsInsideTheWindow() async throws {
         try await forEachDatabase { harness in
             let (_, records) = try await setUp(harness)

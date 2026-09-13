@@ -18,7 +18,10 @@ enum EventVisibility {
     }
 
     /// Events stamped before this moment can be read.
-    static var readableBefore: Date {
-        Date().addingTimeInterval(-lagSeconds)
+    ///
+    /// Takes the moment rather than reading a clock, because the only clock
+    /// this may use is the database's — see `DatabaseClock`.
+    static func readableBefore(now: Date) -> Date {
+        now.addingTimeInterval(-lagSeconds)
     }
 }
