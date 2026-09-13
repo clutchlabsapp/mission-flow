@@ -17,6 +17,7 @@ once, with HTTPS.
 | [What gets installed](what-gets-installed.md) | Which processes run where, and the eight tables created |
 | [Configuration](configuration.md) | Environment variables, custom ports, using an existing Postgres, running tests |
 | [Going to production](production.md) | Six things to change before real users |
+| [Running more than one server](high-availability.md) | Replicas, the database, and what isn't redundant |
 | [Troubleshooting](troubleshooting.md) | Symptom → cause → fix, plus how to start over |
 
 Expect about ten minutes, most of it waiting for the first Swift build.

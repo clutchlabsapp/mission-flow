@@ -89,6 +89,11 @@ If you cannot afford to miss an event at all, treat the feed as a prompt rather
 than the record: re-read the records it names through the API, and reconcile
 periodically against the object itself.
 
+The window is measured on the database's clock, not on any server's, so it
+still holds when [more than one server](../install/high-availability.md) is
+running — machine clocks drift by more than five seconds and that would be
+enough to break the guarantee.
+
 **The log is pruned.** `EVENT_RETENTION_DAYS`, default 7. A consumer offline
 longer than that has to resync from the record API rather than catch up. The
 log is a delivery queue — for permanent history, see field history and the

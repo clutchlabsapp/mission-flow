@@ -12,6 +12,7 @@ Getting a server running, from prerequisites to production hardening.
 | [What gets installed](install/what-gets-installed.md) | The pieces, the ports, the tables |
 | [Configuration](install/configuration.md) | Environment variables, your own Postgres, tests |
 | [Going to production](install/production.md) | What to change before real users |
+| [Running more than one server](install/high-availability.md) | Replicas, and the database underneath them |
 | [Troubleshooting](install/troubleshooting.md) | Failures people actually hit |
 
 ## [User Guide](guide/README.md)

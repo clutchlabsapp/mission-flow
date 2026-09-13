@@ -28,6 +28,10 @@ The web app is served by the API process itself, so there is no second service
 to deploy and nothing in front that has to know the application's routes. See
 [Running in containers](containers.md).
 
+One `app` container is enough for most installations. When it isn't — when a
+restart must not be an outage — [Running more than one server](high-availability.md)
+covers replicas and, more importantly, the database underneath them.
+
 ---
 
 Next: [Troubleshooting](troubleshooting.md)

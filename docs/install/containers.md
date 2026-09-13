@@ -45,6 +45,9 @@ Two more run and exit rather than staying up:
 not start until `app` reports healthy, so `docker compose up` either comes up in
 a working order or stops at the step that failed.
 
+One of each is the default. To run several copies of `app` behind Caddy, see
+[Running more than one server](high-availability.md).
+
 ## One process serves both halves
 
 The app serves its own front end. A request for `/api/…` is the API, a request
