@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import HelpTip from './HelpTip.vue'
+import FileViewer from './FileViewer.vue'
 import { api, type ApiError } from '../api'
+import { fileKind, fileSize } from '../files'
+import { canView } from '../viewers/registry'
 import type { AttachedFile } from '../types'
 
 const props = defineProps<{ object: string; recordId: string; canEdit: boolean }>()
@@ -43,7 +46,7 @@ async function upload(list: FileList | null) {
   try {
     for (const file of Array.from(list)) {
       if (file.size > MAXIMUM_BYTES) {
-        throw new Error(`${file.name} is ${size(file.size)} — files must be under ${size(MAXIMUM_BYTES)}`)
+        throw new Error(`${file.name} is ${fileSize(file.size)} — files must be under ${fileSize(MAXIMUM_BYTES)}`)
       }
       const body = new FormData()
       body.append('file', file)
@@ -76,6 +79,7 @@ async function remove(file: AttachedFile) {
     ? `\n\nIt stays on ${others(file.attachedElsewhere)}.`
     : '\n\nNothing else uses it, so the file itself is deleted.'
   if (!confirm(`Remove "${file.filename}" from this record?${shared}`)) return
+  if (openId.value === file.id) openId.value = null
   error.value = ''
   try {
     await api.del(`${base()}/${file.id}`)
@@ -88,28 +92,18 @@ async function remove(file: AttachedFile) {
 const downloadUrl = (file: AttachedFile) => `/api/files/${file.fileId}`
 const isImage = (file: AttachedFile) => file.contentType.startsWith('image/')
 
-/** Sizes people read: one decimal, and never "0.4 KB" for 400 bytes. */
-function size(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
+/// Only what the app can show in place is worth stepping through in the
+/// lightbox; the rest keeps the plain link, which the browser handles better.
+const viewable = computed(() => attached.value.filter((f) => canView(f.contentType)))
+const openId = ref<string | null>(null)
 
-/// The tail of a media type is enough to tell a spreadsheet from a PDF.
-function kind(contentType: string): string {
-  const map: Record<string, string> = {
-    'application/pdf': 'PDF',
-    'application/zip': 'ZIP',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'Excel',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PowerPoint',
-    'application/octet-stream': 'File',
-  }
-  if (map[contentType]) return map[contentType]
-  const [type, subtype] = contentType.split('/')
-  if (type === 'image') return subtype.replace('svg+xml', 'SVG').toUpperCase()
-  if (type === 'text') return 'Text'
-  return subtype?.toUpperCase() ?? 'File'
+/// The link stays a real link — middle-click and ctrl-click still open a tab,
+/// and a format the app cannot show is left entirely alone.
+function openViewer(file: AttachedFile, event: MouseEvent) {
+  if (!canView(file.contentType)) return
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openId.value = file.id
 }
 
 function when(value?: string) {
@@ -158,7 +152,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         <tbody>
           <tr v-for="file in attached" :key="file.id">
             <td data-label="Name">
-              <a :href="downloadUrl(file)" target="_blank" rel="noopener">
+              <a :href="downloadUrl(file)" target="_blank" rel="noopener" @click="openViewer(file, $event)">
                 <img v-if="isImage(file)" :src="downloadUrl(file)" :alt="file.filename" class="file-thumb" />
                 {{ file.filename }}
               </a>
@@ -166,8 +160,8 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
                 also on {{ others(file.attachedElsewhere) }}
               </div>
             </td>
-            <td data-label="Kind" class="muted">{{ kind(file.contentType) }}</td>
-            <td data-label="Size" class="muted">{{ size(file.size) }}</td>
+            <td data-label="Kind" class="muted">{{ fileKind(file.contentType) }}</td>
+            <td data-label="Size" class="muted">{{ fileSize(file.size) }}</td>
             <td data-label="Added" class="muted">{{ when(file.createdAt) }}</td>
             <td data-label="By" class="muted">{{ file.attachedByName ?? '—' }}</td>
             <td class="right">
@@ -178,6 +172,8 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
       </table>
     </div>
     <div v-else-if="loaded && !canEdit" class="empty">No files.</div>
+
+    <FileViewer :files="viewable" v-model:open-id="openId" />
 
     <div v-if="inline.length" class="muted inline-note">
       {{ inline.length === 1 ? '1 file is' : inline.length + ' files are' }} used inside this

@@ -260,6 +260,25 @@ and downloads carry the hash as their ETag under a policy that lets an uploaded
 SVG do nothing. 10 MB is the cap: what fits in memory per request without
 streaming. Raising it means chunked rows, not a bigger number.
 
+### Showing a file
+
+`FileViewer.vue` is the overlay a file opens in. It owns the frame — title,
+download, closing, stepping between files, keyboard and focus — and knows
+nothing about any format. What fills the middle comes from
+`web/src/viewers/registry.ts`, which maps a media type to a component handed the
+file and a URL for its bytes. Images are the only entry today; a type with no
+entry is not shown at all, and its row keeps the plain link the browser already
+handles well.
+
+Adding a format is a row in that list. Anything heavy — a PDF or Word renderer
+is hundreds of kilobytes — belongs behind `defineAsyncComponent`, so the library
+is fetched the first time someone opens that kind of file and never by someone
+who only reads records. Note that rendering in the app is a step away from the
+sandboxed, locked-down response the download endpoint returns: the bytes are
+parsed by our JavaScript, in our origin, where the session cookie lives. That is
+a reasonable trade for an `<img>`, which executes nothing; it deserves a fresh
+look for any parser we take on.
+
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's

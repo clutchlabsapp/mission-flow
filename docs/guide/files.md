@@ -20,9 +20,18 @@ You need permission to edit the record to add or remove files. Anyone who can
 
 ## Opening one
 
-Select the name. Images and PDFs open in a new tab; everything else downloads.
-Images also show a thumbnail in the list, which makes a page of photographs
-much easier to scan.
+Select the name. An image opens in place, over the record:
+
+![An image open in the file viewer](../images/file-viewer.png)
+
+The arrows — or the left and right arrow keys — move between the images on the
+record, **Esc** closes it, and selecting the picture swaps between fitting the
+window and full size, which is what a scan of a receipt usually needs.
+**Download** saves a copy.
+
+Everything else keeps the behaviour it had: PDFs open in a new tab, where your
+browser shows them, and other files download. Images also show a thumbnail in
+the list, which makes a page of photographs much easier to scan.
 
 ## Removing one
 
