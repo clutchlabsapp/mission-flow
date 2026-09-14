@@ -240,6 +240,68 @@ Views are metadata rather than records, so visibility is decided on the view
 rules. Every object gets a default view when it is created, seeded from the
 columns its layout named, which is why a list screen has no "no view yet" case.
 
+## Files
+
+Two tables. `files` holds the bytes, keyed by the SHA-256 of the content: the
+same document uploaded twice is one row, so a policy PDF attached to forty
+records is stored once. `attachments` links a file to a record, with a role
+saying whether it hangs off the record or is referred to from inside its
+content. Both directions are indexed, because both are asked: what is on this
+record, and who may read this file.
+
+A file is readable through the records it is attached to — if you can read any
+one of them, you can read the file. That is the loosest of the reasonable rules
+and the reason attaching one is audited. The bytes are deleted when the last
+attachment to them goes, so there are no orphans to collect and nothing kept
+alive by a record nobody can reach.
+
+The content decides the media type, never the filename or the browser's header,
+and downloads carry the hash as their ETag under a policy that lets an uploaded
+SVG do nothing. 10 MB is the cap: what fits in memory per request without
+streaming. Raising it means chunked rows, not a bigger number.
+
+### Showing a file
+
+`FileViewer.vue` is the overlay a file opens in. It owns the frame — title,
+download, closing, stepping between files, keyboard and focus — and knows
+nothing about any format. What fills the middle comes from
+`web/src/viewers/registry.ts`, which maps a media type to a component handed the
+file and a URL for its bytes. A type with no entry is not shown at all, and its
+row keeps the plain link the browser already handles well.
+
+| Format | Renderer | Cost, gzipped |
+| --- | --- | --- |
+| Images | `<img>` | — |
+| PDF | the browser's own viewer, in a frame | 0.6 KB |
+| Word | `@vue-office/docx` | 52 KB |
+| Excel | `@vue-office/excel` | 506 KB |
+| PowerPoint | `@vue-office/pptx` | 431 KB |
+
+Every one but images sits behind `defineAsyncComponent`, so its chunk is fetched
+the first time someone opens that kind of file and never by someone who only
+reads records. The app's shared bundle is unchanged by all five: 42.95 KB before
+and after.
+
+Two things to know when adding another:
+
+- **Import the `.mjs` build by path.** These packages' CommonJS entries reach
+  Vue through `require`, which drags the template compiler into the *shared*
+  bundle — 21 KB gzipped that nobody asked for. The ESM build does not.
+- **Hand the renderer bytes, not a URL.** Ours needs the session cookie and
+  returns a response under a policy meant for a file opened on its own, which a
+  renderer should not have to interpret. Each viewer fetches with
+  `credentials: 'include'` and passes an `ArrayBuffer` — or, for PDF, a blob URL,
+  since that response's `sandbox` policy can stop a browser running its own
+  viewer.
+
+Rendering in the app is a step away from the locked-down response the download
+endpoint returns: the bytes are parsed by our JavaScript, in our origin, where
+the session cookie lives. An `<img>` executes nothing, so images were free; the
+Office renderers are real parsers of hostile input, and keeping them current is
+now part of maintaining the app. They are ordinary dependencies, so `npm audit`
+sees them — which is the reason to reach for a package that declares what it
+depends on over one that vendors it.
+
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's

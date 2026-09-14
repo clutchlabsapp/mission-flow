@@ -22,6 +22,20 @@ final class EventRow: Model, @unchecked Sendable {
 
     init() {}
 
+    /// For a change that is about a record without being a change to its
+    /// fields — a file attached to it, say.
+    init(objectApiName: String, type: String, recordID: UUID, actorID: UUID?,
+         ownerID: UUID? = nil, data: [String: JSONValue], occurredAt: Date = Date()) {
+        self.occurredAt = occurredAt
+        self.objectApiName = objectApiName
+        self.type = type
+        self.recordID = recordID
+        self.actorID = actorID
+        self.ownerID = ownerID
+        self.data = data
+        self.prior = nil
+    }
+
     init(_ change: RecordChange, occurredAt: Date = Date()) {
         self.occurredAt = occurredAt
         self.objectApiName = change.objectApiName

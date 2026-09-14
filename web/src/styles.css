@@ -573,3 +573,122 @@ tfoot td { border-top: 2px solid var(--border); }
   cursor: pointer;
 }
 .link-button:hover { background: none; color: var(--text); }
+
+/* --- files on a record ---------------------------------------------------- */
+
+.dropzone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.dropzone.over { border-color: var(--brand); background: var(--info-bg); }
+.dropzone.busy { opacity: 0.6; }
+.dropzone input[type="file"] { max-width: 280px; border: 0; background: none; padding: 0; }
+
+.file-thumb {
+  height: 28px;
+  width: 28px;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.shared-note, .inline-note { font-size: 12px; }
+.inline-note { margin-top: 10px; }
+
+/* --- the file lightbox ---------------------------------------------------- */
+
+/* Above the mobile sidebar (50) and the help bubbles (60). */
+.lightbox { position: fixed; inset: 0; z-index: 100; display: flex; }
+.lightbox-backdrop { position: absolute; inset: 0; background: rgba(4, 12, 20, 0.72); }
+
+.lightbox-frame {
+  position: relative;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, calc(100vw - 32px));
+  height: min(860px, calc(100vh - 32px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-strong);
+  overflow: hidden;
+}
+
+.lightbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.lightbox-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lightbox-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lightbox-title span { font-size: 12px; }
+
+.lightbox-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg);
+}
+/* Whatever is being shown takes the space the arrows leave, and is allowed to
+   shrink below its own width — without this an image wider than a phone pushes
+   the controls off the screen. */
+.lightbox-body > :not(.lightbox-step) { flex: 0 1 auto; min-width: 0; min-height: 0; }
+
+/* A document reads from the top and scrolls and wants all the room it can get;
+   a picture sits in the middle and is never blown up past its own size. */
+.lightbox-body.fit-document { align-items: stretch; overflow: auto; }
+.lightbox-body.fit-document > :not(.lightbox-step) { flex: 1 1 auto; }
+
+.lightbox-step {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  font-size: 20px;
+  line-height: 1;
+  opacity: 0.75;
+}
+.lightbox-step:hover { opacity: 1; }
+
+.viewer-image {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+  background: var(--surface);
+}
+/* Full size: the frame scrolls to it rather than shrinking it to fit. */
+.viewer-image.actual { flex: 0 0 auto; max-width: none; max-height: none; cursor: zoom-out; }
+.lightbox-body:has(.viewer-image.actual) { overflow: auto; }
+
+.viewer-message { margin: auto; padding: 24px; text-align: center; }
+.viewer-message p { margin: 0 0 6px; }
+
+/* No scrolling the record page behind the overlay. */
+body.has-overlay { overflow: hidden; }
+
+@media (max-width: 640px) {
+  .lightbox-frame { width: 100vw; height: 100vh; border: 0; border-radius: 0; }
+  .lightbox-bar { flex-wrap: wrap; }
+  .lightbox-title { flex-basis: 100%; }
+  .lightbox-step { padding: 10px 6px; }
+}
+
+.viewer-frame { width: 100%; height: 100%; border: 0; background: var(--surface); border-radius: 3px; }
+
+/* A rendered document scrolls inside the frame and keeps a page's own white. */
+.viewer-document { height: 100%; overflow: auto; background: var(--surface); border-radius: 3px; }

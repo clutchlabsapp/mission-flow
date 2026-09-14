@@ -19,6 +19,9 @@ enum AuditAction {
     static let profileUpdated = "profile.updated"
     static let profileDeleted = "profile.deleted"
 
+    static let fileAttached = "file.attached"
+    static let fileDetached = "file.detached"
+
     static let tokenCreated = "token.created"
     static let tokenUpdated = "token.updated"
     static let tokenRevoked = "token.revoked"
