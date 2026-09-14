@@ -40,6 +40,7 @@ interface Registration {
 }
 
 const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+const EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 const viewers: Registration[] = [
   // An <img> never executes what it loads, so an uploaded SVG is as safe here
@@ -54,6 +55,11 @@ const viewers: Registration[] = [
   {
     matches: (type) => type === WORD,
     component: defineAsyncComponent(() => import('./DocxViewer.vue')),
+    fit: 'document',
+  },
+  {
+    matches: (type) => type === EXCEL,
+    component: defineAsyncComponent(() => import('./XlsxViewer.vue')),
     fit: 'document',
   },
 ]
