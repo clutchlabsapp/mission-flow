@@ -29,9 +29,19 @@ record, **Esc** closes it, and selecting the picture swaps between fitting the
 window and full size, which is what a scan of a receipt usually needs.
 **Download** saves a copy.
 
-Everything else keeps the behaviour it had: PDFs open in a new tab, where your
-browser shows them, and other files download. Images also show a thumbnail in
-the list, which makes a page of photographs much easier to scan.
+PDFs, Word documents, spreadsheets and presentations open the same way, in the
+same overlay:
+
+![A Word document open in the file viewer](../images/file-viewer-document.png)
+
+Spreadsheets keep their sheet tabs, presentations show their slides in order,
+and a document the app cannot make sense of says so and offers the download
+instead of sitting blank. Nothing is converted and nothing leaves your server —
+the file is drawn in your browser from the bytes it already fetched.
+
+Anything else — a zip, a text file, a photograph in a format your browser does
+not know — downloads as before. Images also show a thumbnail in the list, which
+makes a page of photographs much easier to scan.
 
 ## Removing one
 

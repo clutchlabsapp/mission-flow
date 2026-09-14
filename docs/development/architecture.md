@@ -266,18 +266,41 @@ streaming. Raising it means chunked rows, not a bigger number.
 download, closing, stepping between files, keyboard and focus — and knows
 nothing about any format. What fills the middle comes from
 `web/src/viewers/registry.ts`, which maps a media type to a component handed the
-file and a URL for its bytes. Images are the only entry today; a type with no
-entry is not shown at all, and its row keeps the plain link the browser already
-handles well.
+file and a URL for its bytes. A type with no entry is not shown at all, and its
+row keeps the plain link the browser already handles well.
 
-Adding a format is a row in that list. Anything heavy — a PDF or Word renderer
-is hundreds of kilobytes — belongs behind `defineAsyncComponent`, so the library
-is fetched the first time someone opens that kind of file and never by someone
-who only reads records. Note that rendering in the app is a step away from the
-sandboxed, locked-down response the download endpoint returns: the bytes are
-parsed by our JavaScript, in our origin, where the session cookie lives. That is
-a reasonable trade for an `<img>`, which executes nothing; it deserves a fresh
-look for any parser we take on.
+| Format | Renderer | Cost, gzipped |
+| --- | --- | --- |
+| Images | `<img>` | — |
+| PDF | the browser's own viewer, in a frame | 0.6 KB |
+| Word | `@vue-office/docx` | 52 KB |
+| Excel | `@vue-office/excel` | 506 KB |
+| PowerPoint | `@vue-office/pptx` | 431 KB |
+
+Every one but images sits behind `defineAsyncComponent`, so its chunk is fetched
+the first time someone opens that kind of file and never by someone who only
+reads records. The app's shared bundle is unchanged by all five: 42.95 KB before
+and after.
+
+Two things to know when adding another:
+
+- **Import the `.mjs` build by path.** These packages' CommonJS entries reach
+  Vue through `require`, which drags the template compiler into the *shared*
+  bundle — 21 KB gzipped that nobody asked for. The ESM build does not.
+- **Hand the renderer bytes, not a URL.** Ours needs the session cookie and
+  returns a response under a policy meant for a file opened on its own, which a
+  renderer should not have to interpret. Each viewer fetches with
+  `credentials: 'include'` and passes an `ArrayBuffer` — or, for PDF, a blob URL,
+  since that response's `sandbox` policy can stop a browser running its own
+  viewer.
+
+Rendering in the app is a step away from the locked-down response the download
+endpoint returns: the bytes are parsed by our JavaScript, in our origin, where
+the session cookie lives. An `<img>` executes nothing, so images were free; the
+Office renderers are real parsers of hostile input, and keeping them current is
+now part of maintaining the app. They are ordinary dependencies, so `npm audit`
+sees them — which is the reason to reach for a package that declares what it
+depends on over one that vendors it.
 
 ## Guardrails on schema edits
 
