@@ -39,6 +39,8 @@ interface Registration {
   fit: 'contain' | 'document'
 }
 
+const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
 const viewers: Registration[] = [
   // An <img> never executes what it loads, so an uploaded SVG is as safe here
   // as a photograph. Anything that would *run* in the page — HTML, say — has
@@ -47,6 +49,11 @@ const viewers: Registration[] = [
   {
     matches: (type) => type === 'application/pdf',
     component: defineAsyncComponent(() => import('./PdfViewer.vue')),
+    fit: 'document',
+  },
+  {
+    matches: (type) => type === WORD,
+    component: defineAsyncComponent(() => import('./DocxViewer.vue')),
     fit: 'document',
   },
 ]

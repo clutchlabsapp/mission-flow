@@ -689,3 +689,6 @@ body.has-overlay { overflow: hidden; }
 }
 
 .viewer-frame { width: 100%; height: 100%; border: 0; background: var(--surface); border-radius: 3px; }
+
+/* A rendered document scrolls inside the frame and keeps a page's own white. */
+.viewer-document { height: 100%; overflow: auto; background: var(--surface); border-radius: 3px; }
