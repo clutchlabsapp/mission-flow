@@ -1,4 +1,4 @@
-import type { Component } from 'vue'
+import { defineAsyncComponent, type Component } from 'vue'
 import ImageViewer from './ImageViewer.vue'
 
 /**
@@ -44,6 +44,11 @@ const viewers: Registration[] = [
   // as a photograph. Anything that would *run* in the page — HTML, say — has
   // no business being in this list.
   { matches: (type) => type.startsWith('image/'), component: ImageViewer, fit: 'contain' },
+  {
+    matches: (type) => type === 'application/pdf',
+    component: defineAsyncComponent(() => import('./PdfViewer.vue')),
+    fit: 'document',
+  },
 ]
 
 export function viewerFor(contentType: string): Registration | undefined {
