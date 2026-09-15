@@ -184,6 +184,7 @@ re-fetch Vapor or re-run `npm ci`.
 | A browser warns about the certificate | `DOMAIN` unset, so Caddy is serving plain HTTP | Set `DOMAIN` to a real hostname |
 | `502` from Caddy | The app isn't up yet | `docker compose ps`; `caddy` waits for a healthy `app`, so this means the app became unhealthy after starting |
 | Port already allocated | Something else uses 80, 443 or 5433 | Change `HTTP_PORT`, `HTTPS_PORT` or `DB_PORT` in `.env` |
+| `pull access denied for mission-flow` | An older checkout, where Compose looked for the app image in a registry before building it | Pull the latest `docker-compose.yml`, which marks that image build-only; the message is otherwise harmless — the build follows it |
 | The first build takes a long time | Swift is compiling Vapor from source | Expect five to fifteen minutes once; later builds reuse the cached dependency layer |
 
 ---

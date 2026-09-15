@@ -24,6 +24,13 @@ x-app-build: &app-build
   context: .
   dockerfile: server/Dockerfile
 
+# This image is built here and published nowhere, so Compose must not go
+# looking for it: without this it tries the registry first on a fresh machine
+# and reports a pull failure before falling back to building.
+x-app-image: &app-image
+  image: mission-flow
+  pull_policy: build
+
 services:
   db:
     image: postgres:16-alpine
@@ -43,7 +50,7 @@ services:
   # One-shot: creates the system tables, then exits. The app waits for it.
   migrate:
     build: *app-build
-    image: mission-flow
+    <<: *app-image
     command: ["migrate", "--yes"]
     environment: *app-environment
     depends_on:
@@ -55,7 +62,7 @@ services:
   # the only way in, so there is one place TLS is handled.
   app:
     build: *app-build
-    image: mission-flow
+    <<: *app-image
     environment: *app-environment
     depends_on:
       db:
@@ -93,7 +100,7 @@ services:
   seed:
     profiles: ["seed"]
     build: *app-build
-    image: mission-flow
+    <<: *app-image
     command: ["seed"]
     environment: *app-environment
     depends_on:
