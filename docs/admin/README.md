@@ -23,6 +23,7 @@ saving it is the whole operation.
 | [Views](views.md) | List screens and reports in one: filters, summaries, and who sees them |
 | [Field history](field-history.md) | What changed on a record, and choosing what to track |
 | [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
+| [Importing records](importing.md) | Loading a CSV into an object: mapping, matching, and checking first |
 | [Recycle bin](recycle-bin.md) | Restoring deleted records, and erasing them for good |
 | [Changing a live schema](changing-a-live-schema.md) | What's refused on an object that holds data, and why |
 | [Branding](branding.md) | The app's name, logo, colours, and the light and dark themes |

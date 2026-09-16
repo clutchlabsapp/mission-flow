@@ -26,4 +26,5 @@ func routes(_ app: Application) throws {
     try admin.register(collection: AdminTokenController())
     try admin.register(collection: AdminAuditController())
     try admin.register(collection: AdminRecycleBinController())
+    try admin.register(collection: AdminImportController())
 }

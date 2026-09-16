@@ -27,6 +27,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
   { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue'), meta: { admin: true } },
   { path: '/admin/tokens', name: 'admin-tokens', component: () => import('./views/admin/ApiTokensView.vue'), meta: { admin: true } },
+  { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue'), meta: { admin: true } },
   { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue'), meta: { admin: true } },
   { path: '/admin/audit', name: 'admin-audit', component: () => import('./views/admin/AuditLogView.vue'), meta: { admin: true } },
 ]
