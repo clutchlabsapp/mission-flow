@@ -354,15 +354,19 @@ struct RecordService {
         // cascades and lookup clears made before it.
         let data = row.data
         let ownerID = row.$owner.id
+        // The batch is this record's own id, so the recycle bin can tell the
+        // record someone deleted from the children that went with it.
+        let batch = id
         try await writing("delete on \(schema.apiName)") { transaction in
             let scoped = RecordService(db: transaction, user: self.user)
-            try await scoped.cascade(from: schema, id: id)
+            try await scoped.cascade(from: schema, id: id, batch: batch)
+            try await scoped.stamp(batch: batch, on: id, using: transaction)
             try await RecordRow.query(on: transaction).filter(\.$id == id).delete()
             try await SearchIndexService(db: transaction).remove(ids: [id])
-            // Files attached only to this record go with it; ones shared with
-            // another record stay.
-            try await AttachmentService(db: transaction, user: self.user)
-                .removeAll(objectApiName: schema.apiName, recordID: id)
+            // Attached files stay where they are: the record can come back, and
+            // a deleted record is invisible, so its files are unreadable until
+            // it does. Purging the record from the recycle bin is what frees
+            // the bytes.
             try await ChangeLog(db: transaction, schema: schema).record(.deleted(
                 objectApiName: schema.apiName,
                 recordID: id,
@@ -373,10 +377,18 @@ struct RecordService {
         }
     }
 
+    /// Marks a row as part of one delete, so restoring undoes that delete whole.
+    func stamp(batch: UUID, on id: UUID, using database: any Database) async throws {
+        try await RecordRow.query(on: database)
+            .filter(\.$id == id)
+            .set(\.$deleteBatch, to: batch)
+            .update()
+    }
+
     /// Applies each child object's delete constraint before removing the parent.
     /// Every record this touches emits its own change, so an integration sees the
     /// cascade rather than silently losing track of the children.
-    func cascade(from schema: ObjectSchema, id: UUID) async throws {
+    func cascade(from schema: ObjectSchema, id: UUID, batch: UUID) async throws {
         let all = try await MetadataService(db: db).allSchemas()
         for child in all {
             let log = ChangeLog(db: db, schema: child)
@@ -396,11 +408,10 @@ struct RecordService {
                         let childID = try childRow.decode(column: "id", as: UUID.self)
                         let childData = try childRow.decode(column: "data", as: [String: JSONValue].self)
                         let childOwner = (try? childRow.decode(column: "owner_id", as: UUID?.self)) ?? nil
-                        try await cascade(from: child, id: childID)
+                        try await cascade(from: child, id: childID, batch: batch)
+                        try await stamp(batch: batch, on: childID, using: db)
                         try await RecordRow.query(on: db).filter(\.$id == childID).delete()
                         try await SearchIndexService(db: db).remove(ids: [childID])
-                        try await AttachmentService(db: db, user: user)
-                            .removeAll(objectApiName: child.apiName, recordID: childID)
                         try await log.record(.deleted(
                             objectApiName: child.apiName,
                             recordID: childID,

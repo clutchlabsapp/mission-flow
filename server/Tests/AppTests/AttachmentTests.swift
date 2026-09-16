@@ -83,7 +83,10 @@ final class AttachmentTests: DualDriverTestCase {
         }
     }
 
-    func testDeletingARecordTakesItsFilesButNotSharedOnes() async throws {
+    /// Deleting is recoverable, so it takes nothing with it. Purging the record
+    /// from the recycle bin is the point at which its files stop existing —
+    /// and even then, only the ones no other record shares.
+    func testPurgingARecordTakesItsFilesButNotSharedOnes() async throws {
         try await forEachDatabase { harness in
             let (records, user) = try await seed(harness)
             let doomed = try await makeOrg(records, "Doomed")
@@ -98,8 +101,14 @@ final class AttachmentTests: DualDriverTestCase {
 
             try await records.delete(schema: Fixture.org, id: doomed)
 
-            let names = try await StoredFile.query(on: harness.db).all().map(\.filename)
-            XCTAssertEqual(names, ["shared.png"], "[\(harness.driver)] the shared file stays, the lone one goes")
+            var names = try await StoredFile.query(on: harness.db).all().map(\.filename).sorted()
+            XCTAssertEqual(names, ["alone.png", "shared.png"],
+                           "[\(harness.driver)] a deleted record can come back, so its files wait for it")
+
+            try await RecycleBin(db: harness.db, user: user).purge(batch: doomed)
+
+            names = try await StoredFile.query(on: harness.db).all().map(\.filename)
+            XCTAssertEqual(names, ["shared.png"], "the shared file stays, the lone one goes")
             let links = try await Attachment.query(on: harness.db).count()
             XCTAssertEqual(links, 1)
         }

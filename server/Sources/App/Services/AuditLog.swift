@@ -19,6 +19,10 @@ enum AuditAction {
     static let profileUpdated = "profile.updated"
     static let profileDeleted = "profile.deleted"
 
+    static let recordRestored = "record.restored"
+    /// The one delete nothing can undo.
+    static let recordPurged = "record.purged"
+
     static let fileAttached = "file.attached"
     static let fileDetached = "file.detached"
 

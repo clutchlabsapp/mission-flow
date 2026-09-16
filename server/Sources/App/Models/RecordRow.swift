@@ -15,6 +15,9 @@ final class RecordRow: Model, @unchecked Sendable {
     @Timestamp(key: "created_at", on: .create) var createdAt: Date?
     @Timestamp(key: "updated_at", on: .update) var updatedAt: Date?
     @Timestamp(key: "deleted_at", on: .delete) var deletedAt: Date?
+    /// Which delete removed this row — the id of the record the delete was
+    /// asked for, so a restore can undo exactly that delete and no more.
+    @OptionalField(key: "delete_batch") var deleteBatch: UUID?
 
     init() {}
 

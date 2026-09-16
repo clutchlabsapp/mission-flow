@@ -34,6 +34,7 @@ extension Application {
         migrations.add(AddFieldHistory())
         migrations.add(AddAuditLog())
         migrations.add(AddAttachments())
+        migrations.add(AddDeleteBatches())
     }
 }
 
