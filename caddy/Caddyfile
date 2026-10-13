@@ -7,7 +7,9 @@
 # DOMAIN is a public hostname in production, and Caddy then obtains and renews
 # a certificate on its own: no ACME client to install, no renewal to schedule.
 # Left unset it is `:80`, plain HTTP, which is what a local trial wants.
+
 {$DOMAIN} {
+	{$TLS_BLOCK}
 	# Static files arrive already compressed and are passed straight through;
 	# this is for the JSON the API generates, which can run to hundreds of
 	# kilobytes on a large view.

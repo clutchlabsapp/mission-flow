@@ -77,15 +77,28 @@ services:
   # on its own — no ACME client to install, no renewal to schedule. Left unset
   # it serves plain HTTP on :80, which is what a local trial wants.
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: .
+      dockerfile: caddy/Dockerfile
+      args:
+        DNS_PROVIDERS: "${DNS_PROVIDER}" 
     environment:
       DOMAIN: ${DOMAIN:-:80}
+      # Customize this to the Caddyfile block for your DNS provider, this is for Namecheap
+      TLS_BLOCK: |-
+        tls {
+          dns $DNS_PROVIDER {
+            api_key $NAMECHEAP_API_KEY
+            user $NAMECHEAP_API_USER
+            api_endpoint https://api.namecheap.com/xml.response
+          }
+        }
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
       - "${HTTPS_PORT:-443}:443/udp"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Certificates and ACME account keys. Losing this volume means asking
       # Let's Encrypt for everything again, against their rate limits.
       - caddy_data:/data
