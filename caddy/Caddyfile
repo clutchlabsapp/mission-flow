@@ -8,6 +8,8 @@
 # a certificate on its own: no ACME client to install, no renewal to schedule.
 # Left unset it is `:80`, plain HTTP, which is what a local trial wants.
 
+{$ENABLE_DEBUG}
+
 {$DOMAIN} {
 	{$TLS_BLOCK}
 	# Static files arrive already compressed and are passed straight through;
