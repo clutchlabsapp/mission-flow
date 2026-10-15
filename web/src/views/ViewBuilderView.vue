@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../session'
+import FieldPicker, { type FieldOption } from '../components/FieldPicker.vue'
 import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
 import { useUnsavedGuard } from '../unsaved'
@@ -22,6 +23,8 @@ const visibleToProfiles = ref<string[]>([])
 const isDefault = ref(false)
 const profiles = ref<{ id: string; name: string }[]>([])
 const schema = ref<ObjectDetail | null>(null)
+/** The objects this one's lookups point at, for related columns. */
+const relatedSchemas = ref<Record<string, ObjectDetail>>({})
 const preview = ref<ViewResult | null>(null)
 const error = ref('')
 const previewing = ref(false)
@@ -68,9 +71,36 @@ const numberFields = computed(() =>
   storedFields.value.filter((f) => ['number', 'currency', 'percent'].includes(f.type)))
 const canAddGrouping = computed(() => definition.value.summarizeBy.length < 2)
 
+/// Own fields, then each lookup's fields under the lookup's name. A related
+/// column is display only, so formulas and further lookups are left out —
+/// the server would refuse both.
+const columnOptions = computed<FieldOption[]>(() => {
+  const own = availableFields.value.map((f) => ({ value: f.apiName, label: f.label }))
+  const related = availableFields.value
+    .filter((f) => f.type === 'reference' && f.referenceTo && relatedSchemas.value[f.referenceTo])
+    .flatMap((lookup) => {
+      const target = relatedSchemas.value[lookup.referenceTo!]
+      return target.schema.fields
+        .filter((f) => f.type !== 'formula' && f.type !== 'reference' && target.fieldAccess[f.apiName] !== 'hidden')
+        .map((f) => ({ value: `${lookup.apiName}.${f.apiName}`, label: f.label, group: lookup.label }))
+    })
+  return [...own, ...related]
+})
+
 async function loadObject(apiName: string) {
   if (!apiName) return
   schema.value = await api.get<ObjectDetail>(`/metadata/objects/${apiName}`)
+  const targets = new Set(
+    schema.value.schema.fields
+      .filter((f) => f.type === 'reference' && f.referenceTo && schema.value!.fieldAccess[f.apiName] !== 'hidden')
+      .map((f) => f.referenceTo!),
+  )
+  const loaded: Record<string, ObjectDetail> = {}
+  await Promise.all([...targets].map(async (target) => {
+    // An object this user cannot read simply offers no related columns.
+    try { loaded[target] = await api.get<ObjectDetail>(`/metadata/objects/${target}`) } catch { /* skip */ }
+  }))
+  relatedSchemas.value = loaded
 }
 
 async function load() {
@@ -125,12 +155,6 @@ function toggleProfile(id: string, checked: boolean) {
   const set = new Set(visibleToProfiles.value)
   checked ? set.add(id) : set.delete(id)
   visibleToProfiles.value = [...set]
-}
-
-function toggleColumn(apiName: string, checked: boolean) {
-  const columns = new Set(definition.value.columns)
-  checked ? columns.add(apiName) : columns.delete(apiName)
-  definition.value.columns = availableFields.value.map((f) => f.apiName).filter((f) => columns.has(f))
 }
 
 function addFilter() {
@@ -262,17 +286,14 @@ watch(() => route.params.id, load, { immediate: true })
   </div>
 
   <div class="card">
-    <div class="section-title">Columns</div>
-    <div class="grid cols-3">
-      <label v-for="field in availableFields" :key="field.apiName" style="display: flex; gap: 6px; color: var(--text)">
-        <input
-          type="checkbox"
-          :checked="definition.columns.includes(field.apiName)"
-          @change="toggleColumn(field.apiName, ($event.target as HTMLInputElement).checked)"
-        />
-        {{ field.label }}
-      </label>
+    <div class="section-title">
+      Columns
+      <HelpTip
+        text="Search to add a column; drag a column, or use its arrows, to change the order. Fields from a related record — a Transaction's **Person › Email** — can be shown, but not filtered, sorted or grouped on."
+        label="Help for Columns"
+      />
     </div>
+    <FieldPicker v-model="definition.columns" :options="columnOptions" />
   </div>
 
   <div class="card">

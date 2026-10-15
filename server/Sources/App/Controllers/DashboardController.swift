@@ -132,8 +132,10 @@ struct DashboardController: RouteCollection {
                     filters: view.definition.filters, filterLogic: view.definition.filterLogic
                 ).withSorts(view.definition.sorts)
                 let run = try await service.run(schema: schema, query: query, definition: view.definition)
-                let columns = view.definition.columns.compactMap { schema.field($0) }
-                    .filter { ctx.fieldAccess(object: schema.apiName, field: $0.apiName) != .hidden }
+                let schemas = try await MetadataService(db: req.db).allSchemas()
+                    .reduce(into: [String: ObjectSchema]()) { $0[$1.apiName] = $1 }
+                let columns = RelatedColumns.fieldDefs(
+                    for: view.definition, schema: schema, schemas: schemas, user: ctx)
                 results.append(TileResult(
                     tileId: tile.id, viewName: view.name, objectApiName: view.objectApiName,
                     definition: view.definition, columns: columns, page: run.page, summary: run.summary

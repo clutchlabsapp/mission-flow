@@ -17,6 +17,7 @@ func routes(_ app: Application) throws {
     try secured.register(collection: EventController())
     try secured.register(collection: HistoryController())
     try secured.register(collection: AttachmentController())
+    try secured.register(collection: CommentController())
 
     let admin = secured.grouped("admin").grouped(RequireAdminMiddleware())
     try admin.register(collection: AdminObjectController())

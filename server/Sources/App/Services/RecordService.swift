@@ -210,9 +210,10 @@ struct RecordService {
     func run(schema: ObjectSchema, query: RecordListQuery,
              definition: ViewDef) async throws -> (page: RecordPage, summary: ViewSummaryResult?) {
         let wantsRows = !definition.isSummarized || definition.showRows
-        let page = wantsRows
+        var page = wantsRows
             ? try await list(schema: schema, query: query)
             : try await count(schema: schema, query: query)
+        try await RelatedColumns.fill(&page.records, definition: definition, schema: schema, db: db, user: user)
         guard definition.isSummarized else { return (page, nil) }
 
         var summary = try await summarize(schema: schema, query: query, definition: definition)
@@ -257,7 +258,7 @@ struct RecordService {
         return resolved.first ?? dto
     }
 
-    private func visible(_ schema: ObjectSchema, ownerID: UUID?) -> Bool {
+    func visible(_ schema: ObjectSchema, ownerID: UUID?) -> Bool {
         let perm = user.object(schema.apiName)
         if user.isAdmin || perm.viewAll || perm.modifyAll { return true }
         if schema.sharingModel == .privateAccess { return ownerID == user.userID }

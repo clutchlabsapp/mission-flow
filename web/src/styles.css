@@ -712,3 +712,42 @@ body.has-overlay { overflow: hidden; }
   .builder-split { grid-template-columns: minmax(0, 1fr); }
   .builder-preview { position: static; max-height: none; }
 }
+
+/* An ordered field choice: tokens to drag or nudge, and a search to add. */
+.field-picker-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.field-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: grab;
+  font-size: 13px;
+}
+.field-token.dragging { opacity: 0.4; }
+.field-token-order { font-size: 11px; color: var(--muted); }
+.field-token button {
+  padding: 0 5px;
+  min-height: 0;
+  line-height: 18px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.field-token button:hover:not(:disabled) { color: var(--text); }
+.field-token button:disabled { opacity: 0.3; }
+.field-picker-search { position: relative; max-width: 360px; }
+.field-picker-search .lookup-results div.active { background: var(--surface-2); }
+.related-list-editor { padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+
+/* A record's comment feed. */
+.comment-composer { position: relative; margin-bottom: 16px; }
+.comment-composer textarea { width: 100%; }
+.comment-composer .lookup-results div.active { background: var(--surface-2); }
+.comment { padding: 10px 0; border-top: 1px solid var(--border); }
+.comment-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.comment-meta .spacer { flex: 1; }
+.comment-meta button { padding: 2px 8px; font-size: 12px; }
+.comment-body { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }

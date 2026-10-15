@@ -301,3 +301,19 @@ export interface AttachedFile {
   /** How many *other* records share these bytes. */
   attachedElsewhere: number
 }
+
+/** A comment in a record's feed. Mentions sit in the body as `@[Label](object/id)`. */
+export interface RecordComment {
+  id: string
+  body: string
+  authorId?: string | null
+  authorName?: string | null
+  createdAt?: string
+  /** Where it was posted. */
+  objectApiName: string
+  recordId: string
+  /** The record it was posted on, when it is here because it mentions this one. */
+  recordLabel?: string | null
+  mentionsThis: boolean
+  canDelete: boolean
+}

@@ -24,6 +24,18 @@ a private view cannot be one — nobody else could open it.
 After that, whichever view a person last used on an object is the one they get
 next time, remembered in their browser.
 
+## Columns
+
+Search for a field to add it as a column. The columns show in the order of their
+tokens: drag a token, or use its ‹ › arrows, to move it.
+
+**Fields from a related record.** Each lookup's fields are offered under the
+lookup's name, so a Transaction view can show **Person › Email** next to its own
+fields. These columns are for display only: a value that lives on another record
+can't be filtered, sorted, grouped or totalled. Formula fields and further
+lookups on the related record aren't offered. A related record or field the
+person running the view can't see shows as blank.
+
 ## Filters
 
 | Operator | Meaning |

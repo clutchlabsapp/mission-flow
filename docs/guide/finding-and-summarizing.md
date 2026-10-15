@@ -34,14 +34,16 @@ Say you want every gift over $1,000 received this spring.
 
 1. On the Transactions list, select **New view**.
 2. Name it — "Spring gifts over $1,000".
-3. Under **Columns**, tick what you want to see and untick what you don't —
-   the first few are ticked for you. For this one: Transaction Number, Amount,
-   Stage, Date, Person.
+3. Under **Columns**, search for each field you want and press Enter; remove
+   one with its ×, and drag or use ‹ › to change the order. The first few are
+   there for you. For this one: Transaction Number, Amount, Stage, Date,
+   Person. Fields from a linked record, like **Person › Email**, can be shown
+   too — but not filtered or sorted on.
 4. Under Filters, select **Add filter** three times and set:
    - Amount — *at least* — 1000
    - Stage — *equals* — received
    - Date — *at least* — 2026-03-01
-5. Select **Preview** to check the rows before saving.
+5. Check the rows in the preview on the right; it updates as you go.
 6. Under Sort & limit, select **Add sort**, choose Amount, Descending.
 7. Choose **Who can see it** — only you, everyone, or the profiles you pick.
 8. Select **Save**.
@@ -66,7 +68,7 @@ from a colleague's on the same view.
 
 ![The view builder with columns ticked, filters set and a live preview](../images/view-builder.png)
 
-*Preview before you save — it runs the view without keeping it.*
+*The preview runs the view without keeping it.*
 
 ## Summarize it
 

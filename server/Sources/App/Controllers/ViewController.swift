@@ -204,8 +204,8 @@ struct ViewController: RouteCollection {
         let page = run.page
         let summary = run.summary
 
-        let columns = definition.columns.compactMap { schema.field($0) }
-            .filter { ctx.fieldAccess(object: schema.apiName, field: $0.apiName) != .hidden }
+        let columns = RelatedColumns.fieldDefs(
+            for: definition, schema: schema, schemas: try await schemasByName(req), user: ctx)
         return ViewResult(definition: definition, columns: columns, page: page, summary: summary)
     }
 
@@ -215,13 +215,23 @@ struct ViewController: RouteCollection {
         guard ctx.object(schema.apiName).read else {
             throw Abort(.forbidden, reason: "You do not have access to \(schema.labelPlural)")
         }
-        for column in definition.columns where schema.field(column) == nil && SystemColumn(rawValue: column) == nil {
-            throw Abort(.badRequest, reason: "Unknown column '\(column)'")
+        let schemas = try await schemasByName(req)
+        for column in definition.columns {
+            if RelatedColumns.isPath(column) {
+                try RelatedColumns.validate(column, schema: schema, schemas: schemas)
+            } else if schema.field(column) == nil && SystemColumn(rawValue: column) == nil {
+                throw Abort(.badRequest, reason: "Unknown column '\(column)'")
+            }
         }
         for filter in definition.filters where schema.field(filter.field) == nil && SystemColumn(rawValue: filter.field) == nil {
             throw Abort(.badRequest, reason: "Unknown filter field '\(filter.field)'")
         }
         try RecordService(db: req.db, user: ctx).validateSummary(schema: schema, definition: definition)
+    }
+
+    private func schemasByName(_ req: Request) async throws -> [String: ObjectSchema] {
+        try await MetadataService(db: req.db).allSchemas()
+            .reduce(into: [String: ObjectSchema]()) { $0[$1.apiName] = $1 }
     }
 
     private func find(req: Request) async throws -> SavedView {

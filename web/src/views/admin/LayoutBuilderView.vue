@@ -1,24 +1,54 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
+import FieldPicker, { type FieldOption } from '../../components/FieldPicker.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
-import type { LayoutDef, ObjectSchema } from '../../types'
+import type { LayoutDef, ObjectSchema, RelatedList } from '../../types'
 
 const route = useRoute()
 const schema = ref<ObjectSchema | null>(null)
 const layout = ref<LayoutDef | null>(null)
 const error = ref('')
 const notice = ref('')
+/** Child objects' schemas, for each related list's lookup and column choices. */
+const childSchemas = reactive<Record<string, ObjectSchema>>({})
 const { markSaved } = useUnsavedGuard(() => layout.value)
 
 async function load() {
   const object = route.params.object as string
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${object}`)
   layout.value = await api.get<LayoutDef>(`/admin/layouts/${object}`)
+  await Promise.all(layout.value.relatedLists.map((list) => loadChild(list.childObject)))
   markSaved()
+}
+
+async function loadChild(apiName: string) {
+  if (!apiName || childSchemas[apiName]) return
+  childSchemas[apiName] = await api.get<ObjectSchema>(`/admin/objects/${apiName}`)
+}
+
+/** Lookups on the child that point back at this object. */
+function backLookups(childObject: string) {
+  return (childSchemas[childObject]?.fields ?? [])
+    .filter((f) => f.type === 'reference' && f.referenceTo === route.params.object)
+}
+
+function childColumns(childObject: string): FieldOption[] {
+  return (childSchemas[childObject]?.fields ?? []).map((f) => ({ value: f.apiName, label: f.label }))
+}
+
+async function changeChild(list: RelatedList, childObject: string) {
+  list.childObject = childObject
+  await loadChild(childObject)
+  const child = childSchemas[childObject]
+  list.viaField = backLookups(childObject)[0]?.apiName ?? ''
+  list.columns = child ? [child.nameField] : []
+  if (!list.label || list.label === 'Related') {
+    list.label = session.objects.find((o) => o.apiName === childObject)?.labelPlural ?? list.label
+  }
 }
 
 async function save() {
@@ -56,7 +86,7 @@ function move(sectionIndex: number, fieldIndex: number, delta: number) {
 }
 
 function addRelatedList() {
-  layout.value!.relatedLists.push({ label: 'Related', childObject: '', viaField: '', columns: [], rowLimit: 10 })
+  layout.value!.relatedLists.push({ label: '', childObject: '', viaField: '', columns: [], rowLimit: 10 })
 }
 
 function fieldLabel(apiName: string) {
@@ -142,19 +172,35 @@ watch(() => route.params.object, load, { immediate: true })
           label="Help for Related lists"
         />
       </div>
-      <div v-for="(list, index) in layout.relatedLists" :key="index" class="toolbar">
-        <input v-model="list.label" placeholder="Label" style="max-width: 160px" />
-        <select v-model="list.childObject" style="max-width: 170px">
-          <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
-        </select>
-        <input v-model="list.viaField" placeholder="lookup field on child" style="max-width: 200px" />
-        <input
-          :value="list.columns.join(',')"
-          placeholder="columns, comma separated"
-          style="max-width: 260px"
-          @input="list.columns = ($event.target as HTMLInputElement).value.split(',').map((s) => s.trim()).filter(Boolean)"
+      <div v-for="(list, index) in layout.relatedLists" :key="index" class="related-list-editor">
+        <div class="toolbar">
+          <input v-model="list.label" placeholder="Label" style="max-width: 200px" />
+          <select
+            :value="list.childObject"
+            style="max-width: 190px"
+            @change="changeChild(list, ($event.target as HTMLSelectElement).value)"
+          >
+            <option value="" disabled>Child object…</option>
+            <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
+          </select>
+          <span class="muted">via</span>
+          <select v-model="list.viaField" style="max-width: 200px" :disabled="!list.childObject">
+            <option value="" disabled>Lookup on the child…</option>
+            <option v-for="field in backLookups(list.childObject)" :key="field.apiName" :value="field.apiName">
+              {{ field.label }}
+            </option>
+          </select>
+          <div class="spacer"></div>
+          <button class="danger" @click="layout.relatedLists.splice(index, 1)">Remove</button>
+        </div>
+        <div v-if="list.childObject && !backLookups(list.childObject).length" class="help" style="color: var(--danger)">
+          No lookup on this object points back at {{ schema.label }}.
+        </div>
+        <FieldPicker
+          v-model="list.columns"
+          :options="childColumns(list.childObject)"
+          placeholder="Search columns to add…"
         />
-        <button class="danger" @click="layout.relatedLists.splice(index, 1)">Remove</button>
       </div>
       <button @click="addRelatedList">Add related list</button>
     </div>

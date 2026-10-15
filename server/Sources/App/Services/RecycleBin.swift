@@ -141,16 +141,18 @@ struct RecycleBin {
         return rows.count
     }
 
-    /// Deletes for good: the rows, their search entries, and the files that
-    /// were attached to them and to nothing else.
+    /// Deletes for good: the rows, their search entries, their comments and
+    /// mentions, and the files that were attached to them and to nothing else.
     @discardableResult
     func purge(batch: UUID) async throws -> Int {
         let rows = try await deletedRows(in: batch)
         guard !rows.isEmpty else { throw Abort(.notFound, reason: "Nothing to purge") }
 
         let attachments = AttachmentService(db: db, user: user)
+        let comments = CommentService(db: db, user: user)
         for row in rows {
             try await attachments.removeAll(objectApiName: row.objectApiName, recordID: row.id)
+            try await comments.removeAll(objectApiName: row.objectApiName, recordID: row.id)
         }
         try await SearchIndexService(db: db).remove(ids: rows.map(\.id))
         try await sql.raw("DELETE FROM records WHERE delete_batch = \(bind: batch)").run()
