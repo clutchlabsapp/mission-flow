@@ -47,7 +47,7 @@ Use this when someone belongs to more than one group, or when you want to
 record their role and dates. A **Membership** is the link between the two.
 
 1. Open the person (or the group — either works).
-2. Scroll to the **Groups** related list (on a group, it's called **People**).
+2. Scroll to the **Group Memberships** related list (on a group, it's called **People**).
 3. Select **New**.
 4. The person is already filled in. Pick the **Group** — or the other way round
    if you started from the group.
@@ -63,7 +63,7 @@ To end an affiliation, open the membership from the related list with **View**
 and set an **End Date**. Don't delete it — a former board member is history
 worth keeping.
 
-![The Groups related list on a person, showing one membership and a New button](../images/related-list.png)
+![The Group Memberships related list on a person, showing one membership and a New button](../images/related-list.png)
 
 *Every related list has a **New** button that fills in the link back to this record.*
 

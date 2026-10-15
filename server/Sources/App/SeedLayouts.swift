@@ -37,7 +37,7 @@ extension SeedData {
                     LayoutSection(label: "Notes", columns: 1, fields: [f("notes")]),
                 ],
                 relatedLists: [
-                    RelatedList(label: "Groups", childObject: "membership", viaField: "person",
+                    RelatedList(label: "Group Memberships", childObject: "membership", viaField: "person",
                                 columns: ["group", "role", "isPrimary", "startDate"]),
                     RelatedList(label: "Transactions", childObject: "transaction", viaField: "person",
                                 columns: ["name", "amount", "stage", "transactionDate"]),
@@ -105,8 +105,12 @@ extension SeedData {
             ("interaction", LayoutDef(
                 sections: [
                     LayoutSection(label: "Interaction", fields: [f("subject"), f("type"), f("interactionDate")]),
-                    LayoutSection(label: "Related To", fields: [f("person"), f("group"), f("initiative")]),
+                    LayoutSection(label: "Related To", fields: [f("person"), f("group"), f("initiative"), f("parentInteraction")]),
                     LayoutSection(label: "Summary", columns: 1, fields: [f("summary")]),
+                ],
+                relatedLists: [
+                    RelatedList(label: "Follow-up Interactions", childObject: "interaction", viaField: "parentInteraction",
+                                columns: ["subject", "type", "interactionDate"]),
                 ],
                 listViewColumns: ["subject", "type", "interactionDate", "person"]
             )),
@@ -114,7 +118,7 @@ extension SeedData {
             ("task", LayoutDef(
                 sections: [
                     LayoutSection(label: "Task", fields: [f("subject"), f("status"), f("priority"), f("dueDate")]),
-                    LayoutSection(label: "Related To", fields: [f("person"), f("group"), f("initiative")]),
+                    LayoutSection(label: "Related To", fields: [f("person"), f("group"), f("initiative"), f("parentInteraction")]),
                     LayoutSection(label: "Notes", columns: 1, fields: [f("notes")]),
                 ],
                 listViewColumns: ["subject", "status", "priority", "dueDate", "person"]

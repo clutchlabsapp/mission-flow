@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
+import { useUnsavedGuard } from '../unsaved'
 import type { Dashboard, DashboardTile, SavedView, TileKind, ViewVisibility } from '../types'
 
 const route = useRoute()
@@ -19,6 +20,14 @@ const profiles = ref<{ id: string; name: string }[]>([])
 const error = ref('')
 
 const isNew = computed(() => !route.params.id)
+
+const { markSaved } = useUnsavedGuard(() => ({
+  name: name.value,
+  description: description.value,
+  tiles: tiles.value,
+  visibility: visibility.value,
+  visibleToProfiles: visibleToProfiles.value,
+}))
 
 const kinds: { value: TileKind; label: string; needsGroups: boolean }[] = [
   { value: 'metric', label: 'Big number', needsGroups: false },
@@ -58,13 +67,15 @@ function kindsFor(tile: DashboardTile) {
 async function load() {
   views.value = await api.get<SavedView[]>('/views')
   profiles.value = session.user?.isAdmin ? await api.get('/admin/profiles') : []
-  if (isNew.value) return
-  const dashboard = await api.get<Dashboard>(`/dashboards/${route.params.id}`)
-  name.value = dashboard.name
-  description.value = dashboard.description ?? ''
-  tiles.value = dashboard.tiles
-  visibility.value = dashboard.visibility
-  visibleToProfiles.value = dashboard.visibleToProfiles
+  if (!isNew.value) {
+    const dashboard = await api.get<Dashboard>(`/dashboards/${route.params.id}`)
+    name.value = dashboard.name
+    description.value = dashboard.description ?? ''
+    tiles.value = dashboard.tiles
+    visibility.value = dashboard.visibility
+    visibleToProfiles.value = dashboard.visibleToProfiles
+  }
+  markSaved()
 }
 
 function addTile() {
@@ -113,6 +124,7 @@ async function save() {
     const saved = isNew.value
       ? await api.post<Dashboard>('/dashboards', body)
       : await api.patch<Dashboard>(`/dashboards/${route.params.id}`, body)
+    markSaved()
     router.push(`/dashboards/${saved.id}`)
   } catch (e) {
     error.value = (e as Error).message

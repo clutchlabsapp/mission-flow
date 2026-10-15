@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { FieldDef } from '../types'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
@@ -37,6 +37,42 @@ const generatedPlaceholder = computed(() => {
   return undefined
 })
 
+// Checked when the user leaves the field, so a mistake shows up there and
+// then rather than only after Save. The server still has the final word.
+const touched = ref(false)
+
+const isBlank = (v: unknown) =>
+  v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0)
+
+const localError = computed<string | null>(() => {
+  if (!touched.value || props.disabled) return null
+  const { field } = props
+  if (field.type === 'autoNumber' || field.type === 'formula' || field.type === 'checkbox') return null
+  const v = props.modelValue
+  if (isBlank(v)) return props.required || field.required ? `${field.label} is required` : null
+
+  if (field.type === 'number' || field.type === 'currency' || field.type === 'percent') {
+    const n = typeof v === 'number' ? v : Number(v)
+    if (!Number.isFinite(n)) return 'Enter a number'
+    if (field.minValue != null && n < field.minValue) return `Must be at least ${field.minValue}`
+    if (field.maxValue != null && n > field.maxValue) return `Must be at most ${field.maxValue}`
+    return null
+  }
+  const text = String(v).trim()
+  if (field.maxLength && text.length > field.maxLength) return `At most ${field.maxLength} characters`
+  if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return 'Enter a valid email address'
+  if (field.type === 'url' && (/\s/.test(text) || !/[.:]/.test(text))) return 'Enter a web address, like https://example.org'
+  if (field.type === 'phone' && (text.match(/\d/g) ?? []).length < 7) return 'Enter a phone number with at least 7 digits'
+  return null
+})
+
+// A server error for this field is stale once the value changes.
+const serverErrorShown = ref(true)
+watch(() => props.error, () => { serverErrorShown.value = true })
+watch(() => props.modelValue, () => { serverErrorShown.value = false })
+
+const shownError = computed(() => (serverErrorShown.value && props.error) || localError.value)
+
 // <input type="datetime-local"> only accepts YYYY-MM-DDTHH:mm; the API stores
 // a full ISO timestamp.
 const localDateTime = computed({
@@ -46,7 +82,7 @@ const localDateTime = computed({
 </script>
 
 <template>
-  <div class="field">
+  <div class="field" :class="{ invalid: !!shownError }" @focusout="touched = true">
     <label>
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
@@ -113,6 +149,6 @@ const localDateTime = computed({
       :disabled="disabled || field.type === 'formula' || field.type === 'autoNumber'"
     />
 
-    <div v-if="error" class="error">{{ error }}</div>
+    <div v-if="shownError" class="error">{{ shownError }}</div>
   </div>
 </template>

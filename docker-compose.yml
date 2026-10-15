@@ -69,6 +69,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   # Terminates TLS and forwards everything to the app.
@@ -109,13 +111,14 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Loads the starter schema and the first administrator. Not part of `up`:
-  #   docker compose --profile seed run --rm seed
+  # One-shot: loads the starter schema and the first administrator on a fresh
+  # database, then exits. Once any user exists it does nothing, so it is safe
+  # on every `up`. To seed again regardless:
+  #   docker compose run --rm seed seed
   seed:
-    profiles: ["seed"]
     build: *app-build
     <<: *app-image
-    command: ["seed"]
+    command: ["seed", "--if-unseeded"]
     environment: *app-environment
     depends_on:
       db:

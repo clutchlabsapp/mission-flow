@@ -5,6 +5,7 @@ import { api, type ApiError } from '../api'
 import FieldInput from '../components/FieldInput.vue'
 import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
+import { useUnsavedGuard } from '../unsaved'
 import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
 
 const route = useRoute()
@@ -21,6 +22,8 @@ const owners = ref<UserPublic[]>([])
 const ownerId = ref<string | null>(null)
 
 const isNew = computed(() => !route.params.id)
+
+const { markSaved } = useUnsavedGuard(() => ({ values: values.value, ownerId: ownerId.value }))
 
 function fieldDef(apiName: string) {
   return detail.value?.schema.fields.find((f) => f.apiName === apiName)
@@ -57,6 +60,7 @@ async function load() {
     values.value = { ...record.data }
     ownerId.value = record.ownerId ?? null
   }
+  markSaved()
 }
 
 async function save() {
@@ -73,6 +77,7 @@ async function save() {
     const saved = isNew.value
       ? await api.post<RecordDTO>(`/records/${object}`, body)
       : await api.patch<RecordDTO>(`/records/${object}/${route.params.id}`, body)
+    markSaved()
     router.push(`/o/${object}/${saved.id}`)
   } catch (e) {
     const apiError = e as ApiError

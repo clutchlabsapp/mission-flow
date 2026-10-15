@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
+import { labelFromApiName } from '../../labels'
+import { useUnsavedGuard } from '../../unsaved'
 import type { FieldDef, FieldType, ObjectSchema, ValidationRule } from '../../types'
 
 const route = useRoute()
@@ -16,6 +18,27 @@ const editingRule = ref<ValidationRule | null>(null)
 const ruleIndex = ref(-1)
 const ruleCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
 const formulaCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
+// A new field's or rule's label follows its API name until the admin types one.
+const fieldLabelTouched = ref(false)
+const ruleLabelTouched = ref(false)
+
+// Field and rule edits are drafts until Save object, so they count too.
+const { markSaved } = useUnsavedGuard(() => ({
+  schema: schema.value,
+  field: editingField.value,
+  rule: editingRule.value,
+}))
+
+watch(() => editingField.value?.apiName, (apiName) => {
+  if (editingField.value && editingIndex.value < 0 && !fieldLabelTouched.value) {
+    editingField.value.label = labelFromApiName(apiName ?? '')
+  }
+})
+watch(() => editingRule.value?.apiName, (apiName) => {
+  if (editingRule.value && ruleIndex.value < 0 && !ruleLabelTouched.value) {
+    editingRule.value.label = labelFromApiName(apiName ?? '')
+  }
+})
 
 const fieldTypes: FieldType[] = [
   'text', 'textarea', 'email', 'phone', 'url',
@@ -44,6 +67,7 @@ const lookupExample = computed(() => {
 async function load() {
   error.value = ''
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
+  markSaved()
 }
 
 async function save() {
@@ -51,6 +75,7 @@ async function save() {
   notice.value = ''
   try {
     schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}`, schema.value)
+    markSaved()
     notice.value = 'Saved. The change is live immediately.'
   } catch (e) {
     error.value = (e as Error).message
@@ -59,6 +84,7 @@ async function save() {
 
 function newField() {
   formulaCheck.value = null
+  fieldLabelTouched.value = false
   editingIndex.value = -1
   editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false, indexed: false }
 }
@@ -92,6 +118,7 @@ function addPicklistValue() {
 function newRule() {
   ruleIndex.value = -1
   ruleCheck.value = null
+  ruleLabelTouched.value = false
   editingRule.value = { apiName: '', label: '', condition: '', errorMessage: '', errorField: null, active: true }
 }
 
@@ -254,7 +281,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div class="field">
           <label>Label</label>
-          <input v-model="editingField.label" />
+          <input v-model="editingField.label" @input="fieldLabelTouched = true" />
         </div>
         <div class="field">
           <label>
@@ -434,7 +461,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div class="field">
           <label>Label</label>
-          <input v-model="editingRule.label" />
+          <input v-model="editingRule.label" @input="ruleLabelTouched = true" />
         </div>
       </div>
       <div class="field">

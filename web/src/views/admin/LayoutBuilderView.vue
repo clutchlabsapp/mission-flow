@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
+import { useUnsavedGuard } from '../../unsaved'
 import type { LayoutDef, ObjectSchema } from '../../types'
 
 const route = useRoute()
@@ -11,11 +12,13 @@ const schema = ref<ObjectSchema | null>(null)
 const layout = ref<LayoutDef | null>(null)
 const error = ref('')
 const notice = ref('')
+const { markSaved } = useUnsavedGuard(() => layout.value)
 
 async function load() {
   const object = route.params.object as string
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${object}`)
   layout.value = await api.get<LayoutDef>(`/admin/layouts/${object}`)
+  markSaved()
 }
 
 async function save() {
@@ -23,6 +26,7 @@ async function save() {
   notice.value = ''
   try {
     layout.value = await api.put<LayoutDef>(`/admin/layouts/${route.params.object}`, layout.value)
+    markSaved()
     notice.value = 'Layout saved.'
   } catch (e) {
     error.value = (e as Error).message

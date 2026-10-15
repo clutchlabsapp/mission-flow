@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { session } from '../session'
 import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
+import { useUnsavedGuard } from '../unsaved'
 import { blankView } from '../types'
 import type {
   AggregateFunction, FilterOperator, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
@@ -23,6 +24,7 @@ const profiles = ref<{ id: string; name: string }[]>([])
 const schema = ref<ObjectDetail | null>(null)
 const preview = ref<ViewResult | null>(null)
 const error = ref('')
+const previewing = ref(false)
 
 // A group always shows how many records it holds, so plain Count is not
 // offered — counting a *field* (how many have a value) is a different question.
@@ -50,6 +52,15 @@ const operators: { value: FilterOperator; label: string }[] = [
 
 const availableFields = computed(() => schema.value?.schema.fields ?? [])
 const isNew = computed(() => !route.params.id)
+
+const { markSaved } = useUnsavedGuard(() => ({
+  name: name.value,
+  description: description.value,
+  definition: definition.value,
+  visibility: visibility.value,
+  visibleToProfiles: visibleToProfiles.value,
+  isDefault: isDefault.value,
+}))
 /// Grouping and totals happen in the database, so a calculated field — worked
 /// out per record after the read — cannot be used for either.
 const storedFields = computed(() => availableFields.value.filter((f) => f.type !== 'formula'))
@@ -69,6 +80,7 @@ async function load() {
     definition.value = blankView(object)
     await loadObject(object)
     definition.value.columns = availableFields.value.slice(0, 4).map((f) => f.apiName)
+    markSaved()
     return
   }
   const view = await api.get<SavedView>(`/views/${route.params.id}`)
@@ -79,6 +91,7 @@ async function load() {
   visibleToProfiles.value = view.visibleToProfiles
   isDefault.value = view.isDefault
   await loadObject(view.definition.objectApiName)
+  markSaved()
 }
 
 async function changeObject(apiName: string) {
@@ -129,13 +142,29 @@ function addSort() {
 }
 
 async function runPreview() {
+  if (!definition.value.objectApiName || !definition.value.columns.length) {
+    preview.value = null
+    return
+  }
   error.value = ''
+  previewing.value = true
   try {
     preview.value = await api.post<ViewResult>('/views/preview', definition.value)
   } catch (e) {
     error.value = (e as Error).message
+  } finally {
+    previewing.value = false
   }
 }
+
+// The preview sits beside the form, so it follows the definition as it is
+// edited — after a pause, so typing a filter value doesn't fire a query per key.
+let previewTimer: ReturnType<typeof setTimeout> | undefined
+watch(definition, () => {
+  clearTimeout(previewTimer)
+  previewTimer = setTimeout(runPreview, 500)
+}, { deep: true })
+onBeforeUnmount(() => clearTimeout(previewTimer))
 
 async function save() {
   error.value = ''
@@ -151,6 +180,7 @@ async function save() {
     const saved = isNew.value
       ? await api.post<SavedView>('/views', body)
       : await api.patch<SavedView>(`/views/${route.params.id}`, body)
+    markSaved()
     router.push(`/views/${saved.id}`)
   } catch (e) {
     error.value = (e as Error).message
@@ -164,13 +194,15 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="page-header">
     <h1>{{ isNew ? 'New View' : 'Edit View' }}</h1>
     <div class="btn-row">
-      <button @click="runPreview">Preview</button>
+      <button @click="runPreview">Refresh preview</button>
       <button class="primary" :disabled="!name || !definition.columns.length" @click="save">Save</button>
     </div>
   </div>
 
   <div v-if="error" class="banner error">{{ error }}</div>
 
+  <div class="builder-split">
+  <div class="builder-main">
   <div class="card">
     <div class="grid cols-2">
       <div class="field">
@@ -345,8 +377,15 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
   </div>
 
-  <div v-if="preview" class="card">
-    <div class="section-title">Preview ({{ preview.page.total }} record(s))</div>
-    <ViewTable :result="preview" :schema="schema" :link-records="false" />
+  </div>
+
+  <aside class="builder-preview card">
+    <div class="section-title">
+      Preview<template v-if="preview"> ({{ preview.page.total }} record(s))</template>
+      <span v-if="previewing" class="muted" style="margin-left: 6px">updating…</span>
+    </div>
+    <ViewTable v-if="preview" :result="preview" :schema="schema" :link-records="false" />
+    <div v-else class="empty">Pick at least one column to see a preview.</div>
+  </aside>
   </div>
 </template>

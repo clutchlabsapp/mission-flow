@@ -44,4 +44,4 @@ ps:
 	docker compose ps
 
 seed-docker:
-	docker compose --profile seed run --rm seed
+	docker compose run --rm seed seed

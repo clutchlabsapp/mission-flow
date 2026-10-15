@@ -9,6 +9,8 @@ struct SeedCommand: AsyncCommand {
         var email: String?
         @Option(name: "password", help: "Admin password (default from ADMIN_PASSWORD, else 'changeme123')")
         var password: String?
+        @Flag(name: "if-unseeded", help: "Do nothing when the database already has a user, so Compose can run this on every start")
+        var ifUnseeded: Bool
     }
 
     var help: String { "Seeds profiles, an admin user, and a starter object schema" }
@@ -16,6 +18,13 @@ struct SeedCommand: AsyncCommand {
     func run(using context: CommandContext, signature: Signature) async throws {
         let db = context.application.db
         let logger = context.application.logger
+
+        // Once anyone exists, the admin may have been renamed or removed on
+        // purpose; recreating the default one on every start would undo that.
+        if signature.ifUnseeded, try await User.query(on: db).count() > 0 {
+            logger.info("already seeded; skipping")
+            return
+        }
 
         for schema in SeedData.objects {
             if try await ObjectDefinition.query(on: db).filter(\.$apiName == schema.apiName).count() == 0 {

@@ -85,7 +85,7 @@ enum SeedData {
             FieldDef(apiName: "email", label: "Email", type: .email, unique: true, indexed: true),
             FieldDef(apiName: "phone", label: "Phone", type: .phone),
             FieldDef(apiName: "primaryGroup", label: "Primary Group", type: .reference,
-                     helpText: "The family or organization this person is mainly associated with. For extra roles — a board seat elsewhere, a second household — add a Membership from the Groups related list. [User guide](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/guide/people-and-groups.md)",
+                     helpText: "The family or organization this person is mainly associated with. For extra roles — a board seat elsewhere, a second household — add a Membership from the Group Memberships related list. [User guide](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/guide/people-and-groups.md)",
                      referenceTo: "group", relationshipName: "people", deleteConstraint: .setNull),
             FieldDef(apiName: "personType", label: "Type", type: .picklist, defaultValue: .string("supporter"),
                      picklistValues: pick([
@@ -355,6 +355,9 @@ enum SeedData {
                      referenceTo: "group", relationshipName: "interactions", deleteConstraint: .cascade),
             FieldDef(apiName: "initiative", label: "Initiative", type: .reference,
                      referenceTo: "initiative", relationshipName: "interactions", deleteConstraint: .setNull),
+            FieldDef(apiName: "parentInteraction", label: "Parent Interaction", type: .reference,
+                     helpText: "Optional. Use this to tie a follow-up — a reply, a second meeting — to the interaction it came from.",
+                     referenceTo: "interaction", relationshipName: "childInteractions", deleteConstraint: .setNull),
             FieldDef(apiName: "summary", label: "Summary", type: .textarea),
         ]
     )

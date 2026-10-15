@@ -9,13 +9,12 @@ server; the [Quickstart](quickstart.md) is for working on the code.
 
 ```bash
 docker compose up -d --build
-docker compose --profile seed run --rm seed
 ```
 
-The first command builds the image, starts Postgres, runs the migrations and
-brings up the app behind Caddy. The second loads the starter schema and creates
-the first administrator. It's a separate step because seeding is a one-time
-decision, not something a restart should repeat.
+This builds the image, starts Postgres, runs the migrations, loads the starter
+schema and the first administrator, and brings up the app behind Caddy. Seeding
+only happens on a database with no users yet, so a restart never repeats it or
+brings back an admin you renamed or removed.
 
 **Check:**
 
@@ -39,9 +38,12 @@ Two more run and exit rather than staying up:
 | Service | When it runs | What it does |
 | --- | --- | --- |
 | `migrate` | Automatically, before `app` starts | Creates or updates the system tables |
-| `seed` | Only with `--profile seed` | Loads the starter schema and the first administrator |
+| `seed` | Automatically, after `migrate`, on a database with no users | Loads the starter schema and the first administrator |
 
-`app` will not start until `migrate` has finished successfully, and `caddy` will
+To seed again anyway — say, to add starter objects you deleted — run
+`docker compose run --rm seed seed`. It only adds what's missing.
+
+`app` will not start until `migrate` and `seed` have finished successfully, and `caddy` will
 not start until `app` reports healthy, so `docker compose up` either comes up in
 a working order or stops at the step that failed.
 
