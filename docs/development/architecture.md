@@ -5,7 +5,7 @@
 ```
 web/     Vue 3 + Vite single-page app (TypeScript)
 server/  Swift 6 + Vapor 4 JSON API
-         Postgres 16 — system tables plus one JSONB records table
+         SQLite (default) or Postgres 16 — system tables plus one JSON records table
 ```
 
 The browser talks only to `/api/*`. Vite proxies that to the Vapor server in

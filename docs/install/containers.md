@@ -116,6 +116,11 @@ COMPOSE_PROFILES=postgres
 DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
 ```
 
+**Upgrading an install that already runs on Postgres:** add these lines to
+`.env` *before* the next `up`. Without them the app starts on a new, empty
+SQLite database; your Postgres data is untouched in the `pgdata` volume, just
+not used.
+
 The profile starts the `db` service, and `migrate`, `seed` and `app` wait for
 it to be healthy. Keep the user, password and database name in that URL in step
 with `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`. See
