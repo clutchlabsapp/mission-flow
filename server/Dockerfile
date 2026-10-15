@@ -55,6 +55,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN useradd --user-group --create-home --system --skel /dev/null --home-dir /app missionflow
 
+# The SQLite file's home. A named volume mounted here starts with this owner.
+RUN mkdir /data && chown missionflow:missionflow /data
+
 WORKDIR /app
 COPY --from=build --chown=missionflow:missionflow /staging /app
 COPY --from=web --chown=missionflow:missionflow /web/dist /app/public

@@ -10,7 +10,7 @@ shell or set them in your process manager.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgres://missionflow:missionflow@localhost:5433/missionflow` | Which database to use — see below |
+| `DATABASE_URL` | `sqlite://mission-flow.sqlite` | Which database to use — see below |
 | `PORT` | `8080` | The port the server listens on, and the one its health check probes |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
 | `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
@@ -26,14 +26,14 @@ cd server && swift run App serve --hostname 0.0.0.0 --port 9000
 
 ## Choosing a database
 
-Mission Flow runs on **Postgres** or **SQLite**, chosen entirely by
-`DATABASE_URL`. Both are supported paths, and the same test suite runs against
-both on every change.
+Mission Flow runs on **SQLite** (the default) or **Postgres**, chosen entirely
+by `DATABASE_URL`. Both are supported paths, and the same test suite runs
+against both on every change.
 
 ```bash
-DATABASE_URL=postgres://user:password@host:5432/missionflow   # Postgres
-DATABASE_URL=sqlite://mission-flow.sqlite                     # a file, relative
+DATABASE_URL=sqlite://mission-flow.sqlite                     # the default: a file beside where the server starts
 DATABASE_URL=sqlite:///var/lib/mission-flow/db.sqlite         # a file, absolute
+DATABASE_URL=postgres://user:password@host:5432/missionflow   # Postgres
 ```
 
 SQLite needs nothing installed — no server, no container, no credentials. The

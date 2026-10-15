@@ -1,7 +1,9 @@
 .PHONY: db server web dev migrate seed test build-web serve-all up down logs ps seed-docker rebuild
 
+# Only for Postgres; SQLite is the default and needs no database server.
+# Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
 db:
-	docker compose up -d db
+	docker compose --profile postgres up -d db
 
 server:
 	cd server && swift run App serve --hostname 0.0.0.0 --port 8080

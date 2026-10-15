@@ -6,9 +6,9 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Stack
 
-- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16 or SQLite
+- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over SQLite or Postgres 16
 - **Web** — Vue 3, Vite, TypeScript, built and then served by the API itself
-- **Storage** — Postgres or SQLite, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
+- **Storage** — SQLite by default, or Postgres, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
 ## Running it
 
@@ -29,14 +29,16 @@ no renewal to schedule.
 Or run it locally:
 
 ```bash
-make db         # Postgres 16 on :5433 via docker compose
-make migrate    # create the system tables
+make migrate    # create the system tables in server/mission-flow.sqlite
 make seed       # admin user, two profiles, starter schema
 make serve-all  # build the web app and serve everything on :8080
 ```
 
 Then sign in at <http://localhost:8080> as `admin@missionflow.local` /
 `changeme123` (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding).
+
+SQLite is the default and needs nothing installed. For Postgres, see
+[Choosing a database](docs/install/configuration.md#choosing-a-database).
 
 While working on the front end, run `make server` and `make web` instead, for
 Vite's hot reload on :5173.

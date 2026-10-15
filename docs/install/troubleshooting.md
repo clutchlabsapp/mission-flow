@@ -22,8 +22,9 @@ Failures people actually hit, and what fixes each one.
 To wipe everything and rebuild from scratch:
 
 ```bash
-docker compose down -v   # -v deletes the data volume
-make db && make migrate && make seed
+docker compose down -v   # -v deletes the Postgres volume, if you use one
+rm -f server/mission-flow.sqlite*   # the default SQLite database
+make migrate && make seed
 ```
 
 ---

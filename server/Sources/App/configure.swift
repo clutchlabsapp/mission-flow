@@ -38,7 +38,8 @@ extension Application {
     }
 }
 
-/// Postgres or SQLite, chosen by the installer through `DATABASE_URL`.
+/// SQLite or Postgres, chosen by the installer through `DATABASE_URL`. Unset
+/// means SQLite, in a file beside wherever the server was started.
 ///
 /// - `postgres://user:password@host:port/database`
 /// - `sqlite://relative/path.sqlite` or `sqlite:///absolute/path.sqlite`
@@ -59,7 +60,7 @@ public func configure(_ app: Application) async throws {
     // which is what the Vapor serve command does with it.
     app.http.server.configuration.port = HealthCheck.configuredPort()
 
-    let url = Environment.get("DATABASE_URL") ?? "postgres://missionflow:missionflow@localhost:5433/missionflow"
+    let url = Environment.get("DATABASE_URL") ?? "sqlite://mission-flow.sqlite"
     try configureDatabase(app, url: url)
 
     app.registerMigrations()

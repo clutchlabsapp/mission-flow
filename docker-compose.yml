@@ -3,7 +3,11 @@ name: mission-flow
 # Shared by the app, migrate and seed services — they run the same image with
 # different commands.
 x-app-environment: &app-environment
-  DATABASE_URL: postgres://${POSTGRES_USER:-missionflow}:${POSTGRES_PASSWORD:-missionflow}@db:5432/${POSTGRES_DB:-missionflow}
+  # SQLite in the appdata volume unless .env says otherwise. For Postgres, set
+  # both of these in .env:
+  #   COMPOSE_PROFILES=postgres
+  #   DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
+  DATABASE_URL: ${DATABASE_URL:-sqlite:///data/mission-flow.sqlite}
   # The server listens here and its health check probes here; one setting, so
   # the two cannot be told different things.
   PORT: ${PORT:-8080}
@@ -31,13 +35,27 @@ x-app-image: &app-image
   image: mission-flow
   pull_policy: build
 
+# Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
+x-app-volumes: &app-volumes
+  - appdata:/data
+
+# Postgres when its profile is on; otherwise there is no db to wait for.
+x-db-dependency: &db-dependency
+  condition: service_healthy
+  required: false
+
 services:
+  # Only with COMPOSE_PROFILES=postgres; SQLite needs no database service.
   db:
+    profiles: ["postgres"]
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-missionflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
       POSTGRES_DB: ${POSTGRES_DB:-missionflow}
+    # Loopback only, for `make serve` against it; containers use db:5432.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -53,9 +71,9 @@ services:
     <<: *app-image
     command: ["migrate", "--yes"]
     environment: *app-environment
+    volumes: *app-volumes
     depends_on:
-      db:
-        condition: service_healthy
+      db: *db-dependency
     restart: "no"
 
   # Serves the API and the web app together. Not published directly: Caddy is
@@ -64,9 +82,9 @@ services:
     build: *app-build
     <<: *app-image
     environment: *app-environment
+    volumes: *app-volumes
     depends_on:
-      db:
-        condition: service_healthy
+      db: *db-dependency
       migrate:
         condition: service_completed_successfully
       seed:
@@ -120,14 +138,15 @@ services:
     <<: *app-image
     command: ["seed", "--if-unseeded"]
     environment: *app-environment
+    volumes: *app-volumes
     depends_on:
-      db:
-        condition: service_healthy
+      db: *db-dependency
       migrate:
         condition: service_completed_successfully
     restart: "no"
 
 volumes:
+  appdata:
   pgdata:
   caddy_data:
   caddy_config:

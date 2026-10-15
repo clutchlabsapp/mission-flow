@@ -6,7 +6,7 @@ The pieces that end up running, and the tables behind them.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| Postgres 16 or SQLite | Postgres at localhost:5433, Docker volume `pgdata`; SQLite is a file | Chosen by `DATABASE_URL` |
+| SQLite (default) or Postgres 16 | SQLite: `server/mission-flow.sqlite`, or `/data` in the `appdata` volume in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
 | App | localhost:8080 | Swift + Vapor, serving the API and the built web app |
 | Caddy | localhost:80 and :443 | Containers only; terminates TLS and forwards to the app |
 

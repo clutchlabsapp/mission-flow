@@ -13,24 +13,24 @@ cd mission-flow
 
 **Check:** `ls` shows `server/`, `web/`, `docs/`, and `Makefile`.
 
-## 2. Start the database
+## 2. Pick a database
+
+**SQLite, the default: nothing to do.** The database is one file,
+`server/mission-flow.sqlite`, created by the next step.
+
+**Postgres instead:** start it in Docker and point the server at it, in every
+terminal you use below:
 
 ```bash
 make db
+export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
 ```
 
-This runs Postgres 16 in Docker, listening on **port 5433** so it cannot
-collide with a Postgres you already run on 5432. Data lives in a Docker volume
-called `pgdata` and survives restarts.
+That Postgres listens on **port 5433** so it cannot collide with one you
+already run on 5432. See [Choosing a database](configuration.md#choosing-a-database).
 
-**Check:**
-
-```bash
-docker compose ps
-```
-
-The `db` service shows state `running` and `(healthy)`. If it says `starting`,
-wait ten seconds and run it again.
+**Check:** for SQLite, nothing. For Postgres, `docker compose ps` shows `db`
+`running` and `(healthy)`; if it says `starting`, wait ten seconds.
 
 ## 3. Create the tables
 
@@ -42,10 +42,10 @@ The first run downloads and builds the Swift dependencies. Expect **five to
 fifteen minutes** and a lot of scrolling output — this happens once. Later
 builds take seconds.
 
-**Check:** the last lines read:
+**Check:** the last lines read (with `psql` instead of `sqlite` on Postgres):
 
 ```
-[ INFO ] [Migrator] Finished prepare [database-id: psql, migration: App.CreateSchema]
+[ INFO ] [Migrator] Finished prepare [database-id: sqlite, migration: App.AddDeleteBatches]
 Migration successful
 ```
 

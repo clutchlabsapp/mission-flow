@@ -11,7 +11,8 @@ server; the [Quickstart](quickstart.md) is for working on the code.
 docker compose up -d --build
 ```
 
-This builds the image, starts Postgres, runs the migrations, loads the starter
+This builds the image, runs the migrations against a SQLite file in the
+`appdata` volume, loads the starter
 schema and the first administrator, and brings up the app behind Caddy. Seeding
 only happens on a database with no users yet, so a restart never repeats it or
 brings back an admin you renamed or removed.
@@ -22,16 +23,16 @@ brings back an admin you renamed or removed.
 docker compose ps
 ```
 
-`db`, `app` and `caddy` all show `running`, with `db` and `app` `(healthy)`.
+`app` and `caddy` show `running`, with `app` `(healthy)`.
 Then open <http://localhost> and sign in.
 
 ## The services
 
 | Service | Image | What it does |
 | --- | --- | --- |
-| `db` | `postgres:16-alpine` | Stores everything; data lives in the `pgdata` volume |
 | `app` | built from this repository | The API **and** the web app, in one process |
 | `caddy` | `caddy:2-alpine` | Terminates TLS and forwards everything to `app` |
+| `db` | `postgres:16-alpine` | Only with the `postgres` profile — see below. Data lives in the `pgdata` volume |
 
 Two more run and exit rather than staying up:
 
@@ -94,24 +95,32 @@ plain-HTTP trial needs, because browsers refuse `Secure` cookies over HTTP
 except on localhost. `SESSION_COOKIE_SECURE` overrides this, for a proxy that
 forwards no such header.
 
-## Running without Postgres
+## Where the data lives
 
-The compose file runs Postgres because that is the right default for a shared
-server. For a small installation you can drop it and give the app a SQLite file
-on a volume instead:
+By default everything is in one SQLite file, `/data/mission-flow.sqlite`, in
+the `appdata` volume. Back it up by copying that file out while the app is
+stopped:
 
-```yaml
-services:
-  app:
-    environment:
-      DATABASE_URL: sqlite:///data/mission-flow.sqlite
-    volumes:
-      - missionflow-data:/data
+```bash
+docker compose stop app
+docker compose cp app:/data/mission-flow.sqlite ./backup.sqlite
+docker compose start app
 ```
 
-Then `db` and `migrate` are no longer needed as separate services — run
-`docker compose run --rm app migrate --yes` once, and `seed` the same way.
-Back up by copying the file out of the volume.
+## Running on Postgres
+
+Put these two lines in `.env`, then `docker compose up -d --build`:
+
+```bash
+COMPOSE_PROFILES=postgres
+DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
+```
+
+The profile starts the `db` service, and `migrate`, `seed` and `app` wait for
+it to be healthy. Keep the user, password and database name in that URL in step
+with `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`. See
+[Which to pick](configuration.md#which-to-pick). Switching an existing install
+is not in place: export and re-import the data.
 
 ## Configuration
 
@@ -122,8 +131,10 @@ it; every value has a working default, so an empty file is fine to start with.
 | --- | --- | --- |
 | `DOMAIN` | unset (`:80`) | Public hostname. Set it for automatic HTTPS |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Host ports Caddy listens on |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Database credentials, used by both `db` and `app` |
-| `DB_PORT` | `5433` | Host port for Postgres |
+| `DATABASE_URL` | `sqlite:///data/mission-flow.sqlite` | Which database the app uses |
+| `COMPOSE_PROFILES` | unset | `postgres` to run the `db` service |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's credentials |
+| `DB_PORT` | `5433` | Postgres profile only: its port on the host's loopback |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `TRUSTED_PROXY` | `true` | Believe Caddy's forwarding headers. True because Caddy sets them |
 | `SESSION_COOKIE_SECURE` | worked out per request | Only to override, for a proxy forwarding no `X-Forwarded-Proto` |
@@ -179,7 +190,7 @@ re-fetch Vapor or re-run `npm ci`.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `app` restarts repeatedly | Database not reachable, or a bad `DATABASE_URL` | `docker compose logs app`; check the Postgres variables match between `db` and `app` |
+| `app` restarts repeatedly | Database not reachable, or a bad `DATABASE_URL` | `docker compose logs app`; on Postgres, check `COMPOSE_PROFILES=postgres` is set and the credentials in `DATABASE_URL` match the `POSTGRES_*` variables |
 | `migrate` exits non-zero and `app` never starts | Migration failed | `docker compose logs migrate` — the error names the table or constraint |
 | Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or set `DOMAIN` so Caddy serves HTTPS |
 | Caddy logs an ACME failure | Ports 80/443 not reachable, or `DOMAIN` doesn't resolve here | Check DNS and the firewall; Caddy retries on its own once they are right |
