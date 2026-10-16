@@ -77,22 +77,22 @@ watch(() => route.params.object, load, { immediate: true })
 </script>
 
 <template>
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <template v-if="detail">
     <div class="page-header">
       <div>
         <h1>{{ detail.schema.labelPlural }}</h1>
         <div class="sub">{{ result?.page.total ?? 0 }} record(s)</div>
       </div>
-      <router-link v-if="detail.permission.create" class="btn primary" :to="`/o/${detail.schema.apiName}/new`">
+      <router-link v-if="detail.permission.create" class="btn btn-primary" :to="`/o/${detail.schema.apiName}/new`">
         New {{ detail.schema.label }}
       </router-link>
     </div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="toolbar">
         <div class="view-picker">
-          <select v-if="views.length > 1" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
+          <select v-if="views.length > 1" class="form-select" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
           <strong v-else-if="current">{{ current.name }}</strong>
@@ -101,19 +101,19 @@ watch(() => route.params.object, load, { immediate: true })
             label="Help for views"
           />
         </div>
-        <input v-model="search" type="search" placeholder="Search…" @input="onSearch" />
+        <input class="form-control" v-model="search" type="search" placeholder="Search…" @input="onSearch" />
         <span class="spacer"></span>
-        <router-link v-if="current?.canEdit" class="btn" :to="`/views/${current.id}/edit`">Edit view</router-link>
-        <router-link class="btn" :to="`/views/new?object=${objectApiName}`">New view</router-link>
+        <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">Edit view</router-link>
+        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">New view</router-link>
       </div>
 
       <ViewTable v-if="result" :result="result" :schema="detail" />
 
       <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button :disabled="page === 1" @click="turnPage(-1)">Previous</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">Previous</button>
         <span class="muted">Page {{ page }} of {{ pageCount }}</span>
-        <button :disabled="page >= pageCount" @click="turnPage(1)">Next</button>
+        <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">Next</button>
       </div>
-    </div>
+    </div></div>
   </template>
 </template>

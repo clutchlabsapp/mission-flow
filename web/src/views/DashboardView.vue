@@ -38,7 +38,7 @@ watch(() => route.params.id, load, { immediate: true })
 </script>
 
 <template>
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <template v-if="dashboard">
     <div class="page-header">
       <div>
@@ -46,8 +46,8 @@ watch(() => route.params.id, load, { immediate: true })
         <div v-if="dashboard.description" class="sub">{{ dashboard.description }}</div>
       </div>
       <div class="btn-row">
-        <button :disabled="busy" @click="load">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
-        <router-link v-if="dashboard.canEdit" class="btn" :to="`/dashboards/${dashboard.id}/edit`">Edit</router-link>
+        <button class="btn btn-outline-secondary" :disabled="busy" @click="load">{{ busy ? 'Refreshing…' : 'Refresh' }}</button>
+        <router-link v-if="dashboard.canEdit" class="btn btn-outline-secondary" :to="`/dashboards/${dashboard.id}/edit`">Edit</router-link>
       </div>
     </div>
 

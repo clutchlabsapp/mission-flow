@@ -3,7 +3,7 @@
 ## Shape
 
 ```
-web/     Vue 3 + Vite single-page app (TypeScript)
+web/     Vue 3 + Vite single-page app (TypeScript), styled with Bootstrap 5.3
 server/  Swift 6 + Vapor 4 JSON API
          SQLite (default) or Postgres 16 — system tables plus one JSON records table
 ```

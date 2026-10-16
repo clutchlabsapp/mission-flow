@@ -1,0 +1,173 @@
+/* The theme.
+ *
+ * Bootstrap supplies every component; this file only sets its variables, once
+ * for light and once for dark (`data-bs-theme`, which theme.ts sets from the
+ * person's choice). To change the look, change the values here — or load a
+ * different Bootstrap build, such as a Bootswatch theme, ahead of this file.
+ *
+ * Two colours are not set here: the accent (`--brand`) and the navigation
+ * colour (`--sidebar-*`). An administrator picks those in Setup › Branding and
+ * theme.ts writes them, with a few shades worked out from them, onto the page
+ * at runtime. Bootstrap's "primary" follows the accent.
+ */
+
+/* Bootstrap sizes everything in rem; a 14px base keeps the app compact while
+   still scaling with the reader's own browser font size. */
+html { font-size: 87.5%; }
+
+:root,
+[data-bs-theme="light"] {
+  --bs-body-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --bs-body-color: #16325c;
+  --bs-body-color-rgb: 22, 50, 92;
+  /* Cards, tables and inputs. The page behind them is the tertiary colour. */
+  --bs-body-bg: #ffffff;
+  --bs-body-bg-rgb: 255, 255, 255;
+  --bs-secondary-color: #54698d;
+  --bs-secondary-color-rgb: 84, 105, 141;
+  --bs-secondary-bg: #f0f3f7;
+  --bs-secondary-bg-rgb: 240, 243, 247;
+  --bs-tertiary-bg: #f4f6f9;
+  --bs-tertiary-bg-rgb: 244, 246, 249;
+  --bs-emphasis-color: #000000;
+  --bs-emphasis-color-rgb: 0, 0, 0;
+  --bs-heading-color: inherit;
+  --bs-border-color: #d8dde6;
+  --bs-border-color-translucent: #d8dde6;
+  --bs-border-radius: 6px;
+  --bs-border-radius-sm: 4px;
+  --bs-border-radius-lg: 8px;
+  --bs-box-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --bs-box-shadow: 0 4px 14px rgba(22, 50, 92, 0.16);
+  --bs-code-color: var(--bs-body-color);
+
+  --bs-primary: var(--brand);
+  --bs-primary-rgb: var(--brand-rgb);
+  --bs-primary-text-emphasis: var(--brand-strong);
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--brand) 11%, var(--bs-body-bg));
+  --bs-primary-border-subtle: color-mix(in srgb, var(--brand) 28%, var(--bs-body-bg));
+  --bs-link-color: var(--brand-strong);
+  --bs-link-color-rgb: var(--brand-strong-rgb);
+  --bs-link-hover-color: var(--brand-strong);
+  --bs-link-hover-color-rgb: var(--brand-strong-rgb);
+  --bs-focus-ring-color: color-mix(in srgb, var(--brand) 25%, transparent);
+
+  --bs-danger: #c23934;
+  --bs-danger-rgb: 194, 57, 52;
+  --bs-danger-text-emphasis: #8c1f1a;
+  --bs-danger-bg-subtle: #fdeceb;
+  --bs-danger-border-subtle: #f3c9c7;
+  --bs-form-invalid-color: var(--bs-danger);
+  --bs-form-invalid-border-color: var(--bs-danger);
+
+  --bs-warning-text-emphasis: #8a5a12;
+  --bs-warning-bg-subtle: #fdf6e8;
+  --bs-warning-border-subtle: #f0ddb8;
+}
+
+[data-bs-theme="dark"] {
+  --bs-body-color: #e6ebf3;
+  --bs-body-color-rgb: 230, 235, 243;
+  --bs-body-bg: #1a2029;
+  --bs-body-bg-rgb: 26, 32, 41;
+  --bs-secondary-color: #9cabc0;
+  --bs-secondary-color-rgb: 156, 171, 192;
+  --bs-secondary-bg: #222b36;
+  --bs-secondary-bg-rgb: 34, 43, 54;
+  --bs-tertiary-bg: #12161c;
+  --bs-tertiary-bg-rgb: 18, 22, 28;
+  --bs-emphasis-color: #ffffff;
+  --bs-emphasis-color-rgb: 255, 255, 255;
+  --bs-border-color: #323d4c;
+  --bs-border-color-translucent: #323d4c;
+  --bs-box-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --bs-box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+
+  --bs-primary-text-emphasis: var(--brand);
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--brand) 16%, var(--bs-body-bg));
+  --bs-primary-border-subtle: color-mix(in srgb, var(--brand) 34%, var(--bs-body-bg));
+
+  --bs-danger: #ff7b72;
+  --bs-danger-rgb: 255, 123, 114;
+  --bs-danger-text-emphasis: #ffb4ae;
+  --bs-danger-bg-subtle: #3a1f1e;
+  --bs-danger-border-subtle: #5c2f2c;
+
+  --bs-warning-text-emphasis: #f0d089;
+  --bs-warning-bg-subtle: #3a2f16;
+  --bs-warning-border-subtle: #5c4a22;
+}
+
+/* --- Where Bootstrap's built CSS has fixed colours ------------------------
+   These components are compiled with Bootstrap's default blue and grey rather
+   than reading the variables above, so they are pointed back at them here. */
+
+/* The main action, in the accent colour. */
+.btn-primary {
+  --bs-btn-color: var(--on-brand);
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-color: var(--on-brand);
+  --bs-btn-hover-bg: var(--brand-strong);
+  --bs-btn-hover-border-color: var(--brand-strong);
+  --bs-btn-active-color: var(--on-brand);
+  --bs-btn-active-bg: var(--brand-strong);
+  --bs-btn-active-border-color: var(--brand-strong);
+  --bs-btn-disabled-color: var(--on-brand);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+  --bs-btn-focus-shadow-rgb: var(--brand-rgb);
+}
+
+/* Every other button: quiet, in the page's own colours. */
+.btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-bg: var(--bs-body-bg);
+  --bs-btn-border-color: var(--bs-border-color);
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-hover-bg: var(--bs-secondary-bg);
+  --bs-btn-hover-border-color: var(--bs-border-color);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--bs-secondary-bg);
+  --bs-btn-active-border-color: var(--bs-border-color);
+  --bs-btn-disabled-color: var(--bs-body-color);
+  --bs-btn-disabled-bg: var(--bs-body-bg);
+  --bs-btn-disabled-border-color: var(--bs-border-color);
+  --bs-btn-focus-shadow-rgb: var(--brand-rgb);
+}
+
+/* Deleting and removing. */
+.btn-outline-danger {
+  --bs-btn-color: var(--bs-danger);
+  --bs-btn-bg: var(--bs-body-bg);
+  --bs-btn-border-color: var(--bs-danger-border-subtle);
+  --bs-btn-hover-color: var(--bs-danger-text-emphasis);
+  --bs-btn-hover-bg: var(--bs-danger-bg-subtle);
+  --bs-btn-hover-border-color: var(--bs-danger);
+  --bs-btn-active-color: var(--bs-danger-text-emphasis);
+  --bs-btn-active-bg: var(--bs-danger-bg-subtle);
+  --bs-btn-active-border-color: var(--bs-danger);
+  --bs-btn-disabled-color: var(--bs-danger);
+  --bs-btn-disabled-bg: var(--bs-body-bg);
+  --bs-btn-disabled-border-color: var(--bs-danger-border-subtle);
+  --bs-btn-focus-shadow-rgb: var(--bs-danger-rgb);
+}
+
+/* Badges in the weight of the text around them. */
+.badge {
+  --bs-badge-font-weight: 500;
+  --bs-badge-font-size: 0.85em;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: color-mix(in srgb, var(--brand) 60%, var(--bs-border-color));
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+/* An unticked box needs a firmer edge than a text field to be seen at all. */
+.form-check-input { border-color: var(--bs-secondary-color); }
+.form-check-input:checked {
+  background-color: var(--brand);
+  border-color: var(--brand);
+}

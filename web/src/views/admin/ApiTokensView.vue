@@ -94,32 +94,32 @@ onMounted(load)
       <h1>API Tokens</h1>
       <div class="sub">Credentials for integrations reading the event feed</div>
     </div>
-    <button class="primary" @click="creating = !creating">New Token</button>
+    <button class="btn btn-primary" @click="creating = !creating">New Token</button>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div v-if="issued" class="card">
+  <div v-if="issued" class="card"><div class="card-body">
     <div class="section-title">Copy “{{ issued.name }}” now</div>
     <p class="muted">
       This is the only time the token is shown. Only a hash is stored, so it cannot be
       recovered — if you lose it, revoke this one and issue another.
     </p>
     <div class="field">
-      <input :value="issued.plaintext" readonly @focus="($event.target as HTMLInputElement).select()" />
+      <input class="form-control" :value="issued.plaintext" readonly @focus="($event.target as HTMLInputElement).select()" />
     </div>
     <div class="btn-row">
-      <button class="primary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-      <button @click="issued = null">Done</button>
+      <button class="btn btn-primary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+      <button class="btn btn-outline-secondary" @click="issued = null">Done</button>
     </div>
-  </div>
+  </div></div>
 
-  <div v-if="creating" class="card">
+  <div v-if="creating" class="card"><div class="card-body">
     <div class="section-title">New token</div>
     <div class="grid cols-3">
       <div class="field">
         <label>Name <span class="req">*</span></label>
-        <input v-model="draft.name" placeholder="Windmill" />
+        <input class="form-control" v-model="draft.name" placeholder="Windmill" />
       </div>
       <div class="field">
         <label>
@@ -129,7 +129,7 @@ onMounted(load)
             label="Help for Acts as"
           />
         </label>
-        <select v-model="draft.userId">
+        <select class="form-select" v-model="draft.userId">
           <option value="">Choose a user</option>
           <option v-for="user in activeUsers" :key="user.id" :value="user.id">
             {{ user.name }} ({{ user.email }})
@@ -138,22 +138,22 @@ onMounted(load)
       </div>
       <div class="field">
         <label>Expires</label>
-        <input v-model="draft.expiresAt" type="date" />
+        <input class="form-control" v-model="draft.expiresAt" type="date" />
       </div>
     </div>
-    <div v-if="selectedUser?.isAdmin" class="banner warn">
+    <div v-if="selectedUser?.isAdmin" class="alert alert-warning">
       {{ selectedUser?.name }} is an administrator, so this token will be able to do anything
       an administrator can, including changing the schema.
     </div>
     <div class="btn-row">
-      <button class="primary" :disabled="!draft.name || !draft.userId" @click="create">Create token</button>
-      <button @click="creating = false">Cancel</button>
+      <button class="btn btn-primary" :disabled="!draft.name || !draft.userId" @click="create">Create token</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="table-wrap">
-      <table>
+      <table class="table table-hover align-middle">
         <thead>
           <tr>
             <th>Name</th>
@@ -183,10 +183,11 @@ onMounted(load)
             <td class="muted">{{ token.prefix }}…</td>
             <td>
               {{ token.userName ?? '—' }}
-              <span v-if="token.userIsAdmin" class="pill" style="margin-left: 6px">admin</span>
+              <span v-if="token.userIsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">admin</span>
             </td>
             <td>
               <input
+                class="form-check-input"
                 type="checkbox"
                 :checked="token.isActive"
                 @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
@@ -194,7 +195,7 @@ onMounted(load)
             </td>
             <td class="muted">{{ formatDate(token.expiresAt) }}</td>
             <td class="muted">{{ formatDate(token.lastUsedAt) }}</td>
-            <td class="right"><button @click="revoke(token)">Revoke</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="revoke(token)">Revoke</button></td>
           </tr>
           <tr v-if="!tokens.length">
             <td colspan="7" class="muted">
@@ -204,5 +205,5 @@ onMounted(load)
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
 </template>

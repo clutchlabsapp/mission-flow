@@ -61,15 +61,15 @@ onMounted(load)
         />
       </div>
     </div>
-    <router-link class="btn primary" to="/views/new">New View</router-link>
+    <router-link class="btn btn-primary" to="/views/new">New View</router-link>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div v-for="group in byObject" :key="group.apiName" class="card">
+  <div v-for="group in byObject" :key="group.apiName" class="card"><div class="card-body">
     <div class="section-title">{{ group.label }}</div>
     <div class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr><th>Name</th><th>What it is</th><th></th></tr>
         </thead>
@@ -77,21 +77,21 @@ onMounted(load)
           <tr v-for="view in group.views" :key="view.id">
             <td>
               <router-link :to="`/views/${view.id}`">{{ view.name }}</router-link>
-              <span v-if="view.isDefault" class="pill" style="margin-left: 6px">default</span>
+              <span v-if="view.isDefault" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">default</span>
               <div v-if="view.description" class="muted">{{ view.description }}</div>
             </td>
             <td data-label="What it is" class="muted">{{ describe(view) }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <router-link v-if="view.canEdit" class="btn" :to="`/views/${view.id}/edit`">Edit</router-link>
-                <button v-if="view.canEdit" class="danger" @click="remove(view)">Delete</button>
+                <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">Edit</router-link>
+                <button v-if="view.canEdit" class="btn btn-outline-danger" @click="remove(view)">Delete</button>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
 
   <div v-if="!views.length" class="empty">No views yet.</div>
 </template>

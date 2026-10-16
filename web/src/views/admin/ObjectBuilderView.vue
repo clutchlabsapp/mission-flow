@@ -166,24 +166,24 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="sub">{{ schema.apiName }}</div>
       </div>
       <div class="btn-row">
-        <router-link class="btn" :to="`/admin/objects/${schema.apiName}/layout`">Edit layout</router-link>
-        <button class="primary" @click="save">Save object</button>
+        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}/layout`">Edit layout</router-link>
+        <button class="btn btn-primary" @click="save">Save object</button>
       </div>
     </div>
 
-    <div v-if="error" class="banner error">{{ error }}</div>
-    <div v-if="notice" class="banner info">{{ notice }}</div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">Properties</div>
       <div class="grid cols-3">
         <div class="field">
           <label>Label</label>
-          <input v-model="schema.label" />
+          <input class="form-control" v-model="schema.label" />
         </div>
         <div class="field">
           <label>Plural label</label>
-          <input v-model="schema.labelPlural" />
+          <input class="form-control" v-model="schema.labelPlural" />
         </div>
         <div class="field">
           <label>
@@ -193,7 +193,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Name field"
             />
           </label>
-          <select v-model="schema.nameField">
+          <select class="form-select" v-model="schema.nameField">
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
@@ -205,7 +205,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Sharing model"
             />
           </label>
-          <select v-model="schema.sharingModel">
+          <select class="form-select" v-model="schema.sharingModel">
             <option value="private">Private (owner only)</option>
             <option value="publicRead">Public read</option>
             <option value="publicReadWrite">Public read/write</option>
@@ -219,7 +219,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Show in navigation"
             />
           </label>
-          <input v-model="schema.showInNavigation" type="checkbox" />
+          <input class="form-check-input" v-model="schema.showInNavigation" type="checkbox" />
         </div>
         <div class="field">
           <label>
@@ -229,19 +229,19 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Navigation order"
             />
           </label>
-          <input v-model.number="schema.displayOrder as number" type="number" min="1" />
+          <input class="form-control" v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
         <div class="field span-all">
           <label>Description</label>
-          <input v-model="schema.description as string" />
+          <input class="form-control" v-model="schema.description as string" />
         </div>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">Fields</div>
       <div class="table-wrap">
-        <table>
+        <table class="table table-hover align-middle">
           <thead>
             <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
           </thead>
@@ -251,7 +251,7 @@ watch(() => route.params.object, load, { immediate: true })
               <td class="muted">{{ field.apiName }}</td>
               <td>
                 {{ field.type }}
-                <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
+                <span v-if="field.referenceTo" class="badge rounded-pill bg-body-secondary text-body-secondary">→ {{ field.referenceTo }}</span>
               </td>
               <td>{{ field.required ? 'Yes' : '' }}</td>
               <td>
@@ -261,27 +261,27 @@ watch(() => route.params.object, load, { immediate: true })
               </td>
               <td class="right">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button @click="editField(index)">Edit</button>
-                  <button class="danger" @click="removeField(index)">Remove</button>
+                  <button class="btn btn-outline-secondary" @click="editField(index)">Edit</button>
+                  <button class="btn btn-outline-danger" @click="removeField(index)">Remove</button>
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="btn-row" style="margin-top: 12px"><button @click="newField">Add field</button></div>
-    </div>
+      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">Add field</button></div>
+    </div></div>
 
-    <div v-if="editingField" class="card">
+    <div v-if="editingField" class="card"><div class="card-body">
       <div class="section-title">{{ editingIndex >= 0 ? 'Edit field' : 'New field' }}</div>
       <div class="grid cols-3">
         <div class="field">
           <label>API name</label>
-          <input v-model="editingField.apiName" :disabled="editingIndex >= 0" />
+          <input class="form-control" v-model="editingField.apiName" :disabled="editingIndex >= 0" />
         </div>
         <div class="field">
           <label>Label</label>
-          <input v-model="editingField.label" @input="fieldLabelTouched = true" />
+          <input class="form-control" v-model="editingField.label" @input="fieldLabelTouched = true" />
         </div>
         <div class="field">
           <label>
@@ -291,7 +291,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Type"
             />
           </label>
-          <select v-model="editingField.type" :disabled="editingIndex >= 0">
+          <select class="form-select" v-model="editingField.type" :disabled="editingIndex >= 0">
             <option v-for="type in fieldTypes" :key="type" :value="type">{{ type }}</option>
           </select>
         </div>
@@ -299,7 +299,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="grid cols-3">
         <div class="field">
           <label>Required</label>
-          <input v-model="editingField.required" type="checkbox" />
+          <input class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
         <div class="field">
           <label>
@@ -310,6 +310,7 @@ watch(() => route.params.object, load, { immediate: true })
             />
           </label>
           <input
+            class="form-check-input"
             v-model="editingField.indexed"
             type="checkbox"
             :disabled="indexedImplicitly"
@@ -325,7 +326,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Unique"
             />
           </label>
-          <input v-model="editingField.unique" type="checkbox" />
+          <input class="form-check-input" v-model="editingField.unique" type="checkbox" />
         </div>
         <div class="field">
           <label>
@@ -335,7 +336,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Help text"
             />
           </label>
-          <input v-model="editingField.helpText as string" />
+          <input class="form-control" v-model="editingField.helpText as string" />
         </div>
         <div v-if="editingField.type !== 'formula'" class="field">
           <label>
@@ -346,6 +347,7 @@ watch(() => route.params.object, load, { immediate: true })
             />
           </label>
           <input
+            class="form-check-input"
             type="checkbox"
             :checked="editingField.trackHistory !== false"
             @change="editingField.trackHistory = ($event.target as HTMLInputElement).checked"
@@ -356,7 +358,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div v-if="editingField.type === 'reference'" class="grid cols-3">
         <div class="field">
           <label>References</label>
-          <select v-model="editingField.referenceTo as string">
+          <select class="form-select" v-model="editingField.referenceTo as string">
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
           </select>
         </div>
@@ -368,7 +370,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for On parent delete"
             />
           </label>
-          <select v-model="editingField.deleteConstraint as string">
+          <select class="form-select" v-model="editingField.deleteConstraint as string">
             <option value="setNull">Clear the lookup</option>
             <option value="cascade">Delete these records</option>
             <option value="restrict">Block the delete</option>
@@ -376,7 +378,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div class="field">
           <label>Relationship name</label>
-          <input v-model="editingField.relationshipName as string" />
+          <input class="form-control" v-model="editingField.relationshipName as string" />
         </div>
       </div>
 
@@ -388,9 +390,9 @@ watch(() => route.params.object, load, { immediate: true })
             label="Help for Formula"
           />
         </label>
-        <input v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
+        <input class="form-control" v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
         <div class="btn-row" style="margin-top: 8px">
-          <button type="button" @click="checkFormula">Check syntax</button>
+          <button class="btn btn-outline-secondary" type="button" @click="checkFormula">Check syntax</button>
           <span
             v-if="formulaCheck"
             class="help"
@@ -408,27 +410,27 @@ watch(() => route.params.object, load, { immediate: true })
       <div v-if="isPicklist">
         <div class="section-title">Picklist values</div>
         <div v-for="(option, index) in editingField.picklistValues ?? []" :key="index" class="toolbar">
-          <input v-model="option.value" placeholder="value" style="max-width: 180px" />
-          <input v-model="option.label" placeholder="Label" style="max-width: 220px" />
-          <label style="margin: 0"><input v-model="option.active" type="checkbox" /> active</label>
-          <button @click="editingField.picklistValues!.splice(index, 1)">Remove</button>
+          <input class="form-control" v-model="option.value" placeholder="value" style="max-width: 180px" />
+          <input class="form-control" v-model="option.label" placeholder="Label" style="max-width: 220px" />
+          <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> active</label>
+          <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">Remove</button>
         </div>
-        <button @click="addPicklistValue">Add value</button>
+        <button class="btn btn-outline-secondary" @click="addPicklistValue">Add value</button>
       </div>
 
       <div class="btn-row" style="margin-top: 14px">
-        <button class="primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
+        <button class="btn btn-primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
           Apply
         </button>
-        <button @click="editingField = null">Cancel</button>
+        <button class="btn btn-outline-secondary" @click="editingField = null">Cancel</button>
         <span class="muted">Applying edits the draft; press Save object to persist.</span>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">Validation rules</div>
       <div class="table-wrap">
-        <table v-if="schema.validationRules.length">
+        <table v-if="schema.validationRules.length" class="table table-hover align-middle">
           <thead>
             <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
           </thead>
@@ -440,8 +442,8 @@ watch(() => route.params.object, load, { immediate: true })
               <td>{{ rule.active ? 'Yes' : 'No' }}</td>
               <td class="right">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button @click="editRule(index)">Edit</button>
-                  <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
+                  <button class="btn btn-outline-secondary" @click="editRule(index)">Edit</button>
+                  <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
                 </div>
               </td>
             </tr>
@@ -449,19 +451,19 @@ watch(() => route.params.object, load, { immediate: true })
         </table>
         <div v-else class="empty">No validation rules.</div>
       </div>
-      <div class="btn-row" style="margin-top: 12px"><button @click="newRule">Add rule</button></div>
-    </div>
+      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newRule">Add rule</button></div>
+    </div></div>
 
-    <div v-if="editingRule" class="card">
+    <div v-if="editingRule" class="card"><div class="card-body">
       <div class="section-title">{{ ruleIndex >= 0 ? 'Edit rule' : 'New rule' }}</div>
       <div class="grid cols-2">
         <div class="field">
           <label>API name</label>
-          <input v-model="editingRule.apiName" />
+          <input class="form-control" v-model="editingRule.apiName" />
         </div>
         <div class="field">
           <label>Label</label>
-          <input v-model="editingRule.label" @input="ruleLabelTouched = true" />
+          <input class="form-control" v-model="editingRule.label" @input="ruleLabelTouched = true" />
         </div>
       </div>
       <div class="field">
@@ -472,7 +474,7 @@ watch(() => route.params.object, load, { immediate: true })
             label="Help for Condition"
           />
         </label>
-        <input v-model="editingRule.condition" placeholder='amount <= 0' />
+        <input class="form-control" v-model="editingRule.condition" placeholder='amount <= 0' />
         <div v-if="ruleCheck" class="help" :style="{ color: ruleCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }">
           {{ ruleCheck.valid ? 'Expression is valid' : ruleCheck.error }}
         </div>
@@ -480,7 +482,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="grid cols-2">
         <div class="field">
           <label>Error message</label>
-          <input v-model="editingRule.errorMessage" />
+          <input class="form-control" v-model="editingRule.errorMessage" />
         </div>
         <div class="field">
           <label>
@@ -490,7 +492,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Show error on field"
             />
           </label>
-          <select v-model="editingRule.errorField as string">
+          <select class="form-select" v-model="editingRule.errorField as string">
             <option :value="null">Whole record</option>
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
@@ -498,13 +500,13 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div class="field">
         <label>Active</label>
-        <input v-model="editingRule.active" type="checkbox" />
+        <input class="form-check-input" v-model="editingRule.active" type="checkbox" />
       </div>
       <div class="btn-row">
-        <button @click="checkCondition">Check syntax</button>
-        <button class="primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">Apply</button>
-        <button @click="editingRule = null">Cancel</button>
+        <button class="btn btn-outline-secondary" @click="checkCondition">Check syntax</button>
+        <button class="btn btn-primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">Apply</button>
+        <button class="btn btn-outline-secondary" @click="editingRule = null">Cancel</button>
       </div>
-    </div>
+    </div></div>
   </template>
 </template>

@@ -145,20 +145,20 @@ onMounted(async () => {
     </div>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field">
         <label>Object</label>
-        <select v-model="object" @change="chooseObject">
+        <select class="form-select" v-model="object" @change="chooseObject">
           <option value="">Choose…</option>
           <option v-for="row in objects" :key="row.apiName" :value="row.apiName">{{ row.labelPlural }}</option>
         </select>
       </div>
       <div class="field">
         <label>File</label>
-        <input type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
+        <input class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
       </div>
       <div class="field">
         <label>
@@ -168,12 +168,12 @@ onMounted(async () => {
             label="Help for the header row"
           />
         </label>
-        <input v-model="hasHeader" type="checkbox" @change="read" />
+        <input class="form-check-input" v-model="hasHeader" type="checkbox" @change="read" />
       </div>
     </div>
-  </div>
+  </div></div>
 
-  <div v-if="preview" class="card">
+  <div v-if="preview" class="card"><div class="card-body">
     <div class="section-title">
       Columns
       <HelpTip
@@ -187,7 +187,7 @@ onMounted(async () => {
     </div>
 
     <div class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th style="width: 22%">Column</th>
@@ -202,7 +202,7 @@ onMounted(async () => {
               {{ preview.sample.map((row) => row[index]).filter(Boolean).slice(0, 3).join(' · ') || '—' }}
             </td>
             <td data-label="Field">
-              <select v-model="mapping[index]">
+              <select class="form-select" v-model="mapping[index]">
                 <option value="">Ignore this column</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
                   {{ field.label }}{{ field.required ? ' *' : '' }}
@@ -223,7 +223,7 @@ onMounted(async () => {
             label="Help for matching"
           />
         </label>
-        <select v-model="matchField">
+        <select class="form-select" v-model="matchField">
           <option value="">Always create new records</option>
           <option v-for="field in mappedFields" :key="field.apiName" :value="field.apiName">
             Match on {{ field.label }}
@@ -233,22 +233,22 @@ onMounted(async () => {
     </div>
 
     <div class="btn-row" style="margin-top: 12px">
-      <button :disabled="!mappedCount || !!busy" @click="run(true)">
+      <button class="btn btn-outline-secondary" :disabled="!mappedCount || !!busy" @click="run(true)">
         {{ busy === 'checking' ? 'Checking…' : 'Check' }}
       </button>
-      <button class="primary" :disabled="!mappedCount || !!busy" @click="run(false)">
+      <button class="btn btn-primary" :disabled="!mappedCount || !!busy" @click="run(false)">
         {{ busy === 'importing' ? 'Importing…' : 'Import' }}
       </button>
       <span class="muted">A check reports what would happen without saving anything.</span>
     </div>
-  </div>
+  </div></div>
 
-  <div v-if="result" class="card">
+  <div v-if="result" class="card"><div class="card-body">
     <div class="section-title">Result</div>
-    <div class="banner" :class="{ error: result.failed > 0 }">{{ summary }}</div>
+    <div class="alert" :class="result.failed > 0 ? 'alert-danger' : 'alert-primary'">{{ summary }}</div>
 
     <div v-if="result.problems.length" class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th style="width: 90px">Line</th>
@@ -263,5 +263,5 @@ onMounted(async () => {
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
 </template>

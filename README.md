@@ -7,7 +7,7 @@ Every object type, field, relationship, and validation rule is defined as data, 
 ## Stack
 
 - **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over SQLite or Postgres 16
-- **Web** — Vue 3, Vite, TypeScript, built and then served by the API itself
+- **Web** — Vue 3, Vite, TypeScript and Bootstrap 5.3, built and then served by the API itself
 - **Storage** — SQLite by default, or Postgres, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
 ## Running it

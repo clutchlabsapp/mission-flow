@@ -61,34 +61,34 @@ onMounted(load)
 <template>
   <div class="page-header">
     <h1>Users</h1>
-    <button class="primary" @click="creating = !creating">New User</button>
+    <button class="btn btn-primary" @click="creating = !creating">New User</button>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div v-if="creating" class="card">
+  <div v-if="creating" class="card"><div class="card-body">
     <div class="grid cols-3">
-      <div class="field"><label>Email</label><input v-model="draft.email" type="email" /></div>
-      <div class="field"><label>Name</label><input v-model="draft.name" /></div>
-      <div class="field"><label>Password</label><input v-model="draft.password" type="password" /></div>
+      <div class="field"><label>Email</label><input class="form-control" v-model="draft.email" type="email" /></div>
+      <div class="field"><label>Name</label><input class="form-control" v-model="draft.name" /></div>
+      <div class="field"><label>Password</label><input class="form-control" v-model="draft.password" type="password" /></div>
       <div class="field">
         <label>Profile</label>
-        <select v-model="draft.profileId">
+        <select class="form-select" v-model="draft.profileId">
           <option value="">None</option>
           <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </select>
       </div>
-      <div class="field"><label>Administrator</label><input v-model="draft.isAdmin" type="checkbox" /></div>
+      <div class="field"><label>Administrator</label><input class="form-check-input" v-model="draft.isAdmin" type="checkbox" /></div>
     </div>
     <div class="btn-row">
-      <button class="primary" @click="create">Create user</button>
-      <button @click="creating = false">Cancel</button>
+      <button class="btn btn-primary" @click="create">Create user</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="table-wrap">
-      <table>
+      <table class="table table-hover align-middle">
         <thead>
           <tr>
             <th>Name</th>
@@ -123,6 +123,7 @@ onMounted(load)
             <td class="muted">{{ user.email }}</td>
             <td>
               <select
+                class="form-select"
                 :value="user.profileID ?? ''"
                 @change="update(user, { profileId: ($event.target as HTMLSelectElement).value || null })"
               >
@@ -131,15 +132,15 @@ onMounted(load)
               </select>
             </td>
             <td>
-              <input type="checkbox" :checked="user.isAdmin" @change="update(user, { isAdmin: ($event.target as HTMLInputElement).checked })" />
+              <input class="form-check-input" type="checkbox" :checked="user.isAdmin" @change="update(user, { isAdmin: ($event.target as HTMLInputElement).checked })" />
             </td>
             <td>
-              <input type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
+              <input class="form-check-input" type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
             </td>
-            <td class="right"><button @click="resetPassword(user)">Reset password</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button></td>
           </tr>
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
 </template>

@@ -116,6 +116,7 @@ function onDrop(index: number) {
     </div>
     <div class="field-picker-search">
       <input
+        class="form-control"
         v-model="query"
         type="search"
         :placeholder="placeholder ?? 'Search fields to add…'"

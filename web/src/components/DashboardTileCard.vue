@@ -98,7 +98,7 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
 </script>
 
 <template>
-  <div class="card tile" :style="{ gridColumn: `span ${Math.min(tile.width, 4)}` }">
+  <div class="card tile" :style="{ gridColumn: `span ${Math.min(tile.width, 4)}` }"><div class="card-body">
     <div class="tile-header">
       <strong>{{ title }}</strong>
       <span v-if="tile.kind !== 'metric' && tile.kind !== 'table'" class="muted tile-measure">{{ measureLabel }}</span>
@@ -113,7 +113,7 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
       <router-link v-if="result?.viewName" class="muted" :to="`/views/${tile.viewId}`">Open view</router-link>
     </div>
 
-    <div v-if="result?.error" class="banner error" style="margin: 0">{{ result.error }}</div>
+    <div v-if="result?.error" class="alert alert-danger" style="margin: 0">{{ result.error }}</div>
 
     <template v-else-if="tile.kind === 'metric'">
       <div class="tile-metric">{{ formatted(figure(total)) }}</div>
@@ -138,5 +138,5 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
       <div ref="plot" class="tile-plot"></div>
       <div v-if="!groups.length" class="empty">Nothing to chart yet.</div>
     </div>
-  </div>
+  </div></div>
 </template>

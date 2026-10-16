@@ -94,12 +94,12 @@ onBeforeUnmount(release)
               <template v-if="files.length > 1"> · {{ index + 1 }} of {{ files.length }}</template>
             </span>
           </div>
-          <a class="btn" :href="src" :download="file.filename">Download</a>
-          <button @click="close">Close</button>
+          <a class="btn btn-outline-secondary" :href="src" :download="file.filename">Download</a>
+          <button class="btn btn-outline-secondary" @click="close">Close</button>
         </header>
 
         <div class="lightbox-body" :class="`fit-${viewer?.fit ?? 'contain'}`">
-          <button v-if="files.length > 1" class="lightbox-step" aria-label="Previous file" @click="step(-1)">‹</button>
+          <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" aria-label="Previous file" @click="step(-1)">‹</button>
 
           <component :is="viewer.component" v-if="viewer" :file="file" :src="src" />
           <div v-else class="viewer-message">
@@ -107,7 +107,7 @@ onBeforeUnmount(release)
             <p class="muted">Download it to open it in another program.</p>
           </div>
 
-          <button v-if="files.length > 1" class="lightbox-step" aria-label="Next file" @click="step(1)">›</button>
+          <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" aria-label="Next file" @click="step(1)">›</button>
         </div>
       </div>
     </div>
