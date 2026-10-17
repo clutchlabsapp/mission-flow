@@ -145,6 +145,7 @@ it; every value has a working default, so an empty file is fine to start with.
 | `SESSION_COOKIE_SECURE` | worked out per request | Only to override, for a proxy forwarding no `X-Forwarded-Proto` |
 | `EVENT_RETENTION_DAYS` / `EVENT_LAG_SECONDS` | `7` / `5` | The [event feed](../integrations/events.md) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | Used by the `seed` service |
+| `APP_IMAGE` / `APP_PULL_POLICY` | `mission-flow` / `build` | Which app image to run; see [Running a published image](#running-a-published-image) |
 
 **Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before seeding.** The defaults are
 published in this repository.
@@ -169,6 +170,38 @@ they are set for you and can be trusted.
 To apply code changes, rebuild: `docker compose up -d --build`. Migrations run
 again automatically on the way up, and re-running them is safe — the migration
 runner tracks what it has already applied.
+
+## Running a published image
+
+The app image is built from the `Dockerfile` at the repository root. It holds
+the app and nothing else: Caddy, the database URL, credentials and the command
+each service runs all come from `docker-compose.yml` and `.env`. That way one
+published image works for every install.
+
+**Publish it** to Docker Hub, or any registry:
+
+```bash
+docker login
+make push APP_IMAGE=yourname/mission-flow:1.0
+```
+
+For servers on both Intel and ARM, build both platforms in one push:
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 -t yourname/mission-flow:1.0 --push .
+```
+
+The ARM half is emulated on an Intel machine, so expect that build to be slow.
+
+**Run it** by adding these two lines to `.env` on the server, then `docker compose up -d`:
+
+```bash
+APP_IMAGE=yourname/mission-flow:1.0
+APP_PULL_POLICY=always
+```
+
+`migrate`, `seed` and `app` then pull that image rather than building one.
+Caddy is still built from `caddy/` in this repository.
 
 ## What's in the image
 

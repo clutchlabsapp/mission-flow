@@ -109,6 +109,9 @@ struct ValidationService {
             guard URL(string: string) != nil else {
                 throw fail("\(field.label) must be a valid URL")
             }
+            guard LinkSafety.isSafe(string) else {
+                throw fail("\(field.label) must be a web address starting with http:// or https://")
+            }
             return .string(string)
 
         case .number, .currency, .percent:
@@ -254,6 +257,28 @@ struct ValidationService {
             }
         }
         return errors
+    }
+}
+
+/// Which URL field values may be stored. The web app renders them as links, so
+/// a `javascript:` value would run as script in the browser of whoever clicks it.
+enum LinkSafety {
+    static let schemes: Set<String> = ["http", "https", "mailto"]
+
+    /// A value with no scheme ("example.org") is allowed, as it always has
+    /// been; a value with one must use a scheme in `schemes`.
+    static func isSafe(_ value: String) -> Bool {
+        // Browsers ignore tabs and newlines inside a scheme, so "java\tscript:"
+        // still runs. Strip whitespace and control characters before looking.
+        let compact = String(String.UnicodeScalarView(value.unicodeScalars.filter { $0.value > 0x20 && $0.value != 0x7F }))
+        guard let colon = compact.firstIndex(of: ":") else { return true }
+        let scheme = compact[..<colon]
+        guard let first = scheme.first, first.isASCII, first.isLetter,
+              scheme.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "+-.".contains($0)) }) else {
+            // What precedes the colon is no scheme ("/a:b"), so it is a path.
+            return true
+        }
+        return schemes.contains(scheme.lowercased())
     }
 }
 

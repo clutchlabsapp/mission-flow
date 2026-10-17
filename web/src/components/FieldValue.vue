@@ -4,6 +4,20 @@ import type { FieldDef } from '../types'
 
 const props = defineProps<{ field: FieldDef; value: unknown; reference?: { id: string; label: string } | null }>()
 
+/** Schemes a URL field may link to; `javascript:` and the like would run as script. */
+const LINK_SCHEMES = new Set(['http', 'https', 'mailto'])
+
+/**
+ * The link for a URL field, or null when it is unsafe to follow. Mirrors the
+ * server's check, for values stored before it existed.
+ */
+const href = computed(() => {
+  const text = String(props.value ?? '')
+  // Browsers ignore tabs and newlines inside a scheme, so strip them first.
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text.replace(/[\u0000- \u007f]/g, ''))?.[1]
+  return !scheme || LINK_SCHEMES.has(scheme.toLowerCase()) ? text : null
+})
+
 const display = computed(() => {
   const v = props.value
   if (v === null || v === undefined || v === '') return '—'
@@ -33,6 +47,6 @@ const display = computed(() => {
     {{ reference?.label ?? display }}
   </router-link>
   <a v-else-if="field.type === 'email' && value" :href="`mailto:${value}`">{{ display }}</a>
-  <a v-else-if="field.type === 'url' && value" :href="String(value)" target="_blank" rel="noreferrer">{{ display }}</a>
+  <a v-else-if="field.type === 'url' && value && href" :href="href" target="_blank" rel="noreferrer">{{ display }}</a>
   <span v-else>{{ display }}</span>
 </template>

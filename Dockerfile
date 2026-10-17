@@ -1,5 +1,11 @@
-# The build context is the repository root, because one image now carries both
-# halves: the API and the web app it serves.
+# The Mission Flow image: the API and the web app it serves, in one process.
+#
+#   docker build -t yourname/mission-flow:1.0 .
+#   docker push yourname/mission-flow:1.0
+#
+# It carries no proxy and no deployment settings. TLS (Caddy), the database
+# URL, credentials and the command to run all come from docker-compose.yml, so
+# one published image serves every install.
 
 # ------------------------------------------------------------- web build stage
 FROM node:22-alpine AS web
@@ -46,6 +52,11 @@ RUN BIN="$(swift build --package-path /build -c release --show-bin-path)" \
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
 
+LABEL org.opencontainers.image.title="Mission Flow" \
+      org.opencontainers.image.description="Mission Flow API and web app" \
+      org.opencontainers.image.source="https://github.com/clutchlabsapp/mission-flow" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
+
 # No curl: the health check is a subcommand of the binary, so the image does
 # not carry an HTTP client — and the TLS, Kerberos and LDAP libraries that come
 # with one — for the sake of one request every ten seconds.
@@ -62,7 +73,8 @@ WORKDIR /app
 COPY --from=build --chown=missionflow:missionflow /staging /app
 COPY --from=web --chown=missionflow:missionflow /web/dist /app/public
 
-# Serving the built app is what makes this one process rather than two.
+# Serving the built app is what makes this one process rather than two. This is
+# where the image puts it, not a setting, so it is the one variable set here.
 ENV WEB_ROOT=/app/public
 
 USER missionflow:missionflow
@@ -73,6 +85,7 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
     CMD ["./App", "health"]
 
 ENTRYPOINT ["./App"]
-# No --port: PORT decides, so the server and the health check cannot be told
-# different things.
+# A default so `docker run` works on its own; compose states the command for
+# each service itself. No --port: PORT decides, so the server and the health
+# check cannot be told different things.
 CMD ["serve", "--env", "production", "--hostname", "0.0.0.0"]
