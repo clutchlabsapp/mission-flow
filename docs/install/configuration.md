@@ -13,8 +13,8 @@ shell or set them in your process manager.
 | `DATABASE_URL` | `sqlite://mission-flow.sqlite` | Which database to use — see below |
 | `PORT` | `8080` | The port the server listens on, and the one its health check probes |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
-| `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
-| `ADMIN_PASSWORD` | `changeme123` | Used by `make seed` only |
+| `ADMIN_EMAIL` | `admin@missionflow.local` | The first administrator: used when the server starts on an empty database, and by `seed` |
+| `ADMIN_PASSWORD` | `changeme123` | That administrator's password, the same way |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
 | `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle. Must exceed your slowest write; the server warns when one outruns it |
 

@@ -1,100 +1,55 @@
 name: mission-flow
 
-# Shared by the app, migrate and seed services — they run the same image with
-# different commands.
-x-app-environment: &app-environment
-  # SQLite in the appdata volume unless .env says otherwise. For Postgres, set
-  # both of these in .env:
-  #   COMPOSE_PROFILES=postgres
-  #   DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
-  DATABASE_URL: ${DATABASE_URL:-sqlite:///data/mission-flow.sqlite}
-  # The server listens here and its health check probes here; one setting, so
-  # the two cannot be told different things.
-  PORT: ${PORT:-8080}
-  SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
-  # Caddy sets the forwarding headers, so the app can believe them: it marks
-  # the session cookie Secure when Caddy says the browser is on HTTPS, and
-  # records the real client address rather than Caddy's.
-  TRUSTED_PROXY: "true"
-  # Only needed to override that, for a proxy that forwards no X-Forwarded-Proto.
-  # SESSION_COOKIE_SECURE: "true"
-  ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
-  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
-  EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
-  EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
-
-x-app-build: &app-build
-  # The root, because the image carries the API and the web app it serves.
-  context: .
-  dockerfile: Dockerfile
-
-# By default the image is built here from this repository, and Compose must
-# not go looking for it: without `build` it tries the registry first on a fresh
-# machine and reports a pull failure before falling back to building.
+# One app container: the API and the web app, from the Dockerfile in this
+# directory. On its first start against an empty database it creates the
+# tables, the starter schema and the first administrator (ADMIN_EMAIL and
+# ADMIN_PASSWORD); on later starts it applies any new migrations and leaves
+# everything else alone.
 #
-# To run a published image instead, set both in .env:
-#   APP_IMAGE=yourname/mission-flow:1.0
-#   APP_PULL_POLICY=always
-x-app-image: &app-image
-  image: ${APP_IMAGE:-mission-flow}
-  pull_policy: ${APP_PULL_POLICY:-build}
-
-# Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
-x-app-volumes: &app-volumes
-  - appdata:/data
-
-# Postgres when its profile is on; otherwise there is no db to wait for.
-x-db-dependency: &db-dependency
-  condition: service_healthy
-  required: false
+# Anything else is a one-off command run in a throwaway copy of that container,
+# with the same settings and data:
+#   docker compose run --rm app seed       # add back starter objects you deleted
+#   docker compose run --rm app reindex    # rebuild the search and field indexes
+#   docker compose run --rm app --help     # everything the binary can do
 
 services:
-  # Only with COMPOSE_PROFILES=postgres; SQLite needs no database service.
-  db:
-    profiles: ["postgres"]
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-missionflow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
-      POSTGRES_DB: ${POSTGRES_DB:-missionflow}
-    # Loopback only, for `make serve` against it; containers use db:5432.
-    ports:
-      - "127.0.0.1:${DB_PORT:-5433}:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-missionflow}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
-
-  # One-shot: creates the system tables, then exits. The app waits for it.
-  migrate:
-    build: *app-build
-    <<: *app-image
-    command: ["migrate", "--yes"]
-    environment: *app-environment
-    volumes: *app-volumes
-    depends_on:
-      db: *db-dependency
-    restart: "no"
-
-  # Serves the API and the web app together. Not published directly: Caddy is
-  # the only way in, so there is one place TLS is handled.
   app:
-    build: *app-build
-    <<: *app-image
-    # No --port: PORT decides, so the server and its health check agree.
-    command: ["serve", "--env", "production", "--hostname", "0.0.0.0"]
-    environment: *app-environment
-    volumes: *app-volumes
+    build: .
+    # Built here by default. To run a published image instead, set both in .env:
+    #   APP_IMAGE=yourname/mission-flow:1.0
+    #   APP_PULL_POLICY=always
+    image: ${APP_IMAGE:-mission-flow}
+    pull_policy: ${APP_PULL_POLICY:-build}
+    environment:
+      # SQLite in the appdata volume unless .env says otherwise. For Postgres,
+      # set both of these in .env:
+      #   COMPOSE_PROFILES=postgres
+      #   DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///data/mission-flow.sqlite}
+      # The server listens here and its health check probes here; one setting,
+      # so the two cannot be told different things.
+      PORT: ${PORT:-8080}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
+      # Caddy sets the forwarding headers, so the app can believe them: it marks
+      # the session cookie Secure when Caddy says the browser is on HTTPS, and
+      # records the real client address rather than Caddy's.
+      TRUSTED_PROXY: "true"
+      # Only needed to override that, for a proxy that forwards no X-Forwarded-Proto.
+      # SESSION_COOKIE_SECURE: "true"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
+      EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
+      EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
+    volumes:
+      # Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
+      - appdata:/data
+    # Not published directly: Caddy is the only way in, so there is one place
+    # TLS is handled.
     depends_on:
-      db: *db-dependency
-      migrate:
-        condition: service_completed_successfully
-      seed:
-        condition: service_completed_successfully
+      # Postgres when its profile is on; otherwise there is no db to wait for.
+      db:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
 
   # Terminates TLS and forwards everything to the app.
@@ -135,21 +90,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # One-shot: loads the starter schema and the first administrator on a fresh
-  # database, then exits. Once any user exists it does nothing, so it is safe
-  # on every `up`. To seed again regardless:
-  #   docker compose run --rm seed seed
-  seed:
-    build: *app-build
-    <<: *app-image
-    command: ["seed", "--if-unseeded"]
-    environment: *app-environment
-    volumes: *app-volumes
-    depends_on:
-      db: *db-dependency
-      migrate:
-        condition: service_completed_successfully
-    restart: "no"
+  # Only with COMPOSE_PROFILES=postgres; SQLite needs no database service.
+  db:
+    profiles: ["postgres"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-missionflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
+      POSTGRES_DB: ${POSTGRES_DB:-missionflow}
+    # Loopback only, for `make serve` against it; containers use db:5432.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-missionflow}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
 volumes:
   appdata:

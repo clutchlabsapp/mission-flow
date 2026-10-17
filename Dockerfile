@@ -3,9 +3,21 @@
 #   docker build -t yourname/mission-flow:1.0 .
 #   docker push yourname/mission-flow:1.0
 #
-# It carries no proxy and no deployment settings. TLS (Caddy), the database
-# URL, credentials and the command to run all come from docker-compose.yml, so
-# one published image serves every install.
+# It carries no proxy and no deployment settings: TLS (Caddy), credentials and
+# the rest come from docker-compose.yml or `docker run -e`, so one published
+# image serves every install. It runs on its own, too:
+#
+#   docker run -d -p 8080:8080 -v missionflow:/data yourname/mission-flow:1.0
+#
+# Without a proxy in front it assumes HTTPS and marks the sign-in cookie Secure,
+# which browsers only accept over plain HTTP on localhost. To use it as
+# http://some-server:8080, add -e SESSION_COOKIE_SECURE=false.
+#
+# The first start sets up the database (tables, starter schema, first
+# administrator); later starts apply new migrations. One-off commands use the
+# same image with the same volume:
+#
+#   docker run --rm -v missionflow:/data yourname/mission-flow:1.0 seed
 
 # ------------------------------------------------------------- web build stage
 FROM node:22-alpine AS web
@@ -73,9 +85,12 @@ WORKDIR /app
 COPY --from=build --chown=missionflow:missionflow /staging /app
 COPY --from=web --chown=missionflow:missionflow /web/dist /app/public
 
-# Serving the built app is what makes this one process rather than two. This is
-# where the image puts it, not a setting, so it is the one variable set here.
-ENV WEB_ROOT=/app/public
+# Where this image puts things, rather than settings: the built web app, which
+# is what makes this one process rather than two, and the SQLite file, in /data
+# so that a volume mounted there keeps it. DATABASE_URL can still point
+# elsewhere — at Postgres, say.
+ENV WEB_ROOT=/app/public \
+    DATABASE_URL=sqlite:///data/mission-flow.sqlite
 
 USER missionflow:missionflow
 EXPOSE 8080
@@ -85,7 +100,7 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
     CMD ["./App", "health"]
 
 ENTRYPOINT ["./App"]
-# A default so `docker run` works on its own; compose states the command for
-# each service itself. No --port: PORT decides, so the server and the health
-# check cannot be told different things.
+# Serving is the default; any other command replaces it (`… seed`, `… --help`).
+# No --port: PORT decides, so the server and the health check cannot be told
+# different things.
 CMD ["serve", "--env", "production", "--hostname", "0.0.0.0"]

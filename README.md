@@ -19,8 +19,9 @@ cp .env.example .env          # optional; every value has a default
 docker compose up -d --build  # database, app, and Caddy in front
 ```
 
-The first `up` also seeds the starter schema and the admin user; later ones
-see it's already done and skip it.
+On its first start the app sets up its own database — tables, starter schema
+and the admin user; later starts only apply new migrations. Other jobs are
+one-off commands, such as `docker compose run --rm app seed`.
 
 Then open <http://localhost>. Set `DOMAIN` to a public hostname and Caddy
 obtains and renews an HTTPS certificate on its own — no ACME client to install,
@@ -29,13 +30,13 @@ no renewal to schedule.
 Or run it locally:
 
 ```bash
-make migrate    # create the system tables in server/mission-flow.sqlite
-make seed       # admin user, two profiles, starter schema
 make serve-all  # build the web app and serve everything on :8080
 ```
 
-Then sign in at <http://localhost:8080> as `admin@missionflow.local` /
-`changeme123` (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding).
+The first start creates `server/mission-flow.sqlite` with the tables, the starter
+schema and an admin. Sign in at <http://localhost:8080> as
+`admin@missionflow.local` / `changeme123` (override with `ADMIN_EMAIL` /
+`ADMIN_PASSWORD` before that first start).
 
 SQLite is the default and needs nothing installed. For Postgres, see
 [Choosing a database](docs/install/configuration.md#choosing-a-database).

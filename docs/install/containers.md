@@ -11,11 +11,11 @@ server; the [Quickstart](quickstart.md) is for working on the code.
 docker compose up -d --build
 ```
 
-This builds the image, runs the migrations against a SQLite file in the
-`appdata` volume, loads the starter
-schema and the first administrator, and brings up the app behind Caddy. Seeding
-only happens on a database with no users yet, so a restart never repeats it or
-brings back an admin you renamed or removed.
+This builds the image and brings up the app behind Caddy. On its first start the
+app sets up a SQLite database in the `appdata` volume: the tables, the starter
+schema and the first administrator. Later starts apply any new migrations and
+nothing else — the starter data only goes into a database with no users yet, so
+a restart never brings back an admin you renamed or removed.
 
 **Check:**
 
@@ -34,19 +34,38 @@ Then open <http://localhost> and sign in.
 | `caddy` | `caddy:2-alpine` | Terminates TLS and forwards everything to `app` |
 | `db` | `postgres:16-alpine` | Only with the `postgres` profile — see below. Data lives in the `pgdata` volume |
 
-Two more run and exit rather than staying up:
+`caddy` does not start until `app` reports healthy, and `app` only reports
+healthy once its database is set up, so `docker compose up` either comes up in
+a working order or stops with the reason in `docker compose logs app`.
 
-| Service | When it runs | What it does |
-| --- | --- | --- |
-| `migrate` | Automatically, before `app` starts | Creates or updates the system tables |
-| `seed` | Automatically, after `migrate`, on a database with no users | Loads the starter schema and the first administrator |
+## One-off commands
 
-To seed again anyway — say, to add starter objects you deleted — run
-`docker compose run --rm seed seed`. It only adds what's missing.
+Anything other than serving is a command run in a throwaway copy of the app
+container — same image, same settings, same data:
 
-`app` will not start until `migrate` and `seed` have finished successfully, and `caddy` will
-not start until `app` reports healthy, so `docker compose up` either comes up in
-a working order or stops at the step that failed.
+```bash
+docker compose run --rm app seed      # add back starter objects you deleted
+docker compose run --rm app reindex   # rebuild the search and field indexes
+docker compose run --rm app migrate   # apply migrations without starting the server
+docker compose run --rm app --help    # every command the binary has
+```
+
+`seed` only adds what is missing, and `--email` / `--password` choose the
+administrator it creates if there is none:
+`docker compose run --rm app seed --email you@example.org --password "a-long-passphrase"`.
+
+Without Compose, the image works the same way with `docker run`, given the
+volume that holds its data:
+
+```bash
+docker run -d --name mission-flow -p 8080:8080 -v missionflow:/data yourname/mission-flow:1.0
+docker run --rm -v missionflow:/data yourname/mission-flow:1.0 seed
+```
+
+With no proxy in front, the app assumes HTTPS and marks its sign-in cookie
+`Secure`, which browsers accept over plain HTTP only on `localhost`. To reach it
+as `http://some-server:8080` from another machine, add
+`-e SESSION_COOKIE_SECURE=false` — or put it behind HTTPS.
 
 ## One process serves both halves
 
@@ -121,8 +140,7 @@ DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
 SQLite database; your Postgres data is untouched in the `pgdata` volume, just
 not used.
 
-The profile starts the `db` service, and `migrate`, `seed` and `app` wait for
-it to be healthy. Keep the user, password and database name in that URL in step
+The profile starts the `db` service, and `app` waits for it to be healthy. Keep the user, password and database name in that URL in step
 with `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`. See
 [Which to pick](configuration.md#which-to-pick). Switching an existing install
 is not in place: export and re-import the data.
@@ -144,11 +162,12 @@ it; every value has a working default, so an empty file is fine to start with.
 | `TRUSTED_PROXY` | `true` | Believe Caddy's forwarding headers. True because Caddy sets them |
 | `SESSION_COOKIE_SECURE` | worked out per request | Only to override, for a proxy forwarding no `X-Forwarded-Proto` |
 | `EVENT_RETENTION_DAYS` / `EVENT_LAG_SECONDS` | `7` / `5` | The [event feed](../integrations/events.md) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | Used by the `seed` service |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | The first administrator, created on the first start |
 | `APP_IMAGE` / `APP_PULL_POLICY` | `mission-flow` / `build` | Which app image to run; see [Running a published image](#running-a-published-image) |
 
-**Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before seeding.** The defaults are
-published in this repository.
+**Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before the first `up`.** The defaults
+are published in this repository, and changing them later does not change the
+administrator already created — change the password in the app instead.
 
 **Leave `TRUSTED_PROXY` alone unless you remove Caddy.** Anyone can send
 forwarding headers, so a server reachable directly must not believe them — the
@@ -164,19 +183,19 @@ they are set for you and can be trusted.
 | `make down` | Stop everything, keeping the data |
 | `make logs` | Follow the app and Caddy logs |
 | `make ps` | Show service status |
-| `make seed-docker` | Run the seed service |
+| `make seed-docker` | `docker compose run --rm app seed` |
 | `docker compose down -v` | Stop everything **and delete the database and certificates** |
 
-To apply code changes, rebuild: `docker compose up -d --build`. Migrations run
-again automatically on the way up, and re-running them is safe — the migration
-runner tracks what it has already applied.
+To apply code changes, rebuild: `docker compose up -d --build`. The app applies
+new migrations as it starts, and only new ones — the migration runner tracks
+what it has already applied.
 
 ## Running a published image
 
 The app image is built from the `Dockerfile` at the repository root. It holds
-the app and nothing else: Caddy, the database URL, credentials and the command
-each service runs all come from `docker-compose.yml` and `.env`. That way one
-published image works for every install.
+the app and nothing else: Caddy, credentials and the other settings come from
+`docker-compose.yml` and `.env` (or `docker run -e`). That way one published
+image works for every install.
 
 **Publish it** to Docker Hub, or any registry:
 
@@ -200,7 +219,7 @@ APP_IMAGE=yourname/mission-flow:1.0
 APP_PULL_POLICY=always
 ```
 
-`migrate`, `seed` and `app` then pull that image rather than building one.
+`app` then pulls that image rather than building one.
 Caddy is still built from `caddy/` in this repository.
 
 ## What's in the image
@@ -229,7 +248,7 @@ re-fetch Vapor or re-run `npm ci`.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `app` restarts repeatedly | Database not reachable, or a bad `DATABASE_URL` | `docker compose logs app`; on Postgres, check `COMPOSE_PROFILES=postgres` is set and the credentials in `DATABASE_URL` match the `POSTGRES_*` variables |
-| `migrate` exits non-zero and `app` never starts | Migration failed | `docker compose logs migrate` — the error names the table or constraint |
+| `app` exits as it starts and never turns healthy | Setting up the database failed | `docker compose logs app` — the error names the table or constraint |
 | Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or set `DOMAIN` so Caddy serves HTTPS |
 | Caddy logs an ACME failure | Ports 80/443 not reachable, or `DOMAIN` doesn't resolve here | Check DNS and the firewall; Caddy retries on its own once they are right |
 | A browser warns about the certificate | `DOMAIN` unset, so Caddy is serving plain HTTP | Set `DOMAIN` to a real hostname |

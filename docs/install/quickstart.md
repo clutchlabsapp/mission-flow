@@ -34,6 +34,10 @@ already run on 5432. See [Choosing a database](configuration.md#choosing-a-datab
 
 ## 3. Create the tables
 
+Steps 3 and 4 are what the server does by itself the first time it starts on an
+empty database, so you can skip to step 5. Running them yourself shows each
+part working, and step 4 lets you pick the administrator's credentials.
+
 ```bash
 make migrate
 ```

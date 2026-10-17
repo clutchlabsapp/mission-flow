@@ -16,6 +16,11 @@ enum Entrypoint {
         let app = try await Application.make(env)
         do {
             try await configure(app)
+            // `serve` is the default command when none is given.
+            let command = CommandLine.arguments.dropFirst().first
+            if command == nil || command == "serve" {
+                try await app.prepareDatabase()
+            }
             try await app.execute()
         } catch {
             app.logger.report(error: error)

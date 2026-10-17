@@ -54,7 +54,7 @@ ps:
 	docker compose ps
 
 seed-docker:
-	docker compose run --rm seed seed
+	docker compose run --rm app seed
 
 # Builds the app image and publishes it, e.g. make push APP_IMAGE=yourname/mission-flow:1.0
 APP_IMAGE ?= mission-flow
