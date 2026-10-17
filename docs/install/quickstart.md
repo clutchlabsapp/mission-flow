@@ -29,8 +29,8 @@ export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflo
 That Postgres listens on **port 5433** so it cannot collide with one you
 already run on 5432. See [Choosing a database](configuration.md#choosing-a-database).
 
-**Check:** for SQLite, nothing. For Postgres, `docker compose ps` shows `db`
-`running` and `(healthy)`; if it says `starting`, wait ten seconds.
+**Check:** for SQLite, nothing. For Postgres, `docker ps` lists
+`mission-flow-db` as `Up`; give it a few seconds to accept connections.
 
 ## 3. Create the tables
 

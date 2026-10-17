@@ -12,20 +12,20 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Running it
 
-Containers:
+With Docker — the image is on Docker Hub, so this needs no copy of the repository:
 
 ```bash
-cp .env.example .env    # optional; every value has a default
-mkdir mission-flow && sudo chown 999:999 mission-flow   # where the database lives
-docker compose -f docs/docker-compose.example.yml --project-directory . up -d
+mkdir mission-flow && cd mission-flow
+curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
+docker compose up -d
 ```
 
-That runs the published image behind Caddy. On its first start the app sets up
-its own database — tables, starter schema and the admin user; later starts only
-apply new migrations. Other jobs are one-off commands, such as
-`docker compose -f docs/docker-compose.example.yml --project-directory . run --rm mission-flow seed`.
-The root `docker-compose.yml` builds the image from this checkout. See
-[Running in containers](docs/install/containers.md).
+That runs the app behind Caddy. On its first start it sets up its own database
+in `./data` — tables, starter schema and the admin user; later starts only apply
+new migrations. Other jobs are one-off commands, such as
+`docker compose run --rm mission-flow seed`. See
+[Running in containers](docs/install/containers.md); this repository's own
+`docker-compose.yml` is for building the image.
 
 Then open <http://localhost>. Set `DOMAIN` to a public hostname and Caddy
 obtains and renews an HTTPS certificate on its own — no ACME client to install,

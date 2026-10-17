@@ -30,7 +30,9 @@ func requireWritableFolder(for path: String) throws {
         Cannot write to \(folder), where the SQLite database \(path) lives. \
         The app runs as user ID \(getuid()). Give that user the folder \
         (for a bind-mounted host folder: sudo chown -R \(getuid()):\(getgid()) <host folder>), \
-        use a named volume, or point DATABASE_URL somewhere writable.
+        use a named volume, or point DATABASE_URL somewhere writable. \
+        In Docker, leaving out --user (compose: user:) lets the image fix the folder \
+        itself; set PUID and PGID to choose who owns it.
         """)
 }
 

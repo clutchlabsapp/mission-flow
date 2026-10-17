@@ -18,8 +18,8 @@ This is a development setup. For a real deployment:
    browser is on HTTPS and mark the session cookie `Secure`. Trusting that
    header is only safe because Caddy sets it and nothing else can reach the
    app.
-5. **Back up the database — the `appdata` volume's SQLite file, or Postgres —
-   and the `caddy_data` volume.** The first holds every
+5. **Back up the database — the `data` folder beside the compose file, or
+   Postgres — and the `caddy_data` volume.** The first holds every
    object definition, layout, view and record; the second holds the
    certificates and the ACME account key.
 6. **On Postgres, set a strong password** in `DATABASE_URL` and

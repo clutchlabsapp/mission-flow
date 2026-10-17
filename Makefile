@@ -1,9 +1,12 @@
-.PHONY: db server web dev migrate seed test build-web serve-all docs-screenshots up down logs ps seed-docker rebuild
+.PHONY: db server web dev migrate seed test build-web serve-all docs-screenshots image push
 
 # Only for Postgres; SQLite is the default and needs no database server.
 # Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
 db:
-	docker compose --profile postgres up -d db
+	docker start mission-flow-db 2>/dev/null || docker run -d --name mission-flow-db \
+		-p 127.0.0.1:5433:5432 -v mission-flow-pgdata:/var/lib/postgresql/data \
+		-e POSTGRES_USER=missionflow -e POSTGRES_PASSWORD=missionflow -e POSTGRES_DB=missionflow \
+		postgres:16-alpine
 
 server:
 	cd server && swift run App serve --hostname 0.0.0.0 --port 8080
@@ -36,28 +39,12 @@ docs-screenshots: build-web
 	cd server && swift build
 	node web/scripts/docs-screenshots.mjs $(SHOTS)
 
-# --- containers -------------------------------------------------------------
-
-up:
-	docker compose up -d --build
-
-down:
-	docker compose down
-
-rebuild:
-	docker compose build --no-cache
-
-logs:
-	docker compose logs -f mission-flow caddy
-
-ps:
-	docker compose ps
-
-seed-docker:
-	docker compose run --rm mission-flow seed
-
-# Builds the app image and publishes it, e.g. make push APP_IMAGE=yourname/mission-flow:1.0
-APP_IMAGE ?= mission-flow
+# --- the image --------------------------------------------------------------
+# Builds the image people pull from Docker Hub, and publishes it:
+#   make push                                       # clutchlabsapp/mission-flow:latest
+#   make push APP_IMAGE=yourname/mission-flow:1.0   # under another name
+# Running it is docs/docker-compose.example.yml; see docs/install/containers.md.
+APP_IMAGE ?= clutchlabsapp/mission-flow:latest
 
 image:
 	docker build -t $(APP_IMAGE) .

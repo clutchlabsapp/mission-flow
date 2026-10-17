@@ -14,8 +14,9 @@
 # http://some-server:8080, add -e SESSION_COOKIE_SECURE=false.
 #
 # The first start sets up the database (tables, starter schema, first
-# administrator); later starts apply new migrations. One-off commands use the
-# same image with the same volume:
+# administrator); later starts apply new migrations. A host folder works as the
+# volume too (-v ./data:/data): add -e PUID=$(id -u) -e PGID=$(id -g) and its
+# files stay yours. One-off commands use the same image with the same volume:
 #
 #   docker run --rm -v missionflow:/data yourname/mission-flow:1.0 seed
 
@@ -89,6 +90,7 @@ RUN mkdir /data && chown missionflow:missionflow /data
 WORKDIR /app
 COPY --from=build --chown=missionflow:missionflow /staging /app
 COPY --from=web --chown=missionflow:missionflow /web/dist /app/public
+COPY --chmod=755 entrypoint.sh /app/entrypoint.sh
 
 # Where this image puts things, rather than settings: the built web app, which
 # is what makes this one process rather than two, and the SQLite file, in /data
@@ -97,14 +99,16 @@ COPY --from=web --chown=missionflow:missionflow /web/dist /app/public
 ENV WEB_ROOT=/app/public \
     DATABASE_URL=sqlite:///data/mission-flow.sqlite
 
-USER missionflow:missionflow
+# No USER: the container starts as root so entrypoint.sh can make a mounted
+# data folder writable, and then runs the app as PUID:PGID (default: the
+# missionflow user). The app itself never runs as root.
 EXPOSE 8080
 
 # The binary checks itself, reading the same PORT the server listens on.
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
     CMD ["./App", "health"]
 
-ENTRYPOINT ["./App"]
+ENTRYPOINT ["/app/entrypoint.sh"]
 # Serving is the default; any other command replaces it (`… seed`, `… --help`).
 # No --port: PORT decides, so the server and the health check cannot be told
 # different things.

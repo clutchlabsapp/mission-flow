@@ -1,14 +1,18 @@
-# A server setup: the published app image behind Caddy, with Postgres as an
-# option. Run it from the root of a checkout (Caddy is built from caddy/):
-#   docker compose -f docs/docker-compose.example.yml --project-directory . up -d
+# Mission Flow on a server: the published image behind Caddy, with Postgres as
+# an option. This file is all you need — no copy of the repository:
 #
-# The app container holds the API and the web app. On its first start against
-# an empty database it creates the
-# tables, the starter schema and the first administrator (ADMIN_EMAIL and
-# ADMIN_PASSWORD); on later starts it applies any new migrations and leaves
-# everything else alone.
+#   mkdir mission-flow && cd mission-flow
+#   curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
+#   docker compose up -d
 #
-# Anything else is a one-off command run in a throwaway copy of that container,
+# Settings go in a .env file beside it; every one has a working default.
+#
+# On its first start against an empty database the app creates the tables, the
+# starter schema and the first administrator (ADMIN_EMAIL and ADMIN_PASSWORD —
+# set them before that first start). Later starts apply any new migrations and
+# leave everything else alone.
+#
+# Anything else is a one-off command run in a throwaway copy of the container,
 # with the same settings and data:
 #   docker compose run --rm mission-flow seed       # add back starter objects you deleted
 #   docker compose run --rm mission-flow reindex    # rebuild the search and field indexes
@@ -18,11 +22,16 @@ services:
   mission-flow:
     image: clutchlabsapp/mission-flow:latest
     environment:
-      # SQLite in the appdata volume unless .env says otherwise. For Postgres,
-      # set both of these in .env:
+      # SQLite in ./data unless .env says otherwise. For Postgres, set both of
+      # these in .env:
       #   COMPOSE_PROFILES=postgres
       #   DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
       DATABASE_URL: ${DATABASE_URL:-sqlite:///data/mission-flow.sqlite}
+      # Who owns ./data. Set them to your own IDs (`id -u`, `id -g`) and the
+      # files stay yours; left unset, the image's own user (999) takes the
+      # folder over on first start. Either way the app never runs as root.
+      PUID: ${PUID:-}
+      PGID: ${PGID:-}
       # The server listens here and its health check probes here; one setting,
       # so the two cannot be told different things.
       PORT: ${PORT:-8080}
@@ -31,18 +40,13 @@ services:
       # the session cookie Secure when Caddy says the browser is on HTTPS, and
       # records the real client address rather than Caddy's.
       TRUSTED_PROXY: "true"
-      # Only needed to override that, for a proxy that forwards no X-Forwarded-Proto.
-      # SESSION_COOKIE_SECURE: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
       EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
       EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
     volumes:
-      # Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
-      # The app runs as user ID 999, which must be able to write here. Docker
-      # creates a missing folder owned by root, so make it first on Linux:
-      #   mkdir mission-flow && sudo chown 999:999 mission-flow
-      - ./mission-flow:/data
+      # The database and uploaded files. Back this folder up.
+      - ./data:/data
     # Not published directly: Caddy is the only way in, so there is one place
     # TLS is handled.
     depends_on:
@@ -54,35 +58,21 @@ services:
 
   # Terminates TLS and forwards everything to the app.
   #
-  # Set DOMAIN to a public hostname and Caddy obtains and renews a certificate
-  # on its own — no ACME client to install, no renewal to schedule. Left unset
-  # it serves plain HTTP on :80, which is what a local trial wants.
+  # Set DOMAIN in .env to a public hostname and Caddy obtains and renews a
+  # certificate on its own — ports 80 and 443 must be reachable from the
+  # internet. Left unset it serves plain HTTP on port 80, for a trial or a LAN.
   caddy:
-    build:
-      context: .
-      dockerfile: caddy/Dockerfile
-      args:
-        DNS_PROVIDERS: "${DNS_PROVIDER}" 
-    environment:
-      DOMAIN: ${DOMAIN:-:80}
-      # Customize this to the Caddyfile block for your DNS provider, this is for Namecheap
-      ENABLE_DEBUG: 
-      TLS_BLOCK: |-
-        tls {
-          dns $DNS_PROVIDER {
-            api_key $NAMECHEAP_API_KEY
-            user $NAMECHEAP_API_USER
-            api_endpoint https://api.namecheap.com/xml.response
-          }
-          propagation_delay 30s
-          propagation_timeout -1
-        }
+    image: caddy:2-alpine
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
       - "${HTTPS_PORT:-443}:443/udp"
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and the ACME account key. Keep it: losing it means asking
+      # Let's Encrypt for everything again, against their rate limits.
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
@@ -98,9 +88,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-missionflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
       POSTGRES_DB: ${POSTGRES_DB:-missionflow}
-    # Loopback only, for `make serve` against it; containers use db:5432.
-    ports:
-      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -109,6 +96,17 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+
+# Caddy's whole job is TLS: routing lives in the app, so there is nothing here
+# that can drift out of step with it. Static files arrive already compressed;
+# `encode` is for the JSON the API generates.
+configs:
+  caddyfile:
+    content: |
+      ${DOMAIN:-:80} {
+        encode zstd gzip
+        reverse_proxy mission-flow:8080
+      }
 
 volumes:
   pgdata:
