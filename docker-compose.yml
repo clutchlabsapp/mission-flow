@@ -1,24 +1,26 @@
-# One app container: the API and the web app, from the Dockerfile in this
-# directory. On its first start against an empty database it creates the
+# Builds the app image from this repository — `docker compose build`, then
+# `docker compose push` to publish it — and can run it on its own, with no port
+# published. A server setup, with Caddy in front and Postgres as an option, is
+# docs/docker-compose.example.yml.
+#
+# The app container holds the API and the web app. On its first start against
+# an empty database it creates the
 # tables, the starter schema and the first administrator (ADMIN_EMAIL and
 # ADMIN_PASSWORD); on later starts it applies any new migrations and leaves
 # everything else alone.
 #
 # Anything else is a one-off command run in a throwaway copy of that container,
 # with the same settings and data:
-#   docker compose run --rm app seed       # add back starter objects you deleted
-#   docker compose run --rm app reindex    # rebuild the search and field indexes
-#   docker compose run --rm app --help     # everything the binary can do
+#   docker compose run --rm mission-flow seed       # add back starter objects you deleted
+#   docker compose run --rm mission-flow reindex    # rebuild the search and field indexes
+#   docker compose run --rm mission-flow --help     # everything the binary can do
 
 services:
   mission-flow:
     image: clutchlabsapp/mission-flow:latest
     build: .
     environment:
-      # SQLite in the appdata volume unless .env says otherwise. For Postgres,
-      # set both of these in .env:
-      #   COMPOSE_PROFILES=postgres
-      #   DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
+      # SQLite in the appdata volume unless .env says otherwise.
       DATABASE_URL: ${DATABASE_URL:-sqlite:///data/mission-flow.sqlite}
       # The server listens here and its health check probes here; one setting,
       # so the two cannot be told different things.
@@ -37,8 +39,6 @@ services:
     volumes:
       # Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
       - appdata:/data
-    # Not published directly: Caddy is the only way in, so there is one place
-    # TLS is handled.
     restart: unless-stopped
 
 volumes:

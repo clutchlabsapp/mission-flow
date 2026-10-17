@@ -76,7 +76,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --user-group --create-home --system --skel /dev/null --home-dir /app missionflow
+# /app is the user's home, which useradd makes private (750). It only holds the
+# binary and the built web app, so it is opened up: a platform that runs the
+# container as some other user ID (a NAS, Kubernetes, compose `user:`) must
+# still be able to read them, or the app starts serving the API alone.
+RUN useradd --user-group --create-home --system --skel /dev/null --home-dir /app missionflow \
+    && chmod 755 /app
 
 # The SQLite file's home. A named volume mounted here starts with this owner.
 RUN mkdir /data && chown missionflow:missionflow /data

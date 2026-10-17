@@ -1,14 +1,18 @@
-# One app container: the API and the web app, from the Dockerfile in this
-# directory. On its first start against an empty database it creates the
+# A server setup: the published app image behind Caddy, with Postgres as an
+# option. Run it from the root of a checkout (Caddy is built from caddy/):
+#   docker compose -f docs/docker-compose.example.yml --project-directory . up -d
+#
+# The app container holds the API and the web app. On its first start against
+# an empty database it creates the
 # tables, the starter schema and the first administrator (ADMIN_EMAIL and
 # ADMIN_PASSWORD); on later starts it applies any new migrations and leaves
 # everything else alone.
 #
 # Anything else is a one-off command run in a throwaway copy of that container,
 # with the same settings and data:
-#   docker compose run --rm app seed       # add back starter objects you deleted
-#   docker compose run --rm app reindex    # rebuild the search and field indexes
-#   docker compose run --rm app --help     # everything the binary can do
+#   docker compose run --rm mission-flow seed       # add back starter objects you deleted
+#   docker compose run --rm mission-flow reindex    # rebuild the search and field indexes
+#   docker compose run --rm mission-flow --help     # everything the binary can do
 
 services:
   mission-flow:
@@ -35,6 +39,9 @@ services:
       EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
     volumes:
       # Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
+      # The app runs as user ID 999, which must be able to write here. Docker
+      # creates a missing folder owned by root, so make it first on Linux:
+      #   mkdir mission-flow && sudo chown 999:999 mission-flow
       - ./mission-flow:/data
     # Not published directly: Caddy is the only way in, so there is one place
     # TLS is handled.

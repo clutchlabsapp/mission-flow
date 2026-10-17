@@ -14,6 +14,26 @@ func sqlitePath(from url: String) -> String? {
     return path.isEmpty ? nil : path
 }
 
+/// A reason the app cannot start, said as it is: no status code, no stack.
+struct StartupError: Error, CustomStringConvertible {
+    let description: String
+}
+
+/// SQLite writes its file, and a journal beside it, into the file's folder. A
+/// folder this user cannot write to otherwise surfaces as a bare "cantOpen"
+/// from deep in the driver — typically a host directory bind-mounted into a
+/// container, which Docker creates owned by root.
+func requireWritableFolder(for path: String) throws {
+    let folder = URL(fileURLWithPath: path).deletingLastPathComponent().path
+    guard !FileManager.default.isWritableFile(atPath: folder) else { return }
+    throw StartupError(description: """
+        Cannot write to \(folder), where the SQLite database \(path) lives. \
+        The app runs as user ID \(getuid()). Give that user the folder \
+        (for a bind-mounted host folder: sudo chown -R \(getuid()):\(getgid()) <host folder>), \
+        use a named volume, or point DATABASE_URL somewhere writable.
+        """)
+}
+
 /// Every migration, in order.
 ///
 /// One list, used by the app and by the test harness alike — when they were two
@@ -47,6 +67,7 @@ extension Application {
 func configureDatabase(_ app: Application, url: String) throws {
     if let path = sqlitePath(from: url) {
         app.logger.info("using SQLite at \(path)")
+        try requireWritableFolder(for: path)
         app.databases.use(.sqlite(.file(path)), as: .sqlite)
     } else {
         var config = try SQLPostgresConfiguration(url: url)

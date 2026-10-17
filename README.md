@@ -15,13 +15,17 @@ Every object type, field, relationship, and validation rule is defined as data, 
 Containers:
 
 ```bash
-cp .env.example .env          # optional; every value has a default
-docker compose up -d --build  # database, app, and Caddy in front
+cp .env.example .env    # optional; every value has a default
+mkdir mission-flow && sudo chown 999:999 mission-flow   # where the database lives
+docker compose -f docs/docker-compose.example.yml --project-directory . up -d
 ```
 
-On its first start the app sets up its own database — tables, starter schema
-and the admin user; later starts only apply new migrations. Other jobs are
-one-off commands, such as `docker compose run --rm app seed`.
+That runs the published image behind Caddy. On its first start the app sets up
+its own database — tables, starter schema and the admin user; later starts only
+apply new migrations. Other jobs are one-off commands, such as
+`docker compose -f docs/docker-compose.example.yml --project-directory . run --rm mission-flow seed`.
+The root `docker-compose.yml` builds the image from this checkout. See
+[Running in containers](docs/install/containers.md).
 
 Then open <http://localhost>. Set `DOMAIN` to a public hostname and Caddy
 obtains and renews an HTTPS certificate on its own — no ACME client to install,

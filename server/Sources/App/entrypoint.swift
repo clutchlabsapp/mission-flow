@@ -23,9 +23,15 @@ enum Entrypoint {
             }
             try await app.execute()
         } catch {
-            app.logger.report(error: error)
+            // Said once, plainly, then a non-zero exit: rethrowing would end in
+            // a fatal error and a stack trace that bury the reason.
+            if let startup = error as? StartupError {
+                app.logger.error("\(startup.description)")
+            } else {
+                app.logger.report(error: error)
+            }
             try? await app.asyncShutdown()
-            throw error
+            exit(1)
         }
         try await app.asyncShutdown()
     }

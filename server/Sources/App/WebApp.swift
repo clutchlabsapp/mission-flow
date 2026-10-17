@@ -185,7 +185,8 @@ extension Application {
             return
         }
         guard FileManager.default.fileExists(atPath: path + "/index.html") else {
-            logger.warning("WEB_ROOT '\(path)' has no index.html; serving the API only")
+            // A file this user cannot reach looks the same as a missing one.
+            logger.warning("WEB_ROOT '\(path)' has no index.html, or this user cannot read it; serving the API only")
             return
         }
         middleware.use(WebAppMiddleware(root: path))

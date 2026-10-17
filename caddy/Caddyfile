@@ -17,5 +17,5 @@
 	# kilobytes on a large view.
 	encode zstd gzip
 
-	reverse_proxy app:8080
+	reverse_proxy mission-flow:8080
 }

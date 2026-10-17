@@ -48,13 +48,13 @@ rebuild:
 	docker compose build --no-cache
 
 logs:
-	docker compose logs -f app caddy
+	docker compose logs -f mission-flow caddy
 
 ps:
 	docker compose ps
 
 seed-docker:
-	docker compose run --rm app seed
+	docker compose run --rm mission-flow seed
 
 # Builds the app image and publishes it, e.g. make push APP_IMAGE=yourname/mission-flow:1.0
 APP_IMAGE ?= mission-flow
