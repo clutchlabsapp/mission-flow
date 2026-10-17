@@ -69,11 +69,15 @@ public func configure(_ app: Application) async throws {
     // Replace the default stack so our error middleware formats every failure.
     app.middleware = .init()
     app.middleware.use(AppErrorMiddleware())
+    // Other sites may call the API with an API token, never with the browser's
+    // session cookie: allowing credentials for any origin would let any page
+    // read the API as whoever is signed in. The web app is served from this
+    // origin, so it needs no CORS at all.
     app.middleware.use(CORSMiddleware(configuration: .init(
-        allowedOrigin: .originBased,
+        allowedOrigin: .all,
         allowedMethods: [.GET, .POST, .PATCH, .PUT, .DELETE, .OPTIONS],
         allowedHeaders: [.accept, .authorization, .contentType, .origin, .xRequestedWith],
-        allowCredentials: true
+        allowCredentials: false
     )), at: .beginning)
 
     app.asyncCommands.use(SeedCommand(), as: "seed")
