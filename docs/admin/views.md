@@ -114,7 +114,7 @@ view naming a field that no longer exists is refused rather than failing later.
 definition without saving it; **Export CSV** on a view exports the rows shown,
 so raise the limit before exporting everything.
 
-![The view builder: columns, filters, summarize and a live preview](../images/view-builder.png)
+![The view builder: columns, filters, summarize, and a live preview beside them](../images/view-builder.png)
 
 *Preview runs the view without keeping it.*
 

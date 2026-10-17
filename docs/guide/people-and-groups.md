@@ -63,7 +63,7 @@ To end an affiliation, open the membership from the related list with **View**
 and set an **End Date**. Don't delete it — a former board member is history
 worth keeping.
 
-![The Group Memberships related list on a person, showing one membership and a New button](../images/related-list.png)
+![The Group Memberships related list on a person, showing two memberships and a New button](../images/related-list.png)
 
 *Every related list has a **New** button that fills in the link back to this record.*
 
@@ -73,7 +73,7 @@ worth keeping.
 
 ## What a person's page shows
 
-![A person detail page with fields at the top and five related lists below](../images/person-detail.png)
+![A person detail page with fields at the top, then five related lists, comments, files and history](../images/person-detail.png)
 
 *Fields first, then everything connected to this person: groups, transactions, initiatives, interactions and tasks.*
 

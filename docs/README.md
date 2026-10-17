@@ -78,6 +78,23 @@ arrive with a specific question and their mistakes affect everyone. **The user
 guide** is one self-contained task per section, because nobody reads a CRM
 manual front to back — they search it mid-task.
 
+### Screenshots
+
+Every image in `docs/images` comes from one script, so they can be retaken
+whenever the screens change:
+
+```bash
+make docs-screenshots                         # all of them
+make docs-screenshots SHOTS="home view-builder"  # just these
+```
+
+It builds the app, runs it against a throwaway database filled with the sample
+organisation the guides use — the Chen family, Bright Futures Foundation, the
+Spring Gala — and photographs each screen. Your own data is never touched. The
+first time, install the browser it drives: `cd web && npx playwright install
+chromium`. To change what an image shows, edit
+[`web/scripts/docs-screenshots.mjs`](../web/scripts/docs-screenshots.mjs).
+
 Screenshots show the eight objects a new install ships with: Person, Group,
 Membership, Initiative, Participation, Transaction, Interaction and Task. If
 your administrator has renamed or added objects, your screens will differ in
