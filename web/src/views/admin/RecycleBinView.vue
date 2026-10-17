@@ -101,14 +101,14 @@ onMounted(async () => {
     </div>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
-  <div v-if="notice" class="banner">{{ notice }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="toolbar">
       <label class="field">
         Object
-        <select v-model="object">
+        <select class="form-select" v-model="object">
           <option value="">Everything</option>
           <option v-for="row in objects" :key="row.apiName" :value="row.apiName">{{ row.labelPlural }}</option>
         </select>
@@ -121,7 +121,7 @@ onMounted(async () => {
     </div>
 
     <div v-if="entries.length" class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th>Record</th>
@@ -144,8 +144,8 @@ onMounted(async () => {
             <td data-label="By" class="muted">{{ entry.deletedByName ?? '—' }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <button :disabled="busy === entry.id" @click="restore(entry)">Restore</button>
-                <button class="danger" :disabled="busy === entry.id" @click="purge(entry)">Delete for good</button>
+                <button class="btn btn-outline-secondary" :disabled="busy === entry.id" @click="restore(entry)">Restore</button>
+                <button class="btn btn-outline-danger" :disabled="busy === entry.id" @click="purge(entry)">Delete for good</button>
               </div>
             </td>
           </tr>
@@ -155,9 +155,9 @@ onMounted(async () => {
     <div v-else-if="loaded" class="empty">Nothing has been deleted.</div>
 
     <div v-if="pageCount > 1" class="btn-row" style="margin-top: 12px">
-      <button :disabled="page <= 1" @click="page--">Previous</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page--">Previous</button>
       <span class="muted">Page {{ page }} of {{ pageCount }}</span>
-      <button :disabled="page >= pageCount" @click="page++">Next</button>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page++">Next</button>
     </div>
-  </div>
+  </div></div>
 </template>

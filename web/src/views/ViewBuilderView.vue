@@ -218,31 +218,31 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="page-header">
     <h1>{{ isNew ? 'New View' : 'Edit View' }}</h1>
     <div class="btn-row">
-      <button @click="runPreview">Refresh preview</button>
-      <button class="primary" :disabled="!name || !definition.columns.length" @click="save">Save</button>
+      <button class="btn btn-outline-secondary" @click="runPreview">Refresh preview</button>
+      <button class="btn btn-primary" :disabled="!name || !definition.columns.length" @click="save">Save</button>
     </div>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
   <div class="builder-split">
   <div class="builder-main">
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
         <label>View name <span class="req">*</span></label>
-        <input v-model="name" type="text" />
+        <input class="form-control" v-model="name" type="text" />
       </div>
       <div class="field">
         <label>Object</label>
-        <select :value="definition.objectApiName" @change="changeObject(($event.target as HTMLSelectElement).value)">
+        <select class="form-select" :value="definition.objectApiName" @change="changeObject(($event.target as HTMLSelectElement).value)">
           <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
         </select>
       </div>
     </div>
     <div class="field">
       <label>Description</label>
-      <input v-model="description" type="text" />
+      <input class="form-control" v-model="description" type="text" />
     </div>
 
     <div class="grid cols-2">
@@ -254,7 +254,7 @@ watch(() => route.params.id, load, { immediate: true })
             label="Help for visibility"
           />
         </label>
-        <select v-model="visibility">
+        <select class="form-select" v-model="visibility">
           <option value="private">Only me</option>
           <option value="shared">Everyone</option>
           <option value="profiles">Chosen profiles</option>
@@ -264,6 +264,7 @@ watch(() => route.params.id, load, { immediate: true })
         <label>Profiles</label>
         <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
           <input
+            class="form-check-input"
             type="checkbox"
             :checked="visibleToProfiles.includes(profile.id)"
             @change="toggleProfile(profile.id, ($event.target as HTMLInputElement).checked)"
@@ -275,7 +276,7 @@ watch(() => route.params.id, load, { immediate: true })
 
     <div v-if="session.user?.isAdmin" class="field">
       <label style="display: flex; gap: 6px; color: var(--text)">
-        <input v-model="isDefault" type="checkbox" :disabled="visibility === 'private'" />
+        <input class="form-check-input" v-model="isDefault" type="checkbox" :disabled="visibility === 'private'" />
         Open this view first on the object's list screen
         <HelpTip
           text="One view per object can be the default. A private view cannot be one, because nobody else could open it."
@@ -283,9 +284,9 @@ watch(() => route.params.id, load, { immediate: true })
         />
       </label>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">
       Columns
       <HelpTip
@@ -294,9 +295,9 @@ watch(() => route.params.id, load, { immediate: true })
       />
     </div>
     <FieldPicker v-model="definition.columns" :options="columnOptions" />
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">
       Filters
       <HelpTip
@@ -305,33 +306,35 @@ watch(() => route.params.id, load, { immediate: true })
       />
     </div>
     <div v-for="(filter, index) in definition.filters" :key="index" class="toolbar">
-      <span class="pill">{{ index + 1 }}</span>
-      <select v-model="filter.field" style="max-width: 200px">
+      <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index + 1 }}</span>
+      <select class="form-select" v-model="filter.field" style="max-width: 200px">
         <option v-for="field in availableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <select v-model="filter.op" style="max-width: 160px">
+      <select class="form-select" v-model="filter.op" style="max-width: 160px">
         <option v-for="op in operators" :key="op.value" :value="op.value">{{ op.label }}</option>
       </select>
       <input
+        class="form-control"
         v-if="filter.op !== 'isNull' && filter.op !== 'notNull'"
         v-model="filter.value as string"
         type="text"
         style="max-width: 220px"
       />
-      <button @click="definition.filters.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.filters.splice(index, 1)">Remove</button>
     </div>
     <div class="btn-row">
-      <button @click="addFilter">Add filter</button>
+      <button class="btn btn-outline-secondary" @click="addFilter">Add filter</button>
       <input
+        class="form-control"
         v-model="definition.filterLogic as string"
         type="text"
         placeholder="Filter logic, e.g. 1 AND (2 OR 3)"
         style="max-width: 280px"
       />
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">
       Summarize
       <HelpTip
@@ -340,18 +343,18 @@ watch(() => route.params.id, load, { immediate: true })
       />
     </div>
     <div v-for="(_, index) in definition.summarizeBy" :key="index" class="toolbar">
-      <span class="pill">{{ index === 0 ? 'Summarize by' : 'then by' }}</span>
-      <select v-model="definition.summarizeBy[index]" style="max-width: 220px">
+      <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index === 0 ? 'Summarize by' : 'then by' }}</span>
+      <select class="form-select" v-model="definition.summarizeBy[index]" style="max-width: 220px">
         <option v-for="field in storedFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <button @click="definition.summarizeBy.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">Remove</button>
     </div>
 
     <div v-for="(aggregate, index) in definition.aggregates" :key="`a${index}`" class="toolbar">
-      <select v-model="aggregate.function" style="max-width: 160px" @change="onAggregateFunction(index)">
+      <select class="form-select" v-model="aggregate.function" style="max-width: 160px" @change="onAggregateFunction(index)">
         <option v-for="fn in aggregateFunctions" :key="fn.value" :value="fn.value">{{ fn.label }}</option>
       </select>
-      <select v-model="aggregate.field as string" style="max-width: 220px">
+      <select class="form-select" v-model="aggregate.field as string" style="max-width: 220px">
         <option
           v-for="field in (aggregate.function === 'count' ? storedFields : numberFields)"
           :key="field.apiName"
@@ -360,20 +363,20 @@ watch(() => route.params.id, load, { immediate: true })
           {{ field.label }}
         </option>
       </select>
-      <button @click="definition.aggregates.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.aggregates.splice(index, 1)">Remove</button>
     </div>
 
     <div class="btn-row">
-      <button :disabled="!canAddGrouping" @click="addGrouping">Add grouping</button>
-      <button :disabled="!definition.summarizeBy.length" @click="addAggregate">Add total</button>
+      <button class="btn btn-outline-secondary" :disabled="!canAddGrouping" @click="addGrouping">Add grouping</button>
+      <button class="btn btn-outline-secondary" :disabled="!definition.summarizeBy.length" @click="addAggregate">Add total</button>
       <label v-if="definition.summarizeBy.length" style="display: flex; gap: 6px; margin: 0 0 0 12px; color: var(--text)">
-        <input v-model="definition.showRows" type="checkbox" />
+        <input class="form-check-input" v-model="definition.showRows" type="checkbox" />
         Keep the records on screen under each group
       </label>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">
       Sort &amp; limit
       <HelpTip
@@ -382,31 +385,31 @@ watch(() => route.params.id, load, { immediate: true })
       />
     </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
-      <select v-model="sort.field" style="max-width: 200px">
+      <select class="form-select" v-model="sort.field" style="max-width: 200px">
         <option v-for="field in availableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <select v-model="sort.direction" style="max-width: 140px">
+      <select class="form-select" v-model="sort.direction" style="max-width: 140px">
         <option value="asc">Ascending</option>
         <option value="desc">Descending</option>
       </select>
-      <button @click="definition.sorts.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.sorts.splice(index, 1)">Remove</button>
     </div>
     <div class="btn-row">
-      <button @click="addSort">Add sort</button>
+      <button class="btn btn-outline-secondary" @click="addSort">Add sort</button>
       <label style="margin: 0 0 0 12px">Row limit</label>
-      <input v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
+      <input class="form-control" v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
     </div>
-  </div>
+  </div></div>
 
   </div>
 
-  <aside class="builder-preview card">
+  <aside class="builder-preview card"><div class="card-body">
     <div class="section-title">
       Preview<template v-if="preview"> ({{ preview.page.total }} record(s))</template>
       <span v-if="previewing" class="muted" style="margin-left: 6px">updating…</span>
     </div>
     <ViewTable v-if="preview" :result="preview" :schema="schema" :link-records="false" />
     <div v-else class="empty">Pick at least one column to see a preview.</div>
-  </aside>
+  </div></aside>
   </div>
 </template>

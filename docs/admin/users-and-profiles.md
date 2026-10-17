@@ -55,7 +55,7 @@ everybody else's, and deactivating the user stops every token it holds.
 Sign-ins, failed sign-ins, user changes and profile changes are all recorded in
 the [audit log](audit-log.md).
 
-![The Profiles list showing three profiles with descriptions and user counts](../images/admin-profiles.png)
+![The Profiles list showing four profiles with descriptions and user counts](../images/admin-profiles.png)
 
 ![The Users list with inline profile, admin and active controls, and a reset password button](../images/admin-users.png)
 

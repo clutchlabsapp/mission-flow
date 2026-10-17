@@ -73,7 +73,7 @@ function recordLink(id: string): string {
 <template>
   <!-- One row per group: no records read, so nothing to expand. -->
   <div v-if="groupsOnly" class="table-wrap">
-    <table>
+    <table class="table table-hover align-middle">
       <thead>
         <tr>
           <th v-for="name in definition.summarizeBy" :key="name">{{ label(name) }}</th>
@@ -111,12 +111,12 @@ function recordLink(id: string): string {
         <strong>{{ groupHeading(group) }}</strong>
         <span class="muted">{{ group.count }} record(s)</span>
         <span class="spacer"></span>
-        <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="pill">
+        <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
           {{ aggregateLabel(aggregate) }}: {{ formatAggregate(group, aggregate) }}
         </span>
       </div>
       <div class="table-wrap">
-        <table class="stack">
+        <table class="table table-hover align-middle stack">
           <thead>
             <tr><th v-for="column in result.columns" :key="column.apiName">{{ column.label }}</th></tr>
           </thead>
@@ -140,7 +140,7 @@ function recordLink(id: string): string {
       <strong>Total</strong>
       <span class="muted">{{ result.summary.total.count }} record(s)</span>
       <span class="spacer"></span>
-      <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="pill">
+      <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
         {{ aggregateLabel(aggregate) }}: {{ formatAggregate(result.summary.total, aggregate) }}
       </span>
     </div>
@@ -148,7 +148,7 @@ function recordLink(id: string): string {
 
   <!-- A plain list. -->
   <div v-else-if="result.page.records.length" class="table-wrap">
-    <table class="stack">
+    <table class="table table-hover align-middle stack">
       <thead>
         <tr>
           <th v-for="column in result.columns" :key="column.apiName">{{ column.label }}</th>

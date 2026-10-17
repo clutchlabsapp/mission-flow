@@ -104,41 +104,41 @@ watch(() => route.params.object, load, { immediate: true })
         <h1>{{ schema.label }} page layout</h1>
       </div>
       <div class="btn-row">
-        <router-link class="btn" :to="`/admin/objects/${schema.apiName}`">Back to object</router-link>
-        <button class="primary" @click="save">Save layout</button>
+        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}`">Back to object</router-link>
+        <button class="btn btn-primary" @click="save">Save layout</button>
       </div>
     </div>
 
-    <div v-if="error" class="banner error">{{ error }}</div>
-    <div v-if="notice" class="banner info">{{ notice }}</div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
-    <div v-for="(section, sectionIndex) in layout.sections" :key="sectionIndex" class="card">
+    <div v-for="(section, sectionIndex) in layout.sections" :key="sectionIndex" class="card"><div class="card-body">
       <div class="toolbar">
-        <input v-model="section.label" style="max-width: 260px" />
-        <select v-model.number="section.columns" style="max-width: 130px">
+        <input class="form-control" v-model="section.label" style="max-width: 260px" />
+        <select class="form-select" v-model.number="section.columns" style="max-width: 130px">
           <option :value="1">1 column</option>
           <option :value="2">2 columns</option>
           <option :value="3">3 columns</option>
         </select>
         <div class="spacer"></div>
-        <button class="danger" @click="layout.sections.splice(sectionIndex, 1)">Remove section</button>
+        <button class="btn btn-outline-danger" @click="layout.sections.splice(sectionIndex, 1)">Remove section</button>
       </div>
       <div class="table-wrap">
-        <table>
+        <table class="table table-hover align-middle">
           <tbody>
             <tr v-for="(field, fieldIndex) in section.fields" :key="field.fieldApiName">
               <td>{{ fieldLabel(field.fieldApiName) }} <span class="muted">({{ field.fieldApiName }})</span></td>
               <td style="width: 130px">
-                <label style="margin: 0"><input v-model="field.readOnly" type="checkbox" /> read only</label>
+                <label style="margin: 0"><input class="form-check-input" v-model="field.readOnly" type="checkbox" /> read only</label>
               </td>
               <td style="width: 130px">
-                <label style="margin: 0"><input v-model="field.required" type="checkbox" /> required</label>
+                <label style="margin: 0"><input class="form-check-input" v-model="field.required" type="checkbox" /> required</label>
               </td>
               <td class="right" style="width: 160px">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button @click="move(sectionIndex, fieldIndex, -1)">↑</button>
-                  <button @click="move(sectionIndex, fieldIndex, 1)">↓</button>
-                  <button class="danger" @click="section.fields.splice(fieldIndex, 1)">×</button>
+                  <button class="btn btn-outline-secondary" @click="move(sectionIndex, fieldIndex, -1)">↑</button>
+                  <button class="btn btn-outline-secondary" @click="move(sectionIndex, fieldIndex, 1)">↓</button>
+                  <button class="btn btn-outline-danger" @click="section.fields.splice(fieldIndex, 1)">×</button>
                 </div>
               </td>
             </tr>
@@ -146,25 +146,25 @@ watch(() => route.params.object, load, { immediate: true })
         </table>
       </div>
       <div class="btn-row" style="margin-top: 10px">
-        <select style="max-width: 240px" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
+        <select class="form-select" style="max-width: 240px" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
           <option value="">Add field…</option>
           <option v-for="field in unplacedFields()" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
         </select>
       </div>
-    </div>
+    </div></div>
 
-    <div class="btn-row" style="margin-bottom: 20px"><button @click="addSection">Add section</button></div>
+    <div class="btn-row" style="margin-bottom: 20px"><button class="btn btn-outline-secondary" @click="addSection">Add section</button></div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">List columns</div>
       <p class="muted" style="margin: 0">
         Columns on the list screen belong to a view now, not to the layout.
         <router-link :to="`/o/${route.params.object}`">Open {{ schema.labelPlural }}</router-link>
         and edit the view it opens on.
       </p>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">
         Related lists
         <HelpTip
@@ -174,8 +174,9 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div v-for="(list, index) in layout.relatedLists" :key="index" class="related-list-editor">
         <div class="toolbar">
-          <input v-model="list.label" placeholder="Label" style="max-width: 200px" />
+          <input class="form-control" v-model="list.label" placeholder="Label" style="max-width: 200px" />
           <select
+            class="form-select"
             :value="list.childObject"
             style="max-width: 190px"
             @change="changeChild(list, ($event.target as HTMLSelectElement).value)"
@@ -184,14 +185,14 @@ watch(() => route.params.object, load, { immediate: true })
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
           </select>
           <span class="muted">via</span>
-          <select v-model="list.viaField" style="max-width: 200px" :disabled="!list.childObject">
+          <select class="form-select" v-model="list.viaField" style="max-width: 200px" :disabled="!list.childObject">
             <option value="" disabled>Lookup on the child…</option>
             <option v-for="field in backLookups(list.childObject)" :key="field.apiName" :value="field.apiName">
               {{ field.label }}
             </option>
           </select>
           <div class="spacer"></div>
-          <button class="danger" @click="layout.relatedLists.splice(index, 1)">Remove</button>
+          <button class="btn btn-outline-danger" @click="layout.relatedLists.splice(index, 1)">Remove</button>
         </div>
         <div v-if="list.childObject && !backLookups(list.childObject).length" class="help" style="color: var(--danger)">
           No lookup on this object points back at {{ schema.label }}.
@@ -202,7 +203,7 @@ watch(() => route.params.object, load, { immediate: true })
           placeholder="Search columns to add…"
         />
       </div>
-      <button @click="addRelatedList">Add related list</button>
-    </div>
+      <button class="btn btn-outline-secondary" @click="addRelatedList">Add related list</button>
+    </div></div>
   </template>
 </template>

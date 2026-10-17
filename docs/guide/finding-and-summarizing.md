@@ -66,7 +66,7 @@ People with no email.
 A view shows only records you're allowed to see, so your row count may differ
 from a colleague's on the same view.
 
-![The view builder with columns ticked, filters set and a live preview](../images/view-builder.png)
+![The view builder with columns chosen, filters set and a live preview beside them](../images/view-builder.png)
 
 *The preview runs the view without keeping it.*
 

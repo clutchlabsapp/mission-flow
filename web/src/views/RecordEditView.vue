@@ -98,14 +98,14 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
     <div class="page-header">
       <h1>{{ isNew ? `New ${detail.schema.label}` : `Edit ${detail.schema.label}` }}</h1>
       <div class="btn-row">
-        <button @click="router.back()">Cancel</button>
-        <button class="primary" :disabled="busy" @click="save">{{ busy ? 'Saving…' : 'Save' }}</button>
+        <button class="btn btn-outline-secondary" @click="router.back()">Cancel</button>
+        <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'Saving…' : 'Save' }}</button>
       </div>
     </div>
 
-    <div v-if="error" class="banner error">{{ error }}</div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-    <form class="card" @submit.prevent="save">
+    <form class="card" @submit.prevent="save"><div class="card-body">
       <div v-if="session.user?.isAdmin" style="margin-bottom: 22px">
         <div class="section-title">Ownership</div>
         <div class="grid cols-2">
@@ -117,7 +117,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
                 label="Help for Owner"
               />
             </label>
-            <select v-model="ownerId">
+            <select class="form-select" v-model="ownerId">
               <option :value="null">{{ isNew ? 'Me' : 'Unchanged' }}</option>
               <option v-for="user in owners" :key="user.id" :value="user.id">{{ user.name }}</option>
             </select>
@@ -140,6 +140,6 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
           </template>
         </div>
       </div>
-    </form>
+    </div></form>
   </template>
 </template>

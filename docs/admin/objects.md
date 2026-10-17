@@ -57,7 +57,7 @@ there's more to say, a link into these guides.
 
 ## The object page
 
-![The Transaction object page showing properties, sixteen fields and two validation rules](../images/admin-object-builder.png)
+![The Transaction object page showing properties, fourteen fields and two validation rules](../images/admin-object-builder.png)
 
 *An object page: properties at the top, then fields, then validation rules.*
 

@@ -89,9 +89,10 @@ const localDateTime = computed({
       <HelpTip v-if="field.helpText" :text="field.helpText" :label="`Help for ${field.label}`" />
     </label>
 
-    <textarea v-if="field.type === 'textarea'" v-model="value as string" :disabled="disabled" />
+    <textarea v-if="field.type === 'textarea'" class="form-control" v-model="value as string" :disabled="disabled" />
 
     <input
+      class="form-check-input"
       v-else-if="field.type === 'checkbox'"
       type="checkbox"
       :checked="!!modelValue"
@@ -99,7 +100,7 @@ const localDateTime = computed({
       @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
     />
 
-    <select v-else-if="field.type === 'picklist'" v-model="value as string" :disabled="disabled">
+    <select v-else-if="field.type === 'picklist'" class="form-select" v-model="value as string" :disabled="disabled">
       <option value="">—</option>
       <option v-for="option in activeOptions" :key="option.value" :value="option.value">
         {{ option.label }}
@@ -109,6 +110,7 @@ const localDateTime = computed({
     <div v-else-if="field.type === 'multipicklist'">
       <label v-for="option in activeOptions" :key="option.value" style="display: flex; gap: 6px; align-items: center; color: var(--text)">
         <input
+          class="form-check-input"
           type="checkbox"
           :checked="multiSelected.includes(option.value)"
           :disabled="disabled"
@@ -127,6 +129,7 @@ const localDateTime = computed({
     />
 
     <input
+      class="form-control"
       v-else-if="field.type === 'number' || field.type === 'currency' || field.type === 'percent'"
       v-model.number="value as number"
       type="number"
@@ -136,11 +139,12 @@ const localDateTime = computed({
       :disabled="disabled"
     />
 
-    <input v-else-if="field.type === 'date'" v-model="value as string" type="date" :disabled="disabled" />
-    <input v-else-if="field.type === 'datetime'" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
-    <input v-else-if="field.type === 'email'" v-model="value as string" type="email" :disabled="disabled" />
-    <input v-else-if="field.type === 'url'" v-model="value as string" type="url" :disabled="disabled" />
+    <input v-else-if="field.type === 'date'" class="form-control" v-model="value as string" type="date" :disabled="disabled" />
+    <input v-else-if="field.type === 'datetime'" class="form-control" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
+    <input v-else-if="field.type === 'email'" class="form-control" v-model="value as string" type="email" :disabled="disabled" />
+    <input v-else-if="field.type === 'url'" class="form-control" v-model="value as string" type="url" :disabled="disabled" />
     <input
+      class="form-control"
       v-else
       v-model="value as string"
       type="text"

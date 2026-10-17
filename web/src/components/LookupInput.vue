@@ -54,6 +54,7 @@ watch(() => props.modelValue, loadCurrent)
   <div class="lookup">
     <div style="display: flex; gap: 6px">
       <input
+        class="form-control"
         v-model="term"
         :disabled="disabled"
         type="text"
@@ -61,7 +62,7 @@ watch(() => props.modelValue, loadCurrent)
         @input="search"
         @focus="search"
       />
-      <button v-if="modelValue" type="button" :disabled="disabled" @click="clear">×</button>
+      <button v-if="modelValue" class="btn btn-outline-secondary" type="button" :disabled="disabled" @click="clear">×</button>
     </div>
     <div v-if="open && results.length" class="lookup-results">
       <div v-for="r in results" :key="r.id" @mousedown.prevent="choose(r)">{{ r.label }}</div>

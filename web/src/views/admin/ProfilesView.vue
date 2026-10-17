@@ -80,35 +80,35 @@ onMounted(load)
 <template>
   <div class="page-header">
     <h1>Profiles</h1>
-    <button class="primary" @click="create">New Profile</button>
+    <button class="btn btn-primary" @click="create">New Profile</button>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
-  <div v-if="notice" class="banner info">{{ notice }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="table-wrap">
-      <table>
+      <table class="table table-hover align-middle">
         <thead><tr><th>Name</th><th>Description</th><th>Users</th><th></th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
             <td>{{ profile.name }}</td>
             <td class="muted">{{ profile.description }}</td>
             <td>{{ profile.userCount }}</td>
-            <td class="right"><button @click="select(profile)">Edit permissions</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">Edit permissions</button></td>
           </tr>
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
 
   <template v-if="selected">
     <div class="page-header">
       <h1>{{ selected.name }}</h1>
-      <button class="primary" @click="save">Save profile</button>
+      <button class="btn btn-primary" @click="save">Save profile</button>
     </div>
 
-    <div v-for="object in session.objects" :key="object.apiName" class="card">
+    <div v-for="object in session.objects" :key="object.apiName" class="card"><div class="card-body">
       <div class="section-title">
         {{ object.labelPlural }}
         <HelpTip
@@ -118,12 +118,12 @@ onMounted(load)
       </div>
       <div class="toolbar">
         <label v-for="key in permissionKeys" :key="key" style="margin: 0; display: flex; gap: 5px; color: var(--text)">
-          <input v-model="selected.permissions.objects[object.apiName][key]" type="checkbox" />
+          <input class="form-check-input" v-model="selected.permissions.objects[object.apiName][key]" type="checkbox" />
           {{ key }}
         </label>
       </div>
       <div class="table-wrap">
-        <table v-if="schemas[object.apiName]">
+        <table v-if="schemas[object.apiName]" class="table table-hover align-middle">
           <thead>
             <tr>
               <th>Field</th>
@@ -142,6 +142,7 @@ onMounted(load)
               <td>{{ field.label }} <span class="muted">({{ field.apiName }})</span></td>
               <td>
                 <select
+                  class="form-select"
                   :value="fieldAccess(object.apiName, field.apiName)"
                   @change="setFieldAccess(object.apiName, field.apiName, ($event.target as HTMLSelectElement).value as FieldAccess)"
                 >
@@ -154,6 +155,6 @@ onMounted(load)
           </tbody>
         </table>
       </div>
-    </div>
+    </div></div>
   </template>
 </template>

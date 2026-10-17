@@ -68,36 +68,36 @@ onMounted(load)
       <h1>Object Manager</h1>
       <div class="sub">Objects, fields, validation rules and layouts</div>
     </div>
-    <button class="primary" @click="startCreating">New Object</button>
+    <button class="btn btn-primary" @click="startCreating">New Object</button>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div v-if="creating" class="card">
+  <div v-if="creating" class="card"><div class="card-body">
     <div class="section-title">New object</div>
     <div class="grid cols-3">
       <div class="field">
         <label>API name <span class="req">*</span></label>
-        <input v-model="draft.apiName" placeholder="grant" />
+        <input class="form-control" v-model="draft.apiName" placeholder="grant" />
       </div>
       <div class="field">
         <label>Label <span class="req">*</span></label>
-        <input v-model="draft.label" placeholder="Grant" @input="labelTouched = true" />
+        <input class="form-control" v-model="draft.label" placeholder="Grant" @input="labelTouched = true" />
       </div>
       <div class="field">
         <label>Plural label</label>
-        <input v-model="draft.labelPlural" placeholder="Grants" @input="pluralTouched = true" />
+        <input class="form-control" v-model="draft.labelPlural" placeholder="Grants" @input="pluralTouched = true" />
       </div>
     </div>
     <div class="btn-row">
-      <button class="primary" :disabled="!draft.apiName || !draft.label" @click="create">Create</button>
-      <button @click="creating = false">Cancel</button>
+      <button class="btn btn-primary" :disabled="!draft.apiName || !draft.label" @click="create">Create</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="table-wrap">
-      <table>
+      <table class="table table-hover align-middle">
         <thead>
           <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th></th></tr>
         </thead>
@@ -105,17 +105,17 @@ onMounted(load)
           <tr v-for="object in objects" :key="object.apiName">
             <td>
               <router-link :to="`/admin/objects/${object.apiName}`">{{ object.labelPlural }}</router-link>
-              <span v-if="!object.isActive" class="pill" style="margin-left: 6px">inactive</span>
+              <span v-if="!object.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">inactive</span>
             </td>
             <td class="muted">{{ object.apiName }}</td>
             <td>{{ object.fieldCount }}</td>
             <td>{{ object.recordCount }}</td>
             <td class="right">
-              <router-link class="btn" :to="`/admin/objects/${object.apiName}/layout`">Layout</router-link>
+              <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${object.apiName}/layout`">Layout</router-link>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
 </template>

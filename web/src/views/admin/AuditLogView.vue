@@ -121,9 +121,9 @@ onMounted(async () => {
     </div>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field">
         <label>
@@ -133,7 +133,7 @@ onMounted(async () => {
             label="Help for Action"
           />
         </label>
-        <select v-model="action">
+        <select class="form-select" v-model="action">
           <option value="">Everything</option>
           <optgroup label="Families">
             <option v-for="family in families" :key="family" :value="family">{{ family }}</option>
@@ -151,14 +151,14 @@ onMounted(async () => {
             label="Help for Who or what"
           />
         </label>
-        <input v-model="search" placeholder="email or id" />
+        <input class="form-control" v-model="search" placeholder="email or id" />
       </div>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div v-if="entries.length" class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th style="width: 170px">When</th>
@@ -193,9 +193,9 @@ onMounted(async () => {
     <div v-else class="empty">Nothing recorded yet.</div>
 
     <div v-if="pageCount > 1" class="btn-row">
-      <button :disabled="page <= 1" @click="page -= 1">Previous</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">Previous</button>
       <span class="muted">Page {{ page }} of {{ pageCount }} ({{ total }} entries)</span>
-      <button :disabled="page >= pageCount" @click="page += 1">Next</button>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">Next</button>
     </div>
-  </div>
+  </div></div>
 </template>

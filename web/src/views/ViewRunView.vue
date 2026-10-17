@@ -59,7 +59,7 @@ watch(() => route.params.id, () => { page.value = 1; load() }, { immediate: true
 </script>
 
 <template>
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <template v-if="view && result">
     <div class="page-header">
       <div>
@@ -70,21 +70,21 @@ watch(() => route.params.id, () => { page.value = 1; load() }, { immediate: true
         </div>
       </div>
       <div class="btn-row">
-        <router-link class="btn" :to="`/o/${view.objectApiName}?view=${view.id}`">
+        <router-link class="btn btn-outline-secondary" :to="`/o/${view.objectApiName}?view=${view.id}`">
           Open in {{ schema?.schema.labelPlural ?? 'list' }}
         </router-link>
-        <button @click="downloadCsv">Export CSV</button>
-        <router-link v-if="view.canEdit" class="btn" :to="`/views/${view.id}/edit`">Edit</router-link>
+        <button class="btn btn-outline-secondary" @click="downloadCsv">Export CSV</button>
+        <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">Edit</router-link>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <ViewTable :result="result" :schema="schema" />
       <div v-if="result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button :disabled="page === 1" @click="turnPage(-1)">Previous</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">Previous</button>
         <span class="muted">Page {{ page }} of {{ Math.ceil(result.page.total / result.definition.rowLimit) }}</span>
-        <button :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">Next</button>
+        <button class="btn btn-outline-secondary" :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">Next</button>
       </div>
-    </div>
+    </div></div>
   </template>
 </template>

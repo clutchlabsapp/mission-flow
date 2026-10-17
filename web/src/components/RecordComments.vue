@@ -179,12 +179,13 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
 </script>
 
 <template>
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">Comments ({{ comments.length }})</div>
-    <div v-if="error" class="banner error">{{ error }}</div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
     <div class="comment-composer">
       <textarea
+        class="form-control"
         ref="textarea"
         v-model="draft"
         rows="3"
@@ -204,7 +205,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         </div>
       </div>
       <div class="btn-row" style="margin-top: 8px">
-        <button class="primary" :disabled="busy || !draft.trim()" @click="post">{{ busy ? 'Posting…' : 'Post' }}</button>
+        <button class="btn btn-primary" :disabled="busy || !draft.trim()" @click="post">{{ busy ? 'Posting…' : 'Post' }}</button>
         <span class="muted">Ctrl+Enter to post</span>
       </div>
     </div>
@@ -218,7 +219,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
           <router-link :to="`/o/${comment.objectApiName}/${comment.recordId}`">{{ comment.recordLabel }}</router-link>
         </span>
         <span class="spacer"></span>
-        <button v-if="comment.canDelete" class="danger" @click="remove(comment)">Delete</button>
+        <button v-if="comment.canDelete" class="btn btn-outline-danger" @click="remove(comment)">Delete</button>
       </div>
       <div class="comment-body">
         <template v-for="(part, index) in parts(comment.body)" :key="index">
@@ -228,5 +229,5 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
       </div>
     </div>
     <div v-if="!comments.length" class="empty">No comments yet.</div>
-  </div>
+  </div></div>
 </template>

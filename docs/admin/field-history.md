@@ -5,7 +5,7 @@
 Every record carries a **History** list showing what changed, what it changed
 from, who changed it and when. It is kept permanently and never pruned.
 
-![A record's History list showing a created entry, three field changes and an owner change](../images/record-history.png)
+![A record's History list showing a created entry and three field changes](../images/record-history.png)
 
 *History sits at the bottom of every record's detail page, newest first.*
 
