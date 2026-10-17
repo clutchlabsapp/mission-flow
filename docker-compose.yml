@@ -26,14 +26,18 @@ x-app-environment: &app-environment
 x-app-build: &app-build
   # The root, because the image carries the API and the web app it serves.
   context: .
-  dockerfile: server/Dockerfile
+  dockerfile: Dockerfile
 
-# This image is built here and published nowhere, so Compose must not go
-# looking for it: without this it tries the registry first on a fresh machine
-# and reports a pull failure before falling back to building.
+# By default the image is built here from this repository, and Compose must
+# not go looking for it: without `build` it tries the registry first on a fresh
+# machine and reports a pull failure before falling back to building.
+#
+# To run a published image instead, set both in .env:
+#   APP_IMAGE=yourname/mission-flow:1.0
+#   APP_PULL_POLICY=always
 x-app-image: &app-image
-  image: mission-flow
-  pull_policy: build
+  image: ${APP_IMAGE:-mission-flow}
+  pull_policy: ${APP_PULL_POLICY:-build}
 
 # Where the SQLite file lives. Mounted on Postgres installs too, harmlessly.
 x-app-volumes: &app-volumes
@@ -81,6 +85,8 @@ services:
   app:
     build: *app-build
     <<: *app-image
+    # No --port: PORT decides, so the server and its health check agree.
+    command: ["serve", "--env", "production", "--hostname", "0.0.0.0"]
     environment: *app-environment
     volumes: *app-volumes
     depends_on:

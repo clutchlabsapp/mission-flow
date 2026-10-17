@@ -1,4 +1,4 @@
-.PHONY: db server web dev migrate seed test build-web serve-all up down logs ps seed-docker rebuild
+.PHONY: db server web dev migrate seed test build-web serve-all up down logs ps seed-docker rebuild image push
 
 # Only for Postgres; SQLite is the default and needs no database server.
 # Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
@@ -47,3 +47,12 @@ ps:
 
 seed-docker:
 	docker compose run --rm seed seed
+
+# Builds the app image and publishes it, e.g. make push APP_IMAGE=yourname/mission-flow:1.0
+APP_IMAGE ?= mission-flow
+
+image:
+	docker build -t $(APP_IMAGE) .
+
+push: image
+	docker push $(APP_IMAGE)
