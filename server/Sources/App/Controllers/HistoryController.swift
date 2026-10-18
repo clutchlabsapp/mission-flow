@@ -83,8 +83,8 @@ struct HistoryController: RouteCollection {
                 changeType: row.changeType,
                 field: row.fieldApiName,
                 fieldLabel: row.fieldApiName.flatMap { schema.field($0)?.label },
-                oldValue: readable(row.oldValue, schema: schema, ctx: ctx),
-                newValue: readable(row.newValue, schema: schema, ctx: ctx),
+                oldValue: readable(row.oldValue, field: row.fieldApiName, schema: schema, ctx: ctx),
+                newValue: readable(row.newValue, field: row.fieldApiName, schema: schema, ctx: ctx),
                 oldLabel: userLabel(row.oldValue, changeType: row.changeType, names: userNames),
                 newLabel: userLabel(row.newValue, changeType: row.changeType, names: userNames),
                 actorId: row.actorID,
@@ -99,13 +99,19 @@ struct HistoryController: RouteCollection {
     /// ones are stripped out of them the same way they are from a record read,
     /// and the rest are keyed by label — this is a screen people read. The
     /// per-field rows are already excluded by the query above.
-    private func readable(_ value: JSONValue?, schema: ObjectSchema, ctx: AuthContext) -> JSONValue? {
-        guard let value, case .object(let fields) = value else { return value }
+    ///
+    /// Encrypted fields are stored encrypted here too, and opened on the way out.
+    private func readable(_ value: JSONValue?, field: String?, schema: ObjectSchema, ctx: AuthContext) -> JSONValue? {
+        let cipher = FieldCipher.shared
+        guard let value, case .object(let fields) = value else {
+            guard let value, let field else { return value }
+            return cipher.open(value, object: schema.apiName, field: field)
+        }
         var result: [String: JSONValue] = [:]
         for (key, fieldValue) in fields {
             guard ctx.fieldAccess(object: schema.apiName, field: key) != .hidden else { continue }
             // A field since removed from the schema keeps its API name.
-            result[schema.field(key)?.label ?? key] = fieldValue
+            result[schema.field(key)?.label ?? key] = cipher.open(fieldValue, object: schema.apiName, field: key)
         }
         return .object(result)
     }

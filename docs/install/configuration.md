@@ -17,6 +17,8 @@ shell or set them in your process manager.
 | `ADMIN_PASSWORD` | `changeme123` | That administrator's password, the same way |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
 | `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle. Must exceed your slowest write; the server warns when one outruns it |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields). At least 32 characters; `swift run App generate-key` makes one |
+| `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 
 The port is a command-line flag, not a variable:
 

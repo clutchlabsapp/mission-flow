@@ -52,6 +52,8 @@ container — same image, same settings, same data:
 docker compose run --rm mission-flow seed      # add back starter objects you deleted
 docker compose run --rm mission-flow reindex   # rebuild the search and field indexes
 docker compose run --rm mission-flow migrate   # apply migrations without starting the server
+docker compose run --rm mission-flow generate-key  # print a new ENCRYPTION_KEY
+docker compose run --rm mission-flow rekey     # re-encrypt with a new ENCRYPTION_KEY
 docker compose run --rm mission-flow --help    # every command the binary has
 ```
 
@@ -169,6 +171,8 @@ default, so an empty file — or none — is fine to start with.
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's credentials |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `EVENT_RETENTION_DAYS` / `EVENT_LAG_SECONDS` | `7` / `5` | The [event feed](../integrations/events.md) |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), at least 32 characters. Keep a copy off the server |
+| `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 
 `TRUSTED_PROXY` is set to `true` in the compose file itself, because Caddy sets
 the forwarding headers. Anyone can send those headers, so a server reachable
@@ -251,6 +255,7 @@ re-fetch Vapor or re-run `npm ci`.
 | --- | --- | --- |
 | `mission-flow` exits with "Cannot write to /data" | The compose file sets `user:` (or `docker run --user`), and that user cannot write to the folder | Remove `user:` and set `PUID` / `PGID` instead; the container then fixes the folder itself |
 | `mission-flow` restarts repeatedly | Database not reachable, or a bad `DATABASE_URL` | `docker compose logs mission-flow`; on Postgres, check `COMPOSE_PROFILES=postgres` is set and the credentials in `DATABASE_URL` match the `POSTGRES_*` variables |
+| `mission-flow` exits saying fields are encrypted | `ENCRYPTION_KEY` is missing, too short, or not the key they were encrypted with | Set the original key in `.env`; see [Encrypted fields](../admin/fields.md#the-key) |
 | `mission-flow` exits as it starts and never turns healthy | Setting up the database failed | `docker compose logs mission-flow` — the error names the table or constraint |
 | The log says the web app has no `index.html`, and only the API answers | An image from before 17 October 2026, run as a user other than its own | `docker compose pull`; newer images are readable by any user |
 | Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or set `DOMAIN` so Caddy serves HTTPS |

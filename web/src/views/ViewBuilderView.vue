@@ -66,7 +66,11 @@ const { markSaved } = useUnsavedGuard(() => ({
 }))
 /// Grouping and totals happen in the database, so a calculated field — worked
 /// out per record after the read — cannot be used for either.
-const storedFields = computed(() => availableFields.value.filter((f) => f.type !== 'formula'))
+const storedFields = computed(() => availableFields.value.filter((f) => f.type !== 'formula' && !f.encrypted))
+/// An encrypted value is stored differently every time, so the database has
+/// nothing to compare or order by: such fields can be columns, nothing more.
+const filterableFields = computed(() => availableFields.value.filter((f) => !f.encrypted))
+const encryptedLabels = computed(() => availableFields.value.filter((f) => f.encrypted).map((f) => f.label))
 const numberFields = computed(() =>
   storedFields.value.filter((f) => ['number', 'currency', 'percent'].includes(f.type)))
 const canAddGrouping = computed(() => definition.value.summarizeBy.length < 2)
@@ -158,11 +162,11 @@ function toggleProfile(id: string, checked: boolean) {
 }
 
 function addFilter() {
-  definition.value.filters.push({ field: availableFields.value[0]?.apiName ?? '', op: 'eq', value: '' })
+  definition.value.filters.push({ field: filterableFields.value[0]?.apiName ?? '', op: 'eq', value: '' })
 }
 
 function addSort() {
-  definition.value.sorts.push({ field: availableFields.value[0]?.apiName ?? '', direction: 'asc' })
+  definition.value.sorts.push({ field: filterableFields.value[0]?.apiName ?? '', direction: 'asc' })
 }
 
 async function runPreview() {
@@ -308,7 +312,7 @@ watch(() => route.params.id, load, { immediate: true })
     <div v-for="(filter, index) in definition.filters" :key="index" class="toolbar">
       <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index + 1 }}</span>
       <select class="form-select" v-model="filter.field" style="max-width: 200px">
-        <option v-for="field in availableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+        <option v-for="field in filterableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
       <select class="form-select" v-model="filter.op" style="max-width: 160px">
         <option v-for="op in operators" :key="op.value" :value="op.value">{{ op.label }}</option>
@@ -322,6 +326,11 @@ watch(() => route.params.id, load, { immediate: true })
       />
       <button class="btn btn-outline-secondary" @click="definition.filters.splice(index, 1)">Remove</button>
     </div>
+    <p v-if="encryptedLabels.length" class="help muted">
+      {{ encryptedLabels.join(', ') }} {{ encryptedLabels.length === 1 ? 'is' : 'are' }} encrypted, so
+      {{ encryptedLabels.length === 1 ? 'it is' : 'they are' }} not listed here or under sorting and grouping:
+      encrypted fields cannot be filtered, sorted or grouped on. They can still be columns.
+    </p>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" @click="addFilter">Add filter</button>
       <input
@@ -386,7 +395,7 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
       <select class="form-select" v-model="sort.field" style="max-width: 200px">
-        <option v-for="field in availableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+        <option v-for="field in filterableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
       <select class="form-select" v-model="sort.direction" style="max-width: 140px">
         <option value="asc">Ascending</option>

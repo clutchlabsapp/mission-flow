@@ -22,6 +22,8 @@ export interface FieldDef {
   defaultValue?: unknown
   /** Absent means tracked: field history is opt-out. */
   trackHistory?: boolean
+  /** Stored encrypted; cannot be searched, filtered, sorted, grouped or totalled. */
+  encrypted?: boolean
   maxLength?: number
   precision?: number
   scale?: number

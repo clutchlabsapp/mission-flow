@@ -55,6 +55,30 @@ const indexedImplicitly = computed(() => {
   return field.unique === true || field.type === 'reference' || field.type === 'autoNumber'
 })
 
+/// Only text-like fields can be encrypted: their values are for reading, never
+/// for counting, totalling or sorting by.
+const ENCRYPTABLE: FieldType[] = ['text', 'textarea', 'email', 'phone', 'url']
+const canEncrypt = computed(() => !!editingField.value && ENCRYPTABLE.includes(editingField.value.type)
+  && editingField.value.apiName !== schema.value?.nameField)
+/** The schema as last saved, to tell what a save will convert. */
+const saved = ref<ObjectSchema | null>(null)
+const originalEncrypted = computed(() =>
+  !!saved.value?.fields.find((f) => f.apiName === editingField.value?.apiName)?.encrypted)
+const encryption = ref<{ configured: boolean; minimumKeyLength: number } | null>(null)
+api.get<{ configured: boolean; minimumKeyLength: number }>('/admin/encryption')
+  .then((status) => { encryption.value = status })
+  .catch(() => { /* the save will say so */ })
+
+/** An encrypted value cannot be indexed or compared, so those go with it. */
+function setEncrypted(on: boolean) {
+  const field = editingField.value!
+  field.encrypted = on
+  if (on) {
+    field.unique = false
+    field.indexed = false
+  }
+}
+
 const isPicklist = computed(() => editingField.value?.type === 'picklist' || editingField.value?.type === 'multipicklist')
 const existingFieldNames = computed(() => schema.value?.fields.map((f) => f.apiName) ?? [])
 
@@ -67,6 +91,7 @@ const lookupExample = computed(() => {
 async function load() {
   error.value = ''
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
+  saved.value = JSON.parse(JSON.stringify(schema.value))
   markSaved()
 }
 
@@ -75,6 +100,7 @@ async function save() {
   notice.value = ''
   try {
     schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}`, schema.value)
+    saved.value = JSON.parse(JSON.stringify(schema.value))
     markSaved()
     notice.value = 'Saved. The change is live immediately.'
   } catch (e) {
@@ -247,7 +273,10 @@ watch(() => route.params.object, load, { immediate: true })
           </thead>
           <tbody>
             <tr v-for="(field, index) in schema.fields" :key="field.apiName">
-              <td>{{ field.label }}</td>
+              <td>
+                {{ field.label }}
+                <span v-if="field.encrypted" class="badge rounded-pill bg-body-secondary text-body-secondary" title="Encrypted: cannot be searched or filtered on">encrypted</span>
+              </td>
               <td class="muted">{{ field.apiName }}</td>
               <td>
                 {{ field.type }}
@@ -313,7 +342,7 @@ watch(() => route.params.object, load, { immediate: true })
             class="form-check-input"
             v-model="editingField.indexed"
             type="checkbox"
-            :disabled="indexedImplicitly"
+            :disabled="indexedImplicitly || editingField.encrypted"
             :checked="editingField.indexed || indexedImplicitly"
           />
           <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
@@ -326,7 +355,26 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Unique"
             />
           </label>
-          <input class="form-check-input" v-model="editingField.unique" type="checkbox" />
+          <input class="form-check-input" v-model="editingField.unique" type="checkbox" :disabled="editingField.encrypted" />
+        </div>
+        <div v-if="canEncrypt || editingField.encrypted" class="field">
+          <label>
+            Encrypted
+            <HelpTip
+              text="Stores the value encrypted with the server's ENCRYPTION_KEY — in the record, its history and the event feed — so a copy of the database alone does not reveal it. People who can see the field read and edit it as usual. **It cannot be searched, filtered, sorted, grouped, totalled, indexed or kept unique.** [Encrypted fields](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#encrypted-fields)"
+              label="Help for Encrypted"
+            />
+          </label>
+          <input
+            class="form-check-input"
+            type="checkbox"
+            :checked="!!editingField.encrypted"
+            :disabled="!editingField.encrypted && encryption?.configured === false"
+            @change="setEncrypted(($event.target as HTMLInputElement).checked)"
+          />
+          <div v-if="!editingField.encrypted && encryption?.configured === false" class="help">
+            Set ENCRYPTION_KEY on the server (at least {{ encryption.minimumKeyLength }} characters) and restart to use this.
+          </div>
         </div>
         <div class="field">
           <label>
@@ -353,6 +401,18 @@ watch(() => route.params.object, load, { immediate: true })
             @change="editingField.trackHistory = ($event.target as HTMLInputElement).checked"
           />
         </div>
+      </div>
+
+      <div v-if="editingField.encrypted" class="alert alert-warning">
+        <strong>Encrypted fields cannot be searched or filtered on.</strong>
+        They are left out of search, view filters, sorting, grouping and totals.
+        <template v-if="editingIndex >= 0 && !originalEncrypted">
+          Saving the object encrypts the values already stored.
+        </template>
+        Keep a copy of ENCRYPTION_KEY: without it these values cannot be read.
+      </div>
+      <div v-else-if="editingIndex >= 0 && originalEncrypted" class="alert alert-warning">
+        Saving the object decrypts this field's stored values, so they become searchable and filterable again.
       </div>
 
       <div v-if="editingField.type === 'reference'" class="grid cols-3">

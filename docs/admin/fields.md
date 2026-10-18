@@ -88,6 +88,67 @@ value to have changed.
 
 See [Field history](field-history.md) for what the History list shows.
 
+## Encrypted fields
+
+Tick **Encrypted** on a field and its values are stored encrypted — in the
+record, in its field history and in the event feed — on SQLite and Postgres
+alike. Anyone who copies the database file or reads a backup sees scrambled
+text; people using the app see the plain value as usual, subject to the normal
+sharing rules.
+
+Only text-like fields can be encrypted: `text`, `textarea`, `email`, `phone`
+and `url`. Use it for things like tax IDs, account numbers or private notes.
+
+**What you give up.** Every value is encrypted with fresh randomness, so the
+database cannot compare one value with another. An encrypted field:
+
+- is left out of list search,
+- cannot be filtered, sorted, grouped or totalled in a view — the view builder
+  does not offer it, though it can still be a column,
+- cannot be unique or indexed, or be the object's name field,
+- cannot be the field an import matches on.
+
+**Switching it on or off.** Saving the object converts the existing values in
+place: ticking it encrypts every stored value of that field, unticking it
+decrypts them. A view that filters, sorts, groups or totals on the field has to
+be changed first; saving tells you which. The conversion does not count as an
+edit, so records keep their *Last modified* time.
+
+### The key
+
+Encryption needs a key, set as `ENCRYPTION_KEY` in the container's environment
+(in `.env` beside the compose file). It must be at least 32 characters. Make one
+with:
+
+```bash
+docker run --rm clutchlabsapp/mission-flow generate-key
+```
+
+Until a key is set, the **Encrypted** checkbox is disabled. A key shorter than
+32 characters stops the app at startup with a message saying so.
+
+**Keep a copy of the key somewhere other than the server.** Without it the
+encrypted values cannot be read by anyone, including you. If fields are
+encrypted and the key is missing — or is not the one they were encrypted with —
+the app refuses to start rather than run without them.
+
+### Changing the key
+
+1. Set the new key as `ENCRYPTION_KEY` and the old one as
+   `ENCRYPTION_KEY_PREVIOUS`, then restart. Everything stays readable.
+2. Re-encrypt everything with the new key:
+   `docker compose run --rm mission-flow rekey`
+3. Remove `ENCRYPTION_KEY_PREVIOUS` and restart.
+
+### What it does not cover
+
+- Backups taken before a field was encrypted still hold its plain values.
+- The database can keep old copies of a changed row on disk for a while
+  (SQLite free pages, Postgres dead rows) until it reuses or vacuums that space.
+- Anyone with both the database and the key — such as someone with access to
+  the server itself — can read the values. Encryption protects the database and
+  its backups, not a compromised server.
+
 
 ## Text and contact types
 

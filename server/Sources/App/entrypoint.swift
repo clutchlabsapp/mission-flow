@@ -10,6 +10,10 @@ enum Entrypoint {
         if CommandLine.arguments.dropFirst().first == HealthCheck.commandName {
             exit(HealthCheck.run(arguments: Array(CommandLine.arguments.dropFirst(2))))
         }
+        if CommandLine.arguments.dropFirst().first == GenerateKey.commandName {
+            print(GenerateKey.make())
+            exit(0)
+        }
 
         var env = try Environment.detect()
         try LoggingSystem.bootstrap(from: &env)

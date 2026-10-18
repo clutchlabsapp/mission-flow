@@ -87,12 +87,14 @@ struct Seeder {
 }
 
 extension Application {
-    /// What `serve` does before it listens: bring the tables up to date, and
-    /// on a brand-new database load the starter schema and first administrator
+    /// What `serve` does before it listens: bring the tables up to date, check
+    /// the encryption key against any encrypted fields, and on a brand-new
+    /// database load the starter schema and first administrator
     /// (from ADMIN_EMAIL and ADMIN_PASSWORD). A container's first start is
     /// therefore all it takes; later starts only apply new migrations.
     func prepareDatabase() async throws {
         try await autoMigrate()
+        try await verifyEncryption()
         if try await Seeder(db: db, logger: logger).run(onlyIfEmpty: true) {
             // A notice, so it shows at production's log level, where the
             // details above do not. The password stays out of it.

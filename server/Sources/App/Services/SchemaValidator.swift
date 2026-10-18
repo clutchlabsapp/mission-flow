@@ -81,6 +81,19 @@ enum SchemaValidator {
     }
 
     private static func checkField(_ field: FieldDef, schema: ObjectSchema, others: [ObjectSchema]) throws {
+        if field.encrypted {
+            guard FieldDef.encryptableTypes.contains(field.type) else {
+                throw Abort(.badRequest, reason: "'\(field.label)' cannot be encrypted: only text, long text, email, phone and URL fields can be")
+            }
+            // A fresh nonce per value means no two encrypted values compare
+            // equal in the database, so there is nothing to index or check.
+            guard !field.unique, !field.indexed else {
+                throw Abort(.badRequest, reason: "'\(field.label)' cannot be both encrypted and unique or indexed")
+            }
+            guard field.apiName != schema.nameField else {
+                throw Abort(.badRequest, reason: "'\(field.label)' names the record everywhere it appears, so it cannot be encrypted")
+            }
+        }
         switch field.type {
         case .picklist, .multipicklist:
             guard let values = field.picklistValues, !values.isEmpty else {

@@ -12,8 +12,25 @@ struct ChangeLog {
     func record(_ change: RecordChange) async throws {
         // One timestamp for both logs: they describe the same moment.
         let at = Date()
-        try await EventRow(change, occurredAt: at).save(on: db)
-        try await appendHistory(change, at: at)
+        // Both logs keep encrypted fields encrypted, as the record does.
+        let sealed = try sealing(change)
+        try await EventRow(sealed, occurredAt: at).save(on: db)
+        try await appendHistory(sealed, at: at)
+    }
+
+    private func sealing(_ change: RecordChange) throws -> RecordChange {
+        guard !schema.encryptedFields.isEmpty else { return change }
+        let cipher = FieldCipher.shared
+        return RecordChange(
+            kind: change.kind,
+            objectApiName: change.objectApiName,
+            recordID: change.recordID,
+            actorID: change.actorID,
+            ownerID: change.ownerID,
+            priorOwnerID: change.priorOwnerID,
+            data: try cipher.seal(change.data, schema: schema),
+            prior: try change.prior.map { try cipher.seal($0, schema: schema) }
+        )
     }
 
     func record(_ change: RecordChange?) async throws {

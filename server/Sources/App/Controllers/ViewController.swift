@@ -226,6 +226,13 @@ struct ViewController: RouteCollection {
         for filter in definition.filters where schema.field(filter.field) == nil && SystemColumn(rawValue: filter.field) == nil {
             throw Abort(.badRequest, reason: "Unknown filter field '\(filter.field)'")
         }
+        // An encrypted value is different every time it is stored, so the
+        // database has nothing to compare or order by.
+        for name in definition.filters.map(\.field) + definition.sorts.map(\.field) {
+            if let field = schema.field(name), field.encrypted {
+                throw Abort(.badRequest, reason: "'\(field.label)' is encrypted, so it cannot be filtered or sorted on")
+            }
+        }
         try RecordService(db: req.db, user: ctx).validateSummary(schema: schema, definition: definition)
     }
 

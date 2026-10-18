@@ -103,7 +103,7 @@ struct RelatedValueResolver {
                     segments: entry.step.segments,
                     index: entry.step.index + 1,
                     objectApiName: entry.object,
-                    data: row.data
+                    data: FieldCipher.shared.open(row.data, schema: targetSchema)
                 ))
             }
 

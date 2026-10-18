@@ -4,7 +4,7 @@ import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 
 interface ObjectRow { apiName: string; label: string; labelPlural: string }
-interface FieldRow { apiName: string; label: string; type: string; required?: boolean }
+interface FieldRow { apiName: string; label: string; type: string; required?: boolean; encrypted?: boolean }
 interface Preview {
   columns: string[]
   sample: string[][]
@@ -39,9 +39,10 @@ const writable = computed(() =>
   fields.value.filter((f) => f.type !== 'formula' && f.type !== 'autoNumber'),
 )
 
-/// A match field has to be mapped, or there is nothing to match on.
+/// A match field has to be mapped, or there is nothing to match on. Encrypted
+/// fields cannot be compared in the database, so they cannot be matched on.
 const mappedFields = computed(() =>
-  writable.value.filter((f) => Object.values(mapping.value).includes(f.apiName)),
+  writable.value.filter((f) => !f.encrypted && Object.values(mapping.value).includes(f.apiName)),
 )
 
 const mappedCount = computed(() => Object.values(mapping.value).filter(Boolean).length)

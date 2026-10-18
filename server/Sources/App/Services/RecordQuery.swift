@@ -48,6 +48,11 @@ struct RecordQuery {
     func clause(for filter: ViewFilter) throws -> SQLQueryString {
         let value = filter.value ?? .null
         let field = schema.field(filter.field)
+        // Compared as stored, a filter on an encrypted field would quietly
+        // match nothing. Saying so is better than an empty list.
+        if let field, field.encrypted {
+            throw Abort(.badRequest, reason: "'\(field.label)' is encrypted, so it cannot be filtered on")
+        }
 
         switch filter.op {
         case .isNull:
@@ -155,8 +160,12 @@ struct RecordQuery {
     }
 
     func orderBy(_ sorts: [ViewSort]) throws -> SQLQueryString? {
-        // Computed fields have no column to sort on.
-        let sorts = sorts.filter { SystemColumn(rawValue: $0.field) != nil || schema.field($0.field)?.isComputed == false }
+        // Computed fields have no column to sort on, and encrypted ones no
+        // order: both are skipped rather than failing the whole list.
+        let sorts = sorts.filter {
+            SystemColumn(rawValue: $0.field) != nil
+                || (schema.field($0.field).map { !$0.isComputed && !$0.encrypted } ?? false)
+        }
         guard !sorts.isEmpty else { return nil }
         var sql: SQLQueryString = ""
         for (index, sort) in sorts.enumerated() {

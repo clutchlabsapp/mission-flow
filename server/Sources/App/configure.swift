@@ -58,6 +58,7 @@ extension Application {
         migrations.add(AddAttachments())
         migrations.add(AddDeleteBatches())
         migrations.add(AddRecordComments())
+        migrations.add(AddEncryptionCheck())
     }
 }
 
@@ -87,6 +88,9 @@ public func configure(_ app: Application) async throws {
     let url = Environment.get("DATABASE_URL") ?? "sqlite://mission-flow.sqlite"
     try configureDatabase(app, url: url)
 
+    // A key that is set but too short stops the app here, whatever command runs.
+    FieldCipher.shared = try FieldCipher.fromEnvironment()
+
     app.registerMigrations()
 
     // Replace the default stack so our error middleware formats every failure.
@@ -105,6 +109,7 @@ public func configure(_ app: Application) async throws {
 
     app.asyncCommands.use(SeedCommand(), as: "seed")
     app.asyncCommands.use(ReindexCommand(), as: "reindex")
+    app.asyncCommands.use(RekeyCommand(), as: "rekey")
 
     // After the error and CORS middleware, so a file response still gets the
     // same treatment as any other, and before the router, which never sees a

@@ -114,8 +114,10 @@ struct EventController: RouteCollection {
             let ownerID = (try? row.decode(column: "owner_id", as: UUID?.self)) ?? nil
             guard visible(schema, ownerID: ownerID, to: ctx) else { continue }
 
-            let stored = try row.decode(column: "data", as: [String: JSONValue].self)
-            let prior = try? row.decode(column: "prior", as: [String: JSONValue]?.self)
+            // Encrypted fields are stored encrypted in the feed, as in the record.
+            let stored = FieldCipher.shared.open(try row.decode(column: "data", as: [String: JSONValue].self), schema: schema)
+            let prior = (try? row.decode(column: "prior", as: [String: JSONValue]?.self))
+                .flatMap { $0 }.map { FieldCipher.shared.open($0, schema: schema) }
 
             events.append(EventDTO(
                 id: id,
@@ -128,7 +130,7 @@ struct EventController: RouteCollection {
                 // on a record read: the payload should match what the record
                 // API would return for the same record.
                 data: readable(schema, FormulaSupport.computed(schema: schema, values: stored, user: ctx), for: ctx),
-                prior: (prior ?? nil).map { readable(schema, $0, for: ctx) }
+                prior: prior.map { readable(schema, $0, for: ctx) }
             ))
         }
 

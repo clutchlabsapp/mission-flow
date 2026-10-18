@@ -68,6 +68,9 @@ struct ViewSummarizer {
         guard !field.isComputed else {
             throw Abort(.badRequest, reason: "'\(field.label)' is calculated, so it cannot be used to \(verb)")
         }
+        guard !field.encrypted else {
+            throw Abort(.badRequest, reason: "'\(field.label)' is encrypted, so it cannot be used to \(verb)")
+        }
         return field
     }
 

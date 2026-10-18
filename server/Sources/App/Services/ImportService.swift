@@ -151,6 +151,9 @@ struct ImportService {
             guard mapping.columns.values.contains(match) else {
                 throw Abort(.badRequest, reason: "The match field must be one of the mapped columns")
             }
+            if let field = schema.field(match), field.encrypted {
+                throw Abort(.badRequest, reason: "'\(field.label)' is encrypted, so records cannot be matched on it")
+            }
         }
         guard !mapping.columns.isEmpty else {
             throw Abort(.badRequest, reason: "Map at least one column to a field")

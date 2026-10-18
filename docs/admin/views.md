@@ -36,6 +36,10 @@ can't be filtered, sorted, grouped or totalled. Formula fields and further
 lookups on the related record aren't offered. A related record or field the
 person running the view can't see shows as blank.
 
+**Encrypted fields** can be columns but are not offered for filters, sorts,
+grouping or totals, because the database cannot compare their values. See
+[Encrypted fields](fields.md#encrypted-fields).
+
 ## Filters
 
 | Operator | Meaning |

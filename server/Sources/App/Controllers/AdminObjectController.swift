@@ -13,6 +13,7 @@ struct AdminObjectController: RouteCollection {
         objects.delete(":object", use: delete)
         objects.post("validate-formula", use: validateFormula)
         objects.post(":object", "reindex", use: reindex)
+        routes.get("encryption", use: encryptionStatus)
     }
 
     struct ObjectRow: Content {
@@ -51,6 +52,7 @@ struct AdminObjectController: RouteCollection {
         let schema = try req.content.decode(ObjectSchema.self)
         let existing = try await MetadataService(db: req.db).allSchemas()
         try SchemaValidator.validate(schema, previous: nil, others: existing)
+        try await requireKey(for: schema, on: req.db)
         guard try await ObjectDefinition.query(on: req.db).filter(\.$apiName == schema.apiName).count() == 0 else {
             throw Abort(.conflict, reason: "An object named '\(schema.apiName)' already exists")
         }
@@ -77,8 +79,29 @@ struct AdminObjectController: RouteCollection {
         let others = try await MetadataService(db: req.db).allSchemas().filter { $0.apiName != schema.apiName }
         let previous = definition.objectSchema
         try SchemaValidator.validate(schema, previous: previous, others: others)
+        try await requireKey(for: schema, on: req.db)
+
+        // A field switched to encrypted, or back, has its existing values
+        // converted in the same transaction as the schema change, so the two
+        // can never disagree about what is stored.
+        let wasEncrypted = Set(previous.encryptedFields.map(\.apiName))
+        let isEncrypted = Set(schema.encryptedFields.map(\.apiName))
+        let toEncrypt = isEncrypted.subtracting(wasEncrypted).sorted()
+        let toDecrypt = wasEncrypted.subtracting(isEncrypted).filter { schema.field($0) != nil }.sorted()
+        try await refuseIfViewsUse(toEncrypt, of: schema, on: req.db)
+
         definition.objectSchema = schema
-        try await definition.save(on: req.db)
+        let converted = try await req.db.transaction { db in
+            try await definition.save(on: db)
+            let maintenance = EncryptionMaintenance(db: db, cipher: FieldCipher.shared)
+            // Decrypting reads under the old schema's rules; encrypting under the new.
+            let decrypted = try await maintenance.decrypt(toDecrypt, of: previous)
+            let encrypted = try await maintenance.encrypt(toEncrypt, of: schema)
+            return decrypted + encrypted
+        }
+        if !toEncrypt.isEmpty || !toDecrypt.isEmpty {
+            req.logger.notice("\(schema.apiName): encrypted \(toEncrypt), decrypted \(toDecrypt); \(converted) stored row(s) rewritten")
+        }
         try await RecordIndexService(db: req.db, logger: req.logger).sync(schema: schema)
         // Which fields are searchable may have changed with the save.
         try await SearchIndexService(db: req.db, logger: req.logger).rebuild(schema: schema)
@@ -89,6 +112,58 @@ struct AdminObjectController: RouteCollection {
             detail: SchemaDiff.detail(from: previous, to: schema)
         )
         return schema
+    }
+
+    struct EncryptionStatus: Content {
+        /// Whether ENCRYPTION_KEY is set, so the field editor can say so
+        /// before an admin ticks the box rather than after they save.
+        let configured: Bool
+        let minimumKeyLength: Int
+    }
+
+    func encryptionStatus(req: Request) async throws -> EncryptionStatus {
+        EncryptionStatus(configured: FieldCipher.shared.isConfigured, minimumKeyLength: FieldCipher.minimumKeyLength)
+    }
+
+    /// Encrypted fields need a key, and the first one to be encrypted writes the
+    /// check that startup verifies the key against from then on.
+    private func requireKey(for schema: ObjectSchema, on db: Database) async throws {
+        guard !schema.encryptedFields.isEmpty else { return }
+        let cipher = FieldCipher.shared
+        guard cipher.isConfigured else {
+            throw Abort(.badRequest, reason: """
+                Encrypting a field needs a key on the server. Set ENCRYPTION_KEY to a secret of at least \
+                \(FieldCipher.minimumKeyLength) characters and restart, then try again. Keep a copy: \
+                without it the encrypted values cannot be read.
+                """)
+        }
+        if try await cipher.verify(on: db) == .missing {
+            try await cipher.writeCheck(on: db)
+        }
+    }
+
+    /// A view that filters, sorts, groups or totals on a field would stop
+    /// working once that field is encrypted, so it has to let go first.
+    private func refuseIfViewsUse(_ fields: [String], of schema: ObjectSchema, on db: Database) async throws {
+        guard !fields.isEmpty else { return }
+        let wanted = Set(fields)
+        let views = try await SavedView.query(on: db).filter(\.$objectApiName == schema.apiName).all()
+        var problems: [String] = []
+        for view in views {
+            let definition = view.definition
+            let used = definition.filters.map(\.field) + definition.sorts.map(\.field)
+                + definition.summarizeBy + definition.aggregates.compactMap(\.field)
+            let clashes = Set(used).intersection(wanted)
+            guard !clashes.isEmpty else { continue }
+            let labels = clashes.sorted().map { schema.field($0)?.label ?? $0 }.joined(separator: ", ")
+            problems.append("\"\(view.name)\" (\(labels))")
+        }
+        guard problems.isEmpty else {
+            throw Abort(.conflict, reason: """
+                These views filter, sort, group or total on the field, which an encrypted field cannot do: \
+                \(problems.joined(separator: "; ")). Change them first, then encrypt it.
+                """)
+        }
     }
 
     /// Deactivates rather than dropping, so records stay recoverable.

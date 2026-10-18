@@ -181,13 +181,14 @@ struct RecordService {
         let total = (try? countRow?.decode(column: "total", as: Int.self)) ?? rows.count
 
         let decoded: [(id: UUID, data: [String: JSONValue])] = try rows.map {
-            (try $0.decode(column: "id", as: UUID.self), try $0.decode(column: "data", as: [String: JSONValue].self))
+            (try $0.decode(column: "id", as: UUID.self),
+             FieldCipher.shared.open(try $0.decode(column: "data", as: [String: JSONValue].self), schema: schema))
         }
         let related = try await RelatedValueResolver(db: db, user: user)
             .resolve(paths: FormulaSupport.relationshipPaths(schema: schema), schema: schema, records: decoded)
 
         var records = try rows.enumerated().map { index, row in
-            try dto(row: row, schema: schema, related: related[decoded[index].id] ?? [:])
+            try dto(row: row, data: decoded[index].data, schema: schema, related: related[decoded[index].id] ?? [:])
         }
         records = try await withOwnerNames(records)
         records = try await withReferences(records, schema: schema)
@@ -282,7 +283,8 @@ struct RecordService {
 
         let owner = (user.isAdmin ? ownerID : nil) ?? user.userID
         let stored = values
-        let row = RecordRow(objectApiName: schema.apiName, data: stored, ownerID: owner, createdBy: user.userID)
+        let row = RecordRow(objectApiName: schema.apiName, data: try FieldCipher.shared.seal(stored, schema: schema),
+                            ownerID: owner, createdBy: user.userID)
         // The record, its search entry and its logs go in together: a rolled
         // back save must not leave a search hit or an event behind.
         try await writing("create on \(schema.apiName)") { transaction in
@@ -293,7 +295,7 @@ struct RecordService {
                 recordID: try row.requireID(),
                 actorID: user.userID,
                 ownerID: row.$owner.id,
-                data: row.data
+                data: stored
             ))
         }
         let related = try await relatedValues(for: row, schema: schema)
@@ -311,19 +313,19 @@ struct RecordService {
             throw Abort(.forbidden, reason: "You cannot edit this record")
         }
         let validator = ValidationService(db: db, schema: schema)
-        let before = row.data
+        let before = FieldCipher.shared.open(row.data, schema: schema)
         let priorOwnerID = row.$owner.id
-        row.data = try await validator.validate(
+        let after = try await validator.validate(
             input: writableInput(schema, input),
-            existing: row.data,
+            existing: before,
             recordID: id,
             user: user
         )
+        row.data = try FieldCipher.shared.seal(after, schema: schema)
         if let ownerID, user.isAdmin || user.object(schema.apiName).modifyAll {
             row.$owner.id = ownerID
         }
         row.updatedBy = user.userID
-        let after = row.data
         try await writing("save on \(schema.apiName)") { transaction in
             try await row.save(on: transaction)
             try await SearchIndexService(db: transaction).record(id: id, schema: schema, data: after)
@@ -472,15 +474,16 @@ struct RecordService {
         let paths = FormulaSupport.relationshipPaths(schema: schema)
         guard !paths.isEmpty, let id = row.id else { return [:] }
         let resolved = try await RelatedValueResolver(db: db, user: user)
-            .resolve(paths: paths, schema: schema, records: [(id: id, data: row.data)])
+            .resolve(paths: paths, schema: schema,
+                     records: [(id: id, data: FieldCipher.shared.open(row.data, schema: schema))])
         return resolved[id] ?? [:]
     }
 
     // MARK: - DTO mapping
 
-    private func dto(row: SQLRow, schema: ObjectSchema, related: [String: JSONValue]) throws -> RecordDTO {
+    private func dto(row: SQLRow, data: [String: JSONValue], schema: ObjectSchema,
+                     related: [String: JSONValue]) throws -> RecordDTO {
         let id = try row.decode(column: "id", as: UUID.self)
-        let data = try row.decode(column: "data", as: [String: JSONValue].self)
         let ownerID = try? row.decode(column: "owner_id", as: UUID?.self)
         return RecordDTO(
             id: id,
@@ -500,7 +503,8 @@ struct RecordService {
         RecordDTO(
             id: try row.requireID(),
             objectApiName: schema.apiName,
-            data: visibleData(schema, FormulaSupport.computed(schema: schema, values: row.data, user: user, related: related)),
+            data: visibleData(schema, FormulaSupport.computed(
+                schema: schema, values: FieldCipher.shared.open(row.data, schema: schema), user: user, related: related)),
             references: [:],
             ownerId: row.$owner.id,
             ownerName: nil,
@@ -553,12 +557,15 @@ struct RecordService {
             let targetRelated = try await RelatedValueResolver(db: db, user: user).resolve(
                 paths: targetPaths,
                 schema: targetSchema,
-                records: rows.compactMap { row in row.id.map { (id: $0, data: row.data) } }
+                records: rows.compactMap { row in
+                    row.id.map { (id: $0, data: FieldCipher.shared.open(row.data, schema: targetSchema)) }
+                }
             )
             for row in rows {
                 let id = try row.requireID()
                 let computed = FormulaSupport.computed(
-                    schema: targetSchema, values: row.data, user: user, related: targetRelated[id] ?? [:]
+                    schema: targetSchema, values: FieldCipher.shared.open(row.data, schema: targetSchema),
+                    user: user, related: targetRelated[id] ?? [:]
                 )
                 labels[id] = (computed[targetSchema.nameField] ?? .null).displayString
             }

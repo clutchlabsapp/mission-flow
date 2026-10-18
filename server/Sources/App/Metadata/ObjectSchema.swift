@@ -45,6 +45,10 @@ public struct FieldDef: Codable, Sendable, Equatable {
     /// Absent means yes: history is opt-out, because a field nobody thought to
     /// tick is exactly the one an auditor asks about later.
     public var trackHistory: Bool?
+    /// Stored encrypted with ENCRYPTION_KEY. Such a field can be read and
+    /// edited like any other, but not searched, filtered, sorted, grouped,
+    /// totalled, indexed or kept unique. Text-like types only.
+    public var encrypted: Bool
 
     // text
     public var maxLength: Int?
@@ -74,6 +78,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         helpText: String? = nil,
         defaultValue: JSONValue? = nil,
         trackHistory: Bool? = nil,
+        encrypted: Bool = false,
         maxLength: Int? = nil,
         precision: Int? = nil,
         scale: Int? = nil,
@@ -96,6 +101,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         self.helpText = helpText
         self.defaultValue = defaultValue
         self.trackHistory = trackHistory
+        self.encrypted = encrypted
         self.maxLength = maxLength
         self.precision = precision
         self.scale = scale
@@ -121,6 +127,7 @@ public struct FieldDef: Codable, Sendable, Equatable {
         helpText = try c.decodeIfPresent(String.self, forKey: .helpText)
         defaultValue = try c.decodeIfPresent(JSONValue.self, forKey: .defaultValue)
         trackHistory = try c.decodeIfPresent(Bool.self, forKey: .trackHistory)
+        encrypted = try c.decodeIfPresent(Bool.self, forKey: .encrypted) ?? false
         maxLength = try c.decodeIfPresent(Int.self, forKey: .maxLength)
         precision = try c.decodeIfPresent(Int.self, forKey: .precision)
         scale = try c.decodeIfPresent(Int.self, forKey: .scale)
@@ -260,11 +267,14 @@ public struct ObjectSchema: Codable, Sendable, Equatable {
     /// the Postgres trigram indexes, so the three cannot disagree about what
     /// "searchable" means.
     public var searchableFields: [FieldDef] {
-        if let name = field(nameField), !name.isComputed {
+        if let name = field(nameField), !name.isComputed, !name.encrypted {
             return [name]
         }
+        // An encrypted value is different every time it is stored, so there
+        // is nothing in the database to match a search term against.
         return fields.filter {
-            !$0.isComputed && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
+            !$0.isComputed && !$0.encrypted
+                && [.text, .textarea, .email, .phone, .url, .picklist, .autoNumber].contains($0.type)
         }
     }
 }
