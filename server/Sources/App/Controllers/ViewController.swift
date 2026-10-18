@@ -198,7 +198,14 @@ struct ViewController: RouteCollection {
             search: search,
             filters: definition.filters,
             filterLogic: definition.filterLogic
-        ).withSorts(definition.sorts)
+        )
+        .withSorts(definition.sorts)
+        // So does a column header clicked to sort.
+        .withClickedSort(
+            field: try? req.query.get(String.self, at: "sortField"),
+            direction: try? req.query.get(SortDirection.self, at: "sortDirection"),
+            schema: schema
+        )
 
         let run = try await service.run(schema: schema, query: query, definition: definition)
         let page = run.page
@@ -260,6 +267,20 @@ extension RecordListQuery {
             copy.sortField = first.field
             copy.sortDirection = first.direction
         }
+        return copy
+    }
+
+    /// A column header clicked on a list screen: reorders this run without
+    /// changing the saved view. A field the database cannot order by — a
+    /// formula, an encrypted field, a related column, a name that is not a
+    /// field — is ignored, leaving the view's own order.
+    func withClickedSort(field: String?, direction: SortDirection?, schema: ObjectSchema) -> RecordListQuery {
+        guard let field,
+              SystemColumn(rawValue: field) != nil
+                || schema.field(field).map({ !$0.isComputed && !$0.encrypted }) == true else { return self }
+        var copy = self
+        copy.sortField = field
+        copy.sortDirection = direction ?? .asc
         return copy
     }
 }

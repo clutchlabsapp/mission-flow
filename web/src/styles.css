@@ -112,9 +112,12 @@ a.card { color: var(--bs-link-color); }
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
-  cursor: pointer;
   white-space: nowrap;
 }
+/* A header that sorts the list when clicked. */
+.table > thead th.sortable { cursor: pointer; user-select: none; }
+.table > thead th.sortable:hover { color: var(--bs-body-color); }
+.sort-arrow { font-size: 10px; }
 
 /* Bootstrap colours every table cell itself, which outranks a plain class. */
 .table > :not(caption) > * > .muted { color: var(--muted); }

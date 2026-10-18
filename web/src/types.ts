@@ -162,7 +162,7 @@ export interface ViewDef {
   columns: string[]
   filters: ViewFilter[]
   filterLogic?: string | null
-  sorts: { field: string; direction: 'asc' | 'desc' }[]
+  sorts: ColumnSort[]
   rowLimit: number
   summarizeBy: string[]
   aggregates: ViewAggregate[]
@@ -318,4 +318,10 @@ export interface RecordComment {
   recordLabel?: string | null
   mentionsThis: boolean
   canDelete: boolean
+}
+
+/** One field to order records by, ascending or descending. */
+export interface ColumnSort {
+  field: string
+  direction: 'asc' | 'desc'
 }

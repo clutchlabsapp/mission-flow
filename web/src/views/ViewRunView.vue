@@ -3,13 +3,16 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
 import ViewTable from '../components/ViewTable.vue'
-import type { ObjectDetail, SavedView, ViewResult } from '../types'
+import { addSortParams, nextSort } from '../columnSort'
+import type { ColumnSort, ObjectDetail, SavedView, ViewResult } from '../types'
 
 const route = useRoute()
 const view = ref<SavedView | null>(null)
 const result = ref<ViewResult | null>(null)
 const schema = ref<ObjectDetail | null>(null)
 const page = ref(1)
+/// A column header clicked: reorders the rows without changing the view.
+const sort = ref<ColumnSort | null>(null)
 const error = ref('')
 
 async function load() {
@@ -24,7 +27,15 @@ async function load() {
 }
 
 async function run() {
-  result.value = await api.get<ViewResult>(`/views/${route.params.id}/run?page=${page.value}`)
+  const params = new URLSearchParams({ page: String(page.value) })
+  addSortParams(params, sort.value)
+  result.value = await api.get<ViewResult>(`/views/${route.params.id}/run?${params}`)
+}
+
+function sortBy(field: string) {
+  sort.value = nextSort(field, sort.value ?? result.value?.definition.sorts[0])
+  page.value = 1
+  run()
 }
 
 function turnPage(delta: number) {
@@ -55,7 +66,7 @@ function downloadCsv() {
   api.post(`/views/${route.params.id}/exported`, { rows: rows.length }).catch(() => {})
 }
 
-watch(() => route.params.id, () => { page.value = 1; load() }, { immediate: true })
+watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }, { immediate: true })
 </script>
 
 <template>
@@ -79,7 +90,7 @@ watch(() => route.params.id, () => { page.value = 1; load() }, { immediate: true
     </div>
 
     <div class="card"><div class="card-body">
-      <ViewTable :result="result" :schema="schema" />
+      <ViewTable :result="result" :schema="schema" sortable :sort="sort" @sort="sortBy" />
       <div v-if="result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
         <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">Previous</button>
         <span class="muted">Page {{ page }} of {{ Math.ceil(result.page.total / result.definition.rowLimit) }}</span>

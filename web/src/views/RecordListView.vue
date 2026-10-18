@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
-import type { ObjectDetail, SavedView, ViewResult } from '../types'
+import { addSortParams, nextSort } from '../columnSort'
+import type { ColumnSort, ObjectDetail, SavedView, ViewResult } from '../types'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,6 +15,8 @@ const views = ref<SavedView[]>([])
 const current = ref<SavedView | null>(null)
 const result = ref<ViewResult | null>(null)
 const search = ref('')
+/// A column header clicked: reorders the list without changing the view.
+const sort = ref<ColumnSort | null>(null)
 const page = ref(1)
 const error = ref('')
 
@@ -33,6 +36,7 @@ async function load() {
   error.value = ''
   page.value = 1
   search.value = ''
+  sort.value = null
   try {
     detail.value = await api.get<ObjectDetail>(`/metadata/objects/${objectApiName.value}`)
     views.value = await api.get<SavedView[]>(`/views?object=${objectApiName.value}`)
@@ -51,6 +55,7 @@ async function run() {
   if (!current.value) return
   const params = new URLSearchParams({ page: String(page.value) })
   if (search.value) params.set('search', search.value)
+  addSortParams(params, sort.value)
   result.value = await api.get<ViewResult>(`/views/${current.value.id}/run?${params}`)
 }
 
@@ -58,7 +63,14 @@ function chooseView(id: string) {
   current.value = views.value.find((v) => v.id === id) ?? current.value
   if (current.value) remember(objectApiName.value, current.value.id)
   page.value = 1
+  sort.value = null
   router.replace({ query: { ...route.query, view: id } })
+  run()
+}
+
+function sortBy(field: string) {
+  sort.value = nextSort(field, sort.value ?? result.value?.definition.sorts[0])
+  page.value = 1
   run()
 }
 
@@ -107,7 +119,7 @@ watch(() => route.params.object, load, { immediate: true })
         <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">New view</router-link>
       </div>
 
-      <ViewTable v-if="result" :result="result" :schema="detail" />
+      <ViewTable v-if="result" :result="result" :schema="detail" sortable :sort="sort" @sort="sortBy" />
 
       <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
         <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">Previous</button>

@@ -22,7 +22,10 @@ more switched on. There is no second place to go.
 2. Type in the **Search** box to narrow the view as you type. Search matches the
    record's name. On People it matches email, phone and notes as well, because
    their name is calculated from other fields.
-3. Select a column header to sort by it; select it again to reverse.
+3. Select a column header to sort by it; select it again to reverse. This
+   sorts what you're looking at without changing the saved view. A few columns
+   can't be sorted — calculated ones like People's Full Name, encrypted ones,
+   and fields from a related record — so their headers don't respond.
 4. Use **Previous** and **Next** at the bottom to move through pages.
 
 Search doesn't cover every field. To find records by amount, date, stage or any

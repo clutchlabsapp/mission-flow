@@ -2,15 +2,26 @@
 import { computed } from 'vue'
 import FieldValue from './FieldValue.vue'
 import { groupLabel } from '../groups'
-import type { FieldDef, ObjectDetail, ViewAggregate, ViewGroup, ViewResult } from '../types'
+import type { ColumnSort, FieldDef, ObjectDetail, ViewAggregate, ViewGroup, ViewResult } from '../types'
 
 /// `linkRecords` needs a stated default: Vue turns an absent boolean prop into
 /// `false`, not `undefined`, so a default of "on unless asked otherwise" has to
 /// be written down or every caller that stays quiet loses its record links.
 const props = withDefaults(
-  defineProps<{ result: ViewResult; schema: ObjectDetail | null; linkRecords?: boolean }>(),
-  { linkRecords: true },
+  defineProps<{
+    result: ViewResult
+    schema: ObjectDetail | null
+    linkRecords?: boolean
+    /// Headers sort on click — the list screens; a dashboard tile or a preview does not.
+    sortable?: boolean
+    sort?: ColumnSort | null
+  }>(),
+  { linkRecords: true, sortable: false, sort: null },
 )
+
+/// A header clicked to sort. The caller decides what that means — re-running
+/// the view with that order — so the table only reports which column.
+const emit = defineEmits<{ sort: [field: string] }>()
 
 const definition = computed(() => props.result.definition)
 const isSummarized = computed(() => definition.value.summarizeBy.length > 0)
@@ -63,6 +74,25 @@ function round(value: number): string {
 /** The group's own heading: "Won" or "Won · Austin". */
 function groupHeading(group: ViewGroup): string {
   return groupLabel(group.keys, definition.value.summarizeBy, props.schema)
+}
+
+/// The order in effect: a header clicked, or else the view's own first sort.
+const activeSort = computed<ColumnSort | null>(() => props.sort ?? definition.value.sorts[0] ?? null)
+
+/// Only what the database can order by: not a formula, not an encrypted
+/// field, and not a column from a related record.
+function canSort(column: FieldDef): boolean {
+  return props.sortable && !column.apiName.includes('.') && column.type !== 'formula' && !column.encrypted
+}
+
+function arrow(column: FieldDef): string {
+  if (activeSort.value?.field !== column.apiName) return ''
+  return activeSort.value.direction === 'asc' ? '▲' : '▼'
+}
+
+function ariaSort(column: FieldDef): 'ascending' | 'descending' | undefined {
+  if (activeSort.value?.field !== column.apiName) return undefined
+  return activeSort.value.direction === 'asc' ? 'ascending' : 'descending'
 }
 
 function recordLink(id: string): string {
@@ -118,7 +148,19 @@ function recordLink(id: string): string {
       <div class="table-wrap">
         <table class="table table-hover align-middle stack">
           <thead>
-            <tr><th v-for="column in result.columns" :key="column.apiName">{{ column.label }}</th></tr>
+            <tr>
+              <th
+                v-for="column in result.columns"
+                :key="column.apiName"
+                :class="{ sortable: canSort(column) }"
+                :aria-sort="ariaSort(column)"
+                @click="canSort(column) && emit('sort', column.apiName)"
+                :tabindex="canSort(column) ? 0 : undefined"
+                @keydown.enter="canSort(column) && emit('sort', column.apiName)"
+              >
+                {{ column.label }} <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}</span>
+              </th>
+            </tr>
           </thead>
           <tbody>
             <tr v-for="record in group.records" :key="record.id">
@@ -151,7 +193,17 @@ function recordLink(id: string): string {
     <table class="table table-hover align-middle stack">
       <thead>
         <tr>
-          <th v-for="column in result.columns" :key="column.apiName">{{ column.label }}</th>
+          <th
+            v-for="column in result.columns"
+            :key="column.apiName"
+            :class="{ sortable: canSort(column) }"
+            :aria-sort="ariaSort(column)"
+            @click="canSort(column) && emit('sort', column.apiName)"
+            :tabindex="canSort(column) ? 0 : undefined"
+            @keydown.enter="canSort(column) && emit('sort', column.apiName)"
+          >
+            {{ column.label }} <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}</span>
+          </th>
           <th>Owner</th>
         </tr>
       </thead>
