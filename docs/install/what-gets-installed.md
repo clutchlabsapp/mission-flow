@@ -13,7 +13,7 @@ The pieces that end up running, and the tables behind them.
 While working on the front end the Vite dev server runs on localhost:5173
 instead, proxying `/api` to port 8080 — see the [Quickstart](quickstart.md).
 
-Fifteen tables get created, and adding fields and objects later never adds more.
+Twenty tables get created, and adding fields and objects later never adds more.
 
 | Table | Holds |
 | --- | --- |
@@ -24,6 +24,9 @@ Fifteen tables get created, and adding fields and objects later never adds more.
 | `branding` | Name, logo and palettes |
 | `records` | Every CRM record of every object, as JSON |
 | `record_counters` | Per-object record counts, kept current rather than counted on demand |
+| `record_comments`, `comment_mentions` | [Comments](../guide/activity.md#comment-on-a-record) on records, and the records each one mentions |
+| `files`, `attachments` | Uploaded [files](../guide/files.md), and which records each is attached to |
+| `encryption_check` | One value sealed with `ENCRYPTION_KEY`, so startup can tell the right key from a wrong one — see [Encrypted fields](../admin/fields.md#encrypted-fields) |
 | `events` | The [change feed](../integrations/events.md) integrations poll — pruned on a retention window |
 | `field_history` | Permanent [record change history](../admin/field-history.md) |
 | `audit_log` | Permanent [administrative and security events](../admin/audit-log.md) |

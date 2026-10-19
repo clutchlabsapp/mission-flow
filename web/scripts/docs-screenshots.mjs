@@ -48,6 +48,8 @@ const env = {
   ADMIN_EMAIL: ADMIN.email,
   ADMIN_PASSWORD: ADMIN.password,
   EVENT_LAG_SECONDS: '0',
+  // So the field editor offers encryption, as it does on a server with a key.
+  ENCRYPTION_KEY: 'docs-screenshots-key-not-for-real-use',
 }
 execFileSync(APP, ['migrate', '--yes'], { env, cwd: work, stdio: 'ignore' })
 execFileSync(APP, ['seed'], { env, cwd: work, stdio: 'ignore' })
@@ -360,6 +362,15 @@ shot('people-list', async () => {
   }
 })
 
+shot('page-sort', async () => {
+  // Full Name is a formula: it sorts the loaded page only, and says so.
+  const page = await open({ height: 620 })
+  await visit(page, '/o/person')
+  await page.locator('thead th', { hasText: 'Full Name' }).click()
+  await settle(page)
+  await save('page-sort', page)
+})
+
 shot('person-detail', async () => {
   const page = await open()
   await visit(page, `/o/person/${ids.mei}`)
@@ -502,6 +513,12 @@ shot('objects', async () => {
   await page.locator('tr', { hasText: 'primaryGroup' }).getByRole('button', { name: 'Edit' }).click()
   await settle(page)
   await save('admin-field-editor', card(page, 'Edit field'))
+
+  await visit(page, '/admin/objects/person')
+  await page.locator('tr', { has: page.locator('td', { hasText: /^phone$/ }) }).getByRole('button', { name: 'Edit' }).click()
+  await card(page, 'Edit field').locator('.field', { hasText: 'Encrypted' }).locator('input[type=checkbox]').check()
+  await settle(page)
+  await save('admin-field-encrypted', card(page, 'Edit field'))
 
   await visit(page, '/admin/objects/task')
   await page.getByRole('button', { name: 'Add rule' }).click()

@@ -58,7 +58,9 @@ filters by their number:
 ```
 
 The search box on a list screen narrows whichever view is open without changing
-it.
+it, and so does clicking a column header to sort. Columns the database can't
+sort — formulas, encrypted fields, fields from a related record — sort only the
+records on the current page, and their arrow carries an asterisk to say so.
 
 ## Summarizing
 

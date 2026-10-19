@@ -49,7 +49,7 @@ builds take seconds.
 **Check:** the last lines read (with `psql` instead of `sqlite` on Postgres):
 
 ```
-[ INFO ] [Migrator] Finished prepare [database-id: sqlite, migration: App.AddDeleteBatches]
+[ INFO ] [Migrator] Finished prepare [database-id: sqlite, migration: App.AddEncryptionCheck]
 Migration successful
 ```
 

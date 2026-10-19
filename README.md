@@ -75,11 +75,12 @@ They're hidden from the nav bar and reached through related lists.
 ## What ships
 
 **For users** — list views with search, sort and paging; record detail pages with
-related lists; create and edit forms generated from the layout; saved reports
-with filters, filter logic and CSV export.
+related lists; create and edit forms generated from the layout; saved views
+with filters, filter logic, grouping, totals and CSV export; dashboards.
 
 **For admins** — an object manager for creating objects, fields (16 types
-including lookups, picklists and formulas), and validation rules; a page layout
+including lookups, picklists and formulas, any text field optionally encrypted
+in the database), and validation rules; a page layout
 builder; profiles with per-object, per-field and ownership-based permissions;
 user management; a permanent audit log of schema changes, permission changes,
 sign-ins and CSV exports.

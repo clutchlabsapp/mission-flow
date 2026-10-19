@@ -24,6 +24,10 @@ This is a development setup. For a real deployment:
    certificates and the ACME account key.
 6. **On Postgres, set a strong password** in `DATABASE_URL` and
    `POSTGRES_PASSWORD` rather than the `missionflow` default.
+7. **If you will encrypt fields, set `ENCRYPTION_KEY` and keep a copy off the
+   server.** A backup of the data is useless for encrypted fields without the
+   key, and the key is not in the backup. See
+   [Encrypted fields](../admin/fields.md#encrypted-fields).
 
 The web app is served by the API process itself, so there is no second service
 to deploy and nothing in front that has to know the application's routes. See

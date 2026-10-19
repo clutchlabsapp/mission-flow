@@ -47,7 +47,9 @@ Formula and auto-number fields are not offered: the app computes those.
 Choose **Match on …** instead and a row whose value already exists updates that
 record rather than adding a second one. The field has to be one you are
 importing — an email address, a membership number, a code from the old system.
-A value that matches two records fails that row and says so.
+A value that matches two records fails that row and says so. An
+[encrypted field](fields.md#encrypted-fields) can't be matched on, because the
+database can't compare its values, so it isn't offered.
 
 ## Check before you import
 

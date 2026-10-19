@@ -13,7 +13,7 @@ saving it is the whole operation.
 | --- | --- |
 | [The starter schema](starter-schema.md) | The eight objects a new install ships with, and the reasoning behind them |
 | [Objects](objects.md) | Creating objects; labels, name field, sharing model, navigation |
-| [Fields](fields.md) | All sixteen types, with what each accepts and enforces |
+| [Fields](fields.md) | All sixteen types, with what each accepts and enforces, and encrypting a field |
 | [Relationships](relationships.md) | Lookups, and what a delete does to the records below it |
 | [Formulas](formulas.md) | Operators, functions, context variables, calculated fields |
 | [Validation rules](validation-rules.md) | Conditions that block a save, and how to write them |

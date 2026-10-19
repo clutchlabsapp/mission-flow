@@ -166,6 +166,7 @@ Measured on 370k records, 300k in one object:
 List-view search is a substring match, which no btree can serve, so each engine
 gets the index it is good at. The searchable fields are the same on both: an
 object's name field, or every plain text field when the name is a formula.
+Encrypted fields are never among them: their stored text is ciphertext.
 
 - **Postgres** keeps the `ILIKE '%term%'` query and indexes each searchable
   field with `GIN ((data ->> 'field') gin_trgm_ops)`, built by
@@ -235,6 +236,14 @@ the brand accent, which would put indistinguishable neighbours beside each
 other; the accent colours single-series charts, where the axis carries
 identity.
 
+A list screen's search box and a clicked column header narrow or reorder one
+run without touching the definition: `search`, `sortField` and `sortDirection`
+on `/views/:id/run` override it for that request. A sort the database cannot
+do — a formula, an encrypted field, a related column — is ignored by the
+server; the browser sorts those over the page it already has instead
+(`web/src/columnSort.ts`) and marks the header with an asterisk, because that
+order covers only the rows loaded.
+
 Views are metadata rather than records, so visibility is decided on the view
 (`private`, `shared`, or named `profiles`) instead of by the record sharing
 rules. Every object gets a default view when it is created, seeded from the
@@ -301,6 +310,45 @@ Office renderers are real parsers of hostile input, and keeping them current is
 now part of maintaining the app. They are ordinary dependencies, so `npm audit`
 sees them — which is the reason to reach for a package that declares what it
 depends on over one that vendors it.
+
+## Encrypted fields
+
+A field marked `encrypted` is sealed at the storage boundary and opened as it is
+read, so validation, formulas, the API and the event payload all see plain
+values, and only the database sees ciphertext. `FieldCipher` does both; it is
+called where `RecordService` writes and reads `records.data`, where `ChangeLog`
+writes `events` and `field_history`, and where the history and event
+controllers read them back.
+
+- **Cipher.** AES-256-GCM (swift-crypto). The key is HKDF-SHA256 over
+  `ENCRYPTION_KEY`, which must be at least 32 characters.
+- **Stored form.** `enc:v1:<key id>:<base64 nonce+ciphertext+tag>`, still a JSON
+  string, so the records table does not change. The key id is a short
+  fingerprint of the derived key, which is how a value written under
+  `ENCRYPTION_KEY_PREVIOUS` still opens during a rotation.
+- **Bound to its field.** `object.field` is the associated data, so a value
+  copied into another field or object fails to open there.
+- **Not comparable.** A fresh nonce per value means equal values never encrypt
+  alike. That is why these fields are refused for filters, sorts, grouping,
+  totals, uniqueness, indexes, the name field and import matching, and left
+  out of search — checked in `SchemaValidator`, `RecordQuery`,
+  `ViewSummarizer`, `ViewController` and `ImportService`.
+- **Never lost by accident.** A value that will not open is returned still
+  sealed rather than blank, so a save cannot overwrite the only copy. Text that
+  merely looks sealed is encrypted like any other value.
+
+**Key check.** `encryption_check` holds one known value sealed with the key.
+`prepareDatabase` opens it before serving: encrypted fields with no key, or
+with a key that does not open it, stop the app with a `StartupError` before
+anything can be written under the wrong key.
+
+**Switching and rotating.** `EncryptionMaintenance` rewrites a field's values
+wherever they are kept — records (deleted ones too), field history snapshots
+and values, and event `data` and `prior` — in the same transaction as the
+schema save that switched it. Records are updated with raw SQL so `updated_at`
+does not move. `App rekey` uses the same rewrite to move every value onto the
+current key, then rewrites the key check. `App generate-key` runs before the
+application boots, so it works even while a bad key is what stops startup.
 
 ## Guardrails on schema edits
 

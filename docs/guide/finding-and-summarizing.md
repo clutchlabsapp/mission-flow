@@ -30,6 +30,11 @@ more switched on. There is no second place to go.
    sort only the records on the current page, and their arrow carries an
    asterisk (**▲\***) with a note under the list saying so. To put a whole
    list in order, sort by a column without the asterisk.
+
+   ![The People list sorted by Full Name, with an asterisk on its arrow and a note under the list](../images/page-sort.png)
+
+   *Full Name is calculated, so it sorts the page in your browser. Here every
+   record is on the page, so the order is complete.*
 4. Use **Previous** and **Next** at the bottom to move through pages.
 
 Search doesn't cover every field. To find records by amount, date, stage or any

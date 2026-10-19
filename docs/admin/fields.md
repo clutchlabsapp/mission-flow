@@ -99,6 +99,10 @@ sharing rules.
 Only text-like fields can be encrypted: `text`, `textarea`, `email`, `phone`
 and `url`. Use it for things like tax IDs, account numbers or private notes.
 
+![The field editor for Phone with Encrypted ticked, and the warning that encrypted fields cannot be searched or filtered on](../images/admin-field-encrypted.png)
+
+*Ticking Encrypted warns what the field gives up, and that saving encrypts the values already stored.*
+
 **What you give up.** Every value is encrypted with fresh randomness, so the
 database cannot compare one value with another. An encrypted field:
 

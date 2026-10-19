@@ -42,6 +42,8 @@ protocol.
 
 `data` includes formula fields, computed the same way a record read computes
 them, so the payload matches what `GET /api/records/:object/:id` would return.
+[Encrypted fields](../admin/fields.md#encrypted-fields) arrive decrypted, the
+same as a record read; they are stored encrypted in the feed's table.
 
 An update that changes nothing emits no event.
 
