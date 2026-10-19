@@ -48,8 +48,9 @@ Limits worth knowing:
 
 - **Not required, not unique.** Both are rejected — the value isn't the user's
   to control.
-- **Not sortable.** A formula column's header can't be clicked to sort, and a
-  view can't sort by it, because there's no stored value to sort on.
+- **Sorts the page only.** A view can't sort by a formula, because there's no
+  stored value to sort on. Clicking its column header sorts just the records on
+  the current page, marked with an asterisk.
 - **Search adapts.** When an object's name field is a formula, list-view search
   covers every stored text field instead, so searching People for "Chen" still
   works even though `fullName` isn't stored.

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import FieldValue from './FieldValue.vue'
 import { groupLabel } from '../groups'
-import type { ColumnSort, FieldDef, ObjectDetail, ViewAggregate, ViewGroup, ViewResult } from '../types'
+import { nextSort, sortShown } from '../columnSort'
+import type { ColumnSort, FieldDef, ObjectDetail, RecordDTO, ViewAggregate, ViewGroup, ViewResult } from '../types'
 
 /// `linkRecords` needs a stated default: Vue turns an absent boolean prop into
 /// `false`, not `undefined`, so a default of "on unless asked otherwise" has to
@@ -76,13 +77,49 @@ function groupHeading(group: ViewGroup): string {
   return groupLabel(group.keys, definition.value.summarizeBy, props.schema)
 }
 
-/// The order in effect: a header clicked, or else the view's own first sort.
-const activeSort = computed<ColumnSort | null>(() => props.sort ?? definition.value.sorts[0] ?? null)
+/// What the database can order by: not a formula, not an encrypted field,
+/// and not a column from a related record. Those sort in the page instead.
+function sortsInDatabase(column: FieldDef): boolean {
+  return !column.apiName.includes('.') && column.type !== 'formula' && !column.encrypted
+}
 
-/// Only what the database can order by: not a formula, not an encrypted
-/// field, and not a column from a related record.
-function canSort(column: FieldDef): boolean {
-  return props.sortable && !column.apiName.includes('.') && column.type !== 'formula' && !column.encrypted
+/// A column the database cannot order, sorted here over the rows on screen.
+/// It shows its own order on top of the view's, so the page stays the same
+/// rows — only their order changes.
+const shownSort = ref<ColumnSort | null>(null)
+const shownColumn = computed(() =>
+  shownSort.value ? props.result.columns.find((c) => c.apiName === shownSort.value!.field) ?? null : null,
+)
+// A new order from the database, or a column that has gone, ends it.
+watch(() => props.sort, () => { shownSort.value = null })
+watch(() => props.result.columns, () => { if (!shownColumn.value) shownSort.value = null })
+
+/// The order in effect: a column sorted on the page, a header clicked, or
+/// else the view's own first sort.
+const activeSort = computed<ColumnSort | null>(() =>
+  shownSort.value ?? props.sort ?? definition.value.sorts[0] ?? null,
+)
+
+function clickHeader(column: FieldDef) {
+  if (!props.sortable) return
+  if (sortsInDatabase(column)) {
+    shownSort.value = null
+    emit('sort', column.apiName)
+  } else {
+    shownSort.value = nextSort(column.apiName, shownSort.value)
+  }
+}
+
+function shown(records: RecordDTO[]): RecordDTO[] {
+  if (!shownSort.value || !shownColumn.value) return records
+  return sortShown(records, shownColumn.value, shownSort.value.direction)
+}
+
+/// Sorting in the page only reorders what is loaded; the header says so
+/// before it is clicked, and the footnote after.
+function headerTitle(column: FieldDef): string | undefined {
+  if (!props.sortable || sortsInDatabase(column)) return undefined
+  return 'Sorts only the records shown on this page'
 }
 
 function arrow(column: FieldDef): string {
@@ -94,6 +131,17 @@ function ariaSort(column: FieldDef): 'ascending' | 'descending' | undefined {
   if (activeSort.value?.field !== column.apiName) return undefined
   return activeSort.value.direction === 'asc' ? 'ascending' : 'descending'
 }
+
+const shownNote = computed(() => {
+  const label = shownColumn.value?.label ?? ''
+  const shownCount = isSummarized.value
+    ? (props.result.summary?.groups ?? []).reduce((n, g) => n + g.records.length, 0)
+    : props.result.page.records.length
+  const total = props.result.page.total
+  return shownCount < total
+    ? `* ${label} sorts only the ${shownCount} records shown here, not all ${total}.`
+    : `* ${label} is sorted on this page; all ${total} records are shown, so the order is complete.`
+})
 
 function recordLink(id: string): string {
   return `/o/${definition.value.objectApiName}/${id}`
@@ -152,18 +200,20 @@ function recordLink(id: string): string {
               <th
                 v-for="column in result.columns"
                 :key="column.apiName"
-                :class="{ sortable: canSort(column) }"
+                :class="{ sortable }"
+                :title="headerTitle(column)"
                 :aria-sort="ariaSort(column)"
-                @click="canSort(column) && emit('sort', column.apiName)"
-                :tabindex="canSort(column) ? 0 : undefined"
-                @keydown.enter="canSort(column) && emit('sort', column.apiName)"
+                :tabindex="sortable ? 0 : undefined"
+                @click="clickHeader(column)"
+                @keydown.enter="clickHeader(column)"
               >
-                {{ column.label }} <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}</span>
+                {{ column.label }}
+                <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}<template v-if="shownSort?.field === column.apiName">*</template></span>
               </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="record in group.records" :key="record.id">
+            <tr v-for="record in shown(group.records)" :key="record.id">
               <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
                 <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
                   <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
@@ -186,40 +236,46 @@ function recordLink(id: string): string {
         {{ aggregateLabel(aggregate) }}: {{ formatAggregate(result.summary.total, aggregate) }}
       </span>
     </div>
+    <div v-if="shownColumn" class="muted group-note">{{ shownNote }}</div>
   </template>
 
   <!-- A plain list. -->
-  <div v-else-if="result.page.records.length" class="table-wrap">
-    <table class="table table-hover align-middle stack">
-      <thead>
-        <tr>
-          <th
-            v-for="column in result.columns"
-            :key="column.apiName"
-            :class="{ sortable: canSort(column) }"
-            :aria-sort="ariaSort(column)"
-            @click="canSort(column) && emit('sort', column.apiName)"
-            :tabindex="canSort(column) ? 0 : undefined"
-            @keydown.enter="canSort(column) && emit('sort', column.apiName)"
-          >
-            {{ column.label }} <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}</span>
-          </th>
-          <th>Owner</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="record in result.page.records" :key="record.id">
-          <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
-            <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
-              <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
-            </router-link>
-            <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
-          </td>
-          <td class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <template v-else-if="result.page.records.length">
+    <div class="table-wrap">
+      <table class="table table-hover align-middle stack">
+        <thead>
+          <tr>
+            <th
+              v-for="column in result.columns"
+              :key="column.apiName"
+              :class="{ sortable }"
+              :title="headerTitle(column)"
+              :aria-sort="ariaSort(column)"
+              :tabindex="sortable ? 0 : undefined"
+              @click="clickHeader(column)"
+              @keydown.enter="clickHeader(column)"
+            >
+              {{ column.label }}
+              <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}<template v-if="shownSort?.field === column.apiName">*</template></span>
+            </th>
+            <th>Owner</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="record in shown(result.page.records)" :key="record.id">
+            <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
+              <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
+                <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+              </router-link>
+              <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
+            </td>
+            <td class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-if="shownColumn" class="muted group-note">{{ shownNote }}</div>
+  </template>
 
   <div v-else class="empty">No records matched.</div>
 </template>
