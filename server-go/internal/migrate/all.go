@@ -11,5 +11,10 @@ func All(ensureDefaultViews func(context.Context, *Tx) error) []Migration {
 		createSchema,
 		addRecordIndexes,
 		addSupportingIndexes,
+		createRecordCounters,
+		createSearchIndex,
+		createBranding,
+		createViews(ensureDefaultViews),
+		createDashboards,
 	}
 }
