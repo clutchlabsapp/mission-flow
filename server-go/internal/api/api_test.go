@@ -75,3 +75,19 @@ func TestBodiesOverTenMegabytesAreRefused(t *testing.T) {
 	testRouter(true).ServeHTTP(recorder, request)
 	expect(t, recorder, 413, `{"error":true,"reason":"Payload Too Large","errors":[]}`)
 }
+
+func TestRequiredKeysMustBePresent(t *testing.T) {
+	router := testRouter(true)
+	router.Handle("POST /login", func(r *http.Request) (any, error) {
+		var input struct {
+			Email    string `json:"email"`
+			Password string `json:"password"`
+		}
+		return input, DecodeRequired(r, &input, "email", "password")
+	})
+	expect(t, call(router, "POST", "/login", `{"email":"a@b.c","password":null}`), 400,
+		`{"error":true,"reason":"Value required for key 'password'.","errors":[]}`)
+	expect(t, call(router, "POST", "/login", `{"email":1,"password":"x"}`), 400,
+		`{"error":true,"reason":"Wrong type for 'email': expected string.","errors":[]}`)
+	expect(t, call(router, "POST", "/login", `{"email":"a@b.c","password":"x"}`), 200, `{"email":"a@b.c","password":"x"}`)
+}

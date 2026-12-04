@@ -104,3 +104,29 @@ func Decode(r *http.Request, target any) error {
 	}
 	return Fail(http.StatusBadRequest, err.Error())
 }
+
+// DecodeRequired is Decode for an input whose listed keys must be present
+// and not null; a missing one is a 400 naming it.
+func DecodeRequired(r *http.Request, target any, required ...string) error {
+	var raw json.RawMessage
+	if err := Decode(r, &raw); err != nil {
+		return err
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &keys); err != nil {
+		return Fail(http.StatusBadRequest, "Expected an object.")
+	}
+	for _, key := range required {
+		if value, ok := keys[key]; !ok || string(value) == "null" {
+			return Fail(http.StatusBadRequest, "Value required for key '"+key+"'.")
+		}
+	}
+	if err := json.Unmarshal(raw, target); err != nil {
+		var wrongType *json.UnmarshalTypeError
+		if errors.As(err, &wrongType) {
+			return Fail(http.StatusBadRequest, "Wrong type for '"+wrongType.Field+"': expected "+wrongType.Type.String()+".")
+		}
+		return Fail(http.StatusBadRequest, err.Error())
+	}
+	return nil
+}
