@@ -1,8 +1,5 @@
-// Package migrate builds and updates the database's tables.
-//
-// It keeps the Swift server's record of what has run, the _fluent_migrations
-// table, under the same names, so a database either server made can be opened
-// by the other and only what is missing runs.
+// Package migrate builds and updates the database's tables. Each step runs
+// once, and schema_migrations records which have.
 package migrate
 
 import (
@@ -14,8 +11,8 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 )
 
-// Migration is one named step. Name is the Swift type's name, such as
-// "App.CreateSchema", because that is what the log records.
+// Migration is one named step, such as "0001_initial". The name is what is
+// recorded, so it never changes once shipped.
 type Migration struct {
 	Name    string
 	Prepare func(ctx context.Context, tx *Tx) error
@@ -47,15 +44,12 @@ func (tx *Tx) Create(ctx context.Context, tables ...Table) error {
 	return nil
 }
 
-// logTable is Fluent's own record of the migrations that have run.
+// logTable records the migrations that have run.
 var logTable = Table{
-	Name: "_fluent_migrations",
+	Name: "schema_migrations",
 	Columns: []Column{
-		IDColumn,
 		{Name: "name", Type: Text, Required: true},
-		{Name: "batch", Type: Int, Required: true},
-		{Name: "created_at", Type: DateTime},
-		{Name: "updated_at", Type: DateTime},
+		{Name: "applied_at", Type: DateTime, Required: true},
 	},
 	Unique: [][]string{{"name"}},
 }
@@ -68,7 +62,7 @@ func ensureLog(ctx context.Context, d *db.DB) error {
 }
 
 func applied(ctx context.Context, d *db.DB) (map[string]bool, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT name FROM _fluent_migrations`)
+	rows, err := d.Read.QueryContext(ctx, `SELECT name FROM schema_migrations`)
 	if err != nil {
 		return nil, err
 	}
@@ -102,20 +96,16 @@ func Pending(ctx context.Context, d *db.DB, migrations []Migration) ([]Migration
 	return pending, nil
 }
 
-// Run applies what is pending, each in its own transaction, logging them all
-// under one new batch number as Fluent did. It returns the names applied.
+// Run applies what is pending, each in its own transaction, and returns the
+// names applied.
 func Run(ctx context.Context, d *db.DB, migrations []Migration) ([]string, error) {
 	pending, err := Pending(ctx, d, migrations)
-	if err != nil || len(pending) == 0 {
-		return nil, err
-	}
-	var batch int64
-	if err := d.Write.QueryRowContext(ctx, `SELECT COALESCE(MAX(batch), 0) + 1 FROM _fluent_migrations`).Scan(&batch); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	var names []string
 	for _, migration := range pending {
-		if err := runOne(ctx, d, migration, batch); err != nil {
+		if err := runOne(ctx, d, migration); err != nil {
 			return names, fmt.Errorf("migration %s: %w", migration.Name, err)
 		}
 		names = append(names, migration.Name)
@@ -123,7 +113,7 @@ func Run(ctx context.Context, d *db.DB, migrations []Migration) ([]string, error
 	return names, nil
 }
 
-func runOne(ctx context.Context, d *db.DB, migration Migration, batch int64) error {
+func runOne(ctx context.Context, d *db.DB, migration Migration) error {
 	sqlTx, err := d.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -133,10 +123,8 @@ func runOne(ctx context.Context, d *db.DB, migration Migration, batch int64) err
 	if err := migration.Prepare(ctx, tx); err != nil {
 		return err
 	}
-	now := d.Time(time.Now())
-	if _, err := sqlTx.ExecContext(ctx,
-		`INSERT INTO _fluent_migrations (id, name, batch, created_at, updated_at) VALUES ($1, $2, $3, $4, $5)`,
-		db.NewID(), migration.Name, batch, now, now); err != nil {
+	if _, err := sqlTx.ExecContext(ctx, `INSERT INTO schema_migrations (name, applied_at) VALUES ($1, $2)`,
+		migration.Name, d.Time(time.Now())); err != nil {
 		return err
 	}
 	return sqlTx.Commit()

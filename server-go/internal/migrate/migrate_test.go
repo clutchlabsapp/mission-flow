@@ -19,12 +19,12 @@ func openSQLite(t *testing.T) *db.DB {
 }
 
 func createTable(name string) Migration {
-	return Migration{Name: "App." + name, Prepare: func(ctx context.Context, tx *Tx) error {
+	return Migration{Name: name, Prepare: func(ctx context.Context, tx *Tx) error {
 		return tx.Exec(ctx, "CREATE TABLE "+name+" (id TEXT)")
 	}}
 }
 
-func TestOnlyPendingMigrationsRunAndEachRunIsABatch(t *testing.T) {
+func TestOnlyPendingMigrationsRun(t *testing.T) {
 	ctx := context.Background()
 	d := openSQLite(t)
 	first := []Migration{createTable("one"), createTable("two")}
@@ -34,20 +34,21 @@ func TestOnlyPendingMigrationsRunAndEachRunIsABatch(t *testing.T) {
 	if names, err := Run(ctx, d, first); err != nil || len(names) != 0 {
 		t.Fatalf("ran again: %v %v", names, err)
 	}
-	if names, err := Run(ctx, d, append(first, createTable("three"))); err != nil || len(names) != 1 {
+	names, err := Run(ctx, d, append(first, createTable("three")))
+	if err != nil || len(names) != 1 || names[0] != "three" {
 		t.Fatalf("%v %v", names, err)
 	}
-	var batch int
-	d.Read.QueryRow(`SELECT batch FROM _fluent_migrations WHERE name = 'App.three'`).Scan(&batch)
-	if batch != 2 {
-		t.Errorf("batch %d", batch)
+	var logged int
+	d.Read.QueryRow(`SELECT COUNT(*) FROM schema_migrations WHERE applied_at IS NOT NULL`).Scan(&logged)
+	if logged != 3 {
+		t.Errorf("logged %d", logged)
 	}
 }
 
 func TestAFailedMigrationLeavesNothingBehind(t *testing.T) {
 	ctx := context.Background()
 	d := openSQLite(t)
-	broken := Migration{Name: "App.Broken", Prepare: func(ctx context.Context, tx *Tx) error {
+	broken := Migration{Name: "broken", Prepare: func(ctx context.Context, tx *Tx) error {
 		return tx.Exec(ctx, "CREATE TABLE half (id TEXT)", "NOT SQL")
 	}}
 	if _, err := Run(ctx, d, []Migration{broken}); err == nil {
@@ -55,7 +56,7 @@ func TestAFailedMigrationLeavesNothingBehind(t *testing.T) {
 	}
 	var tables, logged int
 	d.Read.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE name = 'half'`).Scan(&tables)
-	d.Read.QueryRow(`SELECT COUNT(*) FROM _fluent_migrations`).Scan(&logged)
+	d.Read.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&logged)
 	if tables != 0 || logged != 0 {
 		t.Errorf("left %d tables and %d log rows", tables, logged)
 	}
