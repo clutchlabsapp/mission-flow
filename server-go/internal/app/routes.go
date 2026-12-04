@@ -1,0 +1,27 @@
+package app
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/api"
+)
+
+// Handler is the whole server: CORS around everything, and the caller worked
+// out for API routes only, so serving the web app's files touches no database.
+func (a *App) Handler() http.Handler {
+	router := api.NewRouter(a.API)
+	router.Handle("GET /health", func(*http.Request) (any, error) {
+		return map[string]string{"status": "ok"}, nil
+	})
+	a.authRoutes(router)
+
+	authenticated := a.Authenticate(router)
+	return api.CORS(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			authenticated.ServeHTTP(w, r)
+			return
+		}
+		router.ServeHTTP(w, r)
+	}))
+}
