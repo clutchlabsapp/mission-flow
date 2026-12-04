@@ -16,5 +16,9 @@ func All(ensureDefaultViews func(context.Context, *Tx) error) []Migration {
 		createBranding,
 		createViews(ensureDefaultViews),
 		createDashboards,
+		addEventLog,
+		addAPITokens,
+		addFieldHistory,
+		addAuditLog,
 	}
 }
