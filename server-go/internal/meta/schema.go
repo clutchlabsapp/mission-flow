@@ -1,0 +1,269 @@
+package meta
+
+// FieldType is what a field holds, and so how it is validated, stored,
+// compared and shown.
+type FieldType string
+
+const (
+	TypeText          FieldType = "text"
+	TypeTextarea      FieldType = "textarea"
+	TypeEmail         FieldType = "email"
+	TypePhone         FieldType = "phone"
+	TypeURL           FieldType = "url"
+	TypeNumber        FieldType = "number"
+	TypeCurrency      FieldType = "currency"
+	TypePercent       FieldType = "percent"
+	TypeCheckbox      FieldType = "checkbox"
+	TypeDate          FieldType = "date"
+	TypeDatetime      FieldType = "datetime"
+	TypePicklist      FieldType = "picklist"
+	TypeMultipicklist FieldType = "multipicklist"
+	TypeReference     FieldType = "reference"
+	TypeAutoNumber    FieldType = "autoNumber"
+	TypeFormula       FieldType = "formula"
+)
+
+// FieldTypes lists every type, in the order the Swift server declared them.
+var FieldTypes = []FieldType{
+	TypeText, TypeTextarea, TypeEmail, TypePhone, TypeURL,
+	TypeNumber, TypeCurrency, TypePercent, TypeCheckbox, TypeDate, TypeDatetime,
+	TypePicklist, TypeMultipicklist, TypeReference, TypeAutoNumber, TypeFormula,
+}
+
+func (t *FieldType) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, t, FieldTypes...)
+}
+
+// PicklistValue is one choice: what is stored, what is shown, and whether it
+// can still be picked.
+type PicklistValue struct {
+	Value  string `json:"value"`
+	Label  string `json:"label"`
+	Active bool   `json:"active"`
+}
+
+func (p *PicklistValue) UnmarshalJSON(data []byte) error {
+	type plain PicklistValue
+	// Swift required all three keys; active has no default there either.
+	value := plain{}
+	if err := decodeWith(data, &value, "value", "label", "active"); err != nil {
+		return err
+	}
+	*p = PicklistValue(value)
+	return nil
+}
+
+// DeleteConstraint is what happens to child records when the parent a lookup
+// points at is deleted.
+type DeleteConstraint string
+
+const (
+	// DeleteCascade deletes the children too, master-detail style.
+	DeleteCascade DeleteConstraint = "cascade"
+	// DeleteRestrict blocks the parent's delete.
+	DeleteRestrict DeleteConstraint = "restrict"
+	// DeleteSetNull clears the lookup; the default.
+	DeleteSetNull DeleteConstraint = "setNull"
+)
+
+func (d *DeleteConstraint) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, d, DeleteCascade, DeleteRestrict, DeleteSetNull)
+}
+
+// FieldDef is one field of an object. Optional settings are pointers or
+// omitted when empty, so they stay out of the JSON as they did in Swift.
+type FieldDef struct {
+	APIName  string    `json:"apiName"`
+	Label    string    `json:"label"`
+	Type     FieldType `json:"type"`
+	Required bool      `json:"required"`
+	Unique   bool      `json:"unique"`
+	// Indexed gives the field its own database index, so filters and sorts
+	// on it stop scanning every record of the object.
+	Indexed      bool    `json:"indexed"`
+	HelpText     *string `json:"helpText,omitempty"`
+	DefaultValue any     `json:"defaultValue,omitempty"`
+	// TrackHistory keeps the field's changes in the permanent audit trail.
+	// Absent means yes: history is opt-out, because a field nobody thought
+	// to tick is exactly the one an auditor asks about later.
+	TrackHistory *bool `json:"trackHistory,omitempty"`
+	// Encrypted stores the value sealed with ENCRYPTION_KEY. It can be read
+	// and edited like any other, but not searched, filtered, sorted, grouped,
+	// totalled, indexed or kept unique. Text-like types only.
+	Encrypted bool `json:"encrypted"`
+
+	// text
+	MaxLength *int `json:"maxLength,omitempty"`
+	// number, currency, percent
+	Precision *int     `json:"precision,omitempty"`
+	Scale     *int     `json:"scale,omitempty"`
+	MinValue  *float64 `json:"minValue,omitempty"`
+	MaxValue  *float64 `json:"maxValue,omitempty"`
+	// picklist
+	PicklistValues     []PicklistValue `json:"picklistValues,omitempty"`
+	RestrictedPicklist *bool           `json:"restrictedPicklist,omitempty"`
+	// reference
+	ReferenceTo      *string           `json:"referenceTo,omitempty"`
+	RelationshipName *string           `json:"relationshipName,omitempty"`
+	DeleteConstraint *DeleteConstraint `json:"deleteConstraint,omitempty"`
+	// formula
+	Formula           *string    `json:"formula,omitempty"`
+	FormulaReturnType *FieldType `json:"formulaReturnType,omitempty"`
+}
+
+func (f *FieldDef) UnmarshalJSON(data []byte) error {
+	type plain FieldDef
+	value := plain{}
+	if err := decodeWith(data, &value, "apiName", "label", "type"); err != nil {
+		return err
+	}
+	*f = FieldDef(value)
+	return nil
+}
+
+// IsComputed is true for formula fields, which are worked out on read and
+// never stored.
+func (f FieldDef) IsComputed() bool { return f.Type == TypeFormula }
+
+// TracksHistory says whether changes are recorded. A formula has no stored
+// value to have changed, so it never is, whatever the flag says.
+func (f FieldDef) TracksHistory() bool {
+	return !f.IsComputed() && (f.TrackHistory == nil || *f.TrackHistory)
+}
+
+// NeedsIndex is true when the field gets a database index. Lookups back
+// related lists, unique fields are checked on every save, and auto-numbers
+// need their high-water mark, so all three are indexed whether or not an
+// admin ticked the box.
+func (f FieldDef) NeedsIndex() bool {
+	if f.IsComputed() {
+		return false
+	}
+	return f.Indexed || f.Unique || f.Type == TypeReference || f.Type == TypeAutoNumber
+}
+
+// EncryptableTypes are the text-like types: their value is something to
+// keep secret and to read, never something to count, total or sort by.
+var EncryptableTypes = map[FieldType]bool{
+	TypeText: true, TypeTextarea: true, TypeEmail: true, TypePhone: true, TypeURL: true,
+}
+
+// ValidationRule blocks a save when its condition is true.
+type ValidationRule struct {
+	APIName      string `json:"apiName"`
+	Label        string `json:"label"`
+	Condition    string `json:"condition"`
+	ErrorMessage string `json:"errorMessage"`
+	// ErrorField attaches the error to this field instead of the whole record.
+	ErrorField *string `json:"errorField,omitempty"`
+	Active     bool    `json:"active"`
+}
+
+func (r *ValidationRule) UnmarshalJSON(data []byte) error {
+	type plain ValidationRule
+	value := plain{Active: true}
+	if err := decodeWith(data, &value, "apiName", "label", "condition", "errorMessage"); err != nil {
+		return err
+	}
+	*r = ValidationRule(value)
+	return nil
+}
+
+// SharingModel is who sees an object's records by default.
+type SharingModel string
+
+const (
+	// SharingPrivate shows records only to their owner and viewAll holders.
+	SharingPrivate         SharingModel = "private"
+	SharingPublicRead      SharingModel = "publicRead"
+	SharingPublicReadWrite SharingModel = "publicReadWrite"
+)
+
+func (s *SharingModel) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, s, SharingPrivate, SharingPublicRead, SharingPublicReadWrite)
+}
+
+// ObjectSchema defines one kind of record: its fields, rules and sharing.
+type ObjectSchema struct {
+	APIName     string  `json:"apiName"`
+	Label       string  `json:"label"`
+	LabelPlural string  `json:"labelPlural"`
+	Description *string `json:"description,omitempty"`
+	// NameField titles the record in lists, lookups and page headers.
+	NameField    string       `json:"nameField"`
+	SharingModel SharingModel `json:"sharingModel"`
+	// ShowInNavigation is false for junction objects, which are reached
+	// through related lists instead.
+	ShowInNavigation bool `json:"showInNavigation"`
+	// DisplayOrder sorts the navigation: lower first, unset last.
+	DisplayOrder    *int             `json:"displayOrder,omitempty"`
+	Fields          []FieldDef       `json:"fields"`
+	ValidationRules []ValidationRule `json:"validationRules"`
+}
+
+func (o *ObjectSchema) UnmarshalJSON(data []byte) error {
+	type plain ObjectSchema
+	value := plain{SharingModel: SharingPublicRead, ShowInNavigation: true}
+	if err := decodeWith(data, &value, "apiName", "label", "labelPlural", "nameField", "fields"); err != nil {
+		return err
+	}
+	if value.ValidationRules == nil {
+		value.ValidationRules = []ValidationRule{}
+	}
+	*o = ObjectSchema(value)
+	return nil
+}
+
+// Field finds a field by API name.
+func (o ObjectSchema) Field(apiName string) (FieldDef, bool) {
+	for _, field := range o.Fields {
+		if field.APIName == apiName {
+			return field, true
+		}
+	}
+	return FieldDef{}, false
+}
+
+// ReferenceFields are the object's lookups.
+func (o ObjectSchema) ReferenceFields() []FieldDef {
+	return o.fieldsWhere(func(f FieldDef) bool { return f.Type == TypeReference })
+}
+
+// TrackedFields are the fields whose changes go into history.
+func (o ObjectSchema) TrackedFields() []FieldDef {
+	return o.fieldsWhere(FieldDef.TracksHistory)
+}
+
+// EncryptedFields are the fields stored sealed.
+func (o ObjectSchema) EncryptedFields() []FieldDef {
+	return o.fieldsWhere(func(f FieldDef) bool { return f.Encrypted })
+}
+
+// SearchableFields are what list-view search covers: the name field when
+// it is stored, or every stored text-like field when the name is worked
+// out. One definition, used by the search query and both engines' search
+// indexes, so they cannot disagree about what "searchable" means.
+func (o ObjectSchema) SearchableFields() []FieldDef {
+	if name, ok := o.Field(o.NameField); ok && !name.IsComputed() && !name.Encrypted {
+		return []FieldDef{name}
+	}
+	// An encrypted value is different every time it is stored, so there is
+	// nothing in the database to match a search term against.
+	searchable := map[FieldType]bool{
+		TypeText: true, TypeTextarea: true, TypeEmail: true, TypePhone: true,
+		TypeURL: true, TypePicklist: true, TypeAutoNumber: true,
+	}
+	return o.fieldsWhere(func(f FieldDef) bool {
+		return !f.IsComputed() && !f.Encrypted && searchable[f.Type]
+	})
+}
+
+func (o ObjectSchema) fieldsWhere(keep func(FieldDef) bool) []FieldDef {
+	kept := []FieldDef{}
+	for _, field := range o.Fields {
+		if keep(field) {
+			kept = append(kept, field)
+		}
+	}
+	return kept
+}
