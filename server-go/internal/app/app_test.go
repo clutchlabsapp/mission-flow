@@ -16,8 +16,7 @@ import (
 func testApp(t *testing.T, cfg config.Config) *App {
 	t.Helper()
 	d := dbtest.Empty(t)
-	noViews := func(context.Context, *migrate.Tx) error { return nil }
-	if _, err := migrate.Run(context.Background(), d, migrate.All(noViews)); err != nil {
+	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
 		t.Fatal(err)
 	}
 	return New(cfg, d, slog.New(slog.NewTextHandler(io.Discard, nil)))

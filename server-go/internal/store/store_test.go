@@ -15,8 +15,7 @@ import (
 func testDB(t *testing.T) *db.DB {
 	t.Helper()
 	d := dbtest.Empty(t)
-	noViews := func(context.Context, *migrate.Tx) error { return nil }
-	if _, err := migrate.Run(context.Background(), d, migrate.All(noViews)); err != nil {
+	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
 		t.Fatal(err)
 	}
 	return d

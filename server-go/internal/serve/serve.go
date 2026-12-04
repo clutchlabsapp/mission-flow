@@ -95,7 +95,7 @@ func run(args []string, log *slog.Logger) error {
 	defer database.Close()
 	log.Info("database open", "engine", database.Flavor)
 
-	applied, err := migrate.Run(ctx, database, migrate.All(ensureDefaultViewsNotPorted))
+	applied, err := migrate.Run(ctx, database, migrate.All())
 	if err != nil {
 		return err
 	}
@@ -122,18 +122,4 @@ func run(args []string, log *slog.Logger) error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return server.Shutdown(shutdown)
-}
-
-// ensureDefaultViewsNotPorted stands in until the default view service is
-// ported. Only a database from before views existed, with objects in it,
-// needs it, and that is refused rather than migrated half-way.
-func ensureDefaultViewsNotPorted(ctx context.Context, tx *migrate.Tx) error {
-	var objects int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM object_definitions`).Scan(&objects); err != nil {
-		return err
-	}
-	if objects > 0 {
-		return db.StartupError("This database predates views. Open it once with the Swift server to upgrade it.")
-	}
-	return nil
 }

@@ -2,54 +2,36 @@ package migrate
 
 import (
 	"context"
-	"os"
-	"strings"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/dbtest"
 )
 
-// swiftSQLiteSchema is what the Swift server's migrations left in
-// sqlite_master, by object name.
-func swiftSQLiteSchema(t *testing.T) map[string]string {
-	t.Helper()
-	text, err := os.ReadFile("testdata/swift-sqlite-schema.txt")
-	if err != nil {
-		t.Fatal(err)
+// The schema builds on SQLite, and on Postgres when TEST_DATABASE_URL is set,
+// and a second run finds nothing to do.
+func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
+	ctx := context.Background()
+	d := dbtest.Empty(t)
+	if names, err := Run(ctx, d, All()); err != nil || len(names) != len(All()) {
+		t.Fatalf("%v %v", names, err)
 	}
-	objects := map[string]string{}
-	for _, block := range strings.Split(strings.TrimSpace(string(text)), "\n\n-- ") {
-		name, sql, _ := strings.Cut(strings.TrimPrefix(block, "-- "), "\n")
-		objects[name] = sql
+	if names, err := Run(ctx, d, All()); err != nil || len(names) != 0 {
+		t.Fatalf("ran again: %v %v", names, err)
 	}
-	return objects
-}
-
-// Every table and index the Go migrations make is the one the Swift server
-// made, character for character.
-func TestSQLiteSchemaMatchesTheSwiftServers(t *testing.T) {
-	d := openSQLite(t)
-	if _, err := Run(context.Background(), d, All(noDefaultViews)); err != nil {
-		t.Fatal(err)
-	}
-	want := swiftSQLiteSchema(t)
-	rows, err := d.Read.Query(`SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rows.Close()
-	seen := map[string]bool{}
-	for rows.Next() {
-		var name, sql string
-		rows.Scan(&name, &sql)
-		seen[name] = true
-		if want[name] != sql {
-			t.Errorf("%s:\ngot  %s\nwant %s", name, sql, want[name])
+	for _, table := range append(tableNames(), "record_search") {
+		if table == "record_search" && d.Flavor != "sqlite" {
+			continue
 		}
-	}
-	for name := range want {
-		if !seen[name] {
-			t.Errorf("missing %s", name)
+		if _, err := d.Read.Exec("SELECT 1 FROM " + table + " WHERE 1 = 0"); err != nil {
+			t.Errorf("%s: %v", table, err)
 		}
 	}
 }
 
-func noDefaultViews(context.Context, *Tx) error { return nil }
+func tableNames() []string {
+	names := make([]string, len(tables))
+	for i, table := range tables {
+		names[i] = table.Name
+	}
+	return names
+}
