@@ -1,0 +1,128 @@
+// Package store reads and writes the server's own tables: users, sessions,
+// tokens, the audit log and the rest that are not records.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/meta"
+)
+
+// User is a user with their profile's name and permissions.
+type User struct {
+	ID           string
+	Email        string
+	PasswordHash string
+	Name         string
+	IsAdmin      bool
+	IsActive     bool
+	ProfileID    *string
+	ProfileName  *string
+	Permissions  meta.PermissionSet
+}
+
+// PublicUser is a user as the API shows one: never the password hash.
+type PublicUser struct {
+	ID          string  `json:"id"`
+	Email       string  `json:"email"`
+	Name        string  `json:"name"`
+	IsAdmin     bool    `json:"isAdmin"`
+	IsActive    bool    `json:"isActive"`
+	ProfileID   *string `json:"profileID,omitempty"`
+	ProfileName *string `json:"profileName,omitempty"`
+}
+
+func (u *User) Public() PublicUser {
+	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, IsActive: u.IsActive,
+		ProfileID: u.ProfileID, ProfileName: u.ProfileName}
+}
+
+const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.profile_id, p.name, p.permissions
+	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
+
+// UserByEmail finds a user by email, which is stored lowercase. Nil if none.
+func UserByEmail(ctx context.Context, d *db.DB, email string) (*User, error) {
+	return scanUser(d.Read.QueryRowContext(ctx, userQuery+`WHERE u.email = $1`, strings.ToLower(email)))
+}
+
+// UserByID finds a user by id. Nil if none.
+func UserByID(ctx context.Context, d *db.DB, id string) (*User, error) {
+	return scanUser(d.Read.QueryRowContext(ctx, userQuery+`WHERE u.id = $1`, d.ID(id)))
+}
+
+func scanUser(row *sql.Row) (*User, error) {
+	var u User
+	var id, profileID db.NullID
+	var profileName sql.NullString
+	var permissions []byte
+	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &profileID, &profileName, &permissions)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	u.ID = id.ID
+	u.ProfileID = profileID.Ptr()
+	if profileName.Valid {
+		u.ProfileName = &profileName.String
+	}
+	u.Permissions = meta.PermissionSet{Objects: map[string]meta.ObjectPermission{}, Fields: map[string]meta.FieldAccess{}}
+	if permissions != nil {
+		if err := json.Unmarshal(permissions, &u.Permissions); err != nil {
+			return nil, err
+		}
+	}
+	return &u, nil
+}
+
+// Session is a browser session: the cookie holds only its token.
+type Session struct {
+	ID        string
+	UserID    string
+	ExpiresAt time.Time
+}
+
+// CreateSession stores a new session for a user.
+func CreateSession(ctx context.Context, d *db.DB, token, userID string, expires time.Time) error {
+	_, err := d.Write.ExecContext(ctx,
+		`INSERT INTO user_sessions (id, token, user_id, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)`,
+		db.NewID(), token, d.ID(userID), d.Time(expires), d.Time(time.Now()))
+	return err
+}
+
+// SessionByToken finds a session by its cookie token. Nil if none.
+func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, error) {
+	var s Session
+	var id, userID db.NullID
+	var expires db.NullTime
+	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, token).
+		Scan(&id, &userID, &expires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	s.ID, s.UserID, s.ExpiresAt = id.ID, userID.ID, expires.Time
+	return &s, nil
+}
+
+// DeleteSession signs a session out.
+func DeleteSession(ctx context.Context, d *db.DB, token string) error {
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, token)
+	return err
+}
+
+// DeleteExpiredSessions removes sessions past their expiry. Nothing else
+// does, so they would pile up for every user who stops coming back.
+func DeleteExpiredSessions(ctx context.Context, d *db.DB) error {
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE expires_at < $1`, d.Time(time.Now()))
+	return err
+}
