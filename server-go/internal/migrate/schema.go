@@ -117,7 +117,7 @@ var tables = []Table{
 		{Name: "object_api_name", Type: Text, Required: true},
 		{Name: "definition", Type: JSON, Required: true},
 		{Name: "visibility", Type: Text, Required: true},
-		{Name: "visible_to_profiles", Type: UUIDList, Required: true},
+		{Name: "visible_to_profiles", Type: JSON, Required: true},
 		{Name: "is_default", Type: Bool, Required: true, Default: "FALSE"},
 		{Name: "created_by", Type: UUID},
 	}, timestamps())},
@@ -127,7 +127,7 @@ var tables = []Table{
 		{Name: "description", Type: Text},
 		{Name: "tiles", Type: JSON, Required: true},
 		{Name: "visibility", Type: Text, Required: true},
-		{Name: "visible_to_profiles", Type: UUIDList, Required: true},
+		{Name: "visible_to_profiles", Type: JSON, Required: true},
 		{Name: "created_by", Type: UUID},
 	}, timestamps())},
 	// The app's name, logo and palettes, in one row.

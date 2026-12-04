@@ -6,9 +6,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 )
 
-// The SQLite text is compared with what the Swift server stored in
-// sqlite_master, character for character.
-func TestTablesAreWrittenAsFluentWroteThem(t *testing.T) {
+func TestTablesAreWrittenPerEngine(t *testing.T) {
 	users := Table{
 		Name: "users",
 		Columns: []Column{
@@ -38,7 +36,7 @@ func TestTablesAreWrittenAsFluentWroteThem(t *testing.T) {
 
 func TestPostgresTypes(t *testing.T) {
 	for columnType, want := range map[ColumnType]string{
-		JSON: "JSONB", DateTime: "TIMESTAMPTZ", Bool: "BOOLEAN", Int: "BIGINT", Bytes: "BYTEA", UUIDList: "UUID[]",
+		JSON: "JSONB", DateTime: "TIMESTAMPTZ", Bool: "BOOLEAN", Int: "BIGINT", Bytes: "BYTEA",
 	} {
 		if got := columnType.sql(db.Postgres); got != want {
 			t.Errorf("got %s want %s", got, want)

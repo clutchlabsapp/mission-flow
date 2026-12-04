@@ -7,8 +7,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 )
 
-// ColumnType is a column's kind, written as each engine's type the way the
-// Swift server's Fluent driver wrote it, so both servers make the same tables.
+// ColumnType is a column's kind, written as each engine's own type: JSON,
+// REAL dates and INTEGER bools on SQLite; JSONB, TIMESTAMPTZ and BOOLEAN on
+// Postgres.
 type ColumnType int
 
 const (
@@ -19,8 +20,6 @@ const (
 	Bool
 	Int
 	Bytes
-	// UUIDList is a list of ids: a uuid[] on Postgres, JSON text on SQLite.
-	UUIDList
 	// Identity is a whole-number primary key the database counts up itself.
 	Identity
 )
@@ -55,11 +54,6 @@ func (t ColumnType) sql(flavor db.Flavor) string {
 			return "BLOB"
 		}
 		return "BYTEA"
-	case UUIDList:
-		if sqlite {
-			return "JSON"
-		}
-		return "UUID[]"
 	case Identity:
 		if sqlite {
 			return "INTEGER PRIMARY KEY"
@@ -98,7 +92,7 @@ func (c Column) sql(flavor db.Flavor) string {
 }
 
 // Table is a table to create. Unique lists the column groups that must be
-// unique, each becoming a constraint named the way Fluent names them.
+// unique, each becoming a constraint named uq:table.column.
 type Table struct {
 	Name    string
 	Columns []Column
