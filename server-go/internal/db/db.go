@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -66,7 +67,7 @@ func (d *DB) Close() error {
 
 // sqlitePragmas are set on every connection. WAL lets reads carry on while a
 // write is in progress; busy_timeout waits for a lock instead of failing at
-// once; foreign keys are on because the Swift server had them on.
+// once; foreign keys are on so references are enforced.
 var sqlitePragmas = []string{"journal_mode(WAL)", "busy_timeout(5000)", "foreign_keys(1)", "synchronous(NORMAL)"}
 
 func openSQLite(ctx context.Context, path string) (*DB, error) {
@@ -99,7 +100,7 @@ func openSQLite(ctx context.Context, path string) (*DB, error) {
 }
 
 func openPostgres(ctx context.Context, databaseURL string) (*DB, error) {
-	pool, err := sql.Open("pgx", withDefaultSSLMode(databaseURL))
+	pool, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return nil, err
 	}
@@ -108,19 +109,6 @@ func openPostgres(ctx context.Context, databaseURL string) (*DB, error) {
 		return nil, fmt.Errorf("connecting to Postgres: %w", err)
 	}
 	return &DB{Flavor: Postgres, Read: pool, Write: pool}, nil
-}
-
-// withDefaultSSLMode turns TLS off unless the URL asks for it, as the Swift
-// server always did.
-func withDefaultSSLMode(databaseURL string) string {
-	parsed, err := url.Parse(databaseURL)
-	if err != nil || parsed.Query().Has("sslmode") {
-		return databaseURL
-	}
-	query := parsed.Query()
-	query.Set("sslmode", "disable")
-	parsed.RawQuery = query.Encode()
-	return parsed.String()
 }
 
 // requireWritableFolder fails with a plain explanation when SQLite could not

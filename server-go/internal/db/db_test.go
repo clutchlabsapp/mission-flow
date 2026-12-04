@@ -55,12 +55,3 @@ func TestAnUnwritableFolderIsExplained(t *testing.T) {
 		t.Errorf("got %v", err)
 	}
 }
-
-func TestPostgresTLSIsOffUnlessAsked(t *testing.T) {
-	if got := withDefaultSSLMode("postgres://u:p@h:5432/mf"); !strings.Contains(got, "sslmode=disable") {
-		t.Error(got)
-	}
-	if got := withDefaultSSLMode("postgres://u:p@h/mf?sslmode=require"); got != "postgres://u:p@h/mf?sslmode=require" {
-		t.Error(got)
-	}
-}
