@@ -11,6 +11,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/keys"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/serve"
 )
 
 func main() {
@@ -28,6 +29,8 @@ func run(command string, args []string) int {
 		// Before anything else: it runs every few seconds in the container,
 		// and booting the app to answer it would open the database each time.
 		return health.Run(health.ParseOptions(args, os.Getenv), os.Stderr)
+	case "serve":
+		return serve.Run(args)
 	case "generate-key":
 		// Nothing but the key on stdout, so KEY=$(App generate-key) works.
 		fmt.Println(keys.Generate())
