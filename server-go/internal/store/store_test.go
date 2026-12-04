@@ -2,31 +2,21 @@ package store
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/migrate"
 )
 
-// testDB is a migrated database: SQLite, or Postgres when TEST_DATABASE_URL
-// is set, since every query here must work on both.
+// testDB is a migrated database on SQLite, or on Postgres when
+// TEST_DATABASE_URL is set.
 func testDB(t *testing.T) *db.DB {
 	t.Helper()
-	ctx := context.Background()
-	url := "sqlite://" + filepath.Join(t.TempDir(), "test.sqlite")
-	if server := os.Getenv("TEST_DATABASE_URL"); server != "" {
-		url = scratchPostgres(t, server)
-	}
-	d, err := db.Open(ctx, url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { d.Close() })
+	d := dbtest.Empty(t)
 	noViews := func(context.Context, *migrate.Tx) error { return nil }
-	if _, err := migrate.Run(ctx, d, migrate.All(noViews)); err != nil {
+	if _, err := migrate.Run(context.Background(), d, migrate.All(noViews)); err != nil {
 		t.Fatal(err)
 	}
 	return d

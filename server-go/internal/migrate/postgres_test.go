@@ -3,51 +3,17 @@ package migrate
 import (
 	"context"
 	"database/sql"
-	"fmt"
-	"net/url"
 	"os"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/dbtest"
 )
-
-// openPostgres makes a fresh, empty database on the server TEST_DATABASE_URL
-// names, and drops it afterwards. Without that variable the test is skipped.
-func openPostgres(t *testing.T) *db.DB {
-	t.Helper()
-	server := os.Getenv("TEST_DATABASE_URL")
-	if server == "" {
-		t.Skip("set TEST_DATABASE_URL to a Postgres server to run this")
-	}
-	ctx := context.Background()
-	admin, err := db.Open(ctx, server)
-	if err != nil {
-		t.Fatal(err)
-	}
-	name := fmt.Sprintf("mf_test_%d", time.Now().UnixNano())
-	if _, err := admin.Write.Exec("CREATE DATABASE " + name); err != nil {
-		t.Fatal(err)
-	}
-	parsed, _ := url.Parse(server)
-	parsed.Path = "/" + name
-	d, err := db.Open(ctx, parsed.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		d.Close()
-		admin.Write.Exec("DROP DATABASE " + name)
-		admin.Close()
-	})
-	return d
-}
 
 // The Go migrations leave Postgres's catalog exactly as the Swift server's
 // did: every column, type, default, constraint and index.
 func TestPostgresSchemaMatchesTheSwiftServers(t *testing.T) {
-	d := openPostgres(t)
+	d := dbtest.Postgres(t)
 	if _, err := Run(context.Background(), d, All(noDefaultViews)); err != nil {
 		t.Fatal(err)
 	}
