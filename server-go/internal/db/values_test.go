@@ -33,3 +33,20 @@ func TestSQLiteTimesAreFluentsSeconds(t *testing.T) {
 		t.Error("Postgres stores the time itself")
 	}
 }
+
+func TestNullableScans(t *testing.T) {
+	var moment NullTime
+	if moment.Scan(nil) != nil || moment.Ptr() != nil {
+		t.Error("an empty time")
+	}
+	if moment.Scan(1.5) != nil || moment.Ptr() == nil || moment.Time.UnixMilli() != 1500 {
+		t.Error("a SQLite time")
+	}
+	var id NullID
+	if id.Scan(nil) != nil || id.Ptr() != nil || id.Arg() != nil {
+		t.Error("an empty id")
+	}
+	if id.Scan("ab-cd") != nil || *id.Ptr() != "AB-CD" {
+		t.Error("a Postgres id comes back uppercase")
+	}
+}

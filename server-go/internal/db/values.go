@@ -47,3 +47,65 @@ func ScanTime(value any) (time.Time, error) {
 	}
 	return time.Time{}, fmt.Errorf("cannot read %T as a time", value)
 }
+
+// NullTime scans a stored moment that may be empty, from either engine.
+type NullTime struct {
+	Time  time.Time
+	Valid bool
+}
+
+func (n *NullTime) Scan(value any) error {
+	if value == nil {
+		*n = NullTime{}
+		return nil
+	}
+	t, err := ScanTime(value)
+	*n = NullTime{Time: t, Valid: err == nil}
+	return err
+}
+
+// Ptr is the time, or nil when empty.
+func (n NullTime) Ptr() *time.Time {
+	if !n.Valid {
+		return nil
+	}
+	return &n.Time
+}
+
+// NullID scans an id that may be empty, from either engine, as uppercase.
+type NullID struct {
+	ID    string
+	Valid bool
+}
+
+func (n *NullID) Scan(value any) error {
+	switch v := value.(type) {
+	case nil:
+		*n = NullID{}
+	case string:
+		*n = NullID{ID: strings.ToUpper(v), Valid: true}
+	case []byte:
+		*n = NullID{ID: strings.ToUpper(string(v)), Valid: true}
+	case [16]byte:
+		*n = NullID{ID: strings.ToUpper(uuid.UUID(v).String()), Valid: true}
+	default:
+		return fmt.Errorf("cannot read %T as an id", value)
+	}
+	return nil
+}
+
+// Ptr is the id, or nil when empty.
+func (n NullID) Ptr() *string {
+	if !n.Valid {
+		return nil
+	}
+	return &n.ID
+}
+
+// Arg is the id to bind in a query, or NULL.
+func (n NullID) Arg() any {
+	if !n.Valid {
+		return nil
+	}
+	return n.ID
+}
