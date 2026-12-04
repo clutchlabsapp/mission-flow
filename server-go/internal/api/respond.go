@@ -27,9 +27,18 @@ type Server struct {
 	Log     *slog.Logger
 }
 
+// WriterFunc is a HandlerFunc that also sets response headers, such as a
+// cookie, before its value is written.
+type WriterFunc func(w http.ResponseWriter, r *http.Request) (any, error)
+
 // Handle adapts a HandlerFunc: it limits the body, encodes the result, and
 // turns errors, and panics, into the JSON error body.
 func (s *Server) Handle(h HandlerFunc) http.Handler {
+	return s.HandleWriter(func(_ http.ResponseWriter, r *http.Request) (any, error) { return h(r) })
+}
+
+// HandleWriter is Handle for a WriterFunc.
+func (s *Server) HandleWriter(h WriterFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if recovered := recover(); recovered != nil {
@@ -42,7 +51,7 @@ func (s *Server) Handle(h HandlerFunc) http.Handler {
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, MaxBodySize)
-		value, err := h(r)
+		value, err := h(w, r)
 		if err != nil {
 			s.WriteError(w, r, err)
 			return

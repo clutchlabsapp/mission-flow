@@ -19,6 +19,11 @@ func (r *Router) Handle(pattern string, h HandlerFunc) {
 	r.mux.Handle(pattern, r.server.Handle(h))
 }
 
+// HandleWriter adds a route answered by a WriterFunc.
+func (r *Router) HandleWriter(pattern string, h WriterFunc) {
+	r.mux.Handle(pattern, r.server.HandleWriter(h))
+}
+
 // HandleHTTP adds a route answered by a plain handler, for files and streams.
 func (r *Router) HandleHTTP(pattern string, h http.Handler) {
 	r.mux.Handle(pattern, h)
