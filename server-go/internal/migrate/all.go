@@ -20,5 +20,9 @@ func All(ensureDefaultViews func(context.Context, *Tx) error) []Migration {
 		addAPITokens,
 		addFieldHistory,
 		addAuditLog,
+		addAttachments,
+		addDeleteBatches,
+		addRecordComments,
+		addEncryptionCheck,
 	}
 }
