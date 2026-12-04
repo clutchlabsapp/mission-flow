@@ -1,0 +1,75 @@
+// Package config reads the settings the server takes from its environment,
+// the same variables the Swift server read.
+package config
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
+)
+
+// Config is every setting, read once at startup.
+type Config struct {
+	DatabaseURL string
+	// Production is Vapor's --env production: it hides error detail and
+	// marks the session cookie Secure unless told otherwise.
+	Production bool
+	// TrustedProxy says a reverse proxy sets X-Forwarded-For and -Proto, so
+	// they may be believed.
+	TrustedProxy   bool
+	SessionTTLDays int
+	// SessionCookieSecure overrides how the cookie's Secure flag is decided.
+	SessionCookieSecure *bool
+	// WebRoot is a folder of web app files to serve instead of the built-in
+	// ones.
+	WebRoot string
+	// EventRetentionDays is how long the event feed keeps entries;
+	// EventLagSeconds is how far behind now the feed reads, so that a slow
+	// transaction cannot commit behind a consumer's cursor.
+	EventRetentionDays int
+	EventLagSeconds    float64
+}
+
+// FromEnvironment reads the settings through getenv, usually os.Getenv.
+func FromEnvironment(getenv func(string) string) Config {
+	c := Config{
+		DatabaseURL:        getenv("DATABASE_URL"),
+		TrustedProxy:       IsTrue(getenv("TRUSTED_PROXY")),
+		SessionTTLDays:     intOr(getenv("SESSION_TTL_DAYS"), 14),
+		WebRoot:            getenv("WEB_ROOT"),
+		EventRetentionDays: max(intOr(getenv("EVENT_RETENTION_DAYS"), 7), 1),
+		EventLagSeconds:    max(floatOr(getenv("EVENT_LAG_SECONDS"), 5), 0),
+	}
+	if c.DatabaseURL == "" {
+		c.DatabaseURL = db.DefaultURL
+	}
+	if secure := getenv("SESSION_COOKIE_SECURE"); secure != "" {
+		value := IsTrue(secure)
+		c.SessionCookieSecure = &value
+	}
+	return c
+}
+
+// IsTrue reads a yes-or-no setting: true, 1 and yes, in any case, are yes.
+func IsTrue(value string) bool {
+	switch strings.ToLower(value) {
+	case "true", "1", "yes":
+		return true
+	}
+	return false
+}
+
+func intOr(value string, fallback int) int {
+	if n, err := strconv.Atoi(value); err == nil {
+		return n
+	}
+	return fallback
+}
+
+func floatOr(value string, fallback float64) float64 {
+	if n, err := strconv.ParseFloat(value, 64); err == nil {
+		return n
+	}
+	return fallback
+}
