@@ -10,7 +10,9 @@ import (
 // Visible is which questions are asked, given the answers so far. A hidden
 // question's answer counts as blank, so a condition that reads it sees a
 // blank too; that can hide further questions, so it repeats until nothing
-// changes. A condition that fails to evaluate hides its question.
+// changes. Conditions see calculations worked out from what is asked; a
+// calculation is worked out whether or not it is shown itself. A
+// condition that fails to evaluate hides its question.
 //
 // The web app works this out the same way, so what a person sees is what
 // is saved.
@@ -35,6 +37,7 @@ func Visible(definition Definition, input map[string]any) map[string]bool {
 				fields[q.APIName] = nil
 			}
 		}
+		fields = Calculate(definition, fields)
 		changed := false
 		for _, q := range questions {
 			shown := true
@@ -55,14 +58,15 @@ func Visible(definition Definition, input map[string]any) map[string]bool {
 }
 
 // Answers checks a submission and returns what to save: the answer to each
-// question asked, in its field's form. Anything else sent is ignored, and a
-// question not asked is not saved. Every problem is reported at once.
+// question asked, in its field's form, and the calculations worked out from
+// them. Anything else sent is ignored, calculations included, and a question
+// not asked is not saved. Every problem is reported at once.
 func Answers(definition Definition, input map[string]any) (meta.Data, error) {
 	visible := Visible(definition, input)
 	data := meta.Data{}
 	var errs []api.FieldError
 	for _, q := range definition.Questions() {
-		if !visible[q.APIName] {
+		if !visible[q.APIName] || IsCalculated(q.FieldDef) {
 			continue
 		}
 		value, given := input[q.APIName]
@@ -85,6 +89,19 @@ func Answers(definition Definition, input map[string]any) (meta.Data, error) {
 	}
 	if len(errs) > 0 {
 		return nil, api.ValidationFailure{Errors: errs}
+	}
+	answers := map[string]any{}
+	for _, q := range definition.Questions() {
+		answers[q.APIName] = data[q.APIName]
+	}
+	worked := Calculate(definition, answers)
+	for _, q := range definition.Questions() {
+		if !visible[q.APIName] || (q.Type != meta.TypeRepeat && !IsCalculated(q.FieldDef)) {
+			continue
+		}
+		if value := worked[q.APIName]; value != nil {
+			data[q.APIName] = value
+		}
 	}
 	return data, nil
 }

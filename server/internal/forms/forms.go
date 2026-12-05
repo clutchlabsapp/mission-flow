@@ -20,7 +20,8 @@ import (
 )
 
 // Question is one thing the form asks: a field of any type a record field
-// can be, except lookups, formulas and auto-numbers.
+// can be, except lookups and auto-numbers. A formula question is one the
+// form works out itself; see Calculate.
 type Question struct {
 	meta.FieldDef
 	// ShowWhen is a formula over the form's other answers; the question is
@@ -145,8 +146,42 @@ func Normalize(d *Definition) {
 			// Entries are never indexed, compared or sealed one by one.
 			field.Unique, field.Indexed, field.Encrypted = false, false, false
 			field.TrackHistory = nil
+			normalizeCalculation(field)
+			for k := range field.Fields {
+				normalizeCalculation(&field.Fields[k])
+			}
 		}
 	}
+}
+
+// normalizeCalculation: nobody answers a calculation, so it is never
+// required and has no default, and it gives a number unless told otherwise.
+func normalizeCalculation(field *meta.FieldDef) {
+	if !IsCalculated(*field) {
+		return
+	}
+	field.Required, field.DefaultValue, field.Fields = false, nil, nil
+	if field.FormulaReturnType == nil {
+		number := meta.TypeNumber
+		field.FormulaReturnType = &number
+	}
+}
+
+// standIn is the field as the shared field checks see it: they refuse
+// formulas outside an object, so a calculation stands in as text and is
+// checked by checkCalculations instead.
+func standIn(field meta.FieldDef) meta.FieldDef {
+	if IsCalculated(field) {
+		field.Type = meta.TypeText
+	}
+	if len(field.Fields) > 0 {
+		columns := make([]meta.FieldDef, len(field.Fields))
+		for i, column := range field.Fields {
+			columns[i] = standIn(column)
+		}
+		field.Fields = columns
+	}
+	return field
 }
 
 // Validate checks a form before it is saved.
@@ -170,14 +205,22 @@ func Validate(form Form) error {
 	}
 	fields := make([]meta.FieldDef, len(questions))
 	for i, q := range questions {
-		fields[i] = q.FieldDef
+		fields[i] = standIn(q.FieldDef)
 	}
 	if err := objects.ValidateFields(fields); err != nil {
 		return err
 	}
+	if err := checkCalculations(definition); err != nil {
+		return err
+	}
+	// A condition may read any answer, calculations included, and the
+	// columns of repeating questions.
 	asked := map[string]bool{}
 	for _, q := range questions {
 		asked[q.APIName] = true
+		for _, column := range q.Fields {
+			asked[q.APIName+"."+column.APIName] = true
+		}
 	}
 	for _, q := range questions {
 		if err := checkShowWhen(q, asked); err != nil {
@@ -216,7 +259,7 @@ func checkShowWhen(q Question, asked map[string]bool) error {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if name == q.APIName {
+		if name == q.APIName || strings.HasPrefix(name, q.APIName+".") {
 			return fail("The condition on '%s' cannot depend on its own answer", q.Label)
 		}
 		if !asked[name] {
@@ -225,7 +268,9 @@ func checkShowWhen(q Question, asked map[string]bool) error {
 	}
 	answers := map[string]any{}
 	for name := range asked {
-		answers[name] = nil
+		if !strings.Contains(name, ".") {
+			answers[name] = nil
+		}
 	}
 	if _, err := formula.EvaluateExpr(expr, formula.Context{Fields: answers}); err != nil {
 		return fail("Condition on '%s': %s", q.Label, err.Error())
