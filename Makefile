@@ -36,9 +36,11 @@ build: build-web
 serve-all: build-web
 	cd server && go run . serve --hostname 0.0.0.0 --port 8080
 
-# SQLite always; Postgres too when TEST_DATABASE_URL is set.
+# SQLite always; Postgres too when TEST_DATABASE_URL is set. Then the
+# browser's formula evaluator, against the same cases as the server's.
 test:
 	cd server && go vet ./... && go test ./...
+	cd web && npm test
 
 # Retakes every image in docs/images from a throwaway database filled with the
 # docs' sample organisation. Needs Playwright's Chromium once:

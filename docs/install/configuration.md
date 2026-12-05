@@ -105,6 +105,11 @@ cd server && TEST_DATABASE_URL=postgres://missionflow:missionflow@localhost:5433
 Every integration test runs once per available engine, so a change that works on
 one and breaks the other fails the build.
 
+The web app has its own copy of the formula language, so forms can show a
+formula's answer before saving. `cd web && npm test` runs it against the same
+cases as the server (`server/internal/formula/testdata/cases.json`), so the two
+cannot drift apart. `make test` runs both suites.
+
 ---
 
 Next: [Going to production](production.md)
