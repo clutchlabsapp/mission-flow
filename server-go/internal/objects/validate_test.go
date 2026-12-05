@@ -1,0 +1,119 @@
+package objects
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/meta"
+)
+
+func ptr[T any](v T) *T { return &v }
+
+func account() meta.ObjectSchema {
+	return meta.ObjectSchema{APIName: "account", Label: "Account", NameField: "name", Fields: []meta.FieldDef{
+		{APIName: "name", Label: "Name", Type: meta.TypeText},
+		{APIName: "revenue", Label: "Revenue", Type: meta.TypeCurrency},
+	}}
+}
+
+func TestValidateAcceptsAGoodSchema(t *testing.T) {
+	s := account()
+	s.Fields = append(s.Fields,
+		meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")},
+		meta.FieldDef{APIName: "parentName", Label: "Parent name", Type: meta.TypeFormula, Formula: ptr("parent.name & '!'")},
+		meta.FieldDef{APIName: "pin", Label: "PIN", Type: meta.TypeText, Encrypted: true},
+	)
+	s.ValidationRules = []meta.ValidationRule{{APIName: "positive", Label: "Positive", Condition: "revenue < 0", ErrorField: ptr("revenue")}}
+	if err := Validate(s, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestValidateRefusesBadSchemas(t *testing.T) {
+	cases := map[string]struct {
+		change func(*meta.ObjectSchema)
+		want   string
+	}{
+		"bad object name":    {func(s *meta.ObjectSchema) { s.APIName = "1st" }, "must start with a letter"},
+		"long name":          {func(s *meta.ObjectSchema) { s.APIName = strings.Repeat("a", 61) }, "1-60 characters"},
+		"non-ascii name":     {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "café" }, "only letters, numbers"},
+		"dotted field":       {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "a.b" }, "only letters, numbers"},
+		"no fields":          {func(s *meta.ObjectSchema) { s.Fields = nil }, "at least one field"},
+		"reserved":           {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "ownerId" }, "reserved"},
+		"duplicate":          {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "name" }, "Duplicate field"},
+		"missing name field": {func(s *meta.ObjectSchema) { s.NameField = "title" }, "not a field"},
+		"multipicklist name": {func(s *meta.ObjectSchema) {
+			s.Fields[0] = meta.FieldDef{APIName: "name", Label: "Name", Type: meta.TypeMultipicklist,
+				PicklistValues: []meta.PicklistValue{{Value: "a", Label: "A", Active: true}}}
+		}, "multi-select"},
+		"encrypted number": {func(s *meta.ObjectSchema) { s.Fields[1].Encrypted = true }, "cannot be encrypted"},
+		"encrypted unique": {func(s *meta.ObjectSchema) {
+			s.Fields = append(s.Fields, meta.FieldDef{APIName: "pin", Label: "PIN", Type: meta.TypeText, Encrypted: true, Unique: true})
+		}, "encrypted and unique"},
+		"encrypted name": {func(s *meta.ObjectSchema) { s.Fields[0].Encrypted = true }, "names the record"},
+		"empty picklist": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "p", Label: "P", Type: meta.TypePicklist}
+		}, "at least one value"},
+		"duplicate choice": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "p", Label: "P", Type: meta.TypePicklist,
+				PicklistValues: []meta.PicklistValue{{Value: "a"}, {Value: "a"}}}
+		}, "duplicate value 'a'"},
+		"lookup to nothing": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "x", Label: "X", Type: meta.TypeReference, ReferenceTo: ptr("nothing")}
+		}, "unknown object"},
+		"lookup without target": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "x", Label: "X", Type: meta.TypeReference}
+		}, "must name the object"},
+		"empty formula": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "f", Label: "F", Type: meta.TypeFormula}
+		}, "needs an expression"},
+		"formula reads itself": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "f", Label: "F", Type: meta.TypeFormula, Formula: ptr("f + 1")}
+		}, "Formula field 'F'"},
+		"required formula": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = meta.FieldDef{APIName: "f", Label: "F", Type: meta.TypeFormula, Formula: ptr("1"), Required: true}
+		}, "cannot be required"},
+		"rule through a lookup": {func(s *meta.ObjectSchema) {
+			s.Fields = append(s.Fields, meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")})
+			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "parent.name = ''"}}
+		}, "reads a related record"},
+		"rule syntax": {func(s *meta.ObjectSchema) {
+			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "revenue <"}}
+		}, "Validation rule 'R'"},
+		"rule error field": {func(s *meta.ObjectSchema) {
+			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "false", ErrorField: ptr("nope")}}
+		}, "unknown field 'nope'"},
+		"duplicate rule": {func(s *meta.ObjectSchema) {
+			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "false"}, {APIName: "r", Label: "R", Condition: "false"}}
+		}, "Duplicate validation rule"},
+	}
+	for name, c := range cases {
+		s := account()
+		c.change(&s)
+		err := Validate(s, nil, nil)
+		if abort, ok := err.(api.Abort); !ok || abort.Status != 400 || !strings.Contains(abort.Reason, c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestValidateProtectsStoredValues(t *testing.T) {
+	previous := account()
+	previous.Fields = append(previous.Fields, meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")})
+	contact := meta.ObjectSchema{APIName: "contact", NameField: "name", Fields: []meta.FieldDef{{APIName: "name", Type: meta.TypeText}}}
+
+	retyped := account()
+	retyped.Fields[1].Type = meta.TypeNumber
+	if err := Validate(retyped, &previous, nil); err == nil || !strings.Contains(err.Error(), "cannot change type") {
+		t.Errorf("retyped: %v", err)
+	}
+	repointed := account()
+	repointed.Fields = append(repointed.Fields, meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("contact")})
+	if err := Validate(repointed, &previous, []meta.ObjectSchema{contact}); err == nil || !strings.Contains(err.Error(), "what it references") {
+		t.Errorf("repointed: %v", err)
+	}
+	if err := Validate(account(), &previous, nil); err != nil {
+		t.Errorf("removing a field: %v", err)
+	}
+}
