@@ -37,10 +37,15 @@ func (a *App) recordService(r *http.Request) (*records.Service, meta.ObjectSchem
 	if err != nil {
 		return nil, meta.ObjectSchema{}, err
 	}
+	return a.newRecordService(caller), *schema, nil
+}
+
+// newRecordService is the record service acting as the caller.
+func (a *App) newRecordService(caller *auth.Context) *records.Service {
 	return &records.Service{
 		DB: a.DB, Cipher: a.Cipher, Caller: caller, Log: a.Log,
 		Lag: time.Duration(a.Config.EventLagSeconds * float64(time.Second)),
-	}, *schema, nil
+	}
 }
 
 // recordInput is a create or update: the values, and optionally an owner.
