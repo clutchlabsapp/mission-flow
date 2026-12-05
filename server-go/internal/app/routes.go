@@ -32,5 +32,6 @@ func (a *App) router() *api.Router {
 	a.recordRoutes(router)
 	a.viewRoutes(router)
 	a.dashboardRoutes(router)
+	a.eventRoutes(router)
 	return router
 }
