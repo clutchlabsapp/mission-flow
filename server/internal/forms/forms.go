@@ -248,3 +248,29 @@ func (d Definition) ThankYou() string {
 	}
 	return defaultThankYou
 }
+
+// CheckChange refuses a change that would reread answers already saved: a
+// question, or a repeating question's row field, taking another kind of
+// answer once the form has entries.
+func CheckChange(previous, next Definition, entries int) error {
+	if entries == 0 {
+		return nil
+	}
+	for _, old := range previous.Questions() {
+		q, ok := next.Question(old.APIName)
+		if !ok {
+			continue
+		}
+		if q.Type != old.Type {
+			return fail("'%s' already has answers, so its kind of answer cannot change; add a new question instead", old.Label)
+		}
+		for _, oldColumn := range old.Fields {
+			for _, column := range q.Fields {
+				if column.APIName == oldColumn.APIName && column.Type != oldColumn.Type {
+					return fail("'%s' in '%s' already has answers, so its kind of answer cannot change", oldColumn.Label, old.Label)
+				}
+			}
+		}
+	}
+	return nil
+}

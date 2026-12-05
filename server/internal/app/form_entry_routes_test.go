@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -35,6 +36,12 @@ func TestAdminsWorkThroughEntries(t *testing.T) {
 	}
 	if callAs(t, a, admin, "GET", base+"?status=Called", "", &page); page.Total != 1 || page.Entries[0].ID != first {
 		t.Errorf("by status: %+v", page)
+	}
+
+	retyped := strings.Replace(signUp, `"type":"checkbox"`, `"type":"text"`, 1)
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, retyped, nil); w.Code != 400 ||
+		!strings.Contains(w.Body.String(), "already has answers") {
+		t.Errorf("retyped a question with answers: %d %s", w.Code, w.Body)
 	}
 
 	user := &auth.Context{UserID: adaID, Name: "Ada"}

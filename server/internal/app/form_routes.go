@@ -128,7 +128,15 @@ func (a *App) updateForm(r *http.Request) (any, error) {
 	if err := api.DecodeRequired(r, &input, "name", "slug", "definition"); err != nil {
 		return nil, err
 	}
+	previous := f.Definition
 	if err := a.applyForm(r.Context(), f, input); err != nil {
+		return nil, err
+	}
+	counts, err := forms.EntryCounts(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	if err := forms.CheckChange(previous, f.Definition, counts[f.ID]); err != nil {
 		return nil, err
 	}
 	if err := forms.Save(r.Context(), a.DB, f); err != nil {
@@ -136,8 +144,7 @@ func (a *App) updateForm(r *http.Request) (any, error) {
 	}
 	a.Audit(r, store.AuditFormUpdated, AuditOptions{Target: "form", TargetID: f.ID,
 		Detail: map[string]any{"name": f.Name, "slug": f.Slug, "isActive": f.IsActive}})
-	counts, err := forms.EntryCounts(r.Context(), a.DB)
-	return summarizeForm(*f, counts[f.ID]), err
+	return summarizeForm(*f, counts[f.ID]), nil
 }
 
 // deleteForm removes the form and its entries.

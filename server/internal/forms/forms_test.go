@@ -227,3 +227,20 @@ func TestFormsAndEntriesAreStoredAndFed(t *testing.T) {
 		t.Error("a deleted form's entries stayed")
 	}
 }
+
+func TestCheckChangeKeepsAnsweredQuestionsTheirKind(t *testing.T) {
+	before := sample(t).Definition
+	after := sample(t).Definition
+	after.Sections[0].Fields[2].Type = meta.TypeText
+	if err := CheckChange(before, after, 0); err != nil {
+		t.Errorf("no entries yet: %v", err)
+	}
+	if got := reason(CheckChange(before, after, 1)); !strings.Contains(got, "'Has children' already has answers") {
+		t.Errorf("got %q", got)
+	}
+	after = sample(t).Definition
+	after.Sections[0].Fields[3].Fields[1].Type = meta.TypeText
+	if got := reason(CheckChange(before, after, 1)); !strings.Contains(got, "'Age' in 'Children'") {
+		t.Errorf("row field: %q", got)
+	}
+}
