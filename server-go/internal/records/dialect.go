@@ -109,9 +109,3 @@ func (d Dialect) Like() string {
 	}
 	return "LIKE"
 }
-
-// False and True are boolean literals both engines read.
-const (
-	sqlFalse = "1 = 0"
-	sqlTrue  = "1 = 1"
-)
