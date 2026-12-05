@@ -30,6 +30,7 @@ func (a *App) router() *api.Router {
 	a.authRoutes(router)
 	a.metadataRoutes(router)
 	a.recordRoutes(router)
+	a.attachmentRoutes(router)
 	a.viewRoutes(router)
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)

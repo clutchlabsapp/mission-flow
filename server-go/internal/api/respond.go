@@ -10,8 +10,9 @@ import (
 	"runtime/debug"
 )
 
-// MaxBodySize is the largest request body accepted, as in the Swift server.
-const MaxBodySize = 10 << 20
+// MaxBodySize is the largest request body accepted: a 10 MB file upload
+// with room for the form around it.
+const MaxBodySize = 11 << 20
 
 // HandlerFunc answers a request with a value to send as JSON, or an error.
 // A nil value with no error is 204 No Content.
@@ -19,6 +20,10 @@ type HandlerFunc func(r *http.Request) (any, error)
 
 // Status is a reply with no body.
 type Status int
+
+// Written is returned by a WriterFunc that has sent the response itself,
+// such as a file download.
+type Written struct{}
 
 // Server holds what every handler shares.
 type Server struct {
@@ -61,6 +66,7 @@ func (s *Server) HandleWriter(h WriterFunc) http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 		case Status:
 			w.WriteHeader(int(v))
+		case Written:
 		default:
 			WriteJSON(w, http.StatusOK, v)
 		}
