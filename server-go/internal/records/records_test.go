@@ -3,6 +3,7 @@ package records
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/dbtest"
@@ -25,3 +26,5 @@ func exec(t *testing.T, d *db.DB, query string, args ...any) {
 		t.Fatalf("%s: %v", query, err)
 	}
 }
+
+func timeNow() time.Time { return time.Now() }
