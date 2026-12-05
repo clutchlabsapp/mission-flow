@@ -1,0 +1,64 @@
+package records
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/meta"
+)
+
+func TestHistoryReadsAsTheCallerWouldSeeTheRecord(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: meID, IsAdmin: true}}
+	created, err := admin.Create(ctx, f.schemas["account"], meta.Data{"name": "Hooli", "tier": "gold", "pin": "42"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []meta.Data{{"tier": "silver"}, {"pin": "43"}, {"name": "Hooli XYZ"}} {
+		if _, err := admin.Update(ctx, f.schemas["account"], created.ID, change, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := admin.Update(ctx, f.schemas["account"], created.ID, meta.Data{}, &[]string{otherID}[0]); err != nil {
+		t.Fatal(err)
+	}
+
+	full, err := admin.History(ctx, f.schemas["account"], created.ID, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if full.Total != 5 || len(full.Entries) != 5 {
+		t.Fatalf("admin history = %+v", full)
+	}
+	owner, pin, first := full.Entries[0], full.Entries[2], full.Entries[4]
+	if owner.ChangeType != "ownerChanged" || *owner.OldLabel != "Me" || *owner.NewLabel != "Other" || *owner.ActorName != "Me" {
+		t.Errorf("owner change = %+v", owner)
+	}
+	if pin.OldValue != "42" || pin.NewValue != "43" || *pin.FieldLabel != "PIN" {
+		t.Errorf("encrypted change = %+v", pin)
+	}
+	snapshot := first.NewValue.(map[string]any)
+	if first.ChangeType != "created" || snapshot["Name"] != "Hooli" || snapshot["PIN"] != "42" || first.ActorKind != "user" {
+		t.Errorf("created = %+v", first)
+	}
+
+	// Ownership moved to Other, who cannot see tiers.
+	other := f.as(otherID, nil)
+	limited, err := other.History(ctx, f.schemas["account"], created.ID, 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if limited.Total != 4 || len(limited.Entries) != 2 || limited.PageSize != 2 {
+		t.Errorf("limited = %+v", limited)
+	}
+	last, _ := other.History(ctx, f.schemas["account"], created.ID, 2, 2)
+	if _, shown := last.Entries[1].NewValue.(map[string]any)["Tier"]; shown {
+		t.Error("a hidden field showed in a snapshot")
+	}
+	if _, err := f.as(meID, nil).History(ctx, f.schemas["account"], created.ID, 1, 0); status(err) != http.StatusForbidden {
+		t.Errorf("a record the caller cannot see: %v", err)
+	}
+}

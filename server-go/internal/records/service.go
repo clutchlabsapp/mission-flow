@@ -324,30 +324,15 @@ func (s *Service) visibleData(schema meta.ObjectSchema, data meta.Data) meta.Dat
 
 // nameOwners fills in owner names with one query for the page.
 func (s *Service) nameOwners(ctx context.Context, records []Record) error {
-	seen := map[string]bool{}
-	var args []sqlq.Frag
+	owners := map[string]bool{}
 	for _, r := range records {
-		if r.OwnerID != nil && !seen[*r.OwnerID] {
-			seen[*r.OwnerID] = true
-			args = append(args, sqlq.Arg(s.DB.Flavor.ID(*r.OwnerID)))
+		if r.OwnerID != nil {
+			owners[*r.OwnerID] = true
 		}
 	}
-	if len(args) == 0 {
-		return nil
-	}
-	rows, err := sqlq.Q("SELECT id, name FROM users WHERE id IN (", sqlq.Join(", ", args), ")").Query(ctx, s.DB.Read)
+	names, err := s.userNames(ctx, owners)
 	if err != nil {
 		return err
-	}
-	defer rows.Close()
-	names := map[string]string{}
-	for rows.Next() {
-		var id db.NullID
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return err
-		}
-		names[id.ID] = name
 	}
 	for i, r := range records {
 		if r.OwnerID != nil {
@@ -356,7 +341,7 @@ func (s *Service) nameOwners(ctx context.Context, records []Record) error {
 			}
 		}
 	}
-	return rows.Err()
+	return nil
 }
 
 // labelReferences gives each visible lookup its target's name: one query
