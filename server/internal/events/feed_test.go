@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -141,5 +143,42 @@ func TestPruneDropsEventsPastRetention(t *testing.T) {
 	}
 	if n, err := Prune(ctx, d, 7); err != nil || n != 1 {
 		t.Errorf("pruned %d, %v", n, err)
+	}
+}
+
+func TestFormEntriesReachOnlyAdministrators(t *testing.T) {
+	d, _ := setup(t)
+	ctx := context.Background()
+	var definition forms.Definition
+	json.Unmarshal([]byte(`{"title":"T","sections":[{"fields":[{"apiName":"name","label":"Name","type":"text"}]}]}`), &definition)
+	form := forms.Form{Name: "T", Slug: "tee", IsActive: true, Definition: definition}
+	if err := forms.Save(ctx, d, &form); err != nil {
+		t.Fatal(err)
+	}
+	entry, err := forms.Submit(ctx, d, form, meta.Data{"name": "Ann"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := forms.SetStatus(ctx, d, form, &entry, "Done", auth.Actor{Kind: auth.ActorSystem}); err != nil {
+		t.Fatal(err)
+	}
+
+	page, err := Feed{DB: d, Cipher: testCipher, Caller: person(meID)}.Read(ctx, Query{})
+	if err != nil || len(page.Events) != 0 || page.Cursor != 2 {
+		t.Fatalf("a user saw entries: %+v %v", page, err)
+	}
+	admin := Feed{DB: d, Cipher: testCipher, Caller: &auth.Context{UserID: meID, IsAdmin: true}}
+	page, err = admin.Read(ctx, Query{Objects: []string{forms.EventObject}})
+	if err != nil || len(page.Events) != 2 {
+		t.Fatalf("%+v %v", page, err)
+	}
+	created, moved := page.Events[0], page.Events[1]
+	answers, _ := created.Data["answers"].(map[string]any)
+	if created.Type != "created" || created.ActorKind != "guest" || created.RecordID != entry.ID ||
+		created.Data["form"] != "tee" || answers["name"] != "Ann" {
+		t.Errorf("created = %+v", created)
+	}
+	if moved.Type != "updated" || moved.Data["status"] != "Done" || moved.Prior["status"] != "New" {
+		t.Errorf("moved = %+v", moved)
 	}
 }

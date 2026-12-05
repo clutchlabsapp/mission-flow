@@ -10,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -17,7 +18,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// Event is one record change as a feed consumer sees it.
+// Event is one record or form entry change as a feed consumer sees it.
 type Event struct {
 	ID         int64     `json:"id"`
 	OccurredAt api.Time  `json:"occurredAt"`
@@ -122,13 +123,24 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 		// The cursor moves past events the caller cannot see, so a hidden
 		// event never stalls the feed.
 		page.Cursor = max(page.Cursor, e.ID)
+		e.OccurredAt, e.RecordID, e.ActorID = api.Time{Time: at.Time}, recordID.ID, actor.Ptr()
+		// Form entries belong to no object, and only administrators see them.
+		if e.Object == forms.EventObject {
+			if !f.Caller.IsAdmin {
+				continue
+			}
+			if err := entryEvent(&e, data, prior); err != nil {
+				return Page{}, err
+			}
+			page.Events = append(page.Events, e)
+			continue
+		}
 		// A deleted object's events can no longer be checked, so they are
 		// skipped rather than leaked.
 		schema, known := schemas[e.Object]
 		if !known || !f.Caller.Object(e.Object).Read || !records.Visible(f.Caller, schema, owner.Ptr()) {
 			continue
 		}
-		e.OccurredAt, e.RecordID, e.ActorID = api.Time{Time: at.Time}, recordID.ID, actor.Ptr()
 		var stored meta.Data
 		if err := json.Unmarshal(data, &stored); err != nil {
 			return Page{}, err
@@ -148,6 +160,17 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 		page.Events = append(page.Events, e)
 	}
 	return page, rows.Err()
+}
+
+// entryEvent is a form entry's event as it was written.
+func entryEvent(e *Event, data, prior []byte) error {
+	if err := json.Unmarshal(data, &e.Data); err != nil {
+		return err
+	}
+	if prior == nil {
+		return nil
+	}
+	return json.Unmarshal(prior, &e.Prior)
 }
 
 // readable drops hidden fields and keys no longer in the schema. Unlike a
