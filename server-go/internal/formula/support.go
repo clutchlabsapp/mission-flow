@@ -128,4 +128,3 @@ func Check(source string, schema meta.ObjectSchema, schemas map[string]meta.Obje
 	}
 	return EvaluateExpr(expr, Context{Fields: fields, Variables: variables})
 }
-
