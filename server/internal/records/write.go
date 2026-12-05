@@ -101,10 +101,7 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	}
 	id := db.NewID()
 	now := s.DB.Flavor.Time(time.Now())
-	var caller any
-	if actor := s.Caller.Actor(); actor.ID != nil {
-		caller = s.DB.Flavor.ID(*actor.ID)
-	}
+	caller := s.DB.Flavor.ID(s.Caller.UserID)
 	if _, err := tx.ExecContext(ctx, `INSERT INTO records
 		(id, object_api_name, data, owner_id, created_by, updated_by, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $5, $6, $6)`,

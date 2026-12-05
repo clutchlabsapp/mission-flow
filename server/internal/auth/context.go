@@ -25,9 +25,6 @@ type Context struct {
 	Permissions meta.PermissionSet
 	// TokenID is set when the caller used an API token rather than a session.
 	TokenID *string
-	// Guest is someone filling in a public form. They act with UserID's
-	// ownership, so entries have an owner, but are logged as a guest.
-	Guest bool
 }
 
 // IsToken is true when the caller used an API token.

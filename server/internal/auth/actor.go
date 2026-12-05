@@ -1,7 +1,8 @@
 package auth
 
-// ActorKind is who made a change, so logs can say "a guest submitted
-// this" rather than leave the actor blank.
+// ActorKind is who made a change. Only signed-in users exist today; the
+// others are for forms and background work, so logs can say "a guest
+// submitted this" rather than leave the actor blank.
 type ActorKind string
 
 const (
@@ -22,11 +23,8 @@ type Actor struct {
 	ID   *string
 }
 
-// Actor is the caller as the maker of a change.
+// Actor is the signed-in caller as the maker of a change.
 func (c *Context) Actor() Actor {
-	if c.Guest {
-		return Actor{Kind: ActorGuest}
-	}
 	id := c.UserID
 	return Actor{Kind: ActorUser, ID: &id}
 }
