@@ -80,3 +80,21 @@ func (l *LayoutDef) UnmarshalJSON(data []byte) error {
 	*l = LayoutDef(value)
 	return nil
 }
+
+// GeneratedLayout is the layout an object has until an administrator saves
+// one: every field in one section, and the first five as list columns.
+func GeneratedLayout(schema ObjectSchema) LayoutDef {
+	refs := make([]LayoutFieldRef, len(schema.Fields))
+	columns := []string{}
+	for i, field := range schema.Fields {
+		refs[i] = LayoutFieldRef{FieldAPIName: field.APIName, ReadOnly: field.IsComputed() || field.Type == TypeAutoNumber}
+		if i < 5 {
+			columns = append(columns, field.APIName)
+		}
+	}
+	return LayoutDef{
+		Sections:        []LayoutSection{{Label: "Details", Columns: 2, Fields: refs}},
+		RelatedLists:    []RelatedList{},
+		ListViewColumns: columns,
+	}
+}

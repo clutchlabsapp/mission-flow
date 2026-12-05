@@ -16,3 +16,15 @@ func TestLayoutsTakeSwiftsDefaults(t *testing.T) {
 		t.Errorf("defaults: %+v", layout)
 	}
 }
+
+func TestGeneratedLayoutsShowEveryField(t *testing.T) {
+	schema := ObjectSchema{Fields: []FieldDef{
+		{APIName: "a", Type: TypeText}, {APIName: "b", Type: TypeAutoNumber}, {APIName: "c", Type: TypeFormula},
+		{APIName: "d"}, {APIName: "e"}, {APIName: "f"},
+	}}
+	layout := GeneratedLayout(schema)
+	refs := layout.Sections[0].Fields
+	if len(refs) != 6 || refs[0].ReadOnly || !refs[1].ReadOnly || !refs[2].ReadOnly || len(layout.ListViewColumns) != 5 {
+		t.Errorf("%+v", layout)
+	}
+}
