@@ -259,7 +259,7 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
             <label>
               Ask only when
               <HelpTip
-                text="A formula over the form's other answers, such as `hasChildren` or `ISPICKVAL(personType, 'volunteer')`. Leave it blank to always ask. A question that is not asked is not saved."
+                text="A formula over the form's other answers, such as `hasChildren` or `personType = 'volunteer'`. Leave it blank to always ask. A question that is not asked is not saved."
                 label="Help for conditions"
               />
             </label>
