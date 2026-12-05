@@ -108,6 +108,15 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 			return false, nil
 		}
 	}
+	saved, err := store.Layouts(ctx, s.DB)
+	if err != nil {
+		return false, err
+	}
+	hasLayout := map[string]bool{}
+	for _, layout := range saved {
+		hasLayout[layout.ObjectAPIName] = true
+	}
+	layouts := Layouts()
 	objectAdmin := objects.Admin{DB: s.DB, Cipher: s.Cipher, Log: s.Log}
 	for _, schema := range Objects() {
 		existing, err := store.Schema(ctx, s.DB, schema.APIName)
@@ -117,25 +126,17 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 		if existing != nil {
 			continue
 		}
+		// The layout goes first: creating the object makes its default
+		// view, which takes its columns from the layout.
+		if layout, ok := layouts[schema.APIName]; ok && !hasLayout[schema.APIName] {
+			if err := store.SaveLayout(ctx, s.DB, schema.APIName, schema.APIName+" Layout", layout); err != nil {
+				return false, err
+			}
+		}
 		if err := objectAdmin.Create(ctx, schema); err != nil {
 			return false, err
 		}
 		s.Log.Info("seeded object", "object", schema.APIName)
-	}
-	saved, err := store.Layouts(ctx, s.DB)
-	if err != nil {
-		return false, err
-	}
-	has := map[string]bool{}
-	for _, layout := range saved {
-		has[layout.ObjectAPIName] = true
-	}
-	for object, layout := range Layouts() {
-		if !has[object] {
-			if err := store.SaveLayout(ctx, s.DB, object, object+" Layout", layout); err != nil {
-				return false, err
-			}
-		}
 	}
 	standardID, err := s.profiles(ctx)
 	if err != nil {

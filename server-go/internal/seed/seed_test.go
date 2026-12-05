@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/dbtest"
@@ -65,9 +66,9 @@ func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
 		bcrypt.CompareHashAndPassword([]byte(boss.PasswordHash), []byte("a long password")) != nil {
 		t.Errorf("admin = %+v", boss)
 	}
-	view, err := store.Views(ctx, d, "person")
-	if err != nil || len(view) == 0 {
-		t.Errorf("no default view: %v", err)
+	views, err := store.Views(ctx, d, "person")
+	if err != nil || len(views) != 1 || strings.Join(views[0].Definition.Columns, ",") != "fullName,email,phone,primaryGroup,personType" {
+		t.Errorf("default view = %+v, %v", views, err)
 	}
 
 	// A removed starter object comes back on an explicit seed; nothing doubles.
