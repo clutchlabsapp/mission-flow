@@ -56,8 +56,10 @@ type ListQuery struct {
 	Search        string             `json:"search,omitempty"`
 	SortField     string             `json:"sortField,omitempty"`
 	SortDirection meta.SortDirection `json:"sortDirection,omitempty"`
-	Filters       []meta.ViewFilter  `json:"filters,omitempty"`
-	FilterLogic   string             `json:"filterLogic,omitempty"`
+	// Sorts order by several fields; SortField, when given, wins.
+	Sorts       []meta.ViewSort   `json:"sorts,omitempty"`
+	Filters     []meta.ViewFilter `json:"filters,omitempty"`
+	FilterLogic string            `json:"filterLogic,omitempty"`
 }
 
 // MaxPageSize is the most records one page returns.
@@ -164,6 +166,9 @@ func (s *Service) List(ctx context.Context, schema meta.ObjectSchema, query List
 		return Page{}, err
 	}
 	sorts := []meta.ViewSort{{Field: "updatedAt", Direction: meta.Desc}}
+	if len(query.Sorts) > 0 {
+		sorts = query.Sorts
+	}
 	if query.SortField != "" {
 		direction := query.SortDirection
 		if direction == "" {
