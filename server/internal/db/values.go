@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// NewID is a fresh random id, written uppercase as the Swift server wrote them.
+// NewID is a fresh random id, written uppercase like every id the API returns.
 func NewID() string {
 	return strings.ToUpper(uuid.NewString())
 }

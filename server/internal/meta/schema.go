@@ -23,7 +23,7 @@ const (
 	TypeFormula       FieldType = "formula"
 )
 
-// FieldTypes lists every type, in the order the Swift server declared them.
+// FieldTypes lists every type.
 var FieldTypes = []FieldType{
 	TypeText, TypeTextarea, TypeEmail, TypePhone, TypeURL,
 	TypeNumber, TypeCurrency, TypePercent, TypeCheckbox, TypeDate, TypeDatetime,
@@ -44,7 +44,7 @@ type PicklistValue struct {
 
 func (p *PicklistValue) UnmarshalJSON(data []byte) error {
 	type plain PicklistValue
-	// Swift required all three keys; active has no default there either.
+	// All three keys are required; active has no default.
 	value := plain{}
 	if err := decodeWith(data, &value, "value", "label", "active"); err != nil {
 		return err
@@ -71,7 +71,7 @@ func (d *DeleteConstraint) UnmarshalJSON(data []byte) error {
 }
 
 // FieldDef is one field of an object. Optional settings are pointers or
-// omitted when empty, so they stay out of the JSON as they did in Swift.
+// omitted when empty, so they stay out of the JSON.
 type FieldDef struct {
 	APIName  string    `json:"apiName"`
 	Label    string    `json:"label"`

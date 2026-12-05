@@ -6,8 +6,6 @@ import "net/http"
 // browser's session cookie: allowing credentials for any origin would let any
 // page read the API as whoever is signed in. The web app is served from this
 // origin, so it needs no CORS at all.
-//
-// Headers and the preflight answer match the Swift server's.
 func CORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Origin") == "" {

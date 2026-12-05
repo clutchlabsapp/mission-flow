@@ -144,15 +144,15 @@ func (v *ViewDef) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// NewViewDef is a view with the Swift initializer's defaults.
+// NewViewDef is a view with the defaults: 500 rows, rows shown.
 func NewViewDef(object string, columns []string) ViewDef {
 	view := ViewDef{ObjectAPIName: object, Columns: columns, RowLimit: 500, ShowRows: true}
 	view.normalize()
 	return view
 }
 
-// normalize turns absent lists into empty ones, so they encode as [] the way
-// the Swift server wrote them.
+// normalize turns absent lists into empty ones, so they encode as [], which
+// the web app expects.
 func (v *ViewDef) normalize() {
 	if v.Columns == nil {
 		v.Columns = []string{}

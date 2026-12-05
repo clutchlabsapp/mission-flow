@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestViewsTakeSwiftsDefaults(t *testing.T) {
+func TestViewsTakeDefaults(t *testing.T) {
 	var view ViewDef
 	if err := json.Unmarshal([]byte(`{"objectApiName":"person","columns":["name"],"sorts":[{"field":"name"}]}`), &view); err != nil {
 		t.Fatal(err)

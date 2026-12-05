@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestASchemaTakesSwiftsDefaults(t *testing.T) {
+func TestASchemaTakesDefaults(t *testing.T) {
 	var schema ObjectSchema
 	err := json.Unmarshal([]byte(`{
 		"apiName": "client", "label": "Client", "labelPlural": "Clients", "nameField": "name",

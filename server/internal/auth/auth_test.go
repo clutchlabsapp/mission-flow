@@ -35,7 +35,7 @@ func TestRequiringASignedInCaller(t *testing.T) {
 	}
 }
 
-// Hashes must match the Swift server's, so existing tokens keep working.
+// Hashes are stored, so changing how they are made would break every token.
 func TestTokenHashesAreHexSHA256(t *testing.T) {
 	if got := HashAPIToken("mf_abc"); got != "d15e64b93a596dd3e1a2b1614ae5e92f7501acf1dfc38f53c49d6e2b39ad0719" {
 		t.Error(got)

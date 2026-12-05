@@ -89,7 +89,7 @@ func DisplayString(value any) string {
 }
 
 // FormatNumber writes a whole number as an integer and anything else in its
-// shortest form, as the Swift server did: plain decimals from 0.0001 up to
+// shortest form: plain decimals from 0.0001 up to
 // 2^53, exponent notation ("1e-05") outside that.
 func FormatNumber(v float64) string {
 	if math.Abs(v) < 9e18 && v == math.Trunc(v) {

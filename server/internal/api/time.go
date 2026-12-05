@@ -2,8 +2,8 @@ package api
 
 import "time"
 
-// Time is a moment in a response: ISO 8601 in UTC to the second, as the
-// Swift server wrote them and the web app reads them.
+// Time is a moment in a response: ISO 8601 in UTC to the second, as the web
+// app reads them.
 type Time struct{ time.Time }
 
 // TimeOf is t for a response, or nil when t is nil.

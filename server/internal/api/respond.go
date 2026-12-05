@@ -83,7 +83,7 @@ func (s *Server) WriteError(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // WriteJSON sends a value as JSON. Characters such as < and & are written as
-// they are, as the Swift server wrote them.
+// they are: responses are JSON, never HTML, so escaping them only adds noise.
 func WriteJSON(w http.ResponseWriter, status int, value any) {
 	var buffer bytes.Buffer
 	encoder := json.NewEncoder(&buffer)

@@ -13,7 +13,7 @@ func (e *DecodeError) Error() string { return e.Reason }
 
 // decodeWith reads data into target, whose fields already hold their
 // defaults, after checking that every required key is present and not null.
-// Keys left out keep their defaults, as Swift's decodeIfPresent did.
+// Keys left out keep their defaults.
 func decodeWith(data []byte, target any, required ...string) error {
 	if len(required) > 0 {
 		var keys map[string]json.RawMessage

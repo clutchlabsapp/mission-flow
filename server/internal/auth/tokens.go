@@ -26,7 +26,7 @@ func HashAPIToken(plaintext string) string {
 }
 
 // NewSessionToken is a browser session's cookie value: 32 random bytes in
-// base64, with / swapped for _ as the Swift server did.
+// base64, with / swapped for _.
 func NewSessionToken() string {
 	return strings.ReplaceAll(base64.StdEncoding.EncodeToString(randomBytes(32)), "/", "_")
 }

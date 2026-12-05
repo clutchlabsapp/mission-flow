@@ -8,7 +8,7 @@ import (
 )
 
 // Abort is a failure the caller is told about as it is: a status and a
-// reason, like Vapor's Abort.
+// reason.
 type Abort struct {
 	Status int
 	Reason string

@@ -4,7 +4,7 @@ import "net/http"
 
 // Router maps "GET /api/things/{id}" patterns to handlers. Anything that
 // matches no route, including a known path with the wrong method, is the
-// JSON 404 the Swift server gave.
+// JSON 404.
 type Router struct {
 	server *Server
 	mux    *http.ServeMux

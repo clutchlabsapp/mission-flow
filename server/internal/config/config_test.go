@@ -6,7 +6,7 @@ func env(values map[string]string) func(string) string {
 	return func(key string) string { return values[key] }
 }
 
-func TestDefaultsMatchTheSwiftServer(t *testing.T) {
+func TestDefaults(t *testing.T) {
 	c := FromEnvironment(env(nil))
 	if c.DatabaseURL != "sqlite://mission-flow.sqlite" || c.SessionTTLDays != 14 || c.TrustedProxy ||
 		c.SessionCookieSecure != nil || c.EventRetentionDays != 7 || c.EventLagSeconds != 5 {

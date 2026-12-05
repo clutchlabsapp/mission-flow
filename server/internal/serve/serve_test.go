@@ -2,7 +2,7 @@ package serve
 
 import "testing"
 
-func TestOptionsAreReadAsVaporReadThem(t *testing.T) {
+func TestOptions(t *testing.T) {
 	getenv := func(key string) string { return map[string]string{"PORT": "9000"}[key] }
 	options, err := ParseOptions(nil, getenv)
 	if err != nil || options.Env != "development" || options.Hostname != "127.0.0.1" || options.Port != 9000 || options.IsProduction() {

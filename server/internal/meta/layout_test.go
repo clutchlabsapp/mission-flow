@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestLayoutsTakeSwiftsDefaults(t *testing.T) {
+func TestLayoutsTakeDefaults(t *testing.T) {
 	var layout LayoutDef
 	err := json.Unmarshal([]byte(`{"sections":[{"label":"Main","fields":[{"fieldApiName":"name"}]}],
 		"relatedLists":[{"label":"People","childObject":"person","viaField":"group","columns":["name"]}]}`), &layout)

@@ -28,8 +28,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/webapp"
 )
 
-// Options are the serve command's arguments, named as Vapor named them so
-// existing scripts and the Dockerfile keep working.
+// Options are the serve command's arguments.
 type Options struct {
 	// Env is development unless --env says otherwise; production hides
 	// error detail and marks the session cookie Secure.
@@ -65,7 +64,7 @@ func ParseOptions(args []string, getenv func(string) string) (Options, error) {
 	return options, nil
 }
 
-// IsProduction is true for --env production, or prod as Vapor allowed.
+// IsProduction is true for --env production, or prod for short.
 func (o Options) IsProduction() bool { return o.Env == "production" || o.Env == "prod" }
 
 // Run serves until SIGINT or SIGTERM, returning the process exit code.

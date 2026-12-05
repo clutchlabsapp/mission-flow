@@ -1,5 +1,4 @@
-// Package config reads the settings the server takes from its environment,
-// the same variables the Swift server read.
+// Package config reads the settings the server takes from its environment.
 package config
 
 import (
@@ -12,7 +11,7 @@ import (
 // Config is every setting, read once at startup.
 type Config struct {
 	DatabaseURL string
-	// Production is Vapor's --env production: it hides error detail and
+	// Production is --env production: it hides error detail and
 	// marks the session cookie Secure unless told otherwise.
 	Production bool
 	// TrustedProxy says a reverse proxy sets X-Forwarded-For and -Proto, so

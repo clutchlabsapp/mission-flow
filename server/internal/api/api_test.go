@@ -47,7 +47,7 @@ func expect(t *testing.T, got *httptest.ResponseRecorder, status int, body strin
 	}
 }
 
-func TestResponsesMatchTheSwiftServers(t *testing.T) {
+func TestResponses(t *testing.T) {
 	router := testRouter(true)
 	expect(t, call(router, "GET", "/health", ""), 200, `{"status":"ok"}`)
 	expect(t, call(router, "GET", "/secret", ""), 401, `{"error":true,"reason":"Not signed in","errors":[]}`)

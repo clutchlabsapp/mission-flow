@@ -1,8 +1,7 @@
 // Mission Flow's server: the JSON API and the built web app, in one process.
 //
-// The first argument names a command, as it did for the Swift server, so the
-// container, the docs and people's habits carry over unchanged. No argument
-// means serve.
+// The first argument names a command: serve, migrate, seed, reindex, rekey,
+// health or generate-key. No argument means serve.
 package main
 
 import (
