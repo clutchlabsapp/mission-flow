@@ -123,6 +123,7 @@ func run(args []string, log *slog.Logger) error {
 		Handler:           app.New(cfg, database, fields, log).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
 	failed := make(chan error, 1)
 	go func() {
 		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env)
