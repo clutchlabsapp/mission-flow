@@ -51,8 +51,18 @@ const questionTypes: { value: FieldType; label: string }[] = [
   { value: 'picklist', label: 'Pick one' },
   { value: 'multipicklist', label: 'Pick several' },
   { value: 'repeat', label: 'Repeating rows' },
+  { value: 'formula', label: 'Calculated' },
 ]
 const columnTypes = questionTypes.filter((t) => t.value !== 'repeat')
+/** What a calculation's answer is shown as. */
+const resultTypes: { value: FieldType; label: string }[] = [
+  { value: 'number', label: 'Number' },
+  { value: 'currency', label: 'Amount of money' },
+  { value: 'percent', label: 'Percent' },
+  { value: 'text', label: 'Text' },
+  { value: 'checkbox', label: 'Yes or no' },
+  { value: 'date', label: 'Date' },
+]
 
 /** An id for one of a question's inputs, so its label names it. */
 const qid = (section: number, index: number, part: string) => `q-${section}-${index}-${part}`
@@ -103,6 +113,13 @@ function renamed(question: FormQuestion) {
 
 function changedType(field: FieldDef) {
   if (field.type !== 'picklist' && field.type !== 'multipicklist') delete field.picklistValues
+  if (field.type === 'formula') {
+    field.required = false
+    field.formulaReturnType ??= 'number'
+  } else {
+    delete field.formula
+    delete field.formulaReturnType
+  }
   if (field.type === 'repeat') {
     if (!field.fields?.length) addColumn(field)
   } else {
@@ -137,6 +154,13 @@ function move<T>(list: T[], index: number, delta: number) {
   list.splice(to, 0, item)
 }
 
+/** Money works out to the cent unless told otherwise. */
+function places(field: FieldDef): { scale?: number } {
+  if (field.type !== 'formula') return {}
+  if (typeof field.scale === 'number') return { scale: field.scale }
+  return { scale: field.formulaReturnType === 'currency' ? 2 : undefined }
+}
+
 /** Blank wording is left out, so the defaults apply. */
 function cleaned(): FormDefinition {
   const text = (v?: string) => (v && v.trim() ? v.trim() : undefined)
@@ -154,6 +178,8 @@ function cleaned(): FormDefinition {
         helpText: text(q.helpText),
         showWhen: text(q.showWhen),
         maxRows: typeof q.maxRows === 'number' ? q.maxRows : undefined,
+        ...places(q),
+        fields: q.fields?.map((c) => ({ ...c, ...places(c) })),
       })),
     })),
   }
@@ -278,6 +304,24 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
           </label>
           <input :id="qid(s, i, 'when')" class="form-control mono" v-model="q.showWhen" type="text" placeholder="Always" />
         </div>
+        <template v-if="q.type === 'formula'">
+          <div class="field" style="grid-column: span 2">
+            <label :for="qid(s, i, 'formula')">
+              Work it out as
+              <HelpTip
+                text="A formula over the other answers, by their names: `qty * price`, `SUM(items.amount)` to total a column of repeating rows, `COUNT(items)` for how many rows, or `IF(member, 0, 25)`. It can read calculations above it."
+                label="Help for calculations"
+              />
+            </label>
+            <input :id="qid(s, i, 'formula')" class="form-control mono" v-model="q.formula" type="text" placeholder="SUM(items.amount)" />
+          </div>
+          <div class="field">
+            <label :for="qid(s, i, 'result')">Shown as</label>
+            <select :id="qid(s, i, 'result')" class="form-select" v-model="q.formulaReturnType">
+              <option v-for="t in resultTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+        </template>
         <div v-if="q.type === 'picklist' || q.type === 'multipicklist'" class="field span-all">
           <label :for="qid(s, i, 'choices')">Choices, separated by commas</label>
           <input :id="qid(s, i, 'choices')" class="form-control" :value="choices(q)" type="text" @change="setChoices(q, ($event.target as HTMLInputElement).value)" />
@@ -285,7 +329,7 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
       </div>
 
       <div v-if="q.type === 'repeat'" class="columns">
-        <div class="muted">Each row asks:</div>
+        <div class="muted">Each row asks, or works out from the row:</div>
         <div v-for="(c, ci) in q.fields" :key="ci" class="column-row">
           <input class="form-control" v-model="c.label" type="text" placeholder="Label" aria-label="Row field label" @input="renamedColumn(q, c)" />
           <select class="form-select" v-model="c.type" aria-label="Row field kind" @change="changedType(c)">
@@ -296,8 +340,15 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
             class="form-control" :value="choices(c)" type="text" placeholder="Choices, comma-separated" aria-label="Choices"
             @change="setChoices(c, ($event.target as HTMLInputElement).value)"
           />
+          <input
+            v-else-if="c.type === 'formula'"
+            class="form-control mono" v-model="c.formula" type="text" placeholder="qty * price" aria-label="Work it out as"
+          />
           <span v-else></span>
-          <label class="check"><input class="form-check-input" type="checkbox" v-model="c.required" /> Required</label>
+          <select v-if="c.type === 'formula'" class="form-select" v-model="c.formulaReturnType" aria-label="Shown as">
+            <option v-for="t in resultTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+          </select>
+          <label v-else class="check"><input class="form-check-input" type="checkbox" v-model="c.required" /> Required</label>
           <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">Remove</button>
         </div>
         <div class="btn-row">
@@ -311,7 +362,7 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
       </div>
 
       <div class="btn-row">
-        <label class="check"><input class="form-check-input" type="checkbox" v-model="q.required" /> Required</label>
+        <label v-if="q.type !== 'formula'" class="check"><input class="form-check-input" type="checkbox" v-model="q.required" /> Required</label>
         <button class="btn btn-outline-secondary" :disabled="i === 0" aria-label="Move up" @click="move(section.fields, i, -1)">↑</button>
         <button class="btn btn-outline-secondary" :disabled="i === section.fields.length - 1" aria-label="Move down" @click="move(section.fields, i, 1)">↓</button>
         <button class="btn btn-outline-danger" @click="section.fields.splice(i, 1)">Remove</button>
@@ -346,7 +397,7 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
 .question { border-top: 1px solid var(--bs-border-color); padding: 14px 0; }
 .question:last-of-type { margin-bottom: 12px; }
 .columns { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: var(--bs-tertiary-bg); }
-.column-row { display: grid; grid-template-columns: 2fr 1.2fr 2fr auto auto; gap: 8px; align-items: center; margin: 8px 0; }
+.column-row { display: grid; grid-template-columns: 2fr 1.2fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 .status-row { display: flex; gap: 8px; margin-bottom: 8px; max-width: 520px; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .rows { width: 90px; }
