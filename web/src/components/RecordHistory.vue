@@ -16,7 +16,6 @@ interface HistoryEntry {
   newValue: unknown
   oldLabel: string | null
   newLabel: string | null
-  actorKind: string
   actorId: string | null
   actorName: string | null
 }
@@ -109,7 +108,7 @@ watch(page, load)
             <td data-label="What">{{ describe(entry) }}</td>
             <td data-label="From" class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
             <td data-label="To">{{ entry.newLabel ?? display(entry.newValue) }}</td>
-            <td data-label="By" class="muted">{{ entry.actorName ?? (entry.actorKind === 'guest' ? 'Form entry' : '—') }}</td>
+            <td data-label="By" class="muted">{{ entry.actorName ?? '—' }}</td>
           </tr>
         </tbody>
       </table>
