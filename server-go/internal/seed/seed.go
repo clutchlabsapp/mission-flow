@@ -67,6 +67,25 @@ type Admin struct {
 	Password string
 }
 
+// DefaultAdminEmail and DefaultAdminPassword are used when ADMIN_EMAIL and
+// ADMIN_PASSWORD are not set. The password is for a first local try only.
+const (
+	DefaultAdminEmail    = "admin@missionflow.local"
+	DefaultAdminPassword = "changeme123"
+)
+
+// AdminFromEnvironment reads ADMIN_EMAIL and ADMIN_PASSWORD.
+func AdminFromEnvironment(getenv func(string) string) Admin {
+	admin := Admin{Email: getenv("ADMIN_EMAIL"), Password: getenv("ADMIN_PASSWORD")}
+	if admin.Email == "" {
+		admin.Email = DefaultAdminEmail
+	}
+	if admin.Password == "" {
+		admin.Password = DefaultAdminPassword
+	}
+	return admin
+}
+
 // Seeder adds the starter data.
 type Seeder struct {
 	DB     *db.DB
@@ -170,5 +189,8 @@ func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string) error
 		return err
 	}
 	s.Log.Info("seeded administrator", "email", user.Email)
+	if admin.Password == DefaultAdminPassword {
+		s.Log.Warn("the administrator has the default password; sign in and change it", "email", user.Email)
+	}
 	return nil
 }

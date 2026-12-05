@@ -20,7 +20,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/health"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/store"
 )
@@ -85,37 +87,23 @@ func run(args []string, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	cfg := config.FromEnvironment(os.Getenv)
-	cfg.Production = options.IsProduction()
-	// A key that is set but unusable stops the server whatever it would do.
-	fields, err := cipher.FromEnvironment(os.Getenv)
-	if err != nil {
-		return err
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	database, err := db.Open(ctx, cfg.DatabaseURL)
+	prepared, err := Prepare(ctx, log)
 	if err != nil {
 		return err
 	}
-	defer database.Close()
-	log.Info("database open", "engine", database.Flavor)
-
-	applied, err := migrate.Run(ctx, database, migrate.All())
+	defer prepared.DB.Close()
+	cfg, database, fields := prepared.Config, prepared.DB, prepared.Cipher
+	cfg.Production = options.IsProduction()
+	admin := seed.AdminFromEnvironment(os.Getenv)
+	seeded, err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).Run(ctx, admin, true)
 	if err != nil {
 		return err
 	}
-	for _, name := range applied {
-		log.Info("migrated", "migration", name)
-	}
-	schemas, err := store.Schemas(ctx, database)
-	if err != nil {
-		return err
-	}
-	if err := fields.Verify(ctx, database, schemas); err != nil {
-		return err
+	if seeded {
+		log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
 	}
 
 	server := &http.Server{
@@ -138,4 +126,48 @@ func run(args []string, log *slog.Logger) error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return server.Shutdown(shutdown)
+}
+
+// Prepared is an open database with its tables up to date and the
+// encryption key checked against it: what every command needs first.
+type Prepared struct {
+	Config  config.Config
+	DB      *db.DB
+	Cipher  *cipher.Cipher
+	Schemas []meta.ObjectSchema
+}
+
+// Prepare opens the configured database, applies new migrations, and
+// refuses a key that is not the one encrypted fields were written with.
+// The caller closes the database.
+func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
+	cfg := config.FromEnvironment(os.Getenv)
+	// A key that is set but unusable stops the server whatever it would do.
+	fields, err := cipher.FromEnvironment(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	database, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	log.Info("database open", "engine", database.Flavor)
+	applied, err := migrate.Run(ctx, database, migrate.All())
+	if err == nil {
+		for _, name := range applied {
+			log.Info("migrated", "migration", name)
+		}
+	}
+	var schemas []meta.ObjectSchema
+	if err == nil {
+		schemas, err = store.Schemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, schemas)
+	}
+	if err != nil {
+		database.Close()
+		return nil, err
+	}
+	return &Prepared{Config: cfg, DB: database, Cipher: fields, Schemas: schemas}, nil
 }
