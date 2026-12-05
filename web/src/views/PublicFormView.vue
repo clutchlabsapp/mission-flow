@@ -3,11 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, type ApiError } from '../api'
 import FieldInput from '../components/FieldInput.vue'
-import { visibleQuestions, type PublicForm } from '../forms'
+import { shownValues, visibleQuestions, type PublicForm } from '../forms'
 import { branding, logoUrl } from '../theme'
 
 // A form anyone with the link can fill in. It sits outside the app's
-// navigation and needs no sign-in; each entry becomes a record.
+// navigation and needs no sign-in. Calculations update as people type; the
+// server works them out again when the entry is sent.
 const route = useRoute()
 const form = ref<PublicForm | null>(null)
 const values = ref<Record<string, unknown>>({})
@@ -19,6 +20,7 @@ const busy = ref(false)
 
 const questions = computed(() => form.value?.sections.flatMap((s) => s.fields) ?? [])
 const visible = computed(() => visibleQuestions(questions.value, values.value))
+const shown = computed(() => shownValues(questions.value, values.value, visible.value))
 
 async function load() {
   form.value = null
@@ -92,7 +94,8 @@ watch(() => route.params.slug, load, { immediate: true })
           <template v-for="q in section.fields" :key="q.apiName">
             <FieldInput
               v-if="visible.has(q.apiName)"
-              v-model="values[q.apiName]"
+              :model-value="shown[q.apiName]"
+              @update:model-value="values[q.apiName] = $event"
               :field="q"
               :error="fieldErrors[q.apiName]"
             />

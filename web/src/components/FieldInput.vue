@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import type { FieldDef } from '../types'
+import FieldValue from './FieldValue.vue'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
 import RepeatInput from './RepeatInput.vue'
@@ -37,11 +38,7 @@ const singleInput = computed(() => !['repeat', 'multipicklist', 'reference'].inc
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
 
 // Values the user never types, so the empty box says where they come from.
-const generatedPlaceholder = computed(() => {
-  if (props.field.type === 'autoNumber') return 'Assigned when saved'
-  if (props.field.type === 'formula') return 'Calculated'
-  return undefined
-})
+const generatedPlaceholder = computed(() => (props.field.type === 'autoNumber' ? 'Assigned when saved' : undefined))
 
 // Checked when the user leaves the field, so a mistake shows up there and
 // then rather than only after Save. The server still has the final word.
@@ -104,6 +101,11 @@ const localDateTime = computed({
       :disabled="disabled"
       @update:model-value="emit('update:modelValue', $event)"
     />
+
+    <output v-else-if="field.type === 'formula'" :id="inputId" class="form-control calculated" aria-live="polite">
+      <FieldValue v-if="!isBlank(modelValue)" :field="field" :value="modelValue" />
+      <span v-else class="muted">Calculated</span>
+    </output>
 
     <textarea v-else-if="field.type === 'textarea'" :id="inputId" class="form-control" v-model="value as string" :disabled="disabled" />
 
@@ -169,7 +171,7 @@ const localDateTime = computed({
       type="text"
       :maxlength="field.maxLength"
       :placeholder="generatedPlaceholder"
-      :disabled="disabled || field.type === 'formula' || field.type === 'autoNumber'"
+      :disabled="disabled || field.type === 'autoNumber'"
     />
 
     <div v-if="shownError" class="error">{{ shownError }}</div>

@@ -123,6 +123,8 @@ a.card { color: var(--bs-link-color); }
 .table > :not(caption) > * > .muted { color: var(--muted); }
 
 textarea.form-control { min-height: 80px; }
+/* A calculated value reads like a box nobody types in. */
+output.form-control.calculated { display: block; background: var(--bs-secondary-bg); }
 /* A checkbox sits on the line with its label rather than Bootstrap's offset,
    which is meant for its own .form-check layout. */
 .form-check-input { margin-top: 0; vertical-align: middle; }

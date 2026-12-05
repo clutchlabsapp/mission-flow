@@ -27,10 +27,13 @@ const href = computed(() => {
   return !scheme || LINK_SCHEMES.has(scheme.toLowerCase()) ? text : null
 })
 
+/** A formula shows as the kind of answer it gives. */
+const kind = computed(() => (props.field.type === 'formula' ? (props.field.formulaReturnType ?? 'formula') : props.field.type))
+
 const display = computed(() => {
   const v = props.value
   if (v === null || v === undefined || v === '') return '—'
-  switch (props.field.type) {
+  switch (kind.value) {
     case 'checkbox':
       return v ? 'Yes' : 'No'
     case 'currency':
