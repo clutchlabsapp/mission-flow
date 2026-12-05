@@ -33,6 +33,7 @@ func (a *App) router() *api.Router {
 	a.attachmentRoutes(router)
 	a.commentRoutes(router)
 	a.recycleBinRoutes(router)
+	a.objectRoutes(router)
 	a.viewRoutes(router)
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)
