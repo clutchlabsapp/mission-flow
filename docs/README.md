@@ -48,7 +48,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Audit log](admin/audit-log.md) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Views](admin/views.md) | List screens and reports, and how they behave |
-| [Forms](admin/forms.md) | Public pages whose entries become records |
+| [Forms](admin/forms.md) | Public pages, and working through their entries |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Branding](admin/branding.md) | Name, logo, colours, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |

@@ -4,10 +4,10 @@
 
 **Setup › Forms** builds pages that anyone with the link can fill in: a
 volunteer sign-up, an event registration, an application. Nobody needs an
-account. Each entry is saved as a new record of the form's object, so entries
-are listed, filtered, reported on and put on dashboards like any other record.
+account. Each filled-in form is an **entry**, kept with its form and moved
+through the form's own statuses, such as *New*, *In review* and *Done*.
 
-Administrators only.
+Entries are not records of an object. Only administrators see them.
 
 ## Making a form
 
@@ -15,68 +15,84 @@ Administrators only.
 | --- | --- |
 | Name | What the form is called on the Forms list |
 | Link | The form is at `/f/` followed by this, such as `/f/volunteer`. Lowercase letters, numbers and dashes. Changing it breaks links already shared |
-| Entries become | The object each entry is saved as. Fixed once the form is saved |
-| Owner of entries | The user who owns every entry, so someone can see them even when the object is private. See [Permissions](permissions.md) |
 | Open | Untick to stop taking entries. The link then says the form is closed |
-
-A new form starts with the questions its object cannot be saved without. A
-warning stays on screen while a required field is neither asked nor filled in,
-and saving such a form is refused.
+| Title, Introduction | The heading and the words under it |
+| Button wording, Message after sending | Default to *Submit* and *Thank you. Your entry has been received.* |
 
 ## Questions
 
-Each question is one field of the object. Lookups, formulas and auto-numbers
-cannot be asked: the last two are worked out, and a lookup would show a
-stranger the records it can point at.
+Each question has:
 
 | Setting | What it does |
 | --- | --- |
-| Question wording | Replaces the field's label on the form. The field's own help text is dropped too, since it may no longer fit |
-| Help text | A hint under the question |
-| Required | Must be answered. A field the object already requires is always required. A required checkbox must be ticked, as in *I agree to the terms* |
-| Ask only when | A [formula](formulas.md) over the form's other answers. The question appears only while it is true |
+| Question | The wording people see |
+| Kind of answer | Short answer, paragraph, email, phone, web address, number, amount of money, percent, tick box, date, date and time, pick one, pick several, or repeating rows |
+| Name | What the answer is stored under and what conditions call it. Made from the wording; fixed once saved, so entries already in keep their answers |
+| Help text | A hint beside the question |
+| Ask only when | A condition; see below |
+| Required | Must be answered. A required tick box must be ticked, as in *I agree to the terms* |
 
-Group questions into sections, each with an optional heading.
+Answers are checked the way [fields](fields.md) are: an email must look like
+one, a number must be a number, a choice must be on the list. Every problem is
+shown beside its question at once.
+
+Once a form has entries, a saved question's kind of answer cannot change.
+
+### Repeating rows
+
+A *repeating rows* question collects a list, such as each child's name and
+age. Choose what each row asks, and the most rows allowed (200 at most). A row
+left blank is dropped. The answers are kept inside the entry, as one list.
 
 ### Asking only when
 
-`Ask only when` reads the other answers by field name, as a formula does:
+*Ask only when* is a [formula](formulas.md) over the other answers, by their
+names:
 
 | Condition | Asks the question when |
 | --- | --- |
 | `hasChildren` | The *Has children* box is ticked |
-| `personType = 'volunteer'` | *Type* is Volunteer |
-| `childCount > 2` | More than two children were given |
+| `size = 'L'` | *Size* is L |
+| `age >= 18` | *Age* is 18 or more |
 
-A question that is not asked is not saved, even if it was answered before the
-answer that hid it changed. A condition that hides a question can hide the
-questions that depend on that one too. A field the object always requires
-cannot have a condition, because the entry could not be saved without it.
+A question not asked is not saved, even if it was answered before the answer
+that hid it changed. Hiding a question also hides the questions that depend on
+it.
 
-## Filled in for every entry
+## Statuses
 
-Values every entry gets without asking, such as a *Type* of Volunteer or a
-*Source* of Website. People filling in the form never see them. A field cannot
-be both asked and filled in.
+The steps an entry moves through, in order. A new entry takes the first. Up to
+20, each up to 40 characters. A form with none gets *New*.
+
+Renaming or removing a status does not change entries that already have it;
+they keep showing it until moved.
+
+## Entries
+
+The **Entries** count on the Forms list, or the link on a form, opens its
+entries, newest first.
+
+- Filter by status with the buttons along the top.
+- Change an entry's status from its row.
+- **View** shows every answer, repeating rows as a table. Answers to questions
+  removed since are shown as text.
+- **Delete entry** erases it for good, and is recorded in the
+  [audit log](audit-log.md).
+
+Each new entry, status change and deletion is also in the
+[change feed](../integrations/events.md#form-entries), so an integration can
+act on it.
 
 ## What people filling it in can do
 
-Only what the form asks. Anything else sent with an entry is ignored, so a
-form can never set a field it does not show, and the entry gets the object's
-defaults, [validation rules](validation-rules.md) and unique checks like any
-other save. Every problem is shown beside its question at once.
+Only answer the questions. Anything else sent with an entry is ignored. Entries
+are limited to 20 per address in 10 minutes, to slow down scripts.
 
-Entries are limited to 20 per address in 10 minutes, to slow down scripts.
+## Deleting a form
 
-In [field history](field-history.md) and the [change feed](../integrations/events.md),
-an entry is made by a **guest** rather than a user, and its *Created By* is
-blank.
-
-## Changing or deleting a form
-
-Changes apply to the next person who opens the link. Deleting a form removes
-the page; its entries stay, as records. Creating, changing and deleting forms
-are recorded in the [audit log](audit-log.md).
+Deleting a form deletes its entries with it. To stop taking entries but keep
+them, untick **Open** instead. Creating, changing and deleting forms are
+recorded in the [audit log](audit-log.md).
 
 ---
 
