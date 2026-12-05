@@ -55,8 +55,8 @@ type deletion struct {
 // again. Attached files stay; the record may come back.
 func (d deletion) remove(ctx context.Context, schema meta.ObjectSchema, row Stored) error {
 	flavor := d.s.DB.Flavor
-	if _, err := d.tx.ExecContext(ctx, `UPDATE records SET deleted_at = $1, delete_batch = $2 WHERE id = $3`,
-		flavor.Time(d.at), flavor.ID(d.batch), flavor.ID(row.ID)); err != nil {
+	if _, err := d.tx.ExecContext(ctx, `UPDATE records SET deleted_at = $1, delete_batch = $2, updated_by = $3 WHERE id = $4`,
+		flavor.Time(d.at), flavor.ID(d.batch), flavor.ID(d.s.Caller.UserID), flavor.ID(row.ID)); err != nil {
 		return err
 	}
 	if err := (SearchIndex{Flavor: flavor}).Remove(ctx, d.tx, row.ID); err != nil {
