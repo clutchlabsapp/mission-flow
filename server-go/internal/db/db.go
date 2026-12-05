@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/startup"
 	_ "modernc.org/sqlite"
 )
 
@@ -132,10 +134,5 @@ func requireWritableFolder(path string) error {
 	} else {
 		message += " Give this user the folder, or point DATABASE_URL somewhere writable."
 	}
-	return StartupError(message)
+	return startup.Error(message)
 }
-
-// StartupError is a reason the server cannot start, said as it is.
-type StartupError string
-
-func (e StartupError) Error() string { return string(e) }

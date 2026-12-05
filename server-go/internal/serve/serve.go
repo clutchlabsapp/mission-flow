@@ -20,6 +20,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/startup"
 )
 
 // Options are the serve command's arguments, named as Vapor named them so
@@ -66,9 +67,9 @@ func (o Options) IsProduction() bool { return o.Env == "production" || o.Env == 
 func Run(args []string) int {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	if err := run(args, log); err != nil {
-		var startup db.StartupError
-		if errors.As(err, &startup) {
-			log.Error(startup.Error())
+		var reason startup.Error
+		if errors.As(err, &reason) {
+			log.Error(reason.Error())
 		} else {
 			log.Error("could not start", "error", err)
 		}
