@@ -35,6 +35,8 @@ const (
 	AuditFormCreated = "form.created"
 	AuditFormUpdated = "form.updated"
 	AuditFormDeleted = "form.deleted"
+	// AuditFormEntryDeleted is an entry erased; nothing keeps a copy.
+	AuditFormEntryDeleted = "form.entryDeleted"
 
 	AuditRecordRestored = "record.restored"
 	// AuditRecordPurged is the one delete nothing can undo.
