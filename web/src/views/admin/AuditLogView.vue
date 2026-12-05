@@ -62,6 +62,9 @@ const LABELS: Record<string, string> = {
   'token.updated': 'API token changed',
   'token.revoked': 'API token revoked',
   'view.exported': 'Exported CSV',
+  'form.created': 'Form created',
+  'form.updated': 'Form changed',
+  'form.deleted': 'Form deleted',
 }
 
 function label(entry: AuditEntry) {

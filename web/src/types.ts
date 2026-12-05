@@ -330,3 +330,41 @@ export interface ColumnSort {
   field: string
   direction: 'asc' | 'desc'
 }
+
+/** A question on a form: a field of the form's object, worded for the public. */
+export interface FormField {
+  fieldApiName: string
+  label?: string
+  helpText?: string
+  required: boolean
+  /** A formula over the form's other answers; asked only while true. */
+  showWhen?: string
+}
+
+export interface FormSection {
+  label?: string
+  fields: FormField[]
+}
+
+export interface FormDefinition {
+  title: string
+  description?: string
+  sections: FormSection[]
+  /** Values every entry gets without asking. */
+  hidden?: Record<string, unknown>
+  submitLabel?: string
+  successMessage?: string
+}
+
+/** A form anyone with its link can fill in; each entry is a record. */
+export interface FormSummary {
+  id: string
+  name: string
+  slug: string
+  objectApiName: string
+  objectLabel: string
+  definition: FormDefinition
+  isActive: boolean
+  ownerId?: string
+  updatedAt?: string
+}
