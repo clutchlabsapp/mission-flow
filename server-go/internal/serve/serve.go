@@ -16,11 +16,13 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/app"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/startup"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/store"
 )
 
 // Options are the serve command's arguments, named as Vapor named them so
@@ -85,6 +87,11 @@ func run(args []string, log *slog.Logger) error {
 	}
 	cfg := config.FromEnvironment(os.Getenv)
 	cfg.Production = options.IsProduction()
+	// A key that is set but unusable stops the server whatever it would do.
+	fields, err := cipher.FromEnvironment(os.Getenv)
+	if err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -103,10 +110,17 @@ func run(args []string, log *slog.Logger) error {
 	for _, name := range applied {
 		log.Info("migrated", "migration", name)
 	}
+	schemas, err := store.Schemas(ctx, database)
+	if err != nil {
+		return err
+	}
+	if err := fields.Verify(ctx, database, schemas); err != nil {
+		return err
+	}
 
 	server := &http.Server{
 		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
-		Handler:           app.New(cfg, database, log).Handler(),
+		Handler:           app.New(cfg, database, fields, log).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	failed := make(chan error, 1)

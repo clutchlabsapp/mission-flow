@@ -8,10 +8,14 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/migrate"
 )
+
+// testCipher has a key, so tests can save encrypted fields.
+var testCipher = &cipher.Cipher{Current: cipher.Derive("a test key that is long enough to use")}
 
 func testApp(t *testing.T, cfg config.Config) *App {
 	t.Helper()
@@ -19,7 +23,7 @@ func testApp(t *testing.T, cfg config.Config) *App {
 	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
 		t.Fatal(err)
 	}
-	return New(cfg, d, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return New(cfg, d, testCipher, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func TestForwardedHeadersNeedATrustedProxy(t *testing.T) {

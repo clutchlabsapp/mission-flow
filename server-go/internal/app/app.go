@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/db"
 )
@@ -14,15 +15,17 @@ import (
 type App struct {
 	Config config.Config
 	DB     *db.DB
+	Cipher *cipher.Cipher
 	Log    *slog.Logger
 	API    *api.Server
 }
 
 // New is an app over an open database.
-func New(cfg config.Config, database *db.DB, log *slog.Logger) *App {
+func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) *App {
 	return &App{
 		Config: cfg,
 		DB:     database,
+		Cipher: fields,
 		Log:    log,
 		API:    &api.Server{Release: cfg.Production, Log: log},
 	}
