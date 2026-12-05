@@ -331,40 +331,45 @@ export interface ColumnSort {
   direction: 'asc' | 'desc'
 }
 
-/** A question on a form: a field of the form's object, worded for the public. */
-export interface FormField {
-  fieldApiName: string
-  label?: string
-  helpText?: string
-  required: boolean
+/** A question on a form: a field of its own, asked only while showWhen holds. */
+export interface FormQuestion extends FieldDef {
   /** A formula over the form's other answers; asked only while true. */
   showWhen?: string
 }
 
 export interface FormSection {
   label?: string
-  fields: FormField[]
+  fields: FormQuestion[]
 }
 
 export interface FormDefinition {
   title: string
   description?: string
   sections: FormSection[]
-  /** Values every entry gets without asking. */
-  hidden?: Record<string, unknown>
+  /** In order; a new entry takes the first. */
+  statuses: string[]
   submitLabel?: string
   successMessage?: string
 }
 
-/** A form anyone with its link can fill in; each entry is a record. */
+/** A form anyone with its link can fill in. */
 export interface FormSummary {
   id: string
   name: string
   slug: string
-  objectApiName: string
-  objectLabel: string
   definition: FormDefinition
   isActive: boolean
-  ownerId?: string
+  entries: number
   updatedAt?: string
+}
+
+/** One filled-in form. */
+export interface FormEntry {
+  id: string
+  formId: string
+  status: string
+  data: Record<string, unknown>
+  submittedAt: string
+  updatedAt?: string
+  updatedBy?: string
 }

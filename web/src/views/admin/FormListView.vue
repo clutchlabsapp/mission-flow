@@ -24,7 +24,8 @@ async function copy(form: FormSummary) {
 }
 
 async function remove(form: FormSummary) {
-  if (!confirm(`Delete the form "${form.name}"? Its entries stay, as ${form.objectLabel} records.`)) return
+  const lost = form.entries ? ` Its ${form.entries} ${form.entries === 1 ? 'entry goes' : 'entries go'} with it, for good.` : ''
+  if (!confirm(`Delete the form "${form.name}"?${lost}`)) return
   error.value = ''
   try {
     await api.del(`/admin/forms/${form.id}`)
@@ -44,7 +45,7 @@ onMounted(load)
       <div class="sub">
         Pages anyone with the link can fill in
         <HelpTip
-          text="Each entry becomes a record of the form's object, owned by the form's owner, so entries are listed, filtered and reported on like any other record. Nobody needs to sign in to fill a form in."
+          text="Nobody needs to sign in to fill a form in. Each entry is kept with its form and moves through the form's own statuses, such as New, In review and Done. Only administrators see entries."
           label="Help for forms"
         />
       </div>
@@ -58,12 +59,12 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>Name</th><th>Entries go to</th><th>Link</th><th>Status</th><th></th></tr>
+          <tr><th>Name</th><th>Entries</th><th>Link</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/admin/forms/${form.id}`">{{ form.name }}</router-link></td>
-            <td data-label="Entries go to"><router-link :to="`/o/${form.objectApiName}`">{{ form.objectLabel }}</router-link></td>
+            <td data-label="Entries"><router-link :to="`/admin/forms/${form.id}/entries`">{{ form.entries }}</router-link></td>
             <td data-label="Link"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
             <td data-label="Status">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">

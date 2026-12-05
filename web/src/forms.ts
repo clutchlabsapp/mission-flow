@@ -1,11 +1,8 @@
-import type { FieldDef } from './types'
+import type { FieldDef, FormQuestion } from './types'
 import { evaluate, truthy } from './formula/formula.ts'
 import { boolValue, doubleValue, trimSpace, type Value } from './formula/values.ts'
 
-/** A question on a public form: its field, worded as the form words it. */
-export interface FormQuestion extends FieldDef {
-  showWhen?: string
-}
+export type { FormQuestion }
 
 export interface PublicForm {
   title: string
