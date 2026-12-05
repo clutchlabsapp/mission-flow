@@ -49,3 +49,9 @@ func decodeEnum[T ~string](data []byte, target *T, allowed ...T) error {
 	}
 	return &DecodeError{Reason: fmt.Sprintf("Cannot initialize from invalid value %q", text)}
 }
+
+// DecodeEnum reads JSON text that must be one of the allowed values, for
+// enumerations defined outside this package.
+func DecodeEnum[T ~string](data []byte, target *T, allowed ...T) error {
+	return decodeEnum(data, target, allowed...)
+}
