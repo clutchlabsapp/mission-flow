@@ -182,3 +182,24 @@ func TestValidateLayout(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateFieldsChecksStandaloneFields(t *testing.T) {
+	good := []meta.FieldDef{
+		{APIName: "name", Label: "Name", Type: meta.TypeText},
+		{APIName: "size", Label: "Size", Type: meta.TypePicklist, PicklistValues: []meta.PicklistValue{{Value: "s", Label: "S", Active: true}}},
+	}
+	if err := ValidateFields(good); err != nil {
+		t.Fatal(err)
+	}
+	for want, fields := range map[string][]meta.FieldDef{
+		"Duplicate field 'name'":      {good[0], good[0]},
+		"cannot be a reference field": {{APIName: "a", Label: "A", Type: meta.TypeReference}},
+		"needs at least one value":    {{APIName: "p", Label: "P", Type: meta.TypePicklist}},
+		"must start with a letter":    {{APIName: "1a", Label: "A", Type: meta.TypeText}},
+		"needs at least one field":    {{APIName: "kids", Label: "Kids", Type: meta.TypeRepeat}},
+	} {
+		if err := ValidateFields(fields); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", want, err)
+		}
+	}
+}

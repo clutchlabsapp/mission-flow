@@ -167,6 +167,31 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 	return nil
 }
 
+// ValidateFields checks fields that stand alone rather than on an object,
+// such as a form's questions: names, duplicates, picklists and repeating
+// sections. With no object around them, nothing can be looked up or
+// calculated, so lookups, formulas and auto-numbers are refused.
+func ValidateFields(fields []meta.FieldDef) error {
+	seen := map[string]bool{}
+	for _, field := range fields {
+		if err := checkAPIName(field.APIName, "Field"); err != nil {
+			return err
+		}
+		if seen[field.APIName] {
+			return fail("Duplicate field '%s'", field.APIName)
+		}
+		seen[field.APIName] = true
+		switch field.Type {
+		case meta.TypeReference, meta.TypeFormula, meta.TypeAutoNumber:
+			return fail("'%s' cannot be a %s field here", field.Label, field.Type)
+		}
+		if err := checkField(field, meta.ObjectSchema{Fields: fields}, nil); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // checkRepeat checks a repeating section: no more than a list of plain
 // values, and nothing that would need to compare one row with another.
 func checkRepeat(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
