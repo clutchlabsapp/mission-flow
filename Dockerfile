@@ -35,32 +35,21 @@ COPY web/ ./
 RUN npm run build
 
 # ---------------------------------------------------------- server build stage
-FROM swift:6.1-noble AS build
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        libssl-dev zlib1g-dev \
-    && rm -rf /var/lib/apt/lists/*
+FROM golang:1.26-alpine AS build
 
 WORKDIR /build
 
-# Resolve dependencies on their own layer so source edits don't re-fetch Vapor.
-COPY server/Package.swift server/Package.resolved ./
-RUN swift package resolve
+# Download modules on their own layer so source edits don't re-fetch them.
+COPY server-go/go.mod server-go/go.sum ./
+RUN go mod download
 
-COPY server/Sources ./Sources
-COPY server/Tests ./Tests
+COPY server-go/ ./
+# The web build is embedded in the binary, so the image needs no WEB_ROOT.
+COPY --from=web /web/dist/ ./internal/webapp/site/
 
-# Static stdlib keeps the runtime image free of the Swift toolchain.
-RUN swift build -c release --product App --static-swift-stdlib
-
-WORKDIR /staging
-# Stripped: the symbols are more than half the binary — 196 MB down to 91 MB —
-# and nothing in production reads them. A crash report loses its symbol names;
-# `swift test` and a debug build are untouched, since both build from source.
-RUN BIN="$(swift build --package-path /build -c release --show-bin-path)" \
-    && cp "$BIN/App" ./ \
-    && strip -s ./App \
-    && find -L "$BIN/" -regex '.*\.resources$' -exec cp -Ra {} ./ \;
+# Pure Go (the SQLite driver included), so the binary is static and the
+# runtime image needs no compiler libraries. -s -w drops debug symbols.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /staging/App .
 
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
@@ -78,9 +67,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # /app is the user's home, which useradd makes private (750). It only holds the
-# binary and the built web app, so it is opened up: a platform that runs the
-# container as some other user ID (a NAS, Kubernetes, compose `user:`) must
-# still be able to read them, or the app starts serving the API alone.
+# binary, so it is opened up: a platform that runs the container as some other
+# user ID (a NAS, Kubernetes, compose `user:`) must still be able to run it.
 RUN useradd --user-group --create-home --system --skel /dev/null --home-dir /app missionflow \
     && chmod 755 /app
 
@@ -89,15 +77,12 @@ RUN mkdir /data && chown missionflow:missionflow /data
 
 WORKDIR /app
 COPY --from=build --chown=missionflow:missionflow /staging /app
-COPY --from=web --chown=missionflow:missionflow /web/dist /app/public
 COPY --chmod=755 entrypoint.sh /app/entrypoint.sh
 
-# Where this image puts things, rather than settings: the built web app, which
-# is what makes this one process rather than two, and the SQLite file, in /data
-# so that a volume mounted there keeps it. DATABASE_URL can still point
+# Where this image puts the SQLite file, rather than a setting: in /data, so
+# that a volume mounted there keeps it. DATABASE_URL can still point
 # elsewhere — at Postgres, say.
-ENV WEB_ROOT=/app/public \
-    DATABASE_URL=sqlite:///data/mission-flow.sqlite
+ENV DATABASE_URL=sqlite:///data/mission-flow.sqlite
 
 # No USER: the container starts as root so entrypoint.sh can make a mounted
 # data folder writable, and then runs the app as PUID:PGID (default: the

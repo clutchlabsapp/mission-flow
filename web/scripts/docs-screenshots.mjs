@@ -9,7 +9,7 @@
 // Foundation, the Spring Gala…) through the API, and photographs each screen.
 // Nothing touches your own database.
 //
-// Needs a built web app (web/dist) and server (server/.build/debug/App, or set
+// Needs a built web app (web/dist) and server (bin/mission-flow, or set
 // APP_BIN), and Playwright's Chromium (`npx playwright install chromium`, once)
 // — or set CHROMIUM_PATH to use a Chromium you already have.
 
@@ -23,14 +23,14 @@ import { chromium } from 'playwright'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = join(ROOT, 'docs/images')
 const FIXTURES = join(ROOT, 'web/scripts/docs-fixtures')
-const APP = process.env.APP_BIN ?? join(ROOT, 'server/.build/debug/App')
+const APP = process.env.APP_BIN ?? join(ROOT, 'bin/mission-flow')
 const WEB_ROOT = join(ROOT, 'web/dist')
 const PORT = Number(process.env.DOCS_PORT ?? 8189)
 const BASE = `http://127.0.0.1:${PORT}`
 const ADMIN = { email: 'admin@missionflow.local', password: 'changeme123' }
 const only = new Set(process.argv.slice(2))
 
-for (const [path, hint] of [[APP, 'cd server && swift build'], [join(WEB_ROOT, 'index.html'), 'cd web && npm run build']]) {
+for (const [path, hint] of [[APP, 'cd server-go && go build -o ../bin/mission-flow .'], [join(WEB_ROOT, 'index.html'), 'cd web && npm run build']]) {
   if (!existsSync(path)) {
     console.error(`Missing ${path} — run \`${hint}\` first (or \`make docs-screenshots\`).`)
     process.exit(1)
@@ -51,7 +51,7 @@ const env = {
   // So the field editor offers encryption, as it does on a server with a key.
   ENCRYPTION_KEY: 'docs-screenshots-key-not-for-real-use',
 }
-execFileSync(APP, ['migrate', '--yes'], { env, cwd: work, stdio: 'ignore' })
+execFileSync(APP, ['migrate'], { env, cwd: work, stdio: 'ignore' })
 execFileSync(APP, ['seed'], { env, cwd: work, stdio: 'ignore' })
 const server = spawn(APP, ['serve', '--hostname', '127.0.0.1'], { env, cwd: work, stdio: 'ignore' })
 

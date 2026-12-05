@@ -1,4 +1,4 @@
-.PHONY: db server web dev migrate seed test build-web serve-all docs-screenshots image push
+.PHONY: db server web dev migrate seed test build-web build serve-all docs-screenshots image push
 
 # Only for Postgres; SQLite is the default and needs no database server.
 # Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
@@ -8,35 +8,44 @@ db:
 		-e POSTGRES_USER=missionflow -e POSTGRES_PASSWORD=missionflow -e POSTGRES_DB=missionflow \
 		postgres:16-alpine
 
+# The server. Pure Go, so it builds the same on Windows, Linux and Mac.
 server:
-	cd server && swift run App serve --hostname 0.0.0.0 --port 8080
+	cd server-go && go run . serve --hostname 0.0.0.0 --port 8080
 
 migrate:
-	cd server && swift run App migrate --yes
+	cd server-go && go run . migrate
 
 seed:
-	cd server && swift run App seed
+	cd server-go && go run . seed
 
 web:
 	cd web && npm run dev
 
-# Builds the web app and serves it from the API, the way the container does.
-# One process, one port — no Vite, no proxy.
+# Builds the web app and copies it into the server, which embeds it.
 build-web:
 	cd web && npm run build
+	find server-go/internal/webapp/site -mindepth 1 ! -name README.md -exec rm -rf {} +
+	cp -R web/dist/. server-go/internal/webapp/site/
 
+# One binary holding the API and the web app: bin/mission-flow.
+build: build-web
+	cd server-go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/mission-flow .
+
+# Serves the built web app from the API, the way the container does.
+# One process, one port — no Vite, no proxy.
 serve-all: build-web
-	cd server && WEB_ROOT=$(CURDIR)/web/dist swift run App serve --hostname 0.0.0.0 --port 8080
+	cd server-go && go run . serve --hostname 0.0.0.0 --port 8080
 
+# SQLite always; Postgres too when TEST_DATABASE_URL is set.
 test:
-	cd server && swift test
+	cd server-go && go vet ./... && go test ./...
 
 # Retakes every image in docs/images from a throwaway database filled with the
 # docs' sample organisation. Needs Playwright's Chromium once:
 #   cd web && npx playwright install chromium
 # Pass names to retake only some: make docs-screenshots SHOTS="home view-builder"
 docs-screenshots: build-web
-	cd server && swift build
+	cd server-go && go build -o ../bin/mission-flow .
 	node web/scripts/docs-screenshots.mjs $(SHOTS)
 
 # --- the image --------------------------------------------------------------
