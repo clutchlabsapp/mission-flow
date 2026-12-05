@@ -245,7 +245,8 @@ func (a *App) publicForm(r *http.Request) (any, error) {
 			}
 			field.Unique, field.Indexed, field.Encrypted = false, false, false
 			if question.Label != nil && *question.Label != "" {
-				field.Label = *question.Label
+				// Reworded, the field's own help may no longer fit.
+				field.Label, field.HelpText = *question.Label, nil
 			}
 			if question.HelpText != nil && *question.HelpText != "" {
 				field.HelpText = question.HelpText

@@ -116,13 +116,22 @@ func TestEntryKeepsOnlyAskedAndHiddenValues(t *testing.T) {
 }
 
 func TestEntryChecksTheFormsOwnRequiredQuestions(t *testing.T) {
-	_, err := Entry(sample().Definition, applicant, map[string]any{"name": "Ann", "hasKids": true})
-	if got := reason(err); got != "Email is required; How many is required; I agree is required" {
+	_, err := Entry(sample().Definition, applicant, map[string]any{"name": " ", "hasKids": true})
+	if got := reason(err); got != "Name is required; Email is required; How many is required; I agree is required" {
 		t.Errorf("got %q", got)
 	}
 	_, err = Entry(sample().Definition, applicant, map[string]any{"name": "Ann", "email": "a@b.co", "agree": true})
 	if err != nil {
 		t.Errorf("a hidden question was required: %v", err)
+	}
+}
+
+func TestEntryLeavesABlankAnswerToTheDefault(t *testing.T) {
+	definition := sample().Definition
+	definition.Sections[0].Fields = append(definition.Sections[0].Fields, Field{FieldAPIName: "status"})
+	data, err := Entry(definition, applicant, map[string]any{"name": "Ann", "email": "a@b.co", "agree": true, "status": ""})
+	if _, sent := data["status"]; err != nil || sent {
+		t.Errorf("got %v %v", data, err)
 	}
 }
 

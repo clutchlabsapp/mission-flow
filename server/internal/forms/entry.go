@@ -58,9 +58,9 @@ func Visible(definition Definition, schema meta.ObjectSchema, input map[string]a
 
 // Entry is the record a submission makes: the answers to the questions
 // asked, and the form's hidden values. Anything else sent is ignored, so a
-// form can only ever set the fields it shows. A question the form requires
-// and the object does not is checked here; the object's own rules are
-// checked when the record is saved.
+// form can only ever set the fields it shows. Every unanswered required
+// question is reported at once; the object's other rules are checked when
+// the record is saved.
 func Entry(definition Definition, schema meta.ObjectSchema, input map[string]any) (meta.Data, error) {
 	visible := Visible(definition, schema, input)
 	data := meta.Data{}
@@ -74,19 +74,26 @@ func Entry(definition Definition, schema meta.ObjectSchema, input map[string]any
 			continue
 		}
 		value, given := input[field.APIName]
-		if given {
+		coerced, problem := records.Coerce(value, field)
+		if problem != nil {
+			// Wrong rather than missing: saving the record says so.
+			data[field.APIName] = value
+			continue
+		}
+		empty := meta.IsBlank(coerced)
+		// A blank answer leaves the field's default to apply.
+		if given && !(empty && field.DefaultValue != nil) {
 			data[field.APIName] = value
 		}
-		if question.Required && !field.Required {
-			coerced, problem := records.Coerce(value, field)
-			if problem == nil && blank(coerced, field) {
-				name := field.APIName
-				label := field.Label
-				if question.Label != nil && *question.Label != "" {
-					label = *question.Label
-				}
-				errs = append(errs, api.FieldError{Field: &name, Message: label + " is required"})
+		missing := question.Required && blank(coerced, field) ||
+			field.Required && empty && field.DefaultValue == nil
+		if missing {
+			name := field.APIName
+			label := field.Label
+			if question.Label != nil && *question.Label != "" {
+				label = *question.Label
 			}
+			errs = append(errs, api.FieldError{Field: &name, Message: label + " is required"})
 		}
 	}
 	if len(errs) > 0 {
