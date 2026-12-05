@@ -35,6 +35,7 @@ func (a *App) router() *api.Router {
 	a.recycleBinRoutes(router)
 	a.objectRoutes(router)
 	a.layoutRoutes(router)
+	a.userRoutes(router)
 	a.viewRoutes(router)
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)
