@@ -41,4 +41,3 @@ func TestTheWrongKeyIsCaught(t *testing.T) {
 		t.Error("the previous key still opens the check during a rotation:", err)
 	}
 }
-
