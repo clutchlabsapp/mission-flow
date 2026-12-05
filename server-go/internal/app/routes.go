@@ -10,12 +10,7 @@ import (
 // Handler is the whole server: CORS around everything, and the caller worked
 // out for API routes only, so serving the web app's files touches no database.
 func (a *App) Handler() http.Handler {
-	router := api.NewRouter(a.API)
-	router.Handle("GET /health", func(*http.Request) (any, error) {
-		return map[string]string{"status": "ok"}, nil
-	})
-	a.authRoutes(router)
-
+	router := a.router()
 	authenticated := a.Authenticate(router)
 	return api.CORS(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
@@ -24,4 +19,15 @@ func (a *App) Handler() http.Handler {
 		}
 		router.ServeHTTP(w, r)
 	}))
+}
+
+// router is every route, without authentication or CORS around it.
+func (a *App) router() *api.Router {
+	router := api.NewRouter(a.API)
+	router.Handle("GET /health", func(*http.Request) (any, error) {
+		return map[string]string{"status": "ok"}, nil
+	})
+	a.authRoutes(router)
+	a.metadataRoutes(router)
+	return router
 }
