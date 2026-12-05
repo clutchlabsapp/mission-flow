@@ -11,7 +11,7 @@ import (
 func ptr[T any](v T) *T { return &v }
 
 func account() meta.ObjectSchema {
-	return meta.ObjectSchema{APIName: "account", Label: "Account", NameField: "name", Fields: []meta.FieldDef{
+	return meta.ObjectSchema{APIName: "account", Label: "Account", NameField: "name", SharingModel: meta.SharingPrivate, Fields: []meta.FieldDef{
 		{APIName: "name", Label: "Name", Type: meta.TypeText},
 		{APIName: "revenue", Label: "Revenue", Type: meta.TypeCurrency},
 	}}
@@ -40,6 +40,7 @@ func TestValidateRefusesBadSchemas(t *testing.T) {
 		"non-ascii name":     {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "café" }, "only letters, numbers"},
 		"dotted field":       {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "a.b" }, "only letters, numbers"},
 		"no fields":          {func(s *meta.ObjectSchema) { s.Fields = nil }, "at least one field"},
+		"no sharing":         {func(s *meta.ObjectSchema) { s.SharingModel = "" }, "sharingModel"},
 		"reserved":           {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "ownerId" }, "reserved"},
 		"duplicate":          {func(s *meta.ObjectSchema) { s.Fields[1].APIName = "name" }, "Duplicate field"},
 		"missing name field": {func(s *meta.ObjectSchema) { s.NameField = "title" }, "not a field"},

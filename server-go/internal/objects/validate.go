@@ -40,6 +40,11 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 	if len(schema.Fields) == 0 {
 		return fail("An object needs at least one field")
 	}
+	switch schema.SharingModel {
+	case meta.SharingPrivate, meta.SharingPublicRead, meta.SharingPublicReadWrite:
+	default:
+		return fail("sharingModel must be private, publicRead or publicReadWrite")
+	}
 	graph := map[string]meta.ObjectSchema{}
 	for _, other := range others {
 		graph[other.APIName] = other
