@@ -32,6 +32,10 @@ const (
 
 	AuditDataImported = "data.imported"
 
+	AuditFormCreated = "form.created"
+	AuditFormUpdated = "form.updated"
+	AuditFormDeleted = "form.deleted"
+
 	AuditRecordRestored = "record.restored"
 	// AuditRecordPurged is the one delete nothing can undo.
 	AuditRecordPurged = "record.purged"

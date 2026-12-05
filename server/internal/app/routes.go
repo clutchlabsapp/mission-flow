@@ -40,6 +40,7 @@ func (a *App) router() *api.Router {
 	a.auditRoutes(router)
 	a.brandingRoutes(router)
 	a.importRoutes(router)
+	a.formRoutes(router)
 	a.viewRoutes(router)
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)

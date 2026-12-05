@@ -4,11 +4,14 @@ package app
 
 import (
 	"log/slog"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
 )
 
 // App is what every handler shares.
@@ -18,15 +21,26 @@ type App struct {
 	Cipher *cipher.Cipher
 	Log    *slog.Logger
 	API    *api.Server
+	// FormGuard, when set, must pass every form submission.
+	FormGuard forms.Guard
+	// FormLimiter caps form submissions per client address.
+	FormLimiter *ratelimit.Limiter
 }
+
+// Form submissions allowed per address per window.
+const (
+	FormSubmissionLimit  = 20
+	FormSubmissionWindow = 10 * time.Minute
+)
 
 // New is an app over an open database.
 func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) *App {
 	return &App{
-		Config: cfg,
-		DB:     database,
-		Cipher: fields,
-		Log:    log,
-		API:    &api.Server{Release: cfg.Production, Log: log},
+		Config:      cfg,
+		DB:          database,
+		Cipher:      fields,
+		Log:         log,
+		API:         &api.Server{Release: cfg.Production, Log: log},
+		FormLimiter: &ratelimit.Limiter{Limit: FormSubmissionLimit, Window: FormSubmissionWindow},
 	}
 }
