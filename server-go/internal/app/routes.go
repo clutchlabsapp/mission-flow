@@ -29,5 +29,6 @@ func (a *App) router() *api.Router {
 	})
 	a.authRoutes(router)
 	a.metadataRoutes(router)
+	a.recordRoutes(router)
 	return router
 }
