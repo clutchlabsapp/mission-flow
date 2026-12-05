@@ -25,7 +25,17 @@ Both use the same small expression language, evaluated on the server.
 | Text | `LEN` `UPPER` `LOWER` `TRIM` `TEXT` `CONTAINS(a, b)` `STARTSWITH(a, b)` `ENDSWITH(a, b)` |
 | Multi-select | `INCLUDES(field, "value")` |
 | Numbers | `VALUE(text)` `ABS` `ROUND(x[, places])` `FLOOR` `CEILING` `MIN(…)` `MAX(…)` |
+| Lists | `COUNT(list)` `SUM(…)` `AVG(…)` |
 | Dates | `TODAY()` `NOW()` `YEAR(d)` `MONTH(d)` `DAY(d)` `DAYSBETWEEN(a, b)` |
+
+### Lists
+
+On a form, a repeating question is a list of rows, and `rows.column` is that
+column's answer in each row: `tickets.cost` is every row's cost. `COUNT` gives
+how many non-blank items a list has. `SUM`, `AVG`, `MIN` and `MAX` take
+numbers, lists or both, and skip blank items in a list: `SUM(tickets.cost)`
+is the total, and `MAX(tickets.cost, 10)` is the largest cost, or 10 if that
+is more. `SUM` of nothing is 0; `AVG`, `MIN` and `MAX` of nothing are blank.
 
 ## Context variables
 
