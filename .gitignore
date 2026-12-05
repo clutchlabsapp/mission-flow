@@ -8,3 +8,7 @@ dist/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# The web build embedded in the Go server; only its README is committed.
+server-go/internal/webapp/site/*
+!server-go/internal/webapp/site/README.md

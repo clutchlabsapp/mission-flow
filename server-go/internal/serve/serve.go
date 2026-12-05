@@ -25,6 +25,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/webapp"
 )
 
 // Options are the serve command's arguments, named as Vapor named them so
@@ -108,7 +109,7 @@ func run(args []string, log *slog.Logger) error {
 
 	server := &http.Server{
 		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
-		Handler:           app.New(cfg, database, fields, log).Handler(),
+		Handler:           withWebApp(cfg.WebRoot, app.New(cfg, database, fields, log).Handler(), log),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
@@ -170,4 +171,25 @@ func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
 		return nil, err
 	}
 	return &Prepared{Config: cfg, DB: database, Cipher: fields, Schemas: schemas}, nil
+}
+
+// withWebApp serves the web app in front of the API: from WEB_ROOT when it
+// is set, else the build embedded in the binary. Without either, the API
+// runs alone, which is what the Vite dev server expects.
+func withWebApp(webRoot string, api http.Handler, log *slog.Logger) http.Handler {
+	if webRoot != "" {
+		site, err := webapp.Folder(webRoot)
+		if err != nil {
+			log.Warn("WEB_ROOT cannot be served; serving the API only", "error", err)
+			return api
+		}
+		log.Info("serving the web app", "from", webRoot)
+		return webapp.Handler(site, api)
+	}
+	if site := webapp.Built(); site != nil {
+		log.Info("serving the built-in web app")
+		return webapp.Handler(site, api)
+	}
+	log.Info("no web app built in and WEB_ROOT is unset; serving the API only")
+	return api
 }
