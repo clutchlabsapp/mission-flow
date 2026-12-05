@@ -33,10 +33,17 @@ func newFixture(t *testing.T) *fixture {
 	d := testDB(t)
 	f := &fixture{d: d, schemas: map[string]meta.ObjectSchema{}}
 	for _, raw := range []string{
+		`{"apiName":"note","label":"Note","labelPlural":"Notes","nameField":"title","sharingModel":"publicReadWrite","fields":[
+			{"apiName":"title","label":"Title","type":"text"},
+			{"apiName":"account","label":"Account","type":"reference","referenceTo":"account"}]}`,
+		`{"apiName":"task","label":"Task","labelPlural":"Tasks","nameField":"title","sharingModel":"publicReadWrite","fields":[
+			{"apiName":"title","label":"Title","type":"text"},
+			{"apiName":"contact","label":"Contact","type":"reference","referenceTo":"contact","deleteConstraint":"restrict"}]}`,
 		`{"apiName":"account","label":"Account","labelPlural":"Accounts","nameField":"name","sharingModel":"private","fields":[
 			{"apiName":"name","label":"Name","type":"text","required":true},
 			{"apiName":"tier","label":"Tier","type":"text"},
-			{"apiName":"pin","label":"PIN","type":"text","encrypted":true}]}`,
+			{"apiName":"pin","label":"PIN","type":"text","encrypted":true},
+			{"apiName":"parent","label":"Parent","type":"reference","referenceTo":"account","deleteConstraint":"cascade"}]}`,
 		`{"apiName":"contact","label":"Contact","labelPlural":"Contacts","nameField":"name","sharingModel":"publicRead","fields":[
 			{"apiName":"name","label":"Name","type":"text","required":true},
 			{"apiName":"account","label":"Account","type":"reference","referenceTo":"account","deleteConstraint":"cascade"},
@@ -80,7 +87,7 @@ func (f *fixture) insert(t *testing.T, object, owner string, data meta.Data, min
 func (f *fixture) as(userID string, perms map[string]meta.ObjectPermission) *Service {
 	if perms == nil {
 		full := meta.ObjectPermission{Create: true, Read: true, Edit: true, Delete: true}
-		perms = map[string]meta.ObjectPermission{"account": full, "contact": full}
+		perms = map[string]meta.ObjectPermission{"account": full, "contact": full, "note": full, "task": full}
 	}
 	caller := &auth.Context{UserID: userID, Name: "Me", Permissions: meta.PermissionSet{
 		Objects: perms,
