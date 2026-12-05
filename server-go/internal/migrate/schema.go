@@ -149,6 +149,7 @@ var tables = []Table{
 		{Name: "object_api_name", Type: Text, Required: true},
 		{Name: "type", Type: Text, Required: true},
 		{Name: "record_id", Type: UUID, Required: true},
+		{Name: "actor_kind", Type: Text, Required: true},
 		{Name: "actor_id", Type: UUID},
 		{Name: "owner_id", Type: UUID},
 		{Name: "data", Type: JSON, Required: true},
@@ -162,6 +163,7 @@ var tables = []Table{
 		{Name: "change_type", Type: Text, Required: true},
 		{Name: "field_api_name", Type: Text},
 		{Name: "delta", Type: JSON, Required: true},
+		{Name: "actor_kind", Type: Text, Required: true},
 		{Name: "actor_id", Type: UUID},
 	}},
 	{Name: "audit_log", Columns: []Column{
