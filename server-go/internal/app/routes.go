@@ -38,6 +38,7 @@ func (a *App) router() *api.Router {
 	a.userRoutes(router)
 	a.tokenRoutes(router)
 	a.auditRoutes(router)
+	a.brandingRoutes(router)
 	a.viewRoutes(router)
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)
