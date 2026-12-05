@@ -69,3 +69,66 @@ func TouchToken(ctx context.Context, d *db.DB, token *APIToken, now time.Time) e
 	}
 	return err
 }
+
+// TokenByID finds a token. Nil if none.
+func TokenByID(ctx context.Context, d *db.DB, id string) (*APIToken, error) {
+	if !db.ValidID(id) {
+		return nil, nil
+	}
+	row := d.Read.QueryRowContext(ctx, `SELECT `+tokenColumns+` FROM api_tokens WHERE id = $1`, d.ID(id))
+	token, err := scanToken(row.Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return token, err
+}
+
+// Tokens is every token, newest first.
+func Tokens(ctx context.Context, d *db.DB) ([]APIToken, error) {
+	rows, err := d.Read.QueryContext(ctx, `SELECT `+tokenColumns+` FROM api_tokens ORDER BY created_at DESC, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []APIToken{}
+	for rows.Next() {
+		token, err := scanToken(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, *token)
+	}
+	return list, rows.Err()
+}
+
+// CreateToken stores a new token by the hash of its plaintext, and gives
+// it its id.
+func CreateToken(ctx context.Context, d *db.DB, t *APIToken, hash string) error {
+	t.ID, t.IsActive = db.NewID(), true
+	now := time.Now()
+	t.CreatedAt, t.UpdatedAt = &now, &now
+	_, err := d.Write.ExecContext(ctx, `INSERT INTO api_tokens (id, name, token_hash, prefix, user_id, is_active, expires_at,
+		created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+		d.ID(t.ID), t.Name, hash, t.Prefix, d.ID(t.UserID), true, timeArg(d, t.ExpiresAt), idArg(d, t.CreatedBy), d.Time(now))
+	return err
+}
+
+// UpdateToken saves a token's name, whether it works, and its expiry.
+func UpdateToken(ctx context.Context, d *db.DB, t *APIToken) error {
+	_, err := d.Write.ExecContext(ctx, `UPDATE api_tokens SET name = $1, is_active = $2, expires_at = $3, updated_at = $4 WHERE id = $5`,
+		t.Name, t.IsActive, timeArg(d, t.ExpiresAt), d.Time(time.Now()), d.ID(t.ID))
+	return err
+}
+
+// DeleteToken revokes a token for good.
+func DeleteToken(ctx context.Context, d *db.DB, id string) error {
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM api_tokens WHERE id = $1`, d.ID(id))
+	return err
+}
+
+func timeArg(d *db.DB, t *time.Time) any {
+	if t == nil {
+		return nil
+	}
+	return d.Time(*t)
+}
