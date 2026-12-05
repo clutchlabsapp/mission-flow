@@ -191,3 +191,31 @@ func TestGetChecksObjectRecordAndExistence(t *testing.T) {
 		t.Errorf("admin = %+v, %v", r, err)
 	}
 }
+
+// A guest's record is owned by the user they act for, but nobody created
+// it: logs name a guest.
+func TestAGuestCreatesRecordsAsAGuest(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	s := f.as(meID, map[string]meta.ObjectPermission{"note": {Create: true}})
+	s.Caller.Guest = true
+	id, err := s.CreateIn(ctx, f.d.Write, f.schemas["note"], meta.Data{"title": "Hello"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var owner, createdBy db.NullID
+	if err := f.d.Read.QueryRow(`SELECT owner_id, created_by FROM records WHERE id = $1`, f.d.ID(id)).Scan(&owner, &createdBy); err != nil {
+		t.Fatal(err)
+	}
+	if owner.ID != meID || createdBy.Valid {
+		t.Errorf("owner %v, created by %v", owner, createdBy)
+	}
+	var kind string
+	var actor db.NullID
+	if err := f.d.Read.QueryRow(`SELECT actor_kind, actor_id FROM events WHERE record_id = $1`, f.d.ID(id)).Scan(&kind, &actor); err != nil {
+		t.Fatal(err)
+	}
+	if kind != "guest" || actor.Valid {
+		t.Errorf("logged as %s %v", kind, actor)
+	}
+}
