@@ -31,5 +31,6 @@ func (a *App) router() *api.Router {
 	a.metadataRoutes(router)
 	a.recordRoutes(router)
 	a.viewRoutes(router)
+	a.dashboardRoutes(router)
 	return router
 }

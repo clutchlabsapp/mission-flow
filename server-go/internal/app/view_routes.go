@@ -50,14 +50,25 @@ func summarizeView(v store.SavedView, caller *auth.Context) viewSummary {
 // viewVisible decides who may open a view. Views are metadata, not
 // records, so record sharing does not apply.
 func viewVisible(v store.SavedView, caller *auth.Context) bool {
-	if caller.IsAdmin || viewEditable(v, caller) {
+	return sharedWith(caller, v.Visibility, v.VisibleToProfiles, v.CreatedBy)
+}
+
+// viewEditable is true for the view's maker and for administrators.
+func viewEditable(v store.SavedView, caller *auth.Context) bool {
+	return madeBy(caller, v.CreatedBy)
+}
+
+// sharedWith is whether the caller may open something shared the way views
+// and dashboards are: by its maker, with everyone, or with profiles.
+func sharedWith(caller *auth.Context, visibility store.ViewVisibility, profiles []string, createdBy *string) bool {
+	if madeBy(caller, createdBy) {
 		return true
 	}
-	switch v.Visibility {
+	switch visibility {
 	case store.ViewShared:
 		return true
 	case store.ViewProfiles:
-		for _, profile := range v.VisibleToProfiles {
+		for _, profile := range profiles {
 			if caller.ProfileID != nil && strings.EqualFold(profile, *caller.ProfileID) {
 				return true
 			}
@@ -66,9 +77,9 @@ func viewVisible(v store.SavedView, caller *auth.Context) bool {
 	return false
 }
 
-// viewEditable is true for the view's maker and for administrators.
-func viewEditable(v store.SavedView, caller *auth.Context) bool {
-	return caller.IsAdmin || (v.CreatedBy != nil && strings.EqualFold(*v.CreatedBy, caller.UserID))
+// madeBy is true for the maker and for administrators.
+func madeBy(caller *auth.Context, createdBy *string) bool {
+	return caller.IsAdmin || (createdBy != nil && strings.EqualFold(*createdBy, caller.UserID))
 }
 
 // listViews is every view the caller may open; ?object= narrows to one
