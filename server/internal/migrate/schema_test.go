@@ -29,9 +29,9 @@ func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
 }
 
 func tableNames() []string {
-	names := make([]string, len(tables))
-	for i, table := range tables {
-		names[i] = table.Name
+	var names []string
+	for _, table := range append(append([]Table{}, tables...), formTables...) {
+		names = append(names, table.Name)
 	}
 	return names
 }

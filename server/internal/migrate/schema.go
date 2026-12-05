@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema}
+	return []Migration{initialSchema, formsSchema}
 }
 
 func timestamps() []Column {
@@ -36,6 +36,30 @@ var initialSchema = Migration{Name: "0001_initial", Prepare: func(ctx context.Co
 	}
 	return createSearchIndex(ctx, tx)
 }}
+
+// formsSchema adds forms: pages that anyone with the link can fill in, each
+// entry becoming a record of the form's object.
+var formsSchema = Migration{Name: "0002_forms", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, formTables...); err != nil {
+		return err
+	}
+	return tx.Exec(ctx, "CREATE INDEX forms_object_idx ON forms (object_api_name)")
+}}
+
+var formTables = []Table{
+	{Name: "forms", Unique: [][]string{{"slug"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "name", Type: Text, Required: true},
+		{Name: "slug", Type: Text, Required: true},
+		{Name: "object_api_name", Type: Text, Required: true},
+		{Name: "definition", Type: JSON, Required: true},
+		{Name: "is_active", Type: Bool, Required: true, Default: "TRUE"},
+		// Entries are owned by this user, so a private object still shows
+		// them to someone.
+		{Name: "owner_id", Type: UUID, References: "users", OnDelete: "SET NULL"},
+		{Name: "created_by", Type: UUID},
+	}, timestamps())},
+}
 
 var tables = []Table{
 	// People and access.
