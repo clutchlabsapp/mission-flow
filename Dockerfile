@@ -40,10 +40,10 @@ FROM golang:1.26-alpine AS build
 WORKDIR /build
 
 # Download modules on their own layer so source edits don't re-fetch them.
-COPY server-go/go.mod server-go/go.sum ./
+COPY server/go.mod server/go.sum ./
 RUN go mod download
 
-COPY server-go/ ./
+COPY server/ ./
 # The web build is embedded in the binary, so the image needs no WEB_ROOT.
 COPY --from=web /web/dist/ ./internal/webapp/site/
 

@@ -30,7 +30,7 @@ const BASE = `http://127.0.0.1:${PORT}`
 const ADMIN = { email: 'admin@missionflow.local', password: 'changeme123' }
 const only = new Set(process.argv.slice(2))
 
-for (const [path, hint] of [[APP, 'cd server-go && go build -o ../bin/mission-flow .'], [join(WEB_ROOT, 'index.html'), 'cd web && npm run build']]) {
+for (const [path, hint] of [[APP, 'cd server && go build -o ../bin/mission-flow .'], [join(WEB_ROOT, 'index.html'), 'cd web && npm run build']]) {
   if (!existsSync(path)) {
     console.error(`Missing ${path} — run \`${hint}\` first (or \`make docs-screenshots\`).`)
     process.exit(1)

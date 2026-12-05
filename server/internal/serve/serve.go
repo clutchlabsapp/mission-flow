@@ -1,0 +1,195 @@
+// Package serve is the serve command: open the database, bring its tables up
+// to date, and answer HTTP until told to stop.
+package serve
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/app"
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/health"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
+	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/webapp"
+)
+
+// Options are the serve command's arguments, named as Vapor named them so
+// existing scripts and the Dockerfile keep working.
+type Options struct {
+	// Env is development unless --env says otherwise; production hides
+	// error detail and marks the session cookie Secure.
+	Env      string
+	Hostname string
+	Port     int
+}
+
+// ParseOptions reads --env/-e, --hostname/-H and --port/-p.
+func ParseOptions(args []string, getenv func(string) string) (Options, error) {
+	options := Options{Env: "development", Hostname: "127.0.0.1", Port: health.ConfiguredPort(getenv)}
+	for i := 0; i < len(args); i++ {
+		if i+1 >= len(args) {
+			return options, fmt.Errorf("%s needs a value", args[i])
+		}
+		value := args[i+1]
+		switch args[i] {
+		case "--env", "-e":
+			options.Env = value
+		case "--hostname", "-H":
+			options.Hostname = value
+		case "--port", "-p":
+			port, err := strconv.Atoi(value)
+			if err != nil {
+				return options, fmt.Errorf("--port %q is not a number", value)
+			}
+			options.Port = port
+		default:
+			return options, fmt.Errorf("unknown option %s", args[i])
+		}
+		i++
+	}
+	return options, nil
+}
+
+// IsProduction is true for --env production, or prod as Vapor allowed.
+func (o Options) IsProduction() bool { return o.Env == "production" || o.Env == "prod" }
+
+// Run serves until SIGINT or SIGTERM, returning the process exit code.
+func Run(args []string) int {
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	if err := run(args, log); err != nil {
+		var reason startup.Error
+		if errors.As(err, &reason) {
+			log.Error(reason.Error())
+		} else {
+			log.Error("could not start", "error", err)
+		}
+		return 1
+	}
+	return 0
+}
+
+func run(args []string, log *slog.Logger) error {
+	options, err := ParseOptions(args, os.Getenv)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	prepared, err := Prepare(ctx, log)
+	if err != nil {
+		return err
+	}
+	defer prepared.DB.Close()
+	cfg, database, fields := prepared.Config, prepared.DB, prepared.Cipher
+	cfg.Production = options.IsProduction()
+	admin := seed.AdminFromEnvironment(os.Getenv)
+	seeded, err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).Run(ctx, admin, true)
+	if err != nil {
+		return err
+	}
+	if seeded {
+		log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
+	}
+
+	server := &http.Server{
+		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
+		Handler:           withWebApp(cfg.WebRoot, app.New(cfg, database, fields, log).Handler(), log),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
+	failed := make(chan error, 1)
+	go func() {
+		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env)
+		failed <- server.ListenAndServe()
+	}()
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	log.Info("shutting down")
+	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return server.Shutdown(shutdown)
+}
+
+// Prepared is an open database with its tables up to date and the
+// encryption key checked against it: what every command needs first.
+type Prepared struct {
+	Config  config.Config
+	DB      *db.DB
+	Cipher  *cipher.Cipher
+	Schemas []meta.ObjectSchema
+}
+
+// Prepare opens the configured database, applies new migrations, and
+// refuses a key that is not the one encrypted fields were written with.
+// The caller closes the database.
+func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
+	cfg := config.FromEnvironment(os.Getenv)
+	// A key that is set but unusable stops the server whatever it would do.
+	fields, err := cipher.FromEnvironment(os.Getenv)
+	if err != nil {
+		return nil, err
+	}
+	database, err := db.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	log.Info("database open", "engine", database.Flavor)
+	applied, err := migrate.Run(ctx, database, migrate.All())
+	if err == nil {
+		for _, name := range applied {
+			log.Info("migrated", "migration", name)
+		}
+	}
+	var schemas []meta.ObjectSchema
+	if err == nil {
+		schemas, err = store.Schemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, schemas)
+	}
+	if err != nil {
+		database.Close()
+		return nil, err
+	}
+	return &Prepared{Config: cfg, DB: database, Cipher: fields, Schemas: schemas}, nil
+}
+
+// withWebApp serves the web app in front of the API: from WEB_ROOT when it
+// is set, else the build embedded in the binary. Without either, the API
+// runs alone, which is what the Vite dev server expects.
+func withWebApp(webRoot string, api http.Handler, log *slog.Logger) http.Handler {
+	if webRoot != "" {
+		site, err := webapp.Folder(webRoot)
+		if err != nil {
+			log.Warn("WEB_ROOT cannot be served; serving the API only", "error", err)
+			return api
+		}
+		log.Info("serving the web app", "from", webRoot)
+		return webapp.Handler(site, api)
+	}
+	if site := webapp.Built(); site != nil {
+		log.Info("serving the built-in web app")
+		return webapp.Handler(site, api)
+	}
+	log.Info("no web app built in and WEB_ROOT is unset; serving the API only")
+	return api
+}

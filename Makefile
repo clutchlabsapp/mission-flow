@@ -10,13 +10,13 @@ db:
 
 # The server. Pure Go, so it builds the same on Windows, Linux and Mac.
 server:
-	cd server-go && go run . serve --hostname 0.0.0.0 --port 8080
+	cd server && go run . serve --hostname 0.0.0.0 --port 8080
 
 migrate:
-	cd server-go && go run . migrate
+	cd server && go run . migrate
 
 seed:
-	cd server-go && go run . seed
+	cd server && go run . seed
 
 web:
 	cd web && npm run dev
@@ -24,28 +24,28 @@ web:
 # Builds the web app and copies it into the server, which embeds it.
 build-web:
 	cd web && npm run build
-	find server-go/internal/webapp/site -mindepth 1 ! -name README.md -exec rm -rf {} +
-	cp -R web/dist/. server-go/internal/webapp/site/
+	find server/internal/webapp/site -mindepth 1 ! -name README.md -exec rm -rf {} +
+	cp -R web/dist/. server/internal/webapp/site/
 
 # One binary holding the API and the web app: bin/mission-flow.
 build: build-web
-	cd server-go && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/mission-flow .
+	cd server && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/mission-flow .
 
 # Serves the built web app from the API, the way the container does.
 # One process, one port — no Vite, no proxy.
 serve-all: build-web
-	cd server-go && go run . serve --hostname 0.0.0.0 --port 8080
+	cd server && go run . serve --hostname 0.0.0.0 --port 8080
 
 # SQLite always; Postgres too when TEST_DATABASE_URL is set.
 test:
-	cd server-go && go vet ./... && go test ./...
+	cd server && go vet ./... && go test ./...
 
 # Retakes every image in docs/images from a throwaway database filled with the
 # docs' sample organisation. Needs Playwright's Chromium once:
 #   cd web && npx playwright install chromium
 # Pass names to retake only some: make docs-screenshots SHOTS="home view-builder"
 docs-screenshots: build-web
-	cd server-go && go build -o ../bin/mission-flow .
+	cd server && go build -o ../bin/mission-flow .
 	node web/scripts/docs-screenshots.mjs $(SHOTS)
 
 # --- the image --------------------------------------------------------------
