@@ -2,7 +2,7 @@
 
 # Fields
 
-The sixteen field types, what each accepts, and the settings that matter.
+The seventeen field types, what each accepts, and the settings that matter.
 
 Sixteen types. Every value is stored as JSON, so a field costs nothing to add
 and adding one never locks a table.
@@ -200,6 +200,30 @@ want — deleting a value orphans every record already using it.
 
 Changing the *label* of a picklist entry is safe and instant. Changing its
 *stored value* is not: existing records keep the old value and will show it raw.
+
+## Repeating sections
+
+A `repeat` field holds a list of rows inside the record, such as a family's
+children, each with a name and an age. Define the **fields in each row** in the
+object builder; they can be text, long text, email, phone, URL, number,
+currency, percent, checkbox, date, date and time, picklist or multi-select.
+
+| Setting | Notes |
+| --- | --- |
+| Fields in each row | Each one is checked like a field of its own: required, limits, picklist values. An error names the row, as in *Children row 2: Age must be at least 0* |
+| Maximum rows | 1 to 200; 200 if left empty |
+
+A row left entirely blank is dropped rather than saved. On the detail page the
+rows show as a table; in list columns the field shows how many rows there are.
+
+The rows are stored with the record, not as records of their own, so a
+repeating section **cannot be filtered, sorted, grouped or totalled** in a
+view, and cannot be unique, indexed or encrypted. When each row needs its own
+owner, history or related lists, make a separate object with a lookup instead
+— see [Relationships](relationships.md).
+
+Once a section holds data, a row field cannot change type, for the same
+reason a field cannot: see [Changing a live schema](changing-a-live-schema.md).
 
 ## Generated values
 

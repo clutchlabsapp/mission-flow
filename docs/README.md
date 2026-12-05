@@ -38,7 +38,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | --- | --- |
 | [The starter schema](admin/starter-schema.md) | What ships, and why it's shaped that way |
 | [Objects](admin/objects.md) | Creating objects and their properties |
-| [Fields](admin/fields.md) | The sixteen field types, indexing, history and encryption |
+| [Fields](admin/fields.md) | The seventeen field types, indexing, history and encryption |
 | [Relationships](admin/relationships.md) | Lookups and delete behavior |
 | [Formulas](admin/formulas.md) | The expression language |
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
