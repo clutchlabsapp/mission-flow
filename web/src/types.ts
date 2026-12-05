@@ -4,6 +4,8 @@ export type FieldType =
   | 'checkbox' | 'date' | 'datetime'
   | 'picklist' | 'multipicklist'
   | 'reference' | 'autoNumber' | 'formula'
+  /** A repeating section: a list of rows kept inside the record. */
+  | 'repeat'
 
 export interface PicklistValue {
   value: string
@@ -36,6 +38,9 @@ export interface FieldDef {
   deleteConstraint?: 'cascade' | 'restrict' | 'setNull'
   formula?: string
   formulaReturnType?: FieldType
+  /** A repeating section's own fields: the columns of each row. */
+  fields?: FieldDef[]
+  maxRows?: number
 }
 
 export interface ValidationRule {

@@ -44,8 +44,31 @@ const fieldTypes: FieldType[] = [
   'text', 'textarea', 'email', 'phone', 'url',
   'number', 'currency', 'percent', 'checkbox',
   'date', 'datetime', 'picklist', 'multipicklist',
-  'reference', 'autoNumber', 'formula',
+  'reference', 'autoNumber', 'formula', 'repeat',
 ]
+
+/// The types a repeating section's own fields may have: plain values, with
+/// nothing to look up or work out.
+const columnTypes: FieldType[] = [
+  'text', 'textarea', 'email', 'phone', 'url',
+  'number', 'currency', 'percent', 'checkbox',
+  'date', 'datetime', 'picklist', 'multipicklist',
+]
+
+function addColumn() {
+  const field = editingField.value!
+  field.fields = [...(field.fields ?? []), { apiName: '', label: '', type: 'text', required: false }]
+}
+
+/// A column's choices are typed as a comma-separated list; each is stored as
+/// it is written.
+function columnChoices(column: FieldDef): string {
+  return (column.picklistValues ?? []).map((p) => p.label).join(', ')
+}
+function setColumnChoices(column: FieldDef, text: string) {
+  column.picklistValues = text.split(',').map((s) => s.trim()).filter(Boolean)
+    .map((value) => ({ value, label: value, active: true }))
+}
 
 /// Lookups, unique fields and auto-numbers are indexed whether or not the box
 /// is ticked, because the system itself queries them.
@@ -123,6 +146,10 @@ function editField(index: number) {
 
 function applyField() {
   if (!editingField.value || !schema.value) return
+  const field = editingField.value
+  // An emptied number box reads as '', which the server cannot take as a limit.
+  if (typeof field.maxRows !== 'number' || field.type !== 'repeat') delete field.maxRows
+  if (field.type !== 'repeat') delete field.fields
   if (editingIndex.value >= 0) {
     schema.value.fields[editingIndex.value] = editingField.value
   } else {
@@ -330,7 +357,7 @@ watch(() => route.params.object, load, { immediate: true })
           <label>Required</label>
           <input class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
-        <div class="field">
+        <div v-if="editingField.type !== 'repeat'" class="field">
           <label>
             Indexed
             <HelpTip
@@ -347,7 +374,7 @@ watch(() => route.params.object, load, { immediate: true })
           />
           <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
         </div>
-        <div class="field">
+        <div v-if="editingField.type !== 'repeat'" class="field">
           <label>
             Unique
             <HelpTip
@@ -464,6 +491,39 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="help">
           Fields on this record: {{ existingFieldNames.join(', ') }}.
           Read through a lookup with a dot, e.g. <code>{{ lookupExample }}</code>.
+        </div>
+      </div>
+
+      <div v-if="editingField.type === 'repeat'">
+        <div class="section-title">Fields in each row</div>
+        <p class="help">
+          Each row of this section holds one value for each of these fields — for example a name and an age for
+          each child. Rows are kept inside the record, so they cannot be filtered, sorted or totalled.
+        </p>
+        <div v-for="(column, index) in editingField.fields ?? []" :key="index" class="toolbar" style="flex-wrap: wrap">
+          <input class="form-control" v-model="column.apiName" placeholder="apiName" style="max-width: 150px" />
+          <input class="form-control" v-model="column.label" placeholder="Label" style="max-width: 180px" />
+          <select class="form-select" v-model="column.type" style="max-width: 150px">
+            <option v-for="type in columnTypes" :key="type" :value="type">{{ type }}</option>
+          </select>
+          <input
+            v-if="column.type === 'picklist' || column.type === 'multipicklist'"
+            class="form-control"
+            :value="columnChoices(column)"
+            placeholder="Choices, separated by commas"
+            style="max-width: 240px"
+            @change="setColumnChoices(column, ($event.target as HTMLInputElement).value)"
+          />
+          <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> required</label>
+          <button class="btn btn-outline-secondary" @click="editingField.fields!.splice(index, 1)">Remove</button>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-outline-secondary" @click="addColumn">Add field</button>
+          <label style="margin: 0">
+            At most
+            <input class="form-control d-inline-block" v-model.number="editingField.maxRows" type="number" min="1" max="200" style="width: 90px" />
+            rows
+          </label>
         </div>
       </div>
 

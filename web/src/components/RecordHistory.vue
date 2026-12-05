@@ -48,7 +48,10 @@ async function load() {
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (Array.isArray(value)) return value.join('; ')
+  // A repeating section's rows each read as (name: Ann, age: 7).
+  if (Array.isArray(value)) {
+    return value.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? `(${display(v)})` : display(v))).join('; ')
+  }
   if (typeof value === 'object') {
     // Sorted: a snapshot comes back as a JSON object, whose key order is
     // arbitrary, and a list that reshuffles between entries is hard to read.

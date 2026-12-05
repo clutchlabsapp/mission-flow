@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { FieldDef } from '../types'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
+import RepeatInput from './RepeatInput.vue'
 
 const props = defineProps<{
   field: FieldDef
@@ -48,6 +49,8 @@ const localError = computed<string | null>(() => {
   if (!touched.value || props.disabled) return null
   const { field } = props
   if (field.type === 'autoNumber' || field.type === 'formula' || field.type === 'checkbox') return null
+  // A section's rows check themselves, field by field.
+  if (field.type === 'repeat') return null
   const v = props.modelValue
   if (isBlank(v)) return props.required || field.required ? `${field.label} is required` : null
 
@@ -82,14 +85,22 @@ const localDateTime = computed({
 </script>
 
 <template>
-  <div class="field" :class="{ invalid: !!shownError }" @focusout="touched = true">
+  <div class="field" :class="{ invalid: !!shownError, 'span-all': field.type === 'repeat' }" @focusout="touched = true">
     <label>
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
       <HelpTip v-if="field.helpText" :text="field.helpText" :label="`Help for ${field.label}`" />
     </label>
 
-    <textarea v-if="field.type === 'textarea'" class="form-control" v-model="value as string" :disabled="disabled" />
+    <RepeatInput
+      v-if="field.type === 'repeat'"
+      :field="field"
+      :model-value="modelValue"
+      :disabled="disabled"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
+
+    <textarea v-else-if="field.type === 'textarea'" class="form-control" v-model="value as string" :disabled="disabled" />
 
     <input
       class="form-check-input"

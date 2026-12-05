@@ -85,7 +85,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
     <div v-for="section in layout.sections" :key="section.label" class="card"><div class="card-body">
       <div class="section-title">{{ section.label }}</div>
       <div class="grid" :class="`cols-${section.columns}`">
-        <div v-for="item in section.fields" :key="item.fieldApiName" class="field">
+        <div v-for="item in section.fields" :key="item.fieldApiName" class="field" :class="{ 'span-all': fieldDef(item.fieldApiName)?.type === 'repeat' }">
           <template v-if="fieldDef(item.fieldApiName)">
             <label>
               {{ fieldDef(item.fieldApiName)!.label }}
@@ -96,7 +96,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
               />
             </label>
             <div>
-              <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" :reference="record.references[item.fieldApiName]" />
+              <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" :reference="record.references[item.fieldApiName]" full />
             </div>
           </template>
         </div>

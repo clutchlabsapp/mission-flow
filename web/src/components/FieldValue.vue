@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldDef } from '../types'
+import FieldValue from './FieldValue.vue'
 
-const props = defineProps<{ field: FieldDef; value: unknown; reference?: { id: string; label: string } | null }>()
+const props = defineProps<{
+  field: FieldDef
+  value: unknown
+  reference?: { id: string; label: string } | null
+  /** Show a repeating section's rows in full, rather than counting them. */
+  full?: boolean
+}>()
+
+const rows = computed(() => (Array.isArray(props.value) ? (props.value as Record<string, unknown>[]) : []))
 
 /** Schemes a URL field may link to; `javascript:` and the like would run as script. */
 const LINK_SCHEMES = new Set(['http', 'https', 'mailto'])
@@ -34,6 +43,8 @@ const display = computed(() => {
         .join(', ')
     case 'picklist':
       return props.field.picklistValues?.find((p) => p.value === v)?.label ?? String(v)
+    case 'repeat':
+      return rows.value.length === 1 ? '1 row' : `${rows.value.length} rows`
     case 'datetime':
       return new Date(String(v)).toLocaleString()
     default:
@@ -48,5 +59,17 @@ const display = computed(() => {
   </router-link>
   <a v-else-if="field.type === 'email' && value" :href="`mailto:${value}`">{{ display }}</a>
   <a v-else-if="field.type === 'url' && value && href" :href="href" target="_blank" rel="noreferrer">{{ display }}</a>
+  <table v-else-if="field.type === 'repeat' && full && rows.length" class="table table-sm repeat-rows">
+    <thead>
+      <tr><th v-for="column in field.fields ?? []" :key="column.apiName">{{ column.label }}</th></tr>
+    </thead>
+    <tbody>
+      <tr v-for="(row, index) in rows" :key="index">
+        <td v-for="column in field.fields ?? []" :key="column.apiName" :data-label="column.label">
+          <FieldValue :field="column" :value="row[column.apiName]" />
+        </td>
+      </tr>
+    </tbody>
+  </table>
   <span v-else>{{ display }}</span>
 </template>
