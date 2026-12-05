@@ -61,3 +61,22 @@ func TestViewsAreSavedReadAndDeleted(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryObjectGetsOneDefaultView(t *testing.T) {
+	d := testDB(t)
+	ctx := context.Background()
+	schema := meta.ObjectSchema{APIName: "deal", LabelPlural: "Deals"}
+	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {
+		schema.Fields = append(schema.Fields, meta.FieldDef{APIName: name})
+	}
+	for range 2 {
+		if err := EnsureDefaultView(ctx, d, schema); err != nil {
+			t.Fatal(err)
+		}
+	}
+	views, _ := Views(ctx, d, "deal")
+	if len(views) != 1 || views[0].Name != "All Deals" || !views[0].IsDefault || views[0].Visibility != ViewShared ||
+		len(views[0].Definition.Columns) != 5 || views[0].Definition.RowLimit != 50 {
+		t.Errorf("views = %+v", views)
+	}
+}

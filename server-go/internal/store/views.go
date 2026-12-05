@@ -172,3 +172,36 @@ func DeleteView(ctx context.Context, d *db.DB, id string) error {
 	_, err := d.Write.ExecContext(ctx, `DELETE FROM views WHERE id = $1`, d.ID(id))
 	return err
 }
+
+// EnsureDefaultView gives an object its first view, "All <plural>", newest
+// first, with the columns its layout lists (or its first five fields),
+// unless it already has a default. Every object opens on a view, so the
+// list screen never meets one without.
+func EnsureDefaultView(ctx context.Context, d *db.DB, schema meta.ObjectSchema) error {
+	var existing int
+	if err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM views WHERE object_api_name = $1 AND is_default = $2`,
+		schema.APIName, true).Scan(&existing); err != nil || existing > 0 {
+		return err
+	}
+	layout, err := DefaultLayout(ctx, d, schema.APIName)
+	if err != nil {
+		return err
+	}
+	var columns []string
+	if layout != nil {
+		columns = layout.ListViewColumns
+	}
+	if len(columns) == 0 {
+		for _, field := range schema.Fields {
+			if len(columns) == 5 {
+				break
+			}
+			columns = append(columns, field.APIName)
+		}
+	}
+	definition := meta.NewViewDef(schema.APIName, columns)
+	definition.Sorts = []meta.ViewSort{{Field: "updatedAt", Direction: meta.Desc}}
+	definition.RowLimit = 50
+	return SaveView(ctx, d, &SavedView{Name: "All " + schema.LabelPlural, Definition: definition,
+		Visibility: ViewShared, IsDefault: true})
+}
