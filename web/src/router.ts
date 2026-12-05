@@ -31,6 +31,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/tokens', name: 'admin-tokens', component: () => import('./views/admin/ApiTokensView.vue'), meta: { admin: true } },
   { path: '/admin/forms', name: 'admin-forms', component: () => import('./views/admin/FormListView.vue'), meta: { admin: true } },
   { path: '/admin/forms/new', name: 'admin-form-new', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
+  { path: '/admin/forms/:id/entries', name: 'admin-form-entries', component: () => import('./views/admin/FormEntriesView.vue'), meta: { admin: true } },
   { path: '/admin/forms/:id', name: 'admin-form', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue'), meta: { admin: true } },
   { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue'), meta: { admin: true } },

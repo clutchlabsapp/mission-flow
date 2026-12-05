@@ -65,6 +65,7 @@ const LABELS: Record<string, string> = {
   'form.created': 'Form created',
   'form.updated': 'Form changed',
   'form.deleted': 'Form deleted',
+  'form.entryDeleted': 'Form entry deleted',
 }
 
 function label(entry: AuditEntry) {
