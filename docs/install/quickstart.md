@@ -42,15 +42,15 @@ part working, and step 4 lets you pick the administrator's credentials.
 make migrate
 ```
 
-The first run downloads and builds the Swift dependencies. Expect **five to
-fifteen minutes** and a lot of scrolling output — this happens once. Later
-builds take seconds.
+The first run downloads the Go modules and compiles the server, which takes
+under a minute. Later runs take seconds.
 
-**Check:** the last lines read (with `psql` instead of `sqlite` on Postgres):
+**Check:** the last lines read (with `postgres` instead of `sqlite` on
+Postgres):
 
 ```
-[ INFO ] [Migrator] Finished prepare [database-id: sqlite, migration: App.AddEncryptionCheck]
-Migration successful
+level=INFO msg="database open" engine=sqlite
+level=INFO msg=migrated migration=0001_initial
 ```
 
 ## 4. Load the starter schema
@@ -66,14 +66,17 @@ profiles (Standard User and Read Only), and one administrator.
 **Check:** you see eleven `seeded ...` lines, ending with:
 
 ```
-[ INFO ] seeded admin admin@missionflow.local (password: changeme123)
+level=INFO msg="seeded administrator" email=admin@missionflow.local
+level=WARN msg="the administrator has the default password; sign in and change it" email=admin@missionflow.local
 ```
+
+The default password is `changeme123`.
 
 To choose your own credentials instead, run it with arguments — do this before
 anyone else can reach the server:
 
 ```bash
-cd server && swift run App seed --email you@example.org --password "a-long-passphrase"
+cd server && go run . seed --email you@example.org --password "a-long-passphrase"
 ```
 
 Passwords must be at least 10 characters. `make seed` is safe to re-run: it
@@ -112,7 +115,7 @@ others.
 ## Steps 5 and 6 in one
 
 The two servers above are the working setup: Vite reloads the browser as you
-edit, and proxies `/api` to the Swift server behind it.
+edit, and proxies `/api` to the Go server behind it.
 
 For anything other than front-end work, one command does both:
 

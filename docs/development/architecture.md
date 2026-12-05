@@ -4,12 +4,12 @@
 
 ```
 web/     Vue 3 + Vite single-page app (TypeScript), styled with Bootstrap 5.3
-server/  Swift 6 + Vapor 4 JSON API
+server/  Go JSON API, which also serves the built web app
          SQLite (default) or Postgres 16 — system tables plus one JSON records table
 ```
 
-The browser talks only to `/api/*`. Vite proxies that to the Vapor server in
-development.
+The browser talks only to `/api/*`. Vite proxies that to the Go server in
+development; in production the server embeds the built app and serves both.
 
 ## Why metadata, not migrations
 
@@ -28,7 +28,7 @@ definition of an object *is a row*:
 Adding a field is an `UPDATE` on one row. No DDL runs at runtime, so an admin
 mistake cannot lock a table or drop a column.
 
-The cost is that queries go through JSONB. `Services/RecordQuery.swift` casts
+The cost is that queries go through JSONB. `records.Query` (`server/internal/records/query.go`) casts
 each field to its metadata-declared type (`::numeric`, `::timestamptz`,
 `::boolean`) so filters and sorts behave like typed columns.
 
@@ -66,9 +66,9 @@ CREATE INDEX CONCURRENTLY mfidx_transaction_person_… ON records ((data ->> 'pe
 WHERE object_api_name = 'transaction' AND deleted_at IS NULL
 ```
 
-`Services/RecordIndexService.swift` owns this. Saving an object diffs what the
+`objects.SyncIndexes` (`server/internal/objects/indexes.go`) owns this. Saving an object diffs what the
 schema wants against what the database has and creates or drops the difference;
-`swift run App reindex` does the same for every object, and both are safe to
+The `reindex` command does the same for every object, and both are safe to
 repeat. Index names are derived from the object, the field, the expression *and*
 the predicate, so redefining any of them produces a new name and the stale index
 is dropped rather than silently left behind.
@@ -77,15 +77,15 @@ is dropped rather than silently left behind.
 
 ```
 Request
-  └─ AuthenticationMiddleware   session cookie or bearer token → user +
-      │                          profile permissions
-      └─ RequireAuth / RequireAdmin
-          └─ Controller         parses input, loads ObjectSchema from the database
-              └─ RecordService  object + field + row-level access
-                  └─ ValidationService  coercion, field rules, uniqueness,
+  └─ App.Authenticate   session cookie or bearer token → user +
+      │                  profile permissions
+      └─ auth.Require / auth.RequireAdmin
+          └─ route handler   parses input, loads ObjectSchema from the database
+              └─ records.Service    object + field + row-level access
+                  └─ records.Validator  coercion, field rules, uniqueness,
                      │                   reference integrity
-                     └─ Evaluator       admin-authored validation rules
-                         └─ SQL + SearchIndexService + ChangeLog
+                     └─ formula evaluator  admin-authored validation rules
+                         └─ SQL + SearchIndex + ChangeLog
                                           the JSON write, its search entry and
                                           the logs, in one transaction
 ```
@@ -96,8 +96,8 @@ parallel permission model to keep in step.
 
 ## The three logs
 
-Every write goes through `RecordService`, which is the single choke point where
-a change becomes observable. The change is computed once as a `RecordChange` and
+Every write goes through `records.Service`, which is the single choke point where
+a change becomes observable. The change is computed once as a `records.Change` and
 handed to `ChangeLog`, on the same transaction as the record itself — an event
 can never exist for a save that rolled back, and the logs can never disagree
 about what happened.
@@ -115,7 +115,7 @@ point lookup by record — opposite indexes on the same rows. And the feed carri
 whole records because a consumer needs context to act, while history stores only
 the delta because it is kept for years.
 
-`audit_log` is written from the controllers instead, since the events it records
+`audit_log` is written from the route handlers instead, since the events it records
 — a permission grant, a sign-in, a CSV export — are not record changes at all.
 
 ### The lag window
@@ -133,7 +133,7 @@ single most important detail in the feed: without it the loss is silent.
 
 Three details decide whether Postgres will actually use these:
 
-- **The expression must match the query's.** `RecordQuery` casts numbers to
+- **The expression must match the query's.** `records.Query` casts numbers to
   `numeric` and checkboxes to `boolean`, so the index carries the same cast.
   Dates compare as text rather than `timestamptz`, because a `timestamptz` cast
   is not immutable and therefore cannot be indexed at all — ISO dates order
@@ -148,8 +148,8 @@ Three details decide whether Postgres will actually use these:
   carry that predicate to use its index — a cascading `setNull` update that
   omitted it ran as an 11.9 ms sequential scan where the index does 0.069 ms.
 - **Multi-select fields need GIN, not btree.** Their values are JSON arrays
-  matched by containment, so `RecordIndexService` builds
-  `USING GIN ((data -> 'field') jsonb_path_ops)` for them, and `RecordQuery`
+  matched by containment, so `objects.SyncIndexes` builds
+  `USING GIN ((data -> 'field') jsonb_path_ops)` for them, and `records.Query`
   emits containment for multi-selects and equality for everything else rather
   than an `OR` of both, which would make neither index usable.
 
@@ -170,13 +170,13 @@ Encrypted fields are never among them: their stored text is ciphertext.
 
 - **Postgres** keeps the `ILIKE '%term%'` query and indexes each searchable
   field with `GIN ((data ->> 'field') gin_trgm_ops)`, built by
-  `RecordIndexService` alongside the ordinary indexes. `pg_trgm` is created by
+  `objects.SyncIndexes` alongside the ordinary indexes. `pg_trgm` is created by
   the `CreateSearchIndex` migration; if the database user may not install
   extensions the migration logs a warning and search falls back to scanning.
-- **SQLite** has no trigram operator class, so `SearchIndexService` maintains an
-  FTS5 table, `record_search`, tokenized `trigram`. `RecordQuery` then filters
+- **SQLite** has no trigram operator class, so `records.SearchIndex` maintains an
+  FTS5 table, `record_search`, tokenized `trigram`. `records.Query` then filters
   with `id IN (SELECT record_id FROM record_search WHERE … body MATCH ?)`.
-  Creates, updates, deletes and cascades keep it current; `App reindex` rebuilds
+  Creates, updates, deletes and cascades keep it current; the `reindex` command rebuilds
   it.
 
 Terms under three characters have no trigram to look up, on either engine, so
@@ -200,16 +200,16 @@ one saved definition — `ViewDef` — behind both. It carries the object, colum
 filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
 `aggregates`.
 
-`RecordService.run` answers it in the shape the definition asks for:
+`records.Service.Run` answers it in the shape the definition asks for:
 
 - **Rows** come from `list`, as any list screen always did.
-- **Groups** come from `ViewSummarizer`: one `GROUP BY` over the same WHERE
+- **Groups** come from `records.Summarizer`: one `GROUP BY` over the same WHERE
   clause the rows use, extracted into `whereClause` so the two cannot drift.
   Aggregates run in SQL, so a summary over 300k records reads no records at all.
 - **Both** bucket the page's records under their groups. The counts come from
-  SQL and the records from Swift, and the two disagree by default — a checkbox
+  SQL and the records from Go, and the two disagree by default — a checkbox
   groups as `true` on Postgres and `1` on SQLite, and 500 comes back as 500.0 —
-  so `GroupKey` canonicalizes both sides in one place, and a group key is
+  so `groupkey.go` canonicalizes both sides in one place, and a group key is
   decoded as the type its expression produced rather than as text.
 
 Only stored fields can be grouped or totalled: a formula is evaluated per record
@@ -315,12 +315,12 @@ depends on over one that vendors it.
 
 A field marked `encrypted` is sealed at the storage boundary and opened as it is
 read, so validation, formulas, the API and the event payload all see plain
-values, and only the database sees ciphertext. `FieldCipher` does both; it is
-called where `RecordService` writes and reads `records.data`, where `ChangeLog`
+values, and only the database sees ciphertext. `cipher.Cipher` does both; it is
+called where `records.Service` writes and reads `records.data`, where `ChangeLog`
 writes `events` and `field_history`, and where the history and event
-controllers read them back.
+routes read them back.
 
-- **Cipher.** AES-256-GCM (swift-crypto). The key is HKDF-SHA256 over
+- **Cipher.** AES-256-GCM (Go's standard library). The key is HKDF-SHA256 over
   `ENCRYPTION_KEY`, which must be at least 32 characters.
 - **Stored form.** `enc:v1:<key id>:<base64 nonce+ciphertext+tag>`, still a JSON
   string, so the records table does not change. The key id is a short
@@ -331,8 +331,8 @@ controllers read them back.
 - **Not comparable.** A fresh nonce per value means equal values never encrypt
   alike. That is why these fields are refused for filters, sorts, grouping,
   totals, uniqueness, indexes, the name field and import matching, and left
-  out of search — checked in `SchemaValidator`, `RecordQuery`,
-  `ViewSummarizer`, `ViewController` and `ImportService`.
+  out of search — checked in `objects.Validate`, `records.Query`,
+  `records.Summarizer`, the view routes and the importer.
 - **Never lost by accident.** A value that will not open is returned still
   sealed rather than blank, so a save cannot overwrite the only copy. Text that
   merely looks sealed is encrypted like any other value.
@@ -346,7 +346,7 @@ anything can be written under the wrong key.
 wherever they are kept — records (deleted ones too), field history snapshots
 and values, and event `data` and `prior` — in the same transaction as the
 schema save that switched it. Records are updated with raw SQL so `updated_at`
-does not move. `App rekey` uses the same rewrite to move every value onto the
+does not move. The `rekey` command uses the same rewrite to move every value onto the
 current key, then rewrites the key check. `App generate-key` runs before the
 application boots, so it works even while a bad key is what stops startup.
 

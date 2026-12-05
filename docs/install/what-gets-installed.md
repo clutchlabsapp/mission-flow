@@ -7,7 +7,7 @@ The pieces that end up running, and the tables behind them.
 | Piece | Where | Notes |
 | --- | --- | --- |
 | SQLite (default) or Postgres 16 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
-| App | localhost:8080 | Swift + Vapor, serving the API and the built web app |
+| App | localhost:8080 | One Go binary, serving the API and the built web app |
 | Caddy | localhost:80 and :443 | Containers only; terminates TLS and forwards to the app |
 
 While working on the front end the Vite dev server runs on localhost:5173
@@ -30,7 +30,7 @@ Twenty tables get created, and adding fields and objects later never adds more.
 | `events` | The [change feed](../integrations/events.md) integrations poll — pruned on a retention window |
 | `field_history` | Permanent [record change history](../admin/field-history.md) |
 | `audit_log` | Permanent [administrative and security events](../admin/audit-log.md) |
-| `_fluent_migrations` | Bookkeeping for the migration runner |
+| `schema_migrations` | Bookkeeping for the migration runner |
 
 On Postgres a search index is added per object; on SQLite there is one FTS5
 table for search. Neither is something you manage by hand.

@@ -6,7 +6,7 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Stack
 
-- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over SQLite or Postgres 16
+- **Server** — Go, one static binary for Windows, Linux and Mac, with the web app built in
 - **Web** — Vue 3, Vite, TypeScript and Bootstrap 5.3, built and then served by the API itself
 - **Storage** — SQLite by default, or Postgres, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
@@ -137,8 +137,11 @@ purpose — the feed is pruned, they are not.
 ## Tests
 
 ```bash
-cd server && swift test
+cd server && go test ./...
 ```
+
+That runs on SQLite. Set `TEST_DATABASE_URL` to a Postgres database to run
+the same tests there too.
 
 ## License
 

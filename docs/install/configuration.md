@@ -17,13 +17,14 @@ shell or set them in your process manager.
 | `ADMIN_PASSWORD` | `changeme123` | That administrator's password, the same way |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
 | `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle. Must exceed your slowest write; the server warns when one outruns it |
-| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields). At least 32 characters; `swift run App generate-key` makes one |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields). At least 32 characters; `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
+| `WEB_ROOT` | unset | A folder of built web app files to serve instead of the ones built into the server. Unset, the server serves its own; with neither, it serves the API alone |
 
 The port is a command-line flag, not a variable:
 
 ```bash
-cd server && swift run App serve --hostname 0.0.0.0 --port 9000
+cd server && go run . serve --hostname 0.0.0.0 --port 9000
 ```
 
 ## Choosing a database
@@ -76,18 +77,18 @@ operators and a GIN index.
 ## Rebuilding indexes
 
 ```bash
-cd server && swift run App reindex
+cd server && go run . reindex
 ```
 
 Creates any per-field index a saved schema expects and drops ones it no longer
-does. Normally unnecessary — saving an object does this — but useful after
+does, and rebuilds the search index. Normally unnecessary — saving an object does this — but useful after
 restoring a database, or if a build was interrupted. It only touches what
 differs.
 
 ## Running the tests
 
 ```bash
-cd server && swift test
+cd server && go test ./...
 ```
 
 The suite covers the formula language, the schema guardrails, and the record,
@@ -98,7 +99,7 @@ Postgres as well, point `TEST_DATABASE_URL` at a database they may create and
 drop tables in:
 
 ```bash
-cd server && TEST_DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow_test swift test
+cd server && TEST_DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow_test go test ./...
 ```
 
 Every integration test runs once per available engine, so a change that works on

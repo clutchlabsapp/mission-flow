@@ -13,12 +13,12 @@ Failures people actually hit, and what fixes each one.
 | `address already in use` on port 8080 | Another server is running | Stop it, or use `--port` |
 | Sign-in page loads but login fails with a network error | API isn't running | Check `curl http://localhost:8080/health` in another terminal |
 | Login says "Invalid email or password" after seeding | Different `ADMIN_EMAIL`/`ADMIN_PASSWORD` were exported when you seeded | Re-run seed with explicit `--email` and `--password` |
-| `Password must be at least 10 characters` | Seed or user creation with a short password | Use a longer one |
-| First build seems frozen | It's cloning and compiling Vapor | Give it fifteen minutes; watch for `Compiling` lines |
+| Password must be at least 10 characters | Seed or user creation with a short password | Use a longer one |
+| First build seems slow | Go is downloading modules | Give it a minute or two; later builds take seconds |
 | Everything is empty after a restart | You dropped the Docker volume or deleted the SQLite file | Nothing to run: the server sets up an empty database — tables, starter schema, administrator — when it starts |
 | Server stops with "These fields are encrypted" | Encrypted fields exist and `ENCRYPTION_KEY` is not set | Set it to the key they were encrypted with — see [Encrypted fields](../admin/fields.md#the-key) |
 | Server stops with "ENCRYPTION_KEY is not the key…" | A different key from the one the fields were encrypted with | Set the original key; to change keys, follow [Changing the key](../admin/fields.md#changing-the-key) |
-| Server stops with "ENCRYPTION_KEY is … characters; it must be at least 32" | The key is too short | Make one with `swift run App generate-key` (in `server/`) |
+| Server stops with "ENCRYPTION_KEY is … characters; it must be at least 32" | The key is too short | Make one with `go run . generate-key` (in `server/`) |
 
 ### Starting over
 

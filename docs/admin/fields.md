@@ -72,7 +72,8 @@ records change. Terms shorter than three characters can't use it and fall back
 to a slower scan.
 
 If an index build ever fails — a restore, a server killed mid-build — the
-command `swift run App reindex` puts every object back in order. It only
+command `reindex` puts every object back in order (`go run . reindex` in
+`server/`, or `docker compose run --rm mission-flow reindex`). It only
 touches what differs, so it is safe to run any time.
 
 ## Track history

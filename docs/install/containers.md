@@ -233,11 +233,10 @@ One image, built in three stages:
 
 1. **Node** builds the web app — type-check included — and writes a `.br` and a
    `.gz` beside every compressible file.
-2. **Swift** compiles a release binary with a statically linked standard
-   library, then strips it — the symbols are more than half its size and
-   nothing in production reads them.
-3. The runtime stage is plain `ubuntu:noble` carrying the binary, the built web
-   app, a CA bundle and `entrypoint.sh`. No HTTP client: the container's health
+2. **Go** compiles one static binary with the built web app embedded in it,
+   without debug symbols, which nothing in production reads.
+3. The runtime stage is plain `ubuntu:noble` carrying the binary, a CA bundle
+   and `entrypoint.sh`. No HTTP client: the container's health
    check is `App health`, a subcommand of the binary, so the image carries
    neither `curl` nor the TLS and Kerberos libraries that come with it.
 
@@ -247,7 +246,7 @@ image's `missionflow` user.
 
 Because one image carries both halves, a change to either rebuilds it. The
 dependency layers are cached separately, so a source-only change does not
-re-fetch Vapor or re-run `npm ci`.
+re-download Go modules or re-run `npm ci`.
 
 ## Troubleshooting
 
@@ -263,7 +262,7 @@ re-fetch Vapor or re-run `npm ci`.
 | A browser warns about the certificate | `DOMAIN` unset, so Caddy is serving plain HTTP | Set `DOMAIN` to a real hostname |
 | `502` from Caddy | The app isn't up yet | `docker compose ps`; `caddy` waits for a healthy `mission-flow`, so this means the app became unhealthy after starting |
 | Port already allocated | Something else uses 80 or 443 | Change `HTTP_PORT` or `HTTPS_PORT` in `.env` |
-| The first build takes a long time | Swift is compiling Vapor from source | Expect five to fifteen minutes once; later builds reuse the cached dependency layer |
+| The first build takes a long time | npm and Go are downloading dependencies | Expect a few minutes once; later builds reuse the cached dependency layers |
 
 ---
 
