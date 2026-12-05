@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import type { FieldDef } from '../types'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
@@ -28,6 +28,11 @@ function toggleMulti(option: string, checked: boolean) {
   checked ? next.add(option) : next.delete(option)
   emit('update:modelValue', [...next])
 }
+
+// The label names the input for screen readers and for clicks, where the
+// field is one input; sections, lookups and multi-selects hold several.
+const inputId = useId()
+const singleInput = computed(() => !['repeat', 'multipicklist', 'reference'].includes(props.field.type))
 
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
 
@@ -86,7 +91,7 @@ const localDateTime = computed({
 
 <template>
   <div class="field" :class="{ invalid: !!shownError, 'span-all': field.type === 'repeat' }" @focusout="touched = true">
-    <label>
+    <label :for="singleInput ? inputId : undefined">
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
       <HelpTip v-if="field.helpText" :text="field.helpText" :label="`Help for ${field.label}`" />
@@ -100,18 +105,19 @@ const localDateTime = computed({
       @update:model-value="emit('update:modelValue', $event)"
     />
 
-    <textarea v-else-if="field.type === 'textarea'" class="form-control" v-model="value as string" :disabled="disabled" />
+    <textarea v-else-if="field.type === 'textarea'" :id="inputId" class="form-control" v-model="value as string" :disabled="disabled" />
 
     <input
       class="form-check-input"
       v-else-if="field.type === 'checkbox'"
+      :id="inputId"
       type="checkbox"
       :checked="!!modelValue"
       :disabled="disabled"
       @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
     />
 
-    <select v-else-if="field.type === 'picklist'" class="form-select" v-model="value as string" :disabled="disabled">
+    <select v-else-if="field.type === 'picklist'" :id="inputId" class="form-select" v-model="value as string" :disabled="disabled">
       <option value="">—</option>
       <option v-for="option in activeOptions" :key="option.value" :value="option.value">
         {{ option.label }}
@@ -142,6 +148,7 @@ const localDateTime = computed({
     <input
       class="form-control"
       v-else-if="field.type === 'number' || field.type === 'currency' || field.type === 'percent'"
+      :id="inputId"
       v-model.number="value as number"
       type="number"
       :step="field.scale ? Math.pow(10, -field.scale) : 'any'"
@@ -150,13 +157,14 @@ const localDateTime = computed({
       :disabled="disabled"
     />
 
-    <input v-else-if="field.type === 'date'" class="form-control" v-model="value as string" type="date" :disabled="disabled" />
-    <input v-else-if="field.type === 'datetime'" class="form-control" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
-    <input v-else-if="field.type === 'email'" class="form-control" v-model="value as string" type="email" :disabled="disabled" />
-    <input v-else-if="field.type === 'url'" class="form-control" v-model="value as string" type="url" :disabled="disabled" />
+    <input v-else-if="field.type === 'date'" :id="inputId" class="form-control" v-model="value as string" type="date" :disabled="disabled" />
+    <input v-else-if="field.type === 'datetime'" :id="inputId" class="form-control" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
+    <input v-else-if="field.type === 'email'" :id="inputId" class="form-control" v-model="value as string" type="email" :disabled="disabled" />
+    <input v-else-if="field.type === 'url'" :id="inputId" class="form-control" v-model="value as string" type="url" :disabled="disabled" />
     <input
       class="form-control"
       v-else
+      :id="inputId"
       v-model="value as string"
       type="text"
       :maxlength="field.maxLength"
