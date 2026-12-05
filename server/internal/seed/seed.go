@@ -7,8 +7,11 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"fmt"
 	"log/slog"
+	"unicode/utf8"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -107,6 +110,10 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 			s.Log.Info("database already has users; not loading the starter data")
 			return false, nil
 		}
+	}
+	// Checked before anything changes, so a bad password leaves no half-seed.
+	if utf8.RuneCountInString(admin.Password) < auth.MinPasswordLength {
+		return false, fmt.Errorf("the administrator's password must be at least %d characters", auth.MinPasswordLength)
 	}
 	saved, err := store.Layouts(ctx, s.DB)
 	if err != nil {

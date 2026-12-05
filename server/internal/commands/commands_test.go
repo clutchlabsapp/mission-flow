@@ -55,6 +55,9 @@ func TestSeedAndReindex(t *testing.T) {
 	if err := command(t, "seed", "extra"); err == nil {
 		t.Error("a stray argument was accepted")
 	}
+	if err := command(t, "seed", "--email", "short@example.org", "--password", "short"); err == nil {
+		t.Error("a short password was accepted")
+	}
 	if err := command(t, "seed", "--colour"); err == nil {
 		t.Error("an unknown flag was accepted")
 	}

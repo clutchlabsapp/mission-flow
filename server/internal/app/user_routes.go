@@ -15,9 +15,6 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// MinPasswordLength is in characters.
-const MinPasswordLength = 10
-
 // Users and profiles, for administrators.
 func (a *App) userRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/users", a.adminUsers)
@@ -57,7 +54,7 @@ func (o *optionalID) UnmarshalJSON(data []byte) error {
 }
 
 func passwordHash(password string) (string, error) {
-	if utf8.RuneCountInString(password) < MinPasswordLength {
+	if utf8.RuneCountInString(password) < auth.MinPasswordLength {
 		return "", api.Fail(http.StatusBadRequest, "Password must be at least 10 characters")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)

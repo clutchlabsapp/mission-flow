@@ -25,6 +25,9 @@ func HashAPIToken(plaintext string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+// MinPasswordLength is the shortest password a user may have, in characters.
+const MinPasswordLength = 10
+
 // NewSessionToken is a browser session's cookie value: 32 random bytes in
 // base64, with / swapped for _.
 func NewSessionToken() string {
