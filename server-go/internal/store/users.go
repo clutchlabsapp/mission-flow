@@ -53,10 +53,13 @@ func UserByEmail(ctx context.Context, d *db.DB, email string) (*User, error) {
 
 // UserByID finds a user by id. Nil if none.
 func UserByID(ctx context.Context, d *db.DB, id string) (*User, error) {
+	if !db.ValidID(id) {
+		return nil, nil
+	}
 	return scanUser(d.Read.QueryRowContext(ctx, userQuery+`WHERE u.id = $1`, d.ID(id)))
 }
 
-func scanUser(row *sql.Row) (*User, error) {
+func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var u User
 	var id, profileID db.NullID
 	var profileName sql.NullString
@@ -125,4 +128,64 @@ func DeleteSession(ctx context.Context, d *db.DB, token string) error {
 func DeleteExpiredSessions(ctx context.Context, d *db.DB) error {
 	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE expires_at < $1`, d.Time(time.Now()))
 	return err
+}
+
+// Users is every user, by email.
+func Users(ctx context.Context, d *db.DB) ([]User, error) {
+	rows, err := d.Read.QueryContext(ctx, userQuery+`ORDER BY u.email`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	users := []User{}
+	for rows.Next() {
+		u, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, *u)
+	}
+	return users, rows.Err()
+}
+
+// ErrEmailTaken is a second user with an email already in use.
+var ErrEmailTaken = errors.New("a user with that email already exists")
+
+// CreateUser stores a new user, email lowercased, and gives it its id.
+func CreateUser(ctx context.Context, d *db.DB, u *User) error {
+	u.Email = strings.ToLower(strings.TrimSpace(u.Email))
+	existing, err := UserByEmail(ctx, d, u.Email)
+	if err != nil {
+		return err
+	}
+	if existing != nil {
+		return ErrEmailTaken
+	}
+	u.ID = db.NewID()
+	now := d.Time(time.Now())
+	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, profile_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
+		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsAdmin, u.IsActive, idArg(d, u.ProfileID), now)
+	return err
+}
+
+// UpdateUser saves a user's name, password hash, flags and profile.
+func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,
+		profile_id = $5, updated_at = $6 WHERE id = $7`,
+		u.Name, u.PasswordHash, u.IsAdmin, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID))
+	return err
+}
+
+// DeleteUserSessions signs a user out everywhere.
+func DeleteUserSessions(ctx context.Context, d *db.DB, userID string) error {
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1`, d.ID(userID))
+	return err
+}
+
+func idArg(d *db.DB, id *string) any {
+	if id == nil {
+		return nil
+	}
+	return d.ID(*id)
 }

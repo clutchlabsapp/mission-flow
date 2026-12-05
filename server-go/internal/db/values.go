@@ -14,6 +14,14 @@ func NewID() string {
 	return strings.ToUpper(uuid.NewString())
 }
 
+// ValidID is true for text that is an id in its usual 36-character form.
+// Postgres refuses anything else outright, so callers check first and
+// answer "not found".
+func ValidID(id string) bool {
+	_, err := uuid.Parse(id)
+	return err == nil && len(id) == 36
+}
+
 // ID is an id as stored: uppercase text on SQLite, which compares ids as
 // text, and as given on Postgres, which has a uuid type.
 func (d *DB) ID(id string) string { return d.Flavor.ID(id) }
