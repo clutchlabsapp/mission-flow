@@ -41,6 +41,9 @@ func EvaluateExpr(expr Expr, context Context) (any, error) {
 		}
 		value, ok := values[e.name]
 		if !ok {
+			if column, isColumn := columnOf(e.name, context.Fields); isColumn {
+				return column, nil
+			}
 			return nil, unknownIdentifier(e.name)
 		}
 		return value, nil
@@ -381,24 +384,74 @@ func callFunction(name string, args []Expr, context Context) (any, error) {
 		}
 		factor := math.Pow(10, math.Trunc(places))
 		return math.Round(n*factor) / factor, nil
-	case "MIN", "MAX":
-		if len(args) == 0 {
-			return nil, wrongArity(name, "1+", 0)
+	case "COUNT":
+		if err := arity(1); err != nil {
+			return nil, err
 		}
-		result, err := numberArg(0)
+		value, err := arg(0)
 		if err != nil {
 			return nil, err
 		}
-		for i := 1; i < len(args); i++ {
-			n, err := numberArg(i)
+		list, isList := value.([]any)
+		if !isList {
+			if meta.IsBlank(value) {
+				return 0.0, nil
+			}
+			return 1.0, nil
+		}
+		count := 0.0
+		for _, item := range list {
+			if !meta.IsBlank(item) {
+				count++
+			}
+		}
+		return count, nil
+	case "SUM", "AVG", "MIN", "MAX":
+		if len(args) == 0 {
+			return nil, wrongArity(name, "1+", 0)
+		}
+		var numbers []float64
+		for i := range args {
+			value, err := arg(i)
 			if err != nil {
 				return nil, err
 			}
-			if name == "MIN" {
+			// A list, such as a column of a repeating question, gives each
+			// of its answers; blank answers are left out.
+			items, isList := value.([]any)
+			if !isList {
+				items = []any{value}
+			}
+			for _, item := range items {
+				if isList && meta.IsBlank(item) {
+					continue
+				}
+				n, err := number(item)
+				if err != nil {
+					return nil, err
+				}
+				numbers = append(numbers, n)
+			}
+		}
+		if len(numbers) == 0 {
+			if name == "SUM" {
+				return 0.0, nil
+			}
+			return nil, nil
+		}
+		result := numbers[0]
+		for _, n := range numbers[1:] {
+			switch name {
+			case "SUM", "AVG":
+				result += n
+			case "MIN":
 				result = math.Min(result, n)
-			} else {
+			default:
 				result = math.Max(result, n)
 			}
+		}
+		if name == "AVG" {
+			result /= float64(len(numbers))
 		}
 		return result, nil
 	case "TODAY", "NOW":
@@ -462,6 +515,34 @@ func callFunction(name string, args []Expr, context Context) (any, error) {
 		return arg(1)
 	}
 	return nil, &Error{"Unknown function '" + name + "'"}
+}
+
+// columnOf reads "rows.column" as that column's answer in each row, when
+// rows is a list of rows such as a repeating question's answer. A blank
+// list has no rows.
+func columnOf(name string, fields map[string]any) ([]any, bool) {
+	list, column, found := strings.Cut(name, ".")
+	if !found || strings.HasPrefix(name, "$") {
+		return nil, false
+	}
+	value, ok := fields[list]
+	if !ok {
+		return nil, false
+	}
+	if value == nil {
+		return []any{}, true
+	}
+	rows, isList := value.([]any)
+	if !isList {
+		return nil, false
+	}
+	out := make([]any, len(rows))
+	for i, row := range rows {
+		if values, isRow := row.(map[string]any); isRow {
+			out[i] = values[column]
+		}
+	}
+	return out, true
 }
 
 func itoa(n int) string { return meta.FormatNumber(float64(n)) }

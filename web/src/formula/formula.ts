@@ -203,6 +203,21 @@ export interface Context {
   now?: number
 }
 
+// columnOf reads "rows.column" as that column's answer in each row, when
+// rows is a list of rows such as a repeating question's answer. A blank
+// list has no rows.
+function columnOf(name: string, fields: Record<string, Value>): Value[] | undefined {
+  const dot = name.indexOf('.')
+  if (dot < 0 || name.startsWith('$')) return undefined
+  const list = name.slice(0, dot)
+  const column = name.slice(dot + 1)
+  if (!Object.hasOwn(fields, list)) return undefined
+  const value = fields[list] ?? null
+  if (value === null) return []
+  if (!Array.isArray(value)) return undefined
+  return value.map(row => (row !== null && typeof row === 'object' && !Array.isArray(row) ? row[column] ?? null : null))
+}
+
 /** evaluate parses and works out a formula. It throws FormulaError. */
 export function evaluate(source: string, context: Context): Value {
   return evaluateExpr(parse(source), context)
@@ -214,7 +229,11 @@ export function evaluateExpr(expr: Expr, context: Context): Value {
       return expr.value
     case 'identifier': {
       const values = (expr.name.startsWith('$') ? context.variables : context.fields) ?? {}
-      if (!Object.hasOwn(values, expr.name)) throw unknownIdentifier(expr.name)
+      if (!Object.hasOwn(values, expr.name)) {
+        const column = columnOf(expr.name, context.fields)
+        if (column !== undefined) return column
+        throw unknownIdentifier(expr.name)
+      }
       return values[expr.name] ?? null
     }
     case 'unary': {
@@ -410,14 +429,32 @@ function callFunction(name: string, args: Expr[], context: Context): Value {
       const factor = 10 ** Math.trunc(places)
       return roundHalfAway(n * factor) / factor
     }
-    case 'MIN': case 'MAX': {
+    case 'COUNT': {
+      arity(1)
+      const value = arg(0)
+      if (!Array.isArray(value)) return isBlank(value) ? 0 : 1
+      return value.filter(item => !isBlank(item)).length
+    }
+    case 'SUM': case 'AVG': case 'MIN': case 'MAX': {
       if (args.length === 0) throw wrongArity(name, '1+', 0)
-      let result = numberArg(0)
-      for (let i = 1; i < args.length; i++) {
-        const n = numberArg(i)
-        result = name === 'MIN' ? Math.min(result, n) : Math.max(result, n)
+      const numbers: number[] = []
+      for (let i = 0; i < args.length; i++) {
+        const value = arg(i)
+        // A list, such as a column of a repeating question, gives each of
+        // its answers; blank answers are left out.
+        if (Array.isArray(value)) {
+          for (const item of value) if (!isBlank(item)) numbers.push(number(item))
+        } else {
+          numbers.push(number(value))
+        }
       }
-      return result
+      if (numbers.length === 0) return name === 'SUM' ? 0 : null
+      let result = numbers[0]
+      for (const n of numbers.slice(1)) {
+        if (name === 'SUM' || name === 'AVG') result += n
+        else result = name === 'MIN' ? Math.min(result, n) : Math.max(result, n)
+      }
+      return name === 'AVG' ? result / numbers.length : result
     }
     case 'TODAY': case 'NOW': {
       arity(0)
