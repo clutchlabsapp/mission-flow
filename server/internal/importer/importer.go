@@ -115,7 +115,7 @@ func Suggest(columns []string, schema meta.ObjectSchema) map[int]string {
 func writable(schema meta.ObjectSchema) []meta.FieldDef {
 	var fields []meta.FieldDef
 	for _, field := range schema.Fields {
-		if !field.IsComputed() && field.Type != meta.TypeAutoNumber {
+		if !field.IsComputed() && field.Type != meta.TypeAutoNumber && field.Type != meta.TypeRepeat {
 			fields = append(fields, field)
 		}
 	}

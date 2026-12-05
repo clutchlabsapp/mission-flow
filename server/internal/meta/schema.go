@@ -21,13 +21,27 @@ const (
 	TypeReference     FieldType = "reference"
 	TypeAutoNumber    FieldType = "autoNumber"
 	TypeFormula       FieldType = "formula"
+	// TypeRepeat is a repeating section: a list of rows kept inside the
+	// record, each with a value for each of the section's own fields.
+	TypeRepeat FieldType = "repeat"
 )
+
+// RepeatColumnTypes are the types a repeating section's fields may have:
+// values that stand on their own, with nothing to look up or work out.
+var RepeatColumnTypes = map[FieldType]bool{
+	TypeText: true, TypeTextarea: true, TypeEmail: true, TypePhone: true, TypeURL: true,
+	TypeNumber: true, TypeCurrency: true, TypePercent: true, TypeCheckbox: true,
+	TypeDate: true, TypeDatetime: true, TypePicklist: true, TypeMultipicklist: true,
+}
+
+// MaxRepeatRows caps every repeating section, whatever its own limit.
+const MaxRepeatRows = 200
 
 // FieldTypes lists every type.
 var FieldTypes = []FieldType{
 	TypeText, TypeTextarea, TypeEmail, TypePhone, TypeURL,
 	TypeNumber, TypeCurrency, TypePercent, TypeCheckbox, TypeDate, TypeDatetime,
-	TypePicklist, TypeMultipicklist, TypeReference, TypeAutoNumber, TypeFormula,
+	TypePicklist, TypeMultipicklist, TypeReference, TypeAutoNumber, TypeFormula, TypeRepeat,
 }
 
 func (t *FieldType) UnmarshalJSON(data []byte) error {
@@ -109,6 +123,11 @@ type FieldDef struct {
 	// formula
 	Formula           *string    `json:"formula,omitempty"`
 	FormulaReturnType *FieldType `json:"formulaReturnType,omitempty"`
+
+	// Fields are a repeating section's own fields: the columns of each row.
+	Fields []FieldDef `json:"fields,omitempty"`
+	// MaxRows caps a repeating section's rows below MaxRepeatRows.
+	MaxRows *int `json:"maxRows,omitempty"`
 }
 
 func (f *FieldDef) UnmarshalJSON(data []byte) error {
@@ -124,6 +143,19 @@ func (f *FieldDef) UnmarshalJSON(data []byte) error {
 // IsComputed is true for formula fields, which are worked out on read and
 // never stored.
 func (f FieldDef) IsComputed() bool { return f.Type == TypeFormula }
+
+// Incomparable says why a field's stored values cannot be filtered, sorted,
+// grouped or matched on, or "" when they can. An encrypted value is sealed
+// afresh each time, and a repeating section is a list of rows.
+func (f FieldDef) Incomparable() string {
+	switch {
+	case f.Encrypted:
+		return "encrypted"
+	case f.Type == TypeRepeat:
+		return "a repeating section"
+	}
+	return ""
+}
 
 // TracksHistory says whether changes are recorded. A formula has no stored
 // value to have changed, so it never is, whatever the flag says.

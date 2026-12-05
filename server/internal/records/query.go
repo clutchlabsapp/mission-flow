@@ -89,11 +89,12 @@ func (q Query) textExpression(name string) (sqlq.Frag, error) {
 // Clause is one filter as a condition.
 func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 	field, isField := q.Schema.Field(filter.Field)
-	// Compared as stored, a filter on an encrypted field would quietly match
-	// nothing. Saying so is better than an empty list.
-	if isField && field.Encrypted {
+	// Compared as stored, a filter on an encrypted field or a repeating
+	// section would quietly match nothing. Saying so is better than an empty
+	// list.
+	if why := field.Incomparable(); isField && why != "" {
 		return sqlq.Frag{}, api.Fail(http.StatusBadRequest,
-			fmt.Sprintf("'%s' is encrypted, so it cannot be filtered on", field.Label))
+			fmt.Sprintf("'%s' is %s, so it cannot be filtered on", field.Label, why))
 	}
 	multi := isField && field.Type == meta.TypeMultipicklist
 	text := meta.DisplayString(filter.Value)
@@ -253,7 +254,7 @@ func (q Query) OrderBy(sorts []meta.ViewSort) (sqlq.Frag, error) {
 	for _, sort := range sorts {
 		if !IsSystemField(sort.Field) {
 			field, ok := q.Schema.Field(sort.Field)
-			if !ok || field.IsComputed() || field.Encrypted {
+			if !ok || field.IsComputed() || field.Incomparable() != "" {
 				continue
 			}
 		}

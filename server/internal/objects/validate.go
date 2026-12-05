@@ -105,6 +105,14 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 			if old.Type == meta.TypeReference && !samePointer(field.ReferenceTo, old.ReferenceTo) {
 				return fail("Field '%s' cannot change what it references", old.APIName)
 			}
+			for _, oldColumn := range old.Fields {
+				for _, column := range field.Fields {
+					if column.APIName == oldColumn.APIName && column.Type != oldColumn.Type {
+						return fail("Field '%s.%s' cannot change type from %s to %s; create a new field instead",
+							old.APIName, column.APIName, oldColumn.Type, column.Type)
+					}
+				}
+			}
 		}
 	}
 	return nil
@@ -125,6 +133,8 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		}
 	}
 	switch field.Type {
+	case meta.TypeRepeat:
+		return checkRepeat(field, schema, graph)
 	case meta.TypePicklist, meta.TypeMultipicklist:
 		if len(field.PicklistValues) == 0 {
 			return fail("Picklist '%s' needs at least one value", field.Label)
@@ -152,6 +162,43 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		}
 		if field.Required || field.Unique {
 			return fail("Formula field '%s' cannot be required or unique", field.Label)
+		}
+	}
+	return nil
+}
+
+// checkRepeat checks a repeating section: no more than a list of plain
+// values, and nothing that would need to compare one row with another.
+func checkRepeat(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
+	if field.Unique || field.Indexed {
+		return fail("Repeating section '%s' cannot be unique or indexed", field.Label)
+	}
+	if field.APIName == schema.NameField {
+		return fail("Repeating section '%s' cannot name the record", field.Label)
+	}
+	if len(field.Fields) == 0 {
+		return fail("Repeating section '%s' needs at least one field", field.Label)
+	}
+	if field.MaxRows != nil && (*field.MaxRows < 1 || *field.MaxRows > meta.MaxRepeatRows) {
+		return fail("Repeating section '%s' can allow 1 to %d rows", field.Label, meta.MaxRepeatRows)
+	}
+	seen := map[string]bool{}
+	for _, column := range field.Fields {
+		if err := checkAPIName(column.APIName, "Field"); err != nil {
+			return err
+		}
+		if seen[column.APIName] {
+			return fail("Repeating section '%s' has duplicate field '%s'", field.Label, column.APIName)
+		}
+		seen[column.APIName] = true
+		if !meta.RepeatColumnTypes[column.Type] {
+			return fail("'%s' in repeating section '%s' cannot be a %s field", column.Label, field.Label, column.Type)
+		}
+		if column.Unique || column.Indexed || column.Encrypted {
+			return fail("'%s' in repeating section '%s' cannot be unique, indexed or encrypted", column.Label, field.Label)
+		}
+		if err := checkField(column, schema, graph); err != nil {
+			return err
 		}
 	}
 	return nil

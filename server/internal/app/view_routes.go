@@ -255,8 +255,8 @@ func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition 
 		names = append(names, sort.Field)
 	}
 	for _, name := range names {
-		if field, ok := schema.Field(name); ok && field.Encrypted {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is encrypted, so it cannot be filtered or sorted on", field.Label))
+		if field, ok := schema.Field(name); ok && field.Incomparable() != "" {
+			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is %s, so it cannot be filtered or sorted on", field.Label, field.Incomparable()))
 		}
 	}
 	return service.Summarizer(schema).Validate(definition)
@@ -317,7 +317,7 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 	}
 	if field := params.Get("sortField"); field != "" {
 		stored, ok := schema.Field(field)
-		if records.IsSystemField(field) || (ok && !stored.IsComputed() && !stored.Encrypted) {
+		if records.IsSystemField(field) || (ok && !stored.IsComputed() && stored.Incomparable() == "") {
 			query.SortField, query.SortDirection = field, meta.Asc
 			if params.Get("sortDirection") == string(meta.Desc) {
 				query.SortDirection = meta.Desc

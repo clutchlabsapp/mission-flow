@@ -95,8 +95,8 @@ func (s Summarizer) storedField(name, verb string) (*meta.FieldDef, error) {
 	if field.IsComputed() {
 		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is calculated, so it cannot be used to %s", field.Label, verb))
 	}
-	if field.Encrypted {
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is encrypted, so it cannot be used to %s", field.Label, verb))
+	if why := field.Incomparable(); why != "" {
+		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is %s, so it cannot be used to %s", field.Label, why, verb))
 	}
 	return &field, nil
 }

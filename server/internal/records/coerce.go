@@ -143,8 +143,72 @@ func Coerce(value any, field meta.FieldDef) (any, *api.FieldError) {
 		}
 		// One spelling, so stored references match ids as text.
 		return strings.ToUpper(id.String()), nil
+
+	case meta.TypeRepeat:
+		return coerceRows(value, field)
 	}
 	return nil, nil
+}
+
+// coerceRows checks a repeating section row by row, each value as its own
+// field would be. Rows left entirely blank are dropped; no rows is null.
+// Keys that name no field are dropped too.
+func coerceRows(value any, field meta.FieldDef) (any, *api.FieldError) {
+	list, ok := value.([]any)
+	if !ok {
+		return nil, fieldError(field, "%s must be a list of rows", field.Label)
+	}
+	limit := meta.MaxRepeatRows
+	if field.MaxRows != nil && *field.MaxRows < limit {
+		limit = *field.MaxRows
+	}
+	var rows []any
+	for i, item := range list {
+		row, ok := item.(map[string]any)
+		if !ok {
+			return nil, fieldError(field, "%s row %d must be a set of values", field.Label, i+1)
+		}
+		stored := map[string]any{}
+		var missing []string
+		for _, column := range field.Fields {
+			v, problem := Coerce(row[column.APIName], column)
+			if problem != nil {
+				return nil, fieldError(field, "%s row %d: %s", field.Label, i+1, problem.Message)
+			}
+			if v == nil {
+				if column.Required {
+					missing = append(missing, column.Label)
+				}
+				continue
+			}
+			stored[column.APIName] = v
+		}
+		if blankRow(stored) {
+			continue
+		}
+		if len(missing) > 0 {
+			return nil, fieldError(field, "%s row %d: %s is required", field.Label, i+1, missing[0])
+		}
+		rows = append(rows, stored)
+	}
+	if len(rows) > limit {
+		return nil, fieldError(field, "%s can have at most %d rows", field.Label, limit)
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	return rows, nil
+}
+
+// blankRow is a row with nothing in it: every value blank, or an unticked
+// checkbox, which is what an untouched row of a form sends.
+func blankRow(row map[string]any) bool {
+	for _, v := range row {
+		if v != false && !meta.IsBlank(v) {
+			return false
+		}
+	}
+	return true
 }
 
 // restricted is true when only the listed values may be picked: the

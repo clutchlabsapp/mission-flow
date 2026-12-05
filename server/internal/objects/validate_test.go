@@ -17,12 +17,18 @@ func account() meta.ObjectSchema {
 	}}
 }
 
+func repeat(columns ...meta.FieldDef) meta.FieldDef {
+	return meta.FieldDef{APIName: "kids", Label: "Kids", Type: meta.TypeRepeat, Fields: columns}
+}
+
 func TestValidateAcceptsAGoodSchema(t *testing.T) {
 	s := account()
 	s.Fields = append(s.Fields,
 		meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")},
 		meta.FieldDef{APIName: "parentName", Label: "Parent name", Type: meta.TypeFormula, Formula: ptr("parent.name & '!'")},
 		meta.FieldDef{APIName: "pin", Label: "PIN", Type: meta.TypeText, Encrypted: true},
+		repeat(meta.FieldDef{APIName: "name", Label: "Name", Type: meta.TypeText},
+			meta.FieldDef{APIName: "kind", Label: "Kind", Type: meta.TypePicklist, PicklistValues: []meta.PicklistValue{{Value: "a", Active: true}}}),
 	)
 	s.ValidationRules = []meta.ValidationRule{{APIName: "positive", Label: "Positive", Condition: "revenue < 0", ErrorField: ptr("revenue")}}
 	if err := Validate(s, nil, nil); err != nil {
@@ -85,6 +91,24 @@ func TestValidateRefusesBadSchemas(t *testing.T) {
 		"rule error field": {func(s *meta.ObjectSchema) {
 			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "false", ErrorField: ptr("nope")}}
 		}, "unknown field 'nope'"},
+		"empty repeat":     {func(s *meta.ObjectSchema) { s.Fields[1] = repeat() }, "needs at least one field"},
+		"repeat names":     {func(s *meta.ObjectSchema) { s.Fields[0] = repeat(s.Fields[0]); s.Fields[0].APIName = "name" }, "cannot name the record"},
+		"unique repeat":    {func(s *meta.ObjectSchema) { s.Fields[1] = repeat(s.Fields[0]); s.Fields[1].Unique = true }, "cannot be unique or indexed"},
+		"repeat rows":      {func(s *meta.ObjectSchema) { s.Fields[1] = repeat(s.Fields[0]); s.Fields[1].MaxRows = ptr(0) }, "1 to 200 rows"},
+		"repeat in repeat": {func(s *meta.ObjectSchema) { s.Fields[1] = repeat(repeat(s.Fields[0])) }, "cannot be a repeat field"},
+		"lookup in repeat": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = repeat(meta.FieldDef{APIName: "a", Label: "A", Type: meta.TypeReference, ReferenceTo: ptr("account")})
+		}, "cannot be a reference field"},
+		"duplicate column": {func(s *meta.ObjectSchema) { s.Fields[1] = repeat(s.Fields[0], s.Fields[0]) }, "duplicate field 'name'"},
+		"bad column name": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = repeat(meta.FieldDef{APIName: "a.b", Label: "A", Type: meta.TypeText})
+		}, "only letters"},
+		"indexed column": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = repeat(meta.FieldDef{APIName: "a", Label: "A", Type: meta.TypeText, Indexed: true})
+		}, "cannot be unique, indexed or encrypted"},
+		"column picklist": {func(s *meta.ObjectSchema) {
+			s.Fields[1] = repeat(meta.FieldDef{APIName: "p", Label: "P", Type: meta.TypePicklist})
+		}, "needs at least one value"},
 		"duplicate rule": {func(s *meta.ObjectSchema) {
 			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "false"}, {APIName: "r", Label: "R", Condition: "false"}}
 		}, "Duplicate validation rule"},
@@ -116,6 +140,12 @@ func TestValidateProtectsStoredValues(t *testing.T) {
 	}
 	if err := Validate(account(), &previous, nil); err != nil {
 		t.Errorf("removing a field: %v", err)
+	}
+	withKids, retypedKids := account(), account()
+	withKids.Fields = append(withKids.Fields, repeat(meta.FieldDef{APIName: "age", Label: "Age", Type: meta.TypeNumber}))
+	retypedKids.Fields = append(retypedKids.Fields, repeat(meta.FieldDef{APIName: "age", Label: "Age", Type: meta.TypeText}))
+	if err := Validate(retypedKids, &withKids, nil); err == nil || !strings.Contains(err.Error(), "'kids.age' cannot change type") {
+		t.Errorf("retyped column: %v", err)
 	}
 }
 
