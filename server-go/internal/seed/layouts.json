@@ -1,0 +1,632 @@
+{
+ "group": {
+  "sections": [
+   {
+    "label": "Group",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "name",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "type",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "website",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "email",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "phone",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Address",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "street",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "city",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "state",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "postalCode",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "country",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Notes",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "notes",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [
+   {
+    "label": "People",
+    "childObject": "membership",
+    "viaField": "group",
+    "columns": [
+     "person",
+     "role",
+     "isPrimary",
+     "startDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Transactions",
+    "childObject": "transaction",
+    "viaField": "group",
+    "columns": [
+     "name",
+     "amount",
+     "stage",
+     "transactionDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Interactions",
+    "childObject": "interaction",
+    "viaField": "group",
+    "columns": [
+     "subject",
+     "type",
+     "interactionDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Tasks",
+    "childObject": "task",
+    "viaField": "group",
+    "columns": [
+     "subject",
+     "status",
+     "dueDate"
+    ],
+    "rowLimit": 10
+   }
+  ],
+  "listViewColumns": [
+   "name",
+   "type",
+   "city",
+   "phone"
+  ]
+ },
+ "person": {
+  "sections": [
+   {
+    "label": "Person",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "firstName",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "lastName",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "email",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "phone",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "primaryGroup",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "personType",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "doNotContact",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Notes",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "notes",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [
+   {
+    "label": "Group Memberships",
+    "childObject": "membership",
+    "viaField": "person",
+    "columns": [
+     "group",
+     "role",
+     "isPrimary",
+     "startDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Transactions",
+    "childObject": "transaction",
+    "viaField": "person",
+    "columns": [
+     "name",
+     "amount",
+     "stage",
+     "transactionDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Initiatives",
+    "childObject": "participation",
+    "viaField": "person",
+    "columns": [
+     "initiative",
+     "status",
+     "participationDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Interactions",
+    "childObject": "interaction",
+    "viaField": "person",
+    "columns": [
+     "subject",
+     "type",
+     "interactionDate"
+    ],
+    "rowLimit": 10
+   },
+   {
+    "label": "Tasks",
+    "childObject": "task",
+    "viaField": "person",
+    "columns": [
+     "subject",
+     "status",
+     "dueDate"
+    ],
+    "rowLimit": 10
+   }
+  ],
+  "listViewColumns": [
+   "fullName",
+   "email",
+   "phone",
+   "primaryGroup",
+   "personType"
+  ]
+ },
+ "membership": {
+  "sections": [
+   {
+    "label": "Membership",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "name",
+      "readOnly": true
+     },
+     {
+      "fieldApiName": "person",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "group",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "role",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "isPrimary",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "startDate",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "endDate",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [],
+  "listViewColumns": [
+   "name",
+   "person",
+   "group",
+   "role"
+  ]
+ },
+ "initiative": {
+  "sections": [
+   {
+    "label": "Initiative",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "name",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "type",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "status",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "startDate",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "endDate",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "goalAmount",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "parentInitiative",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Description",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "description",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [
+   {
+    "label": "Participants",
+    "childObject": "participation",
+    "viaField": "initiative",
+    "columns": [
+     "person",
+     "status",
+     "participationDate"
+    ],
+    "rowLimit": 25
+   },
+   {
+    "label": "Transactions",
+    "childObject": "transaction",
+    "viaField": "initiative",
+    "columns": [
+     "name",
+     "amount",
+     "stage",
+     "transactionDate"
+    ],
+    "rowLimit": 25
+   },
+   {
+    "label": "Interactions",
+    "childObject": "interaction",
+    "viaField": "initiative",
+    "columns": [
+     "subject",
+     "type",
+     "interactionDate"
+    ],
+    "rowLimit": 10
+   }
+  ],
+  "listViewColumns": [
+   "name",
+   "type",
+   "status",
+   "startDate",
+   "goalAmount"
+  ]
+ },
+ "participation": {
+  "sections": [
+   {
+    "label": "Participation",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "name",
+      "readOnly": true
+     },
+     {
+      "fieldApiName": "person",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "initiative",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "status",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "participationDate",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Notes",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "notes",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [],
+  "listViewColumns": [
+   "name",
+   "person",
+   "initiative",
+   "status"
+  ]
+ },
+ "transaction": {
+  "sections": [
+   {
+    "label": "Transaction",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "name",
+      "readOnly": true
+     },
+     {
+      "fieldApiName": "direction",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "amount",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "stage",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "transactionDate",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "method",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "reference",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Attribution",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "person",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "group",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "initiative",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "restriction",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Notes",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "notes",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [],
+  "listViewColumns": [
+   "name",
+   "amount",
+   "stage",
+   "transactionDate",
+   "person"
+  ]
+ },
+ "interaction": {
+  "sections": [
+   {
+    "label": "Interaction",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "subject",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "type",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "interactionDate",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Related To",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "person",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "group",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "initiative",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "parentInteraction",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Summary",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "summary",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [
+   {
+    "label": "Follow-up Interactions",
+    "childObject": "interaction",
+    "viaField": "parentInteraction",
+    "columns": [
+     "subject",
+     "type",
+     "interactionDate"
+    ],
+    "rowLimit": 10
+   }
+  ],
+  "listViewColumns": [
+   "subject",
+   "type",
+   "interactionDate",
+   "person"
+  ]
+ },
+ "task": {
+  "sections": [
+   {
+    "label": "Task",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "subject",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "status",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "priority",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "dueDate",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Related To",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "person",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "group",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "initiative",
+      "readOnly": false
+     }
+    ]
+   },
+   {
+    "label": "Notes",
+    "columns": 1,
+    "fields": [
+     {
+      "fieldApiName": "notes",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [],
+  "listViewColumns": [
+   "subject",
+   "status",
+   "priority",
+   "dueDate",
+   "person"
+  ]
+ }
+}
