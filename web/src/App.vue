@@ -25,7 +25,7 @@ async function signOut() {
 </script>
 
 <template>
-  <div v-if="!session.user" class="main">
+  <div v-if="!session.user || route.meta.bare" class="main">
     <router-view />
   </div>
   <div v-else class="layout" :class="{ 'nav-open': navOpen }">

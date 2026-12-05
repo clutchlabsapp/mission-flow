@@ -4,6 +4,8 @@ import { loadSession, session } from './session'
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
+  // A form anyone with the link can fill in, shown without the app around it.
+  { path: '/f/:slug', name: 'public-form', component: () => import('./views/PublicFormView.vue'), meta: { public: true, bare: true } },
   { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
   { path: '/o/:object', name: 'object-list', component: () => import('./views/RecordListView.vue') },
   { path: '/o/:object/new', name: 'record-new', component: () => import('./views/RecordEditView.vue') },
@@ -38,6 +40,8 @@ export const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  // A public form is for strangers: nobody's session is looked up.
+  if (to.meta.bare) return true
   if (!session.loaded) await loadSession()
   if (to.meta.public) return true
   if (!session.user) return { name: 'login', query: { redirect: to.fullPath } }
