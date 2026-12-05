@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/meta"
 )
 
 func TestSchemasAndLayouts(t *testing.T) {
@@ -33,5 +35,19 @@ func TestSchemasAndLayouts(t *testing.T) {
 	layout, err := DefaultLayout(ctx, d, "person")
 	if err != nil || layout == nil || len(layout.ListViewColumns) != 1 {
 		t.Error("the default layout comes first", layout, err)
+	}
+
+	if err := SaveLayout(ctx, d, "person", "Person Layout", meta.LayoutDef{Sections: []meta.LayoutSection{}, ListViewColumns: []string{"a", "b"}}); err != nil {
+		t.Fatal(err)
+	}
+	if layout, _ := DefaultLayout(ctx, d, "person"); len(layout.ListViewColumns) != 2 {
+		t.Error("the default layout was not replaced", layout)
+	}
+	if err := SaveLayout(ctx, d, "old", "Old Layout", meta.LayoutDef{Sections: []meta.LayoutSection{}}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := Layouts(ctx, d)
+	if err != nil || len(list) != 3 || list[0].ObjectAPIName != "old" || !list[0].IsDefault {
+		t.Errorf("layouts = %+v, %v", list, err)
 	}
 }

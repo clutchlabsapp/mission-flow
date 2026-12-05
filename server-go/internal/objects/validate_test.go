@@ -118,3 +118,37 @@ func TestValidateProtectsStoredValues(t *testing.T) {
 		t.Errorf("removing a field: %v", err)
 	}
 }
+
+func TestValidateLayout(t *testing.T) {
+	contact := meta.ObjectSchema{APIName: "contact", Label: "Contact", NameField: "name", Fields: []meta.FieldDef{
+		{APIName: "name", Label: "Name", Type: meta.TypeText},
+		{APIName: "account", Label: "Account", Type: meta.TypeReference, ReferenceTo: ptr("account")},
+	}}
+	schemas := map[string]meta.ObjectSchema{"account": account(), "contact": contact}
+	good := meta.LayoutDef{
+		Sections:        []meta.LayoutSection{{Label: "Main", Fields: []meta.LayoutFieldRef{{FieldAPIName: "name"}}}},
+		ListViewColumns: []string{"name", "updatedAt"},
+		RelatedLists: []meta.RelatedList{{Label: "Contacts", ChildObject: "contact", ViaField: "account",
+			Columns: []string{"name", "account", "account.revenue"}, RowLimit: 10}},
+	}
+	if err := ValidateLayout(good, account(), schemas); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]func(*meta.LayoutDef){
+		"unknown field":  func(l *meta.LayoutDef) { l.Sections[0].Fields[0].FieldAPIName = "nope" },
+		"unknown column": func(l *meta.LayoutDef) { l.ListViewColumns = []string{"nope"} },
+		"unknown child":  func(l *meta.LayoutDef) { l.RelatedLists[0].ChildObject = "nothing" },
+		"wrong lookup":   func(l *meta.LayoutDef) { l.RelatedLists[0].ViaField = "name" },
+		"bad path":       func(l *meta.LayoutDef) { l.RelatedLists[0].Columns = []string{"account.nope"} },
+		"too many rows":  func(l *meta.LayoutDef) { l.RelatedLists[0].RowLimit = 0 },
+	}
+	for name, change := range cases {
+		layout := good
+		layout.Sections = []meta.LayoutSection{{Label: "Main", Fields: []meta.LayoutFieldRef{{FieldAPIName: "name"}}}}
+		layout.RelatedLists = append([]meta.RelatedList{}, good.RelatedLists...)
+		change(&layout)
+		if err := ValidateLayout(layout, account(), schemas); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

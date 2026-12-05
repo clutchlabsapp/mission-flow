@@ -10,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server-go/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server-go/internal/records"
 )
 
 // ReservedNames are the record's own columns, which no field may shadow.
@@ -183,4 +184,54 @@ func reason(err error) string {
 
 func samePointer(a, b *string) bool {
 	return (a == nil) == (b == nil) && (a == nil || *a == *b)
+}
+
+// ValidateLayout checks a layout against its object: every field it places
+// exists, and every related list follows a lookup back to the object and
+// shows columns its child has.
+func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map[string]meta.ObjectSchema) error {
+	for _, section := range layout.Sections {
+		for _, ref := range section.Fields {
+			if _, ok := schema.Field(ref.FieldAPIName); !ok {
+				return fail("Unknown field '%s' on %s", ref.FieldAPIName, schema.Label)
+			}
+		}
+	}
+	for _, column := range layout.ListViewColumns {
+		if err := checkColumn(column, schema, schemas); err != nil {
+			return fail("List column '%s': %s", column, reason(err))
+		}
+	}
+	for _, list := range layout.RelatedLists {
+		child, ok := schemas[list.ChildObject]
+		if !ok {
+			return fail("Related list '%s' shows unknown object '%s'", list.Label, list.ChildObject)
+		}
+		via, ok := child.Field(list.ViaField)
+		if !ok || via.Type != meta.TypeReference || via.ReferenceTo == nil || *via.ReferenceTo != schema.APIName {
+			return fail("'%s' does not reference %s", list.ViaField, schema.Label)
+		}
+		for _, column := range list.Columns {
+			if err := checkColumn(column, child, schemas); err != nil {
+				return fail("Related list '%s', column '%s': %s", list.Label, column, reason(err))
+			}
+		}
+		if list.RowLimit < 1 || list.RowLimit > 200 {
+			return fail("Related list '%s' must show 1-200 rows", list.Label)
+		}
+	}
+	return nil
+}
+
+// checkColumn: a column is a field of the object, or a path through its
+// lookups to a field of another.
+func checkColumn(column string, schema meta.ObjectSchema, schemas map[string]meta.ObjectSchema) error {
+	if records.IsPath(column) {
+		_, err := records.ValidateColumn(column, schema, schemas)
+		return err
+	}
+	if _, ok := schema.Field(column); !ok && !records.IsSystemField(column) {
+		return fail("'%s' is not a field on %s", column, schema.Label)
+	}
+	return nil
 }
