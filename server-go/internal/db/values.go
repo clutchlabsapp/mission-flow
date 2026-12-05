@@ -16,8 +16,11 @@ func NewID() string {
 
 // ID is an id as stored: uppercase text on SQLite, which compares ids as
 // text, and as given on Postgres, which has a uuid type.
-func (d *DB) ID(id string) string {
-	if d.Flavor == SQLite {
+func (d *DB) ID(id string) string { return d.Flavor.ID(id) }
+
+// ID is an id as this engine stores it.
+func (f Flavor) ID(id string) string {
+	if f == SQLite {
 		return strings.ToUpper(id)
 	}
 	return id
@@ -25,8 +28,11 @@ func (d *DB) ID(id string) string {
 
 // Time is a moment as stored: seconds since 1970 as a REAL on SQLite, as
 // Fluent stored dates, and a timestamptz on Postgres.
-func (d *DB) Time(t time.Time) any {
-	if d.Flavor == SQLite {
+func (d *DB) Time(t time.Time) any { return d.Flavor.Time(t) }
+
+// Time is a moment as this engine stores it.
+func (f Flavor) Time(t time.Time) any {
+	if f == SQLite {
 		return float64(t.Unix()) + float64(t.Nanosecond())/1e9
 	}
 	return t
