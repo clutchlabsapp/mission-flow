@@ -13,7 +13,7 @@ The pieces that end up running, and the tables behind them.
 While working on the front end the Vite dev server runs on localhost:5173
 instead, proxying `/api` to port 8080 — see the [Quickstart](quickstart.md).
 
-Twenty tables get created, and adding fields and objects later never adds more.
+Twenty-one tables get created, and adding fields and objects later never adds more.
 
 | Table | Holds |
 | --- | --- |
@@ -21,6 +21,7 @@ Twenty tables get created, and adding fields and objects later never adds more.
 | `api_tokens` | Bearer credentials for [integrations](../integrations/api-tokens.md) |
 | `object_definitions`, `page_layouts` | The metadata that defines every object and screen |
 | `views`, `dashboards` | Saved [views](../admin/views.md) and the dashboards drawn from them |
+| `forms` | [Forms](../admin/forms.md) anyone can fill in; their entries are records |
 | `branding` | Name, logo and palettes |
 | `records` | Every CRM record of every object, as JSON |
 | `record_counters` | Per-object record counts, kept current rather than counted on demand |
