@@ -37,13 +37,17 @@ var initialSchema = Migration{Name: "0001_initial", Prepare: func(ctx context.Co
 	return createSearchIndex(ctx, tx)
 }}
 
-// formsSchema adds forms: pages that anyone with the link can fill in, each
-// entry becoming a record of the form's object.
+// formsSchema adds forms, which anyone with the link can fill in, and the
+// entries they collect. Entries are not records: each form asks its own
+// questions, and an entry moves through the form's own statuses.
 var formsSchema = Migration{Name: "0002_forms", Prepare: func(ctx context.Context, tx *Tx) error {
 	if err := tx.Create(ctx, formTables...); err != nil {
 		return err
 	}
-	return tx.Exec(ctx, "CREATE INDEX forms_object_idx ON forms (object_api_name)")
+	desc := Descending("submitted_at", tx.DB.Flavor)
+	return tx.Exec(ctx,
+		"CREATE INDEX form_entries_form_idx ON form_entries (form_id, "+desc+")",
+		"CREATE INDEX form_entries_status_idx ON form_entries (form_id, status, "+desc+")")
 }}
 
 var formTables = []Table{
@@ -51,14 +55,19 @@ var formTables = []Table{
 		IDColumn,
 		{Name: "name", Type: Text, Required: true},
 		{Name: "slug", Type: Text, Required: true},
-		{Name: "object_api_name", Type: Text, Required: true},
 		{Name: "definition", Type: JSON, Required: true},
 		{Name: "is_active", Type: Bool, Required: true, Default: "TRUE"},
-		// Entries are owned by this user, so a private object still shows
-		// them to someone.
-		{Name: "owner_id", Type: UUID, References: "users", OnDelete: "SET NULL"},
 		{Name: "created_by", Type: UUID},
 	}, timestamps())},
+	{Name: "form_entries", Columns: []Column{
+		IDColumn,
+		{Name: "form_id", Type: UUID, Required: true, References: "forms", OnDelete: "CASCADE"},
+		{Name: "status", Type: Text, Required: true},
+		{Name: "data", Type: JSON, Required: true},
+		{Name: "submitted_at", Type: DateTime, Required: true},
+		{Name: "updated_at", Type: DateTime},
+		{Name: "updated_by", Type: UUID},
+	}},
 }
 
 var tables = []Table{

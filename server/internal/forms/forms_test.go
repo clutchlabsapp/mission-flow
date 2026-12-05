@@ -2,11 +2,13 @@ package forms
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
@@ -14,31 +16,27 @@ import (
 
 func ptr[T any](v T) *T { return &v }
 
-var applicant = meta.ObjectSchema{
-	APIName: "applicant", Label: "Applicant", LabelPlural: "Applicants", NameField: "name",
-	Fields: []meta.FieldDef{
-		{APIName: "name", Label: "Name", Type: meta.TypeText, Required: true},
-		{APIName: "email", Label: "Email", Type: meta.TypeEmail},
-		{APIName: "hasKids", Label: "Has children", Type: meta.TypeCheckbox},
-		{APIName: "kidCount", Label: "How many", Type: meta.TypeNumber},
-		{APIName: "agree", Label: "I agree", Type: meta.TypeCheckbox},
-		{APIName: "source", Label: "Source", Type: meta.TypeText},
-		{APIName: "age", Label: "Age", Type: meta.TypeNumber},
-		{APIName: "status", Label: "Status", Type: meta.TypeText, Required: true, DefaultValue: "New"},
-		{APIName: "number", Label: "Number", Type: meta.TypeAutoNumber},
-		{APIName: "group", Label: "Group", Type: meta.TypeReference, ReferenceTo: ptr("group")},
-	},
-}
-
-func sample() Form {
-	return Form{Name: "Apply", Slug: "apply-now", ObjectAPIName: "applicant", IsActive: true,
-		Definition: Definition{Title: "Apply", Sections: []Section{{Fields: []Field{
-			{FieldAPIName: "name"},
-			{FieldAPIName: "email", Required: true},
-			{FieldAPIName: "hasKids"},
-			{FieldAPIName: "kidCount", Required: true, ShowWhen: ptr("hasKids")},
-			{FieldAPIName: "agree", Required: true},
-		}}}, Hidden: map[string]any{"source": "Website"}}}
+// sample is a form as the builder sends it, so the test also proves the
+// JSON shape: showWhen beside each question's field settings.
+func sample(t *testing.T) Form {
+	t.Helper()
+	var definition Definition
+	err := json.Unmarshal([]byte(`{"title":"Apply","statuses":[" New ","In review","","Done"],"sections":[{"fields":[
+		{"apiName":"name","label":"Name","type":"text","required":true,"unique":true},
+		{"apiName":"email","label":"Email","type":"email","required":true},
+		{"apiName":"hasKids","label":"Has children","type":"checkbox"},
+		{"apiName":"kids","label":"Children","type":"repeat","required":true,"showWhen":"hasKids","fields":[
+			{"apiName":"name","label":"Name","type":"text","required":true},
+			{"apiName":"age","label":"Age","type":"number","minValue":0}]},
+		{"apiName":"agree","label":"I agree","type":"checkbox","required":true},
+		{"apiName":"size","label":"Size","type":"picklist","defaultValue":"m","picklistValues":[
+			{"value":"m","label":"M","active":true},{"value":"l","label":"L","active":true}]}]}]}`), &definition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	form := Form{Name: "Apply", Slug: "apply-now", IsActive: true, Definition: definition}
+	Normalize(&form.Definition)
+	return form
 }
 
 func reason(err error) string {
@@ -60,111 +58,111 @@ func reason(err error) string {
 	return ""
 }
 
+func TestNormalizeTidiesStatusesAndDropsObjectSettings(t *testing.T) {
+	form := sample(t)
+	if got := strings.Join(form.Definition.Statuses, ","); got != "New,In review,Done" {
+		t.Errorf("statuses %s", got)
+	}
+	if q, _ := form.Definition.Question("name"); q.Unique {
+		t.Error("unique was kept")
+	}
+	if q, _ := form.Definition.Question("kids"); q.ShowWhen == nil || *q.ShowWhen != "hasKids" {
+		t.Error("showWhen was lost")
+	}
+	empty := Definition{}
+	Normalize(&empty)
+	if len(empty.Statuses) != 1 || empty.Statuses[0] != DefaultStatus {
+		t.Errorf("a form without statuses: %v", empty.Statuses)
+	}
+}
+
 func TestValidateAcceptsAGoodForm(t *testing.T) {
-	if err := Validate(sample(), applicant); err != nil {
+	if err := Validate(sample(t)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestValidateRefusesFormsThatCannotWork(t *testing.T) {
+	question := func(f *Form, i int) *Question { return &f.Definition.Sections[0].Fields[i] }
 	cases := map[string]struct {
 		change func(*Form)
 		want   string
 	}{
-		"slug":       {func(f *Form) { f.Slug = "-Bad" }, "link name"},
-		"no title":   {func(f *Form) { f.Definition.Title = " " }, "needs a title"},
-		"unknown":    {func(f *Form) { f.Definition.Sections[0].Fields[0].FieldAPIName = "nope" }, "'nope' is not a field"},
-		"lookup":     {func(f *Form) { f.Definition.Sections[0].Fields[1].FieldAPIName = "group" }, "is a lookup"},
-		"autonumber": {func(f *Form) { f.Definition.Sections[0].Fields[1].FieldAPIName = "number" }, "numbered automatically"},
-		"twice":      {func(f *Form) { f.Definition.Sections[0].Fields[1].FieldAPIName = "name" }, "asked twice"},
-		"missing required": {func(f *Form) { f.Definition.Sections[0].Fields = f.Definition.Sections[0].Fields[1:] },
-			"requires 'Name'"},
-		"bad condition": {func(f *Form) { f.Definition.Sections[0].Fields[3].ShowWhen = ptr("hasKids AND") }, "Condition on 'How many'"},
-		"reads unasked": {func(f *Form) { f.Definition.Sections[0].Fields[3].ShowWhen = ptr("source = 'x'") },
-			"reads 'source', which the form does not ask"},
-		"reads itself":     {func(f *Form) { f.Definition.Sections[0].Fields[3].ShowWhen = ptr("kidCount > 0") }, "its own answer"},
-		"hides required":   {func(f *Form) { f.Definition.Sections[0].Fields[0].ShowWhen = ptr("hasKids") }, "always required"},
-		"hidden and asked": {func(f *Form) { f.Definition.Hidden = map[string]any{"email": "a@b.co"} }, "both asked and hidden"},
-		"bad hidden":       {func(f *Form) { f.Definition.Hidden = map[string]any{"age": "old"} }, "Hidden value for 'Age'"},
+		"slug":          {func(f *Form) { f.Slug = "-Bad" }, "The link"},
+		"no title":      {func(f *Form) { f.Definition.Title = " " }, "needs a title"},
+		"no questions":  {func(f *Form) { f.Definition.Sections = nil }, "at least one question"},
+		"twice":         {func(f *Form) { question(f, 1).APIName = "name" }, "Duplicate field 'name'"},
+		"lookup":        {func(f *Form) { question(f, 1).Type = meta.TypeReference }, "cannot be a reference field"},
+		"bad condition": {func(f *Form) { question(f, 3).ShowWhen = ptr("hasKids AND") }, "Condition on 'Children'"},
+		"reads unasked": {func(f *Form) { question(f, 3).ShowWhen = ptr("pets > 0") }, "reads 'pets', which the form does not ask"},
+		"reads itself":  {func(f *Form) { question(f, 3).ShowWhen = ptr("NOT(ISBLANK(kids))") }, "its own answer"},
+		"status twice":  {func(f *Form) { f.Definition.Statuses = []string{"New", "new"} }, "listed twice"},
+		"long status":   {func(f *Form) { f.Definition.Statuses = []string{strings.Repeat("x", 41)} }, "longer than 40"},
 	}
 	for name, c := range cases {
-		form := sample()
-		form.Definition.Sections[0].Fields = append([]Field{}, form.Definition.Sections[0].Fields...)
+		form := sample(t)
 		c.change(&form)
-		if got := reason(Validate(form, applicant)); !strings.Contains(got, c.want) {
+		if got := reason(Validate(form)); !strings.Contains(got, c.want) {
 			t.Errorf("%s: got %q, want %q", name, got, c.want)
 		}
 	}
 }
 
-func TestEntryKeepsOnlyAskedAndHiddenValues(t *testing.T) {
-	data, err := Entry(sample().Definition, applicant, map[string]any{
-		"name": "Ann", "email": "ann@example.org", "hasKids": false, "kidCount": 3, "agree": true,
-		"status": "Approved", "source": "Forged",
+func TestAnswersKeepOnlyWhatWasAsked(t *testing.T) {
+	data, err := Answers(sample(t).Definition, map[string]any{
+		"name": "Ann", "email": " Ann@Example.org ", "hasKids": false, "agree": "yes", "size": "",
+		"kids":   []any{map[string]any{"name": "Bo"}},
+		"status": "Done", "extra": "x",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// kidCount is not asked while hasKids is unticked; status and source
-	// are not the guest's to set.
-	if _, ok := data["kidCount"]; ok {
-		t.Errorf("kept a hidden answer: %v", data)
-	}
-	if _, ok := data["status"]; ok || data["source"] != "Website" {
-		t.Errorf("guest set fields the form does not ask: %v", data)
+	encoded, _ := json.Marshal(data)
+	// kids is not asked while hasKids is unticked; status and extra are not
+	// questions; a blank size takes its default.
+	if string(encoded) != `{"agree":true,"email":"ann@example.org","hasKids":false,"name":"Ann","size":"m"}` {
+		t.Errorf("got %s", encoded)
 	}
 }
 
-func TestEntryChecksTheFormsOwnRequiredQuestions(t *testing.T) {
-	_, err := Entry(sample().Definition, applicant, map[string]any{"name": " ", "hasKids": true})
-	if got := reason(err); got != "Name is required; Email is required; How many is required; I agree is required" {
+func TestAnswersReportEveryProblemAtOnce(t *testing.T) {
+	_, err := Answers(sample(t).Definition, map[string]any{"name": " ", "email": "nope", "hasKids": true, "size": "xl"})
+	want := "Name is required; Email must be a valid email address; Children is required; I agree is required; xl is not a valid value for Size"
+	if got := reason(err); got != want {
 		t.Errorf("got %q", got)
-	}
-	_, err = Entry(sample().Definition, applicant, map[string]any{"name": "Ann", "email": "a@b.co", "agree": true})
-	if err != nil {
-		t.Errorf("a hidden question was required: %v", err)
-	}
-}
-
-func TestEntryLeavesABlankAnswerToTheDefault(t *testing.T) {
-	definition := sample().Definition
-	definition.Sections[0].Fields = append(definition.Sections[0].Fields, Field{FieldAPIName: "status"})
-	data, err := Entry(definition, applicant, map[string]any{"name": "Ann", "email": "a@b.co", "agree": true, "status": ""})
-	if _, sent := data["status"]; err != nil || sent {
-		t.Errorf("got %v %v", data, err)
 	}
 }
 
 func TestVisibleFollowsChainsOfConditions(t *testing.T) {
-	definition := Definition{Title: "T", Sections: []Section{{Fields: []Field{
-		{FieldAPIName: "email", ShowWhen: ptr("hasKids")},
-		{FieldAPIName: "hasKids"},
-		{FieldAPIName: "source", ShowWhen: ptr("NOT(ISBLANK(email))")},
-	}}}}
+	var definition Definition
+	json.Unmarshal([]byte(`{"title":"T","sections":[{"fields":[
+		{"apiName":"email","label":"Email","type":"email","showWhen":"hasKids"},
+		{"apiName":"hasKids","label":"Has children","type":"checkbox"},
+		{"apiName":"source","label":"Source","type":"text","showWhen":"NOT(ISBLANK(email))"}]}]}`), &definition)
 	// email is filled in but not asked, so source, which depends on it, is
 	// not asked either.
-	visible := Visible(definition, applicant, map[string]any{"email": "a@b.co", "hasKids": false})
+	visible := Visible(definition, map[string]any{"email": "a@b.co", "hasKids": false})
 	if visible["email"] || visible["source"] || !visible["hasKids"] {
 		t.Errorf("got %v", visible)
 	}
-	visible = Visible(definition, applicant, map[string]any{"email": "a@b.co", "hasKids": true})
+	visible = Visible(definition, map[string]any{"email": "a@b.co", "hasKids": true})
 	if !visible["email"] || !visible["source"] {
 		t.Errorf("got %v", visible)
 	}
 }
 
-func TestFormsAreStored(t *testing.T) {
+func TestFormsAndEntriesAreStoredAndFed(t *testing.T) {
 	ctx := context.Background()
 	d := dbtest.Empty(t)
 	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
 		t.Fatal(err)
 	}
-	form := sample()
+	form := sample(t)
 	if err := Save(ctx, d, &form); err != nil || form.ID == "" {
 		t.Fatal(form.ID, err)
 	}
 	found, err := BySlug(ctx, d, "apply-now")
-	if err != nil || found == nil || found.ID != form.ID || found.Definition.Hidden["source"] != "Website" || !found.IsActive {
+	if err != nil || found == nil || found.ID != form.ID || len(found.Definition.Questions()) != 6 || !found.IsActive {
 		t.Fatalf("%+v %v", found, err)
 	}
 	if taken, _ := SlugTaken(ctx, d, "apply-now", form.ID); taken {
@@ -173,20 +171,59 @@ func TestFormsAreStored(t *testing.T) {
 	if taken, _ := SlugTaken(ctx, d, "apply-now", ""); !taken {
 		t.Error("a used link was free")
 	}
-	form.IsActive, form.Name = false, "Closed"
-	if err := Save(ctx, d, &form); err != nil {
+
+	entry, err := Submit(ctx, d, form, meta.Data{"name": "Ann"})
+	if err != nil || entry.Status != "New" {
+		t.Fatal(entry, err)
+	}
+	Submit(ctx, d, form, meta.Data{"name": "Bo"})
+	admin := "53C3EFEC-7174-4420-A824-936401FD9826"
+	if err := SetStatus(ctx, d, form, &entry, "Done", auth.Actor{Kind: auth.ActorUser, ID: &admin}); err != nil {
 		t.Fatal(err)
 	}
-	if found, _ := ByID(ctx, d, strings.ToLower(form.ID)); found == nil || found.IsActive || found.Name != "Closed" {
-		t.Fatalf("%+v", found)
+	done, total, err := Entries(ctx, d, form.ID, EntryQuery{Status: "Done", PageSize: 10})
+	if err != nil || total != 1 || done[0].Data["name"] != "Ann" || *done[0].UpdatedBy != admin {
+		t.Fatalf("%+v %d %v", done, total, err)
 	}
-	if list, _ := List(ctx, d); len(list) != 1 {
-		t.Fatal(list)
+	if counts, _ := EntryCounts(ctx, d); counts[form.ID] != 2 {
+		t.Errorf("counts %v", counts)
 	}
+	if err := DeleteEntry(ctx, d, form, entry, auth.Actor{Kind: auth.ActorUser, ID: &admin}); err != nil {
+		t.Fatal(err)
+	}
+	if gone, _ := EntryByID(ctx, d, form.ID, entry.ID); gone != nil {
+		t.Error("entry still there")
+	}
+
+	// Every change went to the feed: two submissions by guests, a status
+	// change by the admin with the old status, and a delete.
+	rows, err := d.Read.Query(`SELECT type, actor_kind, prior FROM events WHERE object_api_name = $1 ORDER BY id`, EventObject)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for rows.Next() {
+		var kind, actor string
+		var prior *string
+		rows.Scan(&kind, &actor, &prior)
+		line := kind + " by " + actor
+		if prior != nil {
+			// Postgres writes JSON back with its own spacing.
+			var value map[string]any
+			json.Unmarshal([]byte(*prior), &value)
+			line += " from " + value["status"].(string)
+		}
+		got = append(got, line)
+	}
+	rows.Close()
+	if strings.Join(got, "; ") != `created by guest; created by guest; updated by user from New; deleted by user` {
+		t.Errorf("feed: %v", got)
+	}
+
 	if err := Delete(ctx, d, form.ID); err != nil {
 		t.Fatal(err)
 	}
-	if found, _ := ByID(ctx, d, form.ID); found != nil {
-		t.Fatal("still there")
+	if _, total, _ := Entries(ctx, d, form.ID, EntryQuery{}); total != 0 {
+		t.Error("a deleted form's entries stayed")
 	}
 }

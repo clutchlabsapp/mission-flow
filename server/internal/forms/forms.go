@@ -1,9 +1,11 @@
-// Package forms is pages anyone with the link can fill in. Each entry
-// becomes a record of the form's object, so entries are listed, filtered,
-// reported on and acted on like any other record.
+// Package forms is pages anyone with the link can fill in, and the entries
+// they collect. A form asks its own questions; it is not tied to an object.
+// Each entry moves through the form's own statuses, such as New, In review
+// and Done.
 package forms
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -14,168 +16,199 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 )
 
-// Field is one question: a field of the object, worded for the person
-// filling the form in.
-type Field struct {
-	FieldAPIName string `json:"fieldApiName"`
-	// Label and HelpText fall back to the field's own.
-	Label    *string `json:"label,omitempty"`
-	HelpText *string `json:"helpText,omitempty"`
-	Required bool    `json:"required"`
+// Question is one thing the form asks: a field of any type a record field
+// can be, except lookups, formulas and auto-numbers.
+type Question struct {
+	meta.FieldDef
 	// ShowWhen is a formula over the form's other answers; the question is
 	// asked only while it is true.
 	ShowWhen *string `json:"showWhen,omitempty"`
 }
 
-// Section is a heading and the questions under it.
-type Section struct {
-	Label  *string `json:"label,omitempty"`
-	Fields []Field `json:"fields"`
+// UnmarshalJSON reads the field and its condition side by side: FieldDef's
+// own decoder would otherwise take the whole object and drop showWhen.
+func (q *Question) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &q.FieldDef); err != nil {
+		return err
+	}
+	var extra struct {
+		ShowWhen *string `json:"showWhen"`
+	}
+	if err := json.Unmarshal(data, &extra); err != nil {
+		return err
+	}
+	q.ShowWhen = extra.ShowWhen
+	return nil
 }
 
-// Definition is what the form asks and says.
+// Section is a heading and the questions under it.
+type Section struct {
+	Label  *string    `json:"label,omitempty"`
+	Fields []Question `json:"fields"`
+}
+
+// Definition is what the form asks and says, and the statuses its entries
+// move through.
 type Definition struct {
 	Title       string    `json:"title"`
 	Description *string   `json:"description,omitempty"`
 	Sections    []Section `json:"sections"`
-	// Hidden are values every entry gets without asking, such as a source
-	// of "Website".
-	Hidden         map[string]any `json:"hidden,omitempty"`
-	SubmitLabel    *string        `json:"submitLabel,omitempty"`
-	SuccessMessage *string        `json:"successMessage,omitempty"`
+	// Statuses are in order; a new entry takes the first.
+	Statuses       []string `json:"statuses"`
+	SubmitLabel    *string  `json:"submitLabel,omitempty"`
+	SuccessMessage *string  `json:"successMessage,omitempty"`
 }
 
-// Fields is every question, in order.
-func (d Definition) Fields() []Field {
-	var all []Field
+// Questions is every question, in order.
+func (d Definition) Questions() []Question {
+	var all []Question
 	for _, section := range d.Sections {
 		all = append(all, section.Fields...)
 	}
 	return all
 }
 
+// Question finds a question by its API name.
+func (d Definition) Question(apiName string) (Question, bool) {
+	for _, q := range d.Questions() {
+		if q.APIName == apiName {
+			return q, true
+		}
+	}
+	return Question{}, false
+}
+
+// HasStatus is true when the status is one of the form's.
+func (d Definition) HasStatus(status string) bool {
+	for _, s := range d.Statuses {
+		if s == status {
+			return true
+		}
+	}
+	return false
+}
+
 // Form is a saved form.
 type Form struct {
-	ID            string     `json:"id"`
-	Name          string     `json:"name"`
-	Slug          string     `json:"slug"`
-	ObjectAPIName string     `json:"objectApiName"`
-	Definition    Definition `json:"definition"`
-	IsActive      bool       `json:"isActive"`
-	// OwnerID owns the entries, so a private object still shows them to
-	// someone. Nil once that user is deleted, which stops the form.
-	OwnerID   *string    `json:"ownerId,omitempty"`
-	CreatedBy *string    `json:"createdBy,omitempty"`
-	CreatedAt *time.Time `json:"-"`
-	UpdatedAt *time.Time `json:"-"`
+	ID         string     `json:"id"`
+	Name       string     `json:"name"`
+	Slug       string     `json:"slug"`
+	Definition Definition `json:"definition"`
+	IsActive   bool       `json:"isActive"`
+	CreatedBy  *string    `json:"createdBy,omitempty"`
+	CreatedAt  *time.Time `json:"-"`
+	UpdatedAt  *time.Time `json:"-"`
 }
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$`)
 
-// MaxQuestions keeps a form to what one page can sensibly ask.
-const MaxQuestions = 200
+// Limits on what one form holds.
+const (
+	MaxQuestions     = 200
+	MaxStatuses      = 20
+	MaxStatusLength  = 40
+	DefaultStatus    = "New"
+	defaultThankYou  = "Thank you. Your entry has been received."
+	defaultSubmitBtn = "Submit"
+)
 
 func fail(format string, args ...any) error {
 	return api.Fail(http.StatusBadRequest, fmt.Sprintf(format, args...))
 }
 
-// Askable is why a field cannot be a question, or "" if it can. Formulas
-// and auto-numbers are worked out, not asked; a lookup would show a
-// stranger the records it can point at.
-func Askable(field meta.FieldDef) string {
-	switch field.Type {
-	case meta.TypeFormula:
-		return "is calculated"
-	case meta.TypeAutoNumber:
-		return "is numbered automatically"
-	case meta.TypeReference:
-		return "is a lookup"
+// Normalize tidies a definition before it is checked and saved: statuses
+// trimmed, a form with none gets New, and settings that mean nothing
+// outside an object are cleared.
+func Normalize(d *Definition) {
+	statuses := []string{}
+	for _, status := range d.Statuses {
+		if status = strings.TrimSpace(status); status != "" {
+			statuses = append(statuses, status)
+		}
 	}
-	return ""
+	if len(statuses) == 0 {
+		statuses = []string{DefaultStatus}
+	}
+	d.Statuses = statuses
+	if d.Sections == nil {
+		d.Sections = []Section{}
+	}
+	for i := range d.Sections {
+		if d.Sections[i].Fields == nil {
+			d.Sections[i].Fields = []Question{}
+		}
+		for j := range d.Sections[i].Fields {
+			field := &d.Sections[i].Fields[j].FieldDef
+			// Entries are never indexed, compared or sealed one by one.
+			field.Unique, field.Indexed, field.Encrypted = false, false, false
+			field.TrackHistory = nil
+		}
+	}
 }
 
-// Validate checks a form against its object before it is saved.
-func Validate(form Form, schema meta.ObjectSchema) error {
+// Validate checks a form before it is saved.
+func Validate(form Form) error {
 	if strings.TrimSpace(form.Name) == "" {
 		return fail("A form needs a name")
 	}
 	if !slugPattern.MatchString(form.Slug) {
-		return fail("The link name must be 3-60 lowercase letters, numbers and dashes, not starting or ending with a dash")
+		return fail("The link must be 3-60 lowercase letters, numbers and dashes, not starting or ending with a dash")
 	}
 	definition := form.Definition
 	if strings.TrimSpace(definition.Title) == "" {
 		return fail("A form needs a title")
 	}
-	questions := definition.Fields()
+	questions := definition.Questions()
 	if len(questions) == 0 {
 		return fail("A form needs at least one question")
 	}
 	if len(questions) > MaxQuestions {
 		return fail("A form can ask at most %d questions", MaxQuestions)
 	}
-	asked := map[string]bool{}
-	for _, question := range questions {
-		field, ok := schema.Field(question.FieldAPIName)
-		if !ok {
-			return fail("'%s' is not a field on %s", question.FieldAPIName, schema.Label)
-		}
-		if why := Askable(field); why != "" {
-			return fail("'%s' %s, so a form cannot ask for it", field.Label, why)
-		}
-		if asked[field.APIName] {
-			return fail("'%s' is asked twice", field.Label)
-		}
-		asked[field.APIName] = true
+	fields := make([]meta.FieldDef, len(questions))
+	for i, q := range questions {
+		fields[i] = q.FieldDef
 	}
-	for _, question := range questions {
-		if err := checkShowWhen(question, schema, asked); err != nil {
+	if err := objects.ValidateFields(fields); err != nil {
+		return err
+	}
+	asked := map[string]bool{}
+	for _, q := range questions {
+		asked[q.APIName] = true
+	}
+	for _, q := range questions {
+		if err := checkShowWhen(q, asked); err != nil {
 			return err
 		}
 	}
-	for name, value := range definition.Hidden {
-		field, ok := schema.Field(name)
-		if !ok {
-			return fail("Hidden value '%s' is not a field on %s", name, schema.Label)
-		}
-		if why := Askable(field); why != "" {
-			return fail("'%s' %s, so a form cannot set it", field.Label, why)
-		}
-		if asked[name] {
-			return fail("'%s' is both asked and hidden", field.Label)
-		}
-		if _, problem := records.Coerce(value, field); problem != nil {
-			return fail("Hidden value for '%s': %s", field.Label, problem.Message)
-		}
+	if len(definition.Statuses) > MaxStatuses {
+		return fail("A form can have at most %d statuses", MaxStatuses)
 	}
-	// An entry that could never be saved is better refused now than on
-	// every submission.
-	for _, field := range schema.Fields {
-		if !field.Required || Askable(field) != "" || field.DefaultValue != nil {
-			continue
+	seen := map[string]bool{}
+	for _, status := range definition.Statuses {
+		if len([]rune(status)) > MaxStatusLength {
+			return fail("Status '%s' is longer than %d characters", status, MaxStatusLength)
 		}
-		if _, hidden := definition.Hidden[field.APIName]; !hidden && !asked[field.APIName] {
-			return fail("%s requires '%s', so the form must ask for it or give it a hidden value", schema.Label, field.Label)
+		if seen[strings.ToLower(status)] {
+			return fail("Status '%s' is listed twice", status)
 		}
+		seen[strings.ToLower(status)] = true
 	}
 	return nil
 }
 
-// checkShowWhen: the condition parses, reads only the form's other
-// questions, and a field the object always requires is always asked.
-func checkShowWhen(question Field, schema meta.ObjectSchema, asked map[string]bool) error {
-	if question.ShowWhen == nil || strings.TrimSpace(*question.ShowWhen) == "" {
+// checkShowWhen: the condition parses, and reads only the form's other
+// questions.
+func checkShowWhen(q Question, asked map[string]bool) error {
+	if q.ShowWhen == nil || strings.TrimSpace(*q.ShowWhen) == "" {
 		return nil
 	}
-	field, _ := schema.Field(question.FieldAPIName)
-	if field.Required && field.DefaultValue == nil {
-		return fail("'%s' is always required, so it cannot be hidden by a condition", field.Label)
-	}
-	expr, err := formula.Parse(*question.ShowWhen)
+	expr, err := formula.Parse(*q.ShowWhen)
 	if err != nil {
-		return fail("Condition on '%s': %s", field.Label, err.Error())
+		return fail("Condition on '%s': %s", q.Label, err.Error())
 	}
 	names := make([]string, 0)
 	for name := range formula.Identifiers(expr) {
@@ -183,11 +216,11 @@ func checkShowWhen(question Field, schema meta.ObjectSchema, asked map[string]bo
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if name == question.FieldAPIName {
-			return fail("The condition on '%s' cannot depend on its own answer", field.Label)
+		if name == q.APIName {
+			return fail("The condition on '%s' cannot depend on its own answer", q.Label)
 		}
 		if !asked[name] {
-			return fail("The condition on '%s' reads '%s', which the form does not ask", field.Label, name)
+			return fail("The condition on '%s' reads '%s', which the form does not ask", q.Label, name)
 		}
 	}
 	answers := map[string]any{}
@@ -195,7 +228,23 @@ func checkShowWhen(question Field, schema meta.ObjectSchema, asked map[string]bo
 		answers[name] = nil
 	}
 	if _, err := formula.EvaluateExpr(expr, formula.Context{Fields: answers}); err != nil {
-		return fail("Condition on '%s': %s", field.Label, err.Error())
+		return fail("Condition on '%s': %s", q.Label, err.Error())
 	}
 	return nil
+}
+
+// SubmitText is the button's wording.
+func (d Definition) SubmitText() string {
+	if d.SubmitLabel != nil && strings.TrimSpace(*d.SubmitLabel) != "" {
+		return *d.SubmitLabel
+	}
+	return defaultSubmitBtn
+}
+
+// ThankYou is what the person sees once their entry is saved.
+func (d Definition) ThankYou() string {
+	if d.SuccessMessage != nil && strings.TrimSpace(*d.SuccessMessage) != "" {
+		return *d.SuccessMessage
+	}
+	return defaultThankYou
 }

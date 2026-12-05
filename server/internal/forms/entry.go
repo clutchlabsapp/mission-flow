@@ -14,38 +14,36 @@ import (
 //
 // The web app works this out the same way, so what a person sees is what
 // is saved.
-func Visible(definition Definition, schema meta.ObjectSchema, input map[string]any) map[string]bool {
-	questions := definition.Fields()
+func Visible(definition Definition, input map[string]any) map[string]bool {
+	questions := definition.Questions()
 	answers := map[string]any{}
-	for _, question := range questions {
-		if field, ok := schema.Field(question.FieldAPIName); ok {
-			if value, problem := records.Coerce(input[field.APIName], field); problem == nil {
-				answers[field.APIName] = value
-			}
+	for _, q := range questions {
+		if value, problem := records.Coerce(input[q.APIName], q.FieldDef); problem == nil {
+			answers[q.APIName] = value
 		}
 	}
 	visible := map[string]bool{}
-	for _, question := range questions {
-		visible[question.FieldAPIName] = true
+	for _, q := range questions {
+		visible[q.APIName] = true
 	}
 	for range len(questions) + 1 {
 		fields := map[string]any{}
-		for _, question := range questions {
-			if visible[question.FieldAPIName] {
-				fields[question.FieldAPIName] = answers[question.FieldAPIName]
+		for _, q := range questions {
+			if visible[q.APIName] {
+				fields[q.APIName] = answers[q.APIName]
 			} else {
-				fields[question.FieldAPIName] = nil
+				fields[q.APIName] = nil
 			}
 		}
 		changed := false
-		for _, question := range questions {
+		for _, q := range questions {
 			shown := true
-			if question.ShowWhen != nil && *question.ShowWhen != "" {
-				value, err := formula.Evaluate(*question.ShowWhen, formula.Context{Fields: fields})
+			if q.ShowWhen != nil && *q.ShowWhen != "" {
+				value, err := formula.Evaluate(*q.ShowWhen, formula.Context{Fields: fields})
 				shown = err == nil && formula.Truthy(value)
 			}
-			if shown != visible[question.FieldAPIName] {
-				visible[question.FieldAPIName] = shown
+			if shown != visible[q.APIName] {
+				visible[q.APIName] = shown
 				changed = true
 			}
 		}
@@ -56,51 +54,37 @@ func Visible(definition Definition, schema meta.ObjectSchema, input map[string]a
 	return visible
 }
 
-// Entry is the record a submission makes: the answers to the questions
-// asked, and the form's hidden values. Anything else sent is ignored, so a
-// form can only ever set the fields it shows. Every unanswered required
-// question is reported at once; the object's other rules are checked when
-// the record is saved.
-func Entry(definition Definition, schema meta.ObjectSchema, input map[string]any) (meta.Data, error) {
-	visible := Visible(definition, schema, input)
+// Answers checks a submission and returns what to save: the answer to each
+// question asked, in its field's form. Anything else sent is ignored, and a
+// question not asked is not saved. Every problem is reported at once.
+func Answers(definition Definition, input map[string]any) (meta.Data, error) {
+	visible := Visible(definition, input)
 	data := meta.Data{}
 	var errs []api.FieldError
-	for _, question := range definition.Fields() {
-		if !visible[question.FieldAPIName] {
+	for _, q := range definition.Questions() {
+		if !visible[q.APIName] {
 			continue
 		}
-		field, ok := schema.Field(question.FieldAPIName)
-		if !ok {
-			continue
+		value, given := input[q.APIName]
+		if !given || meta.IsBlank(value) {
+			value = q.DefaultValue
 		}
-		value, given := input[field.APIName]
-		coerced, problem := records.Coerce(value, field)
+		coerced, problem := records.Coerce(value, q.FieldDef)
 		if problem != nil {
-			// Wrong rather than missing: saving the record says so.
-			data[field.APIName] = value
+			errs = append(errs, *problem)
 			continue
 		}
-		empty := meta.IsBlank(coerced)
-		// A blank answer leaves the field's default to apply.
-		if given && !(empty && field.DefaultValue != nil) {
-			data[field.APIName] = value
+		if q.Required && blank(coerced, q.FieldDef) {
+			name := q.APIName
+			errs = append(errs, api.FieldError{Field: &name, Message: q.Label + " is required"})
+			continue
 		}
-		missing := question.Required && blank(coerced, field) ||
-			field.Required && empty && field.DefaultValue == nil
-		if missing {
-			name := field.APIName
-			label := field.Label
-			if question.Label != nil && *question.Label != "" {
-				label = *question.Label
-			}
-			errs = append(errs, api.FieldError{Field: &name, Message: label + " is required"})
+		if coerced != nil {
+			data[q.APIName] = coerced
 		}
 	}
 	if len(errs) > 0 {
 		return nil, api.ValidationFailure{Errors: errs}
-	}
-	for name, value := range definition.Hidden {
-		data[name] = value
 	}
 	return data, nil
 }

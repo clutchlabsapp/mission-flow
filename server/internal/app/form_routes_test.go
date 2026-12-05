@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -14,10 +13,11 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
 )
 
-const signUp = `{"name":"Sign up","slug":"sign-up","objectApiName":"person","definition":{
-	"title":"Join us","sections":[{"fields":[
-		{"fieldApiName":"name","label":"Your name","required":true},
-		{"fieldApiName":"salary","showWhen":"name = 'Rich'"}]}],
+const signUp = `{"name":"Sign up","slug":"sign-up","definition":{
+	"title":"Join us","statuses":["New","Called","Done"],"sections":[{"fields":[
+		{"apiName":"name","label":"Your name","type":"text","required":true},
+		{"apiName":"rich","label":"Rich?","type":"checkbox"},
+		{"apiName":"salary","label":"Salary","type":"currency","showWhen":"rich"}]}],
 	"successMessage":"Welcome!"}}`
 
 type refuseAll struct{}
@@ -29,31 +29,29 @@ func (refuseAll) Allow(*http.Request, forms.Form, string) error {
 func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 	a := testApp(t, config.Config{})
 	seedAda(t, a, "x")
-	seedObjects(t, a)
 	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
 
 	var made formSummary
-	if w := callAs(t, a, admin, "POST", "/api/admin/forms", signUp, &made); w.Code != 200 || made.ObjectLabel != "Person" ||
-		made.OwnerID == nil || *made.OwnerID != adaID {
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", signUp, &made); w.Code != 200 || made.Definition.Statuses[1] != "Called" {
 		t.Fatalf("create: %d %s", w.Code, w.Body)
 	}
 	if w := callAs(t, a, admin, "POST", "/api/admin/forms", signUp, nil); w.Code != http.StatusConflict {
 		t.Errorf("a second form at the same link: %d", w.Code)
 	}
-	if w := callAs(t, a, admin, "POST", "/api/admin/forms", strings.Replace(signUp, `"salary"`, `"greeting"`, 1), nil); w.Code != 400 ||
-		!strings.Contains(w.Body.String(), "calculated") {
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", strings.Replace(signUp, `"type":"currency"`, `"type":"formula"`, 1), nil); w.Code != 400 {
 		t.Errorf("a formula question: %d %s", w.Code, w.Body)
 	}
 	if w := callAs(t, a, &auth.Context{UserID: adaID}, "GET", "/api/admin/forms", "", nil); w.Code != http.StatusForbidden {
 		t.Errorf("a non-admin listed forms: %d", w.Code)
 	}
 
-	// The public page shows the questions as worded, and nothing hidden.
-	// FieldDef's own decoder would swallow showWhen, so the page is read
-	// as the browser reads it.
+	// The public page shows the questions and nothing about statuses. It is
+	// read as the browser reads it.
 	var page struct {
-		Title    string
-		Sections []struct {
+		Title       string
+		SubmitLabel string
+		Statuses    []string
+		Sections    []struct {
 			Fields []struct {
 				Label    string
 				Required bool
@@ -62,8 +60,8 @@ func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 		}
 	}
 	if w := callAs(t, a, nil, "GET", "/api/forms/sign-up", "", &page); w.Code != 200 || page.Title != "Join us" ||
-		page.Sections[0].Fields[0].Label != "Your name" || !page.Sections[0].Fields[0].Required ||
-		*page.Sections[0].Fields[1].ShowWhen != "name = 'Rich'" {
+		page.SubmitLabel != "Submit" || page.Statuses != nil || page.Sections[0].Fields[0].Label != "Your name" ||
+		!page.Sections[0].Fields[0].Required || *page.Sections[0].Fields[2].ShowWhen != "rich" {
 		t.Fatalf("page: %d %s", w.Code, w.Body)
 	}
 
@@ -72,15 +70,9 @@ func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 		reply["message"] != "Welcome!" {
 		t.Fatalf("submit: %d %s", w.Code, w.Body)
 	}
-	var data, actor string
-	if err := a.DB.Read.QueryRow(`SELECT r.data, e.actor_kind FROM records r JOIN events e ON e.record_id = r.id
-		WHERE r.object_api_name = 'person'`).Scan(&data, &actor); err != nil {
-		t.Fatal(err)
-	}
-	var values map[string]any
-	json.Unmarshal([]byte(data), &values)
-	if values["name"] != "Ann" || values["salary"] != nil || actor != "guest" {
-		t.Errorf("saved %s by %s", data, actor)
+	entries, total, err := forms.Entries(t.Context(), a.DB, made.ID, forms.EntryQuery{})
+	if err != nil || total != 1 || entries[0].Status != "New" || entries[0].Data["name"] != "Ann" || entries[0].Data["salary"] != nil {
+		t.Fatalf("saved %+v %v", entries, err)
 	}
 	if w := callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{}}`, nil); w.Code != 422 ||
 		!strings.Contains(w.Body.String(), "Your name is required") {
@@ -94,7 +86,8 @@ func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 	a.FormGuard = nil
 
 	closed := strings.Replace(signUp, `"slug"`, `"isActive":false,"slug"`, 1)
-	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, closed, nil); w.Code != 200 {
+	var after formSummary
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, closed, &after); w.Code != 200 || after.Entries != 1 {
 		t.Fatalf("close: %d %s", w.Code, w.Body)
 	}
 	if w := callAs(t, a, nil, "GET", "/api/forms/sign-up", "", nil); w.Code != http.StatusGone {
@@ -114,7 +107,6 @@ func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 func TestFormSubmissionsAreLimitedPerAddress(t *testing.T) {
 	a := testApp(t, config.Config{})
 	seedAda(t, a, "x")
-	seedObjects(t, a)
 	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
 	callAs(t, a, admin, "POST", "/api/admin/forms", signUp, nil)
 	a.FormLimiter = &ratelimit.Limiter{Limit: 1, Window: time.Hour}
