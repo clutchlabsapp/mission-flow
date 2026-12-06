@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, type ApiError } from '../api'
 import FormFields from '../components/FormFields.vue'
-import { prefilledRows, readPrefill, workForm, type PublicForm } from '../forms'
+import { prefilledRows, readPrefill, workForm, type PublicForm, type Related } from '../forms'
+import { followRelated } from '../related'
 import type { LookupChoices } from '../types'
 import { branding, logoUrl } from '../theme'
 
@@ -23,12 +24,15 @@ const busy = ref(false)
 
 const prefill = computed(() => readPrefill(route.query.entry))
 const questions = computed(() => form.value?.sections.flatMap((s) => s.fields) ?? [])
-const worked = computed(() => workForm(questions.value, values.value, prefill.value))
+/** What lookups let formulas read of the records picked, as their
+ *  choices carry it. */
+const related = reactive<Related>({})
+const worked = computed(() => workForm(questions.value, values.value, prefill.value, related))
 const visible = computed(() => worked.value.visible)
 
 /** A lookup offers what the server says, given the answers so far. */
-const find = (question: string, search: string, row = 0, id?: string) =>
-  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, prefill: prefill.value, search, row, id })
+const find = followRelated(related, () => questions.value, () => worked.value, (question, search, row = 0, id) =>
+  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, prefill: prefill.value, search, row, id }))
 
 async function load() {
   form.value = null

@@ -361,7 +361,6 @@ export interface FormColumn extends FieldDef, FieldRules {
   lookup?: FormLookup
 }
 
-/** How a lookup question finds and shows records of its object. */
 /** One of a lookup's filters: a record field compared with a fixed value,
  *  or with an answer, as $Form.name or, in rows, $Row.name. */
 export interface LookupFilter {
@@ -371,6 +370,7 @@ export interface LookupFilter {
   answer?: string
 }
 
+/** How a lookup question finds and shows records of its object. */
 export interface FormLookup {
   /** Tests on the record's fields; a record is offered while they hold. */
   filters?: LookupFilter[]
@@ -378,6 +378,9 @@ export interface FormLookup {
   logic?: string
   /** The fields that label each choice; none means the record's name. */
   show?: string[]
+  /** The fields of the picked record the form's formulas may read, as
+   *  lookup.field; they are sent to the page with each choice. */
+  expose?: string[]
 }
 
 /** A question on a form: a field of its own, with its rules. */
@@ -388,7 +391,8 @@ export interface FormQuestion extends Omit<FieldDef, 'fields'>, FieldRules {
 
 /** Records a lookup offers, and whether typing more would find others. */
 export interface LookupChoices {
-  choices: { id: string; label: string }[]
+  /** fields is what the lookup lets formulas read of the record. */
+  choices: { id: string; label: string; fields?: Record<string, unknown> }[]
   more: boolean
 }
 

@@ -24,6 +24,10 @@ export interface PublicForm {
 // A link can prefill the form (see Prefill). A prefilled value takes the
 // place of its field's default, so a hidden field holds it too; prefilled
 // rows are a repeating question's rows until others are entered.
+//
+// Formulas can read fields of the record picked in a lookup, as
+// product.price, when the lookup lets them (see Related). Rows read their
+// own lookups and the form's.
 
 /** A question or column the form works out, such as a total. */
 export const isCalculated = (field: FieldDef | FormQuestion) => field.type === 'formula'
@@ -137,6 +141,46 @@ export function readPrefill(entry: unknown): Prefill {
   }
 }
 
+/** What lookups let formulas read of the records picked, by record id, as
+ *  the lookup's choices sent it. */
+export type Related = Record<string, Record<string, unknown>>
+
+interface Reaching { name: string; fields: string[] }
+
+const reachingOf = (field: FormQuestion | FormColumn): Reaching[] =>
+  field.type === 'reference' && field.lookup?.expose?.length ? [{ name: field.apiName, fields: field.lookup.expose }] : []
+const topReaching = (questions: FormQuestion[]) => questions.flatMap(reachingOf)
+const rowReaching = (q: FormQuestion) => (q.fields ?? []).flatMap(reachingOf)
+
+/** Adds to fields what each lookup lets formulas read of the record picked
+ *  in it, as lookup.field; blank when none is picked or it is not known. */
+function reach(fields: Record<string, Value>, lookups: Reaching[], related: Related) {
+  for (const l of lookups) {
+    const id = fields[l.name]
+    const record = typeof id === 'string' && id ? related[id] : undefined
+    for (const name of l.fields) fields[`${l.name}.${name}`] = (record?.[name] ?? null) as Value
+  }
+}
+
+/** Drops what a form's lookup lets formulas read where a row field of the
+ *  same name hides it. */
+function unshadow(fields: Record<string, Value>, name: string) {
+  for (const key of Object.keys(fields)) if (key.startsWith(`${name}.`)) delete fields[key]
+}
+
+/** The lookups whose picked records a form's formulas read, by question, or
+ *  rows.field for a row field; for fetching what they let formulas read. */
+export function reachingLookups(questions: FormQuestion[]): { question: string; row?: string; field: string; reads: string[] }[] {
+  const out: { question: string; row?: string; field: string; reads: string[] }[] = []
+  for (const q of questions) {
+    for (const l of reachingOf(q)) out.push({ question: q.apiName, field: q.apiName, reads: l.fields })
+    for (const c of q.fields ?? []) {
+      for (const l of reachingOf(c)) out.push({ question: `${q.apiName}.${c.apiName}`, row: q.apiName, field: c.apiName, reads: l.fields })
+    }
+  }
+  return out
+}
+
 /** Hiding fields and working out defaults can each change what the next
  *  round sees. */
 const rounds = (fields: number) => 2 * fields + 2
@@ -195,18 +239,32 @@ function answeredOnly(questions: FormQuestion[], answers: Record<string, Value>)
   return answered
 }
 
+/** answeredOnly with what the lookup questions let formulas read. */
+function answeredWith(questions: FormQuestion[], answers: Record<string, Value>, related: Related): Record<string, Value> {
+  const answered = answeredOnly(questions, answers)
+  reach(answered, topReaching(questions), related)
+  return answered
+}
+
 /** What a row's formulas read: the questions people answer, apart from the
- *  repeating question itself, and the row's own columns. */
-function rowFields(q: FormQuestion, row: Record<string, Value>, answered: Record<string, Value>): Record<string, Value> {
+ *  repeating question itself, with what their lookups let formulas read;
+ *  and the row's own columns, with what its lookups do. A row field hides a
+ *  question of the same name. */
+function rowFields(q: FormQuestion, row: Record<string, Value>, answered: Record<string, Value>, related: Related): Record<string, Value> {
   const fields: Record<string, Value> = { ...answered }
   delete fields[q.apiName]
-  for (const column of q.fields ?? []) fields[column.apiName] = row[column.apiName] ?? null
+  unshadow(fields, q.apiName)
+  for (const column of q.fields ?? []) {
+    unshadow(fields, column.apiName)
+    fields[column.apiName] = row[column.apiName] ?? null
+  }
+  reach(fields, rowReaching(q), related)
   return fields
 }
 
 /** One row with its calculated columns worked out in order. */
-function calculateRow(q: FormQuestion, row: Record<string, Value>, answered: Record<string, Value>): Record<string, Value> {
-  const fields = rowFields(q, row, answered)
+function calculateRow(q: FormQuestion, row: Record<string, Value>, answered: Record<string, Value>, related: Related): Record<string, Value> {
+  const fields = rowFields(q, row, answered, related)
   const out: Record<string, Value> = {}
   for (const column of q.fields ?? []) {
     const v = row[column.apiName]
@@ -226,15 +284,16 @@ function calculateRow(q: FormQuestion, row: Record<string, Value>, answered: Rec
  * server's Calculate does: each row's calculated columns, then the
  * calculated questions in order.
  */
-export function calculate(questions: FormQuestion[], answers: Record<string, Value>): Record<string, Value> {
+export function calculate(questions: FormQuestion[], answers: Record<string, Value>, related: Related = {}): Record<string, Value> {
   const result: Record<string, Value> = {}
-  const answered = answeredOnly(questions, answers)
+  const answered = answeredWith(questions, answers, related)
   for (const q of questions) result[q.apiName] = answers[q.apiName] ?? null
+  reach(result, topReaching(questions), related)
   for (const q of questions) {
     const list = answers[q.apiName]
     if (q.type === 'repeat' && Array.isArray(list) && (q.fields ?? []).some(isCalculated)) {
       result[q.apiName] = list.map((row) =>
-        calculateRow(q, row !== null && typeof row === 'object' && !Array.isArray(row) ? row : {}, answered))
+        calculateRow(q, row !== null && typeof row === 'object' && !Array.isArray(row) ? row : {}, answered, related))
     }
   }
   for (const q of questions) if (isCalculated(q)) result[q.apiName] = work1(q as FieldDef, result)
@@ -258,7 +317,7 @@ export interface Worked {
   rows: Record<string, WorkedRow[]>
 }
 
-function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record<string, Value>): WorkedRow {
+function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record<string, Value>, related: Related): WorkedRow {
   const columns = q.fields ?? []
   const given: Record<string, Value> = {}
   const visible = new Set(columns.filter((c) => !c.hidden).map((c) => c.apiName))
@@ -271,14 +330,14 @@ function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record
   let values: Record<string, Value> = {}
   for (let round = 0; round < rounds(columns.length); round++) {
     const before = values
-    const seen = rowFields(q, before, answered)
+    const seen = rowFields(q, before, answered, related)
     const row: Record<string, Value> = {}
     for (const column of columns) {
       if (isCalculated(column)) continue
       row[column.apiName] = visible.has(column.apiName) ? answerOf(raw, given, column, seen) : defaultOf(column, seen)
     }
-    values = calculateRow(q, row, answered)
-    const fields = rowFields(q, values, answered)
+    values = calculateRow(q, row, answered, related)
+    const fields = rowFields(q, values, answered, related)
     let changed = !same(before, values)
     for (const column of columns) {
       const shown = !decide(column.hidden, column.hiddenWhen, fields)
@@ -289,15 +348,16 @@ function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record
     }
     if (!changed) break
   }
-  const fields = rowFields(q, values, answered)
+  const fields = rowFields(q, values, answered, related)
   const required = new Set(columns
     .filter((c) => visible.has(c.apiName) && !isCalculated(c) && decide(c.required, c.requiredWhen, fields))
     .map((c) => c.apiName))
   return { visible, required, values, blank }
 }
 
-/** workForm works the answers so far through, as the server will. */
-export function workForm(questions: FormQuestion[], input: Record<string, unknown>, prefill: Prefill = {}): Worked {
+/** workForm works the answers so far through, as the server will, reading
+ *  what lookups let formulas read from related. */
+export function workForm(questions: FormQuestion[], input: Record<string, unknown>, prefill: Prefill = {}, related: Related = {}): Worked {
   const prefilled = prefilledOf(questions, prefill)
   const start = (q: FormQuestion, fields: Record<string, Value>): Value =>
     Object.prototype.hasOwnProperty.call(prefilled, q.apiName) ? prefilled[q.apiName] : defaultOf(q, fields)
@@ -317,13 +377,13 @@ export function workForm(questions: FormQuestion[], input: Record<string, unknow
       if (q.type !== 'repeat') continue
       const raw = sent(input, q.apiName) ? input[q.apiName] : prefilledRows(prefill, q.apiName)
       const list = Array.isArray(raw) ? (raw as unknown[]) : []
-      const answered = answeredOnly(questions, answers)
+      const answered = answeredWith(questions, answers, related)
       rows[q.apiName] = list.map((item) =>
-        workRow(q, item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : {}, answered))
+        workRow(q, item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : {}, answered, related))
       const kept = rows[q.apiName].filter((r) => !r.blank).map((r) => r.values)
       answers[q.apiName] = visible.has(q.apiName) && kept.length ? kept : null
     }
-    values = calculate(questions, answers)
+    values = calculate(questions, answers, related)
     let changed = !same(before, values)
     for (const q of questions) {
       const shown = !decide(q.hidden, q.hiddenWhen, values)

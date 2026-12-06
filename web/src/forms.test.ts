@@ -174,3 +174,33 @@ test('a prefill takes the defaults place', () => {
   assert.deepEqual(readPrefill('{oops'), {})
   assert.deepEqual(readPrefill(undefined), {})
 })
+
+// The same form and answers as the server's TestFormulasReadTheRecordsPicked.
+const priced: FormQuestion[] = [
+  { apiName: 'customer', label: 'Customer', type: 'reference', referenceTo: 'person', hidden: true, lookup: { expose: ['discount'] } },
+  {
+    apiName: 'lines', label: 'Lines', type: 'repeat', fields: [
+      { apiName: 'product', label: 'Product', type: 'reference', referenceTo: 'product', lookup: { expose: ['price'] } },
+      { apiName: 'mon', label: 'Monday', type: 'number' },
+      { apiName: 'amount', label: 'Amount', type: 'formula', formulaReturnType: 'currency', scale: 2, formula: 'mon * product.price * (1 - customer.discount / 100)' },
+    ],
+  },
+  { apiName: 'total', label: 'Total', type: 'formula', formulaReturnType: 'currency', formula: 'SUM(lines.amount)' },
+  { apiName: 'rate', label: 'Rate', type: 'formula', formulaReturnType: 'percent', formula: 'customer.discount' },
+]
+
+test('formulas read the records picked', () => {
+  const C = '11111111-1111-1111-1111-111111111111', R = '22222222-2222-2222-2222-22222222222A', B = '33333333-3333-3333-3333-33333333333B'
+  const related = { [C]: { discount: 10 }, [R]: { price: 4 }, [B]: { price: 1.5 } }
+  const input = { lines: [{ product: R.toLowerCase(), mon: 3 }, { product: B, mon: 2 }, { mon: 1 }] }
+  const worked = workForm(priced, input, { customer: C }, related)
+  assert.deepEqual(worked.values.lines, [
+    { product: R, mon: 3, amount: 10.8 }, { product: B, mon: 2, amount: 2.7 }, { mon: 1, amount: 0 },
+  ])
+  assert.equal(worked.values.total, 13.5)
+  assert.equal(worked.values.rate, 10)
+  // Not known yet reads as blank.
+  const blank = workForm(priced, input)
+  assert.equal(blank.values.total, 0)
+  assert.equal(blank.values.rate, null)
+})

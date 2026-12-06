@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, watch } from 'vue'
+import { computed, reactive, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import FieldRulesEditor from '../../components/FieldRulesEditor.vue'
 import FormFields from '../../components/FormFields.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import LookupEditor from '../../components/LookupEditor.vue'
-import { workForm } from '../../forms'
+import { workForm, type Related } from '../../forms'
+import { followRelated } from '../../related'
 import { apiNameFromLabel } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import {
@@ -202,9 +203,11 @@ function places(field: FieldDef): { scale?: number } {
 // The preview draws the form as saved would, from what is on screen now.
 const previewValues = ref<Record<string, unknown>>({})
 const preview = computed(() => cleaned())
-const previewFind = (question: string, search: string, row = 0, id?: string) =>
-  api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search, row, id })
-const previewWorked = computed(() => workForm(preview.value.sections.flatMap((s) => s.fields), previewValues.value))
+const previewQuestions = computed(() => preview.value.sections.flatMap((s) => s.fields))
+const previewRelated = reactive<Related>({})
+const previewWorked = computed(() => workForm(previewQuestions.value, previewValues.value, {}, previewRelated))
+const previewFind = followRelated(previewRelated, () => previewQuestions.value, () => previewWorked.value, (question, search, row = 0, id) =>
+  api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search, row, id }))
 
 const blankDefault = (value: unknown) =>
   value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
@@ -366,7 +369,7 @@ watch(() => route.params.id, () => {
             <label :for="qid(s, i, 'formula')">
               Work it out as
               <HelpTip
-                text="A formula over the other answers, by their names: `qty * price`, `SUM(items.amount)` to total a column of repeating rows, `COUNT(items)` for how many rows, or `IF(member, 0, 25)`. It can read calculations above it."
+                text="A formula over the other answers, by their names: `qty * price`, `SUM(items.amount)` to total a column of repeating rows, `COUNT(items)` for how many rows, or `IF(member, 0, 25)`. It can read calculations above it, and what a lookup lets formulas read of its picked record, as `customer.discount`."
                 label="Help for calculations"
               />
             </label>

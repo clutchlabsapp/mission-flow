@@ -2,14 +2,16 @@
 import { computed, reactive, ref, useId, watch } from 'vue'
 import { api } from '../api'
 import { session } from '../session'
+import FieldChecklist from './FieldChecklist.vue'
 import HelpTip from './HelpTip.vue'
 import Lightbox from './Lightbox.vue'
 import type { FieldDef, FilterOperator, FormLookup, LookupFilter, ObjectDetail } from '../types'
 
 // The form-builder controls for a record lookup, a question or a field of
-// repeating rows: which object it looks up, which records it offers, and
-// which fields label each choice. Which records is a list of numbered
-// rules, written in a box over the page. field is changed in place.
+// repeating rows: which object it looks up, which records it offers, which
+// fields label each choice, and which fields of the picked record the
+// form's formulas may read. Which records is a list of numbered rules,
+// written in a box over the page. field is changed in place.
 const props = defineProps<{
   field: FieldDef & { lookup?: FormLookup }
   idPrefix: string
@@ -26,11 +28,9 @@ const all = computed(() => fields.of[props.field.referenceTo ?? ''] ?? [])
 const testable = computed(() => all.value.filter((f) => f.type !== 'formula'))
 const fieldOf = (name: string) => all.value.find((f) => f.apiName === name)
 
-const shows = (name: string) => (props.field.lookup?.show ?? []).includes(name)
-function setShown(name: string, on: boolean) {
-  const chosen = new Set(props.field.lookup?.show ?? [])
-  on ? chosen.add(name) : chosen.delete(name)
-  props.field.lookup = { ...props.field.lookup, show: all.value.map((f) => f.apiName).filter((n) => chosen.has(n)) }
+const options = computed(() => all.value.map((f) => ({ value: f.apiName, label: f.label })))
+function setPicked(key: 'show' | 'expose', names: string[]) {
+  props.field.lookup = { ...props.field.lookup, [key]: names.length || key === 'show' ? names : undefined }
 }
 const objectLabel = (object?: string) => session.objects.find((o) => o.apiName === object)?.label ?? 'record'
 
@@ -148,13 +148,28 @@ function useObjectFields() {
         </button>
       </div>
     </div>
-    <div v-if="field.referenceTo && all.length" class="field span-all">
-      <div class="label">Show each choice as <span class="muted">(none ticked: the {{ objectLabel(field.referenceTo) }}'s name)</span></div>
-      <div class="shown-fields">
-        <label v-for="f in all" :key="f.apiName" class="check">
-          <input class="form-check-input" type="checkbox" :checked="shows(f.apiName)" @change="setShown(f.apiName, ($event.target as HTMLInputElement).checked)" />
-          {{ f.label }}
-        </label>
+    <div v-if="field.referenceTo && all.length" class="span-all picks">
+      <div class="field">
+        <div class="label">Show each choice as</div>
+        <FieldChecklist
+          :options="options" :model-value="field.lookup?.show ?? []" :id-prefix="`${idPrefix}-show`" label="Show each choice as"
+          :none="`None ticked: the ${objectLabel(field.referenceTo)}'s name`"
+          @update:model-value="setPicked('show', $event)"
+        />
+      </div>
+      <div class="field">
+        <div class="label">
+          Formulas can read
+          <HelpTip
+            :text="`Fields of the picked ${objectLabel(field.referenceTo)} the form's formulas may read, by this field's name and the field's: \`${field.apiName || 'product'}.${options[0]?.value ?? 'price'}\`. In repeating rows, a row's formulas read its own lookups and the form's. Ticked fields are sent to the page with each choice, so tick only what people may see.`"
+            label="Help for fields formulas can read"
+          />
+        </div>
+        <FieldChecklist
+          :options="options" :model-value="field.lookup?.expose ?? []" :id-prefix="`${idPrefix}-expose`" label="Formulas can read"
+          none="None ticked"
+          @update:model-value="setPicked('expose', $event)"
+        />
       </div>
     </div>
 
@@ -207,9 +222,8 @@ function useObjectFields() {
 </template>
 
 <style scoped>
-.shown-fields { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .mono { font-family: var(--bs-font-monospace); }
 .filter-summary { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .rules-list { margin: 0; padding-left: 20px; flex-basis: 100%; }
@@ -218,5 +232,6 @@ function useObjectFields() {
 .logic { margin-top: 14px; }
 @media (max-width: 720px) {
   .rule-row { grid-template-columns: 24px 1fr 1fr; }
+  .picks { grid-template-columns: 1fr; }
 }
 </style>
