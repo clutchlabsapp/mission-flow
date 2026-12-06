@@ -69,6 +69,10 @@ up. A row's calculation can also read the questions people answer, but not
 other calculated questions. A calculated question can read the calculated
 questions above it.
 
+Calculations, defaults and hidden-when or required-when rules can also read
+fields of a record picked in a [lookup](#record-lookups), when the lookup
+lets them: `seats * product.price` reads the *Price* of the product picked.
+
 People see each calculation update as they type. The server works it out
 again when the entry is sent, ignoring anything sent for it, and saves the
 result with the entry. A calculation that cannot be worked out, such as one
@@ -186,6 +190,10 @@ volunteers at or the church that referred them. Choose:
 | Records of | The object to pick from. Fixed once the form has entries |
 | Only offer records where | Rules on the record's own fields; see below. None offers every record |
 | Show each choice as | The fields that label each choice, such as *Name* and *City*. None ticked shows the record's name |
+| Formulas can read | The fields of the picked record the form's formulas may read; see below |
+
+Both field lists are a box of tick boxes with a search above it, the same in
+a question and in repeating rows.
 
 **Edit filter** opens a box of numbered rules. Each rule picks a field of the
 record, a comparison (*equals*, *contains*, *is at least*, *is blank* and so
@@ -212,6 +220,30 @@ A row of a repeating rows question can have a lookup too, such as the
 partner each visit was with. Its rules can also compare with that row's
 answers: *Type equals this row's Kind* offers only records of the kind picked
 in the same row. Each row is checked on its own when the entry is sent.
+
+### Reading the picked record
+
+Tick fields under **Formulas can read**, and the form's formulas can read
+them by the lookup's name and the field's name: `product.price`,
+`customer.discount`. A bakery order can price each row from the product
+picked in it, and take the customer's discount off every row:
+
+| Row calculation | Works out |
+| --- | --- |
+| `mon * product.price` | Monday's quantity at the product's price |
+| `mon * product.price * (1 - customer.discount / 100)` | The same, less the customer's discount |
+
+- A question's formulas read what the lookup questions let them.
+- A row's formulas read what the lookups in that row let them, and what the
+  form's lookup questions do. A row field with the same name as a question
+  hides that question in the row.
+- Nothing picked reads as blank, and blank counts as 0 in sums.
+- The server reads the picked records itself when the entry is sent, so the
+  saved result uses their current values, whatever the page showed.
+
+The ticked fields of each choice are sent to the page, so anyone filling in
+the form can see them. Tick only what people may see. Sealed (encrypted)
+fields cannot be ticked.
 
 ## Statuses
 
