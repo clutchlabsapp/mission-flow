@@ -25,7 +25,7 @@ func sample(t *testing.T) Form {
 		{"apiName":"name","label":"Name","type":"text","required":true,"unique":true},
 		{"apiName":"email","label":"Email","type":"email","required":true},
 		{"apiName":"hasKids","label":"Has children","type":"checkbox"},
-		{"apiName":"kids","label":"Children","type":"repeat","required":true,"showWhen":"hasKids","fields":[
+		{"apiName":"kids","label":"Children","type":"repeat","required":true,"hiddenWhen":"NOT(hasKids)","fields":[
 			{"apiName":"name","label":"Name","type":"text","required":true},
 			{"apiName":"age","label":"Age","type":"number","minValue":0}]},
 		{"apiName":"agree","label":"I agree","type":"checkbox","required":true},
@@ -66,8 +66,8 @@ func TestNormalizeTidiesStatusesAndDropsObjectSettings(t *testing.T) {
 	if q, _ := form.Definition.Question("name"); q.Unique {
 		t.Error("unique was kept")
 	}
-	if q, _ := form.Definition.Question("kids"); q.ShowWhen == nil || *q.ShowWhen != "hasKids" {
-		t.Error("showWhen was lost")
+	if q, _ := form.Definition.Question("kids"); q.HiddenWhen == nil || *q.HiddenWhen != "NOT(hasKids)" || len(q.Fields) != 2 || q.FieldDef.Fields != nil {
+		t.Errorf("the rules or columns were lost: %+v", q)
 	}
 	empty := Definition{}
 	Normalize(&empty)
@@ -93,16 +93,21 @@ func TestValidateRefusesFormsThatCannotWork(t *testing.T) {
 		"no questions":  {func(f *Form) { f.Definition.Sections = nil }, "at least one question"},
 		"twice":         {func(f *Form) { question(f, 1).APIName = "name" }, "Duplicate field 'name'"},
 		"lookup":        {func(f *Form) { question(f, 1).Type = meta.TypeReference }, "cannot be a reference field"},
-		"bad condition": {func(f *Form) { question(f, 3).ShowWhen = ptr("hasKids AND") }, "Condition on 'Children'"},
-		"reads unasked": {func(f *Form) { question(f, 3).ShowWhen = ptr("pets > 0") }, "reads 'pets', which the form does not ask"},
-		"reads itself":  {func(f *Form) { question(f, 3).ShowWhen = ptr("NOT(ISBLANK(kids))") }, "its own answer"},
-		"status twice":  {func(f *Form) { f.Definition.Statuses = []string{"New", "new"} }, "listed twice"},
-		"long status":   {func(f *Form) { f.Definition.Statuses = []string{strings.Repeat("x", 41)} }, "longer than 40"},
+		"bad condition": {func(f *Form) { question(f, 3).HiddenWhen = ptr("hasKids AND") }, "Hidden when on 'Children': Syntax error"},
+		"reads unasked": {func(f *Form) { question(f, 3).HiddenWhen = ptr("pets > 0") }, "reads 'pets', which it cannot see"},
+		"reads itself":  {func(f *Form) { question(f, 3).RequiredWhen = ptr("COUNT(kids) = 0") }, "Required when on 'Children' cannot read its own answer"},
+		"row reads row": {func(f *Form) { question(f, 3).Fields[1].RequiredWhen = ptr("name = 'x' AND hasKids") }, ""},
+		"row reads calc": {func(f *Form) {
+			question(f, 3).Fields[1].HiddenWhen = ptr("kids")
+		}, "Hidden when on 'Age' in 'Children' reads 'kids', which it cannot see"},
+		"width":        {func(f *Form) { question(f, 0).Width = 5 }, "'Name' must take a quarter"},
+		"status twice": {func(f *Form) { f.Definition.Statuses = []string{"New", "new"} }, "listed twice"},
+		"long status":  {func(f *Form) { f.Definition.Statuses = []string{strings.Repeat("x", 41)} }, "longer than 40"},
 	}
 	for name, c := range cases {
 		form := sample(t)
 		c.change(&form)
-		if got := reason(Validate(form)); !strings.Contains(got, c.want) {
+		if got := reason(Validate(form)); c.want == "" && got != "" || !strings.Contains(got, c.want) {
 			t.Errorf("%s: got %q, want %q", name, got, c.want)
 		}
 	}
@@ -136,9 +141,9 @@ func TestAnswersReportEveryProblemAtOnce(t *testing.T) {
 func TestVisibleFollowsChainsOfConditions(t *testing.T) {
 	var definition Definition
 	json.Unmarshal([]byte(`{"title":"T","sections":[{"fields":[
-		{"apiName":"email","label":"Email","type":"email","showWhen":"hasKids"},
+		{"apiName":"email","label":"Email","type":"email","hiddenWhen":"NOT(hasKids)"},
 		{"apiName":"hasKids","label":"Has children","type":"checkbox"},
-		{"apiName":"source","label":"Source","type":"text","showWhen":"NOT(ISBLANK(email))"}]}]}`), &definition)
+		{"apiName":"source","label":"Source","type":"text","hiddenWhen":"ISBLANK(email)"}]}]}`), &definition)
 	// email is filled in but not asked, so source, which depends on it, is
 	// not asked either.
 	visible := Visible(definition, map[string]any{"email": "a@b.co", "hasKids": false})

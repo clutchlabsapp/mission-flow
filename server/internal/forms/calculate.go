@@ -1,7 +1,6 @@
 package forms
 
 import (
-	"sort"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
@@ -23,9 +22,9 @@ var CalculatedTypes = map[meta.FieldType]bool{
 // IsCalculated is true for a question or column the form works out.
 func IsCalculated(field meta.FieldDef) bool { return field.Type == meta.TypeFormula }
 
-func hasCalculatedColumns(field meta.FieldDef) bool {
-	for _, column := range field.Fields {
-		if IsCalculated(column) {
+func hasCalculatedColumns(q Question) bool {
+	for _, column := range q.Fields {
+		if IsCalculated(column.FieldDef) {
 			return true
 		}
 	}
@@ -41,30 +40,52 @@ func hasCalculatedColumns(field meta.FieldDef) bool {
 func Calculate(definition Definition, answers map[string]any) map[string]any {
 	questions := definition.Questions()
 	result := make(map[string]any, len(answers))
-	answered := map[string]any{}
+	answered := answeredOnly(questions, answers)
 	for _, q := range questions {
 		result[q.APIName] = answers[q.APIName]
-		if !IsCalculated(q.FieldDef) {
-			answered[q.APIName] = answers[q.APIName]
+	}
+	for _, q := range questions {
+		if q.Type == meta.TypeRepeat && hasCalculatedColumns(q) {
+			result[q.APIName] = calculateRows(q, answers[q.APIName], answered)
 		}
 	}
 	for _, q := range questions {
-		if q.Type == meta.TypeRepeat && hasCalculatedColumns(q.FieldDef) {
-			result[q.APIName] = calculateRows(q.FieldDef, answers[q.APIName], answered)
+		if IsCalculated(q.FieldDef) {
+			result[q.APIName] = calculate(q.FieldDef, result)
 		}
-	}
-	for _, q := range questions {
-		if !IsCalculated(q.FieldDef) {
-			continue
-		}
-		result[q.APIName] = calculate(q.FieldDef, result)
 	}
 	return result
 }
 
+// answeredOnly is the answers to the questions people answer, leaving out
+// the calculated ones.
+func answeredOnly(questions []Question, answers map[string]any) map[string]any {
+	answered := map[string]any{}
+	for _, q := range questions {
+		if !IsCalculated(q.FieldDef) {
+			answered[q.APIName] = answers[q.APIName]
+		}
+	}
+	return answered
+}
+
+// rowFields is what a row's formulas read: the questions people answer,
+// apart from the repeating question itself, and the row's own columns.
+func rowFields(q Question, row map[string]any, answered map[string]any) map[string]any {
+	fields := make(map[string]any, len(answered)+len(q.Fields))
+	for name, answer := range answered {
+		fields[name] = answer
+	}
+	delete(fields, q.APIName)
+	for _, column := range q.Fields {
+		fields[column.APIName] = row[column.APIName]
+	}
+	return fields
+}
+
 // calculateRows works out a repeating question's calculated columns in each
 // row. The rows are copied, not changed.
-func calculateRows(field meta.FieldDef, value any, answered map[string]any) any {
+func calculateRows(q Question, value any, answered map[string]any) any {
 	rows, ok := value.([]any)
 	if !ok {
 		return value
@@ -72,31 +93,31 @@ func calculateRows(field meta.FieldDef, value any, answered map[string]any) any 
 	out := make([]any, len(rows))
 	for i, item := range rows {
 		row, _ := item.(map[string]any)
-		fields := make(map[string]any, len(answered)+len(field.Fields))
-		for name, answer := range answered {
-			fields[name] = answer
-		}
-		delete(fields, field.APIName)
-		copied := make(map[string]any, len(row)+len(field.Fields))
-		for _, column := range field.Fields {
-			fields[column.APIName] = row[column.APIName]
-			if v, ok := row[column.APIName]; ok && !IsCalculated(column) {
-				copied[column.APIName] = v
-			}
-		}
-		for _, column := range field.Fields {
-			if !IsCalculated(column) {
-				continue
-			}
-			v := calculate(column, fields)
-			fields[column.APIName] = v
-			if v != nil {
-				copied[column.APIName] = v
-			}
-		}
-		out[i] = copied
+		out[i] = calculateRow(q, row, answered)
 	}
 	return out
+}
+
+// calculateRow is one row with its calculated columns worked out in order.
+func calculateRow(q Question, row map[string]any, answered map[string]any) map[string]any {
+	fields := rowFields(q, row, answered)
+	copied := make(map[string]any, len(q.Fields))
+	for _, column := range q.Fields {
+		if v, ok := row[column.APIName]; ok && v != nil && !IsCalculated(column.FieldDef) {
+			copied[column.APIName] = v
+		}
+	}
+	for _, column := range q.Fields {
+		if !IsCalculated(column.FieldDef) {
+			continue
+		}
+		v := calculate(column.FieldDef, fields)
+		fields[column.APIName] = v
+		if v != nil {
+			copied[column.APIName] = v
+		}
+	}
+	return copied
 }
 
 // calculate works out one calculation and gives its answer in its kind.
@@ -121,53 +142,36 @@ func calculate(field meta.FieldDef, fields map[string]any) any {
 	return settled
 }
 
-// checkCalculations: every calculation parses, reads only what it may, and
-// works on a blank form.
+// checkCalculations: every calculation has a formula and a kind of answer,
+// and its formula reads only what it may: a row's calculation reads its
+// row's other columns, the ones before it if calculated, and the questions
+// people answer; a calculated question reads the answers, the columns of
+// repeating questions, and the calculated questions above it.
 func checkCalculations(definition Definition) error {
 	questions := definition.Questions()
-	answered := map[string]bool{}
-	for _, q := range questions {
-		if !IsCalculated(q.FieldDef) {
-			answered[q.APIName] = true
-		}
-	}
-	// Each row reads its own columns and the questions people answer.
 	for _, q := range questions {
 		if q.Type != meta.TypeRepeat {
 			continue
 		}
-		readable := map[string]string{}
-		for name := range answered {
-			if name != q.APIName {
-				readable[name] = ""
+		readable := rowScope(questions, q)
+		later := map[string]string{}
+		for _, column := range q.Fields {
+			if IsCalculated(column.FieldDef) {
+				later[column.APIName] = column.Label
 			}
 		}
 		for _, column := range q.Fields {
-			if !IsCalculated(column) {
-				readable[column.APIName] = ""
-			}
-		}
-		for _, column := range q.Fields {
-			if !IsCalculated(column) {
+			if !IsCalculated(column.FieldDef) {
 				continue
 			}
-			if err := checkCalculation(column, q.Label, readable, laterColumns(q.FieldDef, column.APIName)); err != nil {
+			delete(later, column.APIName)
+			label := "Calculation '" + column.Label + "' in '" + q.Label + "'"
+			if err := checkCalculation(column.FieldDef, label, readable, later); err != nil {
 				return err
 			}
-			readable[column.APIName] = ""
 		}
 	}
-	// A calculated question reads the answers, the columns of repeating
-	// questions, and the calculated questions above it.
-	readable := map[string]string{}
-	for name := range answered {
-		readable[name] = ""
-	}
-	for _, q := range questions {
-		for _, column := range q.Fields {
-			readable[q.APIName+"."+column.APIName] = ""
-		}
-	}
+	readable := topScope(questions)
 	later := map[string]string{}
 	for _, q := range questions {
 		if IsCalculated(q.FieldDef) {
@@ -179,69 +183,19 @@ func checkCalculations(definition Definition) error {
 			continue
 		}
 		delete(later, q.APIName)
-		if err := checkCalculation(q.FieldDef, "", readable, later); err != nil {
+		if err := checkCalculation(q.FieldDef, "Calculation '"+q.Label+"'", readable, later); err != nil {
 			return err
 		}
-		readable[q.APIName] = ""
 	}
 	return nil
 }
 
-func laterColumns(field meta.FieldDef, after string) map[string]string {
-	later := map[string]string{}
-	seen := false
-	for _, column := range field.Fields {
-		if seen && IsCalculated(column) {
-			later[column.APIName] = column.Label
-		}
-		seen = seen || column.APIName == after
-	}
-	return later
-}
-
-// checkCalculation checks one calculation. in names the repeating question
-// a column belongs to; later holds the calculations below it, by name, with
-// their labels.
-func checkCalculation(field meta.FieldDef, in string, readable, later map[string]string) error {
-	label := "'" + field.Label + "'"
-	if in != "" {
-		label += " in '" + in + "'"
-	}
+func checkCalculation(field meta.FieldDef, label string, readable map[string]bool, later map[string]string) error {
 	if field.Formula == nil || strings.TrimSpace(*field.Formula) == "" {
-		return fail("Calculation %s needs a formula", label)
+		return fail("%s needs a formula", label)
 	}
 	if field.FormulaReturnType != nil && !CalculatedTypes[*field.FormulaReturnType] {
-		return fail("Calculation %s cannot give a %s answer", label, *field.FormulaReturnType)
+		return fail("%s cannot give a %s answer", label, *field.FormulaReturnType)
 	}
-	expr, err := formula.Parse(*field.Formula)
-	if err != nil {
-		return fail("Calculation %s: %s", label, err.Error())
-	}
-	names := make([]string, 0)
-	for name := range formula.Identifiers(expr) {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	fields := map[string]any{}
-	for name := range readable {
-		if !strings.Contains(name, ".") {
-			fields[name] = nil
-		}
-	}
-	for _, name := range names {
-		if _, ok := readable[name]; ok {
-			continue
-		}
-		switch {
-		case name == field.APIName:
-			return fail("Calculation %s cannot read its own answer", label)
-		case later[name] != "":
-			return fail("Calculation %s reads '%s', which is worked out after it; move '%s' above it", label, later[name], later[name])
-		}
-		return fail("Calculation %s reads '%s', which it cannot see", label, name)
-	}
-	if _, err := formula.EvaluateExpr(expr, formula.Context{Fields: fields}); err != nil {
-		return fail("Calculation %s: %s", label, err.Error())
-	}
-	return nil
+	return checkExpr(label, *field.Formula, field.APIName, readable, later)
 }

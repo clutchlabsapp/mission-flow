@@ -1,50 +1,112 @@
 package forms
 
 import (
+	"fmt"
+
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
-	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
-// Visible is which questions are asked, given the answers so far. A hidden
-// question's answer counts as blank, so a condition that reads it sees a
-// blank too; that can hide further questions, so it repeats until nothing
-// changes. Conditions see calculations worked out from what is asked; a
-// calculation is worked out whether or not it is shown itself. A
-// condition that fails to evaluate hides its question.
+// An entry is worked through the way the page shows it. Each field is shown
+// unless hidden: by its tick box, or by its hidden-when formula, which
+// overrides the tick box. A shown field holds what was typed, or its default
+// when left blank; a hidden one holds only its default, so a hidden field
+// can still tag every entry, and nothing typed into a field that was then
+// hidden is kept. Calculations are always worked out, shown or not.
+//
+// Hiding a field can change what other formulas see and so hide or show
+// more, so it repeats until nothing changes. Rows work the same way inside
+// each row, reading that row and the questions people answer.
 //
 // The web app works this out the same way, so what a person sees is what
 // is saved.
-func Visible(definition Definition, input map[string]any) map[string]bool {
+
+// worked is a submission worked through.
+type worked struct {
+	visible map[string]bool
+	// values is each question's value as it would be saved.
+	values map[string]any
+	// rows is every row sent for each repeating question, in order, blank
+	// ones included.
+	rows map[string][]workedRow
+}
+
+type workedRow struct {
+	visible map[string]bool
+	values  map[string]any
+	// blank is a row nobody typed anything into; it is not kept.
+	blank bool
+}
+
+// typed is an answer as its field reads it, or blank if it does not fit.
+func typed(value any, field meta.FieldDef) any {
+	coerced, problem := records.Coerce(value, field)
+	if problem != nil {
+		return nil
+	}
+	return coerced
+}
+
+// orDefault is the answer, or the field's default when it is blank.
+func orDefault(value any, field meta.FieldDef) any {
+	if meta.IsBlank(value) {
+		return typed(field.DefaultValue, field)
+	}
+	return value
+}
+
+func notBlank(value any) bool { return value != false && !meta.IsBlank(value) }
+
+// work works a submission through.
+func work(definition Definition, input map[string]any) worked {
 	questions := definition.Questions()
-	answers := map[string]any{}
+	given := map[string]any{}
 	for _, q := range questions {
-		if value, problem := records.Coerce(input[q.APIName], q.FieldDef); problem == nil {
-			answers[q.APIName] = value
+		if !IsCalculated(q.FieldDef) && q.Type != meta.TypeRepeat {
+			given[q.APIName] = typed(input[q.APIName], q.FieldDef)
 		}
 	}
 	visible := map[string]bool{}
 	for _, q := range questions {
-		visible[q.APIName] = true
+		visible[q.APIName] = !q.Hidden
 	}
+	result := worked{visible: visible, rows: map[string][]workedRow{}}
 	for range len(questions) + 1 {
-		fields := map[string]any{}
+		answers := map[string]any{}
 		for _, q := range questions {
+			if IsCalculated(q.FieldDef) || q.Type == meta.TypeRepeat {
+				continue
+			}
 			if visible[q.APIName] {
-				fields[q.APIName] = answers[q.APIName]
+				answers[q.APIName] = orDefault(given[q.APIName], q.FieldDef)
 			} else {
-				fields[q.APIName] = nil
+				answers[q.APIName] = typed(q.DefaultValue, q.FieldDef)
 			}
 		}
-		fields = Calculate(definition, fields)
+		for _, q := range questions {
+			if q.Type != meta.TypeRepeat {
+				continue
+			}
+			rows := workRows(q, input[q.APIName], answeredOnly(questions, answers))
+			result.rows[q.APIName] = rows
+			var kept []any
+			for _, row := range rows {
+				if !row.blank {
+					kept = append(kept, row.values)
+				}
+			}
+			if visible[q.APIName] && len(kept) > 0 {
+				answers[q.APIName] = kept
+			} else {
+				answers[q.APIName] = nil
+			}
+		}
+		fields := Calculate(definition, answers)
+		result.values = fields
 		changed := false
 		for _, q := range questions {
-			shown := true
-			if q.ShowWhen != nil && *q.ShowWhen != "" {
-				value, err := formula.Evaluate(*q.ShowWhen, formula.Context{Fields: fields})
-				shown = err == nil && formula.Truthy(value)
-			}
+			shown := !decide(q.Hidden, q.HiddenWhen, fields)
 			if shown != visible[q.APIName] {
 				visible[q.APIName] = shown
 				changed = true
@@ -54,56 +116,164 @@ func Visible(definition Definition, input map[string]any) map[string]bool {
 			break
 		}
 	}
-	return visible
+	return result
 }
 
-// Answers checks a submission and returns what to save: the answer to each
-// question asked, in its field's form, and the calculations worked out from
-// them. Anything else sent is ignored, calculations included, and a question
-// not asked is not saved. Every problem is reported at once.
+// workRows works through each row sent for a repeating question.
+func workRows(q Question, value any, answered map[string]any) []workedRow {
+	list, _ := value.([]any)
+	rows := make([]workedRow, len(list))
+	for i, item := range list {
+		raw, _ := item.(map[string]any)
+		rows[i] = workRow(q, raw, answered)
+	}
+	return rows
+}
+
+func workRow(q Question, raw map[string]any, answered map[string]any) workedRow {
+	given := map[string]any{}
+	row := workedRow{visible: map[string]bool{}, blank: true}
+	for _, column := range q.Fields {
+		row.visible[column.APIName] = !column.Hidden
+		if IsCalculated(column.FieldDef) {
+			continue
+		}
+		given[column.APIName] = typed(raw[column.APIName], column.FieldDef)
+		if notBlank(given[column.APIName]) {
+			row.blank = false
+		}
+	}
+	for range len(q.Fields) + 1 {
+		values := map[string]any{}
+		for _, column := range q.Fields {
+			if IsCalculated(column.FieldDef) {
+				continue
+			}
+			if row.visible[column.APIName] {
+				values[column.APIName] = orDefault(given[column.APIName], column.FieldDef)
+			} else {
+				values[column.APIName] = typed(column.DefaultValue, column.FieldDef)
+			}
+		}
+		row.values = calculateRow(q, values, answered)
+		fields := rowFields(q, row.values, answered)
+		changed := false
+		for _, column := range q.Fields {
+			shown := !decide(column.Hidden, column.HiddenWhen, fields)
+			if shown != row.visible[column.APIName] {
+				row.visible[column.APIName] = shown
+				changed = true
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	return row
+}
+
+// Visible is which questions are shown, given the answers sent.
+func Visible(definition Definition, input map[string]any) map[string]bool {
+	return work(definition, input).visible
+}
+
+// Answers checks a submission and returns what to save: each shown
+// question's answer in its field's form, each hidden question's default, and
+// every calculation. Anything else sent is ignored, calculations included.
+// Every problem is reported at once.
 func Answers(definition Definition, input map[string]any) (meta.Data, error) {
-	visible := Visible(definition, input)
-	data := meta.Data{}
+	questions := definition.Questions()
+	w := work(definition, input)
 	var errs []api.FieldError
-	for _, q := range definition.Questions() {
-		if !visible[q.APIName] || IsCalculated(q.FieldDef) {
+	problem := func(q Question, format string, args ...any) {
+		name := q.APIName
+		errs = append(errs, api.FieldError{Field: &name, Message: fmt.Sprintf(format, args...)})
+	}
+	for _, q := range questions {
+		if !w.visible[q.APIName] || IsCalculated(q.FieldDef) {
+			continue
+		}
+		if q.Type == meta.TypeRepeat {
+			checkRows(q, input[q.APIName], w, answeredOnly(questions, w.values), problem)
 			continue
 		}
 		value, given := input[q.APIName]
 		if !given || meta.IsBlank(value) {
 			value = q.DefaultValue
 		}
-		coerced, problem := records.Coerce(value, q.FieldDef)
-		if problem != nil {
-			errs = append(errs, *problem)
+		coerced, wrong := records.Coerce(value, q.FieldDef)
+		if wrong != nil {
+			problem(q, "%s", wrong.Message)
 			continue
 		}
-		if q.Required && blank(coerced, q.FieldDef) {
-			name := q.APIName
-			errs = append(errs, api.FieldError{Field: &name, Message: q.Label + " is required"})
-			continue
-		}
-		if coerced != nil {
-			data[q.APIName] = coerced
+		if decide(q.Required, q.RequiredWhen, w.values) && blank(coerced, q.FieldDef) {
+			problem(q, "%s is required", q.Label)
 		}
 	}
 	if len(errs) > 0 {
 		return nil, api.ValidationFailure{Errors: errs}
 	}
-	answers := map[string]any{}
-	for _, q := range definition.Questions() {
-		answers[q.APIName] = data[q.APIName]
-	}
-	worked := Calculate(definition, answers)
-	for _, q := range definition.Questions() {
-		if !visible[q.APIName] || (q.Type != meta.TypeRepeat && !IsCalculated(q.FieldDef)) {
-			continue
-		}
-		if value := worked[q.APIName]; value != nil {
+	data := meta.Data{}
+	for _, q := range questions {
+		if value := w.values[q.APIName]; value != nil {
 			data[q.APIName] = value
 		}
 	}
 	return data, nil
+}
+
+// checkRows checks a shown repeating question's rows: each row's shown
+// fields as their own fields would be, required ones answered, and no more
+// rows than allowed.
+func checkRows(q Question, value any, w worked, answered map[string]any, problem func(Question, string, ...any)) {
+	if value != nil {
+		if _, isList := value.([]any); !isList {
+			problem(q, "%s must be a list of rows", q.Label)
+			return
+		}
+	}
+	list, _ := value.([]any)
+	kept := 0
+	for i, item := range list {
+		raw, isRow := item.(map[string]any)
+		if !isRow {
+			problem(q, "%s row %d must be a set of values", q.Label, i+1)
+			continue
+		}
+		row := w.rows[q.APIName][i]
+		if row.blank {
+			continue
+		}
+		kept++
+		fields := rowFields(q, row.values, answered)
+		for _, column := range q.Fields {
+			if !row.visible[column.APIName] || IsCalculated(column.FieldDef) {
+				continue
+			}
+			v := raw[column.APIName]
+			if meta.IsBlank(v) {
+				v = column.DefaultValue
+			}
+			coerced, wrong := records.Coerce(v, column.FieldDef)
+			if wrong != nil {
+				problem(q, "%s row %d: %s", q.Label, i+1, wrong.Message)
+				continue
+			}
+			if decide(column.Required, column.RequiredWhen, fields) && blank(coerced, column.FieldDef) {
+				problem(q, "%s row %d: %s is required", q.Label, i+1, column.Label)
+			}
+		}
+	}
+	limit := meta.MaxRepeatRows
+	if q.MaxRows != nil && *q.MaxRows < limit {
+		limit = *q.MaxRows
+	}
+	if kept > limit {
+		problem(q, "%s can have at most %d rows", q.Label, limit)
+	}
+	if kept == 0 && decide(q.Required, q.RequiredWhen, w.values) {
+		problem(q, "%s is required", q.Label)
+	}
 }
 
 // blank is an unanswered question. A required checkbox must be ticked, as

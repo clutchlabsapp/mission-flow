@@ -9,40 +9,88 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
-	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 )
 
-// Question is one thing the form asks: a field of any type a record field
-// can be, except lookups and auto-numbers. A formula question is one the
-// form works out itself; see Calculate.
-type Question struct {
-	meta.FieldDef
-	// ShowWhen is a formula over the form's other answers; the question is
-	// asked only while it is true.
-	ShowWhen *string `json:"showWhen,omitempty"`
+// Rules are what a form adds to a field: whether it is shown and required,
+// each a tick box a formula can override, and where it sits on the page.
+type Rules struct {
+	// Hidden keeps the field off the page. A hidden field still saves its
+	// default value or calculation, never anything typed into it.
+	Hidden bool `json:"hidden,omitempty"`
+	// HiddenWhen, when set, decides instead of Hidden: the field is hidden
+	// while it is true.
+	HiddenWhen *string `json:"hiddenWhen,omitempty"`
+	// RequiredWhen, when set, decides instead of the field's Required.
+	RequiredWhen *string `json:"requiredWhen,omitempty"`
+	// Width is how much of a row the field takes, in twelfths; 0 is all of it.
+	Width int `json:"width,omitempty"`
+	// NewRow starts a row with this field, even if the one before has room.
+	NewRow bool `json:"newRow,omitempty"`
 }
 
-// UnmarshalJSON reads the field and its condition side by side: FieldDef's
-// own decoder would otherwise take the whole object and drop showWhen.
+// Widths a field may take, in twelfths: a quarter, a third, a half, two
+// thirds, three quarters, or the whole row.
+var Widths = map[int]bool{0: true, 3: true, 4: true, 6: true, 8: true, 9: true, 12: true}
+
+// Column is one field of a repeating question's rows. Its rules work row by
+// row, reading that row.
+type Column struct {
+	meta.FieldDef
+	Rules
+}
+
+// UnmarshalJSON reads the field and its rules side by side: FieldDef's own
+// decoder would otherwise take the whole object and drop the rules.
+func (c *Column) UnmarshalJSON(data []byte) error {
+	if err := json.Unmarshal(data, &c.FieldDef); err != nil {
+		return err
+	}
+	return json.Unmarshal(data, &c.Rules)
+}
+
+// Question is one thing the form asks: a field of any type a record field
+// can be, except auto-numbers. A formula question is one the form works out
+// itself; see Calculate. A repeating question's row fields are Columns, not
+// the FieldDef's own Fields, so each carries its rules.
+type Question struct {
+	meta.FieldDef
+	Rules
+	Fields []Column `json:"fields,omitempty"`
+}
+
+// UnmarshalJSON reads the field, its rules and its columns side by side.
 func (q *Question) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &q.FieldDef); err != nil {
 		return err
 	}
-	var extra struct {
-		ShowWhen *string `json:"showWhen"`
-	}
-	if err := json.Unmarshal(data, &extra); err != nil {
+	q.FieldDef.Fields = nil
+	if err := json.Unmarshal(data, &q.Rules); err != nil {
 		return err
 	}
-	q.ShowWhen = extra.ShowWhen
+	var columns struct {
+		Fields []Column `json:"fields"`
+	}
+	if err := json.Unmarshal(data, &columns); err != nil {
+		return err
+	}
+	q.Fields = columns.Fields
 	return nil
+}
+
+// Def is the question as a plain field, its columns included.
+func (q Question) Def() meta.FieldDef {
+	field := q.FieldDef
+	field.Fields = nil
+	for _, column := range q.Fields {
+		field.Fields = append(field.Fields, column.FieldDef)
+	}
+	return field
 }
 
 // Section is a heading and the questions under it.
@@ -142,29 +190,44 @@ func Normalize(d *Definition) {
 			d.Sections[i].Fields = []Question{}
 		}
 		for j := range d.Sections[i].Fields {
-			field := &d.Sections[i].Fields[j].FieldDef
-			// Entries are never indexed, compared or sealed one by one.
-			field.Unique, field.Indexed, field.Encrypted = false, false, false
-			field.TrackHistory = nil
-			normalizeCalculation(field)
-			for k := range field.Fields {
-				normalizeCalculation(&field.Fields[k])
+			q := &d.Sections[i].Fields[j]
+			normalizeField(&q.FieldDef, &q.Rules)
+			for k := range q.Fields {
+				normalizeField(&q.Fields[k].FieldDef, &q.Fields[k].Rules)
 			}
 		}
 	}
 }
 
-// normalizeCalculation: nobody answers a calculation, so it is never
-// required and has no default, and it gives a number unless told otherwise.
-func normalizeCalculation(field *meta.FieldDef) {
+// normalizeField: entries are never indexed, compared or sealed one by one;
+// blank formulas are no formulas; and nobody answers a calculation, so it is
+// never required and has no default, and it gives a number unless told
+// otherwise.
+func normalizeField(field *meta.FieldDef, rules *Rules) {
+	field.Unique, field.Indexed, field.Encrypted = false, false, false
+	field.TrackHistory = nil
+	field.Fields = nil
+	rules.HiddenWhen = trimmed(rules.HiddenWhen)
+	rules.RequiredWhen = trimmed(rules.RequiredWhen)
+	if rules.Width == 12 {
+		rules.Width = 0
+	}
 	if !IsCalculated(*field) {
 		return
 	}
-	field.Required, field.DefaultValue, field.Fields = false, nil, nil
+	field.Required, field.DefaultValue, rules.RequiredWhen = false, nil, nil
 	if field.FormulaReturnType == nil {
 		number := meta.TypeNumber
 		field.FormulaReturnType = &number
 	}
+}
+
+func trimmed(text *string) *string {
+	if text == nil || strings.TrimSpace(*text) == "" {
+		return nil
+	}
+	value := strings.TrimSpace(*text)
+	return &value
 }
 
 // standIn is the field as the shared field checks see it: they refuse
@@ -205,27 +268,19 @@ func Validate(form Form) error {
 	}
 	fields := make([]meta.FieldDef, len(questions))
 	for i, q := range questions {
-		fields[i] = standIn(q.FieldDef)
+		fields[i] = standIn(q.Def())
 	}
 	if err := objects.ValidateFields(fields); err != nil {
+		return err
+	}
+	if err := checkLayout(questions); err != nil {
 		return err
 	}
 	if err := checkCalculations(definition); err != nil {
 		return err
 	}
-	// A condition may read any answer, calculations included, and the
-	// columns of repeating questions.
-	asked := map[string]bool{}
-	for _, q := range questions {
-		asked[q.APIName] = true
-		for _, column := range q.Fields {
-			asked[q.APIName+"."+column.APIName] = true
-		}
-	}
-	for _, q := range questions {
-		if err := checkShowWhen(q, asked); err != nil {
-			return err
-		}
+	if err := checkRules(definition); err != nil {
+		return err
 	}
 	if len(definition.Statuses) > MaxStatuses {
 		return fail("A form can have at most %d statuses", MaxStatuses)
@@ -243,37 +298,17 @@ func Validate(form Form) error {
 	return nil
 }
 
-// checkShowWhen: the condition parses, and reads only the form's other
-// questions.
-func checkShowWhen(q Question, asked map[string]bool) error {
-	if q.ShowWhen == nil || strings.TrimSpace(*q.ShowWhen) == "" {
-		return nil
-	}
-	expr, err := formula.Parse(*q.ShowWhen)
-	if err != nil {
-		return fail("Condition on '%s': %s", q.Label, err.Error())
-	}
-	names := make([]string, 0)
-	for name := range formula.Identifiers(expr) {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		if name == q.APIName || strings.HasPrefix(name, q.APIName+".") {
-			return fail("The condition on '%s' cannot depend on its own answer", q.Label)
+// checkLayout: every width is one the page can draw.
+func checkLayout(questions []Question) error {
+	for _, q := range questions {
+		if !Widths[q.Width] {
+			return fail("'%s' must take a quarter, a third, a half, two thirds, three quarters or all of a row", q.Label)
 		}
-		if !asked[name] {
-			return fail("The condition on '%s' reads '%s', which the form does not ask", q.Label, name)
+		for _, column := range q.Fields {
+			if !Widths[column.Width] {
+				return fail("'%s' in '%s' must take a quarter, a third, a half, two thirds, three quarters or all of a row", column.Label, q.Label)
+			}
 		}
-	}
-	answers := map[string]any{}
-	for name := range asked {
-		if !strings.Contains(name, ".") {
-			answers[name] = nil
-		}
-	}
-	if _, err := formula.EvaluateExpr(expr, formula.Context{Fields: answers}); err != nil {
-		return fail("Condition on '%s': %s", q.Label, err.Error())
 	}
 	return nil
 }

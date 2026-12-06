@@ -17,7 +17,7 @@ const signUp = `{"name":"Sign up","slug":"sign-up","definition":{
 	"title":"Join us","statuses":["New","Called","Done"],"sections":[{"fields":[
 		{"apiName":"name","label":"Your name","type":"text","required":true},
 		{"apiName":"rich","label":"Rich?","type":"checkbox"},
-		{"apiName":"salary","label":"Salary","type":"currency","showWhen":"rich"}]}],
+		{"apiName":"salary","label":"Salary","type":"currency","hiddenWhen":"NOT(rich)"}]}],
 	"successMessage":"Welcome!"}}`
 
 type refuseAll struct{}
@@ -53,15 +53,15 @@ func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 		Statuses    []string
 		Sections    []struct {
 			Fields []struct {
-				Label    string
-				Required bool
-				ShowWhen *string
+				Label      string
+				Required   bool
+				HiddenWhen *string
 			}
 		}
 	}
 	if w := callAs(t, a, nil, "GET", "/api/forms/sign-up", "", &page); w.Code != 200 || page.Title != "Join us" ||
 		page.SubmitLabel != "Submit" || page.Statuses != nil || page.Sections[0].Fields[0].Label != "Your name" ||
-		!page.Sections[0].Fields[0].Required || *page.Sections[0].Fields[2].ShowWhen != "rich" {
+		!page.Sections[0].Fields[0].Required || *page.Sections[0].Fields[2].HiddenWhen != "NOT(rich)" {
 		t.Fatalf("page: %d %s", w.Code, w.Body)
 	}
 

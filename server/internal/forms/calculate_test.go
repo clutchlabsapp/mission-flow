@@ -20,7 +20,7 @@ func order(t *testing.T) Form {
 		{"apiName":"count","label":"Lines","type":"formula","formula":"COUNT(items)"},
 		{"apiName":"total","label":"Total","type":"formula","formula":"SUM(items.amount) * (1 - discount / 100)","formulaReturnType":"currency","scale":2},
 		{"apiName":"bulk","label":"Bulk","type":"formula","formula":"total >= 100","formulaReturnType":"checkbox"},
-		{"apiName":"delivery","label":"Delivery date","type":"date","showWhen":"bulk"}]}]}`), &definition)
+		{"apiName":"delivery","label":"Delivery date","type":"date","hiddenWhen":"NOT(bulk)"}]}]}`), &definition)
 	if err != nil {
 		t.Fatal(err)
 	}
