@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"syscall"
 	"time"
@@ -19,6 +20,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
@@ -162,8 +164,13 @@ func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
 	if err == nil {
 		schemas, err = store.Schemas(ctx, database)
 	}
+	// Forms' encrypted fields need the key as objects' do.
+	var sealedForms []meta.ObjectSchema
 	if err == nil {
-		err = fields.Verify(ctx, database, schemas)
+		sealedForms, err = forms.KeySchemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, append(slices.Clip(schemas), sealedForms...))
 	}
 	if err != nil {
 		database.Close()

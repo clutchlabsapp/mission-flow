@@ -253,18 +253,23 @@ func (a Admin) Reindex(ctx context.Context, apiName string) (IndexReport, error)
 	return SyncIndexes(ctx, a.DB, found.Schema, found.IsActive, a.Log)
 }
 
-// requireKey: encrypted fields need a key, and the first to be encrypted
-// writes the check that startup verifies the key against from then on.
 func (a Admin) requireKey(ctx context.Context, schema meta.ObjectSchema) error {
+	return RequireKey(ctx, a.DB, a.Cipher, schema)
+}
+
+// RequireKey: encrypted fields need a key, and the first to be encrypted
+// writes the check that startup verifies the key against from then on.
+// Forms use it too, describing their encrypted fields as a schema.
+func RequireKey(ctx context.Context, d *db.DB, c *cipher.Cipher, schema meta.ObjectSchema) error {
 	if len(schema.EncryptedFields()) == 0 {
 		return nil
 	}
-	if !a.Cipher.IsConfigured() {
+	if !c.IsConfigured() {
 		return api.Fail(http.StatusBadRequest, fmt.Sprintf("Encrypting a field needs a key on the server. "+
 			"Set ENCRYPTION_KEY to a secret of at least %d characters and restart, then try again. "+
 			"Keep a copy: without it the encrypted values cannot be read.", cipher.MinimumKeyLength))
 	}
-	err := a.Cipher.Verify(ctx, a.DB, []meta.ObjectSchema{schema})
+	err := c.Verify(ctx, d, []meta.ObjectSchema{schema})
 	var wrongKey startup.Error
 	if errors.As(err, &wrongKey) {
 		return api.Fail(http.StatusConflict, wrongKey.Error())

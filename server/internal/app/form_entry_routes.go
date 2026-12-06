@@ -24,7 +24,10 @@ type entryBody struct {
 	UpdatedAt   *api.Time `json:"updatedAt,omitempty"`
 }
 
-func entryJSON(e forms.Entry) entryBody {
+// entryJSON is the entry as an administrator reads it, its encrypted
+// answers opened.
+func (a *App) entryJSON(f forms.Form, e forms.Entry) entryBody {
+	e.Data = forms.OpenAnswers(a.Cipher, f, e.Data)
 	return entryBody{Entry: e, SubmittedAt: api.Time{Time: e.SubmittedAt}, UpdatedAt: api.TimeOf(e.UpdatedAt)}
 }
 
@@ -56,7 +59,7 @@ func (a *App) formEntries(r *http.Request) (any, error) {
 	}
 	out := entryPage{Entries: make([]entryBody, len(found)), Total: total, Page: q.Page, PageSize: q.PageSize}
 	for i, e := range found {
-		out.Entries[i] = entryJSON(e)
+		out.Entries[i] = a.entryJSON(*f, e)
 	}
 	out.Labels, err = a.lookupLabels(r.Context(), caller, *f, found)
 	return out, err
@@ -75,11 +78,11 @@ func (a *App) findEntry(r *http.Request) (*forms.Form, *forms.Entry, *auth.Conte
 }
 
 func (a *App) formEntry(r *http.Request) (any, error) {
-	_, e, _, err := a.findEntry(r)
+	f, e, _, err := a.findEntry(r)
 	if err != nil {
 		return nil, err
 	}
-	return entryJSON(*e), nil
+	return a.entryJSON(*f, *e), nil
 }
 
 // updateFormEntry moves an entry to another of the form's statuses.
@@ -100,7 +103,7 @@ func (a *App) updateFormEntry(r *http.Request) (any, error) {
 	if err := forms.SetStatus(r.Context(), a.DB, *f, e, input.Status, caller.Actor()); err != nil {
 		return nil, err
 	}
-	return entryJSON(*e), nil
+	return a.entryJSON(*f, *e), nil
 }
 
 // deleteFormEntry erases an entry; nothing can bring it back.

@@ -105,6 +105,7 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 	page := Page{Events: []Event{}, Cursor: q.After}
 	user := formula.User{ID: f.Caller.UserID, Name: f.Caller.Name, Email: f.Caller.Email, IsAdmin: f.Caller.IsAdmin}
 	read := 0
+	var formsByID map[string]forms.Form
 	for rows.Next() {
 		if read == limit {
 			page.HasMore = true
@@ -130,6 +131,9 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 				continue
 			}
 			if err := entryEvent(&e, data, prior); err != nil {
+				return Page{}, err
+			}
+			if err := f.openEntry(ctx, &e, &formsByID); err != nil {
 				return Page{}, err
 			}
 			page.Events = append(page.Events, e)
@@ -207,4 +211,26 @@ func inList(column string, values []string) sqlq.Frag {
 		args[i] = sqlq.Arg(value)
 	}
 	return sqlq.Q(column+" IN (", sqlq.Join(", ", args), ")")
+}
+
+// openEntry opens the encrypted answers in an entry's event, loading the
+// forms the first time one is needed. A deleted form's answers stay sealed.
+func (f Feed) openEntry(ctx context.Context, e *Event, byID *map[string]forms.Form) error {
+	if *byID == nil {
+		all, err := forms.List(ctx, f.DB)
+		if err != nil {
+			return err
+		}
+		*byID = make(map[string]forms.Form, len(all))
+		for _, form := range all {
+			(*byID)[form.ID] = form
+		}
+	}
+	id, _ := e.Data["formId"].(string)
+	form, found := (*byID)[id]
+	if !found {
+		return nil
+	}
+	e.Data = forms.OpenEvent(f.Cipher, form, e.Data)
+	return nil
 }

@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
@@ -104,6 +105,10 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 	if !p.Cipher.IsConfigured() {
 		return startup.Error("Set ENCRYPTION_KEY to the new key, and the old key as ENCRYPTION_KEY_PREVIOUS, first.")
 	}
+	all, err := forms.List(ctx, p.DB)
+	if err != nil {
+		return err
+	}
 	tx, err := p.DB.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -113,6 +118,11 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	entries, err := forms.Rekey(ctx, tx, p.DB, p.Cipher, all)
+	if err != nil {
+		return err
+	}
+	changed += entries
 	if err := tx.Commit(); err != nil {
 		return err
 	}

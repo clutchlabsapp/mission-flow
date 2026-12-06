@@ -2,12 +2,14 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -100,6 +102,9 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 	if err := forms.CheckLookups(f.Definition, schemas); err != nil {
 		return err
 	}
+	if err := objects.RequireKey(ctx, a.DB, a.Cipher, f.KeySchema()); err != nil {
+		return err
+	}
 	taken, err := forms.SlugTaken(ctx, a.DB, f.Slug, f.ID)
 	if err == nil && taken {
 		err = api.Fail(http.StatusConflict, "Another form already uses the link '"+f.Slug+"'")
@@ -148,7 +153,14 @@ func (a *App) updateForm(r *http.Request) (any, error) {
 	if err := forms.CheckChange(previous, f.Definition, counts[f.ID]); err != nil {
 		return nil, err
 	}
-	if err := forms.Save(r.Context(), a.DB, f); err != nil {
+	// Entries already in follow a field switched to encrypted or back, in
+	// the same transaction as the form.
+	encrypt, decrypt := forms.Toggled(previous, f.Definition)
+	reseal := func(tx *sql.Tx) error {
+		_, err := forms.Reseal(r.Context(), tx, a.DB, a.Cipher, f.ID, encrypt, decrypt)
+		return err
+	}
+	if err := forms.Save(r.Context(), a.DB, f, reseal); err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditFormUpdated, AuditOptions{Target: "form", TargetID: f.ID,
@@ -236,6 +248,9 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if err := a.checkLookups(r.Context(), *f, data); err != nil {
+		return nil, err
+	}
+	if data, err = forms.SealAnswers(a.Cipher, *f, data); err != nil {
 		return nil, err
 	}
 	if _, err := forms.Submit(r.Context(), a.DB, *f, data); err != nil {

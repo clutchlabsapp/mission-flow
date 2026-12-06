@@ -8,6 +8,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
@@ -114,5 +115,50 @@ func TestFormSubmissionsAreLimitedPerAddress(t *testing.T) {
 	second := callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Ann"}}`, nil)
 	if first.Code != 200 || second.Code != http.StatusTooManyRequests {
 		t.Errorf("got %d then %d", first.Code, second.Code)
+	}
+}
+
+func TestEncryptedAnswersAreSealedAtRestAndOpenForAdmins(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	secret := strings.Replace(signUp, `"type":"text","required":true`, `"type":"text","required":true,"encrypted":true`, 1)
+
+	a.Cipher = &cipher.Cipher{}
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", secret, nil); w.Code != 400 || !strings.Contains(w.Body.String(), "ENCRYPTION_KEY") {
+		t.Fatalf("without a key: %d %s", w.Code, w.Body)
+	}
+	a.Cipher = testCipher
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", secret, &made); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Ann Hidden"}}`, nil); w.Code != 200 {
+		t.Fatalf("submit: %d %s", w.Code, w.Body)
+	}
+	var raw string
+	a.DB.Read.QueryRow(`SELECT data FROM form_entries`).Scan(&raw)
+	if strings.Contains(raw, "Ann Hidden") {
+		t.Errorf("stored in the clear: %s", raw)
+	}
+	var page entryPage
+	if w := callAs(t, a, admin, "GET", "/api/admin/forms/"+made.ID+"/entries", "", &page); w.Code != 200 || page.Entries[0].Data["name"] != "Ann Hidden" {
+		t.Fatalf("entries: %d %s", w.Code, w.Body)
+	}
+	var feed struct {
+		Events []struct{ Data map[string]any }
+	}
+	if w := callAs(t, a, admin, "GET", "/api/events", "", &feed); w.Code != 200 || len(feed.Events) != 1 ||
+		feed.Events[0].Data["answers"].(map[string]any)["name"] != "Ann Hidden" {
+		t.Fatalf("feed: %d %s", w.Code, w.Body)
+	}
+
+	// Switching it off opens what is stored.
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, signUp, nil); w.Code != 200 {
+		t.Fatalf("update: %d %s", w.Code, w.Body)
+	}
+	a.DB.Read.QueryRow(`SELECT data FROM form_entries`).Scan(&raw)
+	if !strings.Contains(raw, "Ann Hidden") {
+		t.Errorf("still sealed: %s", raw)
 	}
 }
