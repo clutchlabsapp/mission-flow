@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -276,13 +277,21 @@ func normalizeLookup(field *meta.FieldDef, lookup **Lookup) {
 	if len(l.Filters) == 0 {
 		l.Filters, l.Logic = nil, ""
 	}
-	show := []string{}
-	for _, name := range (*lookup).Show {
-		if name = strings.TrimSpace(name); name != "" {
-			show = append(show, name)
+	l.Show = names(l.Show)
+	if l.Expose = names(l.Expose); len(l.Expose) == 0 {
+		l.Expose = nil
+	}
+}
+
+// names is a list of field names trimmed, without blanks or repeats.
+func names(list []string) []string {
+	out := []string{}
+	for _, name := range list {
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(out, name) {
+			out = append(out, name)
 		}
 	}
-	(*lookup).Show = show
+	return out
 }
 
 func trimmed(text *string) *string {

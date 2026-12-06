@@ -136,8 +136,10 @@ func rounds(fields int) int { return 2*fields + 2 }
 
 func notBlank(value any) bool { return value != false && !meta.IsBlank(value) }
 
-// work works a submission through.
-func work(definition Definition, input map[string]any, prefill Prefill) worked {
+// work works a submission through, reading what lookups let formulas read
+// with records.
+func work(definition Definition, input map[string]any, prefill Prefill, read Records) worked {
+	read = read.cached()
 	questions := definition.Questions()
 	prefilled := prefill.prefilled(questions)
 	start := func(q Question, fields map[string]any) any {
@@ -174,7 +176,7 @@ func work(definition Definition, input map[string]any, prefill Prefill) worked {
 			if q.Type != meta.TypeRepeat {
 				continue
 			}
-			rows := workRows(q, rowsOf(input, prefill, q.APIName), answeredOnly(questions, answers))
+			rows := workRows(q, rowsOf(input, prefill, q.APIName), answeredWith(questions, answers, read), read)
 			result.rows[q.APIName] = rows
 			var kept []any
 			for _, row := range rows {
@@ -188,7 +190,7 @@ func work(definition Definition, input map[string]any, prefill Prefill) worked {
 				answers[q.APIName] = nil
 			}
 		}
-		fields := Calculate(definition, answers)
+		fields := Calculate(definition, answers, read)
 		result.values = fields
 		changed := !reflect.DeepEqual(before, fields)
 		for _, q := range questions {
@@ -206,17 +208,17 @@ func work(definition Definition, input map[string]any, prefill Prefill) worked {
 }
 
 // workRows works through each row sent for a repeating question.
-func workRows(q Question, value any, answered map[string]any) []workedRow {
+func workRows(q Question, value any, answered map[string]any, read Records) []workedRow {
 	list, _ := value.([]any)
 	rows := make([]workedRow, len(list))
 	for i, item := range list {
 		raw, _ := item.(map[string]any)
-		rows[i] = workRow(q, raw, answered)
+		rows[i] = workRow(q, raw, answered, read)
 	}
 	return rows
 }
 
-func workRow(q Question, raw map[string]any, answered map[string]any) workedRow {
+func workRow(q Question, raw map[string]any, answered map[string]any, read Records) workedRow {
 	given := map[string]any{}
 	row := workedRow{visible: map[string]bool{}, blank: true}
 	for _, column := range q.Fields {
@@ -232,7 +234,7 @@ func workRow(q Question, raw map[string]any, answered map[string]any) workedRow 
 	row.values = map[string]any{}
 	for range rounds(len(q.Fields)) {
 		before := row.values
-		seen := rowFields(q, before, answered)
+		seen := rowFields(q, before, answered, read)
 		values := map[string]any{}
 		for _, column := range q.Fields {
 			if IsCalculated(column.FieldDef) {
@@ -244,8 +246,8 @@ func workRow(q Question, raw map[string]any, answered map[string]any) workedRow 
 				values[column.APIName] = defaultOf(column.FieldDef, column.Rules, seen)
 			}
 		}
-		row.values = calculateRow(q, values, answered)
-		fields := rowFields(q, row.values, answered)
+		row.values = calculateRow(q, values, answered, read)
+		fields := rowFields(q, row.values, answered, read)
 		changed := !reflect.DeepEqual(before, row.values)
 		for _, column := range q.Fields {
 			shown := !decide(column.Hidden, column.HiddenWhen, fields)
@@ -262,17 +264,19 @@ func workRow(q Question, raw map[string]any, answered map[string]any) workedRow 
 }
 
 // Visible is which questions are shown, given the answers sent.
-func Visible(definition Definition, input map[string]any, prefill Prefill) map[string]bool {
-	return work(definition, input, prefill).visible
+func Visible(definition Definition, input map[string]any, prefill Prefill, read Records) map[string]bool {
+	return work(definition, input, prefill, read).visible
 }
 
 // Answers checks a submission and returns what to save: each shown
 // question's answer in its field's form, each hidden question's default, and
 // every calculation. Anything else sent is ignored, calculations included.
-// Every problem is reported at once.
-func Answers(definition Definition, input map[string]any, prefill Prefill) (meta.Data, error) {
+// Every problem is reported at once. records reads what lookups let
+// formulas read of the records picked.
+func Answers(definition Definition, input map[string]any, prefill Prefill, read Records) (meta.Data, error) {
 	questions := definition.Questions()
-	w := work(definition, input, prefill)
+	read = read.cached()
+	w := work(definition, input, prefill, read)
 	var errs []api.FieldError
 	problem := func(q Question, format string, args ...any) {
 		name := q.APIName
@@ -283,7 +287,7 @@ func Answers(definition Definition, input map[string]any, prefill Prefill) (meta
 			continue
 		}
 		if q.Type == meta.TypeRepeat {
-			checkRows(q, rowsOf(input, prefill, q.APIName), w, answeredOnly(questions, w.values), problem)
+			checkRows(q, rowsOf(input, prefill, q.APIName), w, answeredWith(questions, w.values, read), read, problem)
 			continue
 		}
 		value, given := input[q.APIName]
@@ -314,7 +318,7 @@ func Answers(definition Definition, input map[string]any, prefill Prefill) (meta
 // checkRows checks a shown repeating question's rows: each row's shown
 // fields as their own fields would be, required ones answered, and no more
 // rows than allowed.
-func checkRows(q Question, value any, w worked, answered map[string]any, problem func(Question, string, ...any)) {
+func checkRows(q Question, value any, w worked, answered map[string]any, read Records, problem func(Question, string, ...any)) {
 	if value != nil {
 		if _, isList := value.([]any); !isList {
 			problem(q, "%s must be a list of rows", q.Label)
@@ -334,7 +338,7 @@ func checkRows(q Question, value any, w worked, answered map[string]any, problem
 			continue
 		}
 		kept++
-		fields := rowFields(q, row.values, answered)
+		fields := rowFields(q, row.values, answered, read)
 		for _, column := range q.Fields {
 			if !row.visible[column.APIName] || IsCalculated(column.FieldDef) {
 				continue

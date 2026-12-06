@@ -31,6 +31,9 @@ type Lookup struct {
 	// Show is the fields that label each choice, in order; none means the
 	// record's name.
 	Show []string `json:"show,omitempty"`
+	// Expose is the fields of the picked record the form's formulas may
+	// read, as lookup.field. They are sent to the page with each choice.
+	Expose []string `json:"expose,omitempty"`
 }
 
 // Condition is one of a lookup's filters.
@@ -108,14 +111,14 @@ func (d Definition) Picker(name string) (Picker, bool) {
 
 // Values is each question's value as it would be saved, worked out from the
 // answers so far, for a lookup's filter.
-func Values(definition Definition, input map[string]any, prefill Prefill) map[string]any {
-	return work(definition, input, prefill).values
+func Values(definition Definition, input map[string]any, prefill Prefill, read Records) map[string]any {
+	return work(definition, input, prefill, read).values
 }
 
 // RowValues is one row's values as they would be saved, worked out from the
 // answers so far; nil when there is no such row.
-func RowValues(definition Definition, input map[string]any, prefill Prefill, question string, index int) map[string]any {
-	rows := work(definition, input, prefill).rows[question]
+func RowValues(definition Definition, input map[string]any, prefill Prefill, read Records, question string, index int) map[string]any {
+	rows := work(definition, input, prefill, read).rows[question]
 	if index < 0 || index >= len(rows) {
 		return nil
 	}
@@ -198,6 +201,17 @@ func CheckLookups(definition Definition, schemas map[string]meta.ObjectSchema) e
 		}
 		if p.Lookup == nil {
 			continue
+		}
+		for _, name := range p.Lookup.Expose {
+			field, ok := schema.Field(name)
+			switch {
+			case !ok:
+				return fail("%s lets formulas read '%s', which is not a field on %s", p.What(), name, schema.Label)
+			case field.Encrypted:
+				return fail("%s lets formulas read '%s', which is sealed, so it is never sent to a public form", p.What(), field.Label)
+			case field.Type == meta.TypeRepeat:
+				return fail("%s lets formulas read '%s', which is repeating rows; formulas cannot read those through a lookup", p.What(), field.Label)
+			}
 		}
 		if err := checkFilters(p, schema, asked); err != nil {
 			return err

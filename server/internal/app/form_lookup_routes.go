@@ -17,7 +17,8 @@ import (
 
 // A lookup on a public form offers records to people who are not
 // signed in. The form reads them as the system, and only ever sends back a
-// record's id and the fields the form says label it.
+// record's id, the fields the form says label it, and the fields it lets
+// the form's formulas read.
 
 // lookupReader reads records for forms, seeing every record and field.
 func (a *App) lookupReader() *records.Service {
@@ -41,6 +42,8 @@ type lookupRequest struct {
 type lookupChoice struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
+	// Fields is what the lookup lets the form's formulas read of the record.
+	Fields map[string]any `json:"fields,omitempty"`
 }
 
 type lookupReply struct {
@@ -131,10 +134,11 @@ func (a *App) previewChoices(r *http.Request) (any, error) {
 // findChoices is the records that match what was typed and pass the
 // lookup's filters, in name order. A lookup in rows reads the row it is in.
 func (a *App) findChoices(ctx context.Context, definition forms.Definition, p forms.Picker, schema meta.ObjectSchema, input lookupRequest) (lookupReply, error) {
-	values := forms.Values(definition, input.Values, input.Prefill)
+	read := a.formRecords(ctx)
+	values := forms.Values(definition, input.Values, input.Prefill, read)
 	var row map[string]any
 	if p.In != nil {
-		row = forms.RowValues(definition, input.Values, input.Prefill, p.In.APIName, input.Row)
+		row = forms.RowValues(definition, input.Values, input.Prefill, read, p.In.APIName, input.Row)
 	}
 	filters, logic := p.Query(values, row)
 	if input.ID != "" {
@@ -156,9 +160,45 @@ func (a *App) findChoices(ctx context.Context, definition forms.Definition, p fo
 			reply.More = true
 			break
 		}
-		reply.Choices = append(reply.Choices, lookupChoice{ID: record.ID, Label: choiceLabel(p, schema, record)})
+		choice := lookupChoice{ID: record.ID, Label: choiceLabel(p, schema, record)}
+		if p.Lookup != nil && len(p.Lookup.Expose) > 0 {
+			choice.Fields = map[string]any{}
+			for _, name := range p.Lookup.Expose {
+				choice.Fields[name] = record.Data[name]
+			}
+		}
+		reply.Choices = append(reply.Choices, choice)
 	}
 	return reply, nil
+}
+
+// formRecords reads, as the system, the records a form's lookups picked,
+// for what they let its formulas read. A record that cannot be read reads
+// as none; a submission naming it is refused by checkLookups anyway.
+func (a *App) formRecords(ctx context.Context) forms.Records {
+	reader := a.lookupReader()
+	var schemas map[string]meta.ObjectSchema
+	return func(object, id string) map[string]any {
+		if _, err := uuid.Parse(id); err != nil {
+			return nil
+		}
+		if schemas == nil {
+			all, err := reader.Schemas(ctx)
+			if err != nil {
+				return nil
+			}
+			schemas = all
+		}
+		schema, ok := schemas[object]
+		if !ok {
+			return nil
+		}
+		record, err := reader.Get(ctx, schema, id)
+		if err != nil {
+			return nil
+		}
+		return record.Data
+	}
 }
 
 // choiceLabel is the record as the form shows it: its chosen fields, as

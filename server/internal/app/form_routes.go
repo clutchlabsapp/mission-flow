@@ -245,7 +245,7 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	data, err := forms.Answers(f.Definition, input.Values, input.Prefill)
+	data, err := forms.Answers(f.Definition, input.Values, input.Prefill, a.formRecords(r.Context()))
 	if err != nil {
 		return nil, err
 	}

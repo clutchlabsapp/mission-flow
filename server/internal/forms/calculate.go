@@ -37,16 +37,21 @@ func hasCalculatedColumns(q Question) bool {
 // answer; then the calculated questions in order, each reading the answers,
 // any column of a repeating question, as in items.total, and the
 // calculated questions above it. A calculation that fails is blank.
-func Calculate(definition Definition, answers map[string]any) map[string]any {
+//
+// Formulas also read what lookups let them of the records picked, as
+// customer.discount, read with records; the result holds those too, by
+// the same names.
+func Calculate(definition Definition, answers map[string]any, read Records) map[string]any {
 	questions := definition.Questions()
 	result := make(map[string]any, len(answers))
-	answered := answeredOnly(questions, answers)
+	answered := answeredWith(questions, answers, read)
 	for _, q := range questions {
 		result[q.APIName] = answers[q.APIName]
 	}
+	reach(result, topReaching(questions), read)
 	for _, q := range questions {
 		if q.Type == meta.TypeRepeat && hasCalculatedColumns(q) {
-			result[q.APIName] = calculateRows(q, answers[q.APIName], answered)
+			result[q.APIName] = calculateRows(q, answers[q.APIName], answered, read)
 		}
 	}
 	for _, q := range questions {
@@ -69,23 +74,36 @@ func answeredOnly(questions []Question, answers map[string]any) map[string]any {
 	return answered
 }
 
+// answeredWith is answeredOnly with what the lookup questions let formulas
+// read of the records picked.
+func answeredWith(questions []Question, answers map[string]any, read Records) map[string]any {
+	answered := answeredOnly(questions, answers)
+	reach(answered, topReaching(questions), read)
+	return answered
+}
+
 // rowFields is what a row's formulas read: the questions people answer,
-// apart from the repeating question itself, and the row's own columns.
-func rowFields(q Question, row map[string]any, answered map[string]any) map[string]any {
+// apart from the repeating question itself, with what their lookups let
+// formulas read; and the row's own columns, with what its lookups do. A
+// row field hides a question of the same name.
+func rowFields(q Question, row map[string]any, answered map[string]any, read Records) map[string]any {
 	fields := make(map[string]any, len(answered)+len(q.Fields))
 	for name, answer := range answered {
 		fields[name] = answer
 	}
 	delete(fields, q.APIName)
+	unshadow(fields, q.APIName)
 	for _, column := range q.Fields {
+		unshadow(fields, column.APIName)
 		fields[column.APIName] = row[column.APIName]
 	}
+	reach(fields, rowReaching(q), read)
 	return fields
 }
 
 // calculateRows works out a repeating question's calculated columns in each
 // row. The rows are copied, not changed.
-func calculateRows(q Question, value any, answered map[string]any) any {
+func calculateRows(q Question, value any, answered map[string]any, read Records) any {
 	rows, ok := value.([]any)
 	if !ok {
 		return value
@@ -93,14 +111,14 @@ func calculateRows(q Question, value any, answered map[string]any) any {
 	out := make([]any, len(rows))
 	for i, item := range rows {
 		row, _ := item.(map[string]any)
-		out[i] = calculateRow(q, row, answered)
+		out[i] = calculateRow(q, row, answered, read)
 	}
 	return out
 }
 
 // calculateRow is one row with its calculated columns worked out in order.
-func calculateRow(q Question, row map[string]any, answered map[string]any) map[string]any {
-	fields := rowFields(q, row, answered)
+func calculateRow(q Question, row map[string]any, answered map[string]any, read Records) map[string]any {
+	fields := rowFields(q, row, answered, read)
 	copied := make(map[string]any, len(q.Fields))
 	for _, column := range q.Fields {
 		if v, ok := row[column.APIName]; ok && v != nil && !IsCalculated(column.FieldDef) {
@@ -190,7 +208,7 @@ func checkCalculations(definition Definition) error {
 	return nil
 }
 
-func checkCalculation(field meta.FieldDef, label string, readable map[string]bool, later map[string]string) error {
+func checkCalculation(field meta.FieldDef, label string, readable scope, later map[string]string) error {
 	if field.Formula == nil || strings.TrimSpace(*field.Formula) == "" {
 		return fail("%s needs a formula", label)
 	}

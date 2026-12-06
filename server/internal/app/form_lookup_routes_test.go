@@ -244,3 +244,48 @@ func TestAPrefilledFormNamesItsChoicesAndKeepsItsHiddenAnswers(t *testing.T) {
 		t.Errorf("saved %+v", entries)
 	}
 }
+
+func TestFormulasReadWhatALookupLetsThem(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedObjects(t, a)
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	ids := map[string]string{}
+	for name, salary := range map[string]string{"Ann": "10", "Bo": "50"} {
+		var made records.Record
+		callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"`+name+`","salary":`+salary+`}}`, &made)
+		ids[name] = made.ID
+	}
+	form := `{"name":"Pay","slug":"pay","definition":{"title":"Pay","sections":[{"fields":[
+		{"apiName":"boss","label":"Boss","type":"reference","referenceTo":"person","lookup":{"expose":["salary"]}},
+		{"apiName":"crew","label":"Crew","type":"repeat","fields":[
+			{"apiName":"who","label":"Who","type":"reference","referenceTo":"person","lookup":{"expose":["salary"]}},
+			{"apiName":"gap","label":"Gap","type":"formula","formulaReturnType":"number","formula":"boss.salary - who.salary"}]},
+		{"apiName":"gaps","label":"Gaps","type":"formula","formulaReturnType":"number","formula":"SUM(crew.gap)"}]}]}}`
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", form, &made); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+
+	// Each choice carries what formulas may read of it, and nothing else.
+	var reply struct {
+		Choices []struct {
+			ID     string         `json:"id"`
+			Fields map[string]any `json:"fields"`
+		} `json:"choices"`
+	}
+	callAs(t, a, nil, "POST", "/api/forms/pay/lookup/crew.who", `{"id":"`+ids["Ann"]+`"}`, &reply)
+	if len(reply.Choices) != 1 || len(reply.Choices[0].Fields) != 1 || reply.Choices[0].Fields["salary"] != 10.0 {
+		t.Errorf("choice: %+v", reply)
+	}
+
+	// The server reads the records itself, whatever the page worked out.
+	body := `{"values":{"boss":"` + ids["Bo"] + `","crew":[{"who":"` + ids["Ann"] + `","gap":999}],"gaps":999}}`
+	if w := callAs(t, a, nil, "POST", "/api/forms/pay/submit", body, nil); w.Code != 200 {
+		t.Fatalf("submit: %d %s", w.Code, w.Body)
+	}
+	entries, _, _ := forms.Entries(t.Context(), a.DB, made.ID, forms.EntryQuery{PageSize: 5})
+	if len(entries) != 1 || entries[0].Data["gaps"] != 40.0 {
+		t.Errorf("saved %+v", entries)
+	}
+}

@@ -28,7 +28,7 @@ func bakery(t *testing.T) Definition {
 func TestAPrefillTakesTheDefaultsPlace(t *testing.T) {
 	saved := func(input map[string]any, prefill Prefill) string {
 		t.Helper()
-		data, err := Answers(bakery(t), input, prefill)
+		data, err := Answers(bakery(t), input, prefill, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

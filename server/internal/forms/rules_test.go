@@ -43,7 +43,7 @@ func TestHiddenFieldsKeepOnlyTheirDefaults(t *testing.T) {
 			map[string]any{"name": "Ann", "age": 40.0, "meal": "fish"},
 			map[string]any{"name": " "},
 		},
-	}, nil)
+	}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestFormulasOverrideTheTickBoxes(t *testing.T) {
 			map[string]any{"name": "Bo", "child": true},
 			map[string]any{"child": true},
 		},
-	}, nil)
+	}, nil, nil)
 	// call shows why, which is required by its tick box because its
 	// required-when fails; call makes phone required; a child needs an age;
 	// a row with only a tick in it is still a row, and needs a name.
@@ -72,7 +72,7 @@ func TestFormulasOverrideTheTickBoxes(t *testing.T) {
 	if got := reason(err); got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
-	visible := Visible(signup(t), map[string]any{"call": true}, nil)
+	visible := Visible(signup(t), map[string]any{"call": true}, nil, nil)
 	if visible["source"] || !visible["why"] || !visible["phone"] {
 		t.Errorf("visible %v", visible)
 	}

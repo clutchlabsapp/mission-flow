@@ -27,7 +27,7 @@ func shipment(t *testing.T) Definition {
 
 func TestCalculatedDefaultsFollowTheAnswersUntilTyped(t *testing.T) {
 	answers := func(input map[string]any) string {
-		data, err := Answers(shipment(t), input, nil)
+		data, err := Answers(shipment(t), input, nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
