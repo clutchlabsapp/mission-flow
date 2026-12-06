@@ -132,6 +132,9 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 			return fail("'%s' names the record everywhere it appears, so it cannot be encrypted", field.Label)
 		}
 	}
+	if err := checkDefault(field); err != nil {
+		return err
+	}
 	switch field.Type {
 	case meta.TypeRepeat:
 		return checkRepeat(field, schema, graph)
@@ -163,6 +166,24 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		if field.Required || field.Unique {
 			return fail("Formula field '%s' cannot be required or unique", field.Label)
 		}
+	}
+	return nil
+}
+
+// checkDefault checks a field's default is a value the field could hold.
+// An auto-number keeps its format there instead, and a formula or a
+// repeating section has nothing to default.
+func checkDefault(field meta.FieldDef) error {
+	if field.Type == meta.TypeAutoNumber || meta.IsBlank(field.DefaultValue) {
+		return nil
+	}
+	if field.Type == meta.TypeFormula || field.Type == meta.TypeRepeat {
+		return fail("'%s' cannot have a default value", field.Label)
+	}
+	as := field
+	as.Required = false
+	if _, problem := records.Coerce(field.DefaultValue, as); problem != nil {
+		return fail("Default value for '%s': %s", field.Label, problem.Message)
 	}
 	return nil
 }

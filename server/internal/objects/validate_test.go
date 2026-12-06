@@ -26,7 +26,8 @@ func TestValidateAcceptsAGoodSchema(t *testing.T) {
 	s.Fields = append(s.Fields,
 		meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")},
 		meta.FieldDef{APIName: "parentName", Label: "Parent name", Type: meta.TypeFormula, Formula: ptr("parent.name & '!'")},
-		meta.FieldDef{APIName: "pin", Label: "PIN", Type: meta.TypeText, Encrypted: true},
+		meta.FieldDef{APIName: "pin", Label: "PIN", Type: meta.TypeText, Encrypted: true, DefaultValue: "0000"},
+		meta.FieldDef{APIName: "size", Label: "Size", Type: meta.TypeNumber, DefaultValue: 3.0},
 		repeat(meta.FieldDef{APIName: "name", Label: "Name", Type: meta.TypeText},
 			meta.FieldDef{APIName: "kind", Label: "Kind", Type: meta.TypePicklist, PicklistValues: []meta.PicklistValue{{Value: "a", Active: true}}}),
 	)
@@ -54,7 +55,15 @@ func TestValidateRefusesBadSchemas(t *testing.T) {
 			s.Fields[0] = meta.FieldDef{APIName: "name", Label: "Name", Type: meta.TypeMultipicklist,
 				PicklistValues: []meta.PicklistValue{{Value: "a", Label: "A", Active: true}}}
 		}, "multi-select"},
-		"encrypted number": {func(s *meta.ObjectSchema) { s.Fields[1].Encrypted = true }, "cannot be encrypted"},
+		"encrypted number":     {func(s *meta.ObjectSchema) { s.Fields[1].Encrypted = true }, "cannot be encrypted"},
+		"default not a number": {func(s *meta.ObjectSchema) { s.Fields[1].DefaultValue = "lots" }, "Default value for 'Revenue': Revenue must be a number"},
+		"default off the list": {func(s *meta.ObjectSchema) {
+			s.Fields = append(s.Fields, meta.FieldDef{APIName: "kind", Label: "Kind", Type: meta.TypePicklist, DefaultValue: "z",
+				PicklistValues: []meta.PicklistValue{{Value: "a", Label: "A", Active: true}}})
+		}, "Default value for 'Kind'"},
+		"default on a formula": {func(s *meta.ObjectSchema) {
+			s.Fields = append(s.Fields, meta.FieldDef{APIName: "f", Label: "F", Type: meta.TypeFormula, Formula: ptr("1"), DefaultValue: 2.0})
+		}, "'F' cannot have a default value"},
 		"encrypted unique": {func(s *meta.ObjectSchema) {
 			s.Fields = append(s.Fields, meta.FieldDef{APIName: "pin", Label: "PIN", Type: meta.TypeText, Encrypted: true, Unique: true})
 		}, "encrypted and unique"},
