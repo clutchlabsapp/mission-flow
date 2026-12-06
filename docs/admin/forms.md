@@ -123,6 +123,31 @@ A default holds only until the person changes the question. Once they type
 in it, even if they then empty it, it keeps what they entered and stops
 following the formula. A hidden question always holds its default.
 
+### Prefill links
+
+A link can fill the form in before it opens. Add `?entry=` and a JSON object
+of answers, keyed by each question's API name, with the JSON URL-encoded:
+
+```
+/f/weekly-order?entry={"customer":"C-17","note":"Back door","lines":[{"product":"<record id>","mon":4},{"product":"<record id>"}]}
+```
+
+- A prefilled answer takes the place of the question's default, hidden
+  questions included. So a hidden *Customer* can be set per link, and every
+  entry from that link saves it.
+- A repeating rows question takes a list of rows, each an object keyed by
+  row field names. The form opens with those rows, which people can change,
+  remove or add to. A row field the link leaves out takes its own default.
+- A lookup takes a record's ID. The form shows the record's name, if the
+  lookup's rules offer that record.
+- Calculated questions are always worked out, never taken from the link.
+  Blank answers, and answers of the wrong kind, are ignored.
+- What people type wins over the link, apart from hidden questions, which
+  they cannot change.
+
+Anyone can edit a link, so a prefilled hidden answer is no more trusted than
+a typed one. Don't use one to grant anything.
+
 ### Encrypted answers
 
 Text-like questions and row fields — short answers, paragraphs, emails, phone
@@ -214,7 +239,7 @@ act on it.
 
 ## What people filling it in can do
 
-Only answer the questions. Anything else sent with an entry is ignored. Entries
+Only answer the questions, and open the form from a [prefill link](#prefill-links). Anything else sent with an entry is ignored. Entries
 are limited to 20 per address in 10 minutes, to slow down scripts.
 
 ## Deleting a form
