@@ -103,3 +103,39 @@ test('formulas override the tick boxes', () => {
   assert.deepEqual([...worked.rows.guests[0].visible].sort(), ['age', 'child', 'name'])
   assert.deepEqual([...worked.rows.guests[1].required].sort(), ['age', 'name'])
 })
+
+// The same form as the server's TestCalculatedDefaultsFollowTheAnswersUntilTyped.
+const shipment: FormQuestion[] = [
+  { apiName: 'billing', label: 'Billing', type: 'text' },
+  { apiName: 'shipping', label: 'Shipping', type: 'text', defaultFormula: 'billing' },
+  { apiName: 'label', label: 'Label', type: 'text', hidden: true, defaultFormula: "'To: ' & shipping" },
+  {
+    apiName: 'lines', label: 'Lines', type: 'repeat', fields: [
+      { apiName: 'product', label: 'Product', type: 'text' },
+      { apiName: 'price', label: 'Price', type: 'currency', defaultFormula: "IF(product = 'pen', 2, 5)" },
+      { apiName: 'total', label: 'Total', type: 'formula', formula: 'price * 2', formulaReturnType: 'currency' },
+    ],
+  },
+]
+
+test('calculated defaults follow the answers until typed', () => {
+  const input = { billing: '1 Main St', lines: [{ product: 'pen' }, { product: 'book', price: 7 }] }
+  const worked = workForm(shipment, input)
+  assert.deepEqual(worked.values, {
+    billing: '1 Main St', shipping: '1 Main St', label: 'To: 1 Main St',
+    lines: [{ product: 'pen', price: 2, total: 4 }, { product: 'book', price: 7, total: 14 }],
+  })
+  // The form shows the defaults in the blank fields, and what was typed.
+  const shown = shownValues(shipment, input, worked)
+  assert.equal(shown.shipping, '1 Main St')
+  assert.deepEqual(shown.lines, [{ product: 'pen', price: 2, total: 4 }, { product: 'book', price: 7, total: 14 }])
+
+  // Cleared, shipping stays blank and shows blank.
+  const cleared = workForm(shipment, { billing: '1 Main St', shipping: '' })
+  assert.equal(cleared.values.shipping, null)
+  assert.equal(shownValues(shipment, { billing: '1 Main St', shipping: '' }, cleared).shipping, '')
+
+  const typedIn = workForm(shipment, { billing: '1 Main St', shipping: '2 Side Rd' })
+  assert.equal(typedIn.values.shipping, '2 Side Rd')
+  assert.equal(typedIn.values.label, 'To: 2 Side Rd')
+})

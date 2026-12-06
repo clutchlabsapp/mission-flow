@@ -340,6 +340,9 @@ export interface FieldRules {
   hiddenWhen?: string
   /** When set, decides instead of required. */
   requiredWhen?: string
+  /** When set, works out the default from the other answers instead of
+   *  defaultValue, followed while the field is left blank. */
+  defaultFormula?: string
   /** Twelfths of a row; 0 or missing is the whole row. */
   width?: number
   /** Starts a row, even if the one before has room. */

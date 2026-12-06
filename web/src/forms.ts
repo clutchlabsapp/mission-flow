@@ -14,16 +14,24 @@ export interface PublicForm {
 // This mirrors the server's internal/forms/entry.go and calculate.go, so
 // what a person sees is what is saved. Each field is shown unless hidden, by
 // its tick box or by its hidden-when formula, which overrides the tick box.
-// A shown field holds what was typed, or its default when left blank; a
-// hidden one holds only its default. Calculations are always worked out.
-// Hiding can change what other formulas see, so it repeats until nothing
-// changes; rows work the same way inside each row.
+// A shown field holds what was entered, blank included, or its default
+// until anything is; a hidden one holds only its default. A default can be
+// a formula over the other answers, followed until the field is touched. Calculations are
+// always worked out. Hiding and defaults can change what other formulas
+// see, so it repeats until nothing changes; rows work the same way inside
+// each row.
 
 /** A question or column the form works out, such as a total. */
 export const isCalculated = (field: FieldDef | FormQuestion) => field.type === 'formula'
 
-/** An answer as the server reads it, or blank if it does not fit. */
+/** An answer as the server reads it, or blank if it does not fit or is
+ *  empty. */
 function typed(value: unknown, field: FieldDef | FormQuestion): Value {
+  const result = typedAs(value, field)
+  return isBlank(result) ? null : result
+}
+
+function typedAs(value: unknown, field: FieldDef | FormQuestion): Value {
   if (value === null || value === undefined) return null
   switch (field.type) {
     case 'number':
@@ -51,8 +59,45 @@ function typed(value: unknown, field: FieldDef | FormQuestion): Value {
   return value as Value
 }
 
-const orDefault = (value: Value, field: FieldDef | FormQuestion): Value =>
-  isBlank(value) ? typed(field.defaultValue, field) : value
+type Rules = FieldDef & FieldRules
+
+/** A value as the field holds it, as the server's Coerce gives it. */
+function fit(value: Value, field: FieldDef | FormQuestion): Value {
+  if (value === null) return null
+  switch (field.type) {
+    case 'number': case 'currency': case 'percent': case 'checkbox':
+      return typed(value, field)
+    case 'date':
+      return settle(value, { ...(field as FieldDef), formulaReturnType: 'date' })
+  }
+  return typed(displayString(value), field)
+}
+
+/** The field's default: fixed, or worked out from fields, the answers as
+ *  they stand. One that fails or does not fit is blank. */
+function defaultOf(field: Rules | FormQuestion, fields: Record<string, Value>): Value {
+  if (!field.defaultFormula) return typed(field.defaultValue, field)
+  try {
+    return fit(evaluate(field.defaultFormula, { fields }), field)
+  } catch {
+    return null
+  }
+}
+
+/** Whether anything was sent for the field, blank included; a field never
+ *  touched has nothing. */
+export const sent = (raw: Record<string, unknown>, name: string) =>
+  Object.prototype.hasOwnProperty.call(raw, name) && raw[name] !== undefined
+
+/** What was sent for a field, or its default when nothing was: a field
+ *  cleared on purpose stays blank. */
+const answerOf = (raw: Record<string, unknown>, given: Record<string, Value>, field: Rules | FormQuestion, fields: Record<string, Value>): Value =>
+  sent(raw, field.apiName) ? given[field.apiName] : defaultOf(field, fields)
+
+/** Hiding fields and working out defaults can each change what the next
+ *  round sees. */
+const rounds = (fields: number) => 2 * fields + 2
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 const notBlank = (value: Value) => value !== false && !isBlank(value)
 
@@ -181,15 +226,17 @@ function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record
     if (notBlank(given[column.apiName])) blank = false
   }
   let values: Record<string, Value> = {}
-  for (let round = 0; round <= columns.length; round++) {
+  for (let round = 0; round < rounds(columns.length); round++) {
+    const before = values
+    const seen = rowFields(q, before, answered)
     const row: Record<string, Value> = {}
     for (const column of columns) {
       if (isCalculated(column)) continue
-      row[column.apiName] = visible.has(column.apiName) ? orDefault(given[column.apiName], column) : typed(column.defaultValue, column)
+      row[column.apiName] = visible.has(column.apiName) ? answerOf(raw, given, column, seen) : defaultOf(column, seen)
     }
     values = calculateRow(q, row, answered)
     const fields = rowFields(q, values, answered)
-    let changed = false
+    let changed = !same(before, values)
     for (const column of columns) {
       const shown = !decide(column.hidden, column.hiddenWhen, fields)
       if (shown !== visible.has(column.apiName)) {
@@ -213,11 +260,12 @@ export function workForm(questions: FormQuestion[], input: Record<string, unknow
   const visible = new Set(questions.filter((q) => !q.hidden).map((q) => q.apiName))
   const rows: Record<string, WorkedRow[]> = {}
   let values: Record<string, Value> = {}
-  for (let round = 0; round <= questions.length; round++) {
+  for (let round = 0; round < rounds(questions.length); round++) {
+    const before = values
     const answers: Record<string, Value> = {}
     for (const q of questions) {
       if (isCalculated(q) || q.type === 'repeat') continue
-      answers[q.apiName] = visible.has(q.apiName) ? orDefault(given[q.apiName], q) : typed(q.defaultValue, q)
+      answers[q.apiName] = visible.has(q.apiName) ? answerOf(input, given, q, before) : defaultOf(q, before)
     }
     for (const q of questions) {
       if (q.type !== 'repeat') continue
@@ -229,7 +277,7 @@ export function workForm(questions: FormQuestion[], input: Record<string, unknow
       answers[q.apiName] = visible.has(q.apiName) && kept.length ? kept : null
     }
     values = calculate(questions, answers)
-    let changed = false
+    let changed = !same(before, values)
     for (const q of questions) {
       const shown = !decide(q.hidden, q.hiddenWhen, values)
       if (shown !== visible.has(q.apiName)) {
@@ -252,19 +300,22 @@ export function visibleQuestions(questions: FormQuestion[], input: Record<string
 
 /**
  * shownValues is what the form shows: the person's own answers, with the
- * calculations filled in. Rows keep their places, blank ones too, so each
- * row shows its own calculated columns.
+ * calculations filled in, and each field left blank showing its default.
+ * Rows keep their places, blank ones too, so each row shows its own.
  */
 export function shownValues(questions: FormQuestion[], input: Record<string, unknown>, worked: Worked): Record<string, unknown> {
   const shown: Record<string, unknown> = { ...input }
   for (const q of questions) {
     if (isCalculated(q)) shown[q.apiName] = worked.values[q.apiName]
-    else if (q.type === 'repeat' && Array.isArray(input[q.apiName]) && (q.fields ?? []).some(isCalculated)) {
+    else if (q.type !== 'repeat') {
+      if (!sent(input, q.apiName) && worked.values[q.apiName] != null) shown[q.apiName] = worked.values[q.apiName]
+    } else if (q.type === 'repeat' && Array.isArray(input[q.apiName])) {
       const raw = input[q.apiName] as Record<string, unknown>[]
       shown[q.apiName] = raw.map((row, i) => {
         const out: Record<string, unknown> = { ...row }
         for (const column of q.fields ?? []) {
-          if (isCalculated(column)) out[column.apiName] = worked.rows[q.apiName]?.[i]?.values[column.apiName] ?? null
+          const value = worked.rows[q.apiName]?.[i]?.values[column.apiName] ?? null
+          if (isCalculated(column) || (!sent(row ?? {}, column.apiName) && value !== null)) out[column.apiName] = value
         }
         return out
       })

@@ -32,11 +32,9 @@ async function load() {
   closed.value = thanks.value = error.value = ''
   try {
     form.value = await api.get<PublicForm>(`/forms/${route.params.slug}`)
-    const defaults: Record<string, unknown> = {}
-    for (const q of questions.value) {
-      if (q.defaultValue !== undefined && q.defaultValue !== null) defaults[q.apiName] = q.defaultValue
-    }
-    values.value = defaults
+    // Defaults are shown, not filled in, so a calculated one can follow
+    // the other answers until something is typed.
+    values.value = {}
     document.title = form.value.title
   } catch (e) {
     closed.value = (e as Error).message
@@ -50,7 +48,8 @@ async function submit() {
   // Only what is asked is sent; the server ignores anything else anyway.
   const sent: Record<string, unknown> = {}
   for (const q of questions.value) {
-    if (visible.value.has(q.apiName)) sent[q.apiName] = values.value[q.apiName] ?? null
+    // A question never touched is left out, so it takes its default.
+    if (visible.value.has(q.apiName) && values.value[q.apiName] !== undefined) sent[q.apiName] = values.value[q.apiName]
   }
   try {
     const reply = await api.post<{ message: string }>(`/forms/${route.params.slug}/submit`, { values: sent })
