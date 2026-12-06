@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema}
 }
 
 func timestamps() []Column {
@@ -67,6 +67,42 @@ var formTables = []Table{
 		{Name: "submitted_at", Type: DateTime, Required: true},
 		{Name: "updated_at", Type: DateTime},
 		{Name: "updated_by", Type: UUID},
+	}},
+}
+
+// helpSchema adds the help pages people read in the app. They start as the
+// documentation the server ships with, and administrators edit, add and
+// remove them. Images uploaded for them are stored as files, as record
+// attachments are.
+var helpSchema = Migration{Name: "0003_help", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, helpTables...)
+}}
+
+var helpTables = []Table{
+	{Name: "help_pages", Unique: [][]string{{"slug"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "slug", Type: Text, Required: true},
+		{Name: "title", Type: Text, Required: true},
+		{Name: "parent_id", Type: UUID},
+		{Name: "position", Type: Int, Required: true, Default: "0"},
+		{Name: "body", Type: Text, Required: true},
+		{Name: "admin_only", Type: Bool, Required: true, Default: "FALSE"},
+		// source is the shipped file a page came from, and shipped_hash the
+		// version of it the page last matched; both are empty on pages
+		// administrators made.
+		{Name: "source", Type: Text},
+		{Name: "shipped_hash", Type: Text},
+		// A shipped page that is deleted is kept, marked, so it does not come
+		// back with the next start.
+		{Name: "deleted_at", Type: DateTime},
+		{Name: "updated_by", Type: UUID},
+	}, timestamps())},
+	{Name: "help_images", Unique: [][]string{{"name"}}, Columns: []Column{
+		IDColumn,
+		{Name: "name", Type: Text, Required: true},
+		{Name: "file_id", Type: UUID, Required: true, References: "files", OnDelete: "CASCADE"},
+		{Name: "uploaded_by", Type: UUID},
+		{Name: "created_at", Type: DateTime},
 	}},
 }
 

@@ -11,3 +11,8 @@ dist/
 server/internal/webapp/site/*
 !server/internal/webapp/site/README.md
 /bin/
+
+# The documentation embedded in the Go server as its starting help pages;
+# copied from docs/ at build time, so only the placeholder is committed.
+server/internal/help/shipped/*
+!server/internal/help/shipped/.placeholder
