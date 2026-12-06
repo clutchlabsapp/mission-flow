@@ -366,6 +366,11 @@ watch(() => route.params.id, () => {
         <div v-for="(c, ci) in q.fields" :key="ci" class="column">
         <div class="column-row">
           <input class="form-control" v-model="c.label" type="text" placeholder="Label" aria-label="Row field label" @input="renamedColumn(q, c)" />
+          <input
+            class="form-control mono" v-model="c.apiName" type="text" placeholder="name" aria-label="Row field name"
+            title="What formulas call this field, and what it is stored under. Fixed once saved."
+            :disabled="savedNames.has(`${q.apiName}.${c.apiName}`)" @input="nameTyped(c)"
+          />
           <select class="form-select" v-model="c.type" aria-label="Row field kind" @change="changedType(c)">
             <option v-for="t in columnTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
@@ -456,7 +461,7 @@ watch(() => route.params.id, () => {
 .column { padding: 8px 0; border-bottom: 1px solid var(--bs-border-color); }
 .column:last-of-type { border-bottom: 0; }
 .question-rules { margin: 4px 0 12px; }
-.column-row { display: grid; grid-template-columns: 2fr 1.2fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+.column-row { display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 .status-row { display: flex; gap: 8px; margin-bottom: 8px; max-width: 520px; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .rows { width: 90px; }
