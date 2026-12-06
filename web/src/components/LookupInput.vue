@@ -10,7 +10,7 @@ const props = defineProps<{
   modelValue: unknown
   referenceTo?: string
   disabled?: boolean
-  find?: (term: string) => Promise<LookupChoices>
+  find?: (term: string, id?: string) => Promise<LookupChoices>
   inputId?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [string | null] }>()
@@ -19,6 +19,8 @@ const term = ref('')
 const results = ref<{ id: string; label: string }[]>([])
 const open = ref(false)
 const selectedLabel = ref('')
+/** The record selectedLabel names; a reused input may now hold another. */
+const labelled = ref('')
 const more = ref(false)
 const failed = ref('')
 
@@ -44,6 +46,7 @@ async function search() {
 
 function choose(result: { id: string; label: string }) {
   selectedLabel.value = result.label
+  labelled.value = result.id
   term.value = result.label
   open.value = false
   emit('update:modelValue', result.id)
@@ -60,8 +63,19 @@ async function loadCurrent() {
     term.value = ''
     return
   }
-  // A form's choice was labelled when it was picked; nothing else names it.
+  // A form's choice was labelled when it was picked; one it was
+  // prefilled with is named by the form, if the form offers it.
   if (props.find) {
+    const id = String(props.modelValue)
+    if (labelled.value === id) {
+      term.value = selectedLabel.value
+      return
+    }
+    try {
+      const found = await props.find('', id)
+      selectedLabel.value = found.choices[0]?.label ?? ''
+      labelled.value = id
+    } catch { /* shown by its id */ }
     term.value = selectedLabel.value || String(props.modelValue)
     return
   }

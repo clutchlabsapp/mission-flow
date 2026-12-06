@@ -13,7 +13,7 @@ const props = defineProps<{
   /** On a form, which of each row's fields are shown and required. */
   rowRules?: WorkedRow[]
   /** On a form, how a row's lookup finds what it offers. */
-  rowFind?: (column: string, row: number, term: string) => Promise<LookupChoices>
+  rowFind?: (column: string, row: number, term: string, id?: string) => Promise<LookupChoices>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [Record<string, unknown>[]] }>()
 
@@ -50,7 +50,7 @@ function remove(index: number) {
               :field="{ ...column, required: requiredIn(index, column) }"
               :model-value="row[column.apiName]"
               :disabled="disabled"
-              :find="column.type === 'reference' && rowFind ? (term: string) => rowFind!(column.apiName, index, term) : undefined"
+              :find="column.type === 'reference' && rowFind ? (term: string, id?: string) => rowFind!(column.apiName, index, term, id) : undefined"
               @update:model-value="set(index, column.apiName, $event)"
             />
           </div>

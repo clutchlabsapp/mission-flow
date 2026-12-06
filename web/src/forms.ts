@@ -20,6 +20,10 @@ export interface PublicForm {
 // always worked out. Hiding and defaults can change what other formulas
 // see, so it repeats until nothing changes; rows work the same way inside
 // each row.
+//
+// A link can prefill the form (see Prefill). A prefilled value takes the
+// place of its field's default, so a hidden field holds it too; prefilled
+// rows are a repeating question's rows until others are entered.
 
 /** A question or column the form works out, such as a total. */
 export const isCalculated = (field: FieldDef | FormQuestion) => field.type === 'formula'
@@ -93,6 +97,45 @@ export const sent = (raw: Record<string, unknown>, name: string) =>
  *  cleared on purpose stays blank. */
 const answerOf = (raw: Record<string, unknown>, given: Record<string, Value>, field: Rules | FormQuestion, fields: Record<string, Value>): Value =>
   sent(raw, field.apiName) ? given[field.apiName] : defaultOf(field, fields)
+
+/** What a link fills a form in with: answers by question name, and for a
+ *  repeating question a list of rows of answers by row field name. */
+export type Prefill = Record<string, unknown>
+
+const isRow = (item: unknown): item is Record<string, unknown> =>
+  item !== null && typeof item === 'object' && !Array.isArray(item)
+
+/** Each prefilled answer that fits its question. Calculations and repeating
+ *  questions are left out, and so is anything blank or of the wrong kind,
+ *  so the field keeps its own default. */
+function prefilledOf(questions: FormQuestion[], prefill: Prefill): Record<string, Value> {
+  const out: Record<string, Value> = {}
+  for (const q of questions) {
+    if (isCalculated(q) || q.type === 'repeat') continue
+    const value = typed(prefill[q.apiName], q)
+    if (value !== null) out[q.apiName] = value
+  }
+  return out
+}
+
+/** A repeating question's prefilled rows, or null when there are none or
+ *  they are not a list of sets of answers. */
+export function prefilledRows(prefill: Prefill, question: string): Record<string, unknown>[] | null {
+  const list = prefill[question]
+  return Array.isArray(list) && list.every(isRow) ? (list as Record<string, unknown>[]) : null
+}
+
+/** Reads the prefill a form's link carries, as JSON under entry; anything
+ *  that is not a JSON object is no prefill. */
+export function readPrefill(entry: unknown): Prefill {
+  if (typeof entry !== 'string' || !entry) return {}
+  try {
+    const parsed: unknown = JSON.parse(entry)
+    return isRow(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
 
 /** Hiding fields and working out defaults can each change what the next
  *  round sees. */
@@ -254,7 +297,10 @@ function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record
 }
 
 /** workForm works the answers so far through, as the server will. */
-export function workForm(questions: FormQuestion[], input: Record<string, unknown>): Worked {
+export function workForm(questions: FormQuestion[], input: Record<string, unknown>, prefill: Prefill = {}): Worked {
+  const prefilled = prefilledOf(questions, prefill)
+  const start = (q: FormQuestion, fields: Record<string, Value>): Value =>
+    Object.prototype.hasOwnProperty.call(prefilled, q.apiName) ? prefilled[q.apiName] : defaultOf(q, fields)
   const given: Record<string, Value> = {}
   for (const q of questions) given[q.apiName] = typed(input[q.apiName], q)
   const visible = new Set(questions.filter((q) => !q.hidden).map((q) => q.apiName))
@@ -265,11 +311,12 @@ export function workForm(questions: FormQuestion[], input: Record<string, unknow
     const answers: Record<string, Value> = {}
     for (const q of questions) {
       if (isCalculated(q) || q.type === 'repeat') continue
-      answers[q.apiName] = visible.has(q.apiName) ? answerOf(input, given, q, before) : defaultOf(q, before)
+      answers[q.apiName] = visible.has(q.apiName) && sent(input, q.apiName) ? given[q.apiName] : start(q, before)
     }
     for (const q of questions) {
       if (q.type !== 'repeat') continue
-      const list = Array.isArray(input[q.apiName]) ? (input[q.apiName] as unknown[]) : []
+      const raw = sent(input, q.apiName) ? input[q.apiName] : prefilledRows(prefill, q.apiName)
+      const list = Array.isArray(raw) ? (raw as unknown[]) : []
       const answered = answeredOnly(questions, answers)
       rows[q.apiName] = list.map((item) =>
         workRow(q, item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : {}, answered))

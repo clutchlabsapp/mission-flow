@@ -202,8 +202,8 @@ function places(field: FieldDef): { scale?: number } {
 // The preview draws the form as saved would, from what is on screen now.
 const previewValues = ref<Record<string, unknown>>({})
 const preview = computed(() => cleaned())
-const previewFind = (question: string, search: string, row = 0) =>
-  api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search, row })
+const previewFind = (question: string, search: string, row = 0, id?: string) =>
+  api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search, row, id })
 const previewWorked = computed(() => workForm(preview.value.sections.flatMap((s) => s.fields), previewValues.value))
 
 const blankDefault = (value: unknown) =>

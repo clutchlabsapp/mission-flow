@@ -3,13 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, type ApiError } from '../api'
 import FormFields from '../components/FormFields.vue'
-import { workForm, type PublicForm } from '../forms'
+import { prefilledRows, readPrefill, workForm, type PublicForm } from '../forms'
 import type { LookupChoices } from '../types'
 import { branding, logoUrl } from '../theme'
 
 // A form anyone with the link can fill in. It sits outside the app's
 // navigation and needs no sign-in. Calculations update as people type; the
-// server works them out again when the entry is sent.
+// server works them out again when the entry is sent. The link can prefill
+// it: ?entry= and a JSON object of answers by question name, with a list
+// of rows for a repeating question.
 const route = useRoute()
 const form = ref<PublicForm | null>(null)
 const values = ref<Record<string, unknown>>({})
@@ -19,13 +21,14 @@ const closed = ref('')
 const thanks = ref('')
 const busy = ref(false)
 
+const prefill = computed(() => readPrefill(route.query.entry))
 const questions = computed(() => form.value?.sections.flatMap((s) => s.fields) ?? [])
-const worked = computed(() => workForm(questions.value, values.value))
+const worked = computed(() => workForm(questions.value, values.value, prefill.value))
 const visible = computed(() => worked.value.visible)
 
 /** A lookup offers what the server says, given the answers so far. */
-const find = (question: string, search: string, row = 0) =>
-  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, search, row })
+const find = (question: string, search: string, row = 0, id?: string) =>
+  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, prefill: prefill.value, search, row, id })
 
 async function load() {
   form.value = null
@@ -33,8 +36,14 @@ async function load() {
   try {
     form.value = await api.get<PublicForm>(`/forms/${route.params.slug}`)
     // Defaults are shown, not filled in, so a calculated one can follow
-    // the other answers until something is typed.
-    values.value = {}
+    // the other answers until something is typed. A prefill counts as a
+    // default, apart from prefilled rows, which start as the rows to edit.
+    const start: Record<string, unknown> = {}
+    for (const q of form.value.sections.flatMap((s) => s.fields)) {
+      const rows = q.type === 'repeat' ? prefilledRows(prefill.value, q.apiName) : null
+      if (rows) start[q.apiName] = rows.map((row) => ({ ...row }))
+    }
+    values.value = start
     document.title = form.value.title
   } catch (e) {
     closed.value = (e as Error).message
@@ -52,7 +61,7 @@ async function submit() {
     if (visible.value.has(q.apiName) && values.value[q.apiName] !== undefined) sent[q.apiName] = values.value[q.apiName]
   }
   try {
-    const reply = await api.post<{ message: string }>(`/forms/${route.params.slug}/submit`, { values: sent })
+    const reply = await api.post<{ message: string }>(`/forms/${route.params.slug}/submit`, { values: sent, prefill: prefill.value })
     thanks.value = reply.message
     window.scrollTo({ top: 0 })
   } catch (e) {

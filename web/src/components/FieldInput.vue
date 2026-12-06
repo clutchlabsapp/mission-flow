@@ -15,10 +15,10 @@ const props = defineProps<{
   required?: boolean
   /** On a form, which of each row's fields are shown and required. */
   rowRules?: WorkedRow[]
-  /** On a form, how a lookup finds what it offers. */
-  find?: (term: string) => Promise<LookupChoices>
+  /** On a form, how a lookup finds what it offers, or names one record by id. */
+  find?: (term: string, id?: string) => Promise<LookupChoices>
   /** On a form, how a lookup in a repeating question's rows finds what it offers. */
-  rowFind?: (column: string, row: number, term: string) => Promise<LookupChoices>
+  rowFind?: (column: string, row: number, term: string, id?: string) => Promise<LookupChoices>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [unknown] }>()
 

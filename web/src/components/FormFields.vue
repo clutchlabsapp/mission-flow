@@ -14,7 +14,7 @@ const props = defineProps<{
   worked: Worked
   errors?: Record<string, string>
   /** How a lookup question finds what it offers, given what was typed. */
-  find?: (question: string, term: string, row?: number) => Promise<LookupChoices>
+  find?: (question: string, term: string, row?: number, id?: string) => Promise<LookupChoices>
 }>()
 
 const questions = computed(() => props.sections.flatMap((s) => s.fields))
@@ -34,8 +34,8 @@ const shown = computed(() => shownValues(questions.value, props.values, props.wo
             @update:model-value="values[q.apiName] = $event"
             :field="{ ...q, required: worked.required.has(q.apiName) }"
             :row-rules="worked.rows[q.apiName] ?? []"
-            :find="q.type === 'reference' && find ? (term: string) => find!(q.apiName, term) : undefined"
-            :row-find="q.type === 'repeat' && find ? (column: string, row: number, term: string) => find!(`${q.apiName}.${column}`, term, row) : undefined"
+            :find="q.type === 'reference' && find ? (term: string, id?: string) => find!(q.apiName, term, 0, id) : undefined"
+            :row-find="q.type === 'repeat' && find ? (column: string, row: number, term: string, id?: string) => find!(`${q.apiName}.${column}`, term, row, id) : undefined"
             :error="errors?.[q.apiName]"
           />
         </div>

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calculate, shownValues, visibleQuestions, workForm, type FormQuestion } from './forms.ts'
+import { calculate, readPrefill, shownValues, visibleQuestions, workForm, type FormQuestion } from './forms.ts'
 
 const questions: FormQuestion[] = [
   { apiName: 'email', label: 'Email', type: 'email', hiddenWhen: 'NOT(hasKids)' },
@@ -138,4 +138,39 @@ test('calculated defaults follow the answers until typed', () => {
   const typedIn = workForm(shipment, { billing: '1 Main St', shipping: '2 Side Rd' })
   assert.equal(typedIn.values.shipping, '2 Side Rd')
   assert.equal(typedIn.values.label, 'To: 2 Side Rd')
+})
+
+// The same form and cases as the server's TestAPrefillTakesTheDefaultsPlace.
+const bakery: FormQuestion[] = [
+  { apiName: 'customer', label: 'Customer', type: 'text', hidden: true },
+  { apiName: 'note', label: 'Note', type: 'text', defaultValue: 'None' },
+  {
+    apiName: 'lines', label: 'Lines', type: 'repeat', fields: [
+      { apiName: 'product', label: 'Product', type: 'text' },
+      { apiName: 'mon', label: 'Monday', type: 'number', defaultValue: 1 },
+      { apiName: 'tue', label: 'Tuesday', type: 'number' },
+    ],
+  },
+  { apiName: 'loaves', label: 'Loaves', type: 'formula', formula: 'SUM(lines.mon)', formulaReturnType: 'number' },
+]
+
+test('a prefill takes the defaults place', () => {
+  const prefill = readPrefill(JSON.stringify({
+    customer: 'C-17', note: 'Back door', loaves: 99,
+    lines: [{ product: 'Rye', mon: 4, tue: 2 }, { product: 'Bagel' }],
+  }))
+  assert.deepEqual(workForm(bakery, {}, prefill).values, {
+    customer: 'C-17', note: 'Back door', loaves: 5,
+    lines: [{ product: 'Rye', mon: 4, tue: 2 }, { product: 'Bagel', mon: 1 }],
+  })
+  const sent = workForm(bakery, { customer: 'C-99', note: '', lines: [] }, prefill).values
+  assert.equal(sent.customer, 'C-17')
+  assert.equal(sent.note, null)
+  assert.equal(sent.loaves, 0)
+  assert.equal(workForm(bakery, {}).values.note, 'None')
+  assert.equal(workForm(bakery, {}, readPrefill('{"note":"","lines":"Rye"}')).values.note, 'None')
+  // A link that is not a JSON object prefills nothing.
+  assert.deepEqual(readPrefill('[1]'), {})
+  assert.deepEqual(readPrefill('{oops'), {})
+  assert.deepEqual(readPrefill(undefined), {})
 })
