@@ -347,7 +347,10 @@ wherever they are kept — records (deleted ones too), field history snapshots
 and values, and event `data` and `prior` — in the same transaction as the
 schema save that switched it. Records are updated with raw SQL so `updated_at`
 does not move. The `rekey` command uses the same rewrite to move every value onto the
-current key, then rewrites the key check. `App generate-key` runs before the
+current key, then rewrites the key check. Encrypted form questions are sealed
+as `form:<id>` with the question, or `question.rowField`, as the field; the
+forms package reseals entries and their events when a form switches one, and
+the key check and `rekey` cover them alongside objects. `App generate-key` runs before the
 application boots, so it works even while a bad key is what stops startup.
 
 ## Guardrails on schema edits

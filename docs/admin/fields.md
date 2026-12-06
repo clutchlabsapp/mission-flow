@@ -153,7 +153,7 @@ the app refuses to start rather than run without them.
 
 1. Set the new key as `ENCRYPTION_KEY` and the old one as
    `ENCRYPTION_KEY_PREVIOUS`, then restart. Everything stays readable.
-2. Re-encrypt everything with the new key:
+2. Re-encrypt everything, encrypted form answers included, with the new key:
    `docker compose run --rm mission-flow rekey`
 3. Remove `ENCRYPTION_KEY_PREVIOUS` and restart.
 

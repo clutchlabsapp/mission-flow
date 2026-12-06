@@ -123,6 +123,20 @@ A default holds only until the person changes the question. Once they type
 in it, even if they then empty it, it keeps what they entered and stops
 following the formula. A hidden question always holds its default.
 
+### Encrypted answers
+
+Text-like questions and row fields — short answers, paragraphs, emails, phone
+numbers and web addresses — can tick **Store encrypted**, as an object's
+fields can be [encrypted](fields.md#encrypted-fields). Their answers are
+stored encrypted in the entry and in the event feed; administrators reading
+entries, and the event feed, see them as usual. Rules, calculations and
+defaults still read the answer while the form is being filled in.
+
+The server needs `ENCRYPTION_KEY` set first; until then the box is disabled.
+Ticking or unticking it rewrites the entries already in when the form is
+saved. [Changing the key](fields.md#changing-the-key) re-encrypts form answers
+too.
+
 ## Layout
 
 Each question takes a **width** of its row: a quarter, a third, a half, two
