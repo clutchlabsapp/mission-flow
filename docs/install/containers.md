@@ -86,6 +86,14 @@ ordinary user:
 - **`PUID` or `PGID` set to 0, or to something other than a number** — the
   container stops with a message saying so. The app does not run as root.
 
+Every start says which of these happened, at the top of the log:
+
+```text
+$ docker compose logs mission-flow | head -3
+[ STARTUP ] Running as user 1000:1000 (from PUID and PGID).
+[ STARTUP ] /data belongs to 0:0, which user 1000 cannot write to; handing it over (chown -R 1000:1000 /data).
+```
+
 A folder that is already writable is left exactly as it is. Don't also set
 `user:` in the compose file: the container then cannot arrange anything, and if
 that user cannot write to the folder the app stops with a message saying which
