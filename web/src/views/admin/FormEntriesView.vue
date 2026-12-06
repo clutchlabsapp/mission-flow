@@ -14,6 +14,10 @@ const status = ref('')
 const open = ref<FormEntry | null>(null)
 const error = ref('')
 const pageSize = 50
+// The names of the records lookup answers point at, by id.
+const labels = ref<Record<string, string>>({})
+const refFor = (field: FieldDef, value: unknown) =>
+  field.type === 'reference' && typeof value === 'string' ? { id: value, label: labels.value[value] ?? value } : null
 
 const questions = computed<FieldDef[]>(() => form.value?.definition.sections.flatMap((s) => s.fields) ?? [])
 /** The table shows the first few short answers; the rest are one click away. */
@@ -46,8 +50,9 @@ async function loadEntries() {
   error.value = ''
   const query = new URLSearchParams({ page: String(page.value), pageSize: String(pageSize) })
   if (status.value) query.set('status', status.value)
-  const result = await api.get<{ entries: FormEntry[]; total: number }>(`/admin/forms/${route.params.id}/entries?${query}`)
+  const result = await api.get<{ entries: FormEntry[]; total: number; labels: Record<string, string> }>(`/admin/forms/${route.params.id}/entries?${query}`)
   entries.value = result.entries
+  labels.value = result.labels ?? {}
   total.value = result.total
   if (open.value) open.value = result.entries.find((e) => e.id === open.value!.id) ?? null
 }
@@ -129,7 +134,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
             <tr v-for="entry in entries" :key="entry.id" :class="{ 'table-active': open?.id === entry.id }">
               <td data-label="Sent" class="nowrap">{{ when(entry.submittedAt) }}</td>
               <td v-for="c in columns" :key="c.apiName" :data-label="c.label">
-                <FieldValue :field="c" :value="entry.data[c.apiName]" />
+                <FieldValue :field="c" :value="entry.data[c.apiName]" :reference="refFor(c, entry.data[c.apiName])" />
               </td>
               <td data-label="Status">
                 <select class="form-select status" :value="entry.status" :aria-label="`Status of the entry sent ${when(entry.submittedAt)}`"
@@ -160,7 +165,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
       <dl class="answers">
         <template v-for="a in answers(open)" :key="a.field.apiName">
           <dt>{{ a.field.label }}</dt>
-          <dd><FieldValue :field="a.field" :value="a.value" full /></dd>
+          <dd><FieldValue :field="a.field" :value="a.value" :reference="refFor(a.field, a.value)" full /></dd>
         </template>
       </dl>
       <div class="btn-row">

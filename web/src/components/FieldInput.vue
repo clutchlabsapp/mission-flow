@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
-import type { FieldDef } from '../types'
+import type { FieldDef, LookupChoices } from '../types'
 import type { WorkedRow } from '../forms'
 import FieldValue from './FieldValue.vue'
 import HelpTip from './HelpTip.vue'
@@ -15,6 +15,8 @@ const props = defineProps<{
   required?: boolean
   /** On a form, which of each row's fields are shown and required. */
   rowRules?: WorkedRow[]
+  /** On a form, how a lookup finds what it offers. */
+  find?: (term: string) => Promise<LookupChoices>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [unknown] }>()
 
@@ -36,7 +38,7 @@ function toggleMulti(option: string, checked: boolean) {
 // The label names the input for screen readers and for clicks, where the
 // field is one input; sections, lookups and multi-selects hold several.
 const inputId = useId()
-const singleInput = computed(() => !['repeat', 'multipicklist', 'reference'].includes(props.field.type))
+const singleInput = computed(() => !['repeat', 'multipicklist'].includes(props.field.type) && (props.field.type !== 'reference' || !!props.find))
 
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
 
@@ -147,6 +149,8 @@ const localDateTime = computed({
       v-else-if="field.type === 'reference'"
       :model-value="modelValue"
       :reference-to="field.referenceTo!"
+      :find="find"
+      :input-id="find ? inputId : undefined"
       :disabled="disabled"
       @update:model-value="emit('update:modelValue', $event)"
     />

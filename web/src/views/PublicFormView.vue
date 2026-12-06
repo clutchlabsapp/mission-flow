@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api, type ApiError } from '../api'
 import FormFields from '../components/FormFields.vue'
 import { workForm, type PublicForm } from '../forms'
+import type { LookupChoices } from '../types'
 import { branding, logoUrl } from '../theme'
 
 // A form anyone with the link can fill in. It sits outside the app's
@@ -21,6 +22,10 @@ const busy = ref(false)
 const questions = computed(() => form.value?.sections.flatMap((s) => s.fields) ?? [])
 const worked = computed(() => workForm(questions.value, values.value))
 const visible = computed(() => worked.value.visible)
+
+/** A lookup offers what the server says, given the answers so far. */
+const find = (question: string, search: string) =>
+  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, search })
 
 async function load() {
   form.value = null
@@ -86,7 +91,7 @@ watch(() => route.params.slug, load, { immediate: true })
       <h1>{{ form.title }}</h1>
       <p v-if="form.description" class="muted description">{{ form.description }}</p>
       <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
-      <FormFields :sections="form.sections" :values="values" :worked="worked" :errors="fieldErrors" />
+      <FormFields :sections="form.sections" :values="values" :worked="worked" :errors="fieldErrors" :find="find" />
       <button class="btn btn-primary" type="submit" :disabled="busy">
         {{ busy ? 'Sending…' : form.submitLabel || 'Submit' }}
       </button>

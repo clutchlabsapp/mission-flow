@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import FieldInput from './FieldInput.vue'
 import { shownValues, span, type Worked } from '../forms'
-import type { FormQuestion } from '../types'
+import type { FormQuestion, LookupChoices } from '../types'
 
 // A form's sections and fields, laid out by width and shown, hidden and
 // required as worked out from the answers so far. The public page and the
@@ -13,6 +13,8 @@ const props = defineProps<{
   values: Record<string, unknown>
   worked: Worked
   errors?: Record<string, string>
+  /** How a lookup question finds what it offers, given what was typed. */
+  find?: (question: string, term: string) => Promise<LookupChoices>
 }>()
 
 const questions = computed(() => props.sections.flatMap((s) => s.fields))
@@ -32,6 +34,7 @@ const shown = computed(() => shownValues(questions.value, props.values, props.wo
             @update:model-value="values[q.apiName] = $event"
             :field="{ ...q, required: worked.required.has(q.apiName) }"
             :row-rules="worked.rows[q.apiName] ?? []"
+            :find="q.type === 'reference' && find ? (term: string) => find!(q.apiName, term) : undefined"
             :error="errors?.[q.apiName]"
           />
         </div>

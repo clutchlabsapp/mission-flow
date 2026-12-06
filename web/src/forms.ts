@@ -40,6 +40,10 @@ function typed(value: unknown, field: FieldDef | FormQuestion): Value {
     }
     case 'picklist':
       return value === '' ? null : (value as Value)
+    case 'reference': {
+      const id = trimSpace(String(value))
+      return id === '' ? null : id.toUpperCase()
+    }
     case 'repeat':
     case 'formula':
       return null
