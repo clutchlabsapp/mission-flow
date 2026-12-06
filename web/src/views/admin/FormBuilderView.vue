@@ -74,6 +74,16 @@ const resultTypes: { value: FieldType; label: string }[] = [
   { value: 'date', label: 'Date' },
 ]
 
+/** The answers a lookup's rules can compare with: the row's other fields
+ *  for a lookup in rows, and the form's other questions that hold one value. */
+function answersFor(q: FormQuestion, column?: FormColumn) {
+  const row = column ? (q.fields ?? []).filter((c) => c !== column && c.apiName)
+    .map((c) => ({ value: `$Row.${c.apiName}`, label: `This row's ${c.label || c.apiName}` })) : []
+  const form = questions.value.filter((o) => o !== q && o.type !== 'repeat' && o.apiName)
+    .map((o) => ({ value: `$Form.${o.apiName}`, label: o.label || o.apiName }))
+  return [...row, ...form]
+}
+
 /** An id for one of a question's inputs, so its label names it. */
 const qid = (section: number, index: number, part: string) => `q-${section}-${index}-${part}`
 
@@ -202,12 +212,12 @@ function cleaned(): FormDefinition {
         helpText: text(q.helpText),
         hiddenWhen: text(q.hiddenWhen),
         requiredWhen: text(q.requiredWhen),
-        lookup: q.type === 'reference' ? { ...q.lookup, filter: text(q.lookup?.filter) } : undefined,
+        lookup: q.type === 'reference' ? { ...q.lookup, logic: text(q.lookup?.logic) } : undefined,
         maxRows: typeof q.maxRows === 'number' ? q.maxRows : undefined,
         ...places(q),
         fields: q.fields?.map((c) => ({
           ...c, hiddenWhen: text(c.hiddenWhen), requiredWhen: text(c.requiredWhen), ...places(c),
-          lookup: c.type === 'reference' ? { ...c.lookup, filter: text(c.lookup?.filter) } : undefined,
+          lookup: c.type === 'reference' ? { ...c.lookup, logic: text(c.lookup?.logic) } : undefined,
         })),
       })),
     })),
@@ -350,7 +360,7 @@ watch(() => route.params.id, () => {
           </div>
         </template>
         <LookupEditor
-          v-if="q.type === 'reference'" class="span-all" :field="q" :id-prefix="qid(s, i, 'lookup')"
+          v-if="q.type === 'reference'" class="span-all" :field="q" :id-prefix="qid(s, i, 'lookup')" :answers="answersFor(q)"
           :locked="savedNames.has(q.apiName) && entries > 0"
         />
         <div v-if="q.type === 'picklist' || q.type === 'multipicklist'" class="field span-all">
@@ -391,7 +401,7 @@ watch(() => route.params.id, () => {
           <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">Remove</button>
         </div>
         <LookupEditor
-          v-if="c.type === 'reference'" :field="c" :id-prefix="qid(s, i, `c${ci}-lookup`)" in-row
+          v-if="c.type === 'reference'" :field="c" :id-prefix="qid(s, i, `c${ci}-lookup`)" :answers="answersFor(q, c)"
           :locked="savedNames.has(`${q.apiName}.${c.apiName}`) && entries > 0"
         />
         <FieldRulesEditor :field="c" :id-prefix="qid(s, i, `c${ci}`)" in-row />

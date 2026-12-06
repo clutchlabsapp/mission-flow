@@ -352,9 +352,20 @@ export interface FormColumn extends FieldDef, FieldRules {
 }
 
 /** How a lookup question finds and shows records of its object. */
+/** One of a lookup's filters: a record field compared with a fixed value,
+ *  or with an answer, as $Form.name or, in rows, $Row.name. */
+export interface LookupFilter {
+  field: string
+  op: FilterOperator
+  value?: unknown
+  answer?: string
+}
+
 export interface FormLookup {
-  /** A formula over the record's fields; $Form.name reads the form's answers. */
-  filter?: string
+  /** Tests on the record's fields; a record is offered while they hold. */
+  filters?: LookupFilter[]
+  /** Joins the filters by number, as "(1 OR 2) AND 3"; blank means all. */
+  logic?: string
   /** The fields that label each choice; none means the record's name. */
   show?: string[]
 }
