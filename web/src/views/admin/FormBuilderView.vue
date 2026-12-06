@@ -225,13 +225,21 @@ async function save() {
     savedNames.value = namesOf(form.definition)
     markSaved()
     saved.value = true
-    if (isNew.value) router.replace(`/admin/forms/${form.id}`)
+    if (isNew.value) {
+      justCreated = true
+      router.replace(`/admin/forms/${form.id}`)
+    }
   } catch (e) {
     error.value = (e as Error).message
   }
 }
 
-watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load() }, { immediate: true })
+// A form just created is already on screen as saved; any other is loaded.
+let justCreated = false
+watch(() => route.params.id, () => {
+  if (justCreated) justCreated = false
+  else load()
+}, { immediate: true })
 </script>
 
 <template>
