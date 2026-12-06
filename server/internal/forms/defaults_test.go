@@ -6,7 +6,7 @@ import (
 )
 
 // shipment works out a shipping address from the billing one, and each line's
-// price from its product, until someone types their own.
+// price from its product, until someone answers them.
 func shipment(t *testing.T) Definition {
 	t.Helper()
 	var definition Definition
@@ -41,6 +41,11 @@ func TestCalculatedDefaultsFollowTheAnswersUntilTyped(t *testing.T) {
 	}})
 	want := `{"billing":"1 Main St","label":"To: 1 Main St","lines":[{"price":2,"product":"pen","total":4},{"price":7,"product":"book","total":14}],"shipping":"1 Main St"}`
 	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	// Cleared, shipping stays blank rather than taking the default again.
+	got = answers(map[string]any{"billing": "1 Main St", "shipping": ""})
+	if want := `{"billing":"1 Main St","label":"To: "}`; got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 	// Typed in, shipping is what was typed.

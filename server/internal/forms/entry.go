@@ -12,13 +12,14 @@ import (
 
 // An entry is worked through the way the page shows it. Each field is shown
 // unless hidden: by its tick box, or by its hidden-when formula, which
-// overrides the tick box. A shown field holds what was typed, or its default
-// when left blank; a hidden one holds only its default, so a hidden field
+// overrides the tick box. A shown field holds what was sent for it, blank
+// included, or its default when nothing was; a hidden one holds only its
+// default, so a hidden field
 // can still tag every entry, and nothing typed into a field that was then
 // hidden is kept. Calculations are always worked out, shown or not.
 //
-// A default can be a formula over the other answers; it follows them while
-// the field is left blank, and anything typed in wins.
+// A default can be a formula over the other answers; it follows them until
+// something is sent for the field, and what was sent wins.
 //
 // Hiding a field or working out a default can change what other formulas
 // see, so it repeats until nothing changes. Rows work the same way inside
@@ -44,10 +45,11 @@ type workedRow struct {
 	blank bool
 }
 
-// typed is an answer as its field reads it, or blank if it does not fit.
+// typed is an answer as its field reads it, or blank if it does not fit
+// or is empty.
 func typed(value any, field meta.FieldDef) any {
 	coerced, problem := records.Coerce(value, field)
-	if problem != nil {
+	if problem != nil || meta.IsBlank(coerced) {
 		return nil
 	}
 	return coerced
@@ -66,12 +68,13 @@ func defaultOf(field meta.FieldDef, rules Rules, fields map[string]any) any {
 	return typed(value, field)
 }
 
-// orDefault is the answer, or the field's default when it is blank.
-func orDefault(value any, field meta.FieldDef, rules Rules, fields map[string]any) any {
-	if meta.IsBlank(value) {
-		return defaultOf(field, rules, fields)
+// answerOf is what was sent for a field, or its default when nothing was:
+// a field sent blank was cleared on purpose, and stays blank.
+func answerOf(raw map[string]any, given map[string]any, field meta.FieldDef, rules Rules, fields map[string]any) any {
+	if _, sent := raw[field.APIName]; sent {
+		return given[field.APIName]
 	}
-	return value
+	return defaultOf(field, rules, fields)
 }
 
 // rounds bounds the working through: hiding fields and working out
@@ -102,7 +105,7 @@ func work(definition Definition, input map[string]any) worked {
 				continue
 			}
 			if visible[q.APIName] {
-				answers[q.APIName] = orDefault(given[q.APIName], q.FieldDef, q.Rules, before)
+				answers[q.APIName] = answerOf(input, given, q.FieldDef, q.Rules, before)
 			} else {
 				answers[q.APIName] = defaultOf(q.FieldDef, q.Rules, before)
 			}
@@ -176,7 +179,7 @@ func workRow(q Question, raw map[string]any, answered map[string]any) workedRow 
 				continue
 			}
 			if row.visible[column.APIName] {
-				values[column.APIName] = orDefault(given[column.APIName], column.FieldDef, column.Rules, seen)
+				values[column.APIName] = answerOf(raw, given, column.FieldDef, column.Rules, seen)
 			} else {
 				values[column.APIName] = defaultOf(column.FieldDef, column.Rules, seen)
 			}
@@ -224,7 +227,7 @@ func Answers(definition Definition, input map[string]any) (meta.Data, error) {
 			continue
 		}
 		value, given := input[q.APIName]
-		if !given || meta.IsBlank(value) {
+		if !given {
 			value = w.values[q.APIName]
 		}
 		coerced, wrong := records.Coerce(value, q.FieldDef)
@@ -276,8 +279,8 @@ func checkRows(q Question, value any, w worked, answered map[string]any, problem
 			if !row.visible[column.APIName] || IsCalculated(column.FieldDef) {
 				continue
 			}
-			v := raw[column.APIName]
-			if meta.IsBlank(v) {
+			v, given := raw[column.APIName]
+			if !given {
 				v = row.values[column.APIName]
 			}
 			coerced, wrong := records.Coerce(v, column.FieldDef)

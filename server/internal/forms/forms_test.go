@@ -116,7 +116,7 @@ func TestValidateRefusesFormsThatCannotWork(t *testing.T) {
 
 func TestAnswersKeepOnlyWhatWasAsked(t *testing.T) {
 	data, err := Answers(sample(t).Definition, map[string]any{
-		"name": "Ann", "email": " Ann@Example.org ", "hasKids": false, "agree": "yes", "size": "",
+		"name": "Ann", "email": " Ann@Example.org ", "hasKids": false, "agree": "yes",
 		"kids":   []any{map[string]any{"name": "Bo"}},
 		"status": "Done", "extra": "x",
 	})
@@ -125,7 +125,7 @@ func TestAnswersKeepOnlyWhatWasAsked(t *testing.T) {
 	}
 	encoded, _ := json.Marshal(data)
 	// kids is not asked while hasKids is unticked; status and extra are not
-	// questions; a blank size takes its default.
+	// questions; size, not sent, takes its default.
 	if string(encoded) != `{"agree":true,"email":"ann@example.org","hasKids":false,"name":"Ann","size":"m"}` {
 		t.Errorf("got %s", encoded)
 	}
