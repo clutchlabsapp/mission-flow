@@ -72,7 +72,9 @@ func Read(docs fs.FS) ([]Shipped, error) {
 		})
 	}
 	for i := range pages {
-		pages[i].Position = positionIn(bodies[pages[i].Parent], pages[i].Source, pages[i].Parent)
+		if pages[i].Parent != "" {
+			pages[i].Position = positionIn(bodies[pages[i].Parent], pages[i].Source, pages[i].Parent)
+		}
 	}
 	slices.SortStableFunc(pages, func(a, b Shipped) int {
 		if d := depth(a.Source) - depth(b.Source); d != 0 {

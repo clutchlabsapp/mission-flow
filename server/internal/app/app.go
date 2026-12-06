@@ -3,6 +3,7 @@
 package app
 
 import (
+	"io/fs"
 	"log/slog"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
 )
 
@@ -27,6 +29,9 @@ type App struct {
 	FormLimiter *ratelimit.Limiter
 	// LookupLimiter caps the searches public forms make for lookup choices.
 	LookupLimiter *ratelimit.Limiter
+	// HelpDocs is the documentation the help pages started from, which
+	// reset and the newer-version check compare against.
+	HelpDocs fs.FS
 }
 
 // Form submissions allowed per address per window.
@@ -48,5 +53,6 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		API:           &api.Server{Release: cfg.Production, Log: log},
 		FormLimiter:   &ratelimit.Limiter{Limit: FormSubmissionLimit, Window: FormSubmissionWindow},
 		LookupLimiter: &ratelimit.Limiter{Limit: LookupSearchLimit, Window: FormSubmissionWindow},
+		HelpDocs:      help.Docs(),
 	}
 }

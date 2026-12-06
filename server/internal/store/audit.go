@@ -38,6 +38,13 @@ const (
 	// AuditFormEntryDeleted is an entry erased; nothing keeps a copy.
 	AuditFormEntryDeleted = "form.entryDeleted"
 
+	AuditHelpCreated  = "help.created"
+	AuditHelpUpdated  = "help.updated"
+	AuditHelpMoved    = "help.moved"
+	AuditHelpReset    = "help.reset"
+	AuditHelpDeleted  = "help.deleted"
+	AuditHelpImageAdd = "help.imageUploaded"
+
 	AuditRecordRestored = "record.restored"
 	// AuditRecordPurged is the one delete nothing can undo.
 	AuditRecordPurged = "record.purged"

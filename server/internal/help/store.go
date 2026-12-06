@@ -78,6 +78,33 @@ func All(ctx context.Context, d *db.DB) ([]Page, error) {
 	return pages, rows.Err()
 }
 
+// Tree puts pages in reading order: each page, then the pages under it.
+// A page whose parent is missing comes at the top.
+func Tree(pages []Page) []Page {
+	ids := map[string]bool{}
+	for _, p := range pages {
+		ids[p.ID] = true
+	}
+	under := map[string][]Page{}
+	for _, p := range pages {
+		parent := ""
+		if p.ParentID != nil && ids[*p.ParentID] {
+			parent = *p.ParentID
+		}
+		under[parent] = append(under[parent], p)
+	}
+	out := make([]Page, 0, len(pages))
+	var walk func(parent string)
+	walk = func(parent string) {
+		for _, p := range under[parent] {
+			out = append(out, p)
+			walk(p.ID)
+		}
+	}
+	walk("")
+	return out
+}
+
 func one(ctx context.Context, d *db.DB, where string, arg any) (*Page, error) {
 	p, err := scan(d.Read.QueryRowContext(ctx, `SELECT `+columnList+` FROM help_pages
 		WHERE deleted_at IS NULL AND `+where, arg).Scan)
