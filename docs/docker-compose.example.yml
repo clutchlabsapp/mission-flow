@@ -29,7 +29,7 @@ services:
       #   DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
       DATABASE_URL: ${DATABASE_URL:-sqlite:///data/mission-flow.sqlite}
       # Who owns ./data. Set them to your own IDs (`id -u`, `id -g`) and the
-      # files stay yours; left unset, the image's own user (999) takes the
+      # files stay yours; left unset, the image's own user (10001) takes the
       # folder over on first start. Either way the app never runs as root.
       PUID: ${PUID:-}
       PGID: ${PGID:-}

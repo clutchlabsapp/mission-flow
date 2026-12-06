@@ -66,11 +66,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/*
 
-# /app is the user's home, which useradd makes private (750). It only holds the
-# binary, so it is opened up: a platform that runs the container as some other
-# user ID (a NAS, Kubernetes, compose `user:`) must still be able to run it.
-RUN useradd --user-group --create-home --system --skel /dev/null --home-dir /app missionflow \
-    && chmod 755 /app
+# The app's own user, with a fixed ID so it is the same in every build and on
+# every host. 10001 sits above the IDs hosts give people (1000 and up) and
+# their system accounts (below 1000), so it rarely matches one. To use another:
+#   docker build --build-arg APP_UID=20001 --build-arg APP_GID=20001 .
+ARG APP_UID=10001
+ARG APP_GID=10001
+# /app only holds the binary, so anyone may read it: a platform that runs the
+# container as some other user ID (a NAS, Kubernetes, compose `user:`) must
+# still be able to run it.
+RUN groupadd --gid "$APP_GID" missionflow \
+    && useradd --uid "$APP_UID" --gid missionflow --no-create-home --home-dir /app \
+        --shell /usr/sbin/nologin missionflow \
+    && mkdir -m 755 /app
 
 # The SQLite file's home. A named volume mounted here starts with this owner.
 RUN mkdir /data && chown missionflow:missionflow /data

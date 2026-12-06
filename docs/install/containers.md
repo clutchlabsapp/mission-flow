@@ -79,8 +79,12 @@ ordinary user:
 - **`PUID` and `PGID` set** (in `.env`) — the app runs as that user, and a folder
   that user cannot write to is handed over to them. Set them to your own IDs
   (`id -u`, `id -g`) and the files stay yours.
-- **Left unset** — the app runs as the image's own user, ID 999, and takes a
-  folder it cannot write to over as that user.
+- **Left unset** — the app runs as the image's own user, `missionflow`, ID
+  10001, and takes a folder it cannot write to over as that user. The ID is
+  fixed, so it is the same on every host and every build; to build with
+  another, see [Building the image](#building-the-image).
+- **`PUID` or `PGID` set to 0, or to something other than a number** — the
+  container stops with a message saying so. The app does not run as root.
 
 A folder that is already writable is left exactly as it is. Don't also set
 `user:` in the compose file: the container then cannot arrange anything, and if
@@ -165,7 +169,7 @@ default, so an empty file — or none — is fine to start with.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | The first administrator, created on the first start |
 | `DOMAIN` | unset (`:80`) | Public hostname. Set it for automatic HTTPS |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Host ports Caddy listens on |
-| `PUID` / `PGID` | unset (`999`) | Who the app runs as, and who owns the `data` folder |
+| `PUID` / `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
 | `DATABASE_URL` | `sqlite:///data/mission-flow.sqlite` | Which database the app uses |
 | `COMPOSE_PROFILES` | unset | `postgres` to run the `db` service |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's credentials |
@@ -224,6 +228,13 @@ docker buildx build --platform linux/amd64,linux/arm64 -t clutchlabsapp/mission-
 ```
 
 The ARM half is emulated on an Intel machine, so expect that build to be slow.
+
+The image's own user is ID 10001, group 10001. If that matches an account on
+your host that it shouldn't, build with other IDs:
+
+```bash
+docker build --build-arg APP_UID=20001 --build-arg APP_GID=20001 -t mission-flow .
+```
 The root compose file can also run what it built, with no port published — for a
 quick look with `docker compose run --rm mission-flow --help`, say.
 
