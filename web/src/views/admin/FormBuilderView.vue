@@ -270,6 +270,9 @@ watch(() => route.params.id, () => {
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-else-if="saved" class="alert alert-success">Saved.</div>
 
+  <!-- On a wide screen the preview sits beside the editor and stays in view;
+       otherwise it follows it. -->
+  <div class="builder"><div class="builder-edit">
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
@@ -432,19 +435,6 @@ watch(() => route.params.id, () => {
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Preview
-      <HelpTip text="The form as people will see it, laid out and following its rules as you fill it in. Nothing typed here is saved." label="Help for the preview" />
-      <button class="btn btn-sm btn-outline-secondary preview-clear" @click="previewValues = {}">Clear answers</button>
-    </div>
-    <div class="preview">
-      <h2>{{ definition.title || 'Untitled form' }}</h2>
-      <p v-if="definition.description" class="muted description">{{ definition.description }}</p>
-      <FormFields :sections="preview.sections" :values="previewValues" :worked="previewWorked" :find="previewFind" />
-    </div>
-  </div></div>
-
-  <div class="card"><div class="card-body">
-    <div class="section-title">
       Statuses
       <HelpTip text="The steps an entry moves through, such as New, In review and Done. A new entry takes the first. Each move reaches the change feed, so integrations can act on it." label="Help for statuses" />
     </div>
@@ -456,6 +446,21 @@ watch(() => route.params.id, () => {
     </div>
     <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">Add a status</button>
   </div></div>
+  </div>
+
+  <aside class="builder-preview"><div class="card"><div class="card-body">
+    <div class="section-title">
+      Preview
+      <HelpTip text="The form as people will see it, laid out and following its rules as you fill it in. Nothing typed here is saved." label="Help for the preview" />
+      <button class="btn btn-sm btn-outline-secondary preview-clear" @click="previewValues = {}">Clear answers</button>
+    </div>
+    <div class="preview">
+      <h2>{{ definition.title || 'Untitled form' }}</h2>
+      <p v-if="definition.description" class="muted description">{{ definition.description }}</p>
+      <FormFields :sections="preview.sections" :values="previewValues" :worked="previewWorked" :find="previewFind" />
+    </div>
+  </div></div></aside>
+  </div>
 </template>
 
 <style scoped>
@@ -463,8 +468,13 @@ watch(() => route.params.id, () => {
 .section-head > .btn { white-space: nowrap; }
 .question { border-top: 1px solid var(--bs-border-color); padding: 14px 0; }
 .question:last-of-type { margin-bottom: 12px; }
-.columns { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: var(--bs-tertiary-bg); }
+.columns { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: var(--bs-tertiary-bg); container-type: inline-size; }
 .preview { max-width: 680px; margin: 0 auto; }
+@media (min-width: 1200px) {
+  .builder { display: grid; grid-template-columns: minmax(0, 3fr) minmax(360px, 2fr); gap: 20px; align-items: start; }
+  .builder-preview { position: sticky; top: 16px; }
+  .builder-preview .card-body { max-height: calc(100vh - 32px); overflow-y: auto; }
+}
 .preview h2 { font-size: 22px; margin-bottom: 8px; }
 .preview .description { white-space: pre-line; }
 .preview-clear { margin-left: auto; }
@@ -472,6 +482,10 @@ watch(() => route.params.id, () => {
 .column:last-of-type { border-bottom: 0; }
 .question-rules { margin: 4px 0 12px; }
 .column-row { display: grid; grid-template-columns: 2fr 1.5fr 1.6fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+/* Beside the preview the editor is narrower, so a row field's settings take two lines. */
+@container (max-width: 760px) {
+  .column-row { grid-template-columns: 1fr 1fr 1fr; }
+}
 .status-row { display: flex; gap: 8px; margin-bottom: 8px; max-width: 520px; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .rows { width: 90px; }
