@@ -211,7 +211,7 @@ func CheckLookups(definition Definition, schemas map[string]meta.ObjectSchema) e
 // asks; and that the logic joins them all.
 func checkFilters(p Picker, schema meta.ObjectSchema, asked map[string]bool) error {
 	for i, c := range p.Lookup.Filters {
-		what := fmt.Sprintf("Filter %d on %s", i+1, p.What())
+		what := fmt.Sprintf("Rule %d on %s", i+1, p.What())
 		field, ok := schema.Field(c.Field)
 		if !ok {
 			return fail("%s compares '%s', which is not a field on %s", what, c.Field, schema.Label)
@@ -278,28 +278,31 @@ func checkAnswer(p Picker, what, name string, asked map[string]bool) error {
 
 var logicNumber = regexp.MustCompile(`\d+`)
 
-// checkLogic checks the logic reads, and names each filter and no others.
+// checkLogic checks the logic reads, and names each rule and no others.
 func checkLogic(p Picker) error {
 	logic, count := p.Lookup.Logic, len(p.Lookup.Filters)
 	if logic == "" {
 		return nil
 	}
-	what := "The filter logic on " + p.What()
+	what := "The rule logic on " + p.What()
+	used := map[int]bool{}
+	for _, text := range logicNumber.FindAllString(logic, -1) {
+		n, _ := strconv.Atoi(text)
+		if n < 1 || n > count {
+			return fail("%s mentions rule %d, but there are only %d", what, n, count)
+		}
+		used[n] = true
+	}
 	clauses := make([]sqlq.Frag, count)
 	for i := range clauses {
 		clauses[i] = sqlq.Text("TRUE")
 	}
 	if _, err := records.CombineFilters(clauses, logic); err != nil {
-		return fail("%s: %s", what, err.Error())
-	}
-	used := map[int]bool{}
-	for _, text := range logicNumber.FindAllString(logic, -1) {
-		n, _ := strconv.Atoi(text)
-		used[n] = true
+		return fail("%s does not read; join rule numbers with AND, OR and NOT, as in (1 OR 2) AND 3", what)
 	}
 	for n := 1; n <= count; n++ {
 		if !used[n] {
-			return fail("%s leaves out filter %d; add it, or remove the filter", what, n)
+			return fail("%s leaves out rule %d; add it, or remove the rule", what, n)
 		}
 	}
 	return nil

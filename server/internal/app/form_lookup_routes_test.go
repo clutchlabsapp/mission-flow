@@ -37,9 +37,9 @@ func TestLookupsOfferOnlyWhatTheirFilterAllows(t *testing.T) {
 		{`"op":"gte"`, `"op":"contains"`, `'Salary' cannot be compared with \"contains\"`},
 		{`"answer":"$Form.minimum"`, `"value":"lots"`, "Salary must be a number"},
 		{`"answer":"$Form.minimum"`, `"value":""`, "needs a value or an answer"},
-		{`"filters":[`, `"logic":"1 AND 2","filters":[`, "references filter 2, which does not exist"},
-		{`"filters":[`, `"logic":"(1","filters":[`, "Invalid filter logic"},
-		{`}],"show"`, `},{"field":"name","op":"notNull"}],"logic":"1","show"`, "leaves out filter 2"},
+		{`"filters":[`, `"logic":"1 AND 2","filters":[`, "mentions rule 2, but there are only 1"},
+		{`"filters":[`, `"logic":"(1","filters":[`, "does not read"},
+		{`}],"show"`, `},{"field":"name","op":"notNull"}],"logic":"1","show"`, "leaves out rule 2"},
 		{`"referenceTo":"person"`, `"referenceTo":"planet"`, "looks up 'planet', which is not an object"},
 	} {
 		body := strings.Replace(helperForm, c.old, c.new, 1)
