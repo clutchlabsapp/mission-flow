@@ -147,15 +147,26 @@ func parentOf(source string, all []string) string {
 	}
 }
 
-var linkTarget = regexp.MustCompile(`\]\(([^)\s#]+\.md)(?:#[^)]*)?\)`)
+var (
+	linkTarget = regexp.MustCompile(`\]\(([^)\s#]+\.md)(?:#[^)]*)?\)`)
+	// An entry is a link opening a table row, list item or heading: a
+	// contents list, rather than a mention in passing.
+	entryLink = regexp.MustCompile(`(?m)^\s*(?:\||[-*]|\d+\.|#+)\s*\[[^\]]*\]\(([^)\s#]+\.md)(?:#[^)]*)?\)`)
+)
 
-// positionIn is where the parent first links to the page; pages it does
-// not link come after the rest.
+// positionIn is where the parent lists the page in its contents, else
+// where it first links to it; pages it does not link come after the rest.
 func positionIn(parentBody, source, parent string) int {
 	base := path.Dir(parent)
-	for i, match := range linkTarget.FindAllStringSubmatch(parentBody, -1) {
+	entries := entryLink.FindAllStringSubmatch(parentBody, -1)
+	for i, match := range entries {
 		if path.Join(base, match[1]) == source {
 			return i
+		}
+	}
+	for i, match := range linkTarget.FindAllStringSubmatch(parentBody, -1) {
+		if path.Join(base, match[1]) == source {
+			return len(entries) + i
 		}
 	}
 	return 1000
