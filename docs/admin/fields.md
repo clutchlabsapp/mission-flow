@@ -11,6 +11,18 @@ and adding one never locks a table.
 
 *Add field opens an editor below the field list. Apply updates the draft; Save object persists it.*
 
+## Default value
+
+A field can have a default value: what a new record starts with in that
+field, until someone changes it. It is set with the same control the record
+uses, so a picklist offers its choices and a lookup searches its records.
+Records already saved keep their values. When a record is created through the
+API without the field, it gets the default too.
+
+The default must be something the field could hold: a number for a number
+field, a choice on the list for a picklist. Formula fields, repeating
+sections and auto-numbers have no default.
+
 ## Help text
 
 Every field takes optional help text. It appears as a **?** beside the field's
