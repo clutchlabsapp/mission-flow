@@ -2,15 +2,20 @@
 import { computed, reactive, ref, useId, watch } from 'vue'
 import FieldInput from './FieldInput.vue'
 import Lightbox from './Lightbox.vue'
-import type { FieldDef, FieldRules } from '../types'
+import HelpTip from './HelpTip.vue'
+import { ENCRYPTABLE, type EncryptionStatus, type FieldDef, type FieldRules } from '../types'
 
 // The form-builder controls for one field's rules, a line each: hidden,
-// required, its default, and its place on the page. Hidden and required are
+// required, its default, whether it is encrypted, and its place on the page. Hidden and required are
 // each No, Yes, or a formula that decides as the form is filled in. The
 // default is none, a fixed value, or a calculation that follows the other
 // answers until the field is touched. Formulas are written in a box over
 // the page. field is changed in place.
-const props = defineProps<{ field: FieldRules & FieldDef; idPrefix: string; inRow?: boolean }>()
+// encryption is the server's key status; without a key, encryption cannot
+// be switched on.
+const props = defineProps<{
+  field: FieldRules & FieldDef; idPrefix: string; inRow?: boolean; encryption?: EncryptionStatus | null
+}>()
 
 type Rule = 'hidden' | 'required'
 type Mode = 'no' | 'yes' | 'formula'
@@ -45,6 +50,9 @@ function chooseDefault(mode: DefaultMode) {
   delete props.field.defaultFormula
   if (mode === 'none') delete props.field.defaultValue
 }
+
+const canEncrypt = computed(() => ENCRYPTABLE.includes(props.field.type) || !!props.field.encrypted)
+const noKey = computed(() => !props.field.encrypted && props.encryption?.configured === false)
 
 const editing = ref<Editing | null>(null)
 const draft = ref('')
@@ -138,6 +146,20 @@ const widths = [
         <span v-else class="muted">Write the calculation</span>
       </button>
     </div>
+    <div v-if="canEncrypt" class="rule">
+      <span class="label">Encrypted</span>
+      <span class="check">
+        <label class="check">
+          <input class="form-check-input" type="checkbox" v-model="field.encrypted" :disabled="noKey" aria-label="Encrypted" />
+          Store encrypted
+        </label>
+        <HelpTip
+          text="Stores the answer encrypted with the server's ENCRYPTION_KEY, in the entry and the event feed, so a copy of the database alone does not reveal it. Administrators read entries as usual. Switching it on or off rewrites the entries already in when the form is saved."
+          label="Help for Encrypted"
+        />
+      </span>
+      <span v-if="noKey" class="muted">Set ENCRYPTION_KEY on the server (at least {{ encryption!.minimumKeyLength }} characters) and restart to use this.</span>
+    </div>
     <div class="rule">
       <label :for="`${idPrefix}-width`">Width</label>
       <select :id="`${idPrefix}-width`" class="form-select" :value="field.width ?? 0" @change="field.width = Number(($event.target as HTMLSelectElement).value) || undefined">
@@ -160,7 +182,7 @@ const widths = [
 <style scoped>
 .rules { display: flex; flex-direction: column; gap: 6px; }
 .rule { display: grid; grid-template-columns: 70px 150px minmax(0, 1fr); gap: 8px; align-items: center; max-width: 720px; }
-.rule > label { font-size: 14px; color: var(--text); margin: 0; }
+.rule > label, .rule > .label { font-size: 14px; color: var(--text); margin: 0; }
 .formula { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .formula code { color: inherit; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; font-size: 14px; }

@@ -13,6 +13,13 @@ export interface PicklistValue {
   active: boolean
 }
 
+/** Only text-like fields can be encrypted: their values are for reading,
+ * never for counting, totalling or sorting by. */
+export const ENCRYPTABLE: FieldType[] = ['text', 'textarea', 'email', 'phone', 'url']
+
+/** Whether the server has a key, from /admin/encryption. */
+export interface EncryptionStatus { configured: boolean; minimumKeyLength: number }
+
 export interface FieldDef {
   apiName: string
   label: string

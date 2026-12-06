@@ -7,7 +7,7 @@ import FieldInput from '../../components/FieldInput.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
-import type { FieldDef, FieldType, ObjectSchema, ValidationRule } from '../../types'
+import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
 
 const route = useRoute()
 const schema = ref<ObjectSchema | null>(null)
@@ -79,9 +79,6 @@ const indexedImplicitly = computed(() => {
   return field.unique === true || field.type === 'reference' || field.type === 'autoNumber'
 })
 
-/// Only text-like fields can be encrypted: their values are for reading, never
-/// for counting, totalling or sorting by.
-const ENCRYPTABLE: FieldType[] = ['text', 'textarea', 'email', 'phone', 'url']
 const canEncrypt = computed(() => !!editingField.value && ENCRYPTABLE.includes(editingField.value.type)
   && editingField.value.apiName !== schema.value?.nameField)
 /** The schema as last saved, to tell what a save will convert. */

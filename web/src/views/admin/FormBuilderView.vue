@@ -9,7 +9,10 @@ import LookupEditor from '../../components/LookupEditor.vue'
 import { workForm } from '../../forms'
 import { apiNameFromLabel } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
-import type { FieldDef, FieldType, FormColumn, FormDefinition, FormQuestion, FormSummary, LookupChoices } from '../../types'
+import {
+  ENCRYPTABLE, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
+  type FormSummary, type LookupChoices,
+} from '../../types'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,6 +28,10 @@ const saved = ref(false)
 // Names already saved are what entries are stored under, so they stay put:
 // each question's, and each row field's as rows.field.
 const savedNames = ref(new Set<string>())
+const encryption = ref<EncryptionStatus | null>(null)
+api.get<EncryptionStatus>('/admin/encryption')
+  .then((status) => { encryption.value = status })
+  .catch(() => { /* the save will say so */ })
 // Questions and columns whose name still follows their wording.
 // Vue hands out proxies, so the plain objects are what is remembered.
 const autoNamed = new WeakSet<object>()
@@ -135,6 +142,7 @@ function changedType(field: FormQuestion | FormColumn) {
   // A fixed default would not fit the new kind; calculations and rows have none.
   delete field.defaultValue
   if (field.type === 'formula' || field.type === 'repeat') delete field.defaultFormula
+  if (!ENCRYPTABLE.includes(field.type)) delete field.encrypted
   if (field.type === 'reference') {
     field.lookup ??= {}
   } else {
@@ -381,7 +389,7 @@ watch(() => route.params.id, () => {
         </div>
       </div>
 
-      <FieldRulesEditor :field="q" :id-prefix="qid(s, i, 'rules')" class="question-rules" />
+      <FieldRulesEditor :field="q" :id-prefix="qid(s, i, 'rules')" :encryption="encryption" class="question-rules" />
 
       <div v-if="q.type === 'repeat'" class="columns">
         <div class="muted">Each row asks, or works out from the row:</div>
@@ -416,7 +424,7 @@ watch(() => route.params.id, () => {
           v-if="c.type === 'reference'" :field="c" :id-prefix="qid(s, i, `c${ci}-lookup`)" :answers="answersFor(q, c)"
           :locked="savedNames.has(`${q.apiName}.${c.apiName}`) && entries > 0"
         />
-        <FieldRulesEditor :field="c" :id-prefix="qid(s, i, `c${ci}`)" in-row />
+        <FieldRulesEditor :field="c" :id-prefix="qid(s, i, `c${ci}`)" :encryption="encryption" in-row />
         </div>
         <div class="btn-row">
           <button class="btn btn-outline-secondary" @click="addColumn(q)">Add to each row</button>
