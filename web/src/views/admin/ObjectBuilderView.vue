@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
+import FieldInput from '../../components/FieldInput.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
@@ -144,12 +145,23 @@ function editField(index: number) {
   editingField.value = JSON.parse(JSON.stringify(schema.value!.fields[index]))
 }
 
+/** Fields a new record can start with a value in; an auto-number keeps its
+ *  format in defaultValue, so it is left alone. */
+const hasDefault = computed(() => !!editingField.value && !['formula', 'repeat', 'autoNumber'].includes(editingField.value.type))
+const isBlankDefault = (value: unknown) =>
+  value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
+/** A new field's default goes when its kind changes, as it would not fit. */
+watch(() => [editingField.value, editingField.value?.type] as const, ([field, type], [was, oldType]) => {
+  if (field && field === was && type !== oldType) delete field.defaultValue
+})
+
 function applyField() {
   if (!editingField.value || !schema.value) return
   const field = editingField.value
   // An emptied number box reads as '', which the server cannot take as a limit.
   if (typeof field.maxRows !== 'number' || field.type !== 'repeat') delete field.maxRows
   if (field.type !== 'repeat') delete field.fields
+  if (!hasDefault.value || isBlankDefault(field.defaultValue)) delete field.defaultValue
   if (editingIndex.value >= 0) {
     schema.value.fields[editingIndex.value] = editingField.value
   } else {
@@ -413,6 +425,11 @@ watch(() => route.params.object, load, { immediate: true })
           </label>
           <input class="form-control" v-model="editingField.helpText as string" />
         </div>
+        <FieldInput
+          v-if="hasDefault && (!isPicklist || editingField.picklistValues?.length)"
+          :field="{ ...editingField, label: 'Default value', required: false, helpText: 'What a new record starts with in this field, until someone changes it. Records already saved keep their values.' }"
+          v-model="editingField.defaultValue"
+        />
         <div v-if="editingField.type !== 'formula'" class="field">
           <label>
             Track history
