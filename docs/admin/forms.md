@@ -137,7 +137,11 @@ to the record. When the entry is sent, the server checks the record again: if
 it is gone, or the filter no longer lets it through given the other answers,
 the person is asked to choose again.
 
-Lookups cannot go inside repeating rows.
+A row of a repeating rows question can have a lookup too, such as the
+partner each visit was with. Its filter can also read that row's answers:
+`$Row.name` is the row's answer to *name*, so `type = $Row.kind` offers only
+records of the kind picked in the same row. Each row is checked on its own
+when the entry is sent.
 
 ## Statuses
 
