@@ -5,11 +5,11 @@ import { api } from '../../api'
 import FieldRulesEditor from '../../components/FieldRulesEditor.vue'
 import FormFields from '../../components/FormFields.vue'
 import HelpTip from '../../components/HelpTip.vue'
+import LookupEditor from '../../components/LookupEditor.vue'
 import { workForm } from '../../forms'
-import { session } from '../../session'
 import { apiNameFromLabel } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
-import type { FieldDef, FieldType, FormColumn, FormDefinition, FormQuestion, FormSummary, LookupChoices, ObjectDetail } from '../../types'
+import type { FieldDef, FieldType, FormColumn, FormDefinition, FormQuestion, FormSummary, LookupChoices } from '../../types'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +22,8 @@ const entries = ref(0)
 const definition = ref<FormDefinition>(blankDefinition())
 const error = ref('')
 const saved = ref(false)
-// Names already saved are what entries are stored under, so they stay put.
+// Names already saved are what entries are stored under, so they stay put:
+// each question's, and each row field's as rows.field.
 const savedNames = ref(new Set<string>())
 // Questions and columns whose name still follows their wording.
 // Vue hands out proxies, so the plain objects are what is remembered.
@@ -35,6 +36,9 @@ const isNew = computed(() => !route.params.id)
 const { markSaved } = useUnsavedGuard(() => ({
   name: name.value, slug: slug.value, isActive: isActive.value, definition: definition.value,
 }))
+
+const namesOf = (d: FormDefinition) =>
+  new Set(d.sections.flatMap((s) => s.fields.flatMap((q) => [q.apiName, ...(q.fields ?? []).map((c) => `${q.apiName}.${c.apiName}`)])))
 
 function blankDefinition(): FormDefinition {
   return { title: '', sections: [{ label: '', fields: [] }], statuses: ['New', 'In review', 'Done'] }
@@ -58,22 +62,8 @@ const questionTypes: { value: FieldType; label: string }[] = [
   { value: 'formula', label: 'Calculated' },
   { value: 'reference', label: 'Record lookup' },
 ]
-const columnTypes = questionTypes.filter((t) => t.value !== 'repeat' && t.value !== 'reference')
+const columnTypes = questionTypes.filter((t) => t.value !== 'repeat')
 
-// Each looked-up object's fields, for choosing what labels a choice.
-const objectFields = ref<Record<string, FieldDef[]>>({})
-async function loadFields(object?: string) {
-  if (!object || objectFields.value[object]) return
-  const detail = await api.get<ObjectDetail>(`/metadata/objects/${object}`)
-  objectFields.value[object] = detail.schema.fields.filter((f) => !f.encrypted && f.type !== 'repeat')
-}
-const shows = (q: FormQuestion, field: string) => (q.lookup?.show ?? []).includes(field)
-function setShown(q: FormQuestion, field: string, on: boolean) {
-  const chosen = new Set(q.lookup?.show ?? [])
-  on ? chosen.add(field) : chosen.delete(field)
-  q.lookup = { ...q.lookup, show: (objectFields.value[q.referenceTo!] ?? []).map((f) => f.apiName).filter((n) => chosen.has(n)) }
-}
-const nameOf = (object?: string) => session.objects.find((o) => o.apiName === object)
 /** What a calculation's answer is shown as. */
 const resultTypes: { value: FieldType; label: string }[] = [
   { value: 'number', label: 'Number' },
@@ -109,8 +99,7 @@ async function load() {
     isActive.value = form.isActive
     entries.value = form.entries
     definition.value = JSON.parse(JSON.stringify(form.definition))
-    savedNames.value = new Set(form.definition.sections.flatMap((s) => s.fields.map((q) => q.apiName)))
-    for (const q of questions.value) if (q.type === 'reference') loadFields(q.referenceTo)
+    savedNames.value = namesOf(form.definition)
   }
   markSaved()
 }
@@ -134,11 +123,10 @@ function renamed(question: FormQuestion) {
 
 function changedType(field: FormQuestion | FormColumn) {
   if (field.type === 'reference') {
-    const q = field as FormQuestion
-    q.lookup ??= {}
+    field.lookup ??= {}
   } else {
     delete field.referenceTo
-    delete (field as FormQuestion).lookup
+    delete field.lookup
   }
   if (field.type !== 'picklist' && field.type !== 'multipicklist') delete field.picklistValues
   if (field.type === 'formula') {
@@ -193,8 +181,8 @@ function places(field: FieldDef): { scale?: number } {
 // The preview draws the form as saved would, from what is on screen now.
 const previewValues = ref<Record<string, unknown>>({})
 const preview = computed(() => cleaned())
-const previewFind = (question: string, search: string) =>
-  api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search })
+const previewFind = (question: string, search: string, row = 0) =>
+  api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search, row })
 const previewWorked = computed(() => workForm(preview.value.sections.flatMap((s) => s.fields), previewValues.value))
 
 /** Blank wording is left out, so the defaults apply. */
@@ -217,7 +205,10 @@ function cleaned(): FormDefinition {
         lookup: q.type === 'reference' ? { ...q.lookup, filter: text(q.lookup?.filter) } : undefined,
         maxRows: typeof q.maxRows === 'number' ? q.maxRows : undefined,
         ...places(q),
-        fields: q.fields?.map((c) => ({ ...c, hiddenWhen: text(c.hiddenWhen), requiredWhen: text(c.requiredWhen), ...places(c) })),
+        fields: q.fields?.map((c) => ({
+          ...c, hiddenWhen: text(c.hiddenWhen), requiredWhen: text(c.requiredWhen), ...places(c),
+          lookup: c.type === 'reference' ? { ...c.lookup, filter: text(c.lookup?.filter) } : undefined,
+        })),
       })),
     })),
   }
@@ -231,7 +222,7 @@ async function save() {
     const form = isNew.value
       ? await api.post<FormSummary>('/admin/forms', body)
       : await api.put<FormSummary>(`/admin/forms/${route.params.id}`, body)
-    savedNames.value = new Set(form.definition.sections.flatMap((s) => s.fields.map((q) => q.apiName)))
+    savedNames.value = namesOf(form.definition)
     markSaved()
     saved.value = true
     if (isNew.value) router.replace(`/admin/forms/${form.id}`)
@@ -350,36 +341,10 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
             </select>
           </div>
         </template>
-        <template v-if="q.type === 'reference'">
-          <div class="field">
-            <label :for="qid(s, i, 'object')">Records of</label>
-            <select
-              :id="qid(s, i, 'object')" class="form-select" v-model="q.referenceTo"
-              :disabled="savedNames.has(q.apiName) && entries > 0" @change="loadFields(q.referenceTo)"
-            >
-              <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
-            </select>
-          </div>
-          <div class="field" style="grid-column: span 2">
-            <label :for="qid(s, i, 'filter')">
-              Only offer records where
-              <HelpTip
-                text="A formula over the record's own fields, such as `active` or `region = 'North'`. `$Form.name` reads this form's answer to name, so the list can follow other answers: `site = $Form.site`. Blank offers every record. Only the fields chosen below are ever shown to people filling in the form."
-                label="Help for the lookup filter"
-              />
-            </label>
-            <input v-if="q.lookup" :id="qid(s, i, 'filter')" class="form-control mono" v-model="q.lookup.filter" type="text" placeholder="Every record" />
-          </div>
-          <div v-if="q.referenceTo && objectFields[q.referenceTo]" class="field span-all">
-            <div class="label">Show each choice as <span class="muted">(none ticked: the {{ nameOf(q.referenceTo)?.label ?? 'record' }}'s name)</span></div>
-            <div class="shown-fields">
-              <label v-for="f in objectFields[q.referenceTo]" :key="f.apiName" class="check">
-                <input class="form-check-input" type="checkbox" :checked="shows(q, f.apiName)" @change="setShown(q, f.apiName, ($event.target as HTMLInputElement).checked)" />
-                {{ f.label }}
-              </label>
-            </div>
-          </div>
-        </template>
+        <LookupEditor
+          v-if="q.type === 'reference'" class="span-all" :field="q" :id-prefix="qid(s, i, 'lookup')"
+          :locked="savedNames.has(q.apiName) && entries > 0"
+        />
         <div v-if="q.type === 'picklist' || q.type === 'multipicklist'" class="field span-all">
           <label :for="qid(s, i, 'choices')">Choices, separated by commas</label>
           <input :id="qid(s, i, 'choices')" class="form-control" :value="choices(q)" type="text" @change="setChoices(q, ($event.target as HTMLInputElement).value)" />
@@ -412,6 +377,10 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
           <span v-else></span>
           <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">Remove</button>
         </div>
+        <LookupEditor
+          v-if="c.type === 'reference'" :field="c" :id-prefix="qid(s, i, `c${ci}-lookup`)" in-row
+          :locked="savedNames.has(`${q.apiName}.${c.apiName}`) && entries > 0"
+        />
         <FieldRulesEditor :field="c" :id-prefix="qid(s, i, `c${ci}`)" in-row />
         </div>
         <div class="btn-row">
@@ -472,8 +441,6 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
 .question { border-top: 1px solid var(--bs-border-color); padding: 14px 0; }
 .question:last-of-type { margin-bottom: 12px; }
 .columns { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: var(--bs-tertiary-bg); }
-.shown-fields { display: flex; flex-wrap: wrap; gap: 6px 16px; }
-.label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .preview { max-width: 680px; margin: 0 auto; }
 .preview h2 { font-size: 22px; margin-bottom: 8px; }
 .preview .description { white-space: pre-line; }

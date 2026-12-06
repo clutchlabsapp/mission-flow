@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { FieldDef, FormColumn } from '../types'
+import type { FieldDef, FormColumn, LookupChoices } from '../types'
 import { span, type WorkedRow } from '../forms'
 import FieldInput from './FieldInput.vue'
 
@@ -12,6 +12,8 @@ const props = defineProps<{
   disabled?: boolean
   /** On a form, which of each row's fields are shown and required. */
   rowRules?: WorkedRow[]
+  /** On a form, how a row's lookup finds what it offers. */
+  rowFind?: (column: string, row: number, term: string) => Promise<LookupChoices>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [Record<string, unknown>[]] }>()
 
@@ -48,6 +50,7 @@ function remove(index: number) {
               :field="{ ...column, required: requiredIn(index, column) }"
               :model-value="row[column.apiName]"
               :disabled="disabled"
+              :find="column.type === 'reference' && rowFind ? (term: string) => rowFind!(column.apiName, index, term) : undefined"
               @update:model-value="set(index, column.apiName, $event)"
             />
           </div>

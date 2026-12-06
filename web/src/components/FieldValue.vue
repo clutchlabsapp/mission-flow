@@ -9,9 +9,14 @@ const props = defineProps<{
   reference?: { id: string; label: string } | null
   /** Show a repeating section's rows in full, rather than counting them. */
   full?: boolean
+  /** Names of looked-up records by id, for lookups in a repeating section's rows. */
+  labels?: Record<string, string>
 }>()
 
 const rows = computed(() => (Array.isArray(props.value) ? (props.value as Record<string, unknown>[]) : []))
+
+const rowReference = (column: FieldDef, value: unknown) =>
+  column.type === 'reference' && typeof value === 'string' && props.labels ? { id: value, label: props.labels[value] ?? value } : null
 
 /** Schemes a URL field may link to; `javascript:` and the like would run as script. */
 const LINK_SCHEMES = new Set(['http', 'https', 'mailto'])
@@ -69,7 +74,7 @@ const display = computed(() => {
     <tbody>
       <tr v-for="(row, index) in rows" :key="index">
         <td v-for="column in field.fields ?? []" :key="column.apiName" :data-label="column.label">
-          <FieldValue :field="column" :value="row[column.apiName]" />
+          <FieldValue :field="column" :value="row[column.apiName]" :reference="rowReference(column, row[column.apiName])" />
         </td>
       </tr>
     </tbody>

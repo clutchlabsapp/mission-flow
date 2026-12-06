@@ -17,6 +17,8 @@ const props = defineProps<{
   rowRules?: WorkedRow[]
   /** On a form, how a lookup finds what it offers. */
   find?: (term: string) => Promise<LookupChoices>
+  /** On a form, how a lookup in a repeating question's rows finds what it offers. */
+  rowFind?: (column: string, row: number, term: string) => Promise<LookupChoices>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [unknown] }>()
 
@@ -105,6 +107,7 @@ const localDateTime = computed({
       :model-value="modelValue"
       :disabled="disabled"
       :row-rules="rowRules"
+      :row-find="rowFind"
       @update:model-value="emit('update:modelValue', $event)"
     />
 

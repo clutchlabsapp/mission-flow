@@ -24,8 +24,8 @@ const worked = computed(() => workForm(questions.value, values.value))
 const visible = computed(() => worked.value.visible)
 
 /** A lookup offers what the server says, given the answers so far. */
-const find = (question: string, search: string) =>
-  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, search })
+const find = (question: string, search: string, row = 0) =>
+  api.post<LookupChoices>(`/forms/${route.params.slug}/lookup/${question}`, { values: values.value, search, row })
 
 async function load() {
   form.value = null

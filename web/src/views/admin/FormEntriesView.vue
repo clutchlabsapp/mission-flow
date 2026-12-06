@@ -165,7 +165,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
       <dl class="answers">
         <template v-for="a in answers(open)" :key="a.field.apiName">
           <dt>{{ a.field.label }}</dt>
-          <dd><FieldValue :field="a.field" :value="a.value" :reference="refFor(a.field, a.value)" full /></dd>
+          <dd><FieldValue :field="a.field" :value="a.value" :reference="refFor(a.field, a.value)" :labels="labels" full /></dd>
         </template>
       </dl>
       <div class="btn-row">

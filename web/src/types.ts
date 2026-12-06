@@ -347,7 +347,9 @@ export interface FieldRules {
 }
 
 /** One field of a repeating question's rows. */
-export interface FormColumn extends FieldDef, FieldRules {}
+export interface FormColumn extends FieldDef, FieldRules {
+  lookup?: FormLookup
+}
 
 /** How a lookup question finds and shows records of its object. */
 export interface FormLookup {
