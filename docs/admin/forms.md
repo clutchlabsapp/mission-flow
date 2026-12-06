@@ -31,8 +31,8 @@ Each question has:
 | Kind of answer | Short answer, paragraph, email, phone, web address, number, amount of money, percent, tick box, date, date and time, pick one, pick several, repeating rows, calculated, or record lookup |
 | Name | What the answer is stored under and what formulas call it. Made from the wording; fixed once saved, so entries already in keep their answers |
 | Help text | A hint beside the question |
-| Hidden, and its formula | Keeps the question off the page; see [Hidden and required](#hidden-and-required) |
-| Required, and its formula | Must be answered. A required tick box must be ticked, as in *I agree to the terms* |
+| Hidden | No, Yes, or Formula: keeps the question off the page; see [Hidden and required](#hidden-and-required) |
+| Required | No, Yes, or Formula: must be answered. A required tick box must be ticked, as in *I agree to the terms* |
 | Width, Start a new row | Where it sits on the page; see [Layout](#layout) |
 
 Answers are checked the way [fields](fields.md) are: an email must look like
@@ -44,8 +44,9 @@ Once a form has entries, a saved question's kind of answer cannot change.
 ### Repeating rows
 
 A *repeating rows* question collects a list, such as each child's name and
-age. Choose what each row asks, and the most rows allowed (200 at most). A row
-left blank is dropped. The answers are kept inside the entry, as one list.
+age. Choose what each row asks, and the most rows allowed (200 at most). Each
+row field has a label and a name, like a question; the name is what formulas
+call it and is fixed once saved. A row left blank is dropped. The answers are kept inside the entry, as one list.
 
 ### Calculated
 
@@ -74,10 +75,10 @@ dividing by zero, is left blank.
 
 ### Hidden and required
 
-Every question, and every field of a repeating question's rows, has two tick
-boxes: **Hidden** and **Required**. Beside each is a box for a
-[formula](formulas.md). Leave the formula blank and the tick box decides.
-Write one and the formula decides instead, as the other answers change:
+Every question, and every field of a repeating question's rows, has a
+**Hidden** and a **Required** setting, each on its own line: *No*, *Yes*, or
+*Formula*. Choosing *Formula* opens a box to write a [formula](formulas.md)
+that decides as the other answers change; click the formula to change it.
 
 | Hidden when | Hides the question while |
 | --- | --- |
@@ -93,8 +94,8 @@ Write one and the formula decides instead, as the other answers change:
 
 A formula on a row's field reads that row's fields and the questions people
 answer: on a *Children* row, `NOT(attending)` hides a field until that child's
-*Attending* box is ticked. A formula that cannot be worked out leaves the tick
-box in charge.
+*Attending* box is ticked. A formula that cannot be worked out counts as
+*No*.
 
 **What a hidden question saves.** Only its default, or its calculation, never
 anything typed into it. So a hidden question with a default tags every entry,
@@ -124,8 +125,19 @@ volunteers at or the church that referred them. Choose:
 | Setting | What it does |
 | --- | --- |
 | Records of | The object to pick from. Fixed once the form has entries |
-| Only offer records where | A [formula](formulas.md) over the record's own fields, such as `active` or `type = 'school'`. `$Form.name` reads this form's answer to *name*, so the list can follow other answers: `site = $Form.site` offers only programs at the site picked above. Blank offers every record |
+| Only offer records where | Rules on the record's own fields; see below. None offers every record |
 | Show each choice as | The fields that label each choice, such as *Name* and *City*. None ticked shows the record's name |
+
+**Edit filter** opens a box of numbered rules. Each rule picks a field of the
+record, a comparison (*equals*, *contains*, *is at least*, *is blank* and so
+on, as suits the field), and what to compare with: a fixed value, or **an
+answer** on this form, so the list follows what was picked. *Type equals the
+answer to Kind* offers only records of the kind picked above.
+
+Every rule must hold, unless **Rule logic** says otherwise, by rule number:
+`(1 OR 2) AND 3`, or `1 AND NOT 2`. The logic must use every rule. A rule
+comparing with an answer left blank matches only records with that field
+blank.
 
 People type part of a name and pick from what matches, up to 25 at a time.
 The form shows only records the filter lets through, and only the fields
@@ -138,10 +150,9 @@ it is gone, or the filter no longer lets it through given the other answers,
 the person is asked to choose again.
 
 A row of a repeating rows question can have a lookup too, such as the
-partner each visit was with. Its filter can also read that row's answers:
-`$Row.name` is the row's answer to *name*, so `type = $Row.kind` offers only
-records of the kind picked in the same row. Each row is checked on its own
-when the entry is sent.
+partner each visit was with. Its rules can also compare with that row's
+answers: *Type equals this row's Kind* offers only records of the kind picked
+in the same row. Each row is checked on its own when the entry is sent.
 
 ## Statuses
 

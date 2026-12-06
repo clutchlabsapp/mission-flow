@@ -46,10 +46,6 @@ is more. `SUM` of nothing is 0; `AVG`, `MIN` and `MAX` of nothing are blank.
 | `$User.email` | Their email |
 | `$User.isAdmin` | Whether they're an administrator |
 
-A form's [record lookup](forms.md#record-lookups) filter has `$Form.name`
-instead: the form's answer to the question named *name*. A lookup in
-repeating rows also has `$Row.name`, that row's answer to *name*.
-
 ## Formula fields
 
 Computed every time a record is read, never stored. Person's `fullName` is one:
