@@ -132,6 +132,9 @@ function renamed(question: FormQuestion) {
 }
 
 function changedType(field: FormQuestion | FormColumn) {
+  // A fixed default would not fit the new kind; calculations and rows have none.
+  delete field.defaultValue
+  if (field.type === 'formula' || field.type === 'repeat') delete field.defaultFormula
   if (field.type === 'reference') {
     field.lookup ??= {}
   } else {
@@ -195,6 +198,9 @@ const previewFind = (question: string, search: string, row = 0) =>
   api.post<LookupChoices>('/admin/forms/lookup', { definition: preview.value, question, values: previewValues.value, search, row })
 const previewWorked = computed(() => workForm(preview.value.sections.flatMap((s) => s.fields), previewValues.value))
 
+const blankDefault = (value: unknown) =>
+  value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
+
 /** Blank wording is left out, so the defaults apply. */
 function cleaned(): FormDefinition {
   const text = (v?: string) => (v && v.trim() ? v.trim() : undefined)
@@ -212,11 +218,14 @@ function cleaned(): FormDefinition {
         helpText: text(q.helpText),
         hiddenWhen: text(q.hiddenWhen),
         requiredWhen: text(q.requiredWhen),
+        defaultFormula: text(q.defaultFormula),
+        defaultValue: blankDefault(q.defaultValue) ? undefined : q.defaultValue,
         lookup: q.type === 'reference' ? { ...q.lookup, logic: text(q.lookup?.logic) } : undefined,
         maxRows: typeof q.maxRows === 'number' ? q.maxRows : undefined,
         ...places(q),
         fields: q.fields?.map((c) => ({
           ...c, hiddenWhen: text(c.hiddenWhen), requiredWhen: text(c.requiredWhen), ...places(c),
+          defaultFormula: text(c.defaultFormula), defaultValue: blankDefault(c.defaultValue) ? undefined : c.defaultValue,
           lookup: c.type === 'reference' ? { ...c.lookup, logic: text(c.lookup?.logic) } : undefined,
         })),
       })),
