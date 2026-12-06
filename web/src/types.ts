@@ -331,10 +331,27 @@ export interface ColumnSort {
   direction: 'asc' | 'desc'
 }
 
-/** A question on a form: a field of its own, asked only while showWhen holds. */
-export interface FormQuestion extends FieldDef {
-  /** A formula over the form's other answers; asked only while true. */
-  showWhen?: string
+/** What a form adds to a field: whether it is shown and required, each a
+ *  tick box a formula can override, and where it sits on the page. */
+export interface FieldRules {
+  /** Kept off the page; a hidden field saves only its default or calculation. */
+  hidden?: boolean
+  /** When set, decides instead of hidden. */
+  hiddenWhen?: string
+  /** When set, decides instead of required. */
+  requiredWhen?: string
+  /** Twelfths of a row; 0 or missing is the whole row. */
+  width?: number
+  /** Starts a row, even if the one before has room. */
+  newRow?: boolean
+}
+
+/** One field of a repeating question's rows. */
+export interface FormColumn extends FieldDef, FieldRules {}
+
+/** A question on a form: a field of its own, with its rules. */
+export interface FormQuestion extends Omit<FieldDef, 'fields'>, FieldRules {
+  fields?: FormColumn[]
 }
 
 export interface FormSection {

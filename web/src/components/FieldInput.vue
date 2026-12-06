@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import type { FieldDef } from '../types'
+import type { WorkedRow } from '../forms'
 import FieldValue from './FieldValue.vue'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
@@ -12,6 +13,8 @@ const props = defineProps<{
   disabled?: boolean
   error?: string | null
   required?: boolean
+  /** On a form, which of each row's fields are shown and required. */
+  rowRules?: WorkedRow[]
 }>()
 const emit = defineEmits<{ 'update:modelValue': [unknown] }>()
 
@@ -99,6 +102,7 @@ const localDateTime = computed({
       :field="field"
       :model-value="modelValue"
       :disabled="disabled"
+      :row-rules="rowRules"
       @update:model-value="emit('update:modelValue', $event)"
     />
 

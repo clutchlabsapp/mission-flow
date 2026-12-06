@@ -2,8 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, type ApiError } from '../api'
-import FieldInput from '../components/FieldInput.vue'
-import { shownValues, visibleQuestions, type PublicForm } from '../forms'
+import FormFields from '../components/FormFields.vue'
+import { workForm, type PublicForm } from '../forms'
 import { branding, logoUrl } from '../theme'
 
 // A form anyone with the link can fill in. It sits outside the app's
@@ -19,8 +19,8 @@ const thanks = ref('')
 const busy = ref(false)
 
 const questions = computed(() => form.value?.sections.flatMap((s) => s.fields) ?? [])
-const visible = computed(() => visibleQuestions(questions.value, values.value))
-const shown = computed(() => shownValues(questions.value, values.value, visible.value))
+const worked = computed(() => workForm(questions.value, values.value))
+const visible = computed(() => worked.value.visible)
 
 async function load() {
   form.value = null
@@ -86,22 +86,7 @@ watch(() => route.params.slug, load, { immediate: true })
       <h1>{{ form.title }}</h1>
       <p v-if="form.description" class="muted description">{{ form.description }}</p>
       <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
-      <div v-for="(section, i) in form.sections" :key="i" class="form-section">
-        <div v-if="section.label && section.fields.some((q) => visible.has(q.apiName))" class="section-title">
-          {{ section.label }}
-        </div>
-        <div class="grid cols-1">
-          <template v-for="q in section.fields" :key="q.apiName">
-            <FieldInput
-              v-if="visible.has(q.apiName)"
-              :model-value="shown[q.apiName]"
-              @update:model-value="values[q.apiName] = $event"
-              :field="q"
-              :error="fieldErrors[q.apiName]"
-            />
-          </template>
-        </div>
-      </div>
+      <FormFields :sections="form.sections" :values="values" :worked="worked" :errors="fieldErrors" />
       <button class="btn btn-primary" type="submit" :disabled="busy">
         {{ busy ? 'Sending…' : form.submitLabel || 'Submit' }}
       </button>
@@ -113,6 +98,5 @@ watch(() => route.params.slug, load, { immediate: true })
 .public-form { max-width: 680px; margin: 6vh auto; padding: 0 16px; }
 .public-form h1 { font-size: 24px; margin-bottom: 8px; }
 .description { white-space: pre-line; margin-bottom: 20px; }
-.form-section { margin-bottom: 16px; }
 .thanks { white-space: pre-line; font-size: 17px; margin: 12px 0 20px; }
 </style>

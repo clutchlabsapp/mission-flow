@@ -1,4 +1,4 @@
-import type { FieldDef, FormQuestion } from './types'
+import type { FieldDef, FieldRules, FormColumn, FormQuestion } from './types'
 import { evaluate, truthy } from './formula/formula.ts'
 import { boolValue, displayString, doubleValue, isBlank, parseDate, roundHalfAway, trimSpace, type Value } from './formula/values.ts'
 
@@ -11,36 +11,21 @@ export interface PublicForm {
   sections: { label?: string; fields: FormQuestion[] }[]
 }
 
+// This mirrors the server's internal/forms/entry.go and calculate.go, so
+// what a person sees is what is saved. Each field is shown unless hidden, by
+// its tick box or by its hidden-when formula, which overrides the tick box.
+// A shown field holds what was typed, or its default when left blank; a
+// hidden one holds only its default. Calculations are always worked out.
+// Hiding can change what other formulas see, so it repeats until nothing
+// changes; rows work the same way inside each row.
+
 /** A question or column the form works out, such as a total. */
-export const isCalculated = (field: FieldDef) => field.type === 'formula'
+export const isCalculated = (field: FieldDef | FormQuestion) => field.type === 'formula'
 
-/** A repeating answer's rows as the server keeps them: each column read as
- *  its field, calculations left to be worked out, blank rows dropped. */
-function rows(value: unknown, field: FieldDef, dropBlank: boolean): Value {
-  if (!Array.isArray(value)) return null
-  const out: Value[] = []
-  for (const item of value) {
-    const row: Record<string, Value> = {}
-    const source = item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : {}
-    for (const column of field.fields ?? []) {
-      if (isCalculated(column)) continue
-      const v = answer(source[column.apiName], column)
-      if (v !== null) row[column.apiName] = v
-    }
-    if (dropBlank && Object.values(row).every((v) => v === false || isBlank(v))) continue
-    out.push(row)
-  }
-  return dropBlank && out.length === 0 ? null : out
-}
-
-/** An answer as the server reads it before testing a condition. */
-function answer(value: unknown, field: FieldDef): Value {
+/** An answer as the server reads it, or blank if it does not fit. */
+function typed(value: unknown, field: FieldDef | FormQuestion): Value {
   if (value === null || value === undefined) return null
   switch (field.type) {
-    case 'repeat':
-      return rows(value, field, true)
-    case 'formula':
-      return null
     case 'number':
     case 'currency':
     case 'percent': {
@@ -53,8 +38,29 @@ function answer(value: unknown, field: FieldDef): Value {
       const text = trimSpace(String(value))
       return text === '' ? null : text.toLowerCase()
     }
+    case 'picklist':
+      return value === '' ? null : (value as Value)
+    case 'repeat':
+    case 'formula':
+      return null
   }
   return value as Value
+}
+
+const orDefault = (value: Value, field: FieldDef | FormQuestion): Value =>
+  isBlank(value) ? typed(field.defaultValue, field) : value
+
+const notBlank = (value: Value) => value !== false && !isBlank(value)
+
+/** A tick box a formula can override: with no formula, or one that fails,
+ *  the tick box stands. */
+function decide(ticked: boolean | undefined, when: string | undefined, fields: Record<string, Value>): boolean {
+  if (!when || !when.trim()) return !!ticked
+  try {
+    return truthy(evaluate(when, { fields }))
+  } catch {
+    return !!ticked
+  }
 }
 
 /** A calculation's result in its kind of answer, as the server keeps it;
@@ -81,7 +87,7 @@ function settle(value: Value, field: FieldDef): Value {
   return displayString(value)
 }
 
-function work(field: FieldDef, fields: Record<string, Value>): Value {
+function work1(field: FieldDef, fields: Record<string, Value>): Value {
   if (!field.formula) return null
   try {
     return settle(evaluate(field.formula, { fields }), field)
@@ -90,20 +96,33 @@ function work(field: FieldDef, fields: Record<string, Value>): Value {
   }
 }
 
-/** One row with its calculated columns worked out from the row and the
- *  answers people gave. */
-function calculateRow(field: FieldDef, row: Value, answered: Record<string, Value>): Record<string, Value> {
-  const source = row !== null && typeof row === 'object' && !Array.isArray(row) ? row : {}
+/** The answers to the questions people answer, leaving out calculations. */
+function answeredOnly(questions: FormQuestion[], answers: Record<string, Value>): Record<string, Value> {
+  const answered: Record<string, Value> = {}
+  for (const q of questions) if (!isCalculated(q)) answered[q.apiName] = answers[q.apiName] ?? null
+  return answered
+}
+
+/** What a row's formulas read: the questions people answer, apart from the
+ *  repeating question itself, and the row's own columns. */
+function rowFields(q: FormQuestion, row: Record<string, Value>, answered: Record<string, Value>): Record<string, Value> {
   const fields: Record<string, Value> = { ...answered }
-  delete fields[field.apiName]
+  delete fields[q.apiName]
+  for (const column of q.fields ?? []) fields[column.apiName] = row[column.apiName] ?? null
+  return fields
+}
+
+/** One row with its calculated columns worked out in order. */
+function calculateRow(q: FormQuestion, row: Record<string, Value>, answered: Record<string, Value>): Record<string, Value> {
+  const fields = rowFields(q, row, answered)
   const out: Record<string, Value> = {}
-  for (const column of field.fields ?? []) {
-    fields[column.apiName] = source[column.apiName] ?? null
-    if (!isCalculated(column) && Object.hasOwn(source, column.apiName)) out[column.apiName] = source[column.apiName]
+  for (const column of q.fields ?? []) {
+    const v = row[column.apiName]
+    if (!isCalculated(column) && v !== null && v !== undefined) out[column.apiName] = v
   }
-  for (const column of field.fields ?? []) {
+  for (const column of q.fields ?? []) {
     if (!isCalculated(column)) continue
-    const v = work(column, fields)
+    const v = work1(column, fields)
     fields[column.apiName] = v
     if (v !== null) out[column.apiName] = v
   }
@@ -113,79 +132,102 @@ function calculateRow(field: FieldDef, row: Value, answered: Record<string, Valu
 /**
  * calculate is the answers with every calculation worked out, as the
  * server's Calculate does: each row's calculated columns, then the
- * calculated questions in order. answers holds each question's answer as
- * the server reads it, blank when not asked.
+ * calculated questions in order.
  */
 export function calculate(questions: FormQuestion[], answers: Record<string, Value>): Record<string, Value> {
   const result: Record<string, Value> = {}
-  const answered: Record<string, Value> = {}
-  for (const q of questions) {
-    result[q.apiName] = answers[q.apiName] ?? null
-    if (!isCalculated(q)) answered[q.apiName] = answers[q.apiName] ?? null
-  }
+  const answered = answeredOnly(questions, answers)
+  for (const q of questions) result[q.apiName] = answers[q.apiName] ?? null
   for (const q of questions) {
     const list = answers[q.apiName]
     if (q.type === 'repeat' && Array.isArray(list) && (q.fields ?? []).some(isCalculated)) {
-      result[q.apiName] = list.map((row) => calculateRow(q, row, answered))
+      result[q.apiName] = list.map((row) =>
+        calculateRow(q, row !== null && typeof row === 'object' && !Array.isArray(row) ? row : {}, answered))
     }
   }
-  for (const q of questions) if (isCalculated(q)) result[q.apiName] = work(q, result)
+  for (const q of questions) if (isCalculated(q)) result[q.apiName] = work1(q as FieldDef, result)
   return result
 }
 
-/**
- * shownValues is what the form shows: the person's own answers, with the
- * calculations filled in. Rows keep their places, blank ones too, so each
- * row shows its own calculated columns.
- */
-export function shownValues(questions: FormQuestion[], values: Record<string, unknown>, visible: Set<string>): Record<string, unknown> {
-  const answers: Record<string, Value> = {}
-  for (const q of questions) answers[q.apiName] = visible.has(q.apiName) ? answer(values[q.apiName], q) : null
-  const worked = calculate(questions, answers)
-  const answered: Record<string, Value> = {}
-  for (const q of questions) if (!isCalculated(q)) answered[q.apiName] = answers[q.apiName]
-  const shown: Record<string, unknown> = { ...values }
-  for (const q of questions) {
-    if (isCalculated(q)) shown[q.apiName] = worked[q.apiName]
-    else if (q.type === 'repeat' && Array.isArray(values[q.apiName]) && (q.fields ?? []).some(isCalculated)) {
-      const raw = values[q.apiName] as Record<string, unknown>[]
-      const read = rows(raw, q, false) as Value[]
-      shown[q.apiName] = raw.map((row, i) => {
-        const worked = calculateRow(q, read[i], answered)
-        const out: Record<string, unknown> = { ...row }
-        for (const column of q.fields ?? []) if (isCalculated(column)) out[column.apiName] = worked[column.apiName] ?? null
-        return out
-      })
-    }
-  }
-  return shown
+export interface WorkedRow {
+  visible: Set<string>
+  required: Set<string>
+  values: Record<string, Value>
+  /** Nothing typed into it; it is not kept. */
+  blank: boolean
 }
 
-/**
- * visibleQuestions is which questions are asked, given the answers so far,
- * worked out as the server does: a hidden question's answer counts as
- * blank, which can hide more, so it repeats until nothing changes.
- * Conditions see the calculations. A condition that fails hides its
- * question.
- */
-export function visibleQuestions(questions: FormQuestion[], values: Record<string, unknown>): Set<string> {
-  const answers: Record<string, Value> = {}
-  for (const q of questions) answers[q.apiName] = answer(values[q.apiName], q)
-  const visible = new Set(questions.map((q) => q.apiName))
+export interface Worked {
+  visible: Set<string>
+  required: Set<string>
+  /** Each question's value as it would be saved. */
+  values: Record<string, Value>
+  /** Every row of each repeating question, in order, blank ones included. */
+  rows: Record<string, WorkedRow[]>
+}
+
+function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record<string, Value>): WorkedRow {
+  const columns = q.fields ?? []
+  const given: Record<string, Value> = {}
+  const visible = new Set(columns.filter((c) => !c.hidden).map((c) => c.apiName))
+  let blank = true
+  for (const column of columns) {
+    if (isCalculated(column)) continue
+    given[column.apiName] = typed(raw[column.apiName], column)
+    if (notBlank(given[column.apiName])) blank = false
+  }
+  let values: Record<string, Value> = {}
+  for (let round = 0; round <= columns.length; round++) {
+    const row: Record<string, Value> = {}
+    for (const column of columns) {
+      if (isCalculated(column)) continue
+      row[column.apiName] = visible.has(column.apiName) ? orDefault(given[column.apiName], column) : typed(column.defaultValue, column)
+    }
+    values = calculateRow(q, row, answered)
+    const fields = rowFields(q, values, answered)
+    let changed = false
+    for (const column of columns) {
+      const shown = !decide(column.hidden, column.hiddenWhen, fields)
+      if (shown !== visible.has(column.apiName)) {
+        shown ? visible.add(column.apiName) : visible.delete(column.apiName)
+        changed = true
+      }
+    }
+    if (!changed) break
+  }
+  const fields = rowFields(q, values, answered)
+  const required = new Set(columns
+    .filter((c) => visible.has(c.apiName) && !isCalculated(c) && decide(c.required, c.requiredWhen, fields))
+    .map((c) => c.apiName))
+  return { visible, required, values, blank }
+}
+
+/** workForm works the answers so far through, as the server will. */
+export function workForm(questions: FormQuestion[], input: Record<string, unknown>): Worked {
+  const given: Record<string, Value> = {}
+  for (const q of questions) given[q.apiName] = typed(input[q.apiName], q)
+  const visible = new Set(questions.filter((q) => !q.hidden).map((q) => q.apiName))
+  const rows: Record<string, WorkedRow[]> = {}
+  let values: Record<string, Value> = {}
   for (let round = 0; round <= questions.length; round++) {
-    const shown: Record<string, Value> = {}
-    for (const q of questions) shown[q.apiName] = visible.has(q.apiName) ? answers[q.apiName] : null
-    const fields = calculate(questions, shown)
+    const answers: Record<string, Value> = {}
+    for (const q of questions) {
+      if (isCalculated(q) || q.type === 'repeat') continue
+      answers[q.apiName] = visible.has(q.apiName) ? orDefault(given[q.apiName], q) : typed(q.defaultValue, q)
+    }
+    for (const q of questions) {
+      if (q.type !== 'repeat') continue
+      const list = Array.isArray(input[q.apiName]) ? (input[q.apiName] as unknown[]) : []
+      const answered = answeredOnly(questions, answers)
+      rows[q.apiName] = list.map((item) =>
+        workRow(q, item !== null && typeof item === 'object' ? (item as Record<string, unknown>) : {}, answered))
+      const kept = rows[q.apiName].filter((r) => !r.blank).map((r) => r.values)
+      answers[q.apiName] = visible.has(q.apiName) && kept.length ? kept : null
+    }
+    values = calculate(questions, answers)
     let changed = false
     for (const q of questions) {
-      let shown = true
-      if (q.showWhen) {
-        try {
-          shown = truthy(evaluate(q.showWhen, { fields }))
-        } catch {
-          shown = false
-        }
-      }
+      const shown = !decide(q.hidden, q.hiddenWhen, values)
       if (shown !== visible.has(q.apiName)) {
         shown ? visible.add(q.apiName) : visible.delete(q.apiName)
         changed = true
@@ -193,5 +235,41 @@ export function visibleQuestions(questions: FormQuestion[], values: Record<strin
     }
     if (!changed) break
   }
-  return visible
+  const required = new Set(questions
+    .filter((q) => visible.has(q.apiName) && !isCalculated(q) && decide(q.required, q.requiredWhen, values))
+    .map((q) => q.apiName))
+  return { visible, required, values, rows }
 }
+
+/** visibleQuestions is which questions are shown, given the answers so far. */
+export function visibleQuestions(questions: FormQuestion[], input: Record<string, unknown>): Set<string> {
+  return workForm(questions, input).visible
+}
+
+/**
+ * shownValues is what the form shows: the person's own answers, with the
+ * calculations filled in. Rows keep their places, blank ones too, so each
+ * row shows its own calculated columns.
+ */
+export function shownValues(questions: FormQuestion[], input: Record<string, unknown>, worked: Worked): Record<string, unknown> {
+  const shown: Record<string, unknown> = { ...input }
+  for (const q of questions) {
+    if (isCalculated(q)) shown[q.apiName] = worked.values[q.apiName]
+    else if (q.type === 'repeat' && Array.isArray(input[q.apiName]) && (q.fields ?? []).some(isCalculated)) {
+      const raw = input[q.apiName] as Record<string, unknown>[]
+      shown[q.apiName] = raw.map((row, i) => {
+        const out: Record<string, unknown> = { ...row }
+        for (const column of q.fields ?? []) {
+          if (isCalculated(column)) out[column.apiName] = worked.rows[q.apiName]?.[i]?.values[column.apiName] ?? null
+        }
+        return out
+      })
+    }
+  }
+  return shown
+}
+
+/** The grid columns a field spans, of twelve. */
+export const span = (rules: FieldRules) => (rules.width && rules.width > 0 && rules.width < 12 ? rules.width : 12)
+
+export type { FormColumn }

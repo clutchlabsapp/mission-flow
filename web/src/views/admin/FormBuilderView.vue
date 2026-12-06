@@ -2,10 +2,13 @@
 import { computed, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
+import FieldRulesEditor from '../../components/FieldRulesEditor.vue'
+import FormFields from '../../components/FormFields.vue'
 import HelpTip from '../../components/HelpTip.vue'
+import { workForm } from '../../forms'
 import { apiNameFromLabel } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
-import type { FieldDef, FieldType, FormDefinition, FormQuestion, FormSummary } from '../../types'
+import type { FieldDef, FieldType, FormColumn, FormDefinition, FormQuestion, FormSummary } from '../../types'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,9 +25,9 @@ const saved = ref(false)
 const savedNames = ref(new Set<string>())
 // Questions and columns whose name still follows their wording.
 // Vue hands out proxies, so the plain objects are what is remembered.
-const autoNamed = new WeakSet<FieldDef>()
-const isAutoNamed = (field: FieldDef) => autoNamed.has(toRaw(field))
-const nameTyped = (field: FieldDef) => autoNamed.delete(toRaw(field))
+const autoNamed = new WeakSet<object>()
+const isAutoNamed = (field: object) => autoNamed.has(toRaw(field))
+const nameTyped = (field: object) => autoNamed.delete(toRaw(field))
 
 const isNew = computed(() => !route.params.id)
 
@@ -111,10 +114,11 @@ function renamed(question: FormQuestion) {
   question.apiName = apiNameFromLabel(question.label, others)
 }
 
-function changedType(field: FieldDef) {
+function changedType(field: FormQuestion | FormColumn) {
   if (field.type !== 'picklist' && field.type !== 'multipicklist') delete field.picklistValues
   if (field.type === 'formula') {
     field.required = false
+    delete field.requiredWhen
     field.formulaReturnType ??= 'number'
   } else {
     delete field.formula
@@ -128,13 +132,13 @@ function changedType(field: FieldDef) {
   }
 }
 
-function addColumn(field: FieldDef) {
-  const column: FieldDef = { apiName: '', label: '', type: 'text', required: false }
+function addColumn(field: FormQuestion | FormColumn) {
+  const column: FormColumn = { apiName: '', label: '', type: 'text', required: false }
   autoNamed.add(column)
   field.fields = [...(field.fields ?? []), column]
 }
 
-function renamedColumn(field: FieldDef, column: FieldDef) {
+function renamedColumn(field: FormQuestion, column: FormColumn) {
   if (!isAutoNamed(column)) return
   const others = (field.fields ?? []).filter((c) => c !== column).map((c) => c.apiName)
   column.apiName = apiNameFromLabel(column.label, others)
@@ -161,6 +165,11 @@ function places(field: FieldDef): { scale?: number } {
   return { scale: field.formulaReturnType === 'currency' ? 2 : undefined }
 }
 
+// The preview draws the form as saved would, from what is on screen now.
+const previewValues = ref<Record<string, unknown>>({})
+const preview = computed(() => cleaned())
+const previewWorked = computed(() => workForm(preview.value.sections.flatMap((s) => s.fields), previewValues.value))
+
 /** Blank wording is left out, so the defaults apply. */
 function cleaned(): FormDefinition {
   const text = (v?: string) => (v && v.trim() ? v.trim() : undefined)
@@ -176,10 +185,11 @@ function cleaned(): FormDefinition {
       fields: s.fields.map((q) => ({
         ...q,
         helpText: text(q.helpText),
-        showWhen: text(q.showWhen),
+        hiddenWhen: text(q.hiddenWhen),
+        requiredWhen: text(q.requiredWhen),
         maxRows: typeof q.maxRows === 'number' ? q.maxRows : undefined,
         ...places(q),
-        fields: q.fields?.map((c) => ({ ...c, ...places(c) })),
+        fields: q.fields?.map((c) => ({ ...c, hiddenWhen: text(c.hiddenWhen), requiredWhen: text(c.requiredWhen), ...places(c) })),
       })),
     })),
   }
@@ -294,16 +304,6 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
           <label :for="qid(s, i, 'help')">Help text</label>
           <input :id="qid(s, i, 'help')" class="form-control" v-model="q.helpText" type="text" />
         </div>
-        <div class="field" style="grid-column: span 2">
-          <label :for="qid(s, i, 'when')">
-            Ask only when
-            <HelpTip
-              text="A formula over the other answers, by their names: `hasChildren`, `size = 'L'` or `age >= 18`. Leave it blank to always ask. An answer to a question not asked is not saved."
-              label="Help for conditions"
-            />
-          </label>
-          <input :id="qid(s, i, 'when')" class="form-control mono" v-model="q.showWhen" type="text" placeholder="Always" />
-        </div>
         <template v-if="q.type === 'formula'">
           <div class="field" style="grid-column: span 2">
             <label :for="qid(s, i, 'formula')">
@@ -328,9 +328,12 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
         </div>
       </div>
 
+      <FieldRulesEditor :field="q" :id-prefix="qid(s, i, 'rules')" class="question-rules" />
+
       <div v-if="q.type === 'repeat'" class="columns">
         <div class="muted">Each row asks, or works out from the row:</div>
-        <div v-for="(c, ci) in q.fields" :key="ci" class="column-row">
+        <div v-for="(c, ci) in q.fields" :key="ci" class="column">
+        <div class="column-row">
           <input class="form-control" v-model="c.label" type="text" placeholder="Label" aria-label="Row field label" @input="renamedColumn(q, c)" />
           <select class="form-select" v-model="c.type" aria-label="Row field kind" @change="changedType(c)">
             <option v-for="t in columnTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
@@ -348,8 +351,10 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
           <select v-if="c.type === 'formula'" class="form-select" v-model="c.formulaReturnType" aria-label="Shown as">
             <option v-for="t in resultTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
-          <label v-else class="check"><input class="form-check-input" type="checkbox" v-model="c.required" /> Required</label>
+          <span v-else></span>
           <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">Remove</button>
+        </div>
+        <FieldRulesEditor :field="c" :id-prefix="qid(s, i, `c${ci}`)" in-row />
         </div>
         <div class="btn-row">
           <button class="btn btn-outline-secondary" @click="addColumn(q)">Add to each row</button>
@@ -362,7 +367,6 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
       </div>
 
       <div class="btn-row">
-        <label v-if="q.type !== 'formula'" class="check"><input class="form-check-input" type="checkbox" v-model="q.required" /> Required</label>
         <button class="btn btn-outline-secondary" :disabled="i === 0" aria-label="Move up" @click="move(section.fields, i, -1)">↑</button>
         <button class="btn btn-outline-secondary" :disabled="i === section.fields.length - 1" aria-label="Move down" @click="move(section.fields, i, 1)">↓</button>
         <button class="btn btn-outline-danger" @click="section.fields.splice(i, 1)">Remove</button>
@@ -375,6 +379,19 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
   <div class="btn-row" style="margin-bottom: 16px">
     <button class="btn btn-outline-secondary" @click="definition.sections.push({ label: '', fields: [] })">Add a section</button>
   </div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">
+      Preview
+      <HelpTip text="The form as people will see it, laid out and following its rules as you fill it in. Nothing typed here is saved." label="Help for the preview" />
+      <button class="btn btn-sm btn-outline-secondary preview-clear" @click="previewValues = {}">Clear answers</button>
+    </div>
+    <div class="preview">
+      <h2>{{ definition.title || 'Untitled form' }}</h2>
+      <p v-if="definition.description" class="muted description">{{ definition.description }}</p>
+      <FormFields :sections="preview.sections" :values="previewValues" :worked="previewWorked" />
+    </div>
+  </div></div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">
@@ -397,6 +414,13 @@ watch(() => route.params.id, (id, old) => { if (!(old === undefined && id)) load
 .question { border-top: 1px solid var(--bs-border-color); padding: 14px 0; }
 .question:last-of-type { margin-bottom: 12px; }
 .columns { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: var(--bs-tertiary-bg); }
+.preview { max-width: 680px; margin: 0 auto; }
+.preview h2 { font-size: 22px; margin-bottom: 8px; }
+.preview .description { white-space: pre-line; }
+.preview-clear { margin-left: auto; }
+.column { padding: 8px 0; border-bottom: 1px solid var(--bs-border-color); }
+.column:last-of-type { border-bottom: 0; }
+.question-rules { margin: 4px 0 12px; }
 .column-row { display: grid; grid-template-columns: 2fr 1.2fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 .status-row { display: flex; gap: 8px; margin-bottom: 8px; max-width: 520px; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }

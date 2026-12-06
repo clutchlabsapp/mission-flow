@@ -1,12 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calculate, shownValues, visibleQuestions, type FormQuestion } from './forms.ts'
+import { calculate, shownValues, visibleQuestions, workForm, type FormQuestion } from './forms.ts'
 
 const questions: FormQuestion[] = [
-  { apiName: 'email', label: 'Email', type: 'email', showWhen: 'hasKids' },
+  { apiName: 'email', label: 'Email', type: 'email', hiddenWhen: 'NOT(hasKids)' },
   { apiName: 'hasKids', label: 'Has children', type: 'checkbox' },
-  { apiName: 'source', label: 'Source', type: 'text', showWhen: 'NOT(ISBLANK(email))' },
-  { apiName: 'count', label: 'How many', type: 'number', showWhen: 'count > 2 OR hasKids' },
+  { apiName: 'source', label: 'Source', type: 'text', hiddenWhen: 'ISBLANK(email)' },
+  { apiName: 'count', label: 'How many', type: 'number', hiddenWhen: 'NOT(count > 2 OR hasKids)' },
 ]
 
 // The same cases as the server's TestVisibleFollowsChainsOfConditions.
@@ -20,8 +20,8 @@ test('answers are read as the server reads them', () => {
   assert.deepEqual([...shown].sort(), ['count', 'email', 'hasKids', 'source'])
 })
 
-test('a broken condition hides its question', () => {
-  const shown = visibleQuestions([{ apiName: 'a', label: 'A', type: 'text', showWhen: 'nope = 1' }], {})
+test('a broken formula leaves the tick box standing', () => {
+  const shown = visibleQuestions([{ apiName: 'a', label: 'A', type: 'text', hiddenWhen: 'nope = 1', hidden: true }], {})
   assert.equal(shown.size, 0)
 })
 
@@ -38,7 +38,7 @@ const order: FormQuestion[] = [
   { apiName: 'count', label: 'Lines', type: 'formula', formula: 'COUNT(items)', formulaReturnType: 'number' },
   { apiName: 'total', label: 'Total', type: 'formula', formula: 'SUM(items.amount) * (1 - discount / 100)', formulaReturnType: 'currency', scale: 2 },
   { apiName: 'bulk', label: 'Bulk', type: 'formula', formula: 'total >= 100', formulaReturnType: 'checkbox' },
-  { apiName: 'delivery', label: 'Delivery date', type: 'date', showWhen: 'bulk' },
+  { apiName: 'delivery', label: 'Delivery date', type: 'date', hiddenWhen: 'NOT(bulk)' },
 ]
 
 test('calculations work out as the server works them out', () => {
@@ -60,9 +60,46 @@ test('conditions read calculations', () => {
 
 test('the form shows each row its own calculation, blank rows too', () => {
   const values = { discount: 10, items: [{ qty: 3, price: 40, amount: 1 }, {}], total: 1 }
-  const shown = shownValues(order, values, visibleQuestions(order, values))
+  const shown = shownValues(order, values, workForm(order, values))
   assert.deepEqual(shown.items, [{ qty: 3, price: 40, amount: 120 }, { amount: 0 }])
   // The blank row is not counted, as the server drops it.
   assert.equal(shown.count, 1)
   assert.equal(shown.total, 108)
+})
+
+// The sign-up form from the server's rules_test.go.
+const signup: FormQuestion[] = [
+  { apiName: 'source', label: 'Source', type: 'text', hidden: true, defaultValue: 'web' },
+  { apiName: 'call', label: 'Call me', type: 'checkbox', width: 6 },
+  { apiName: 'phone', label: 'Phone', type: 'phone', width: 6, requiredWhen: 'call' },
+  { apiName: 'why', label: 'Why', type: 'text', hidden: true, hiddenWhen: 'NOT(call)', required: true, requiredWhen: 'nope +' },
+  {
+    apiName: 'guests', label: 'Guests', type: 'repeat', fields: [
+      { apiName: 'name', label: 'Name', type: 'text', required: true },
+      { apiName: 'child', label: 'Child', type: 'checkbox' },
+      { apiName: 'age', label: 'Age', type: 'number', hiddenWhen: 'NOT(child)', requiredWhen: 'child' },
+      { apiName: 'meal', label: 'Meal', type: 'text', hidden: true, defaultValue: 'standard' },
+    ],
+  },
+]
+
+test('hidden fields keep only their defaults', () => {
+  const worked = workForm(signup, {
+    source: 'typed', call: false, why: 'typed too',
+    guests: [{ name: 'Ann', age: 40, meal: 'fish' }, { name: ' ' }],
+  })
+  assert.deepEqual(worked.values, {
+    source: 'web', call: false, phone: null, why: null,
+    guests: [{ name: 'Ann', meal: 'standard' }],
+  })
+  assert.deepEqual([...worked.visible].sort(), ['call', 'guests', 'phone'])
+})
+
+test('formulas override the tick boxes', () => {
+  const worked = workForm(signup, { call: true, guests: [{ name: 'Bo', child: true }, { child: true }] })
+  assert.deepEqual([...worked.visible].sort(), ['call', 'guests', 'phone', 'why'])
+  // Phone by its formula; why by its tick box, as its formula fails.
+  assert.deepEqual([...worked.required].sort(), ['phone', 'why'])
+  assert.deepEqual([...worked.rows.guests[0].visible].sort(), ['age', 'child', 'name'])
+  assert.deepEqual([...worked.rows.guests[1].required].sort(), ['age', 'name'])
 })

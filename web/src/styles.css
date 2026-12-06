@@ -123,6 +123,14 @@ a.card { color: var(--bs-link-color); }
 .table > :not(caption) > * > .muted { color: var(--muted); }
 
 textarea.form-control { min-height: 80px; }
+/* A form's fields sit side by side on a twelve-column grid, each taking
+   --span columns; a new row starts at the left. On a phone, one per line. */
+.form-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 16px; }
+.form-grid > .cell { grid-column: span var(--span, 12); min-width: 0; }
+.form-grid > .cell.new-row { grid-column: 1 / span var(--span, 12); }
+@media (max-width: 720px) {
+  .form-grid > .cell, .form-grid > .cell.new-row { grid-column: 1 / -1; }
+}
 /* A calculated value reads like a box nobody types in. */
 output.form-control.calculated { display: block; background: var(--bs-secondary-bg); }
 /* A checkbox sits on the line with its label rather than Bootstrap's offset,

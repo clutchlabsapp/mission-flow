@@ -1,15 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { FieldDef } from '../types'
+import type { FieldDef, FormColumn } from '../types'
+import { span, type WorkedRow } from '../forms'
 import FieldInput from './FieldInput.vue'
 
 // A repeating section's rows, each a small form of the section's fields.
 // Rows are cards rather than table rows so they still fit on a phone.
-const props = defineProps<{ field: FieldDef; modelValue: unknown; disabled?: boolean }>()
+const props = defineProps<{
+  field: FieldDef
+  modelValue: unknown
+  disabled?: boolean
+  /** On a form, which of each row's fields are shown and required. */
+  rowRules?: WorkedRow[]
+}>()
 const emit = defineEmits<{ 'update:modelValue': [Record<string, unknown>[]] }>()
 
 const rows = computed(() => (Array.isArray(props.modelValue) ? (props.modelValue as Record<string, unknown>[]) : []))
 const limit = computed(() => Math.min(props.field.maxRows ?? 200, 200))
+const columns = computed(() => (props.field.fields ?? []) as FormColumn[])
+/** A form lays its row fields out by width; a record's sit three to a line. */
+const laidOut = computed(() => props.rowRules !== undefined)
+const shownIn = (index: number, column: FormColumn) => props.rowRules?.[index]?.visible.has(column.apiName) ?? !column.hidden
+const requiredIn = (index: number, column: FormColumn) => props.rowRules?.[index]?.required.has(column.apiName) ?? !!column.required
 
 function set(index: number, apiName: string, value: unknown) {
   emit('update:modelValue', rows.value.map((row, i) => (i === index ? { ...row, [apiName]: value } : row)))
@@ -29,7 +41,19 @@ function remove(index: number) {
         <span class="muted">Row {{ index + 1 }}</span>
         <button v-if="!disabled" class="btn btn-sm btn-outline-secondary" type="button" @click="remove(index)">Remove</button>
       </div>
-      <div class="grid cols-3">
+      <div v-if="laidOut" class="form-grid">
+        <template v-for="column in columns" :key="column.apiName">
+          <div v-if="shownIn(index, column)" class="cell" :class="{ 'new-row': column.newRow }" :style="{ '--span': span(column) }">
+            <FieldInput
+              :field="{ ...column, required: requiredIn(index, column) }"
+              :model-value="row[column.apiName]"
+              :disabled="disabled"
+              @update:model-value="set(index, column.apiName, $event)"
+            />
+          </div>
+        </template>
+      </div>
+      <div v-else class="grid cols-3">
         <FieldInput
           v-for="column in field.fields ?? []"
           :key="column.apiName"
