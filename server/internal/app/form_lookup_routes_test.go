@@ -96,3 +96,71 @@ func TestThePreviewLooksUpForUnsavedForms(t *testing.T) {
 		t.Errorf("a non-admin previewed: %d", w.Code)
 	}
 }
+
+// Each shift row offers only people paid at least that row's floor.
+const shiftForm = `{"name":"Shifts","slug":"shifts","definition":{"title":"Shifts","sections":[{"fields":[
+	{"apiName":"shifts","label":"Shifts","type":"repeat","fields":[
+		{"apiName":"floor","label":"Floor","type":"number"},
+		{"apiName":"helper","label":"Helper","type":"reference","referenceTo":"person",
+		 "lookup":{"filter":"salary >= $Row.floor"}}]}]}]}}`
+
+func TestLookupsInRowsReadTheirRow(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedObjects(t, a)
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	ids := map[string]string{}
+	for name, salary := range map[string]string{"Ann": "10", "Bo": "50"} {
+		var made records.Record
+		callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"`+name+`","salary":`+salary+`}}`, &made)
+		ids[name] = made.ID
+	}
+
+	for _, c := range []struct{ old, new, want string }{
+		{`$Row.floor`, `$Row.nope`, "reads '$Row.nope', which 'Shifts' rows do not ask"},
+		{`$Row.floor`, `$Row.helper`, "cannot read its own answer"},
+		{`"referenceTo":"person",`, ``, "'Helper' in 'Shifts' needs an object to look up"},
+	} {
+		body := strings.Replace(shiftForm, c.old, c.new, 1)
+		if w := callAs(t, a, admin, "POST", "/api/admin/forms", body, nil); w.Code != 400 || !strings.Contains(w.Body.String(), c.want) {
+			t.Errorf("%s: %d %s", c.new, w.Code, w.Body)
+		}
+	}
+	// Only a lookup in rows has a row.
+	top := strings.Replace(helperForm, `$Form.minimum`, `$Row.minimum`, 1)
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", top, nil); w.Code != 400 || !strings.Contains(w.Body.String(), "only a lookup in repeating rows has a row") {
+		t.Errorf("row outside rows: %d %s", w.Code, w.Body)
+	}
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", shiftForm, &made); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+
+	rows := `{"shifts":[{"floor":5},{"floor":40}]}`
+	for row, want := range map[string]string{"0": "Ann, Bo", "1": "Bo"} {
+		var reply lookupReply
+		if w := callAs(t, a, nil, "POST", "/api/forms/shifts/lookup/shifts.helper", `{"values":`+rows+`,"row":`+row+`}`, &reply); w.Code != 200 {
+			t.Fatalf("lookup: %d %s", w.Code, w.Body)
+		}
+		var labels []string
+		for _, c := range reply.Choices {
+			labels = append(labels, c.Label)
+		}
+		if strings.Join(labels, ", ") != want {
+			t.Errorf("row %s: %+v", row, reply)
+		}
+	}
+
+	w := callAs(t, a, nil, "POST", "/api/forms/shifts/submit", `{"values":{"shifts":[{"floor":5,"helper":"`+ids["Ann"]+`"},{"floor":40,"helper":"`+ids["Ann"]+`"}]}}`, nil)
+	if w.Code != 422 || !strings.Contains(w.Body.String(), "That choice for Helper in Shifts row 2 is not available") || strings.Contains(w.Body.String(), "row 1") {
+		t.Errorf("filtered out: %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, nil, "POST", "/api/forms/shifts/submit", `{"values":{"shifts":[{"floor":5,"helper":"`+ids["Ann"]+`"},{"floor":40,"helper":"`+ids["Bo"]+`"}]}}`, nil); w.Code != 200 {
+		t.Fatalf("submit: %d %s", w.Code, w.Body)
+	}
+	var page entryPage
+	callAs(t, a, admin, "GET", "/api/admin/forms/"+made.ID+"/entries", "", &page)
+	if page.Labels[ids["Ann"]] != "Ann" || page.Labels[ids["Bo"]] != "Bo" {
+		t.Errorf("labels %v", page.Labels)
+	}
+}

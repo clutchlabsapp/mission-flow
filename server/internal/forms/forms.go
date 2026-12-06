@@ -43,6 +43,8 @@ var Widths = map[int]bool{0: true, 3: true, 4: true, 6: true, 8: true, 9: true, 
 type Column struct {
 	meta.FieldDef
 	Rules
+	// Lookup is how a lookup row field finds and shows its records.
+	Lookup *Lookup `json:"lookup,omitempty"`
 }
 
 // UnmarshalJSON reads the field and its rules side by side: FieldDef's own
@@ -51,7 +53,17 @@ func (c *Column) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &c.FieldDef); err != nil {
 		return err
 	}
-	return json.Unmarshal(data, &c.Rules)
+	if err := json.Unmarshal(data, &c.Rules); err != nil {
+		return err
+	}
+	var extra struct {
+		Lookup *Lookup `json:"lookup"`
+	}
+	if err := json.Unmarshal(data, &extra); err != nil {
+		return err
+	}
+	c.Lookup = extra.Lookup
+	return nil
 }
 
 // Question is one thing the form asks: a field of any type a record field
@@ -195,9 +207,10 @@ func Normalize(d *Definition) {
 		for j := range d.Sections[i].Fields {
 			q := &d.Sections[i].Fields[j]
 			normalizeField(&q.FieldDef, &q.Rules)
-			normalizeLookup(q)
+			normalizeLookup(&q.FieldDef, &q.Lookup)
 			for k := range q.Fields {
 				normalizeField(&q.Fields[k].FieldDef, &q.Fields[k].Rules)
+				normalizeLookup(&q.Fields[k].FieldDef, &q.Fields[k].Lookup)
 			}
 		}
 	}
@@ -228,26 +241,23 @@ func normalizeField(field *meta.FieldDef, rules *Rules) {
 
 // normalizeLookup keeps lookup settings on lookups only, and drops what
 // means nothing outside an object.
-func normalizeLookup(q *Question) {
-	q.RelationshipName, q.DeleteConstraint = nil, nil
-	if !q.IsLookup() {
-		q.Lookup = nil
-		if q.Type != meta.TypeReference {
-			q.ReferenceTo = nil
-		}
+func normalizeLookup(field *meta.FieldDef, lookup **Lookup) {
+	field.RelationshipName, field.DeleteConstraint = nil, nil
+	if field.Type != meta.TypeReference {
+		*lookup, field.ReferenceTo = nil, nil
 		return
 	}
-	if q.Lookup == nil {
+	if *lookup == nil {
 		return
 	}
-	q.Lookup.Filter = trimmed(q.Lookup.Filter)
+	(*lookup).Filter = trimmed((*lookup).Filter)
 	show := []string{}
-	for _, name := range q.Lookup.Show {
+	for _, name := range (*lookup).Show {
 		if name = strings.TrimSpace(name); name != "" {
 			show = append(show, name)
 		}
 	}
-	q.Lookup.Show = show
+	(*lookup).Show = show
 }
 
 func trimmed(text *string) *string {
@@ -259,10 +269,10 @@ func trimmed(text *string) *string {
 }
 
 // standIn is the field as the shared field checks see it: they refuse
-// formulas outside an object, so a calculation stands in as text and is
-// checked by checkCalculations instead.
+// formulas and lookups outside an object, so these stand in as text and are
+// checked by checkCalculations and CheckLookups instead.
 func standIn(field meta.FieldDef) meta.FieldDef {
-	if IsCalculated(field) {
+	if IsCalculated(field) || field.Type == meta.TypeReference {
 		field.Type = meta.TypeText
 	}
 	if len(field.Fields) > 0 {
@@ -297,12 +307,10 @@ func Validate(form Form) error {
 	fields := make([]meta.FieldDef, len(questions))
 	for i, q := range questions {
 		fields[i] = standIn(q.Def())
-		if q.IsLookup() {
-			if q.ReferenceTo == nil || strings.TrimSpace(*q.ReferenceTo) == "" {
-				return fail("'%s' needs an object to look up", q.Label)
-			}
-			// Lookups are checked against the objects by CheckLookups.
-			fields[i].Type = meta.TypeText
+	}
+	for _, p := range definition.Pickers() {
+		if p.ReferenceTo == nil || strings.TrimSpace(*p.ReferenceTo) == "" {
+			return fail("%s needs an object to look up", p.What())
 		}
 	}
 	if err := objects.ValidateFields(fields); err != nil {
@@ -379,15 +387,18 @@ func CheckChange(previous, next Definition, entries int) error {
 		if q.Type != old.Type {
 			return fail("'%s' already has answers, so its kind of answer cannot change; add a new question instead", old.Label)
 		}
-		if old.IsLookup() && *q.ReferenceTo != *old.ReferenceTo {
-			return fail("'%s' already has answers, so it cannot look up another object; add a new question instead", old.Label)
-		}
 		for _, oldColumn := range old.Fields {
 			for _, column := range q.Fields {
 				if column.APIName == oldColumn.APIName && column.Type != oldColumn.Type {
 					return fail("'%s' in '%s' already has answers, so its kind of answer cannot change", oldColumn.Label, old.Label)
 				}
 			}
+		}
+	}
+	for _, old := range previous.Pickers() {
+		p, ok := next.Picker(old.Name())
+		if ok && p.ReferenceTo != nil && old.ReferenceTo != nil && *p.ReferenceTo != *old.ReferenceTo {
+			return fail("%s already has answers, so it cannot look up another object; add a new one instead", old.What())
 		}
 	}
 	return nil

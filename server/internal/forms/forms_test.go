@@ -93,7 +93,7 @@ func TestValidateRefusesFormsThatCannotWork(t *testing.T) {
 		"no questions":  {func(f *Form) { f.Definition.Sections = nil }, "at least one question"},
 		"twice":         {func(f *Form) { question(f, 1).APIName = "name" }, "Duplicate field 'name'"},
 		"lookup":        {func(f *Form) { question(f, 1).Type = meta.TypeReference }, "'Email' needs an object to look up"},
-		"row lookup":    {func(f *Form) { question(f, 3).Fields[0].Type = meta.TypeReference }, "cannot be a reference field"},
+		"row lookup":    {func(f *Form) { question(f, 3).Fields[0].Type = meta.TypeReference }, "'Name' in 'Children' needs an object to look up"},
 		"bad condition": {func(f *Form) { question(f, 3).HiddenWhen = ptr("hasKids AND") }, "Hidden when on 'Children': Syntax error"},
 		"reads unasked": {func(f *Form) { question(f, 3).HiddenWhen = ptr("pets > 0") }, "reads 'pets', which it cannot see"},
 		"reads itself":  {func(f *Form) { question(f, 3).RequiredWhen = ptr("COUNT(kids) = 0") }, "Required when on 'Children' cannot read its own answer"},
