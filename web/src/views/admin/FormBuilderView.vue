@@ -461,7 +461,7 @@ watch(() => route.params.id, () => {
 .column { padding: 8px 0; border-bottom: 1px solid var(--bs-border-color); }
 .column:last-of-type { border-bottom: 0; }
 .question-rules { margin: 4px 0 12px; }
-.column-row { display: grid; grid-template-columns: 2fr 1.5fr 1.2fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
+.column-row { display: grid; grid-template-columns: 2fr 1.5fr 1.6fr 2fr 1.2fr auto; gap: 8px; align-items: center; margin: 8px 0; }
 .status-row { display: flex; gap: 8px; margin-bottom: 8px; max-width: 520px; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .rows { width: 90px; }
