@@ -28,6 +28,10 @@ type Rules struct {
 	HiddenWhen *string `json:"hiddenWhen,omitempty"`
 	// RequiredWhen, when set, decides instead of the field's Required.
 	RequiredWhen *string `json:"requiredWhen,omitempty"`
+	// DefaultFormula, when set, works out the field's default from the other
+	// answers instead of DefaultValue. It follows them while the field is
+	// left blank; anything typed in wins.
+	DefaultFormula *string `json:"defaultFormula,omitempty"`
 	// Width is how much of a row the field takes, in twelfths; 0 is all of it.
 	Width int `json:"width,omitempty"`
 	// NewRow starts a row with this field, even if the one before has room.
@@ -226,13 +230,20 @@ func normalizeField(field *meta.FieldDef, rules *Rules) {
 	field.Fields = nil
 	rules.HiddenWhen = trimmed(rules.HiddenWhen)
 	rules.RequiredWhen = trimmed(rules.RequiredWhen)
+	rules.DefaultFormula = trimmed(rules.DefaultFormula)
+	if rules.DefaultFormula != nil {
+		field.DefaultValue = nil
+	}
 	if rules.Width == 12 {
 		rules.Width = 0
+	}
+	if field.Type == meta.TypeRepeat {
+		field.DefaultValue, rules.DefaultFormula = nil, nil
 	}
 	if !IsCalculated(*field) {
 		return
 	}
-	field.Required, field.DefaultValue, rules.RequiredWhen = false, nil, nil
+	field.Required, field.DefaultValue, rules.RequiredWhen, rules.DefaultFormula = false, nil, nil, nil
 	if field.FormulaReturnType == nil {
 		number := meta.TypeNumber
 		field.FormulaReturnType = &number

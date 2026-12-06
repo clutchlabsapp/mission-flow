@@ -2,8 +2,10 @@ package forms
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
@@ -15,8 +17,11 @@ import (
 // can still tag every entry, and nothing typed into a field that was then
 // hidden is kept. Calculations are always worked out, shown or not.
 //
-// Hiding a field can change what other formulas see and so hide or show
-// more, so it repeats until nothing changes. Rows work the same way inside
+// A default can be a formula over the other answers; it follows them while
+// the field is left blank, and anything typed in wins.
+//
+// Hiding a field or working out a default can change what other formulas
+// see, so it repeats until nothing changes. Rows work the same way inside
 // each row, reading that row and the questions people answer.
 //
 // The web app works this out the same way, so what a person sees is what
@@ -48,13 +53,30 @@ func typed(value any, field meta.FieldDef) any {
 	return coerced
 }
 
-// orDefault is the answer, or the field's default when it is blank.
-func orDefault(value any, field meta.FieldDef) any {
-	if meta.IsBlank(value) {
+// defaultOf is the field's default: fixed, or worked out from fields, the
+// answers as they stand. One that fails or does not fit is blank.
+func defaultOf(field meta.FieldDef, rules Rules, fields map[string]any) any {
+	if rules.DefaultFormula == nil {
 		return typed(field.DefaultValue, field)
+	}
+	value, err := formula.Evaluate(*rules.DefaultFormula, formula.Context{Fields: fields})
+	if err != nil {
+		return nil
+	}
+	return typed(value, field)
+}
+
+// orDefault is the answer, or the field's default when it is blank.
+func orDefault(value any, field meta.FieldDef, rules Rules, fields map[string]any) any {
+	if meta.IsBlank(value) {
+		return defaultOf(field, rules, fields)
 	}
 	return value
 }
+
+// rounds bounds the working through: hiding fields and working out
+// defaults can each change what the next round sees.
+func rounds(fields int) int { return 2*fields + 2 }
 
 func notBlank(value any) bool { return value != false && !meta.IsBlank(value) }
 
@@ -71,17 +93,18 @@ func work(definition Definition, input map[string]any) worked {
 	for _, q := range questions {
 		visible[q.APIName] = !q.Hidden
 	}
-	result := worked{visible: visible, rows: map[string][]workedRow{}}
-	for range len(questions) + 1 {
+	result := worked{visible: visible, rows: map[string][]workedRow{}, values: map[string]any{}}
+	for range rounds(len(questions)) {
+		before := result.values
 		answers := map[string]any{}
 		for _, q := range questions {
 			if IsCalculated(q.FieldDef) || q.Type == meta.TypeRepeat {
 				continue
 			}
 			if visible[q.APIName] {
-				answers[q.APIName] = orDefault(given[q.APIName], q.FieldDef)
+				answers[q.APIName] = orDefault(given[q.APIName], q.FieldDef, q.Rules, before)
 			} else {
-				answers[q.APIName] = typed(q.DefaultValue, q.FieldDef)
+				answers[q.APIName] = defaultOf(q.FieldDef, q.Rules, before)
 			}
 		}
 		for _, q := range questions {
@@ -104,7 +127,7 @@ func work(definition Definition, input map[string]any) worked {
 		}
 		fields := Calculate(definition, answers)
 		result.values = fields
-		changed := false
+		changed := !reflect.DeepEqual(before, fields)
 		for _, q := range questions {
 			shown := !decide(q.Hidden, q.HiddenWhen, fields)
 			if shown != visible[q.APIName] {
@@ -143,21 +166,24 @@ func workRow(q Question, raw map[string]any, answered map[string]any) workedRow 
 			row.blank = false
 		}
 	}
-	for range len(q.Fields) + 1 {
+	row.values = map[string]any{}
+	for range rounds(len(q.Fields)) {
+		before := row.values
+		seen := rowFields(q, before, answered)
 		values := map[string]any{}
 		for _, column := range q.Fields {
 			if IsCalculated(column.FieldDef) {
 				continue
 			}
 			if row.visible[column.APIName] {
-				values[column.APIName] = orDefault(given[column.APIName], column.FieldDef)
+				values[column.APIName] = orDefault(given[column.APIName], column.FieldDef, column.Rules, seen)
 			} else {
-				values[column.APIName] = typed(column.DefaultValue, column.FieldDef)
+				values[column.APIName] = defaultOf(column.FieldDef, column.Rules, seen)
 			}
 		}
 		row.values = calculateRow(q, values, answered)
 		fields := rowFields(q, row.values, answered)
-		changed := false
+		changed := !reflect.DeepEqual(before, row.values)
 		for _, column := range q.Fields {
 			shown := !decide(column.Hidden, column.HiddenWhen, fields)
 			if shown != row.visible[column.APIName] {
@@ -199,7 +225,7 @@ func Answers(definition Definition, input map[string]any) (meta.Data, error) {
 		}
 		value, given := input[q.APIName]
 		if !given || meta.IsBlank(value) {
-			value = q.DefaultValue
+			value = w.values[q.APIName]
 		}
 		coerced, wrong := records.Coerce(value, q.FieldDef)
 		if wrong != nil {
@@ -252,7 +278,7 @@ func checkRows(q Question, value any, w worked, answered map[string]any, problem
 			}
 			v := raw[column.APIName]
 			if meta.IsBlank(v) {
-				v = column.DefaultValue
+				v = row.values[column.APIName]
 			}
 			coerced, wrong := records.Coerce(v, column.FieldDef)
 			if wrong != nil {

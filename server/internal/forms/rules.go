@@ -107,6 +107,11 @@ func checkRuleFormulas(rules Rules, label, self string, readable map[string]bool
 			return err
 		}
 	}
+	if rules.DefaultFormula != nil {
+		if err := checkExpr("The default on "+label, *rules.DefaultFormula, self, readable, nil); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
