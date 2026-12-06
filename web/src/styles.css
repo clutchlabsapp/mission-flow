@@ -687,3 +687,22 @@ body.has-overlay { overflow: hidden; }
 .comment-meta .spacer { flex: 1; }
 .comment-meta button { padding: 2px 8px; font-size: 12px; }
 .comment-body { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* A help page, rendered from markdown by the server. */
+.help-content { font-size: 15px; line-height: 1.6; max-width: 860px; }
+.help-content h2 { font-size: 21px; margin: 28px 0 10px; }
+.help-content h3 { font-size: 17px; margin: 22px 0 8px; }
+.help-content h4 { font-size: 15px; margin: 18px 0 6px; }
+.help-content > :first-child { margin-top: 0; }
+.help-content p, .help-content ul, .help-content ol, .help-content blockquote, .help-content pre { margin: 0 0 12px; }
+.help-content img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; margin: 4px 0; }
+.help-content table { border-collapse: collapse; margin: 0 0 14px; display: block; overflow-x: auto; max-width: 100%; }
+.help-content th, .help-content td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; }
+.help-content th { background: var(--surface-2); text-align: left; }
+/* The docs head contents tables with blank headings; they say nothing. */
+.help-content thead:not(:has(th:not(:empty))) { display: none; }
+.help-content code { font-size: 0.9em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; color: inherit; }
+.help-content pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.help-content pre code { background: none; padding: 0; }
+.help-content blockquote { border-left: 3px solid var(--border); padding-left: 12px; color: var(--muted); }
+.help-content hr { margin: 20px 0; border-color: var(--border); }

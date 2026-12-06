@@ -66,6 +66,12 @@ const LABELS: Record<string, string> = {
   'form.updated': 'Form changed',
   'form.deleted': 'Form deleted',
   'form.entryDeleted': 'Form entry deleted',
+  'help.created': 'Help page created',
+  'help.updated': 'Help page changed',
+  'help.moved': 'Help page moved',
+  'help.reset': 'Help page reset',
+  'help.deleted': 'Help page deleted',
+  'help.imageUploaded': 'Help picture uploaded',
 }
 
 function label(entry: AuditEntry) {

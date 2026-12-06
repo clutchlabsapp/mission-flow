@@ -428,3 +428,33 @@ export interface FormEntry {
   updatedAt?: string
   updatedBy?: string
 }
+
+/** A help page as the list shows it, in reading order. */
+export interface HelpEntry {
+  id: string
+  slug: string
+  title: string
+  parentId: string | null
+  position: number
+  adminOnly: boolean
+  /** Came with Mission Flow, so it can be reset. */
+  shipped: boolean
+  /** Differs from the version it came as. */
+  edited: boolean
+  /** A newer version came with an update, and the page's edits kept it out. */
+  updateAvailable: boolean
+}
+
+export interface HelpPage extends HelpEntry {
+  /** Rendered and made safe by the server. */
+  html: string
+  /** The markdown, for administrators. */
+  body?: string
+  updatedAt?: string
+}
+
+export interface HelpFound {
+  slug: string
+  title: string
+  snippet: string
+}
