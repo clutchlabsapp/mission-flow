@@ -7,7 +7,9 @@ volunteer sign-up, an event registration, an application. Nobody needs an
 account. Each filled-in form is an **entry**, kept with its form and moved
 through the form's own statuses, such as *New*, *In review* and *Done*.
 
-Entries are not records of an object. Only administrators see them.
+Entries are not records of an object. Only administrators see them. A form
+reaches records in one place only: a [record lookup](#record-lookups)
+question, which saves the id of the record picked.
 
 ## Making a form
 
@@ -26,11 +28,12 @@ Each question has:
 | Setting | What it does |
 | --- | --- |
 | Question | The wording people see |
-| Kind of answer | Short answer, paragraph, email, phone, web address, number, amount of money, percent, tick box, date, date and time, pick one, pick several, repeating rows, or calculated |
-| Name | What the answer is stored under and what conditions call it. Made from the wording; fixed once saved, so entries already in keep their answers |
+| Kind of answer | Short answer, paragraph, email, phone, web address, number, amount of money, percent, tick box, date, date and time, pick one, pick several, repeating rows, calculated, or record lookup |
+| Name | What the answer is stored under and what formulas call it. Made from the wording; fixed once saved, so entries already in keep their answers |
 | Help text | A hint beside the question |
-| Ask only when | A condition; see below |
-| Required | Must be answered. A required tick box must be ticked, as in *I agree to the terms* |
+| Hidden, and its formula | Keeps the question off the page; see [Hidden and required](#hidden-and-required) |
+| Required, and its formula | Must be answered. A required tick box must be ticked, as in *I agree to the terms* |
+| Width, Start a new row | Where it sits on the page; see [Layout](#layout) |
 
 Answers are checked the way [fields](fields.md) are: an email must look like
 one, a number must be a number, a choice must be on the list. Every problem is
@@ -69,22 +72,72 @@ again when the entry is sent, ignoring anything sent for it, and saves the
 result with the entry. A calculation that cannot be worked out, such as one
 dividing by zero, is left blank.
 
-### Asking only when
+### Hidden and required
 
-*Ask only when* is a [formula](formulas.md) over the other answers, by their
-names:
+Every question, and every field of a repeating question's rows, has two tick
+boxes: **Hidden** and **Required**. Beside each is a box for a
+[formula](formulas.md). Leave the formula blank and the tick box decides.
+Write one and the formula decides instead, as the other answers change:
 
-| Condition | Asks the question when |
+| Hidden when | Hides the question while |
 | --- | --- |
-| `hasChildren` | The *Has children* box is ticked |
-| `size = 'L'` | *Size* is L |
-| `age >= 18` | *Age* is 18 or more |
-| `total >= 100` | The calculated *Total* is 100 or more |
-| `COUNT(children) > 2` | More than two rows of *Children* are filled in |
+| `NOT(hasChildren)` | The *Has children* box is not ticked |
+| `size <> 'L'` | *Size* is anything but L |
+| `total < 100` | The calculated *Total* is under 100 |
+| `COUNT(children) <= 2` | Two or fewer rows of *Children* are filled in |
 
-A question not asked is not saved, even if it was answered before the answer
-that hid it changed. Hiding a question also hides the questions that depend on
-it.
+| Required when | Must be answered while |
+| --- | --- |
+| `wantsCall` | The *Call me* box is ticked |
+| `age < 18` | *Age* is under 18 |
+
+A formula on a row's field reads that row's fields and the questions people
+answer: on a *Children* row, `NOT(attending)` hides a field until that child's
+*Attending* box is ticked. A formula that cannot be worked out leaves the tick
+box in charge.
+
+**What a hidden question saves.** Only its default, or its calculation, never
+anything typed into it. So a hidden question with a default tags every entry,
+such as *Source: website*, and a hidden calculation still saves its result.
+Anything typed into a question that is then hidden is dropped. Hiding a
+question can hide the questions whose formulas read it.
+
+## Layout
+
+Each question takes a **width** of its row: a quarter, a third, a half, two
+thirds, three quarters, or the whole row. Questions sit side by side until a
+row is full, then wrap. Tick **Start a new row** to begin a row with a
+question even if the one before has room. On a phone, every question takes
+the whole row.
+
+Row fields of a repeating question have widths too, laid out inside each row.
+
+The **Preview** under the questions shows the form as people will see it, and
+follows its formulas as you fill it in. Nothing typed into the preview is
+saved.
+
+## Record lookups
+
+A **record lookup** question picks a record, such as the site someone
+volunteers at or the church that referred them. Choose:
+
+| Setting | What it does |
+| --- | --- |
+| Records of | The object to pick from. Fixed once the form has entries |
+| Only offer records where | A [formula](formulas.md) over the record's own fields, such as `active` or `type = 'school'`. `$Form.name` reads this form's answer to *name*, so the list can follow other answers: `site = $Form.site` offers only programs at the site picked above. Blank offers every record |
+| Show each choice as | The fields that label each choice, such as *Name* and *City*. None ticked shows the record's name |
+
+People type part of a name and pick from what matches, up to 25 at a time.
+The form shows only records the filter lets through, and only the fields
+ticked to label them; nothing else about the records leaves the server.
+Sealed (encrypted) fields cannot label a choice.
+
+The entry saves the record's id, and the entries screen shows its name, linked
+to the record. When the entry is sent, the server checks the record again: if
+it is gone, or the filter no longer lets it through given the other answers,
+the person is asked to choose again.
+
+Lookups cannot go inside repeating rows.
 
 ## Statuses
 
