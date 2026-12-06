@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"
+	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
@@ -107,6 +109,7 @@ func run(args []string, log *slog.Logger) error {
 	if seeded {
 		log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
 	}
+	syncHelp(ctx, database, help.Docs(), log)
 
 	server := &http.Server{
 		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
@@ -198,4 +201,25 @@ func withWebApp(webRoot string, api http.Handler, log *slog.Logger) http.Handler
 	}
 	log.Info("no web app built in and WEB_ROOT is unset; serving the API only")
 	return api
+}
+
+// syncHelp brings in the help pages this build shipped with. Help is not
+// worth refusing to start over, so a failure is only logged.
+func syncHelp(ctx context.Context, database *db.DB, docs fs.FS, log *slog.Logger) {
+	shipped, err := help.Read(docs)
+	if err == nil && len(shipped) == 0 {
+		log.Warn("this build has no docs to start the help pages from; run make build-docs before building")
+		return
+	}
+	var done help.Synced
+	if err == nil {
+		done, err = help.Sync(ctx, database, shipped)
+	}
+	if err != nil {
+		log.Error("could not update the help pages", "error", err)
+		return
+	}
+	if done != (help.Synced{}) {
+		log.Info("help pages updated from the docs", "added", done.Added, "followed", done.Followed)
+	}
 }

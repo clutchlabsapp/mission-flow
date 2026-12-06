@@ -9,3 +9,5 @@
 # Local web builds; the image copies in its own.
 server/internal/webapp/site/*
 !server/internal/webapp/site/README.md
+server/internal/help/shipped/*
+!server/internal/help/shipped/.placeholder

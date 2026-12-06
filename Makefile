@@ -1,4 +1,4 @@
-.PHONY: db server web dev migrate seed test build-web build serve-all docs-screenshots image push
+.PHONY: db server web dev migrate seed test build-web build-docs build serve-all docs-screenshots image push
 
 # Only for Postgres; SQLite is the default and needs no database server.
 # Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
@@ -9,7 +9,7 @@ db:
 		postgres:16-alpine
 
 # The server. Pure Go, so it builds the same on Windows, Linux and Mac.
-server:
+server: build-docs
 	cd server && go run . serve --hostname 0.0.0.0 --port 8080
 
 migrate:
@@ -27,13 +27,19 @@ build-web:
 	find server/internal/webapp/site -mindepth 1 ! -name README.md -exec rm -rf {} +
 	cp -R web/dist/. server/internal/webapp/site/
 
-# One binary holding the API and the web app: bin/mission-flow.
-build: build-web
+# Copies docs/ into the server, which embeds it as the help pages a new
+# install starts with.
+build-docs:
+	find server/internal/help/shipped -mindepth 1 ! -name .placeholder -exec rm -rf {} +
+	cp -R docs/. server/internal/help/shipped/
+
+# One binary holding the API, the web app and the docs: bin/mission-flow.
+build: build-web build-docs
 	cd server && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/mission-flow .
 
 # Serves the built web app from the API, the way the container does.
 # One process, one port — no Vite, no proxy.
-serve-all: build-web
+serve-all: build-web build-docs
 	cd server && go run . serve --hostname 0.0.0.0 --port 8080
 
 # SQLite always; Postgres too when TEST_DATABASE_URL is set. Then the
@@ -46,7 +52,7 @@ test:
 # docs' sample organisation. Needs Playwright's Chromium once:
 #   cd web && npx playwright install chromium
 # Pass names to retake only some: make docs-screenshots SHOTS="home view-builder"
-docs-screenshots: build-web
+docs-screenshots: build-web build-docs
 	cd server && go build -o ../bin/mission-flow .
 	node web/scripts/docs-screenshots.mjs $(SHOTS)
 

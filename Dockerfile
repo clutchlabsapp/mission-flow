@@ -46,6 +46,8 @@ RUN go mod download
 COPY server/ ./
 # The web build is embedded in the binary, so the image needs no WEB_ROOT.
 COPY --from=web /web/dist/ ./internal/webapp/site/
+# So are the docs, as the help pages a new install starts with.
+COPY docs/ ./internal/help/shipped/
 
 # Pure Go (the SQLite driver included), so the binary is static and the
 # runtime image needs no compiler libraries. -s -w drops debug symbols.
