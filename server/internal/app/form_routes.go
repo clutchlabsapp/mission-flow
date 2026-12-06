@@ -21,6 +21,7 @@ func (a *App) formRoutes(router *api.Router) {
 	router.Handle("DELETE /api/admin/forms/{id}", a.deleteForm)
 	router.Handle("GET /api/forms/{slug}", a.publicForm)
 	router.Handle("POST /api/forms/{slug}/submit", a.submitForm)
+	router.Handle("POST /api/forms/{slug}/lookup/{question}", a.lookupChoices)
 }
 
 type formSummary struct {
@@ -89,6 +90,13 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 	}
 	forms.Normalize(&f.Definition)
 	if err := forms.Validate(*f); err != nil {
+		return err
+	}
+	schemas, err := a.newRecordService(&auth.Context{IsAdmin: true}).Schemas(ctx)
+	if err != nil {
+		return err
+	}
+	if err := forms.CheckLookups(f.Definition, schemas); err != nil {
 		return err
 	}
 	taken, err := forms.SlugTaken(ctx, a.DB, f.Slug, f.ID)
@@ -224,6 +232,9 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 	}
 	data, err := forms.Answers(f.Definition, input.Values)
 	if err != nil {
+		return nil, err
+	}
+	if err := a.checkLookups(r.Context(), *f, data); err != nil {
 		return nil, err
 	}
 	if _, err := forms.Submit(r.Context(), a.DB, *f, data); err != nil {

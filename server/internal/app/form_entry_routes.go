@@ -29,15 +29,17 @@ func entryJSON(e forms.Entry) entryBody {
 }
 
 type entryPage struct {
-	Entries  []entryBody `json:"entries"`
-	Total    int         `json:"total"`
-	Page     int         `json:"page"`
-	PageSize int         `json:"pageSize"`
+	Entries []entryBody `json:"entries"`
+	// Labels names the records lookup answers point at, by id.
+	Labels   map[string]string `json:"labels"`
+	Total    int               `json:"total"`
+	Page     int               `json:"page"`
+	PageSize int               `json:"pageSize"`
 }
 
 // formEntries takes status, page and pageSize (default 50), newest first.
 func (a *App) formEntries(r *http.Request) (any, error) {
-	f, _, err := a.findForm(r)
+	f, caller, err := a.findForm(r)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +58,8 @@ func (a *App) formEntries(r *http.Request) (any, error) {
 	for i, e := range found {
 		out.Entries[i] = entryJSON(e)
 	}
-	return out, nil
+	out.Labels, err = a.lookupLabels(r.Context(), caller, *f, found)
+	return out, err
 }
 
 func (a *App) findEntry(r *http.Request) (*forms.Form, *forms.Entry, *auth.Context, error) {

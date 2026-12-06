@@ -62,6 +62,8 @@ type Question struct {
 	meta.FieldDef
 	Rules
 	Fields []Column `json:"fields,omitempty"`
+	// Lookup is how a lookup question finds and shows its records.
+	Lookup *Lookup `json:"lookup,omitempty"`
 }
 
 // UnmarshalJSON reads the field, its rules and its columns side by side.
@@ -73,13 +75,14 @@ func (q *Question) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &q.Rules); err != nil {
 		return err
 	}
-	var columns struct {
+	var extra struct {
 		Fields []Column `json:"fields"`
+		Lookup *Lookup  `json:"lookup"`
 	}
-	if err := json.Unmarshal(data, &columns); err != nil {
+	if err := json.Unmarshal(data, &extra); err != nil {
 		return err
 	}
-	q.Fields = columns.Fields
+	q.Fields, q.Lookup = extra.Fields, extra.Lookup
 	return nil
 }
 
@@ -192,6 +195,7 @@ func Normalize(d *Definition) {
 		for j := range d.Sections[i].Fields {
 			q := &d.Sections[i].Fields[j]
 			normalizeField(&q.FieldDef, &q.Rules)
+			normalizeLookup(q)
 			for k := range q.Fields {
 				normalizeField(&q.Fields[k].FieldDef, &q.Fields[k].Rules)
 			}
@@ -220,6 +224,30 @@ func normalizeField(field *meta.FieldDef, rules *Rules) {
 		number := meta.TypeNumber
 		field.FormulaReturnType = &number
 	}
+}
+
+// normalizeLookup keeps lookup settings on lookups only, and drops what
+// means nothing outside an object.
+func normalizeLookup(q *Question) {
+	q.RelationshipName, q.DeleteConstraint = nil, nil
+	if !q.IsLookup() {
+		q.Lookup = nil
+		if q.Type != meta.TypeReference {
+			q.ReferenceTo = nil
+		}
+		return
+	}
+	if q.Lookup == nil {
+		return
+	}
+	q.Lookup.Filter = trimmed(q.Lookup.Filter)
+	show := []string{}
+	for _, name := range q.Lookup.Show {
+		if name = strings.TrimSpace(name); name != "" {
+			show = append(show, name)
+		}
+	}
+	q.Lookup.Show = show
 }
 
 func trimmed(text *string) *string {
@@ -269,6 +297,13 @@ func Validate(form Form) error {
 	fields := make([]meta.FieldDef, len(questions))
 	for i, q := range questions {
 		fields[i] = standIn(q.Def())
+		if q.IsLookup() {
+			if q.ReferenceTo == nil || strings.TrimSpace(*q.ReferenceTo) == "" {
+				return fail("'%s' needs an object to look up", q.Label)
+			}
+			// Lookups are checked against the objects by CheckLookups.
+			fields[i].Type = meta.TypeText
+		}
 	}
 	if err := objects.ValidateFields(fields); err != nil {
 		return err
@@ -343,6 +378,9 @@ func CheckChange(previous, next Definition, entries int) error {
 		}
 		if q.Type != old.Type {
 			return fail("'%s' already has answers, so its kind of answer cannot change; add a new question instead", old.Label)
+		}
+		if old.IsLookup() && *q.ReferenceTo != *old.ReferenceTo {
+			return fail("'%s' already has answers, so it cannot look up another object; add a new question instead", old.Label)
 		}
 		for _, oldColumn := range old.Fields {
 			for _, column := range q.Fields {
