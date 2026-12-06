@@ -27,6 +27,9 @@ longer version.
 Your administrator can add help to any field, so the ones you see may be
 specific to your organization.
 
+**Help** in the left nav opens this guide inside the app, with a search box.
+Your administrators may have added pages about how your organization works.
+
 ## What's in the left nav
 
 **Objects** — the records you work with:

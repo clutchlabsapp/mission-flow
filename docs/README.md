@@ -49,6 +49,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Views](admin/views.md) | List screens and reports, and how they behave |
 | [Forms](admin/forms.md) | Public pages, and working through their entries |
+| [Help pages](admin/help-pages.md) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Branding](admin/branding.md) | Name, logo, colours, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |

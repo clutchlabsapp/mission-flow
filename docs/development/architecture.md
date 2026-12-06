@@ -353,6 +353,24 @@ forms package reseals entries and their events when a form switches one, and
 the key check and `rekey` cover them alongside objects. `App generate-key` runs before the
 application boots, so it works even while a bad key is what stops startup.
 
+## Help pages
+
+`make build-docs` (and the Dockerfile) copies `docs/` into
+`server/internal/help/shipped`, which the binary embeds. On each start
+`help.Sync` reads it — titles from each file's first heading, parents from the
+nearest README, order from that README's contents list — into `help_pages`.
+Each shipped row keeps its `source` file and the `shipped_hash` of the version
+it last matched: when the row's own words still hash to that, it is unedited
+and follows a newer version; otherwise it keeps its words and the API reports
+`updateAvailable`. Deleted shipped rows are kept with `deleted_at`, so the
+next start does not add them again.
+
+Pages render on the server with goldmark, without its unsafe mode, so raw HTML
+and `javascript:` links never reach the browser. Relative `.md` links become
+`/help/<slug>` and `images/` pictures `/api/help/images/<name>`; uploaded
+pictures are rows in `files`, named in `help_images`, and win over shipped
+ones of the same name.
+
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's
