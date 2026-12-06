@@ -2,10 +2,11 @@ package app
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -23,13 +24,8 @@ func (a *App) lookupReader() *records.Service {
 	return a.newRecordService(&auth.Context{IsAdmin: true, Name: "Forms"})
 }
 
-// Lookup searches read at most this many records looking for matches, and
-// send back at most MaxLookupChoices.
-const (
-	MaxLookupChoices = 25
-	lookupPageSize   = 200
-	lookupMaxPages   = 10
-)
+// A lookup search sends back at most MaxLookupChoices.
+const MaxLookupChoices = 25
 
 type lookupRequest struct {
 	Values map[string]any `json:"values"`
@@ -128,40 +124,30 @@ func (a *App) previewChoices(r *http.Request) (any, error) {
 	return a.findChoices(r.Context(), input.Definition, p, schema, input.lookupRequest)
 }
 
-// findChoices reads the object's records in name order, matching what was
-// typed, until it has enough that pass the filter. A lookup in rows reads
-// the row it is in.
+// findChoices is the records that match what was typed and pass the
+// lookup's filters, in name order. A lookup in rows reads the row it is in.
 func (a *App) findChoices(ctx context.Context, definition forms.Definition, p forms.Picker, schema meta.ObjectSchema, input lookupRequest) (lookupReply, error) {
 	values := forms.Values(definition, input.Values)
 	var row map[string]any
 	if p.In != nil {
 		row = forms.RowValues(definition, input.Values, p.In.APIName, input.Row)
 	}
-	reader := a.lookupReader()
-	reply := lookupReply{Choices: []lookupChoice{}}
-	for page := 1; page <= lookupMaxPages; page++ {
-		found, err := reader.List(ctx, schema, records.ListQuery{
-			Page: page, PageSize: lookupPageSize, Search: strings.TrimSpace(input.Search),
-			SortField: schema.NameField, SortDirection: meta.Asc,
-		})
-		if err != nil {
-			return lookupReply{}, err
-		}
-		for _, record := range found.Records {
-			if !p.Matches(schema, record.Data, values, row) {
-				continue
-			}
-			if len(reply.Choices) == MaxLookupChoices {
-				reply.More = true
-				return reply, nil
-			}
-			reply.Choices = append(reply.Choices, lookupChoice{ID: record.ID, Label: choiceLabel(p, schema, record)})
-		}
-		if page*lookupPageSize >= found.Total {
-			return reply, nil
-		}
+	filters, logic := p.Query(values, row)
+	found, err := a.lookupReader().List(ctx, schema, records.ListQuery{
+		PageSize: MaxLookupChoices + 1, Search: strings.TrimSpace(input.Search),
+		SortField: schema.NameField, SortDirection: meta.Asc, Filters: filters, FilterLogic: logic,
+	})
+	if err != nil {
+		return lookupReply{}, err
 	}
-	reply.More = true
+	reply := lookupReply{Choices: []lookupChoice{}}
+	for i, record := range found.Records {
+		if i == MaxLookupChoices {
+			reply.More = true
+			break
+		}
+		reply.Choices = append(reply.Choices, lookupChoice{ID: record.ID, Label: choiceLabel(p, schema, record)})
+	}
 	return reply, nil
 }
 
@@ -233,14 +219,11 @@ func (a *App) checkLookups(ctx context.Context, f forms.Form, data meta.Data) er
 			return err
 		}
 		for _, c := range chosen {
-			record, err := a.lookupReader().Get(ctx, schema, c.id)
+			offered, err := a.offers(ctx, p, schema, c.id, data, c.row)
 			if err != nil {
-				var failure api.Abort
-				if !errors.As(err, &failure) || failure.Status != http.StatusNotFound {
-					return err
-				}
+				return err
 			}
-			if err == nil && p.Matches(schema, record.Data, data, c.row) {
+			if offered {
 				continue
 			}
 			name, what := p.APIName, p.Label
@@ -255,6 +238,24 @@ func (a *App) checkLookups(ctx context.Context, f forms.Form, data meta.Data) er
 		return api.ValidationFailure{Errors: errs}
 	}
 	return nil
+}
+
+// offers is whether the lookup would offer the record, given the answers:
+// it still exists and passes the filters.
+func (a *App) offers(ctx context.Context, p forms.Picker, schema meta.ObjectSchema, id string, values, row map[string]any) (bool, error) {
+	if _, err := uuid.Parse(id); err != nil {
+		return false, nil
+	}
+	filters, logic := p.Query(values, row)
+	filters = append(filters, meta.ViewFilter{Field: "id", Op: meta.OpEq, Value: id})
+	if logic != "" {
+		logic = fmt.Sprintf("(%s) AND %d", logic, len(filters))
+	}
+	found, err := a.lookupReader().List(ctx, schema, records.ListQuery{PageSize: 1, Filters: filters, FilterLogic: logic})
+	if err != nil {
+		return false, err
+	}
+	return len(found.Records) > 0, nil
 }
 
 // lookupLabels names every record the entries' lookup answers point at, in

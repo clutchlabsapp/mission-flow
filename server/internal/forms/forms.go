@@ -250,7 +250,21 @@ func normalizeLookup(field *meta.FieldDef, lookup **Lookup) {
 	if *lookup == nil {
 		return
 	}
-	(*lookup).Filter = trimmed((*lookup).Filter)
+	l := *lookup
+	l.Logic = strings.TrimSpace(l.Logic)
+	for i := range l.Filters {
+		c := &l.Filters[i]
+		c.Field, c.Answer = strings.TrimSpace(c.Field), strings.TrimSpace(c.Answer)
+		if c.Op == meta.OpIsNull || c.Op == meta.OpNotNull {
+			c.Value, c.Answer = nil, ""
+		}
+		if c.Answer != "" {
+			c.Value = nil
+		}
+	}
+	if len(l.Filters) == 0 {
+		l.Filters, l.Logic = nil, ""
+	}
 	show := []string{}
 	for _, name := range (*lookup).Show {
 		if name = strings.TrimSpace(name); name != "" {

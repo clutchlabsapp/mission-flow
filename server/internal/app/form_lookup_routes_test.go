@@ -14,7 +14,7 @@ import (
 const helperForm = `{"name":"Helpers","slug":"helpers","definition":{"title":"Pick a helper","sections":[{"fields":[
 	{"apiName":"minimum","label":"Minimum","type":"number"},
 	{"apiName":"helper","label":"Helper","type":"reference","referenceTo":"person","required":true,
-	 "lookup":{"filter":"salary >= $Form.minimum","show":["name","salary"]}}]}]}}`
+	 "lookup":{"filters":[{"field":"salary","op":"gte","answer":"$Form.minimum"}],"show":["name","salary"]}}]}]}}`
 
 func TestLookupsOfferOnlyWhatTheirFilterAllows(t *testing.T) {
 	a := testApp(t, config.Config{})
@@ -30,9 +30,16 @@ func TestLookupsOfferOnlyWhatTheirFilterAllows(t *testing.T) {
 
 	for _, c := range []struct{ old, new, want string }{
 		{`"show":["name","salary"]`, `"show":["nope"]`, "shows 'nope', which is not a field on Person"},
-		{`salary >= $Form.minimum`, `salary >= $User.id`, "reads '$User.id'"},
-		{`salary >= $Form.minimum`, `salary >= $Form.helper`, "cannot read its own answer"},
-		{`salary >= $Form.minimum`, `salary >= group.name`, "through a lookup"},
+		{`"answer":"$Form.minimum"`, `"answer":"$User.id"`, "reads '$User.id'"},
+		{`"answer":"$Form.minimum"`, `"answer":"$Form.helper"`, "cannot read its own answer"},
+		{`"answer":"$Form.minimum"`, `"answer":"$Form.nope"`, "which the form does not ask"},
+		{`"field":"salary"`, `"field":"group.name"`, "compares 'group.name', which is not a field on Person"},
+		{`"op":"gte"`, `"op":"contains"`, `'Salary' cannot be compared with \"contains\"`},
+		{`"answer":"$Form.minimum"`, `"value":"lots"`, "Salary must be a number"},
+		{`"answer":"$Form.minimum"`, `"value":""`, "needs a value or an answer"},
+		{`"filters":[`, `"logic":"1 AND 2","filters":[`, "references filter 2, which does not exist"},
+		{`"filters":[`, `"logic":"(1","filters":[`, "Invalid filter logic"},
+		{`}],"show"`, `},{"field":"name","op":"notNull"}],"logic":"1","show"`, "leaves out filter 2"},
 		{`"referenceTo":"person"`, `"referenceTo":"planet"`, "looks up 'planet', which is not an object"},
 	} {
 		body := strings.Replace(helperForm, c.old, c.new, 1)
@@ -102,7 +109,7 @@ const shiftForm = `{"name":"Shifts","slug":"shifts","definition":{"title":"Shift
 	{"apiName":"shifts","label":"Shifts","type":"repeat","fields":[
 		{"apiName":"floor","label":"Floor","type":"number"},
 		{"apiName":"helper","label":"Helper","type":"reference","referenceTo":"person",
-		 "lookup":{"filter":"salary >= $Row.floor"}}]}]}]}}`
+		 "lookup":{"filters":[{"field":"salary","op":"gte","answer":"$Row.floor"}]}}]}]}]}}`
 
 func TestLookupsInRowsReadTheirRow(t *testing.T) {
 	a := testApp(t, config.Config{})
@@ -127,7 +134,7 @@ func TestLookupsInRowsReadTheirRow(t *testing.T) {
 		}
 	}
 	// Only a lookup in rows has a row.
-	top := strings.Replace(helperForm, `$Form.minimum`, `$Row.minimum`, 1)
+	top := strings.Replace(helperForm, `"$Form.minimum"`, `"$Row.minimum"`, 1)
 	if w := callAs(t, a, admin, "POST", "/api/admin/forms", top, nil); w.Code != 400 || !strings.Contains(w.Body.String(), "only a lookup in repeating rows has a row") {
 		t.Errorf("row outside rows: %d %s", w.Code, w.Body)
 	}
@@ -162,5 +169,31 @@ func TestLookupsInRowsReadTheirRow(t *testing.T) {
 	callAs(t, a, admin, "GET", "/api/admin/forms/"+made.ID+"/entries", "", &page)
 	if page.Labels[ids["Ann"]] != "Ann" || page.Labels[ids["Bo"]] != "Bo" {
 		t.Errorf("labels %v", page.Labels)
+	}
+}
+
+func TestLookupFiltersCombineByTheirLogic(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedObjects(t, a)
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	for name, salary := range map[string]string{"Ann": "10", "Bo": "50", "Cy": "100"} {
+		callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"`+name+`","salary":`+salary+`}}`, nil)
+	}
+	for logic, want := range map[string]string{"": "", "1 OR 2": "Ann, Cy", "NOT 1 AND NOT 2": "Bo"} {
+		form := `{"definition":{"title":"T","sections":[{"fields":[{"apiName":"p","label":"P","type":"reference","referenceTo":"person",
+			"lookup":{"logic":"` + logic + `","filters":[{"field":"salary","op":"gte","value":100},{"field":"name","op":"startsWith","value":"an"}]}}]}]},
+			"question":"p","values":{}}`
+		var reply lookupReply
+		if w := callAs(t, a, admin, "POST", "/api/admin/forms/lookup", form, &reply); w.Code != 200 {
+			t.Fatalf("%q: %d %s", logic, w.Code, w.Body)
+		}
+		var labels []string
+		for _, c := range reply.Choices {
+			labels = append(labels, c.Label)
+		}
+		if strings.Join(labels, ", ") != want {
+			t.Errorf("%q: got %v, want %s", logic, labels, want)
+		}
 	}
 }
