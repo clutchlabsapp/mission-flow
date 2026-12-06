@@ -85,28 +85,44 @@ func SlugTaken(ctx context.Context, d *db.DB, slug, exceptID string) (bool, erro
 }
 
 // Save inserts a form without an id, giving it one, or updates one with.
-func Save(ctx context.Context, d *db.DB, f *Form) error {
+// Anything in also runs on the same transaction, after the form is written,
+// such as rewriting its entries for a change of encryption.
+func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) error {
 	Normalize(&f.Definition)
 	definition, err := json.Marshal(f.Definition)
 	if err != nil {
 		return err
 	}
 	now := time.Now()
-	if f.ID == "" {
-		var createdBy any
+	inserting := f.ID == ""
+	var createdBy any
+	if inserting {
 		if f.CreatedBy != nil {
 			createdBy = d.ID(*f.CreatedBy)
 		}
 		f.ID, f.CreatedAt = db.NewID(), &now
-		_, err = d.Write.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
-			d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now))
-	} else {
-		_, err = d.Write.ExecContext(ctx, `UPDATE forms SET name = $1, slug = $2, definition = $3,
-			is_active = $4, updated_at = $5 WHERE id = $6`,
-			f.Name, f.Slug, string(definition), f.IsActive, d.Time(now), d.ID(f.ID))
 	}
-	f.UpdatedAt = &now
+	err = inTx(ctx, d, func(tx *sql.Tx) error {
+		var err error
+		if inserting {
+			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
+				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now))
+		} else {
+			_, err = tx.ExecContext(ctx, `UPDATE forms SET name = $1, slug = $2, definition = $3,
+				is_active = $4, updated_at = $5 WHERE id = $6`,
+				f.Name, f.Slug, string(definition), f.IsActive, d.Time(now), d.ID(f.ID))
+		}
+		for _, step := range also {
+			if err == nil {
+				err = step(tx)
+			}
+		}
+		return err
+	})
+	if err == nil {
+		f.UpdatedAt = &now
+	}
 	return err
 }
 

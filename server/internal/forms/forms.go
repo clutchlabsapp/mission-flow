@@ -225,7 +225,7 @@ func Normalize(d *Definition) {
 // never required and has no default, and it gives a number unless told
 // otherwise.
 func normalizeField(field *meta.FieldDef, rules *Rules) {
-	field.Unique, field.Indexed, field.Encrypted = false, false, false
+	field.Unique, field.Indexed = false, false
 	field.TrackHistory = nil
 	field.Fields = nil
 	rules.HiddenWhen = trimmed(rules.HiddenWhen)
@@ -300,6 +300,8 @@ func standIn(field meta.FieldDef) meta.FieldDef {
 	if IsCalculated(field) || field.Type == meta.TypeReference {
 		field.Type = meta.TypeText
 	}
+	// Encryption is checked by checkEncrypted; objects refuse it in rows.
+	field.Encrypted = false
 	if len(field.Fields) > 0 {
 		columns := make([]meta.FieldDef, len(field.Fields))
 		for i, column := range field.Fields {
@@ -328,6 +330,9 @@ func Validate(form Form) error {
 	}
 	if len(questions) > MaxQuestions {
 		return fail("A form can ask at most %d questions", MaxQuestions)
+	}
+	if err := checkEncrypted(questions); err != nil {
+		return err
 	}
 	fields := make([]meta.FieldDef, len(questions))
 	for i, q := range questions {
