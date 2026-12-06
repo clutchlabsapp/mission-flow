@@ -1,22 +1,38 @@
-/** Where the written documentation lives, for "learn more" links in help text. */
-const DOCS = 'https://github.com/clutchlabsapp/mission-flow/blob/main/docs'
+/** Where the documentation lives in the app, for "learn more" links in help text. */
+const DOCS = '/help'
 
 export const docs = {
-  fields: `${DOCS}/admin/fields.md`,
-  relationships: `${DOCS}/admin/relationships.md`,
-  formulas: `${DOCS}/admin/formulas.md`,
-  validationRules: `${DOCS}/admin/validation-rules.md`,
-  layouts: `${DOCS}/admin/layouts.md`,
-  permissions: `${DOCS}/admin/permissions.md`,
-  views: `${DOCS}/admin/views.md`,
-  schemaChanges: `${DOCS}/admin/changing-a-live-schema.md`,
-  starterSchema: `${DOCS}/admin/starter-schema.md`,
-  userGuide: `${DOCS}/guide/README.md`,
-  money: `${DOCS}/guide/money.md`,
-  events: `${DOCS}/integrations/events.md`,
-  apiTokens: `${DOCS}/integrations/api-tokens.md`,
-  fieldHistory: `${DOCS}/admin/field-history.md`,
-  auditLog: `${DOCS}/admin/audit-log.md`,
+  fields: `${DOCS}/admin/fields`,
+  relationships: `${DOCS}/admin/relationships`,
+  formulas: `${DOCS}/admin/formulas`,
+  validationRules: `${DOCS}/admin/validation-rules`,
+  layouts: `${DOCS}/admin/layouts`,
+  permissions: `${DOCS}/admin/permissions`,
+  views: `${DOCS}/admin/views`,
+  schemaChanges: `${DOCS}/admin/changing-a-live-schema`,
+  starterSchema: `${DOCS}/admin/starter-schema`,
+  userGuide: `${DOCS}/guide`,
+  money: `${DOCS}/guide/money`,
+  events: `${DOCS}/integrations/events`,
+  apiTokens: `${DOCS}/integrations/api-tokens`,
+  fieldHistory: `${DOCS}/admin/field-history`,
+  auditLog: `${DOCS}/admin/audit-log`,
+}
+
+/** The documentation as published in the repository, which older help text links to. */
+const PUBLISHED = 'https://github.com/clutchlabsapp/mission-flow/blob/main/docs/'
+
+/**
+ * A link to a published documentation page goes to the same page in the
+ * app: admin/fields.md#x is /help/admin/fields#x, and a folder's README is
+ * the folder.
+ */
+export function inApp(href: string): string {
+  if (!href.startsWith(PUBLISHED)) return href
+  const [path, hash] = href.slice(PUBLISHED.length).split('#')
+  if (!path.endsWith('.md')) return href
+  const slug = path.slice(0, -3).replace(/(^|\/)README$/, '') || 'index'
+  return `${DOCS}/${slug}${hash ? `#${hash}` : ''}`
 }
 
 const ESCAPES: Record<string, string> = {
@@ -30,14 +46,15 @@ const ESCAPES: Record<string, string> = {
 /**
  * Renders help text as safe HTML. Everything is escaped first, so admin-authored
  * text can never inject markup; a small markdown subset is then re-introduced:
- * [label](https://…) links, `code`, and **bold**.
+ * [label](https://…) and [label](/help/…) links, `code`, and **bold**. Links
+ * open in a new tab, so a half-filled screen is not lost.
  */
 export function renderHelp(text: string): string {
   const escaped = (text ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c])
   return escaped
     .replace(
-      /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-      (_match, label, href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`,
+      /\[([^\]]+)\]\(((?:https?:\/\/|\/help\/)[^\s)]+)\)/g,
+      (_match, label, href) => `<a href="${inApp(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`,
     )
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
