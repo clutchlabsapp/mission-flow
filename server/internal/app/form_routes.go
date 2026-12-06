@@ -22,6 +22,7 @@ func (a *App) formRoutes(router *api.Router) {
 	router.Handle("GET /api/forms/{slug}", a.publicForm)
 	router.Handle("POST /api/forms/{slug}/submit", a.submitForm)
 	router.Handle("POST /api/forms/{slug}/lookup/{question}", a.lookupChoices)
+	router.Handle("POST /api/admin/forms/lookup", a.previewChoices)
 }
 
 type formSummary struct {

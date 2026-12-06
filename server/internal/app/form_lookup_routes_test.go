@@ -78,3 +78,21 @@ func TestLookupsOfferOnlyWhatTheirFilterAllows(t *testing.T) {
 		t.Errorf("entry %+v labels %v", page.Entries[0].Data, page.Labels)
 	}
 }
+
+func TestThePreviewLooksUpForUnsavedForms(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedObjects(t, a)
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Ann","salary":10}}`, nil)
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Bo","salary":50}}`, nil)
+	definition := helperForm[strings.Index(helperForm, `"definition":`)+len(`"definition":`) : len(helperForm)-1]
+	body := `{"definition":` + definition + `,"question":"helper","values":{"minimum":20}}`
+	var reply lookupReply
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms/lookup", body, &reply); w.Code != 200 || len(reply.Choices) != 1 || reply.Choices[0].Label != "Bo · 50" {
+		t.Errorf("%d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, &auth.Context{UserID: adaID}, "POST", "/api/admin/forms/lookup", body, nil); w.Code != http.StatusForbidden {
+		t.Errorf("a non-admin previewed: %d", w.Code)
+	}
+}

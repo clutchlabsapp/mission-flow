@@ -87,16 +87,57 @@ func (a *App) lookupChoices(r *http.Request) (any, error) {
 	if err := api.Decode(r, &input); err != nil {
 		return nil, err
 	}
-	values := forms.Values(f.Definition, input.Values)
+	return a.findChoices(r.Context(), f.Definition, q, schema, input)
+}
+
+type previewLookup struct {
+	lookupRequest
+	Definition forms.Definition `json:"definition"`
+	Question   string           `json:"question"`
+}
+
+// previewChoices is lookupChoices for a form as it stands in the builder,
+// saved or not, so the preview offers what the form will.
+func (a *App) previewChoices(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	var input previewLookup
+	if err := api.Decode(r, &input); err != nil {
+		return nil, err
+	}
+	forms.Normalize(&input.Definition)
+	q, ok := input.Definition.Question(input.Question)
+	if !ok || !q.IsLookup() || q.ReferenceTo == nil {
+		return nil, api.Fail(http.StatusNotFound, "Question not found")
+	}
+	schemas, err := a.lookupReader().Schemas(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	if err := forms.CheckLookups(input.Definition, schemas); err != nil {
+		return nil, err
+	}
+	schema, err := a.lookupSchema(r.Context(), q)
+	if err != nil {
+		return nil, err
+	}
+	return a.findChoices(r.Context(), input.Definition, q, schema, input.lookupRequest)
+}
+
+// findChoices reads the object's records in name order, matching what was
+// typed, until it has enough that pass the filter.
+func (a *App) findChoices(ctx context.Context, definition forms.Definition, q forms.Question, schema meta.ObjectSchema, input lookupRequest) (lookupReply, error) {
+	values := forms.Values(definition, input.Values)
 	reader := a.lookupReader()
 	reply := lookupReply{Choices: []lookupChoice{}}
 	for page := 1; page <= lookupMaxPages; page++ {
-		found, err := reader.List(r.Context(), schema, records.ListQuery{
+		found, err := reader.List(ctx, schema, records.ListQuery{
 			Page: page, PageSize: lookupPageSize, Search: strings.TrimSpace(input.Search),
 			SortField: schema.NameField, SortDirection: meta.Asc,
 		})
 		if err != nil {
-			return nil, err
+			return lookupReply{}, err
 		}
 		for _, record := range found.Records {
 			if !forms.Matches(q, schema, record.Data, values) {
