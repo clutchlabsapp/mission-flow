@@ -44,7 +44,7 @@ func TestAnswersWorkOutCalculations(t *testing.T) {
 			map[string]any{"qty": "1", "price": 0.333},
 		},
 	}
-	data, err := Answers(definition, input)
+	data, err := Answers(definition, input, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestAnswersWorkOutCalculations(t *testing.T) {
 	}
 
 	input["items"] = []any{map[string]any{"qty": 1.0, "price": 5.0}}
-	data, _ = Answers(definition, input)
+	data, _ = Answers(definition, input, nil)
 	if _, kept := data["delivery"]; kept || data["bulk"] != false || data["total"] != 4.5 {
 		t.Errorf("small order: %v", data)
 	}

@@ -21,6 +21,10 @@ import (
 // A default can be a formula over the other answers; it follows them until
 // something is sent for the field, and what was sent wins.
 //
+// A link can prefill the form (see Prefill). A prefilled value takes the
+// place of its field's default, so a hidden field holds it too; prefilled
+// rows are a repeating question's rows until others are sent.
+//
 // Hiding a field or working out a default can change what other formulas
 // see, so it repeats until nothing changes. Rows work the same way inside
 // each row, reading that row and the questions people answer.
@@ -77,6 +81,55 @@ func answerOf(raw map[string]any, given map[string]any, field meta.FieldDef, rul
 	return defaultOf(field, rules, fields)
 }
 
+// Prefill is what a link fills a form in with: answers by question name,
+// and for a repeating question a list of rows, each a set of answers by
+// row field name. It comes from whoever made the link, so it is no more
+// trusted than anything typed.
+type Prefill map[string]any
+
+// prefilled is each prefilled answer that fits its question. Calculations
+// and repeating questions are left out, and so is anything blank or of the
+// wrong kind, so the field keeps its own default.
+func (p Prefill) prefilled(questions []Question) map[string]any {
+	out := map[string]any{}
+	for _, q := range questions {
+		if IsCalculated(q.FieldDef) || q.Type == meta.TypeRepeat {
+			continue
+		}
+		if value := typed(p[q.APIName], q.FieldDef); value != nil {
+			out[q.APIName] = value
+		}
+	}
+	return out
+}
+
+// rows is the prefilled rows of a repeating question, or nil when there
+// are none or they are not a list of sets of answers.
+func (p Prefill) rows(question string) []any {
+	list, ok := p[question].([]any)
+	if !ok {
+		return nil
+	}
+	for _, item := range list {
+		if _, isRow := item.(map[string]any); !isRow {
+			return nil
+		}
+	}
+	return list
+}
+
+// rowsOf is the rows sent for a repeating question, or its prefilled ones
+// when none were.
+func rowsOf(input map[string]any, prefill Prefill, question string) any {
+	if value, sent := input[question]; sent {
+		return value
+	}
+	if rows := prefill.rows(question); rows != nil {
+		return rows
+	}
+	return nil
+}
+
 // rounds bounds the working through: hiding fields and working out
 // defaults can each change what the next round sees.
 func rounds(fields int) int { return 2*fields + 2 }
@@ -84,8 +137,15 @@ func rounds(fields int) int { return 2*fields + 2 }
 func notBlank(value any) bool { return value != false && !meta.IsBlank(value) }
 
 // work works a submission through.
-func work(definition Definition, input map[string]any) worked {
+func work(definition Definition, input map[string]any, prefill Prefill) worked {
 	questions := definition.Questions()
+	prefilled := prefill.prefilled(questions)
+	start := func(q Question, fields map[string]any) any {
+		if value, ok := prefilled[q.APIName]; ok {
+			return value
+		}
+		return defaultOf(q.FieldDef, q.Rules, fields)
+	}
 	given := map[string]any{}
 	for _, q := range questions {
 		if !IsCalculated(q.FieldDef) && q.Type != meta.TypeRepeat {
@@ -104,17 +164,17 @@ func work(definition Definition, input map[string]any) worked {
 			if IsCalculated(q.FieldDef) || q.Type == meta.TypeRepeat {
 				continue
 			}
-			if visible[q.APIName] {
-				answers[q.APIName] = answerOf(input, given, q.FieldDef, q.Rules, before)
+			if _, sent := input[q.APIName]; sent && visible[q.APIName] {
+				answers[q.APIName] = given[q.APIName]
 			} else {
-				answers[q.APIName] = defaultOf(q.FieldDef, q.Rules, before)
+				answers[q.APIName] = start(q, before)
 			}
 		}
 		for _, q := range questions {
 			if q.Type != meta.TypeRepeat {
 				continue
 			}
-			rows := workRows(q, input[q.APIName], answeredOnly(questions, answers))
+			rows := workRows(q, rowsOf(input, prefill, q.APIName), answeredOnly(questions, answers))
 			result.rows[q.APIName] = rows
 			var kept []any
 			for _, row := range rows {
@@ -202,17 +262,17 @@ func workRow(q Question, raw map[string]any, answered map[string]any) workedRow 
 }
 
 // Visible is which questions are shown, given the answers sent.
-func Visible(definition Definition, input map[string]any) map[string]bool {
-	return work(definition, input).visible
+func Visible(definition Definition, input map[string]any, prefill Prefill) map[string]bool {
+	return work(definition, input, prefill).visible
 }
 
 // Answers checks a submission and returns what to save: each shown
 // question's answer in its field's form, each hidden question's default, and
 // every calculation. Anything else sent is ignored, calculations included.
 // Every problem is reported at once.
-func Answers(definition Definition, input map[string]any) (meta.Data, error) {
+func Answers(definition Definition, input map[string]any, prefill Prefill) (meta.Data, error) {
 	questions := definition.Questions()
-	w := work(definition, input)
+	w := work(definition, input, prefill)
 	var errs []api.FieldError
 	problem := func(q Question, format string, args ...any) {
 		name := q.APIName
@@ -223,7 +283,7 @@ func Answers(definition Definition, input map[string]any) (meta.Data, error) {
 			continue
 		}
 		if q.Type == meta.TypeRepeat {
-			checkRows(q, input[q.APIName], w, answeredOnly(questions, w.values), problem)
+			checkRows(q, rowsOf(input, prefill, q.APIName), w, answeredOnly(questions, w.values), problem)
 			continue
 		}
 		value, given := input[q.APIName]

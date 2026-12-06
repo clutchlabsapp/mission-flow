@@ -119,7 +119,7 @@ func TestAnswersKeepOnlyWhatWasAsked(t *testing.T) {
 		"name": "Ann", "email": " Ann@Example.org ", "hasKids": false, "agree": "yes",
 		"kids":   []any{map[string]any{"name": "Bo"}},
 		"status": "Done", "extra": "x",
-	})
+	}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestAnswersKeepOnlyWhatWasAsked(t *testing.T) {
 }
 
 func TestAnswersReportEveryProblemAtOnce(t *testing.T) {
-	_, err := Answers(sample(t).Definition, map[string]any{"name": " ", "email": "nope", "hasKids": true, "size": "xl"})
+	_, err := Answers(sample(t).Definition, map[string]any{"name": " ", "email": "nope", "hasKids": true, "size": "xl"}, nil)
 	want := "Name is required; Email must be a valid email address; Children is required; I agree is required; xl is not a valid value for Size"
 	if got := reason(err); got != want {
 		t.Errorf("got %q", got)
@@ -147,11 +147,11 @@ func TestVisibleFollowsChainsOfConditions(t *testing.T) {
 		{"apiName":"source","label":"Source","type":"text","hiddenWhen":"ISBLANK(email)"}]}]}`), &definition)
 	// email is filled in but not asked, so source, which depends on it, is
 	// not asked either.
-	visible := Visible(definition, map[string]any{"email": "a@b.co", "hasKids": false})
+	visible := Visible(definition, map[string]any{"email": "a@b.co", "hasKids": false}, nil)
 	if visible["email"] || visible["source"] || !visible["hasKids"] {
 		t.Errorf("got %v", visible)
 	}
-	visible = Visible(definition, map[string]any{"email": "a@b.co", "hasKids": true})
+	visible = Visible(definition, map[string]any{"email": "a@b.co", "hasKids": true}, nil)
 	if !visible["email"] || !visible["source"] {
 		t.Errorf("got %v", visible)
 	}

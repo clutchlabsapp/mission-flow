@@ -28,10 +28,14 @@ func (a *App) lookupReader() *records.Service {
 const MaxLookupChoices = 25
 
 type lookupRequest struct {
-	Values map[string]any `json:"values"`
-	Search string         `json:"search"`
+	Values  map[string]any `json:"values"`
+	Prefill forms.Prefill  `json:"prefill"`
+	Search  string         `json:"search"`
 	// Row is which row a lookup in repeating rows is in, counting from 0.
 	Row int `json:"row"`
+	// ID asks for one record instead of a search, to name an answer the
+	// form was prefilled with. It comes back only if the lookup offers it.
+	ID string `json:"id"`
 }
 
 type lookupChoice struct {
@@ -127,12 +131,18 @@ func (a *App) previewChoices(r *http.Request) (any, error) {
 // findChoices is the records that match what was typed and pass the
 // lookup's filters, in name order. A lookup in rows reads the row it is in.
 func (a *App) findChoices(ctx context.Context, definition forms.Definition, p forms.Picker, schema meta.ObjectSchema, input lookupRequest) (lookupReply, error) {
-	values := forms.Values(definition, input.Values)
+	values := forms.Values(definition, input.Values, input.Prefill)
 	var row map[string]any
 	if p.In != nil {
-		row = forms.RowValues(definition, input.Values, p.In.APIName, input.Row)
+		row = forms.RowValues(definition, input.Values, input.Prefill, p.In.APIName, input.Row)
 	}
 	filters, logic := p.Query(values, row)
+	if input.ID != "" {
+		if _, err := uuid.Parse(input.ID); err != nil {
+			return lookupReply{Choices: []lookupChoice{}}, nil
+		}
+		filters, logic = withID(filters, logic, input.ID)
+	}
 	found, err := a.lookupReader().List(ctx, schema, records.ListQuery{
 		PageSize: MaxLookupChoices + 1, Search: strings.TrimSpace(input.Search),
 		SortField: schema.NameField, SortDirection: meta.Asc, Filters: filters, FilterLogic: logic,
@@ -247,10 +257,7 @@ func (a *App) offers(ctx context.Context, p forms.Picker, schema meta.ObjectSche
 		return false, nil
 	}
 	filters, logic := p.Query(values, row)
-	filters = append(filters, meta.ViewFilter{Field: "id", Op: meta.OpEq, Value: id})
-	if logic != "" {
-		logic = fmt.Sprintf("(%s) AND %d", logic, len(filters))
-	}
+	filters, logic = withID(filters, logic, id)
 	found, err := a.lookupReader().List(ctx, schema, records.ListQuery{PageSize: 1, Filters: filters, FilterLogic: logic})
 	if err != nil {
 		return false, err
@@ -283,4 +290,13 @@ func (a *App) lookupLabels(ctx context.Context, caller *auth.Context, f forms.Fo
 		}
 	}
 	return labels, nil
+}
+
+// withID narrows a lookup's filters to one record.
+func withID(filters []meta.ViewFilter, logic, id string) ([]meta.ViewFilter, string) {
+	filters = append(filters, meta.ViewFilter{Field: "id", Op: meta.OpEq, Value: id})
+	if logic != "" {
+		logic = fmt.Sprintf("(%s) AND %d", logic, len(filters))
+	}
+	return filters, logic
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
@@ -195,5 +196,51 @@ func TestLookupFiltersCombineByTheirLogic(t *testing.T) {
 		if strings.Join(labels, ", ") != want {
 			t.Errorf("%q: got %v, want %s", logic, labels, want)
 		}
+	}
+}
+
+func TestAPrefilledFormNamesItsChoicesAndKeepsItsHiddenAnswers(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedObjects(t, a)
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	ids := map[string]string{}
+	for name, salary := range map[string]string{"Ann": "10", "Bo": "50"} {
+		var made records.Record
+		callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"`+name+`","salary":`+salary+`}}`, &made)
+		ids[name] = made.ID
+	}
+	// The minimum is hidden, so only a link can set it.
+	hidden := strings.Replace(helperForm, `"type":"number"}`, `"type":"number","hidden":true}`, 1)
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", hidden, &made); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+
+	// A prefilled choice is named when the lookup offers it, given the
+	// prefilled minimum, and not otherwise.
+	var reply lookupReply
+	callAs(t, a, nil, "POST", "/api/forms/helpers/lookup/helper", `{"prefill":{"minimum":50},"id":"`+ids["Bo"]+`"}`, &reply)
+	if len(reply.Choices) != 1 || reply.Choices[0].Label != "Bo · 50" {
+		t.Errorf("named: %+v", reply)
+	}
+	callAs(t, a, nil, "POST", "/api/forms/helpers/lookup/helper", `{"prefill":{"minimum":50},"id":"`+ids["Ann"]+`"}`, &reply)
+	if len(reply.Choices) != 0 {
+		t.Errorf("a choice the filter leaves out: %+v", reply)
+	}
+
+	// The hidden minimum comes from the link; one sent with the answers is
+	// not taken, so Ann stays out of reach.
+	body := `{"values":{"minimum":0,"helper":"` + ids["Ann"] + `"},"prefill":{"minimum":50}}`
+	if w := callAs(t, a, nil, "POST", "/api/forms/helpers/submit", body, nil); w.Code != 422 {
+		t.Errorf("a sent hidden answer was taken: %d %s", w.Code, w.Body)
+	}
+	body = `{"values":{},"prefill":{"minimum":50,"helper":"` + ids["Bo"] + `"}}`
+	if w := callAs(t, a, nil, "POST", "/api/forms/helpers/submit", body, nil); w.Code != 200 {
+		t.Fatalf("submit: %d %s", w.Code, w.Body)
+	}
+	entries, _, _ := forms.Entries(t.Context(), a.DB, made.ID, forms.EntryQuery{PageSize: 5})
+	if len(entries) != 1 || entries[0].Data["minimum"] != 50.0 || entries[0].Data["helper"] != ids["Bo"] {
+		t.Errorf("saved %+v", entries)
 	}
 }

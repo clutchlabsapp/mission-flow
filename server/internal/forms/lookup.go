@@ -108,14 +108,14 @@ func (d Definition) Picker(name string) (Picker, bool) {
 
 // Values is each question's value as it would be saved, worked out from the
 // answers so far, for a lookup's filter.
-func Values(definition Definition, input map[string]any) map[string]any {
-	return work(definition, input).values
+func Values(definition Definition, input map[string]any, prefill Prefill) map[string]any {
+	return work(definition, input, prefill).values
 }
 
 // RowValues is one row's values as they would be saved, worked out from the
 // answers so far; nil when there is no such row.
-func RowValues(definition Definition, input map[string]any, question string, index int) map[string]any {
-	rows := work(definition, input).rows[question]
+func RowValues(definition Definition, input map[string]any, prefill Prefill, question string, index int) map[string]any {
+	rows := work(definition, input, prefill).rows[question]
 	if index < 0 || index >= len(rows) {
 		return nil
 	}

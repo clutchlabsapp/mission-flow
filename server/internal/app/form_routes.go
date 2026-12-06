@@ -221,6 +221,8 @@ func (a *App) publicForm(r *http.Request) (any, error) {
 
 type submission struct {
 	Values map[string]any `json:"values"`
+	// Prefill is what the form's link filled it in with.
+	Prefill forms.Prefill `json:"prefill"`
 	// Check is a bot check's answer, for a Guard.
 	Check string `json:"check"`
 }
@@ -243,7 +245,7 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	data, err := forms.Answers(f.Definition, input.Values)
+	data, err := forms.Answers(f.Definition, input.Values, input.Prefill)
 	if err != nil {
 		return nil, err
 	}
