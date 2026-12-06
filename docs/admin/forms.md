@@ -33,6 +33,7 @@ Each question has:
 | Help text | A hint beside the question |
 | Hidden | No, Yes, or Formula: keeps the question off the page; see [Hidden and required](#hidden-and-required) |
 | Required | No, Yes, or Formula: must be answered. A required tick box must be ticked, as in *I agree to the terms* |
+| Default | None, Value, or Calculation: what the question starts with; see [Defaults](#defaults) |
 | Width, Start a new row | Where it sits on the page; see [Layout](#layout) |
 
 Answers are checked the way [fields](fields.md) are: an email must look like
@@ -102,6 +103,25 @@ anything typed into it. So a hidden question with a default tags every entry,
 such as *Source: website*, and a hidden calculation still saves its result.
 Anything typed into a question that is then hidden is dropped. Hiding a
 question can hide the questions whose formulas read it.
+
+### Defaults
+
+Every question and row field, apart from calculated ones and repeating rows,
+has a **Default**:
+
+| Default | The question starts with |
+| --- | --- |
+| None | Nothing |
+| Value | A fixed answer, entered with the question's own control, such as *USA* |
+| Calculation | What a [formula](formulas.md) over the other answers works out, such as `billingAddress` |
+
+A calculated default follows the answers it reads: *Shipping address*
+defaulting to `billingAddress` changes as the billing address is typed. It
+reads what a hidden-when formula on the same question could.
+
+A default holds only until the person changes the question. Once they type
+in it, even if they then empty it, it keeps what they entered and stops
+following the formula. A hidden question always holds its default.
 
 ## Layout
 
