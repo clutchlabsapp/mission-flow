@@ -177,6 +177,7 @@ type tileResult struct {
 	ObjectAPIName *string          `json:"objectApiName,omitempty"`
 	Definition    *meta.ViewDef    `json:"definition,omitempty"`
 	Columns       []meta.FieldDef  `json:"columns,omitempty"`
+	Fields        []meta.FieldDef  `json:"fields,omitempty"`
 	Page          *records.Page    `json:"page,omitempty"`
 	Summary       *records.Summary `json:"summary,omitempty"`
 	Error         *string          `json:"error,omitempty"`
@@ -208,8 +209,16 @@ func (a *App) runTile(r *http.Request, caller *auth.Context, tile store.Tile) (t
 	if err != nil {
 		return tileResult{}, err
 	}
-	if v == nil || !viewVisible(*v, caller) || !caller.Object(v.ObjectAPIName).Read {
+	if v == nil || !viewVisible(*v, caller) || !viewReadable(v.Definition, caller) {
 		return tileResult{}, api.Fail(http.StatusNotFound, "This tile's view is gone, or is not shared with you")
+	}
+	if v.Definition.Form != nil {
+		result, err := a.formViewResult(r.Context(), caller, v.Definition, "", nil, 1)
+		if err != nil {
+			return tileResult{}, err
+		}
+		return tileResult{TileID: tile.ID, ViewName: &v.Name, Definition: &v.Definition, Columns: result.Columns,
+			Fields: result.Fields, Page: &result.Page, Summary: result.Summary}, nil
 	}
 	service, schema, err := a.viewService(r, caller, v.ObjectAPIName)
 	if err != nil {

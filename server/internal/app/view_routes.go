@@ -95,7 +95,7 @@ func (a *App) listViews(r *http.Request) (any, error) {
 	}
 	out := []viewSummary{}
 	for _, v := range views {
-		if caller.Object(v.ObjectAPIName).Read && viewVisible(v, caller) {
+		if viewReadable(v.Definition, caller) && viewVisible(v, caller) {
 			out = append(out, summarizeView(v, caller))
 		}
 	}
@@ -113,7 +113,7 @@ func (a *App) findView(r *http.Request) (*store.SavedView, *auth.Context, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	if v == nil || !viewVisible(*v, caller) || !caller.Object(v.ObjectAPIName).Read {
+	if v == nil || !viewVisible(*v, caller) || !viewReadable(v.Definition, caller) {
 		return nil, nil, api.Fail(http.StatusNotFound, "View not found")
 	}
 	return v, caller, nil
@@ -199,6 +199,9 @@ func (a *App) applyViewInput(r *http.Request, caller *auth.Context, v *store.Sav
 			return api.Fail(http.StatusForbidden, "Only an administrator can set the default view for an object")
 		}
 	}
+	if v.IsDefault && v.Definition.Form != nil {
+		return api.Fail(http.StatusBadRequest, "A view of form entries has no list screen to open first")
+	}
 	if v.IsDefault && v.Visibility == store.ViewPrivate {
 		return api.Fail(http.StatusBadRequest, "A private view cannot be the default for everyone")
 	}
@@ -220,6 +223,9 @@ func (a *App) deleteView(r *http.Request) (any, error) {
 // and filters, filters or sorts on encrypted fields, and summaries that
 // cannot be grouped.
 func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition meta.ViewDef) error {
+	if definition.Form != nil {
+		return a.validateFormView(r, caller, definition)
+	}
 	service, schema, err := a.viewService(r, caller, definition.ObjectAPIName)
 	if err != nil {
 		return err
@@ -272,10 +278,13 @@ func (a *App) viewService(r *http.Request, caller *auth.Context, object string) 
 }
 
 type viewResult struct {
-	Definition meta.ViewDef     `json:"definition"`
-	Columns    []meta.FieldDef  `json:"columns"`
-	Page       records.Page     `json:"page"`
-	Summary    *records.Summary `json:"summary,omitempty"`
+	Definition meta.ViewDef    `json:"definition"`
+	Columns    []meta.FieldDef `json:"columns"`
+	// Fields is every field a view of a form's entries can use, which has
+	// no object to look them up on.
+	Fields  []meta.FieldDef  `json:"fields,omitempty"`
+	Page    records.Page     `json:"page"`
+	Summary *records.Summary `json:"summary,omitempty"`
 }
 
 func (a *App) runView(r *http.Request) (any, error) {
@@ -304,6 +313,10 @@ func (a *App) previewView(r *http.Request) (any, error) {
 // without changing it. A click on a column the database cannot order by
 // is ignored.
 func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta.ViewDef) (any, error) {
+	if definition.Form != nil {
+		search, sort, page := formViewQuery(r)
+		return a.formViewResult(r.Context(), caller, definition, search, sort, page)
+	}
 	service, schema, err := a.viewService(r, caller, definition.ObjectAPIName)
 	if err != nil {
 		return nil, err
@@ -349,7 +362,10 @@ func (a *App) viewExported(r *http.Request) (any, error) {
 		Rows int `json:"rows"`
 	}
 	_ = api.Decode(r, &report)
-	a.Audit(r, store.AuditViewExported, AuditOptions{Target: "view", TargetID: v.ID,
-		Detail: map[string]any{"name": v.Name, "object": v.ObjectAPIName, "rows": report.Rows}})
+	detail := map[string]any{"name": v.Name, "object": v.ObjectAPIName, "rows": report.Rows}
+	if v.Definition.Form != nil {
+		detail["form"] = v.Definition.Form.ID
+	}
+	a.Audit(r, store.AuditViewExported, AuditOptions{Target: "view", TargetID: v.ID, Detail: detail})
 	return nil, nil
 }

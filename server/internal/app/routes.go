@@ -44,6 +44,7 @@ func (a *App) router() *api.Router {
 	a.formEntryRoutes(router)
 	a.helpRoutes(router)
 	a.viewRoutes(router)
+	a.formViewRoutes(router)
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)
 	return router
