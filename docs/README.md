@@ -40,14 +40,14 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Objects](admin/objects.md) | Creating objects and their properties |
 | [Fields](admin/fields.md) | The seventeen field types, indexing, history and encryption |
 | [Relationships](admin/relationships.md) | Lookups and delete behavior |
-| [Formulas](admin/formulas.md) | The expression language |
+| [Formulas](admin/formulas.md) | The expression language, with every function and examples |
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
 | [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
 | [Audit log](admin/audit-log.md) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
-| [Views](admin/views.md) | List screens and reports, and how they behave |
+| [Views](admin/views.md) | List screens and reports, over records or a form's entries |
 | [Forms](admin/forms.md) | Public pages, and working through their entries |
 | [Help pages](admin/help-pages.md) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |

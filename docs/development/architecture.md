@@ -196,9 +196,10 @@ Pagination counts remain O(rows in the object) — 12 ms at 300k.
 ## Views
 
 A list screen and a report were the same query with two front ends, so there is
-one saved definition — `ViewDef` — behind both. It carries the object, columns,
-filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
-`aggregates`.
+one saved definition — `ViewDef` — behind both. It carries the object (or a
+form, below), columns, filters and filter logic, sorts, a row limit, and
+optionally `summarizeBy` and `aggregates`. Aggregates without `summarizeBy` are
+a totals row over the whole list.
 
 `records.Service.Run` answers it in the shape the definition asks for:
 
@@ -206,6 +207,8 @@ filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
 - **Groups** come from `records.Summarizer`: one `GROUP BY` over the same WHERE
   clause the rows use, extracted into `whereClause` so the two cannot drift.
   Aggregates run in SQL, so a summary over 300k records reads no records at all.
+  The totals row is the same `SELECT` without the `GROUP BY`; a view with
+  totals but no grouping runs only that.
 - **Both** bucket the page's records under their groups. The counts come from
   SQL and the records from Go, and the two disagree by default — a checkbox
   groups as `true` on Postgres and `1` on SQLite, and 500 comes back as 500.0 —
@@ -213,8 +216,22 @@ filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
   decoded as the type its expression produced rather than as text.
 
 Only stored fields can be grouped or totalled: a formula is evaluated per record
-after the read. Hidden fields are refused rather than dropped, so an aggregate
-never implies a value the reader cannot see.
+after the read. Grouping by a field hidden from the reader is refused, since
+the group keys would show its values. A total of a hidden field is dropped
+for that reader by `Service.Readable` before the run, as its column is, and a
+dashboard tile drawing it fails with its reason.
+
+**Form entries.** A `ViewDef` with `form` set reads a form's entries instead of
+`records`. Entries are JSON inside `form_entries` with no per-question
+columns, so `forms.Report` answers it in Go: it reads every entry (refusing
+past `MaxReportEntries`, 50,000), turns each into one line, or one per row of
+the repeating question named in `form.rows` (row fields as `rows.field`),
+then filters, searches, sorts, groups and totals the lines with the same
+semantics as the SQL path. Filter logic is shared through `records.MatchFilters`
+and `CheckLogic`, group keys through `records.GroupKey`. Because it works on
+opened values, calculated and encrypted answers can be filtered and totalled
+there, unlike stored fields of objects. These views need an administrator,
+as entries do.
 
 A dashboard tile names a view and a figure; running a dashboard runs each view
 separately, as the person looking, and a tile whose view they cannot see carries
@@ -352,6 +369,30 @@ as `form:<id>` with the question, or `question.rowField`, as the field; the
 forms package reseals entries and their events when a form switches one, and
 the key check and `rekey` cover them alongside objects. `App generate-key` runs before the
 application boots, so it works even while a bad key is what stops startup.
+
+## Forms
+
+A form is a `Definition` (sections of questions, each a `meta.FieldDef` plus
+form `Rules` and an optional `Lookup`) stored as JSON in `forms`; each entry
+is a JSON document in `form_entries` with its status. Nothing about a form
+touches `object_definitions`, so editing one is not a schema change.
+
+The browser and the server work a form out the same way: rules, defaults and
+calculations use the same formula language, through `web/src/formula` on the
+page and `internal/formula` on the server, and the server's answer is the one
+saved. `forms.Answers` drops what the page sent for hidden and calculated
+questions and works them out again.
+
+A lookup's `expose` names the fields of the picked record formulas may read,
+as `lookup.field`. On the server `forms.Records` fetches the picked records
+once per submission, as an administrator, and `reach.go` gives each question
+or row the lookups it can see: its own row's, then the form's. On the page the
+same fields arrive with each lookup choice, so nothing else about the record
+leaves the server.
+
+A prefill link (`?entry=`) is decoded into the page's starting answers;
+the server treats it as `Prefill`, which may set hidden questions but never
+calculated ones.
 
 ## Help pages
 

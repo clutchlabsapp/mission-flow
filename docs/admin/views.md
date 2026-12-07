@@ -85,6 +85,12 @@ each group. A total of a field that isn't a column shows as a badge beside
 the group's name, or below the table. On a phone each total is labelled with
 its column.
 
+![A list of gala gifts with the sum and average of Amount under the Amount column](../images/view-totals.png)
+
+*Totals with no grouping: a row of each kind of total, under its column.*
+
+![The same totals on a phone, each labelled with its column](../images/view-totals-phone.png)
+
 You can group by up to two fields — stage, then month, say. **Keep the records
 on screen under each group** decides what the view looks like:
 
@@ -123,6 +129,11 @@ columns, filters and groupings are the form's questions, plus **Status** and
 Row questions are named after their section, like *Items › Product*. A view
 reads one repeating section at a time; to see a section's answers with
 **Entry**, switch to a line per row of it.
+
+![A view with a line per guest, grouped by meal, with the ticket total under each group](../images/form-entry-report.png)
+
+*A line per guest across every registration: the entry's answers repeat
+beside each guest.*
 
 Record lookups show the picked record's name, and grouping by one names each
 group after its record. Calculated answers are plain columns here: filter,

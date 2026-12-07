@@ -15,12 +15,12 @@ saving it is the whole operation.
 | [Objects](objects.md) | Creating objects; labels, name field, sharing model, navigation |
 | [Fields](fields.md) | All seventeen types, with what each accepts and enforces, and encrypting a field |
 | [Relationships](relationships.md) | Lookups, and what a delete does to the records below it |
-| [Formulas](formulas.md) | Operators, functions, context variables, calculated fields |
+| [Formulas](formulas.md) | Operators, every function with examples, context variables, calculated fields |
 | [Validation rules](validation-rules.md) | Conditions that block a save, and how to write them |
 | [Page layouts](layouts.md) | Sections, field placement, list columns, related lists |
 | [Permissions](permissions.md) | Object, field and record-ownership access |
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
-| [Views](views.md) | List screens and reports in one: filters, summaries, and who sees them |
+| [Views](views.md) | List screens and reports in one: filters, totals, groups, form entries, and who sees them |
 | [Field history](field-history.md) | What changed on a record, and choosing what to track |
 | [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
 | [Forms](forms.md) | Pages anyone can fill in, and the entries they collect |

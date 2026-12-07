@@ -11,6 +11,11 @@ Entries are not records of an object. Only administrators see them. A form
 reaches records in one place only: a [record lookup](#record-lookups)
 question, which saves the id of the record picked.
 
+![A gala registration form, filled in for two guests, with each ticket and the total worked out](../images/form-public.png)
+
+*What people see: each guest is a row, and the tickets and total are
+calculated as they type.*
+
 ## Making a form
 
 | Setting | What it does |
@@ -20,6 +25,10 @@ question, which saves the id of the record picked.
 | Open | Untick to stop taking entries. The link then says the form is closed |
 | Title, Introduction | The heading and the words under it |
 | Button wording, Message after sending | Default to *Submit* and *Thank you. Your entry has been received.* |
+
+![The form builder: name and link, what people see, the first question, and a live preview](../images/form-builder.png)
+
+*The builder, with a preview that follows the form's rules as you fill it in.*
 
 ## Questions
 
@@ -258,12 +267,16 @@ they keep showing it until moved.
 The **Entries** count on the Forms list, or the link on a form, opens its
 entries, newest first.
 
+![The Forms list with each form's link, whether it is open, and its entry count](../images/forms-list.png)
+
 - Filter by status with the buttons along the top.
 - Change an entry's status from its row.
 - **View** shows every answer, repeating rows as a table. Answers to questions
   removed since are shown as text.
 - **Delete entry** erases it for good, and is recorded in the
   [audit log](audit-log.md).
+
+![A form's entries with status buttons, a status per row, and Report on entries](../images/form-entries.png)
 
 **Report on entries** builds a [view](views.md#views-over-form-entries) over
 them: pick the questions to show, filter and total them, with a line per

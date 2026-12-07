@@ -87,6 +87,8 @@ from a colleague's on the same view.
 To add up a column, edit the view, find **Summarize**, select **Add total** and
 choose what to work out — Sum of Amount. The sum shows under the Amount column.
 
+![A list of gala gifts with the sum and average of Amount under the Amount column](../images/view-totals.png)
+
 To turn that list into figures by group:
 
 1. Edit the view and find **Summarize**.
