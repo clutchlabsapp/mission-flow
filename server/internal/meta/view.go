@@ -113,18 +113,31 @@ func (a ViewAggregate) Key() string {
 // MaximumGroupings is how many levels a view may summarize by.
 const MaximumGroupings = 2
 
-// ViewDef is one saved question about one object: which records, which
-// columns, in what order, and — when summarized — grouped by what.
+// ViewForm makes a view one of a form's entries instead of an object's
+// records.
+type ViewForm struct {
+	ID string `json:"id"`
+	// Rows, when set, is a repeating question: the view has a line per row,
+	// with the row's fields as rows.field beside its entry's answers.
+	Rows string `json:"rows,omitempty"`
+}
+
+// ViewDef is one saved question about one object, or about one form's
+// entries: which records, which columns, in what order, and — when
+// summarized — grouped by what.
 //
 // Filters combine with AND unless FilterLogic gives an expression over
 // 1-based filter numbers, such as "1 AND (2 OR 3)".
 type ViewDef struct {
-	ObjectAPIName string       `json:"objectApiName"`
-	Columns       []string     `json:"columns"`
-	Filters       []ViewFilter `json:"filters"`
-	FilterLogic   *string      `json:"filterLogic,omitempty"`
-	Sorts         []ViewSort   `json:"sorts"`
-	RowLimit      int          `json:"rowLimit"`
+	// ObjectAPIName is blank for a view of a form's entries.
+	ObjectAPIName string `json:"objectApiName"`
+	// Form, when set, is the form whose entries the view reads.
+	Form        *ViewForm    `json:"form,omitempty"`
+	Columns     []string     `json:"columns"`
+	Filters     []ViewFilter `json:"filters"`
+	FilterLogic *string      `json:"filterLogic,omitempty"`
+	Sorts       []ViewSort   `json:"sorts"`
+	RowLimit    int          `json:"rowLimit"`
 	// SummarizeBy groups by up to two fields. Empty means a plain list.
 	SummarizeBy []string        `json:"summarizeBy"`
 	Aggregates  []ViewAggregate `json:"aggregates"`

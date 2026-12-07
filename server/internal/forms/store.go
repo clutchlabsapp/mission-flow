@@ -5,10 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -222,6 +225,35 @@ func Entries(ctx context.Context, d *db.DB, formID string, q EntryQuery) ([]Entr
 		out = append(out, e)
 	}
 	return out, total, rows.Err()
+}
+
+// AllEntries is every entry of a form, newest first, for a view of them;
+// a form with more than MaxReportEntries is refused rather than reported
+// on in part.
+func AllEntries(ctx context.Context, d *db.DB, formID string) ([]Entry, error) {
+	var total int
+	if err := sqlq.Text("SELECT COUNT(*) FROM form_entries WHERE form_id = ?", d.ID(formID)).QueryRow(ctx, d.Read).Scan(&total); err != nil {
+		return nil, err
+	}
+	if total > MaxReportEntries {
+		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf(
+			"This form has %d entries; a view can read at most %d. Delete old entries to report on it.", total, MaxReportEntries))
+	}
+	rows, err := sqlq.Text("SELECT "+entryColumns+" FROM form_entries WHERE form_id = ? ORDER BY submitted_at DESC, id",
+		d.ID(formID)).Query(ctx, d.Read)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]Entry, 0, total)
+	for rows.Next() {
+		e, err := scanEntry(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }
 
 // EntryByID is one of a form's entries, or nil.
