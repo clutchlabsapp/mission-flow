@@ -56,23 +56,20 @@ func TestPathsResolveOrSayWhyNot(t *testing.T) {
 
 func TestCheckingWholeFormulas(t *testing.T) {
 	variables := map[string]any{"$User.name": "sample"}
-	check := func(source string, allowRelationships bool, excluding string) error {
-		_, err := Check(source, person, graph, allowRelationships, excluding, variables)
+	check := func(source, excluding string) error {
+		_, err := Check(source, person, graph, excluding, variables)
 		return err
 	}
-	if err := check(`primaryGroup.name & " (" & primaryGroup.city & ")"`, true, ""); err != nil {
+	if err := check(`primaryGroup.name & " (" & primaryGroup.city & ")"`, ""); err != nil {
 		t.Error("formulas may read through a lookup:", err)
 	}
-	if err := check("UPPER(fullName)", true, "other"); err == nil || !strings.Contains(err.Error(), "is a formula field") {
+	if err := check("UPPER(fullName)", "other"); err == nil || !strings.Contains(err.Error(), "is a formula field") {
 		t.Error("formulas may not read formulas:", err)
 	}
-	if err := check("UPPER(fullName)", true, "fullName"); err == nil {
+	if err := check("UPPER(fullName)", "fullName"); err == nil {
 		t.Error("a formula may not read itself")
 	}
-	if err := check("ISBLANK(primaryGroup.name)", false, ""); err == nil || !strings.Contains(err.Error(), "reads a related record") {
-		t.Error("validation rules may not read through a lookup:", err)
-	}
-	if err := check("ISBLANK(firstName) AND $User.name == 'x'", false, ""); err != nil {
+	if err := check("ISBLANK(firstName) AND $User.name == 'x'", ""); err != nil {
 		t.Error(err)
 	}
 }

@@ -90,11 +90,10 @@ func Computed(schema meta.ObjectSchema, values map[string]any, user User, relate
 // admin screen's syntax check give the same reasons, and returns its value
 // on an empty record.
 //
-// Formula fields may read through lookups; validation rules may not, since
-// a related value hidden from some users would quietly weaken the rule for
-// them. A formula field never reads itself or another formula.
+// Both formula fields and validation rules may read through lookups. A
+// formula field never reads itself or another formula.
 func Check(source string, schema meta.ObjectSchema, schemas map[string]meta.ObjectSchema,
-	allowRelationships bool, excluding string, variables map[string]any) (any, error) {
+	excluding string, variables map[string]any) (any, error) {
 	expr, err := Parse(source)
 	if err != nil {
 		return nil, err
@@ -113,9 +112,6 @@ func Check(source string, schema meta.ObjectSchema, schemas map[string]meta.Obje
 		switch {
 		case strings.HasPrefix(name, "$"):
 		case strings.Contains(name, "."):
-			if !allowRelationships {
-				return nil, &Error{"'" + name + "' reads a related record. Validation rules can only use fields on this record — add a formula field for it and test that instead"}
-			}
 			if _, err := Resolve(name, schema, schemas); err != nil {
 				return nil, err
 			}

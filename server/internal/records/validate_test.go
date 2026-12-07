@@ -146,3 +146,34 @@ func TestValidateRunsActiveRulesAsTheUser(t *testing.T) {
 		t.Errorf("errors = %s", got)
 	}
 }
+
+// A rule reads related records with full access, so it holds even for
+// someone who cannot see what it tests.
+func TestRulesReadRelatedRecordsWhateverTheUserMaySee(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	contact := f.schemas["contact"]
+	contact.ValidationRules = []meta.ValidationRule{
+		{APIName: "silver", Label: "Silver", Condition: "account.tier = 'silver'", ErrorMessage: "Silver accounts take no contacts", Active: true},
+		{APIName: "pin", Label: "PIN", Condition: "account.pin = '0000'", ErrorMessage: "Locked", Active: true},
+	}
+	// Me cannot see tiers, nor Globex, which is private to someone else.
+	s := f.as(meID, nil)
+	_, err := s.Create(ctx, contact, meta.Data{"name": "Cy", "account": f.theirs}, nil)
+	if got := messages(t, err); got != "-: Silver accounts take no contacts" {
+		t.Errorf("errors = %s", got)
+	}
+	di, err := s.Create(ctx, contact, meta.Data{"name": "Di", "account": f.mine}, nil)
+	if err != nil {
+		t.Fatalf("a gold account was refused: %v", err)
+	}
+	if _, err := s.Create(ctx, contact, meta.Data{"name": "Ed"}, nil); err != nil {
+		t.Errorf("no account reads as blank: %v", err)
+	}
+	// Encrypted answers are opened before the rule reads them.
+	contact.ValidationRules[1].Condition = "account.pin = '1234'"
+	_, err = s.Update(ctx, contact, di.ID, meta.Data{"name": "Di B"}, nil)
+	if got := messages(t, err); got != "-: Locked" {
+		t.Errorf("errors = %s", got)
+	}
+}

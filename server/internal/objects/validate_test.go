@@ -90,10 +90,9 @@ func TestValidateRefusesBadSchemas(t *testing.T) {
 		"required formula": {func(s *meta.ObjectSchema) {
 			s.Fields[1] = meta.FieldDef{APIName: "f", Label: "F", Type: meta.TypeFormula, Formula: ptr("1"), Required: true}
 		}, "cannot be required"},
-		"rule through a lookup": {func(s *meta.ObjectSchema) {
-			s.Fields = append(s.Fields, meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")})
-			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "parent.name = ''"}}
-		}, "reads a related record"},
+		"rule through a field that is not a lookup": {func(s *meta.ObjectSchema) {
+			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "name.name = ''"}}
+		}, "is not a lookup"},
 		"rule syntax": {func(s *meta.ObjectSchema) {
 			s.ValidationRules = []meta.ValidationRule{{APIName: "r", Label: "R", Condition: "revenue <"}}
 		}, "Validation rule 'R'"},

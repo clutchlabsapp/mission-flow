@@ -83,7 +83,7 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 			return fail("Duplicate validation rule '%s'", rule.APIName)
 		}
 		rules[rule.APIName] = true
-		if _, err := formula.Check(rule.Condition, schema, graph, false, "", sampleUser); err != nil {
+		if _, err := formula.Check(rule.Condition, schema, graph, "", sampleUser); err != nil {
 			return fail("Validation rule '%s': %s", rule.Label, reason(err))
 		}
 		if rule.ErrorField != nil {
@@ -160,7 +160,7 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		if field.Formula == nil || *field.Formula == "" {
 			return fail("Formula field '%s' needs an expression", field.Label)
 		}
-		if _, err := formula.Check(*field.Formula, schema, graph, true, field.APIName, sampleUser); err != nil {
+		if _, err := formula.Check(*field.Formula, schema, graph, field.APIName, sampleUser); err != nil {
 			return fail("Formula field '%s': %s", field.Label, reason(err))
 		}
 		if field.Required || field.Unique {

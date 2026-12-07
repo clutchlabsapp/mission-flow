@@ -7,6 +7,8 @@ import (
 	"fmt"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -19,6 +21,10 @@ type Validator struct {
 	Schema  meta.ObjectSchema
 	Dialect Dialect
 	DB      sqlq.Querier
+	// Schemas and Cipher let rules read related records. Needed only when
+	// a rule reads through a lookup.
+	Schemas map[string]meta.ObjectSchema
+	Cipher  *cipher.Cipher
 }
 
 // Validate returns the values to store. existing is the stored record when
@@ -83,7 +89,11 @@ func (v Validator) Validate(ctx context.Context, input, existing meta.Data, reco
 		return nil, api.ValidationFailure{Errors: errs}
 	}
 
-	if errs = v.runRules(values, user); len(errs) > 0 {
+	errs, err := v.runRules(ctx, values, user)
+	if err != nil {
+		return nil, err
+	}
+	if len(errs) > 0 {
 		return nil, api.ValidationFailure{Errors: errs}
 	}
 	return values, nil
@@ -144,12 +154,13 @@ func (v Validator) checkReferences(ctx context.Context, values meta.Data, _ stri
 
 // runRules blocks the save for each active rule whose condition is true. A
 // rule that cannot be worked out blocks it too, saying so.
-func (v Validator) runRules(values meta.Data, user formula.User) []api.FieldError {
+func (v Validator) runRules(ctx context.Context, values meta.Data, user formula.User) ([]api.FieldError, error) {
 	var errs []api.FieldError
-	context := formula.Context{
-		Fields:    formula.FieldContext(v.Schema, values),
-		Variables: formula.UserVariables(user),
+	fields, err := v.ruleFields(ctx, values)
+	if err != nil {
+		return nil, err
 	}
+	context := formula.Context{Fields: fields, Variables: formula.UserVariables(user)}
 	for _, rule := range v.Schema.ValidationRules {
 		if !rule.Active {
 			continue
@@ -163,7 +174,45 @@ func (v Validator) runRules(values meta.Data, user formula.User) []api.FieldErro
 			errs = append(errs, api.FieldError{Field: rule.ErrorField, Message: rule.ErrorMessage})
 		}
 	}
-	return errs
+	return errs, nil
+}
+
+// ruleFields is the record's values plus whatever the active rules read
+// through lookups. Related records are read with full access, so a rule
+// holds the same for everyone: a value hidden from the person saving
+// would otherwise read as blank and quietly let them past it.
+func (v Validator) ruleFields(ctx context.Context, values meta.Data) (map[string]any, error) {
+	fields := formula.FieldContext(v.Schema, values)
+	seen := map[string]bool{}
+	var paths []string
+	for _, rule := range v.Schema.ValidationRules {
+		if !rule.Active {
+			continue
+		}
+		for _, path := range formula.SourceRelationshipPaths(rule.Condition) {
+			if !seen[path] {
+				seen[path] = true
+				paths = append(paths, path)
+			}
+		}
+	}
+	if len(paths) == 0 {
+		return fields, nil
+	}
+	if v.Schemas == nil {
+		return nil, errors.New("validation rules read related records but no schemas were given")
+	}
+	const self = "record"
+	resolver := Resolver{DB: v.DB, Flavor: v.Dialect.Flavor, Cipher: v.Cipher,
+		Caller: &auth.Context{IsAdmin: true}, Schemas: v.Schemas}
+	related, err := resolver.Resolve(ctx, paths, v.Schema, []Stored{{ID: self, Data: values}})
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range paths {
+		fields[path] = related[self][path]
+	}
+	return fields, nil
 }
 
 func exists(ctx context.Context, q sqlq.Querier, query sqlq.Frag) (bool, error) {

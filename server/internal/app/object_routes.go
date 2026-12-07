@@ -109,9 +109,6 @@ func (a *App) reindexObject(r *http.Request) (any, error) {
 type formulaCheck struct {
 	Expression    string `json:"expression"`
 	ObjectAPIName string `json:"objectApiName"`
-	// AllowRelationships is true for formula fields; rules may not read
-	// through lookups.
-	AllowRelationships bool `json:"allowRelationships"`
 	// FieldAPIName is the formula field being checked, which may not read
 	// itself.
 	FieldAPIName string `json:"fieldApiName"`
@@ -146,7 +143,7 @@ func (a *App) validateFormula(r *http.Request) (any, error) {
 		graph[s.APIName] = s
 	}
 	user := formula.User{ID: caller.UserID, Name: caller.Name, Email: caller.Email, IsAdmin: caller.IsAdmin}
-	sample, err := formula.Check(check.Expression, *schema, graph, check.AllowRelationships, check.FieldAPIName,
+	sample, err := formula.Check(check.Expression, *schema, graph, check.FieldAPIName,
 		formula.UserVariables(user))
 	if err != nil {
 		reason := err.Error()

@@ -194,7 +194,6 @@ async function checkFormula() {
   formulaCheck.value = await api.post('/admin/objects/validate-formula', {
     expression: editingField.value!.formula ?? '',
     objectApiName: route.params.object,
-    allowRelationships: true,
     fieldApiName: editingField.value!.apiName,
   })
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
@@ -83,7 +84,10 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 		}
 		owner = strings.ToUpper(*ownerID)
 	}
-	validator := Validator{Schema: schema, Dialect: s.dialect(), DB: tx}
+	validator, err := s.validator(ctx, tx, schema)
+	if err != nil {
+		return "", err
+	}
 	values, err := validator.Validate(ctx, s.writable(schema, input), nil, "", s.user())
 	if err != nil {
 		return "", err
@@ -137,7 +141,10 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 		return api.Fail(http.StatusForbidden, "You cannot edit this record")
 	}
 	before := s.Cipher.OpenRecord(row.Data, schema)
-	validator := Validator{Schema: schema, Dialect: s.dialect(), DB: tx}
+	validator, err := s.validator(ctx, tx, schema)
+	if err != nil {
+		return err
+	}
 	after, err := validator.Validate(ctx, s.writable(schema, input), before, row.ID, s.user())
 	if err != nil {
 		return err
@@ -196,4 +203,21 @@ func (s *Service) requireUser(ctx context.Context, q sqlq.Querier, id string) er
 		return refuse
 	}
 	return nil
+}
+
+// validator checks writes to schema inside tx. It loads the other objects
+// only when a rule reads through a lookup.
+func (s *Service) validator(ctx context.Context, tx sqlq.Querier, schema meta.ObjectSchema) (Validator, error) {
+	v := Validator{Schema: schema, Dialect: s.dialect(), DB: tx, Cipher: s.Cipher}
+	for _, rule := range schema.ValidationRules {
+		if rule.Active && len(formula.SourceRelationshipPaths(rule.Condition)) > 0 {
+			schemas, err := s.Schemas(ctx)
+			if err != nil {
+				return Validator{}, err
+			}
+			v.Schemas = schemas
+			break
+		}
+	}
+	return v, nil
 }
