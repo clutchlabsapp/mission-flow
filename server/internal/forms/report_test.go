@@ -157,6 +157,12 @@ func TestAReportTotalsRowsByProduct(t *testing.T) {
 	if page, summary := report(t, view); len(page.Records) != 0 || len(summary.Groups[0].Records) != 0 {
 		t.Errorf("groups only kept rows: %d", len(page.Records))
 	}
+	// Totals without grouping: every line, and one totals row.
+	view.SummarizeBy, view.ShowRows = nil, true
+	page, summary = report(t, view)
+	if len(page.Records) != 4 || len(summary.Groups) != 0 || *summary.Total.Values["sum:lines.mon"] != 11 {
+		t.Errorf("plain totals: %d lines, %+v", len(page.Records), summary)
+	}
 }
 
 func TestAReportRefusesWhatTheFormCannotAnswer(t *testing.T) {

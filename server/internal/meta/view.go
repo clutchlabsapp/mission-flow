@@ -139,8 +139,10 @@ type ViewDef struct {
 	Sorts       []ViewSort   `json:"sorts"`
 	RowLimit    int          `json:"rowLimit"`
 	// SummarizeBy groups by up to two fields. Empty means a plain list.
-	SummarizeBy []string        `json:"summarizeBy"`
-	Aggregates  []ViewAggregate `json:"aggregates"`
+	SummarizeBy []string `json:"summarizeBy"`
+	// Aggregates are worked out for each group and for the whole table.
+	// A plain list may have them too, for a totals row.
+	Aggregates []ViewAggregate `json:"aggregates"`
 	// ShowRows keeps the records on screen under their group headings, or
 	// collapses a summarized view to one row per group.
 	ShowRows bool `json:"showRows"`
@@ -186,3 +188,7 @@ func (v *ViewDef) normalize() {
 
 // IsSummarized is true when the view groups its records.
 func (v ViewDef) IsSummarized() bool { return len(v.SummarizeBy) > 0 }
+
+// HasTotals is true when the view works out totals: by group when it is
+// summarized, and over the whole table either way.
+func (v ViewDef) HasTotals() bool { return v.IsSummarized() || len(v.Aggregates) > 0 }

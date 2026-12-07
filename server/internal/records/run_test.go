@@ -33,6 +33,16 @@ func TestRunGivesRowsGroupsOrBoth(t *testing.T) {
 		t.Errorf("rows = %v", names)
 	}
 
+	// Totals without grouping: the rows, and one totals row over them all.
+	account := "account"
+	view.Aggregates = []meta.ViewAggregate{{Function: meta.AggCount, Field: &account}}
+	page, summary, err = s.Run(ctx, f.schemas["contact"], query, view)
+	if err != nil || len(page.Records) != 3 || summary == nil || len(summary.Groups) != 0 ||
+		summary.Total.Count != 3 || *summary.Total.Values["count:account"] != 3 {
+		t.Fatalf("totals = %+v %+v %v", page, summary, err)
+	}
+	view.Aggregates = nil
+
 	view.SummarizeBy = []string{"account"}
 	page, summary, err = s.Run(ctx, f.schemas["contact"], query, view)
 	if err != nil {

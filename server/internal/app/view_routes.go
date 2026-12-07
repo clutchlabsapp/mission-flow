@@ -324,6 +324,7 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 	if err != nil {
 		return nil, err
 	}
+	definition = service.Readable(schema, definition)
 	params := r.URL.Query()
 	page, _ := strconv.Atoi(params.Get("page"))
 	query := records.ListQuery{Page: page, PageSize: definition.RowLimit, Search: params.Get("search"),

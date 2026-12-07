@@ -124,11 +124,11 @@ func Report(definition Definition, entries []Entry, view meta.ViewDef, search st
 		start := min((page-1)*size, len(kept))
 		out.Records = kept[start:min(start+size, len(kept))]
 	}
-	if !view.IsSummarized() {
+	if !view.HasTotals() {
 		return out, nil, nil
 	}
 	summary := summarize(kept, view, schema)
-	if view.ShowRows {
+	if view.IsSummarized() && view.ShowRows {
 		summary.Groups = records.Bucket(out.Records, summary.Groups, view, schema)
 	}
 	return out, &summary, nil
@@ -480,6 +480,9 @@ func summarize(lines []records.Record, view meta.ViewDef, schema meta.ObjectSche
 		}
 		return 0
 	})
+	if !view.IsSummarized() {
+		buckets = nil
+	}
 	groups := make([]records.Group, len(buckets))
 	for i, b := range buckets {
 		groups[i] = aggregate(b.keys, b.lines, view)

@@ -225,11 +225,15 @@ func (a *App) runTile(r *http.Request, caller *auth.Context, tile store.Tile) (t
 	if err != nil {
 		return tileResult{}, err
 	}
-	query := records.ListQuery{Page: 1, PageSize: v.Definition.RowLimit, Filters: v.Definition.Filters, Sorts: v.Definition.Sorts}
-	if v.Definition.FilterLogic != nil {
-		query.FilterLogic = *v.Definition.FilterLogic
+	definition := service.Readable(schema, v.Definition)
+	if !measures(definition, tile.Measure) {
+		return tileResult{}, api.Fail(http.StatusForbidden, "This tile totals a field you cannot see")
 	}
-	page, summary, err := service.Run(r.Context(), schema, query, v.Definition)
+	query := records.ListQuery{Page: 1, PageSize: definition.RowLimit, Filters: definition.Filters, Sorts: definition.Sorts}
+	if definition.FilterLogic != nil {
+		query.FilterLogic = *definition.FilterLogic
+	}
+	page, summary, err := service.Run(r.Context(), schema, query, definition)
 	if err != nil {
 		return tileResult{}, err
 	}
@@ -237,6 +241,19 @@ func (a *App) runTile(r *http.Request, caller *auth.Context, tile store.Tile) (t
 	if err != nil {
 		return tileResult{}, err
 	}
-	return tileResult{TileID: tile.ID, ViewName: &v.Name, ObjectAPIName: &v.ObjectAPIName, Definition: &v.Definition,
-		Columns: records.ColumnFields(v.Definition.Columns, schema, schemas, caller), Page: &page, Summary: summary}, nil
+	return tileResult{TileID: tile.ID, ViewName: &v.Name, ObjectAPIName: &v.ObjectAPIName, Definition: &definition,
+		Columns: records.ColumnFields(definition.Columns, schema, schemas, caller), Page: &page, Summary: summary}, nil
+}
+
+// measures is true when the view works out what the tile draws.
+func measures(definition meta.ViewDef, measure string) bool {
+	if measure == "" || measure == "count" {
+		return true
+	}
+	for _, aggregate := range definition.Aggregates {
+		if aggregate.Key() == measure {
+			return true
+		}
+	}
+	return false
 }

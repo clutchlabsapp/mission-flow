@@ -29,7 +29,8 @@ func TestViewsCanBeSavedRunAndShared(t *testing.T) {
 
 	var result viewResult
 	callAs(t, a, admin, "GET", "/api/views/"+saved.ID+"/run", "", &result)
-	if result.Page.Total != 3 || result.Page.Records[0].Data["name"] != "Cy" || len(result.Columns) != 2 || result.Summary != nil {
+	if result.Page.Total != 3 || result.Page.Records[0].Data["name"] != "Cy" || len(result.Columns) != 2 ||
+		result.Summary == nil || len(result.Summary.Groups) != 0 || *result.Summary.Total.Values["sum:salary"] != 30 {
 		t.Errorf("run = %+v", result)
 	}
 	var clicked viewResult
@@ -61,6 +62,9 @@ func TestViewsCanBeSavedRunAndShared(t *testing.T) {
 	}
 	if _, shown := limited.Page.Records[0].Data["salary"]; shown {
 		t.Error("hidden value shown")
+	}
+	if len(limited.Definition.Aggregates) != 0 || limited.Summary != nil {
+		t.Errorf("hidden total shown: %+v", limited.Summary)
 	}
 	if w := callAs(t, a, standardUser, "PATCH", "/api/views/"+saved.ID, `{"name":"x","definition":{"objectApiName":"person","columns":[]}}`, nil); w.Code != http.StatusForbidden {
 		t.Errorf("someone else's view changed: %d", w.Code)

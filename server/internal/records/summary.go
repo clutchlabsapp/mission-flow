@@ -26,7 +26,8 @@ type Group struct {
 }
 
 // Summary is a summarized view's groups, and the same aggregates over
-// every matching record for a totals row.
+// every matching record for a totals row. A view with totals but no
+// grouping has no groups.
 type Summary struct {
 	Groups []Group `json:"groups"`
 	Total  Group   `json:"total"`
@@ -135,9 +136,12 @@ func (s Summarizer) Run(ctx context.Context, q sqlq.Querier, definition meta.Vie
 		list := strings.Join(ordinals, ", ")
 		statement = sqlq.Q(statement, " GROUP BY "+list+" ORDER BY "+list)
 	}
-	found, err := s.read(ctx, q, statement, definition, len(groups))
-	if err != nil {
-		return Summary{}, err
+	found := []Group{}
+	if len(groups) > 0 {
+		var err error
+		if found, err = s.read(ctx, q, statement, definition, len(groups)); err != nil {
+			return Summary{}, err
+		}
 	}
 	// The totals row is the same question without the grouping.
 	totals, err := s.read(ctx, q, sqlq.Q("SELECT ", sqlq.Join(", ", append([]sqlq.Frag{sqlq.Text("COUNT(*)")}, aggregates...)),
