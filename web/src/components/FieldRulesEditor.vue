@@ -165,7 +165,7 @@ const widths = [
       <select :id="`${idPrefix}-width`" class="form-select" :value="field.width ?? 0" @change="field.width = Number(($event.target as HTMLSelectElement).value) || undefined">
         <option v-for="w in widths" :key="w.value" :value="w.value">{{ w.label }}</option>
       </select>
-      <label class="check"><input class="form-check-input" type="checkbox" v-model="field.newRow" /> Start a new row</label>
+      <label class="check new-row"><input class="form-check-input" type="checkbox" v-model="field.newRow" /> Start a new row</label>
     </div>
 
     <Lightbox :open="editing !== null" :title="editing ? titles[editing] : ''" @close="cancel">
@@ -186,6 +186,13 @@ const widths = [
 .formula { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .formula code { color: inherit; }
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; font-size: 14px; }
+/* Where the rules are narrow, as on a phone, the tick box goes under the
+   width rather than push the page wider; its words wrap if need be. */
+.rules { container-type: inline-size; }
+.new-row { white-space: normal; min-width: 0; }
+@container (max-width: 400px) {
+  .new-row { grid-column: 2 / -1; }
+}
 .mono { font-family: var(--bs-font-monospace); margin-top: 8px; }
 /* The line's own label names the value, so the input's is for screen readers only. */
 .default-value :deep(.field) { margin: 0; }
