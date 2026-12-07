@@ -227,6 +227,12 @@ await view('Spring gifts over $1,000', 'Received gifts of $1,000 or more since 1
   ],
   sorts: [{ field: 'amount', direction: 'desc' }],
 })
+ids.galaGiving = (await view('Gala giving', 'Gifts toward the Spring Gala, with their total', {
+  objectApiName: 'transaction', columns: ['name', 'transactionDate', 'person', 'group', 'stage', 'amount'],
+  filters: [{ field: 'initiative', op: 'eq', value: ids.gala }],
+  sorts: [{ field: 'transactionDate', direction: 'asc' }],
+  aggregates: [{ function: 'sum', field: 'amount' }, { function: 'avg', field: 'amount' }],
+})).id
 const allPeople = (await get('/views?object=person')).find((v) => v.isDefault)
 const allTasks = (await get('/views?object=task')).find((v) => v.isDefault)
 await patch(`/views/${allTasks.id}`, {
@@ -241,6 +247,45 @@ ids.dashboard = (await post('/dashboards', {
     tile(ids.byStage, 'gauge', 'sum:amount', 2, { target: 75000 }),
     tile(allPeople.id, 'metric', 'count', 1, { title: 'People on file' }),
   ],
+})).id
+
+// A gala registration form: each guest is a row, priced by membership.
+const meals = ['Chicken', 'Fish', 'Vegetarian'].map((m) => ({ value: m, label: m, active: true }))
+ids.galaForm = (await post('/admin/forms', {
+  name: 'Gala registration', slug: 'gala', isActive: true,
+  definition: {
+    title: 'Spring Gala registration',
+    description: 'Saturday 18 April 2026 at the Riverside Hall. Book a seat for yourself and your guests.',
+    submitLabel: 'Register',
+    statuses: ['New', 'Confirmed', 'Seated'],
+    sections: [{ fields: [
+      { apiName: 'name', label: 'Your name', type: 'text', required: true, width: 6 },
+      { apiName: 'email', label: 'Email', type: 'email', required: true, width: 6 },
+      { apiName: 'member', label: "I'm a member", type: 'checkbox', helpText: 'Members pay $40 a seat instead of $50' },
+      { apiName: 'invitedBy', label: 'Invited by', type: 'reference', referenceTo: 'group', lookup: { show: ['name', 'city'] } },
+      { apiName: 'guests', label: 'Guests', type: 'repeat', maxRows: 8, fields: [
+        { apiName: 'guest', label: 'Name', type: 'text' },
+        { apiName: 'meal', label: 'Meal', type: 'picklist', picklistValues: meals },
+        { apiName: 'ticket', label: 'Ticket', type: 'formula', formula: 'IF(member, 40, 50)', formulaReturnType: 'currency' },
+      ] },
+      { apiName: 'total', label: 'Total', type: 'formula', formula: 'SUM(guests.ticket)', formulaReturnType: 'currency' },
+    ] }],
+  },
+})).id
+for (const [values, status] of [
+  [{ name: 'Mei Chen', email: 'mei.chen@example.org', member: true, guests: [{ guest: 'Mei Chen', meal: 'Fish' }, { guest: 'Wei Chen', meal: 'Chicken' }] }, 'Seated'],
+  [{ name: 'Ada Okafor', email: 'ada@example.org', invitedBy: ids.okafors, guests: [{ guest: 'Ada Okafor', meal: 'Vegetarian' }, { guest: 'Tunde Okafor', meal: 'Chicken' }, { guest: 'Ife Okafor', meal: 'Chicken' }] }, 'Confirmed'],
+  [{ name: 'Grace Lin', email: 'grace@brightfutures.org', member: true, invitedBy: ids.brightFutures, guests: [{ guest: 'Grace Lin', meal: 'Vegetarian' }] }, 'Confirmed'],
+  [{ name: 'Daniel Reyes', email: 'daniel@example.org', guests: [{ guest: 'Daniel Reyes', meal: 'Fish' }, { guest: 'Lucia Reyes', meal: 'Vegetarian' }] }, 'New'],
+]) {
+  await post('/forms/gala/submit', { values })
+  const [latest] = (await get(`/admin/forms/${ids.galaForm}/entries`)).entries
+  if (status !== 'New') await patch(`/admin/forms/${ids.galaForm}/entries/${latest.id}`, { status })
+}
+ids.mealsView = (await view('Gala meals', 'A line per guest, counted by meal', {
+  objectApiName: '', form: { id: ids.galaForm, rows: 'guests' },
+  columns: ['guests.guest', 'name', 'status', 'guests.ticket'],
+  summarizeBy: ['guests.meal'], aggregates: [{ function: 'sum', field: 'guests.ticket' }],
 })).id
 
 // Profiles, users and tokens last, so they top the audit log rather than
@@ -472,6 +517,36 @@ shot('views', async () => {
   await page.waitForTimeout(1200)
   await settle(page)
   await save('view-builder', page, { fullPage: true })
+})
+
+shot('view-totals', async () => {
+  const page = await open({ height: 620, scale: 2 })
+  await visit(page, `/views/${ids.galaGiving}`)
+  await save('view-totals', page)
+  const phone = await open({ width: 390, height: 760, scale: 2 })
+  await visit(phone, `/views/${ids.galaGiving}`)
+  await phone.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await phone.waitForTimeout(300)
+  await save('view-totals-phone', phone)
+})
+
+shot('form-pages', async () => {
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, '/admin/forms')
+  await save('forms-list', page)
+  await visit(page, `/admin/forms/${ids.galaForm}`)
+  await save('form-builder', page)
+  await visit(page, `/admin/forms/${ids.galaForm}/entries`)
+  await save('form-entries', page)
+  await visit(page, `/views/${ids.mealsView}`)
+  await save('form-entry-report', page, { fullPage: true })
+
+  // The public page, filled in from a prefill link so the totals show.
+  const entry = { name: 'Sam Ito', email: 'sam.ito@example.org', member: true,
+    guests: [{ guest: 'Sam Ito', meal: 'Fish' }, { guest: 'Ren Ito', meal: 'Vegetarian' }] }
+  const visitor = await open({ height: 1000, scale: 2, signedIn: false })
+  await visit(visitor, `/f/gala?entry=${encodeURIComponent(JSON.stringify(entry))}`)
+  await save('form-public', visitor, { fullPage: true })
 })
 
 shot('dashboards', async () => {
