@@ -486,7 +486,7 @@ watch(() => route.params.object, load, { immediate: true })
         <label>
           Formula
           <HelpTip
-            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
+            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Every function, with examples](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md#functions)"
             label="Help for Formula"
           />
         </label>
@@ -603,7 +603,7 @@ watch(() => route.params.object, load, { immediate: true })
         <label>
           Condition — the save is blocked when this is true
           <HelpTip
-            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
+            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. A rule can read through lookups, `initiative.status`, whoever is saving. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
             label="Help for Condition"
           />
         </label>

@@ -187,7 +187,7 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Tiles
       <HelpTip
-        text="Each tile draws one figure from one view. Charts need a **summarized** view — one with a *Summarize by* — because that is what has groups to plot."
+        text="Each tile draws one figure from one view: its record count, or one of its totals. Charts need a **summarized** view — one with a grouping — because that is what has groups to plot. A big number or progress tile can use any view, including one with totals but no grouping. [Dashboards](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/guide/dashboards.md)"
         label="Help for tiles"
       />
     </div>

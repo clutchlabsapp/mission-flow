@@ -369,7 +369,7 @@ watch(() => route.params.id, () => {
             <label :for="qid(s, i, 'formula')">
               Work it out as
               <HelpTip
-                text="A formula over the other answers, by their names: `qty * price`, `SUM(items.amount)` to total a column of repeating rows, `COUNT(items)` for how many rows, or `IF(member, 0, 25)`. It can read calculations above it, and what a lookup lets formulas read of its picked record, as `customer.discount`."
+                text="A formula over the other answers, by their names: `qty * price`, `SUM(items.amount)` to total a column of repeating rows, `COUNT(items)` for how many rows, or `IF(member, 0, 25)`. It can read calculations above it, and what a lookup lets formulas read of its picked record, as `customer.discount`. [Every function, with examples](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md#functions)"
                 label="Help for calculations"
               />
             </label>
