@@ -18,24 +18,65 @@ func CombineFilters(clauses []sqlq.Frag, logic string) (sqlq.Frag, error) {
 	if len(clauses) == 0 {
 		return sqlq.Frag{}, nil
 	}
+	wrap := func(c sqlq.Frag) sqlq.Frag { return sqlq.Q("(", c, ")") }
 	if strings.TrimSpace(logic) == "" {
 		wrapped := make([]sqlq.Frag, len(clauses))
 		for i, c := range clauses {
-			wrapped[i] = sqlq.Q("(", c, ")")
+			wrapped[i] = wrap(c)
 		}
 		return sqlq.Join(" AND ", wrapped), nil
 	}
+	return combine(clauses, logic, logicOps[sqlq.Frag]{
+		and: func(l, r sqlq.Frag) sqlq.Frag { return sqlq.Q(wrap(l), " AND ", wrap(r)) },
+		or:  func(l, r sqlq.Frag) sqlq.Frag { return sqlq.Q(wrap(l), " OR ", wrap(r)) },
+		not: func(c sqlq.Frag) sqlq.Frag { return sqlq.Q("NOT ", wrap(c)) },
+	})
+}
+
+// MatchFilters is CombineFilters for filters already worked out, true or
+// false: whether the logic holds. Without logic every one must; none
+// always holds.
+func MatchFilters(results []bool, logic string) (bool, error) {
+	if strings.TrimSpace(logic) == "" || len(results) == 0 {
+		for _, result := range results {
+			if !result {
+				return false, nil
+			}
+		}
+		return true, nil
+	}
+	return combine(results, logic, logicOps[bool]{
+		and: func(l, r bool) bool { return l && r },
+		or:  func(l, r bool) bool { return l || r },
+		not: func(c bool) bool { return !c },
+	})
+}
+
+// CheckLogic is whether logic reads, for count filters.
+func CheckLogic(count int, logic string) error {
+	_, err := MatchFilters(make([]bool, count), logic)
+	return err
+}
+
+// logicOps joins the filters, whatever they are.
+type logicOps[T any] struct {
+	and, or func(T, T) T
+	not     func(T) T
+}
+
+func combine[T any](leaves []T, logic string, ops logicOps[T]) (T, error) {
+	var zero T
 	tokens, err := logicTokens(logic)
 	if err != nil {
-		return sqlq.Frag{}, err
+		return zero, err
 	}
-	p := &logicParser{tokens: tokens, clauses: clauses}
+	p := &logicParser[T]{tokens: tokens, leaves: leaves, ops: ops}
 	result, err := p.or()
 	if err != nil {
-		return sqlq.Frag{}, err
+		return zero, err
 	}
 	if p.peek() != "" {
-		return sqlq.Frag{}, badLogic("Invalid filter logic")
+		return zero, badLogic("Invalid filter logic")
 	}
 	return result, nil
 }
@@ -74,20 +115,21 @@ func logicTokens(logic string) ([]string, error) {
 	return tokens, nil
 }
 
-type logicParser struct {
-	tokens  []string
-	clauses []sqlq.Frag
-	pos     int
+type logicParser[T any] struct {
+	tokens []string
+	leaves []T
+	ops    logicOps[T]
+	pos    int
 }
 
-func (p *logicParser) peek() string {
+func (p *logicParser[T]) peek() string {
 	if p.pos < len(p.tokens) {
 		return p.tokens[p.pos]
 	}
 	return ""
 }
 
-func (p *logicParser) take(token string) bool {
+func (p *logicParser[T]) take(token string) bool {
 	if p.peek() == token {
 		p.pos++
 		return true
@@ -95,32 +137,33 @@ func (p *logicParser) take(token string) bool {
 	return false
 }
 
-func (p *logicParser) or() (sqlq.Frag, error) {
+func (p *logicParser[T]) or() (T, error) {
 	left, err := p.and()
 	for err == nil && p.take("OR") {
-		var right sqlq.Frag
+		var right T
 		if right, err = p.and(); err == nil {
-			left = sqlq.Q("(", left, ") OR (", right, ")")
+			left = p.ops.or(left, right)
 		}
 	}
 	return left, err
 }
 
-func (p *logicParser) and() (sqlq.Frag, error) {
+func (p *logicParser[T]) and() (T, error) {
 	left, err := p.unary()
 	for err == nil && p.take("AND") {
-		var right sqlq.Frag
+		var right T
 		if right, err = p.unary(); err == nil {
-			left = sqlq.Q("(", left, ") AND (", right, ")")
+			left = p.ops.and(left, right)
 		}
 	}
 	return left, err
 }
 
-func (p *logicParser) unary() (sqlq.Frag, error) {
+func (p *logicParser[T]) unary() (T, error) {
+	var zero T
 	if p.take("NOT") {
 		inner, err := p.unary()
-		return sqlq.Q("NOT (", inner, ")"), err
+		return p.ops.not(inner), err
 	}
 	if p.take("(") {
 		inner, err := p.or()
@@ -128,17 +171,17 @@ func (p *logicParser) unary() (sqlq.Frag, error) {
 			return inner, err
 		}
 		if !p.take(")") {
-			return sqlq.Frag{}, badLogic("Invalid filter logic: expected ')'")
+			return zero, badLogic("Invalid filter logic: expected ')'")
 		}
 		return inner, nil
 	}
 	n, err := strconv.Atoi(p.peek())
 	if err != nil {
-		return sqlq.Frag{}, badLogic("Invalid filter logic")
+		return zero, badLogic("Invalid filter logic")
 	}
 	p.pos++
-	if n < 1 || n > len(p.clauses) {
-		return sqlq.Frag{}, badLogic(fmt.Sprintf("Filter logic references filter %d, which does not exist", n))
+	if n < 1 || n > len(p.leaves) {
+		return zero, badLogic(fmt.Sprintf("Filter logic references filter %d, which does not exist", n))
 	}
-	return p.clauses[n-1], nil
+	return p.leaves[n-1], nil
 }

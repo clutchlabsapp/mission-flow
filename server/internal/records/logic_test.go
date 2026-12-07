@@ -40,3 +40,26 @@ func TestCombineFilters(t *testing.T) {
 		t.Error("no clauses should combine to nothing")
 	}
 }
+
+func TestMatchFiltersReadsLogicAsTheDatabaseDoes(t *testing.T) {
+	results := []bool{true, false, true}
+	for logic, want := range map[string]bool{
+		"":                  false,
+		"1 AND 3":           true,
+		"1 AND (2 OR 3)":    true,
+		"2 OR NOT 1":        false,
+		"NOT 2 && (1 || 2)": true,
+	} {
+		if got, err := MatchFilters(results, logic); err != nil || got != want {
+			t.Errorf("%q: got %v, %v", logic, got, err)
+		}
+	}
+	if ok, err := MatchFilters(nil, ""); !ok || err != nil {
+		t.Errorf("no filters: %v %v", ok, err)
+	}
+	for _, bad := range []string{"1 AND 4", "1 AND (2", "1 2"} {
+		if err := CheckLogic(3, bad); err == nil {
+			t.Errorf("%q passed", bad)
+		}
+	}
+}

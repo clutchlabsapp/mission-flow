@@ -88,3 +88,7 @@ func groupNumber(n float64) string {
 	}
 	return strconv.FormatFloat(n, 'f', -1, 64)
 }
+
+// GroupKey is the group a value falls in, as a summary files a record
+// under it: nil for blank, numbers without a trailing .0.
+func GroupKey(value any) *string { return groupKeyFromValue(value) }
