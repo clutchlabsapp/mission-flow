@@ -2,8 +2,9 @@
 
 # Views
 
-A **view** is one saved question about one object: which records, which columns,
-in what order, and — when you summarize it — what the groups and totals are.
+A **view** is one saved question about one object, or about one form's
+entries: which records, which columns, in what order, and — when you summarize
+it — what the groups and totals are.
 
 There is only one of these concepts. The screen you get when you select an
 object in the left nav is a view. What used to be called a report is a view
@@ -95,6 +96,32 @@ capped by the row limit. Two things follow from that:
   per record after the records are read, so there is nothing stored to group by.
 - **Hidden fields are refused, not ignored.** A total over a field your profile
   cannot see would tell you about it anyway, so the view is rejected instead.
+
+## Views over form entries
+
+Pick a form under **Form entries** in **Reads** to report on its entries. The
+**Report on entries** button on a form's entries screen starts one too. The
+columns, filters and groupings are the form's questions, plus **Status** and
+**Submitted**.
+
+**One line per** decides what a line is:
+
+| Choice | Each line is |
+| --- | --- |
+| Entry | One entry |
+| Row of *a repeating section* | One row of that section. The entry's other answers repeat beside each row, so an order with three items gives three lines. An entry with no rows still gives one line |
+
+Row questions are named after their section, like *Items › Product*. A view
+reads one repeating section at a time; to see a section's answers with
+**Entry**, switch to a line per row of it.
+
+Record lookups show the picked record's name, and grouping by one names each
+group after its record. Calculated answers are plain columns here: filter,
+group and total them like any other.
+
+Only administrators can open a view over form entries, whoever it is shared
+with, and it cannot be an object's default. A form with more than 50,000
+entries is too big to report on.
 
 ## Who can see a view
 

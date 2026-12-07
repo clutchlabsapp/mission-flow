@@ -305,7 +305,7 @@ watch(() => route.params.id, load, { immediate: true })
       <label for="view-rows">
         One line per
         <HelpTip
-          text="**Entry** shows each entry once. A repeating question shows each of its rows on a line of its own, with the entry's answers beside it, so you can filter, group and total the rows: loaves by product across every order. An entry with no rows still shows once."
+          text="**Entry** shows each entry once. A repeating question shows each of its rows on a line of its own, with the entry's answers beside it, so you can filter, group and total the rows: loaves by product across every order. An entry with no rows still shows once. [Views over form entries](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md#views-over-form-entries)"
           label="Help for One line per"
         />
       </label>

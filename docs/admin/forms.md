@@ -265,6 +265,10 @@ entries, newest first.
 - **Delete entry** erases it for good, and is recorded in the
   [audit log](audit-log.md).
 
+**Report on entries** builds a [view](views.md#views-over-form-entries) over
+them: pick the questions to show, filter and total them, with a line per
+repeating row if you like.
+
 Each new entry, status change and deletion is also in the
 [change feed](../integrations/events.md#form-entries), so an integration can
 act on it.
