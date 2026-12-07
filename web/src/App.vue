@@ -25,7 +25,7 @@ async function signOut() {
 </script>
 
 <template>
-  <div v-if="!session.user" class="main">
+  <div v-if="!session.user || route.meta.bare" class="main">
     <router-view />
   </div>
   <div v-else class="layout" :class="{ 'nav-open': navOpen }">
@@ -43,6 +43,7 @@ async function signOut() {
       <div class="section">Analyze</div>
       <router-link to="/views">Views</router-link>
       <router-link to="/dashboards">Dashboards</router-link>
+      <router-link to="/help">Help</router-link>
       <template v-if="session.user.isAdmin">
         <div class="section">Setup</div>
         <router-link to="/admin">Object Manager</router-link>
@@ -50,28 +51,31 @@ async function signOut() {
         <router-link to="/admin/profiles">Profiles</router-link>
         <router-link to="/admin/branding">Branding</router-link>
         <router-link to="/admin/tokens">API Tokens</router-link>
+        <router-link to="/admin/forms">Forms</router-link>
+        <router-link to="/admin/import">Import</router-link>
+        <router-link to="/admin/recycle-bin">Recycle Bin</router-link>
         <router-link to="/admin/audit">Audit Log</router-link>
       </template>
     </nav>
     <div class="main">
       <header class="topbar">
-        <button class="icon-button nav-toggle" aria-label="Menu" @click="navOpen = !navOpen">☰</button>
+        <button class="btn btn-outline-secondary icon-button nav-toggle" aria-label="Menu" @click="navOpen = !navOpen">☰</button>
         <router-link to="/" class="topbar-brand">
           <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" />
           <span v-else>{{ branding.appName }}</span>
         </router-link>
         <strong class="hide-narrow">{{ session.user.name }}</strong>
         <div class="btn-row">
-          <span class="pill">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
+          <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
           <button
-            class="icon-button"
+            class="btn btn-outline-secondary icon-button"
             :title="preference.resolved === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
             :aria-label="preference.resolved === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
             @click="toggleTheme"
           >
             {{ preference.resolved === 'dark' ? '☀' : '☾' }}
           </button>
-          <button @click="signOut">Sign out</button>
+          <button class="btn btn-outline-secondary" @click="signOut">Sign out</button>
         </div>
       </header>
       <main class="content">

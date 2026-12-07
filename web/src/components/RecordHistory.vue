@@ -48,7 +48,10 @@ async function load() {
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (Array.isArray(value)) return value.join('; ')
+  // A repeating section's rows each read as (name: Ann, age: 7).
+  if (Array.isArray(value)) {
+    return value.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? `(${display(v)})` : display(v))).join('; ')
+  }
   if (typeof value === 'object') {
     // Sorted: a snapshot comes back as a JSON object, whose key order is
     // arbitrary, and a list that reshuffles between entries is hard to read.
@@ -77,7 +80,7 @@ watch(page, load)
 </script>
 
 <template>
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">
       History
       <HelpTip
@@ -86,10 +89,10 @@ watch(page, load)
       />
     </div>
 
-    <div v-if="error" class="banner error">{{ error }}</div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
     <div v-if="entries.length" class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th style="width: 170px">When</th>
@@ -113,9 +116,9 @@ watch(page, load)
     <div v-else-if="loaded" class="empty">No changes recorded yet.</div>
 
     <div v-if="pageCount > 1" class="btn-row">
-      <button :disabled="page <= 1" @click="page -= 1">Previous</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">Previous</button>
       <span class="muted">Page {{ page }} of {{ pageCount }}</span>
-      <button :disabled="page >= pageCount" @click="page += 1">Next</button>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">Next</button>
     </div>
-  </div>
+  </div></div>
 </template>

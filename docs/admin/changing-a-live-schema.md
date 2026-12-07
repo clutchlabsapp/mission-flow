@@ -17,6 +17,9 @@ exists.
 | A name field that doesn't exist, or is a multi-select | Records would have no title | Point it at a text, formula or auto-number field |
 | A picklist with no values | Nothing could ever be selected | Add at least one |
 | A required or unique formula field | The value isn't the user's to enter | Drop the flag |
+| Encrypting a field a view filters, sorts, groups or totals on | The database can't compare encrypted values, so the view would break | Change those views first; the message names them |
+| Encrypting a field that is unique, indexed, the name field, or not text-like | Those need values the database can compare | Drop the flag, or encrypt a different field — see [Encrypted fields](fields.md#encrypted-fields) |
+| Encrypting any field while the server has no `ENCRYPTION_KEY` | There is nothing to encrypt with | Set the key and restart |
 
 Two changes are allowed but lossy in a quieter way:
 
@@ -25,7 +28,14 @@ the database — restoring the field with the same API name and type brings them
 back. That is a deliberate escape hatch, not a guarantee; treat it as a way to
 undo a mistake, not as a backup.
 
+An encrypted field's values stay encrypted when it is removed; restore it as
+encrypted to read them again.
+
 **Deactivating an object** hides it from the app but keeps the records.
+
+**Encrypting or decrypting a field** is allowed and rewrites every stored value
+of it — records, history and the event feed — when the object is saved, so the
+save takes longer the more records the object has.
 
 ---
 

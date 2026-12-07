@@ -1,34 +1,14 @@
-/* Two built-in bases — light and dark. Branding supplies only the accent and
-   navigation colours; everything else is fixed here so no colour an admin
-   picks can make text unreadable. `theme.ts` writes the branded values and the
-   handful derived from them onto :root at runtime. */
+/* The app's own layout and pieces Bootstrap doesn't have. Colours come from
+   Bootstrap's variables, set in theme.css; the short names below are kept so
+   this file and the charts read naturally. The accent and navigation colours
+   are written by theme.ts at runtime — these are only their first-paint
+   defaults. */
 :root {
-  color-scheme: light;
-  --bg: #f4f6f9;
-  --surface: #ffffff;
-  --surface-2: #f0f3f7;
-  --surface-3: #eef1f6;
-  --row-hover: #f7f9fb;
-  --border: #d8dde6;
-  --text: #16325c;
-  --muted: #54698d;
-
   --brand: #1b7f6b;
+  --brand-rgb: 27, 127, 107;
   --brand-strong: #14614f;
+  --brand-strong-rgb: 20, 97, 79;
   --on-brand: #ffffff;
-
-  --danger: #c23934;
-  --danger-bg: #fdeceb;
-  --danger-border: #f3c9c7;
-  --danger-text: #8c1f1a;
-
-  --info-bg: color-mix(in srgb, var(--brand) 11%, var(--surface));
-  --info-border: color-mix(in srgb, var(--brand) 28%, var(--surface));
-  --info-text: var(--brand-strong);
-
-  --warn-bg: #fdf6e8;
-  --warn-border: #f0ddb8;
-  --warn-text: #8a5a12;
 
   --sidebar-bg: #08312a;
   --sidebar-text: rgba(255, 255, 255, 0.82);
@@ -36,52 +16,30 @@
   --sidebar-muted: rgba(255, 255, 255, 0.5);
   --sidebar-hover: rgba(255, 255, 255, 0.08);
   --sidebar-active: rgba(255, 255, 255, 0.14);
-
-  --radius: 6px;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-strong: 0 4px 14px rgba(22, 50, 92, 0.16);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  color: var(--text);
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #12161c;
-  --surface: #1a2029;
-  --surface-2: #222b36;
-  --surface-3: #273140;
-  --row-hover: #1f2732;
-  --border: #323d4c;
-  --text: #e6ebf3;
-  --muted: #9cabc0;
-
-  --danger: #ff7b72;
-  --danger-bg: #3a1f1e;
-  --danger-border: #5c2f2c;
-  --danger-text: #ffb4ae;
-
-  --info-bg: color-mix(in srgb, var(--brand) 16%, var(--surface));
-  --info-border: color-mix(in srgb, var(--brand) 34%, var(--surface));
-  --info-text: var(--brand);
-
-  --warn-bg: #3a2f16;
-  --warn-border: #5c4a22;
-  --warn-text: #f0d089;
-
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-  --shadow-strong: 0 4px 14px rgba(0, 0, 0, 0.55);
+:root,
+[data-bs-theme] {
+  --bg: var(--bs-tertiary-bg);
+  --surface: var(--bs-body-bg);
+  --surface-2: var(--bs-secondary-bg);
+  --surface-3: var(--bs-secondary-bg);
+  --border: var(--bs-border-color);
+  --text: var(--bs-body-color);
+  --muted: var(--bs-secondary-color);
+  --danger: var(--bs-danger);
+  --info-bg: var(--bs-primary-bg-subtle);
+  --info-border: var(--bs-primary-border-subtle);
+  --radius: var(--bs-border-radius);
+  --shadow: var(--bs-box-shadow-sm);
+  --shadow-strong: var(--bs-box-shadow);
 }
 
-* { box-sizing: border-box; }
+body { background: var(--bg); }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  font-size: 14px;
-}
-
-a { color: var(--brand-strong); text-decoration: none; }
+a { color: var(--bs-link-color); text-decoration: none; }
 a:hover { text-decoration: underline; }
+.btn:hover { text-decoration: none; }
 
 .layout { display: flex; min-height: 100vh; }
 
@@ -128,13 +86,11 @@ a:hover { text-decoration: underline; }
 .content { padding: 24px; flex: 1; }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 20px;
   margin-bottom: 20px;
 }
+/* A whole card that is a link reads as one, like the Home page's objects. */
+a.card { color: var(--bs-link-color); }
 
 .page-header {
   display: flex;
@@ -146,48 +102,47 @@ a:hover { text-decoration: underline; }
 .page-header h1 { font-size: 22px; margin: 0; }
 .page-header .sub { color: var(--muted); font-size: 13px; }
 
-button, .btn {
-  font: inherit;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  padding: 7px 14px;
-  cursor: pointer;
-}
-button:hover, .btn:hover { background: var(--surface-2); text-decoration: none; }
-button.primary, .btn.primary {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--on-brand);
-}
-button.primary:hover, .btn.primary:hover { background: var(--brand-strong); }
-button.danger { color: var(--danger); border-color: var(--danger-border); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); cursor: pointer; white-space: nowrap; }
-tbody tr:hover { background: var(--row-hover); }
-
-input, select, textarea {
-  font: inherit;
-  width: 100%;
-  padding: 7px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
+.table { margin-bottom: 0; }
+.table > :not(caption) > * > * { padding: 8px 10px; }
+.table > thead th {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
 }
-input[type="checkbox"] { width: auto; }
-textarea { min-height: 80px; resize: vertical; }
+/* A header that sorts the list when clicked. */
+.table > thead th.sortable { cursor: pointer; user-select: none; }
+.table > thead th.sortable:hover { color: var(--bs-body-color); }
+.sort-arrow { font-size: 10px; }
+
+/* Bootstrap colours every table cell itself, which outranks a plain class. */
+.table > :not(caption) > * > .muted { color: var(--muted); }
+
+textarea.form-control { min-height: 80px; }
+/* A form's fields sit side by side on a twelve-column grid, each taking
+   --span columns; a new row starts at the left. On a phone, one per line. */
+.form-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 16px; }
+.form-grid > .cell { grid-column: span var(--span, 12); min-width: 0; }
+.form-grid > .cell.new-row { grid-column: 1 / span var(--span, 12); }
+@media (max-width: 720px) {
+  .form-grid > .cell, .form-grid > .cell.new-row { grid-column: 1 / -1; }
+}
+/* A calculated value reads like a box nobody types in. */
+output.form-control.calculated { display: block; background: var(--bs-secondary-bg); }
+/* A checkbox sits on the line with its label rather than Bootstrap's offset,
+   which is meant for its own .form-check layout. */
+.form-check-input { margin-top: 0; vertical-align: middle; }
 label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 label .req { color: var(--danger); }
 
 .field { margin-bottom: 14px; }
 .field .help { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .field .error { font-size: 12px; color: var(--danger); margin-top: 3px; }
+.field.invalid > input, .field.invalid > select, .field.invalid > textarea { border-color: var(--danger); }
 
 .grid { display: grid; gap: 0 20px; }
 .grid.cols-1 { grid-template-columns: 1fr; }
@@ -212,24 +167,6 @@ label .req { color: var(--danger); }
   margin: 0 0 14px;
 }
 
-.banner {
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  margin-bottom: 14px;
-  font-size: 13px;
-}
-.banner.error { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); }
-.banner.info { background: var(--info-bg); color: var(--info-text); border: 1px solid var(--info-border); }
-.banner.warn { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
-
-.pill {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--surface-3);
-  font-size: 12px;
-  color: var(--muted);
-}
 
 .muted { color: var(--muted); }
 .right { text-align: right; }
@@ -432,12 +369,12 @@ label .req { color: var(--danger); }
 
 @media (max-width: 700px) {
   .content { padding: 14px; }
-  .card { padding: 14px; margin-bottom: 14px; }
+  .card { margin-bottom: 14px; }
   .page-header { flex-wrap: wrap; }
   .page-header h1 { font-size: 19px; }
   /* 16px keeps iOS from zooming in when a field takes focus. */
-  input, select, textarea { font-size: 16px; }
-  button, .btn { padding: 9px 14px; }
+  .form-control, .form-select { font-size: 16px; }
+  .btn { --bs-btn-padding-y: 0.5rem; }
   .toolbar input[type="search"] { max-width: none; }
   .login { margin-top: 6vh; }
 }
@@ -491,6 +428,12 @@ label .req { color: var(--danger); }
     text-align: left;
     padding-top: 6px;
   }
+  /* Totals under the columns: every cell keeps its column name. */
+  table.stack tfoot { display: block; }
+  table.stack tfoot tr { border-top: 2px solid var(--border); border-bottom: 0; }
+  table.stack tfoot td:first-child { display: flex; font-size: inherit; font-weight: inherit; padding-bottom: 3px; }
+  table.stack tfoot td:first-child::before { content: attr(data-label); }
+  table.stack tfoot td:empty { display: none; }
 }
 
 /* --- views ---------------------------------------------------------------- */
@@ -506,9 +449,12 @@ label .req { color: var(--danger); }
   background: var(--surface-3);
   margin-bottom: 6px;
 }
-.view-group-header .pill { background: var(--surface); }
 .total-row { background: var(--info-bg); border: 1px solid var(--info-border); }
 .group-note { font-size: 12px; padding: 4px 10px; }
+/* A column's totals, under it. */
+.view-foot td { border-top: 2px solid var(--border); background: var(--surface-3); white-space: nowrap; }
+.view-foot tr + tr td { border-top: 0; }
+.foot-fn { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 4px; }
 
 .view-picker { display: flex; align-items: center; gap: 8px; }
 .view-picker select { max-width: 260px; }
@@ -522,7 +468,8 @@ tfoot td { border-top: 2px solid var(--border); }
   gap: 16px;
   align-items: start;
 }
-.tile { margin-bottom: 0; display: flex; flex-direction: column; gap: 8px; }
+.tile { margin-bottom: 0; }
+.tile > .card-body { display: flex; flex-direction: column; gap: 8px; }
 .tile-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .tile-header .muted { font-size: 12px; }
 .tile-metric { font-size: 34px; font-weight: 600; line-height: 1.1; }
@@ -589,7 +536,7 @@ tfoot td { border-top: 2px solid var(--border); }
 }
 .dropzone.over { border-color: var(--brand); background: var(--info-bg); }
 .dropzone.busy { opacity: 0.6; }
-.dropzone input[type="file"] { max-width: 280px; border: 0; background: none; padding: 0; }
+.dropzone input[type="file"] { max-width: 320px; }
 
 .file-thumb {
   height: 28px;
@@ -692,3 +639,80 @@ body.has-overlay { overflow: hidden; }
 
 /* A rendered document scrolls inside the frame and keeps a page's own white. */
 .viewer-document { height: 100%; overflow: auto; background: var(--surface); border-radius: 3px; }
+
+/* The view builder: the form on the left, a live preview on the right that
+   stays in sight while the form scrolls. Stacks on narrow screens. */
+.builder-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.builder-preview {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+@media (max-width: 1100px) {
+  .builder-split { grid-template-columns: minmax(0, 1fr); }
+  .builder-preview { position: static; max-height: none; }
+}
+
+/* An ordered field choice: tokens to drag or nudge, and a search to add. */
+.field-picker-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.field-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: grab;
+  font-size: 13px;
+}
+.field-token.dragging { opacity: 0.4; }
+.field-token-order { font-size: 11px; color: var(--muted); }
+.field-token button {
+  padding: 0 5px;
+  min-height: 0;
+  line-height: 18px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.field-token button:hover:not(:disabled) { color: var(--text); }
+.field-token button:disabled { opacity: 0.3; }
+.field-picker-search { position: relative; max-width: 360px; }
+.field-picker-search .lookup-results div.active { background: var(--surface-2); }
+.related-list-editor { padding: 12px 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+
+/* A record's comment feed. */
+.comment-composer { position: relative; margin-bottom: 16px; }
+.comment-composer textarea { width: 100%; }
+.comment-composer .lookup-results div.active { background: var(--surface-2); }
+.comment { padding: 10px 0; border-top: 1px solid var(--border); }
+.comment-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.comment-meta .spacer { flex: 1; }
+.comment-meta button { padding: 2px 8px; font-size: 12px; }
+.comment-body { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* A help page, rendered from markdown by the server. */
+.help-content { font-size: 15px; line-height: 1.6; max-width: 860px; }
+.help-content h2 { font-size: 21px; margin: 28px 0 10px; }
+.help-content h3 { font-size: 17px; margin: 22px 0 8px; }
+.help-content h4 { font-size: 15px; margin: 18px 0 6px; }
+.help-content > :first-child { margin-top: 0; }
+.help-content p, .help-content ul, .help-content ol, .help-content blockquote, .help-content pre { margin: 0 0 12px; }
+.help-content img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; margin: 4px 0; }
+.help-content table { border-collapse: collapse; margin: 0 0 14px; display: block; overflow-x: auto; max-width: 100%; }
+.help-content th, .help-content td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; }
+.help-content th { background: var(--surface-2); text-align: left; }
+/* The docs head contents tables with blank headings; they say nothing. */
+.help-content thead:not(:has(th:not(:empty))) { display: none; }
+.help-content code { font-size: 0.9em; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; color: inherit; }
+.help-content pre { background: var(--surface-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.help-content pre code { background: none; padding: 0; }
+.help-content blockquote { border-left: 3px solid var(--border); padding-left: 12px; color: var(--muted); }
+.help-content hr { margin: 20px 0; border-color: var(--border); }

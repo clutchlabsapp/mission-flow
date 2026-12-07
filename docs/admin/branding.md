@@ -4,8 +4,8 @@
 
 **Setup → Branding** changes what the app looks like: its name, its logo, and
 the colours everyone sees. It is deliberately a short list. Anything beyond it —
-different fonts, new layouts, a redesigned sign-in page — means editing
-`web/src/styles.css` and rebuilding, which is a developer's job.
+different fonts, corner radius, the page and card colours — is a developer's
+job: see [Theming](#theming-for-developers) below.
 
 ![The branding screen](../images/branding-setup.png)
 
@@ -77,6 +77,31 @@ saved. Use the sun or moon in the top bar while editing to check the other theme
 before saving.
 
 Once saved, everyone picks the new look up the next time they load the app.
+
+## Theming, for developers
+
+The web app is built on [Bootstrap 5.3](https://getbootstrap.com/docs/5.3/),
+so its buttons, form fields, tables, cards, alerts and badges are Bootstrap's
+own. The look is set in one file, `web/src/theme.css`, as Bootstrap's CSS
+variables — once for the light theme and once for the dark:
+
+```css
+:root, [data-bs-theme="light"] {
+  --bs-body-font-family: "Inter", sans-serif;
+  --bs-body-bg: #ffffff;        /* cards, tables, fields */
+  --bs-tertiary-bg: #f4f6f9;    /* the page behind them */
+  --bs-border-radius: 6px;
+}
+```
+
+Change those values and rebuild (`make build-web`). To use a ready-made
+Bootstrap theme such as one from [Bootswatch](https://bootswatch.com/), import
+its CSS in place of Bootstrap's in `web/src/main.ts`; `theme.css` still loads
+after it, so remove any values there you want the theme to decide.
+
+The accent and navigation colours are the exception: they stay under
+**Setup → Branding**, so they can change without a rebuild. Bootstrap's
+"primary" colour follows the accent.
 
 ---
 

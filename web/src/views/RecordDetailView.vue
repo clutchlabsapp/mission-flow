@@ -5,6 +5,7 @@ import { api } from '../api'
 import { session } from '../session'
 import FieldValue from '../components/FieldValue.vue'
 import HelpTip from '../components/HelpTip.vue'
+import RecordComments from '../components/RecordComments.vue'
 import RecordFiles from '../components/RecordFiles.vue'
 import RecordHistory from '../components/RecordHistory.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
@@ -64,7 +65,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
 </script>
 
 <template>
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <template v-if="detail && record && layout">
     <div class="page-header">
       <div>
@@ -73,18 +74,18 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
         <div class="sub">Owner: {{ record.ownerName ?? '—' }}</div>
       </div>
       <div class="btn-row">
-        <router-link class="btn" :to="`/o/${detail.schema.apiName}`">Back to list</router-link>
-        <router-link v-if="record.canEdit" class="btn primary" :to="`/o/${detail.schema.apiName}/${record.id}/edit`">
+        <router-link class="btn btn-outline-secondary" :to="`/o/${detail.schema.apiName}`">Back to list</router-link>
+        <router-link v-if="record.canEdit" class="btn btn-primary" :to="`/o/${detail.schema.apiName}/${record.id}/edit`">
           Edit
         </router-link>
-        <button v-if="record.canDelete" class="danger" @click="remove">Delete</button>
+        <button v-if="record.canDelete" class="btn btn-outline-danger" @click="remove">Delete</button>
       </div>
     </div>
 
-    <div v-for="section in layout.sections" :key="section.label" class="card">
+    <div v-for="section in layout.sections" :key="section.label" class="card"><div class="card-body">
       <div class="section-title">{{ section.label }}</div>
       <div class="grid" :class="`cols-${section.columns}`">
-        <div v-for="item in section.fields" :key="item.fieldApiName" class="field">
+        <div v-for="item in section.fields" :key="item.fieldApiName" class="field" :class="{ 'span-all': fieldDef(item.fieldApiName)?.type === 'repeat' }">
           <template v-if="fieldDef(item.fieldApiName)">
             <label>
               {{ fieldDef(item.fieldApiName)!.label }}
@@ -95,27 +96,27 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
               />
             </label>
             <div>
-              <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" :reference="record.references[item.fieldApiName]" />
+              <FieldValue :field="fieldDef(item.fieldApiName)!" :value="record.data[item.fieldApiName]" :reference="record.references[item.fieldApiName]" full />
             </div>
           </template>
         </div>
       </div>
-    </div>
+    </div></div>
 
-    <div v-for="entry in related" :key="entry.list.label" class="card">
+    <div v-for="entry in related" :key="entry.list.label" class="card"><div class="card-body">
       <div class="toolbar" style="justify-content: space-between">
         <div class="section-title" style="border: 0; margin: 0">
           {{ entry.list.label }} ({{ entry.page.total }})
         </div>
         <router-link
           v-if="canCreate(entry.list.childObject)"
-          class="btn"
+          class="btn btn-outline-secondary"
           :to="newChildLink(entry.list.childObject, entry.list.viaField)"
         >
           New
         </router-link>
       </div>
-      <table v-if="entry.page.records.length" class="stack">
+      <table v-if="entry.page.records.length" class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
@@ -138,7 +139,9 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
         </tbody>
       </table>
       <div v-else class="empty">Nothing here yet.</div>
-    </div>
+    </div></div>
+
+    <RecordComments :object="String(route.params.object)" :record-id="String(route.params.id)" />
 
     <RecordFiles
       :object="String(route.params.object)"

@@ -22,7 +22,19 @@ more switched on. There is no second place to go.
 2. Type in the **Search** box to narrow the view as you type. Search matches the
    record's name. On People it matches email, phone and notes as well, because
    their name is calculated from other fields.
-3. Select a column header to sort by it; select it again to reverse.
+3. Select a column header to sort by it; select it again to reverse. This
+   sorts what you're looking at without changing the saved view.
+
+   A few columns can't be sorted by the database — calculated ones like
+   People's Full Name, encrypted ones, and fields from a related record. Those
+   sort only the records on the current page, and their arrow carries an
+   asterisk (**▲\***) with a note under the list saying so. To put a whole
+   list in order, sort by a column without the asterisk.
+
+   ![The People list sorted by Full Name, with an asterisk on its arrow and a note under the list](../images/page-sort.png)
+
+   *Full Name is calculated, so it sorts the page in your browser. Here every
+   record is on the page, so the order is complete.*
 4. Use **Previous** and **Next** at the bottom to move through pages.
 
 Search doesn't cover every field. To find records by amount, date, stage or any
@@ -34,14 +46,16 @@ Say you want every gift over $1,000 received this spring.
 
 1. On the Transactions list, select **New view**.
 2. Name it — "Spring gifts over $1,000".
-3. Under **Columns**, tick what you want to see and untick what you don't —
-   the first few are ticked for you. For this one: Transaction Number, Amount,
-   Stage, Date, Person.
+3. Under **Columns**, search for each field you want and press Enter; remove
+   one with its ×, and drag or use ‹ › to change the order. The first few are
+   there for you. For this one: Transaction Number, Amount, Stage, Date,
+   Person. Fields from a linked record, like **Person › Email**, can be shown
+   too — but not filtered or sorted on.
 4. Under Filters, select **Add filter** three times and set:
    - Amount — *at least* — 1000
    - Stage — *equals* — received
    - Date — *at least* — 2026-03-01
-5. Select **Preview** to check the rows before saving.
+5. Check the rows in the preview on the right; it updates as you go.
 6. Under Sort & limit, select **Add sort**, choose Amount, Descending.
 7. Choose **Who can see it** — only you, everyone, or the profiles you pick.
 8. Select **Save**.
@@ -64,13 +78,18 @@ People with no email.
 A view shows only records you're allowed to see, so your row count may differ
 from a colleague's on the same view.
 
-![The view builder with columns ticked, filters set and a live preview](../images/view-builder.png)
+![The view builder with columns chosen, filters set and a live preview beside them](../images/view-builder.png)
 
-*Preview before you save — it runs the view without keeping it.*
+*The preview runs the view without keeping it.*
 
 ## Summarize it
 
-To turn that list into figures:
+To add up a column, edit the view, find **Summarize**, select **Add total** and
+choose what to work out — Sum of Amount. The sum shows under the Amount column.
+
+![A list of gala gifts with the sum and average of Amount under the Amount column](../images/view-totals.png)
+
+To turn that list into figures by group:
 
 1. Edit the view and find **Summarize**.
 2. Select **Add grouping** and choose the field to group by — Stage, say.

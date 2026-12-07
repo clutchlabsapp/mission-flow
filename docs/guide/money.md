@@ -47,7 +47,7 @@ fills that in for you.
 Update the existing record rather than creating a second one — otherwise the
 same gift is counted twice, once as a pledge and once as a receipt.
 
-![The Transactions related list on a foundation, showing a pledge and a received gift](../images/group-transactions.png)
+![The Transactions related list on a foundation, showing a pledge and two received gifts](../images/group-transactions.png)
 
 *A group's transactions, newest first. **View** opens one.*
 

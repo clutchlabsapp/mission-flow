@@ -6,19 +6,26 @@ Every object type, field, relationship, and validation rule is defined as data, 
 
 ## Stack
 
-- **Server** — Swift 6 / Vapor 4, Fluent + raw SQLKit over Postgres 16 or SQLite
-- **Web** — Vue 3, Vite, TypeScript, built and then served by the API itself
-- **Storage** — Postgres or SQLite, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
+- **Server** — Go, one static binary for Windows, Linux and Mac, with the web app built in
+- **Web** — Vue 3, Vite, TypeScript and Bootstrap 5.3, built and then served by the API itself
+- **Storage** — SQLite by default, or Postgres, chosen by `DATABASE_URL`; system tables for users and metadata, and every CRM record in one `records` table as JSON
 
 ## Running it
 
-Containers:
+With Docker — the image is on Docker Hub, so this needs no copy of the repository:
 
 ```bash
-cp .env.example .env          # optional; every value has a default
-docker compose up -d --build  # database, app, and Caddy in front
-docker compose --profile seed run --rm seed
+mkdir mission-flow && cd mission-flow
+curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
+docker compose up -d
 ```
+
+That runs the app behind Caddy. On its first start it sets up its own database
+in `./data` — tables, starter schema and the admin user; later starts only apply
+new migrations. Other jobs are one-off commands, such as
+`docker compose run --rm mission-flow seed`. See
+[Running in containers](docs/install/containers.md); this repository's own
+`docker-compose.yml` is for building the image.
 
 Then open <http://localhost>. Set `DOMAIN` to a public hostname and Caddy
 obtains and renews an HTTPS certificate on its own — no ACME client to install,
@@ -27,14 +34,16 @@ no renewal to schedule.
 Or run it locally:
 
 ```bash
-make db         # Postgres 16 on :5433 via docker compose
-make migrate    # create the system tables
-make seed       # admin user, two profiles, starter schema
 make serve-all  # build the web app and serve everything on :8080
 ```
 
-Then sign in at <http://localhost:8080> as `admin@missionflow.local` /
-`changeme123` (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before seeding).
+The first start creates `server/mission-flow.sqlite` with the tables, the starter
+schema and an admin. Sign in at <http://localhost:8080> as
+`admin@missionflow.local` / `changeme123` (override with `ADMIN_EMAIL` /
+`ADMIN_PASSWORD` before that first start).
+
+SQLite is the default and needs nothing installed. For Postgres, see
+[Choosing a database](docs/install/configuration.md#choosing-a-database).
 
 While working on the front end, run `make server` and `make web` instead, for
 Vite's hot reload on :5173.
@@ -66,11 +75,12 @@ They're hidden from the nav bar and reached through related lists.
 ## What ships
 
 **For users** — list views with search, sort and paging; record detail pages with
-related lists; create and edit forms generated from the layout; saved reports
-with filters, filter logic and CSV export.
+related lists; create and edit forms generated from the layout; saved views
+with filters, filter logic, grouping, totals and CSV export; dashboards.
 
 **For admins** — an object manager for creating objects, fields (16 types
-including lookups, picklists and formulas), and validation rules; a page layout
+including lookups, picklists and formulas, any text field optionally encrypted
+in the database), and validation rules; a page layout
 builder; profiles with per-object, per-field and ownership-based permissions;
 user management; a permanent audit log of schema changes, permission changes,
 sign-ins and CSV exports.
@@ -127,8 +137,11 @@ purpose — the feed is pruned, they are not.
 ## Tests
 
 ```bash
-cd server && swift test
+cd server && go test ./...
 ```
+
+That runs on SQLite. Set `TEST_DATABASE_URL` to a Postgres database to run
+the same tests there too.
 
 ## License
 

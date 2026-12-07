@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { FieldDef } from '../types'
+import { computed, ref, useId, watch } from 'vue'
+import type { FieldDef, LookupChoices } from '../types'
+import type { WorkedRow } from '../forms'
+import FieldValue from './FieldValue.vue'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
+import RepeatInput from './RepeatInput.vue'
 
 const props = defineProps<{
   field: FieldDef
@@ -10,6 +13,12 @@ const props = defineProps<{
   disabled?: boolean
   error?: string | null
   required?: boolean
+  /** On a form, which of each row's fields are shown and required. */
+  rowRules?: WorkedRow[]
+  /** On a form, how a lookup finds what it offers, or names one record by id. */
+  find?: (term: string, id?: string) => Promise<LookupChoices>
+  /** On a form, how a lookup in a repeating question's rows finds what it offers. */
+  rowFind?: (column: string, row: number, term: string, id?: string) => Promise<LookupChoices>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [unknown] }>()
 
@@ -28,14 +37,53 @@ function toggleMulti(option: string, checked: boolean) {
   emit('update:modelValue', [...next])
 }
 
+// The label names the input for screen readers and for clicks, where the
+// field is one input; sections, lookups and multi-selects hold several.
+const inputId = useId()
+const singleInput = computed(() => !['repeat', 'multipicklist'].includes(props.field.type) && (props.field.type !== 'reference' || !!props.find))
+
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
 
 // Values the user never types, so the empty box says where they come from.
-const generatedPlaceholder = computed(() => {
-  if (props.field.type === 'autoNumber') return 'Assigned when saved'
-  if (props.field.type === 'formula') return 'Calculated'
-  return undefined
+const generatedPlaceholder = computed(() => (props.field.type === 'autoNumber' ? 'Assigned when saved' : undefined))
+
+// Checked when the user leaves the field, so a mistake shows up there and
+// then rather than only after Save. The server still has the final word.
+const touched = ref(false)
+
+const isBlank = (v: unknown) =>
+  v === null || v === undefined || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0)
+
+const localError = computed<string | null>(() => {
+  if (!touched.value || props.disabled) return null
+  const { field } = props
+  if (field.type === 'autoNumber' || field.type === 'formula' || field.type === 'checkbox') return null
+  // A section's rows check themselves, field by field.
+  if (field.type === 'repeat') return null
+  const v = props.modelValue
+  if (isBlank(v)) return props.required || field.required ? `${field.label} is required` : null
+
+  if (field.type === 'number' || field.type === 'currency' || field.type === 'percent') {
+    const n = typeof v === 'number' ? v : Number(v)
+    if (!Number.isFinite(n)) return 'Enter a number'
+    if (field.minValue != null && n < field.minValue) return `Must be at least ${field.minValue}`
+    if (field.maxValue != null && n > field.maxValue) return `Must be at most ${field.maxValue}`
+    return null
+  }
+  const text = String(v).trim()
+  if (field.maxLength && text.length > field.maxLength) return `At most ${field.maxLength} characters`
+  if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return 'Enter a valid email address'
+  if (field.type === 'url' && (/\s/.test(text) || !/[.:]/.test(text))) return 'Enter a web address, like https://example.org'
+  if (field.type === 'phone' && (text.match(/\d/g) ?? []).length < 7) return 'Enter a phone number with at least 7 digits'
+  return null
 })
+
+// A server error for this field is stale once the value changes.
+const serverErrorShown = ref(true)
+watch(() => props.error, () => { serverErrorShown.value = true })
+watch(() => props.modelValue, () => { serverErrorShown.value = false })
+
+const shownError = computed(() => (serverErrorShown.value && props.error) || localError.value)
 
 // <input type="datetime-local"> only accepts YYYY-MM-DDTHH:mm; the API stores
 // a full ISO timestamp.
@@ -46,24 +94,41 @@ const localDateTime = computed({
 </script>
 
 <template>
-  <div class="field">
-    <label>
+  <div class="field" :class="{ invalid: !!shownError, 'span-all': field.type === 'repeat' }" @focusout="touched = true">
+    <label :for="singleInput ? inputId : undefined">
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
       <HelpTip v-if="field.helpText" :text="field.helpText" :label="`Help for ${field.label}`" />
     </label>
 
-    <textarea v-if="field.type === 'textarea'" v-model="value as string" :disabled="disabled" />
+    <RepeatInput
+      v-if="field.type === 'repeat'"
+      :field="field"
+      :model-value="modelValue"
+      :disabled="disabled"
+      :row-rules="rowRules"
+      :row-find="rowFind"
+      @update:model-value="emit('update:modelValue', $event)"
+    />
+
+    <output v-else-if="field.type === 'formula'" :id="inputId" class="form-control calculated" aria-live="polite">
+      <FieldValue v-if="!isBlank(modelValue)" :field="field" :value="modelValue" />
+      <span v-else class="muted">Calculated</span>
+    </output>
+
+    <textarea v-else-if="field.type === 'textarea'" :id="inputId" class="form-control" v-model="value as string" :disabled="disabled" />
 
     <input
+      class="form-check-input"
       v-else-if="field.type === 'checkbox'"
+      :id="inputId"
       type="checkbox"
       :checked="!!modelValue"
       :disabled="disabled"
       @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
     />
 
-    <select v-else-if="field.type === 'picklist'" v-model="value as string" :disabled="disabled">
+    <select v-else-if="field.type === 'picklist'" :id="inputId" class="form-select" v-model="value as string" :disabled="disabled">
       <option value="">—</option>
       <option v-for="option in activeOptions" :key="option.value" :value="option.value">
         {{ option.label }}
@@ -73,6 +138,7 @@ const localDateTime = computed({
     <div v-else-if="field.type === 'multipicklist'">
       <label v-for="option in activeOptions" :key="option.value" style="display: flex; gap: 6px; align-items: center; color: var(--text)">
         <input
+          class="form-check-input"
           type="checkbox"
           :checked="multiSelected.includes(option.value)"
           :disabled="disabled"
@@ -86,12 +152,16 @@ const localDateTime = computed({
       v-else-if="field.type === 'reference'"
       :model-value="modelValue"
       :reference-to="field.referenceTo!"
+      :find="find"
+      :input-id="find ? inputId : undefined"
       :disabled="disabled"
       @update:model-value="emit('update:modelValue', $event)"
     />
 
     <input
+      class="form-control"
       v-else-if="field.type === 'number' || field.type === 'currency' || field.type === 'percent'"
+      :id="inputId"
       v-model.number="value as number"
       type="number"
       :step="field.scale ? Math.pow(10, -field.scale) : 'any'"
@@ -100,19 +170,21 @@ const localDateTime = computed({
       :disabled="disabled"
     />
 
-    <input v-else-if="field.type === 'date'" v-model="value as string" type="date" :disabled="disabled" />
-    <input v-else-if="field.type === 'datetime'" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
-    <input v-else-if="field.type === 'email'" v-model="value as string" type="email" :disabled="disabled" />
-    <input v-else-if="field.type === 'url'" v-model="value as string" type="url" :disabled="disabled" />
+    <input v-else-if="field.type === 'date'" :id="inputId" class="form-control" v-model="value as string" type="date" :disabled="disabled" />
+    <input v-else-if="field.type === 'datetime'" :id="inputId" class="form-control" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
+    <input v-else-if="field.type === 'email'" :id="inputId" class="form-control" v-model="value as string" type="email" :disabled="disabled" />
+    <input v-else-if="field.type === 'url'" :id="inputId" class="form-control" v-model="value as string" type="url" :disabled="disabled" />
     <input
+      class="form-control"
       v-else
+      :id="inputId"
       v-model="value as string"
       type="text"
       :maxlength="field.maxLength"
       :placeholder="generatedPlaceholder"
-      :disabled="disabled || field.type === 'formula' || field.type === 'autoNumber'"
+      :disabled="disabled || field.type === 'autoNumber'"
     />
 
-    <div v-if="error" class="error">{{ error }}</div>
+    <div v-if="shownError" class="error">{{ shownError }}</div>
   </div>
 </template>

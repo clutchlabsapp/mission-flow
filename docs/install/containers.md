@@ -2,20 +2,29 @@
 
 # Running in containers
 
-The whole system runs from one compose file. This is the path to use for a
-server; the [Quickstart](quickstart.md) is for working on the code.
+Mission Flow is published as one image on Docker Hub,
+[`clutchlabsapp/mission-flow`](https://hub.docker.com/r/clutchlabsapp/mission-flow).
+Running it needs Docker and one compose file — no copy of this repository. This
+is the path to use for a server; the [Quickstart](quickstart.md) is for working
+on the code, and [Building the image](#building-the-image) is for publishing it.
 
 ## Start everything
 
 ```bash
-docker compose up -d --build
-docker compose --profile seed run --rm seed
+mkdir mission-flow && cd mission-flow
+curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
+docker compose up -d
 ```
 
-The first command builds the image, starts Postgres, runs the migrations and
-brings up the app behind Caddy. The second loads the starter schema and creates
-the first administrator. It's a separate step because seeding is a one-time
-decision, not something a restart should repeat.
+That pulls the app and Caddy and starts them. On its first start the app sets
+up a SQLite database in the `data` folder beside the compose file: the tables,
+the starter schema and the first administrator. Later starts apply any new
+migrations and nothing else — the starter data only goes into a database with no
+users yet, so a restart never brings back an admin you renamed or removed.
+
+**Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before that first start.** The
+defaults are published in this repository, and changing them later does not
+change the administrator already created — change the password in the app.
 
 **Check:**
 
@@ -23,27 +32,72 @@ decision, not something a restart should repeat.
 docker compose ps
 ```
 
-`db`, `app` and `caddy` all show `running`, with `db` and `app` `(healthy)`.
-Then open <http://localhost> and sign in.
-
-## The services
+`mission-flow` and `caddy` show `running`, with `mission-flow` `(healthy)`. Then
+open <http://localhost> and sign in. `caddy` does not start until `mission-flow`
+reports healthy, so `docker compose up` either comes up in a working order or
+stops with the reason in `docker compose logs mission-flow`.
 
 | Service | Image | What it does |
 | --- | --- | --- |
-| `db` | `postgres:16-alpine` | Stores everything; data lives in the `pgdata` volume |
-| `app` | built from this repository | The API **and** the web app, in one process |
-| `caddy` | `caddy:2-alpine` | Terminates TLS and forwards everything to `app` |
+| `mission-flow` | `clutchlabsapp/mission-flow` | The API **and** the web app, in one process |
+| `caddy` | `caddy:2-alpine` | Terminates TLS and forwards everything to `mission-flow` |
+| `db` | `postgres:16-alpine` | Only with the `postgres` profile — see [Running on Postgres](#running-on-postgres) |
 
-Two more run and exit rather than staying up:
+## One-off commands
 
-| Service | When it runs | What it does |
-| --- | --- | --- |
-| `migrate` | Automatically, before `app` starts | Creates or updates the system tables |
-| `seed` | Only with `--profile seed` | Loads the starter schema and the first administrator |
+Anything other than serving is a command run in a throwaway copy of the app
+container — same image, same settings, same data:
 
-`app` will not start until `migrate` has finished successfully, and `caddy` will
-not start until `app` reports healthy, so `docker compose up` either comes up in
-a working order or stops at the step that failed.
+```bash
+docker compose run --rm mission-flow seed      # add back starter objects you deleted
+docker compose run --rm mission-flow reindex   # rebuild the search and field indexes
+docker compose run --rm mission-flow migrate   # apply migrations without starting the server
+docker compose run --rm mission-flow generate-key  # print a new ENCRYPTION_KEY
+docker compose run --rm mission-flow rekey     # re-encrypt with a new ENCRYPTION_KEY
+docker compose run --rm mission-flow --help    # every command the binary has
+```
+
+`seed` only adds what is missing, and `--email` / `--password` choose the
+administrator it creates if there is none:
+`docker compose run --rm mission-flow seed --email you@example.org --password "a-long-passphrase"`.
+
+## The data folder
+
+Everything the app stores — the database and uploaded files — lives in `data`,
+next to the compose file. Back that folder up; copy it while the app is stopped:
+
+```bash
+docker compose stop mission-flow
+cp -a data data-backup-$(date +%F)
+docker compose start mission-flow
+```
+
+The app never runs as root, so it needs a folder it may write to. The container
+starts as root only long enough to arrange that, then runs the app as an
+ordinary user:
+
+- **`PUID` and `PGID` set** (in `.env`) — the app runs as that user, and a folder
+  that user cannot write to is handed over to them. Set them to your own IDs
+  (`id -u`, `id -g`) and the files stay yours.
+- **Left unset** — the app runs as the image's own user, `missionflow`, ID
+  10001, and takes a folder it cannot write to over as that user. The ID is
+  fixed, so it is the same on every host and every build; to build with
+  another, see [Building the image](#building-the-image).
+- **`PUID` or `PGID` set to 0, or to something other than a number** — the
+  container stops with a message saying so. The app does not run as root.
+
+Every start says which of these happened, at the top of the log:
+
+```text
+$ docker compose logs mission-flow | head -3
+[ STARTUP ] Running as user 1000:1000 (from PUID and PGID).
+[ STARTUP ] /data belongs to 0:0, which user 1000 cannot write to; handing it over (chown -R 1000:1000 /data).
+```
+
+A folder that is already writable is left exactly as it is. Don't also set
+`user:` in the compose file: the container then cannot arrange anything, and if
+that user cannot write to the folder the app stops with a message saying which
+folder and what to do.
 
 ## One process serves both halves
 
@@ -51,22 +105,23 @@ The app serves its own front end. A request for `/api/…` is the API, a request
 for a built asset is a file, and anything else is the single-page app — all
 decided in one place, in the server, next to the routes it describes.
 
-That leaves Caddy with one job: TLS. Its whole configuration is
+That leaves Caddy with one job: TLS. Its whole configuration sits at the bottom
+of the compose file:
 
 ```
-{$DOMAIN} {
-	encode zstd gzip
-	reverse_proxy app:8080
+${DOMAIN:-:80} {
+  encode zstd gzip
+  reverse_proxy mission-flow:8080
 }
 ```
 
 There is nothing in it that can drift out of step with the application, which is
-the reason for the arrangement. `app` publishes no port of its own, so Caddy is
-the only way in.
+the reason for the arrangement. `mission-flow` publishes no port of its own, so
+Caddy is the only way in.
 
 ## HTTPS, without an ACME client
 
-Set `DOMAIN` to a public hostname that resolves to the machine:
+Set `DOMAIN` in `.env` to a public hostname that resolves to the machine:
 
 ```bash
 DOMAIN=crm.example.org
@@ -92,65 +147,104 @@ plain-HTTP trial needs, because browsers refuse `Secure` cookies over HTTP
 except on localhost. `SESSION_COOKIE_SECURE` overrides this, for a proxy that
 forwards no such header.
 
-## Running without Postgres
+A certificate through your DNS provider instead — for a server that is not
+reachable from the internet — needs a Caddy built with that provider's plugin.
+[`caddy/Dockerfile`](../../caddy/Dockerfile) in this repository builds one;
+publish it and put its name in the compose file's `caddy` service.
 
-The compose file runs Postgres because that is the right default for a shared
-server. For a small installation you can drop it and give the app a SQLite file
-on a volume instead:
+## Running on Postgres
 
-```yaml
-services:
-  app:
-    environment:
-      DATABASE_URL: sqlite:///data/mission-flow.sqlite
-    volumes:
-      - missionflow-data:/data
+Put these two lines in `.env`, then `docker compose up -d`:
+
+```bash
+COMPOSE_PROFILES=postgres
+DATABASE_URL=postgres://missionflow:missionflow@db:5432/missionflow
 ```
 
-Then `db` and `migrate` are no longer needed as separate services — run
-`docker compose run --rm app migrate --yes` once, and `seed` the same way.
-Back up by copying the file out of the volume.
+The profile starts the `db` service, and the app waits for it to be healthy.
+Keep the user, password and database name in that URL in step with
+`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`, and change the password
+from the default. See [Which to pick](configuration.md#which-to-pick).
+Switching an existing install is not in place: export and re-import the data.
 
 ## Configuration
 
-Compose reads a `.env` file in the project root. Copy `.env.example` and edit
-it; every value has a working default, so an empty file is fine to start with.
+Compose reads a `.env` file beside the compose file. Every value has a working
+default, so an empty file — or none — is fine to start with.
 
 | Variable | Default | What it controls |
 | --- | --- | --- |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | The first administrator, created on the first start |
 | `DOMAIN` | unset (`:80`) | Public hostname. Set it for automatic HTTPS |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Host ports Caddy listens on |
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Database credentials, used by both `db` and `app` |
-| `DB_PORT` | `5433` | Host port for Postgres |
+| `PUID` / `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
+| `DATABASE_URL` | `sqlite:///data/mission-flow.sqlite` | Which database the app uses |
+| `COMPOSE_PROFILES` | unset | `postgres` to run the `db` service |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's credentials |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
-| `TRUSTED_PROXY` | `true` | Believe Caddy's forwarding headers. True because Caddy sets them |
-| `SESSION_COOKIE_SECURE` | worked out per request | Only to override, for a proxy forwarding no `X-Forwarded-Proto` |
 | `EVENT_RETENTION_DAYS` / `EVENT_LAG_SECONDS` | `7` / `5` | The [event feed](../integrations/events.md) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | Used by the `seed` service |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), at least 32 characters. Keep a copy off the server |
+| `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 
-**Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before seeding.** The defaults are
-published in this repository.
-
-**Leave `TRUSTED_PROXY` alone unless you remove Caddy.** Anyone can send
-forwarding headers, so a server reachable directly must not believe them — the
-[audit log](../admin/audit-log.md) would record whatever address a caller chose
-to claim, and the cookie flag would follow whatever they asserted. Behind Caddy
-they are set for you and can be trusted.
+`TRUSTED_PROXY` is set to `true` in the compose file itself, because Caddy sets
+the forwarding headers. Anyone can send those headers, so a server reachable
+directly must not believe them — leave it alone unless you remove Caddy.
 
 ## Everyday commands
 
+From the folder holding the compose file:
+
 | Command | What it does |
 | --- | --- |
-| `make up` | Build and start everything |
-| `make down` | Stop everything, keeping the data |
-| `make logs` | Follow the app and Caddy logs |
-| `make ps` | Show service status |
-| `make seed-docker` | Run the seed service |
-| `docker compose down -v` | Stop everything **and delete the database and certificates** |
+| `docker compose ps` | Show service status |
+| `docker compose logs -f mission-flow` | Follow the app's log |
+| `docker compose pull && docker compose up -d` | Upgrade to the latest image; new migrations apply as it starts |
+| `docker compose down` | Stop everything, keeping the data |
+| `docker compose run --rm mission-flow …` | A [one-off command](#one-off-commands) |
 
-To apply code changes, rebuild: `docker compose up -d --build`. Migrations run
-again automatically on the way up, and re-running them is safe — the migration
-runner tracks what it has already applied.
+## Without Compose
+
+The image runs on its own too:
+
+```bash
+docker run -d --name mission-flow -p 8080:8080 \
+  -e PUID=$(id -u) -e PGID=$(id -g) -v ./data:/data clutchlabsapp/mission-flow
+docker run --rm -v ./data:/data clutchlabsapp/mission-flow seed
+```
+
+With no proxy in front, the app assumes HTTPS and marks its sign-in cookie
+`Secure`, which browsers accept over plain HTTP only on `localhost`. To reach it
+as `http://some-server:8080` from another machine, add
+`-e SESSION_COOKIE_SECURE=false` — or put it behind HTTPS.
+
+## Building the image
+
+This repository builds the image; the `docker-compose.yml` at its root exists for
+that:
+
+```bash
+docker compose build     # build clutchlabsapp/mission-flow:latest from this checkout
+docker compose push      # publish it
+```
+
+`make image` and `make push` do the same with plain `docker build`, and
+`make push APP_IMAGE=yourname/mission-flow:1.0` publishes under another name.
+For servers on both Intel and ARM, build both platforms in one push:
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 -t clutchlabsapp/mission-flow:latest --push .
+```
+
+The ARM half is emulated on an Intel machine, so expect that build to be slow.
+
+The image's own user is ID 10001, group 10001. If that matches an account on
+your host that it shouldn't, build with other IDs:
+
+```bash
+docker build --build-arg APP_UID=20001 --build-arg APP_GID=20001 -t mission-flow .
+```
+The root compose file can also run what it built, with no port published — for a
+quick look with `docker compose run --rm mission-flow --help`, say.
 
 ## What's in the image
 
@@ -158,33 +252,36 @@ One image, built in three stages:
 
 1. **Node** builds the web app — type-check included — and writes a `.br` and a
    `.gz` beside every compressible file.
-2. **Swift** compiles a release binary with a statically linked standard
-   library, then strips it — the symbols are more than half its size and
-   nothing in production reads them.
-3. The runtime stage is plain `ubuntu:noble` carrying the binary, the built web
-   app and a CA bundle. No HTTP client: the container's health check is
-   `App health`, a subcommand of the binary, so the image carries neither
-   `curl` nor the TLS and Kerberos libraries that come with it.
+2. **Go** compiles one static binary with the built web app embedded in it,
+   without debug symbols, which nothing in production reads.
+3. The runtime stage is plain `ubuntu:noble` carrying the binary, a CA bundle
+   and `entrypoint.sh`. No HTTP client: the container's health
+   check is `App health`, a subcommand of the binary, so the image carries
+   neither `curl` nor the TLS and Kerberos libraries that come with it.
 
-No toolchain of either kind ships in the final image, and it runs as a non-root
-`missionflow` user.
+No toolchain of either kind ships in the final image. `entrypoint.sh` starts as
+root to make the data folder writable, then runs the app as `PUID:PGID` or the
+image's `missionflow` user.
 
 Because one image carries both halves, a change to either rebuilds it. The
 dependency layers are cached separately, so a source-only change does not
-re-fetch Vapor or re-run `npm ci`.
+re-download Go modules or re-run `npm ci`.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `app` restarts repeatedly | Database not reachable, or a bad `DATABASE_URL` | `docker compose logs app`; check the Postgres variables match between `db` and `app` |
-| `migrate` exits non-zero and `app` never starts | Migration failed | `docker compose logs migrate` — the error names the table or constraint |
+| `mission-flow` exits with "Cannot write to /data" | The compose file sets `user:` (or `docker run --user`), and that user cannot write to the folder | Remove `user:` and set `PUID` / `PGID` instead; the container then fixes the folder itself |
+| `mission-flow` restarts repeatedly | Database not reachable, or a bad `DATABASE_URL` | `docker compose logs mission-flow`; on Postgres, check `COMPOSE_PROFILES=postgres` is set and the credentials in `DATABASE_URL` match the `POSTGRES_*` variables |
+| `mission-flow` exits saying fields are encrypted | `ENCRYPTION_KEY` is missing, too short, or not the key they were encrypted with | Set the original key in `.env`; see [Encrypted fields](../admin/fields.md#the-key) |
+| `mission-flow` exits as it starts and never turns healthy | Setting up the database failed | `docker compose logs mission-flow` — the error names the table or constraint |
+| The log says the web app has no `index.html`, and only the API answers | An image from before 17 October 2026, run as a user other than its own | `docker compose pull`; newer images are readable by any user |
 | Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or set `DOMAIN` so Caddy serves HTTPS |
 | Caddy logs an ACME failure | Ports 80/443 not reachable, or `DOMAIN` doesn't resolve here | Check DNS and the firewall; Caddy retries on its own once they are right |
 | A browser warns about the certificate | `DOMAIN` unset, so Caddy is serving plain HTTP | Set `DOMAIN` to a real hostname |
-| `502` from Caddy | The app isn't up yet | `docker compose ps`; `caddy` waits for a healthy `app`, so this means the app became unhealthy after starting |
-| Port already allocated | Something else uses 80, 443 or 5433 | Change `HTTP_PORT`, `HTTPS_PORT` or `DB_PORT` in `.env` |
-| The first build takes a long time | Swift is compiling Vapor from source | Expect five to fifteen minutes once; later builds reuse the cached dependency layer |
+| `502` from Caddy | The app isn't up yet | `docker compose ps`; `caddy` waits for a healthy `mission-flow`, so this means the app became unhealthy after starting |
+| Port already allocated | Something else uses 80 or 443 | Change `HTTP_PORT` or `HTTPS_PORT` in `.env` |
+| The first build takes a long time | npm and Go are downloading dependencies | Expect a few minutes once; later builds reuse the cached dependency layers |
 
 ---
 

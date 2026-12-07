@@ -4,12 +4,21 @@ export type FieldType =
   | 'checkbox' | 'date' | 'datetime'
   | 'picklist' | 'multipicklist'
   | 'reference' | 'autoNumber' | 'formula'
+  /** A repeating section: a list of rows kept inside the record. */
+  | 'repeat'
 
 export interface PicklistValue {
   value: string
   label: string
   active: boolean
 }
+
+/** Only text-like fields can be encrypted: their values are for reading,
+ * never for counting, totalling or sorting by. */
+export const ENCRYPTABLE: FieldType[] = ['text', 'textarea', 'email', 'phone', 'url']
+
+/** Whether the server has a key, from /admin/encryption. */
+export interface EncryptionStatus { configured: boolean; minimumKeyLength: number }
 
 export interface FieldDef {
   apiName: string
@@ -22,6 +31,8 @@ export interface FieldDef {
   defaultValue?: unknown
   /** Absent means tracked: field history is opt-out. */
   trackHistory?: boolean
+  /** Stored encrypted; cannot be searched, filtered, sorted, grouped or totalled. */
+  encrypted?: boolean
   maxLength?: number
   precision?: number
   scale?: number
@@ -34,6 +45,9 @@ export interface FieldDef {
   deleteConstraint?: 'cascade' | 'restrict' | 'setNull'
   formula?: string
   formulaReturnType?: FieldType
+  /** A repeating section's own fields: the columns of each row. */
+  fields?: FieldDef[]
+  maxRows?: number
 }
 
 export interface ValidationRule {
@@ -155,12 +169,21 @@ export interface ViewAggregate {
   field?: string | null
 }
 
+/** A form whose entries a view reads instead of an object's records; rows,
+ *  when set, is a repeating question to show a line per row of. */
+export interface ViewForm {
+  id: string
+  rows?: string
+}
+
 export interface ViewDef {
+  /** Blank for a view of a form's entries. */
   objectApiName: string
+  form?: ViewForm | null
   columns: string[]
   filters: ViewFilter[]
   filterLogic?: string | null
-  sorts: { field: string; direction: 'asc' | 'desc' }[]
+  sorts: ColumnSort[]
   rowLimit: number
   summarizeBy: string[]
   aggregates: ViewAggregate[]
@@ -199,6 +222,10 @@ export interface ViewSummaryResult {
 export interface ViewResult {
   definition: ViewDef
   columns: FieldDef[]
+  /** Every field a view of a form's entries can use. */
+  fields?: FieldDef[]
+  /** Names of the records a form view's lookups point at, by id. */
+  labels?: Record<string, string>
   page: RecordPage
   summary: ViewSummaryResult | null
 }
@@ -281,6 +308,8 @@ export interface TileResult {
   objectApiName?: string
   definition?: ViewDef
   columns?: FieldDef[]
+  fields?: FieldDef[]
+  labels?: Record<string, string>
   page?: RecordPage
   summary?: ViewSummaryResult | null
   error?: string
@@ -300,4 +329,164 @@ export interface AttachedFile {
   createdAt?: string
   /** How many *other* records share these bytes. */
   attachedElsewhere: number
+}
+
+/** A comment in a record's feed. Mentions sit in the body as `@[Label](object/id)`. */
+export interface RecordComment {
+  id: string
+  body: string
+  authorId?: string | null
+  authorName?: string | null
+  createdAt?: string
+  /** Where it was posted. */
+  objectApiName: string
+  recordId: string
+  /** The record it was posted on, when it is here because it mentions this one. */
+  recordLabel?: string | null
+  mentionsThis: boolean
+  canDelete: boolean
+}
+
+/** One field to order records by, ascending or descending. */
+export interface ColumnSort {
+  field: string
+  direction: 'asc' | 'desc'
+}
+
+/** What a form adds to a field: whether it is shown and required, each a
+ *  tick box a formula can override, and where it sits on the page. */
+export interface FieldRules {
+  /** Kept off the page; a hidden field saves only its default or calculation. */
+  hidden?: boolean
+  /** When set, decides instead of hidden. */
+  hiddenWhen?: string
+  /** When set, decides instead of required. */
+  requiredWhen?: string
+  /** When set, works out the default from the other answers instead of
+   *  defaultValue, followed while the field is left blank. */
+  defaultFormula?: string
+  /** Twelfths of a row; 0 or missing is the whole row. */
+  width?: number
+  /** Starts a row, even if the one before has room. */
+  newRow?: boolean
+}
+
+/** One field of a repeating question's rows. */
+export interface FormColumn extends FieldDef, FieldRules {
+  lookup?: FormLookup
+}
+
+/** One of a lookup's filters: a record field compared with a fixed value,
+ *  or with an answer, as $Form.name or, in rows, $Row.name. */
+export interface LookupFilter {
+  field: string
+  op: FilterOperator
+  value?: unknown
+  answer?: string
+}
+
+/** How a lookup question finds and shows records of its object. */
+export interface FormLookup {
+  /** Tests on the record's fields; a record is offered while they hold. */
+  filters?: LookupFilter[]
+  /** Joins the filters by number, as "(1 OR 2) AND 3"; blank means all. */
+  logic?: string
+  /** The fields that label each choice; none means the record's name. */
+  show?: string[]
+  /** The fields of the picked record the form's formulas may read, as
+   *  lookup.field; they are sent to the page with each choice. */
+  expose?: string[]
+}
+
+/** A question on a form: a field of its own, with its rules. */
+export interface FormQuestion extends Omit<FieldDef, 'fields'>, FieldRules {
+  fields?: FormColumn[]
+  lookup?: FormLookup
+}
+
+/** Records a lookup offers, and whether typing more would find others. */
+export interface LookupChoices {
+  /** fields is what the lookup lets formulas read of the record. */
+  choices: { id: string; label: string; fields?: Record<string, unknown> }[]
+  more: boolean
+}
+
+export interface FormSection {
+  label?: string
+  fields: FormQuestion[]
+}
+
+export interface FormDefinition {
+  title: string
+  description?: string
+  sections: FormSection[]
+  /** In order; a new entry takes the first. */
+  statuses: string[]
+  submitLabel?: string
+  successMessage?: string
+}
+
+/** A form anyone with its link can fill in. */
+export interface FormSummary {
+  id: string
+  name: string
+  slug: string
+  definition: FormDefinition
+  isActive: boolean
+  entries: number
+  updatedAt?: string
+}
+
+/** One filled-in form. */
+export interface FormEntry {
+  id: string
+  formId: string
+  status: string
+  data: Record<string, unknown>
+  submittedAt: string
+  updatedAt?: string
+  updatedBy?: string
+}
+
+/** A help page as the list shows it, in reading order. */
+export interface HelpEntry {
+  id: string
+  slug: string
+  title: string
+  parentId: string | null
+  position: number
+  adminOnly: boolean
+  /** Came with Mission Flow, so it can be reset. */
+  shipped: boolean
+  /** Differs from the version it came as. */
+  edited: boolean
+  /** A newer version came with an update, and the page's edits kept it out. */
+  updateAvailable: boolean
+}
+
+export interface HelpPage extends HelpEntry {
+  /** Rendered and made safe by the server. */
+  html: string
+  /** The markdown, for administrators. */
+  body?: string
+  updatedAt?: string
+}
+
+export interface HelpFound {
+  slug: string
+  title: string
+  snippet: string
+}
+
+/** A view of a form's entries has no object, so this stands in for one:
+ *  tables, group headings and charts read its fields the same way. */
+export function formDetail(fields: FieldDef[], label = 'Entries'): ObjectDetail {
+  return {
+    schema: {
+      apiName: '', label, labelPlural: label, nameField: '', sharingModel: 'private', showInNavigation: false,
+      fields, validationRules: [],
+    },
+    permission: { create: false, read: true, edit: false, delete: false, viewAll: true, modifyAll: false },
+    fieldAccess: {},
+  }
 }

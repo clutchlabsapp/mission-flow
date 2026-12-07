@@ -4,6 +4,8 @@ import { loadSession, session } from './session'
 
 const routes: RouteRecordRaw[] = [
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
+  // A form anyone with the link can fill in, shown without the app around it.
+  { path: '/f/:slug', name: 'public-form', component: () => import('./views/PublicFormView.vue'), meta: { public: true, bare: true } },
   { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
   { path: '/o/:object', name: 'object-list', component: () => import('./views/RecordListView.vue') },
   { path: '/o/:object/new', name: 'record-new', component: () => import('./views/RecordEditView.vue') },
@@ -17,6 +19,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/dashboards/new', name: 'dashboard-new', component: () => import('./views/DashboardBuilderView.vue') },
   { path: '/dashboards/:id', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
   { path: '/dashboards/:id/edit', name: 'dashboard-edit', component: () => import('./views/DashboardBuilderView.vue') },
+  // Help pages; /help alone is the front page.
+  { path: '/help/:slug(.*)?', name: 'help', component: () => import('./views/HelpView.vue') },
   // Saved reports were the same thing under another name.
   { path: '/reports', redirect: '/views' },
   { path: '/reports/:id', redirect: (to: RouteLocationGeneric) => `/views/${to.params.id}` },
@@ -27,6 +31,12 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
   { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue'), meta: { admin: true } },
   { path: '/admin/tokens', name: 'admin-tokens', component: () => import('./views/admin/ApiTokensView.vue'), meta: { admin: true } },
+  { path: '/admin/forms', name: 'admin-forms', component: () => import('./views/admin/FormListView.vue'), meta: { admin: true } },
+  { path: '/admin/forms/new', name: 'admin-form-new', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
+  { path: '/admin/forms/:id/entries', name: 'admin-form-entries', component: () => import('./views/admin/FormEntriesView.vue'), meta: { admin: true } },
+  { path: '/admin/forms/:id', name: 'admin-form', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
+  { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue'), meta: { admin: true } },
+  { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue'), meta: { admin: true } },
   { path: '/admin/audit', name: 'admin-audit', component: () => import('./views/admin/AuditLogView.vue'), meta: { admin: true } },
 ]
 
@@ -36,6 +46,8 @@ export const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  // A public form is for strangers: nobody's session is looked up.
+  if (to.meta.bare) return true
   if (!session.loaded) await loadSession()
   if (to.meta.public) return true
   if (!session.user) return { name: 'login', query: { redirect: to.fullPath } }

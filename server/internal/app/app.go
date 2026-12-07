@@ -1,0 +1,58 @@
+// Package app ties the server together: its settings, database and routes,
+// and the request handlers that need all three.
+package app
+
+import (
+	"io/fs"
+	"log/slog"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/help"
+	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
+)
+
+// App is what every handler shares.
+type App struct {
+	Config config.Config
+	DB     *db.DB
+	Cipher *cipher.Cipher
+	Log    *slog.Logger
+	API    *api.Server
+	// FormGuard, when set, must pass every form submission.
+	FormGuard forms.Guard
+	// FormLimiter caps form submissions per client address.
+	FormLimiter *ratelimit.Limiter
+	// LookupLimiter caps the searches public forms make for lookup choices.
+	LookupLimiter *ratelimit.Limiter
+	// HelpDocs is the documentation the help pages started from, which
+	// reset and the newer-version check compare against.
+	HelpDocs fs.FS
+}
+
+// Form submissions allowed per address per window.
+const (
+	FormSubmissionLimit  = 20
+	FormSubmissionWindow = 10 * time.Minute
+	// A person typing into a lookup searches once a pause; this allows many
+	// forms' worth without letting a script page through the records.
+	LookupSearchLimit = 300
+)
+
+// New is an app over an open database.
+func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) *App {
+	return &App{
+		Config:        cfg,
+		DB:            database,
+		Cipher:        fields,
+		Log:           log,
+		API:           &api.Server{Release: cfg.Production, Log: log},
+		FormLimiter:   &ratelimit.Limiter{Limit: FormSubmissionLimit, Window: FormSubmissionWindow},
+		LookupLimiter: &ratelimit.Limiter{Limit: LookupSearchLimit, Window: FormSubmissionWindow},
+		HelpDocs:      help.Docs(),
+	}
+}

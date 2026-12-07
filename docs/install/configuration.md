@@ -10,30 +10,33 @@ shell or set them in your process manager.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgres://missionflow:missionflow@localhost:5433/missionflow` | Which database to use — see below |
+| `DATABASE_URL` | `sqlite://mission-flow.sqlite` | Which database to use — see below |
 | `PORT` | `8080` | The port the server listens on, and the one its health check probes |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
-| `ADMIN_EMAIL` | `admin@missionflow.local` | Used by `make seed` only |
-| `ADMIN_PASSWORD` | `changeme123` | Used by `make seed` only |
+| `ADMIN_EMAIL` | `admin@missionflow.local` | The first administrator: used when the server starts on an empty database, and by `seed` |
+| `ADMIN_PASSWORD` | `changeme123` | That administrator's password, the same way |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
 | `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle. Must exceed your slowest write; the server warns when one outruns it |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields). At least 32 characters; `go run . generate-key` (in `server/`) makes one |
+| `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
+| `WEB_ROOT` | unset | A folder of built web app files to serve instead of the ones built into the server. Unset, the server serves its own; with neither, it serves the API alone |
 
 The port is a command-line flag, not a variable:
 
 ```bash
-cd server && swift run App serve --hostname 0.0.0.0 --port 9000
+cd server && go run . serve --hostname 0.0.0.0 --port 9000
 ```
 
 ## Choosing a database
 
-Mission Flow runs on **Postgres** or **SQLite**, chosen entirely by
-`DATABASE_URL`. Both are supported paths, and the same test suite runs against
-both on every change.
+Mission Flow runs on **SQLite** (the default) or **Postgres**, chosen entirely
+by `DATABASE_URL`. Both are supported paths, and the same test suite runs
+against both on every change.
 
 ```bash
-DATABASE_URL=postgres://user:password@host:5432/missionflow   # Postgres
-DATABASE_URL=sqlite://mission-flow.sqlite                     # a file, relative
+DATABASE_URL=sqlite://mission-flow.sqlite                     # the default: a file beside where the server starts
 DATABASE_URL=sqlite:///var/lib/mission-flow/db.sqlite         # a file, absolute
+DATABASE_URL=postgres://user:password@host:5432/missionflow   # Postgres
 ```
 
 SQLite needs nothing installed — no server, no container, no credentials. The
@@ -74,18 +77,18 @@ operators and a GIN index.
 ## Rebuilding indexes
 
 ```bash
-cd server && swift run App reindex
+cd server && go run . reindex
 ```
 
 Creates any per-field index a saved schema expects and drops ones it no longer
-does. Normally unnecessary — saving an object does this — but useful after
+does, and rebuilds the search index. Normally unnecessary — saving an object does this — but useful after
 restoring a database, or if a build was interrupted. It only touches what
 differs.
 
 ## Running the tests
 
 ```bash
-cd server && swift test
+cd server && go test ./...
 ```
 
 The suite covers the formula language, the schema guardrails, and the record,
@@ -96,11 +99,16 @@ Postgres as well, point `TEST_DATABASE_URL` at a database they may create and
 drop tables in:
 
 ```bash
-cd server && TEST_DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow_test swift test
+cd server && TEST_DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow_test go test ./...
 ```
 
 Every integration test runs once per available engine, so a change that works on
 one and breaks the other fails the build.
+
+The web app has its own copy of the formula language, so forms can show a
+formula's answer before saving. `cd web && npm test` runs it against the same
+cases as the server (`server/internal/formula/testdata/cases.json`), so the two
+cannot drift apart. `make test` runs both suites.
 
 ---
 

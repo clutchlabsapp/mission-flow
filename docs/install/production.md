@@ -18,11 +18,16 @@ This is a development setup. For a real deployment:
    browser is on HTTPS and mark the session cookie `Secure`. Trusting that
    header is only safe because Caddy sets it and nothing else can reach the
    app.
-5. **Back up Postgres, and the `caddy_data` volume.** The first holds every
+5. **Back up the database — the `data` folder beside the compose file, or
+   Postgres — and the `caddy_data` volume.** The first holds every
    object definition, layout, view and record; the second holds the
    certificates and the ACME account key.
-6. **Set a strong `DATABASE_URL` password** rather than the `missionflow`
-   default from the compose file.
+6. **On Postgres, set a strong password** in `DATABASE_URL` and
+   `POSTGRES_PASSWORD` rather than the `missionflow` default.
+7. **If you will encrypt fields, set `ENCRYPTION_KEY` and keep a copy off the
+   server.** A backup of the data is useless for encrypted fields without the
+   key, and the key is not in the backup. See
+   [Encrypted fields](../admin/fields.md#encrypted-fields).
 
 The web app is served by the API process itself, so there is no second service
 to deploy and nothing in front that has to know the application's routes. See

@@ -1,0 +1,404 @@
+package objects
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"reflect"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+)
+
+// Admin defines objects. Saving a definition is what creating an object
+// means: no table is made, the definition simply changes.
+type Admin struct {
+	DB     *db.DB
+	Cipher *cipher.Cipher
+	Log    *slog.Logger
+}
+
+// Summary is one object on the admin list.
+type Summary struct {
+	APIName     string `json:"apiName"`
+	Label       string `json:"label"`
+	LabelPlural string `json:"labelPlural"`
+	FieldCount  int    `json:"fieldCount"`
+	RecordCount int    `json:"recordCount"`
+	IsActive    bool   `json:"isActive"`
+}
+
+// Definition is a saved object, active or not.
+type Definition struct {
+	Schema   meta.ObjectSchema
+	IsActive bool
+}
+
+// List is every object, inactive ones too, with its live record count.
+func (a Admin) List(ctx context.Context) ([]Summary, error) {
+	rows, err := a.DB.Read.QueryContext(ctx, `SELECT o.schema, o.is_active,
+		(SELECT COUNT(*) FROM records r WHERE r.object_api_name = o.api_name AND r.deleted_at IS NULL)
+		FROM object_definitions o ORDER BY o.api_name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []Summary{}
+	for rows.Next() {
+		var raw []byte
+		var row Summary
+		var schema meta.ObjectSchema
+		if err := rows.Scan(&raw, &row.IsActive, &row.RecordCount); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(raw, &schema); err != nil {
+			return nil, err
+		}
+		row.APIName, row.Label, row.LabelPlural, row.FieldCount = schema.APIName, schema.Label, schema.LabelPlural, len(schema.Fields)
+		list = append(list, row)
+	}
+	return list, rows.Err()
+}
+
+// Find is an object's definition, or a 404.
+func (a Admin) Find(ctx context.Context, apiName string) (Definition, error) {
+	var raw []byte
+	var found Definition
+	err := a.DB.Read.QueryRowContext(ctx, `SELECT schema, is_active FROM object_definitions WHERE api_name = $1`, apiName).
+		Scan(&raw, &found.IsActive)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Definition{}, api.Fail(http.StatusNotFound, fmt.Sprintf("Unknown object '%s'", apiName))
+	}
+	if err != nil {
+		return Definition{}, err
+	}
+	return found, json.Unmarshal(raw, &found.Schema)
+}
+
+// others are the active objects other than this one.
+func (a Admin) others(ctx context.Context, apiName string) ([]meta.ObjectSchema, error) {
+	all, err := store.Schemas(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	var others []meta.ObjectSchema
+	for _, schema := range all {
+		if schema.APIName != apiName {
+			others = append(others, schema)
+		}
+	}
+	return others, nil
+}
+
+// Create saves a new object, with its indexes, search entries and default
+// view.
+func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
+	others, err := a.others(ctx, schema.APIName)
+	if err != nil {
+		return err
+	}
+	if err := Validate(schema, nil, others); err != nil {
+		return err
+	}
+	if err := a.requireKey(ctx, schema); err != nil {
+		return err
+	}
+	if _, err := a.Find(ctx, schema.APIName); err == nil {
+		return api.Fail(http.StatusConflict, fmt.Sprintf("An object named '%s' already exists", schema.APIName))
+	}
+	encoded, err := json.Marshal(schema)
+	if err != nil {
+		return err
+	}
+	now := a.DB.Time(time.Now())
+	if _, err := a.DB.Write.ExecContext(ctx, `INSERT INTO object_definitions (id, api_name, schema, is_active, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $5)`, a.DB.ID(db.NewID()), schema.APIName, string(encoded), true, now); err != nil {
+		return err
+	}
+	return a.afterSave(ctx, schema)
+}
+
+// Update saves a changed object. A field switched to encrypted, or back,
+// has its stored values converted in the same transaction as the schema,
+// so the two never disagree about what is stored. It returns what changed,
+// for the audit log.
+func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+	found, err := a.Find(ctx, schema.APIName)
+	if err != nil {
+		return nil, err
+	}
+	previous := found.Schema
+	others, err := a.others(ctx, schema.APIName)
+	if err != nil {
+		return nil, err
+	}
+	if err := Validate(schema, &previous, others); err != nil {
+		return nil, err
+	}
+	if err := a.requireKey(ctx, schema); err != nil {
+		return nil, err
+	}
+	wasEncrypted, isEncrypted := encryptedNames(previous), encryptedNames(schema)
+	var toEncrypt, toDecrypt []string
+	for name := range isEncrypted {
+		if !wasEncrypted[name] {
+			toEncrypt = append(toEncrypt, name)
+		}
+	}
+	for name := range wasEncrypted {
+		if _, kept := schema.Field(name); kept && !isEncrypted[name] {
+			toDecrypt = append(toDecrypt, name)
+		}
+	}
+	sort.Strings(toEncrypt)
+	sort.Strings(toDecrypt)
+	if err := a.refuseIfViewsUse(ctx, schema, toEncrypt); err != nil {
+		return nil, err
+	}
+	encoded, err := json.Marshal(schema)
+	if err != nil {
+		return nil, err
+	}
+	tx, err := a.DB.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE object_definitions SET schema = $1, updated_at = $2 WHERE api_name = $3`,
+		string(encoded), a.DB.Time(time.Now()), schema.APIName); err != nil {
+		return nil, err
+	}
+	// Decrypting reads under the old schema's rules; encrypting the new.
+	rewrite := Encryption{DB: tx, Flavor: a.DB.Flavor, Cipher: a.Cipher}
+	decrypted, err := rewrite.Decrypt(ctx, previous, toDecrypt)
+	if err != nil {
+		return nil, err
+	}
+	encrypted, err := rewrite.Encrypt(ctx, schema, toEncrypt)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	if len(toEncrypt)+len(toDecrypt) > 0 {
+		a.Log.Info("encryption changed", "object", schema.APIName, "encrypted", toEncrypt, "decrypted", toDecrypt,
+			"rows", decrypted+encrypted)
+	}
+	return Diff(previous, schema), a.afterSave(ctx, schema)
+}
+
+// afterSave brings indexes and search in line with the schema, and makes
+// sure the object has a list view to open on.
+func (a Admin) afterSave(ctx context.Context, schema meta.ObjectSchema) error {
+	if _, err := SyncIndexes(ctx, a.DB, schema, true, a.Log); err != nil {
+		return err
+	}
+	if err := (records.SearchIndex{Flavor: a.DB.Flavor}).Rebuild(ctx, a.DB.Write, schema); err != nil {
+		return err
+	}
+	return store.EnsureDefaultView(ctx, a.DB, schema)
+}
+
+// Deactivate hides an object rather than dropping it, so its records stay
+// recoverable. An object other objects look up cannot go.
+func (a Admin) Deactivate(ctx context.Context, apiName string) error {
+	found, err := a.Find(ctx, apiName)
+	if err != nil {
+		return err
+	}
+	others, err := a.others(ctx, apiName)
+	if err != nil {
+		return err
+	}
+	var dependents []string
+	for _, other := range others {
+		for _, field := range other.ReferenceFields() {
+			if field.ReferenceTo != nil && *field.ReferenceTo == apiName {
+				dependents = append(dependents, other.Label)
+				break
+			}
+		}
+	}
+	if len(dependents) > 0 {
+		return api.Fail(http.StatusConflict, strings.Join(dependents, ", ")+" still reference this object")
+	}
+	if _, err := a.DB.Write.ExecContext(ctx, `UPDATE object_definitions SET is_active = $1, updated_at = $2 WHERE api_name = $3`,
+		false, a.DB.Time(time.Now()), apiName); err != nil {
+		return err
+	}
+	// Nothing queries an inactive object, so its indexes are dead weight.
+	_, err = SyncIndexes(ctx, a.DB, found.Schema, false, a.Log)
+	return err
+}
+
+// Reindex rebuilds an object's indexes, after a restore or a failed build.
+func (a Admin) Reindex(ctx context.Context, apiName string) (IndexReport, error) {
+	found, err := a.Find(ctx, apiName)
+	if err != nil {
+		return IndexReport{}, err
+	}
+	return SyncIndexes(ctx, a.DB, found.Schema, found.IsActive, a.Log)
+}
+
+func (a Admin) requireKey(ctx context.Context, schema meta.ObjectSchema) error {
+	return RequireKey(ctx, a.DB, a.Cipher, schema)
+}
+
+// RequireKey: encrypted fields need a key, and the first to be encrypted
+// writes the check that startup verifies the key against from then on.
+// Forms use it too, describing their encrypted fields as a schema.
+func RequireKey(ctx context.Context, d *db.DB, c *cipher.Cipher, schema meta.ObjectSchema) error {
+	if len(schema.EncryptedFields()) == 0 {
+		return nil
+	}
+	if !c.IsConfigured() {
+		return api.Fail(http.StatusBadRequest, fmt.Sprintf("Encrypting a field needs a key on the server. "+
+			"Set ENCRYPTION_KEY to a secret of at least %d characters and restart, then try again. "+
+			"Keep a copy: without it the encrypted values cannot be read.", cipher.MinimumKeyLength))
+	}
+	err := c.Verify(ctx, d, []meta.ObjectSchema{schema})
+	var wrongKey startup.Error
+	if errors.As(err, &wrongKey) {
+		return api.Fail(http.StatusConflict, wrongKey.Error())
+	}
+	return err
+}
+
+// refuseIfViewsUse: a view that filters, sorts, groups or totals on a field
+// stops working once it is encrypted, so it has to let go first.
+func (a Admin) refuseIfViewsUse(ctx context.Context, schema meta.ObjectSchema, fields []string) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	wanted := map[string]bool{}
+	for _, field := range fields {
+		wanted[field] = true
+	}
+	views, err := store.Views(ctx, a.DB, schema.APIName)
+	if err != nil {
+		return err
+	}
+	var problems []string
+	for _, view := range views {
+		def := view.Definition
+		used := append([]string{}, def.SummarizeBy...)
+		for _, f := range def.Filters {
+			used = append(used, f.Field)
+		}
+		for _, s := range def.Sorts {
+			used = append(used, s.Field)
+		}
+		for _, agg := range def.Aggregates {
+			if agg.Field != nil {
+				used = append(used, *agg.Field)
+			}
+		}
+		clash := map[string]bool{}
+		for _, name := range used {
+			if wanted[name] {
+				clash[name] = true
+			}
+		}
+		if len(clash) == 0 {
+			continue
+		}
+		var labels []string
+		for _, name := range sortedKeys(clash) {
+			if field, ok := schema.Field(name); ok {
+				labels = append(labels, field.Label)
+			} else {
+				labels = append(labels, name)
+			}
+		}
+		problems = append(problems, fmt.Sprintf("%q (%s)", view.Name, strings.Join(labels, ", ")))
+	}
+	if len(problems) > 0 {
+		return api.Fail(http.StatusConflict, "These views filter, sort, group or total on the field, which an encrypted "+
+			"field cannot do: "+strings.Join(problems, "; ")+". Change them first, then encrypt it.")
+	}
+	return nil
+}
+
+func encryptedNames(schema meta.ObjectSchema) map[string]bool {
+	names := map[string]bool{}
+	for _, field := range schema.EncryptedFields() {
+		names[field.APIName] = true
+	}
+	return names
+}
+
+// Diff is what an update changed, for the audit log.
+func Diff(previous, updated meta.ObjectSchema) map[string]any {
+	before, after := map[string]meta.FieldDef{}, map[string]meta.FieldDef{}
+	for _, f := range previous.Fields {
+		before[f.APIName] = f
+	}
+	for _, f := range updated.Fields {
+		after[f.APIName] = f
+	}
+	var added, removed, changed []string
+	for name, field := range after {
+		old, ok := before[name]
+		switch {
+		case !ok:
+			added = append(added, name)
+		case !reflect.DeepEqual(old, field):
+			changed = append(changed, name)
+		}
+	}
+	for name := range before {
+		if _, ok := after[name]; !ok {
+			removed = append(removed, name)
+		}
+	}
+	detail := map[string]any{}
+	for key, list := range map[string][]string{"fieldsAdded": added, "fieldsRemoved": removed, "fieldsChanged": changed} {
+		if len(list) > 0 {
+			sort.Strings(list)
+			detail[key] = list
+		}
+	}
+	oldRules, newRules := map[string]bool{}, map[string]bool{}
+	for _, r := range previous.ValidationRules {
+		oldRules[r.APIName] = true
+	}
+	for _, r := range updated.ValidationRules {
+		newRules[r.APIName] = true
+	}
+	if !reflect.DeepEqual(oldRules, newRules) {
+		var gained, lost []string
+		for name := range newRules {
+			if !oldRules[name] {
+				gained = append(gained, name)
+			}
+		}
+		for name := range oldRules {
+			if !newRules[name] {
+				lost = append(lost, name)
+			}
+		}
+		sort.Strings(gained)
+		sort.Strings(lost)
+		detail["rulesAdded"], detail["rulesRemoved"] = append([]string{}, gained...), append([]string{}, lost...)
+	}
+	if previous.SharingModel != updated.SharingModel {
+		detail["sharingModel"] = updated.SharingModel
+	}
+	if previous.Label != updated.Label {
+		detail["label"] = updated.Label
+	}
+	return detail
+}

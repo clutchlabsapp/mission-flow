@@ -32,18 +32,6 @@ ISBLANK(person) AND ISBLANK(group)
 save. Use it — a rule that references a misspelled field is rejected when the
 object is saved, but the message is easier to read here.
 
-Unlike [formula fields](formulas.md#reading-through-lookups), a validation rule
-can only use fields stored on **this** record. Two things are refused when the
-object is saved:
-
-- **Reading through a lookup** (`group.name`). A related value the saving user
-  isn't allowed to see would come back blank, quietly weakening the rule for
-  exactly the people it constrains — so rules don't traverse at all.
-- **Referencing a formula field.** Formula values are calculated on read and
-  never stored, so there is nothing for a rule to test at save time.
-
-Write the rule against the fields the user is actually filling in.
-
 Rules run on both create and edit, and on API writes as well as UI ones.
 Existing records that violate a new rule are left alone until someone edits
 them, at which point the save is blocked. Adding a strict rule to an object with
@@ -61,6 +49,24 @@ Without those guards, a record with no dates would trip the rule.
 ![The validation rule editor with a condition, an error message and a confirmed syntax check](../images/admin-validation-rule.png)
 
 *Check syntax compiles the condition against the object before you save it.*
+
+## Reading related records
+
+Like [formula fields](formulas.md#reading-through-lookups), a rule can read
+through a lookup:
+
+```
+initiative.status = 'cancelled'
+```
+→ *This initiative was cancelled, so it takes no new transactions*
+
+A rule reads the related record in full, whoever is saving. Someone who can't
+see the initiative, or its Status, is still held to the rule. A lookup left blank
+reads every field through it as blank.
+
+A rule cannot use a **formula field**, here or on a related record. Formula
+values are worked out when read and never stored, so there is nothing to test
+at save time. Test the fields the formula is built from instead.
 
 ---
 

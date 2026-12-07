@@ -53,6 +53,20 @@ it as a [view](finding-and-summarizing.md#make-your-own-view) with a filter of S
 
 *Selecting a column header sorts by it; selecting it again reverses the order.*
 
+## Comment on a record
+
+Every record has a **Comments** box near the bottom of its page, for notes
+between colleagues: "Called back, she wants the gala date".
+
+1. Type your comment.
+2. To link another record, type **@** and the start of its name, then pick it
+   from the list. It shows as a link in the comment.
+3. Select **Post**, or press Ctrl+Enter.
+
+A comment that mentions a record also appears in that record's comments, marked
+"mentioned this on" with a link back. You can delete your own comments;
+administrators can delete anyone's.
+
 ---
 
 Next: [Initiatives](initiatives.md)

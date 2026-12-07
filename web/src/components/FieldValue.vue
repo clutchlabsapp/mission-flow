@@ -1,13 +1,44 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldDef } from '../types'
+import FieldValue from './FieldValue.vue'
 
-const props = defineProps<{ field: FieldDef; value: unknown; reference?: { id: string; label: string } | null }>()
+const props = defineProps<{
+  field: FieldDef
+  value: unknown
+  reference?: { id: string; label: string } | null
+  /** Show a repeating section's rows in full, rather than counting them. */
+  full?: boolean
+  /** Names of looked-up records by id, for lookups in a repeating section's rows. */
+  labels?: Record<string, string>
+}>()
+
+const rows = computed(() => (Array.isArray(props.value) ? (props.value as Record<string, unknown>[]) : []))
+
+const rowReference = (column: FieldDef, value: unknown) =>
+  column.type === 'reference' && typeof value === 'string' && props.labels ? { id: value, label: props.labels[value] ?? value } : null
+
+/** Schemes a URL field may link to; `javascript:` and the like would run as script. */
+const LINK_SCHEMES = new Set(['http', 'https', 'mailto'])
+
+/**
+ * The link for a URL field, or null when it is unsafe to follow. Mirrors the
+ * server's check, for values stored before it existed.
+ */
+const href = computed(() => {
+  const text = String(props.value ?? '')
+  // Browsers ignore tabs and newlines inside a scheme, so strip them first.
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text.replace(/[\u0000- \u007f]/g, ''))?.[1]
+  return !scheme || LINK_SCHEMES.has(scheme.toLowerCase()) ? text : null
+})
+
+/** A formula shows as the kind of answer it gives. */
+const kind = computed(() => (props.field.type === 'formula' ? (props.field.formulaReturnType ?? 'formula') : props.field.type))
 
 const display = computed(() => {
   const v = props.value
   if (v === null || v === undefined || v === '') return '—'
-  switch (props.field.type) {
+  switch (kind.value) {
     case 'checkbox':
       return v ? 'Yes' : 'No'
     case 'currency':
@@ -20,6 +51,8 @@ const display = computed(() => {
         .join(', ')
     case 'picklist':
       return props.field.picklistValues?.find((p) => p.value === v)?.label ?? String(v)
+    case 'repeat':
+      return rows.value.length === 1 ? '1 row' : `${rows.value.length} rows`
     case 'datetime':
       return new Date(String(v)).toLocaleString()
     default:
@@ -33,6 +66,18 @@ const display = computed(() => {
     {{ reference?.label ?? display }}
   </router-link>
   <a v-else-if="field.type === 'email' && value" :href="`mailto:${value}`">{{ display }}</a>
-  <a v-else-if="field.type === 'url' && value" :href="String(value)" target="_blank" rel="noreferrer">{{ display }}</a>
+  <a v-else-if="field.type === 'url' && value && href" :href="href" target="_blank" rel="noreferrer">{{ display }}</a>
+  <table v-else-if="field.type === 'repeat' && full && rows.length" class="table table-sm repeat-rows">
+    <thead>
+      <tr><th v-for="column in field.fields ?? []" :key="column.apiName">{{ column.label }}</th></tr>
+    </thead>
+    <tbody>
+      <tr v-for="(row, index) in rows" :key="index">
+        <td v-for="column in field.fields ?? []" :key="column.apiName" :data-label="column.label">
+          <FieldValue :field="column" :value="row[column.apiName]" :reference="rowReference(column, row[column.apiName])" />
+        </td>
+      </tr>
+    </tbody>
+  </table>
   <span v-else>{{ display }}</span>
 </template>

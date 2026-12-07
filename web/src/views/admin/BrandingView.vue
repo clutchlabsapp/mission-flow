@@ -112,15 +112,15 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
       <div class="sub">The name, logo and colours everyone sees.</div>
     </div>
     <div class="btn-row">
-      <button @click="revert">Revert</button>
-      <button class="primary" :disabled="busy" @click="save">Save</button>
+      <button class="btn btn-outline-secondary" @click="revert">Revert</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">Save</button>
     </div>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
-  <div v-if="saved" class="banner info">Saved. Everyone sees this the next time they load the app.</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <div v-if="saved" class="alert alert-primary">Saved. Everyone sees this the next time they load the app.</div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <h2 class="section-title">Name and logo</h2>
     <div class="grid cols-2">
       <div class="field">
@@ -131,7 +131,7 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
             label="Help for App name"
           />
         </label>
-        <input v-model="draft.appName" maxlength="60" />
+        <input class="form-control" v-model="draft.appName" maxlength="60" />
       </div>
       <div class="field">
         <label>
@@ -141,7 +141,7 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
             label="Help for Default theme"
           />
         </label>
-        <select v-model="draft.defaultMode" @change="preview">
+        <select class="form-select" v-model="draft.defaultMode" @change="preview">
           <option value="system">Match the device</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
@@ -162,18 +162,18 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
         <span v-else class="name">{{ draft.appName }}</span>
       </div>
       <div class="btn-row">
-        <input ref="logoInput" type="file" accept="image/*" style="max-width: 260px" @change="uploadLogo" />
-        <button v-if="branding.hasLogo" class="danger" @click="removeLogo">Remove logo</button>
+        <input class="form-control" ref="logoInput" type="file" accept="image/*" style="max-width: 260px" @change="uploadLogo" />
+        <button v-if="branding.hasLogo" class="btn btn-outline-danger" @click="removeLogo">Remove logo</button>
       </div>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <h2 class="section-title">Colours</h2>
     <div class="field">
       <label>Start from a preset</label>
       <div class="preset-row">
-        <button v-for="preset in presets" :key="preset.name" class="preset" @click="usePreset(preset)">
+        <button v-for="preset in presets" :key="preset.name" class="btn btn-outline-secondary preset" @click="usePreset(preset)">
           <span class="dot" :style="{ background: preset.light.sidebar }"></span>
           <span class="dot" :style="{ background: preset.light.accent }"></span>
           {{ preset.name }}
@@ -193,15 +193,15 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
             />
           </label>
           <div class="swatch-row">
-            <input v-model="draft.light.accent" type="color" @input="preview" />
-            <input v-model="draft.light.accent" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.light.accent" type="color" @input="preview" />
+            <input class="form-control" v-model="draft.light.accent" type="text" @change="preview" />
           </div>
         </div>
         <div class="field">
           <label>Navigation bar</label>
           <div class="swatch-row">
-            <input v-model="draft.light.sidebar" type="color" @input="preview" />
-            <input v-model="draft.light.sidebar" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.light.sidebar" type="color" @input="preview" />
+            <input class="form-control" v-model="draft.light.sidebar" type="text" @change="preview" />
           </div>
         </div>
       </div>
@@ -217,15 +217,15 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
             />
           </label>
           <div class="swatch-row">
-            <input v-model="draft.dark.accent" type="color" @input="preview" />
-            <input v-model="draft.dark.accent" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.dark.accent" type="color" @input="preview" />
+            <input class="form-control" v-model="draft.dark.accent" type="text" @change="preview" />
           </div>
         </div>
         <div class="field">
           <label>Navigation bar</label>
           <div class="swatch-row">
-            <input v-model="draft.dark.sidebar" type="color" @input="preview" />
-            <input v-model="draft.dark.sidebar" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.dark.sidebar" type="color" @input="preview" />
+            <input class="form-control" v-model="draft.dark.sidebar" type="text" @change="preview" />
           </div>
         </div>
       </div>
@@ -234,5 +234,5 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
     <p class="muted" style="font-size: 13px">
       Changes preview live. Use the sun or moon in the top bar to see the other theme, and Save when you are happy.
     </p>
-  </div>
+  </div></div>
 </template>

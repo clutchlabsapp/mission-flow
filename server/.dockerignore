@@ -1,5 +1,0 @@
-.build/
-.swiftpm/
-Tests/**/__snapshots__/
-*.xcodeproj
-.DS_Store

@@ -3,8 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
+import FieldInput from '../../components/FieldInput.vue'
 import HelpTip from '../../components/HelpTip.vue'
-import type { FieldDef, FieldType, ObjectSchema, ValidationRule } from '../../types'
+import { labelFromApiName } from '../../labels'
+import { useUnsavedGuard } from '../../unsaved'
+import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
 
 const route = useRoute()
 const schema = ref<ObjectSchema | null>(null)
@@ -16,13 +19,57 @@ const editingRule = ref<ValidationRule | null>(null)
 const ruleIndex = ref(-1)
 const ruleCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
 const formulaCheck = ref<{ valid: boolean; error?: string | null } | null>(null)
+// A new field's or rule's label follows its API name until the admin types one.
+const fieldLabelTouched = ref(false)
+const ruleLabelTouched = ref(false)
+
+// Field and rule edits are drafts until Save object, so they count too.
+const { markSaved } = useUnsavedGuard(() => ({
+  schema: schema.value,
+  field: editingField.value,
+  rule: editingRule.value,
+}))
+
+watch(() => editingField.value?.apiName, (apiName) => {
+  if (editingField.value && editingIndex.value < 0 && !fieldLabelTouched.value) {
+    editingField.value.label = labelFromApiName(apiName ?? '')
+  }
+})
+watch(() => editingRule.value?.apiName, (apiName) => {
+  if (editingRule.value && ruleIndex.value < 0 && !ruleLabelTouched.value) {
+    editingRule.value.label = labelFromApiName(apiName ?? '')
+  }
+})
 
 const fieldTypes: FieldType[] = [
   'text', 'textarea', 'email', 'phone', 'url',
   'number', 'currency', 'percent', 'checkbox',
   'date', 'datetime', 'picklist', 'multipicklist',
-  'reference', 'autoNumber', 'formula',
+  'reference', 'autoNumber', 'formula', 'repeat',
 ]
+
+/// The types a repeating section's own fields may have: plain values, with
+/// nothing to look up or work out.
+const columnTypes: FieldType[] = [
+  'text', 'textarea', 'email', 'phone', 'url',
+  'number', 'currency', 'percent', 'checkbox',
+  'date', 'datetime', 'picklist', 'multipicklist',
+]
+
+function addColumn() {
+  const field = editingField.value!
+  field.fields = [...(field.fields ?? []), { apiName: '', label: '', type: 'text', required: false }]
+}
+
+/// A column's choices are typed as a comma-separated list; each is stored as
+/// it is written.
+function columnChoices(column: FieldDef): string {
+  return (column.picklistValues ?? []).map((p) => p.label).join(', ')
+}
+function setColumnChoices(column: FieldDef, text: string) {
+  column.picklistValues = text.split(',').map((s) => s.trim()).filter(Boolean)
+    .map((value) => ({ value, label: value, active: true }))
+}
 
 /// Lookups, unique fields and auto-numbers are indexed whether or not the box
 /// is ticked, because the system itself queries them.
@@ -31,6 +78,27 @@ const indexedImplicitly = computed(() => {
   if (!field) return false
   return field.unique === true || field.type === 'reference' || field.type === 'autoNumber'
 })
+
+const canEncrypt = computed(() => !!editingField.value && ENCRYPTABLE.includes(editingField.value.type)
+  && editingField.value.apiName !== schema.value?.nameField)
+/** The schema as last saved, to tell what a save will convert. */
+const saved = ref<ObjectSchema | null>(null)
+const originalEncrypted = computed(() =>
+  !!saved.value?.fields.find((f) => f.apiName === editingField.value?.apiName)?.encrypted)
+const encryption = ref<{ configured: boolean; minimumKeyLength: number } | null>(null)
+api.get<{ configured: boolean; minimumKeyLength: number }>('/admin/encryption')
+  .then((status) => { encryption.value = status })
+  .catch(() => { /* the save will say so */ })
+
+/** An encrypted value cannot be indexed or compared, so those go with it. */
+function setEncrypted(on: boolean) {
+  const field = editingField.value!
+  field.encrypted = on
+  if (on) {
+    field.unique = false
+    field.indexed = false
+  }
+}
 
 const isPicklist = computed(() => editingField.value?.type === 'picklist' || editingField.value?.type === 'multipicklist')
 const existingFieldNames = computed(() => schema.value?.fields.map((f) => f.apiName) ?? [])
@@ -44,6 +112,8 @@ const lookupExample = computed(() => {
 async function load() {
   error.value = ''
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
+  saved.value = JSON.parse(JSON.stringify(schema.value))
+  markSaved()
 }
 
 async function save() {
@@ -51,6 +121,8 @@ async function save() {
   notice.value = ''
   try {
     schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}`, schema.value)
+    saved.value = JSON.parse(JSON.stringify(schema.value))
+    markSaved()
     notice.value = 'Saved. The change is live immediately.'
   } catch (e) {
     error.value = (e as Error).message
@@ -59,6 +131,7 @@ async function save() {
 
 function newField() {
   formulaCheck.value = null
+  fieldLabelTouched.value = false
   editingIndex.value = -1
   editingField.value = { apiName: '', label: '', type: 'text', required: false, unique: false, indexed: false }
 }
@@ -69,8 +142,23 @@ function editField(index: number) {
   editingField.value = JSON.parse(JSON.stringify(schema.value!.fields[index]))
 }
 
+/** Fields a new record can start with a value in; an auto-number keeps its
+ *  format in defaultValue, so it is left alone. */
+const hasDefault = computed(() => !!editingField.value && !['formula', 'repeat', 'autoNumber'].includes(editingField.value.type))
+const isBlankDefault = (value: unknown) =>
+  value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
+/** A new field's default goes when its kind changes, as it would not fit. */
+watch(() => [editingField.value, editingField.value?.type] as const, ([field, type], [was, oldType]) => {
+  if (field && field === was && type !== oldType) delete field.defaultValue
+})
+
 function applyField() {
   if (!editingField.value || !schema.value) return
+  const field = editingField.value
+  // An emptied number box reads as '', which the server cannot take as a limit.
+  if (typeof field.maxRows !== 'number' || field.type !== 'repeat') delete field.maxRows
+  if (field.type !== 'repeat') delete field.fields
+  if (!hasDefault.value || isBlankDefault(field.defaultValue)) delete field.defaultValue
   if (editingIndex.value >= 0) {
     schema.value.fields[editingIndex.value] = editingField.value
   } else {
@@ -92,6 +180,7 @@ function addPicklistValue() {
 function newRule() {
   ruleIndex.value = -1
   ruleCheck.value = null
+  ruleLabelTouched.value = false
   editingRule.value = { apiName: '', label: '', condition: '', errorMessage: '', errorField: null, active: true }
 }
 
@@ -105,7 +194,6 @@ async function checkFormula() {
   formulaCheck.value = await api.post('/admin/objects/validate-formula', {
     expression: editingField.value!.formula ?? '',
     objectApiName: route.params.object,
-    allowRelationships: true,
     fieldApiName: editingField.value!.apiName,
   })
 }
@@ -139,24 +227,24 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="sub">{{ schema.apiName }}</div>
       </div>
       <div class="btn-row">
-        <router-link class="btn" :to="`/admin/objects/${schema.apiName}/layout`">Edit layout</router-link>
-        <button class="primary" @click="save">Save object</button>
+        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}/layout`">Edit layout</router-link>
+        <button class="btn btn-primary" @click="save">Save object</button>
       </div>
     </div>
 
-    <div v-if="error" class="banner error">{{ error }}</div>
-    <div v-if="notice" class="banner info">{{ notice }}</div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">Properties</div>
       <div class="grid cols-3">
         <div class="field">
           <label>Label</label>
-          <input v-model="schema.label" />
+          <input class="form-control" v-model="schema.label" />
         </div>
         <div class="field">
           <label>Plural label</label>
-          <input v-model="schema.labelPlural" />
+          <input class="form-control" v-model="schema.labelPlural" />
         </div>
         <div class="field">
           <label>
@@ -166,7 +254,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Name field"
             />
           </label>
-          <select v-model="schema.nameField">
+          <select class="form-select" v-model="schema.nameField">
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
@@ -178,7 +266,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Sharing model"
             />
           </label>
-          <select v-model="schema.sharingModel">
+          <select class="form-select" v-model="schema.sharingModel">
             <option value="private">Private (owner only)</option>
             <option value="publicRead">Public read</option>
             <option value="publicReadWrite">Public read/write</option>
@@ -192,7 +280,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Show in navigation"
             />
           </label>
-          <input v-model="schema.showInNavigation" type="checkbox" />
+          <input class="form-check-input" v-model="schema.showInNavigation" type="checkbox" />
         </div>
         <div class="field">
           <label>
@@ -202,29 +290,32 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Navigation order"
             />
           </label>
-          <input v-model.number="schema.displayOrder as number" type="number" min="1" />
+          <input class="form-control" v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
         <div class="field span-all">
           <label>Description</label>
-          <input v-model="schema.description as string" />
+          <input class="form-control" v-model="schema.description as string" />
         </div>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">Fields</div>
       <div class="table-wrap">
-        <table>
+        <table class="table table-hover align-middle">
           <thead>
             <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
           </thead>
           <tbody>
             <tr v-for="(field, index) in schema.fields" :key="field.apiName">
-              <td>{{ field.label }}</td>
+              <td>
+                {{ field.label }}
+                <span v-if="field.encrypted" class="badge rounded-pill bg-body-secondary text-body-secondary" title="Encrypted: cannot be searched or filtered on">encrypted</span>
+              </td>
               <td class="muted">{{ field.apiName }}</td>
               <td>
                 {{ field.type }}
-                <span v-if="field.referenceTo" class="pill">→ {{ field.referenceTo }}</span>
+                <span v-if="field.referenceTo" class="badge rounded-pill bg-body-secondary text-body-secondary">→ {{ field.referenceTo }}</span>
               </td>
               <td>{{ field.required ? 'Yes' : '' }}</td>
               <td>
@@ -234,27 +325,27 @@ watch(() => route.params.object, load, { immediate: true })
               </td>
               <td class="right">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button @click="editField(index)">Edit</button>
-                  <button class="danger" @click="removeField(index)">Remove</button>
+                  <button class="btn btn-outline-secondary" @click="editField(index)">Edit</button>
+                  <button class="btn btn-outline-danger" @click="removeField(index)">Remove</button>
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="btn-row" style="margin-top: 12px"><button @click="newField">Add field</button></div>
-    </div>
+      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">Add field</button></div>
+    </div></div>
 
-    <div v-if="editingField" class="card">
+    <div v-if="editingField" class="card"><div class="card-body">
       <div class="section-title">{{ editingIndex >= 0 ? 'Edit field' : 'New field' }}</div>
       <div class="grid cols-3">
         <div class="field">
           <label>API name</label>
-          <input v-model="editingField.apiName" :disabled="editingIndex >= 0" />
+          <input class="form-control" v-model="editingField.apiName" :disabled="editingIndex >= 0" />
         </div>
         <div class="field">
           <label>Label</label>
-          <input v-model="editingField.label" />
+          <input class="form-control" v-model="editingField.label" @input="fieldLabelTouched = true" />
         </div>
         <div class="field">
           <label>
@@ -264,7 +355,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Type"
             />
           </label>
-          <select v-model="editingField.type" :disabled="editingIndex >= 0">
+          <select class="form-select" v-model="editingField.type" :disabled="editingIndex >= 0">
             <option v-for="type in fieldTypes" :key="type" :value="type">{{ type }}</option>
           </select>
         </div>
@@ -272,9 +363,9 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="grid cols-3">
         <div class="field">
           <label>Required</label>
-          <input v-model="editingField.required" type="checkbox" />
+          <input class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
-        <div class="field">
+        <div v-if="editingField.type !== 'repeat'" class="field">
           <label>
             Indexed
             <HelpTip
@@ -283,14 +374,15 @@ watch(() => route.params.object, load, { immediate: true })
             />
           </label>
           <input
+            class="form-check-input"
             v-model="editingField.indexed"
             type="checkbox"
-            :disabled="indexedImplicitly"
+            :disabled="indexedImplicitly || editingField.encrypted"
             :checked="editingField.indexed || indexedImplicitly"
           />
           <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
         </div>
-        <div class="field">
+        <div v-if="editingField.type !== 'repeat'" class="field">
           <label>
             Unique
             <HelpTip
@@ -298,7 +390,26 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Unique"
             />
           </label>
-          <input v-model="editingField.unique" type="checkbox" />
+          <input class="form-check-input" v-model="editingField.unique" type="checkbox" :disabled="editingField.encrypted" />
+        </div>
+        <div v-if="canEncrypt || editingField.encrypted" class="field">
+          <label>
+            Encrypted
+            <HelpTip
+              text="Stores the value encrypted with the server's ENCRYPTION_KEY — in the record, its history and the event feed — so a copy of the database alone does not reveal it. People who can see the field read and edit it as usual. **It cannot be searched, filtered, sorted, grouped, totalled, indexed or kept unique.** [Encrypted fields](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#encrypted-fields)"
+              label="Help for Encrypted"
+            />
+          </label>
+          <input
+            class="form-check-input"
+            type="checkbox"
+            :checked="!!editingField.encrypted"
+            :disabled="!editingField.encrypted && encryption?.configured === false"
+            @change="setEncrypted(($event.target as HTMLInputElement).checked)"
+          />
+          <div v-if="!editingField.encrypted && encryption?.configured === false" class="help">
+            Set ENCRYPTION_KEY on the server (at least {{ encryption.minimumKeyLength }} characters) and restart to use this.
+          </div>
         </div>
         <div class="field">
           <label>
@@ -308,8 +419,13 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Help text"
             />
           </label>
-          <input v-model="editingField.helpText as string" />
+          <input class="form-control" v-model="editingField.helpText as string" />
         </div>
+        <FieldInput
+          v-if="hasDefault && (!isPicklist || editingField.picklistValues?.length)"
+          :field="{ ...editingField, label: 'Default value', required: false, helpText: 'What a new record starts with in this field, until someone changes it. Records already saved keep their values.' }"
+          v-model="editingField.defaultValue"
+        />
         <div v-if="editingField.type !== 'formula'" class="field">
           <label>
             Track history
@@ -319,6 +435,7 @@ watch(() => route.params.object, load, { immediate: true })
             />
           </label>
           <input
+            class="form-check-input"
             type="checkbox"
             :checked="editingField.trackHistory !== false"
             @change="editingField.trackHistory = ($event.target as HTMLInputElement).checked"
@@ -326,10 +443,22 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
       </div>
 
+      <div v-if="editingField.encrypted" class="alert alert-warning">
+        <strong>Encrypted fields cannot be searched or filtered on.</strong>
+        They are left out of search, view filters, sorting, grouping and totals.
+        <template v-if="editingIndex >= 0 && !originalEncrypted">
+          Saving the object encrypts the values already stored.
+        </template>
+        Keep a copy of ENCRYPTION_KEY: without it these values cannot be read.
+      </div>
+      <div v-else-if="editingIndex >= 0 && originalEncrypted" class="alert alert-warning">
+        Saving the object decrypts this field's stored values, so they become searchable and filterable again.
+      </div>
+
       <div v-if="editingField.type === 'reference'" class="grid cols-3">
         <div class="field">
           <label>References</label>
-          <select v-model="editingField.referenceTo as string">
+          <select class="form-select" v-model="editingField.referenceTo as string">
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
           </select>
         </div>
@@ -341,7 +470,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for On parent delete"
             />
           </label>
-          <select v-model="editingField.deleteConstraint as string">
+          <select class="form-select" v-model="editingField.deleteConstraint as string">
             <option value="setNull">Clear the lookup</option>
             <option value="cascade">Delete these records</option>
             <option value="restrict">Block the delete</option>
@@ -349,7 +478,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div class="field">
           <label>Relationship name</label>
-          <input v-model="editingField.relationshipName as string" />
+          <input class="form-control" v-model="editingField.relationshipName as string" />
         </div>
       </div>
 
@@ -357,13 +486,13 @@ watch(() => route.params.object, load, { immediate: true })
         <label>
           Formula
           <HelpTip
-            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Formulas](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md)"
+            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Every function, with examples](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md#functions)"
             label="Help for Formula"
           />
         </label>
-        <input v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
+        <input class="form-control" v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
         <div class="btn-row" style="margin-top: 8px">
-          <button type="button" @click="checkFormula">Check syntax</button>
+          <button class="btn btn-outline-secondary" type="button" @click="checkFormula">Check syntax</button>
           <span
             v-if="formulaCheck"
             class="help"
@@ -378,30 +507,63 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
       </div>
 
+      <div v-if="editingField.type === 'repeat'">
+        <div class="section-title">Fields in each row</div>
+        <p class="help">
+          Each row of this section holds one value for each of these fields — for example a name and an age for
+          each child. Rows are kept inside the record, so they cannot be filtered, sorted or totalled.
+        </p>
+        <div v-for="(column, index) in editingField.fields ?? []" :key="index" class="toolbar" style="flex-wrap: wrap">
+          <input class="form-control" v-model="column.apiName" placeholder="apiName" style="max-width: 150px" />
+          <input class="form-control" v-model="column.label" placeholder="Label" style="max-width: 180px" />
+          <select class="form-select" v-model="column.type" style="max-width: 150px">
+            <option v-for="type in columnTypes" :key="type" :value="type">{{ type }}</option>
+          </select>
+          <input
+            v-if="column.type === 'picklist' || column.type === 'multipicklist'"
+            class="form-control"
+            :value="columnChoices(column)"
+            placeholder="Choices, separated by commas"
+            style="max-width: 240px"
+            @change="setColumnChoices(column, ($event.target as HTMLInputElement).value)"
+          />
+          <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> required</label>
+          <button class="btn btn-outline-secondary" @click="editingField.fields!.splice(index, 1)">Remove</button>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-outline-secondary" @click="addColumn">Add field</button>
+          <label style="margin: 0">
+            At most
+            <input class="form-control d-inline-block" v-model.number="editingField.maxRows" type="number" min="1" max="200" style="width: 90px" />
+            rows
+          </label>
+        </div>
+      </div>
+
       <div v-if="isPicklist">
         <div class="section-title">Picklist values</div>
         <div v-for="(option, index) in editingField.picklistValues ?? []" :key="index" class="toolbar">
-          <input v-model="option.value" placeholder="value" style="max-width: 180px" />
-          <input v-model="option.label" placeholder="Label" style="max-width: 220px" />
-          <label style="margin: 0"><input v-model="option.active" type="checkbox" /> active</label>
-          <button @click="editingField.picklistValues!.splice(index, 1)">Remove</button>
+          <input class="form-control" v-model="option.value" placeholder="value" style="max-width: 180px" />
+          <input class="form-control" v-model="option.label" placeholder="Label" style="max-width: 220px" />
+          <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> active</label>
+          <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">Remove</button>
         </div>
-        <button @click="addPicklistValue">Add value</button>
+        <button class="btn btn-outline-secondary" @click="addPicklistValue">Add value</button>
       </div>
 
       <div class="btn-row" style="margin-top: 14px">
-        <button class="primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
+        <button class="btn btn-primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
           Apply
         </button>
-        <button @click="editingField = null">Cancel</button>
+        <button class="btn btn-outline-secondary" @click="editingField = null">Cancel</button>
         <span class="muted">Applying edits the draft; press Save object to persist.</span>
       </div>
-    </div>
+    </div></div>
 
-    <div class="card">
+    <div class="card"><div class="card-body">
       <div class="section-title">Validation rules</div>
       <div class="table-wrap">
-        <table v-if="schema.validationRules.length">
+        <table v-if="schema.validationRules.length" class="table table-hover align-middle">
           <thead>
             <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
           </thead>
@@ -413,8 +575,8 @@ watch(() => route.params.object, load, { immediate: true })
               <td>{{ rule.active ? 'Yes' : 'No' }}</td>
               <td class="right">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button @click="editRule(index)">Edit</button>
-                  <button class="danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
+                  <button class="btn btn-outline-secondary" @click="editRule(index)">Edit</button>
+                  <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
                 </div>
               </td>
             </tr>
@@ -422,30 +584,30 @@ watch(() => route.params.object, load, { immediate: true })
         </table>
         <div v-else class="empty">No validation rules.</div>
       </div>
-      <div class="btn-row" style="margin-top: 12px"><button @click="newRule">Add rule</button></div>
-    </div>
+      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newRule">Add rule</button></div>
+    </div></div>
 
-    <div v-if="editingRule" class="card">
+    <div v-if="editingRule" class="card"><div class="card-body">
       <div class="section-title">{{ ruleIndex >= 0 ? 'Edit rule' : 'New rule' }}</div>
       <div class="grid cols-2">
         <div class="field">
           <label>API name</label>
-          <input v-model="editingRule.apiName" />
+          <input class="form-control" v-model="editingRule.apiName" />
         </div>
         <div class="field">
           <label>Label</label>
-          <input v-model="editingRule.label" />
+          <input class="form-control" v-model="editingRule.label" @input="ruleLabelTouched = true" />
         </div>
       </div>
       <div class="field">
         <label>
           Condition — the save is blocked when this is true
           <HelpTip
-            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
+            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. A rule can read through lookups, `initiative.status`, whoever is saving. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
             label="Help for Condition"
           />
         </label>
-        <input v-model="editingRule.condition" placeholder='amount <= 0' />
+        <input class="form-control" v-model="editingRule.condition" placeholder='amount <= 0' />
         <div v-if="ruleCheck" class="help" :style="{ color: ruleCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }">
           {{ ruleCheck.valid ? 'Expression is valid' : ruleCheck.error }}
         </div>
@@ -453,7 +615,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="grid cols-2">
         <div class="field">
           <label>Error message</label>
-          <input v-model="editingRule.errorMessage" />
+          <input class="form-control" v-model="editingRule.errorMessage" />
         </div>
         <div class="field">
           <label>
@@ -463,7 +625,7 @@ watch(() => route.params.object, load, { immediate: true })
               label="Help for Show error on field"
             />
           </label>
-          <select v-model="editingRule.errorField as string">
+          <select class="form-select" v-model="editingRule.errorField as string">
             <option :value="null">Whole record</option>
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
@@ -471,13 +633,13 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div class="field">
         <label>Active</label>
-        <input v-model="editingRule.active" type="checkbox" />
+        <input class="form-check-input" v-model="editingRule.active" type="checkbox" />
       </div>
       <div class="btn-row">
-        <button @click="checkCondition">Check syntax</button>
-        <button class="primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">Apply</button>
-        <button @click="editingRule = null">Cancel</button>
+        <button class="btn btn-outline-secondary" @click="checkCondition">Check syntax</button>
+        <button class="btn btn-primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">Apply</button>
+        <button class="btn btn-outline-secondary" @click="editingRule = null">Cancel</button>
       </div>
-    </div>
+    </div></div>
   </template>
 </template>

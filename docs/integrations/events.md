@@ -42,8 +42,48 @@ protocol.
 
 `data` includes formula fields, computed the same way a record read computes
 them, so the payload matches what `GET /api/records/:object/:id` would return.
+[Encrypted fields](../admin/fields.md#encrypted-fields) arrive decrypted, the
+same as a record read; they are stored encrypted in the feed's table.
 
 An update that changes nothing emits no event.
+
+## Form entries
+
+New [form](../admin/forms.md) entries, status changes and deleted entries are
+in the same feed, under the object name `formEntry`, so an integration can act
+on a sign-up the moment it arrives. Ask for only these with `object=formEntry`.
+
+```json
+{
+  "id": 4130,
+  "occurredAt": "2026-03-04T10:16:02Z",
+  "object": "formEntry",
+  "type": "updated",
+  "recordId": "5d1e...",
+  "actorKind": "user",
+  "actorId": "9a11...",
+  "data": {
+    "formId": "8ec1...",
+    "form": "family-sign-up",
+    "status": "In review",
+    "submittedAt": "2026-03-04T10:15:40Z",
+    "answers": { "yourName": "Ann Lee", "children": [{ "childName": "Bo", "age": 7 }] }
+  },
+  "prior": { "status": "New" }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `type` | `created` when the form is sent, `updated` when the status moves, `deleted` when an administrator deletes the entry |
+| `recordId` | The entry's id |
+| `actorKind` | `guest` for a new entry, `user` for a status move or delete |
+| `data.form` | The form's link name; `data.formId` stays the same if the link changes |
+| `data.answers` | Keyed by each question's name, as shown in the form builder |
+| `prior` | On a status move, the old status |
+
+Only administrators see form entries, so only a token belonging to an
+administrator receives these events.
 
 ## Filtering
 
@@ -51,7 +91,7 @@ An update that changes nothing emits no event.
 | --- | --- |
 | `after` | Return events after this id. Omit or `0` to start from the beginning of the retained window. |
 | `limit` | 1–1000, default 100 |
-| `object` | Comma-separated API names: `object=Transaction,Person` |
+| `object` | Comma-separated API names: `object=Transaction,Person`, or `formEntry` |
 | `type` | Comma-separated: `type=created,updated` |
 
 `GET /api/events/cursor` returns the newest readable id, for a consumer that

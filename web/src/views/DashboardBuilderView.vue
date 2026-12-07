@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
+import { useUnsavedGuard } from '../unsaved'
 import type { Dashboard, DashboardTile, SavedView, TileKind, ViewVisibility } from '../types'
 
 const route = useRoute()
@@ -19,6 +20,14 @@ const profiles = ref<{ id: string; name: string }[]>([])
 const error = ref('')
 
 const isNew = computed(() => !route.params.id)
+
+const { markSaved } = useUnsavedGuard(() => ({
+  name: name.value,
+  description: description.value,
+  tiles: tiles.value,
+  visibility: visibility.value,
+  visibleToProfiles: visibleToProfiles.value,
+}))
 
 const kinds: { value: TileKind; label: string; needsGroups: boolean }[] = [
   { value: 'metric', label: 'Big number', needsGroups: false },
@@ -58,13 +67,15 @@ function kindsFor(tile: DashboardTile) {
 async function load() {
   views.value = await api.get<SavedView[]>('/views')
   profiles.value = session.user?.isAdmin ? await api.get('/admin/profiles') : []
-  if (isNew.value) return
-  const dashboard = await api.get<Dashboard>(`/dashboards/${route.params.id}`)
-  name.value = dashboard.name
-  description.value = dashboard.description ?? ''
-  tiles.value = dashboard.tiles
-  visibility.value = dashboard.visibility
-  visibleToProfiles.value = dashboard.visibleToProfiles
+  if (!isNew.value) {
+    const dashboard = await api.get<Dashboard>(`/dashboards/${route.params.id}`)
+    name.value = dashboard.name
+    description.value = dashboard.description ?? ''
+    tiles.value = dashboard.tiles
+    visibility.value = dashboard.visibility
+    visibleToProfiles.value = dashboard.visibleToProfiles
+  }
+  markSaved()
 }
 
 function addTile() {
@@ -113,6 +124,7 @@ async function save() {
     const saved = isNew.value
       ? await api.post<Dashboard>('/dashboards', body)
       : await api.patch<Dashboard>(`/dashboards/${route.params.id}`, body)
+    markSaved()
     router.push(`/dashboards/${saved.id}`)
   } catch (e) {
     error.value = (e as Error).message
@@ -126,17 +138,17 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="page-header">
     <h1>{{ isNew ? 'New Dashboard' : 'Edit Dashboard' }}</h1>
     <div class="btn-row">
-      <button class="primary" :disabled="!name" @click="save">Save</button>
+      <button class="btn btn-primary" :disabled="!name" @click="save">Save</button>
     </div>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
         <label>Dashboard name <span class="req">*</span></label>
-        <input v-model="name" type="text" maxlength="80" />
+        <input class="form-control" v-model="name" type="text" maxlength="80" />
       </div>
       <div class="field">
         <label>
@@ -146,7 +158,7 @@ watch(() => route.params.id, load, { immediate: true })
             label="Help for dashboard visibility"
           />
         </label>
-        <select v-model="visibility">
+        <select class="form-select" v-model="visibility">
           <option value="private">Only me</option>
           <option value="shared">Everyone</option>
           <option value="profiles">Chosen profiles</option>
@@ -155,12 +167,13 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
     <div class="field">
       <label>Description</label>
-      <input v-model="description" type="text" />
+      <input class="form-control" v-model="description" type="text" />
     </div>
     <div v-if="visibility === 'profiles'" class="field">
       <label>Profiles</label>
       <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
         <input
+          class="form-check-input"
           type="checkbox"
           :checked="visibleToProfiles.includes(profile.id)"
           @change="toggleProfile(profile.id, ($event.target as HTMLInputElement).checked)"
@@ -168,34 +181,34 @@ watch(() => route.params.id, load, { immediate: true })
         {{ profile.name }}
       </label>
     </div>
-  </div>
+  </div></div>
 
-  <div class="card">
+  <div class="card"><div class="card-body">
     <div class="section-title">
       Tiles
       <HelpTip
-        text="Each tile draws one figure from one view. Charts need a **summarized** view — one with a *Summarize by* — because that is what has groups to plot."
+        text="Each tile draws one figure from one view: its record count, or one of its totals. Charts need a **summarized** view — one with a grouping — because that is what has groups to plot. A big number or progress tile can use any view, including one with totals but no grouping. [Dashboards](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/guide/dashboards.md)"
         label="Help for tiles"
       />
     </div>
 
-    <div v-for="(tile, index) in tiles" :key="tile.id" class="card tile-editor">
+    <div v-for="(tile, index) in tiles" :key="tile.id" class="card tile-editor"><div class="card-body">
       <div class="grid cols-3">
         <div class="field">
           <label>View</label>
-          <select v-model="tile.viewId" @change="onViewChange(tile)">
+          <select class="form-select" v-model="tile.viewId" @change="onViewChange(tile)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
         </div>
         <div class="field">
           <label>Draw it as</label>
-          <select v-model="tile.kind">
+          <select class="form-select" v-model="tile.kind">
             <option v-for="kind in kindsFor(tile)" :key="kind.value" :value="kind.value">{{ kind.label }}</option>
           </select>
         </div>
         <div class="field">
           <label>Figure</label>
-          <select v-model="tile.measure">
+          <select class="form-select" v-model="tile.measure">
             <option v-for="measure in measures(tile)" :key="measure.value" :value="measure.value">
               {{ measure.label }}
             </option>
@@ -203,11 +216,11 @@ watch(() => route.params.id, load, { immediate: true })
         </div>
         <div class="field">
           <label>Title</label>
-          <input v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
+          <input class="form-control" v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
         </div>
         <div class="field">
           <label>Width</label>
-          <select v-model.number="tile.width">
+          <select class="form-select" v-model.number="tile.width">
             <option :value="1">Quarter</option>
             <option :value="2">Half</option>
             <option :value="3">Three quarters</option>
@@ -216,19 +229,19 @@ watch(() => route.params.id, load, { immediate: true })
         </div>
         <div v-if="tile.kind === 'gauge'" class="field">
           <label>Target <span class="req">*</span></label>
-          <input v-model.number="tile.target as number" type="number" />
+          <input class="form-control" v-model.number="tile.target as number" type="number" />
         </div>
       </div>
       <div class="btn-row">
-        <button :disabled="index === 0" @click="move(index, -1)">↑</button>
-        <button :disabled="index === tiles.length - 1" @click="move(index, 1)">↓</button>
-        <button class="danger" @click="tiles.splice(index, 1)">Remove tile</button>
+        <button class="btn btn-outline-secondary" :disabled="index === 0" @click="move(index, -1)">↑</button>
+        <button class="btn btn-outline-secondary" :disabled="index === tiles.length - 1" @click="move(index, 1)">↓</button>
+        <button class="btn btn-outline-danger" @click="tiles.splice(index, 1)">Remove tile</button>
       </div>
-    </div>
+    </div></div>
 
     <div class="btn-row">
-      <button :disabled="!views.length" @click="addTile">Add tile</button>
+      <button class="btn btn-outline-secondary" :disabled="!views.length" @click="addTile">Add tile</button>
       <span v-if="!views.length" class="muted">Make a view first — a tile has to draw one.</span>
     </div>
-  </div>
+  </div></div>
 </template>

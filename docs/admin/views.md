@@ -2,8 +2,9 @@
 
 # Views
 
-A **view** is one saved question about one object: which records, which columns,
-in what order, and — when you summarize it — what the groups and totals are.
+A **view** is one saved question about one object, or about one form's
+entries: which records, which columns, in what order, and — when you summarize
+it — what the groups and totals are.
 
 There is only one of these concepts. The screen you get when you select an
 object in the left nav is a view. What used to be called a report is a view
@@ -24,6 +25,22 @@ a private view cannot be one — nobody else could open it.
 After that, whichever view a person last used on an object is the one they get
 next time, remembered in their browser.
 
+## Columns
+
+Search for a field to add it as a column. The columns show in the order of their
+tokens: drag a token, or use its ‹ › arrows, to move it.
+
+**Fields from a related record.** Each lookup's fields are offered under the
+lookup's name, so a Transaction view can show **Person › Email** next to its own
+fields. These columns are for display only: a value that lives on another record
+can't be filtered, sorted, grouped or totalled. Formula fields and further
+lookups on the related record aren't offered. A related record or field the
+person running the view can't see shows as blank.
+
+**Encrypted fields** can be columns but are not offered for filters, sorts,
+grouping or totals, because the database cannot compare their values. See
+[Encrypted fields](fields.md#encrypted-fields).
+
 ## Filters
 
 | Operator | Meaning |
@@ -42,12 +59,15 @@ filters by their number:
 ```
 
 The search box on a list screen narrows whichever view is open without changing
-it.
+it, and so does clicking a column header to sort. Columns the database can't
+sort — formulas, encrypted fields, fields from a related record — sort only the
+records on the current page, and their arrow carries an asterisk to say so.
 
 ## Summarizing
 
-**Summarize by** a field to group the records; add a total to work out a figure
-for each group.
+**Add total** works out a figure from a field: over the whole view, and for
+each group once you group it. **Add grouping** groups the records by a field.
+Either works without the other.
 
 | Total | What it gives you |
 | --- | --- |
@@ -58,6 +78,18 @@ for each group.
 
 Every group already shows how many records it holds, so there is no plain
 "count" total to add.
+
+**Where totals show.** A total of a column on screen sits under that column: a
+row of sums, a row of averages and so on, at the foot of the table and of
+each group. A total of a field that isn't a column shows as a badge beside
+the group's name, or below the table. On a phone each total is labelled with
+its column.
+
+![A list of gala gifts with the sum and average of Amount under the Amount column](../images/view-totals.png)
+
+*Totals with no grouping: a row of each kind of total, under its column.*
+
+![The same totals on a phone, each labelled with its column](../images/view-totals-phone.png)
 
 You can group by up to two fields — stage, then month, say. **Keep the records
 on screen under each group** decides what the view looks like:
@@ -75,8 +107,41 @@ capped by the row limit. Two things follow from that:
 
 - **Calculated fields cannot be grouped or totalled.** A formula is worked out
   per record after the records are read, so there is nothing stored to group by.
-- **Hidden fields are refused, not ignored.** A total over a field your profile
-  cannot see would tell you about it anyway, so the view is rejected instead.
+- **Hidden fields.** Grouping by a field your profile cannot see is refused,
+  since the group names would show its values. A total of a hidden field is
+  left out for you, like its column; a dashboard tile drawing it says it
+  totals a field you cannot see.
+
+## Views over form entries
+
+Pick a form under **Form entries** in **Reads** to report on its entries. The
+**Report on entries** button on a form's entries screen starts one too. The
+columns, filters and groupings are the form's questions, plus **Status** and
+**Submitted**.
+
+**One line per** decides what a line is:
+
+| Choice | Each line is |
+| --- | --- |
+| Entry | One entry |
+| Row of *a repeating section* | One row of that section. The entry's other answers repeat beside each row, so an order with three items gives three lines. An entry with no rows still gives one line |
+
+Row questions are named after their section, like *Items › Product*. A view
+reads one repeating section at a time; to see a section's answers with
+**Entry**, switch to a line per row of it.
+
+![A view with a line per guest, grouped by meal, with the ticket total under each group](../images/form-entry-report.png)
+
+*A line per guest across every registration: the entry's answers repeat
+beside each guest.*
+
+Record lookups show the picked record's name, and grouping by one names each
+group after its record. Calculated answers are plain columns here: filter,
+group and total them like any other.
+
+Only administrators can open a view over form entries, whoever it is shared
+with, and it cannot be an object's default. A form with more than 50,000
+entries is too big to report on.
 
 ## Who can see a view
 
@@ -102,7 +167,7 @@ view naming a field that no longer exists is refused rather than failing later.
 definition without saving it; **Export CSV** on a view exports the rows shown,
 so raise the limit before exporting everything.
 
-![The view builder: columns, filters, summarize and a live preview](../images/view-builder.png)
+![The view builder: columns, filters, summarize, and a live preview beside them](../images/view-builder.png)
 
 *Preview runs the view without keeping it.*
 

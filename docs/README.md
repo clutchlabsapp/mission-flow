@@ -38,16 +38,18 @@ Shaping the system: objects, fields, rules, layouts and access.
 | --- | --- |
 | [The starter schema](admin/starter-schema.md) | What ships, and why it's shaped that way |
 | [Objects](admin/objects.md) | Creating objects and their properties |
-| [Fields](admin/fields.md) | The sixteen field types |
+| [Fields](admin/fields.md) | The seventeen field types, indexing, history and encryption |
 | [Relationships](admin/relationships.md) | Lookups and delete behavior |
-| [Formulas](admin/formulas.md) | The expression language |
+| [Formulas](admin/formulas.md) | The expression language, with every function and examples |
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
 | [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
 | [Audit log](admin/audit-log.md) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
-| [Views](admin/views.md) | List screens and reports, and how they behave |
+| [Views](admin/views.md) | List screens and reports, over records or a form's entries |
+| [Forms](admin/forms.md) | Public pages, and working through their entries |
+| [Help pages](admin/help-pages.md) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Branding](admin/branding.md) | Name, logo, colours, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |
@@ -77,6 +79,23 @@ reference tables paired with short explanations of consequences, because admins
 arrive with a specific question and their mistakes affect everyone. **The user
 guide** is one self-contained task per section, because nobody reads a CRM
 manual front to back — they search it mid-task.
+
+### Screenshots
+
+Every image in `docs/images` comes from one script, so they can be retaken
+whenever the screens change:
+
+```bash
+make docs-screenshots                         # all of them
+make docs-screenshots SHOTS="home view-builder"  # just these
+```
+
+It builds the app, runs it against a throwaway database filled with the sample
+organisation the guides use — the Chen family, Bright Futures Foundation, the
+Spring Gala — and photographs each screen. Your own data is never touched. The
+first time, install the browser it drives: `cd web && npx playwright install
+chromium`. To change what an image shows, edit
+[`web/scripts/docs-screenshots.mjs`](../web/scripts/docs-screenshots.mjs).
 
 Screenshots show the eight objects a new install ships with: Person, Group,
 Membership, Initiative, Participation, Transaction, Interaction and Task. If

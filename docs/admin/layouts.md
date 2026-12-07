@@ -20,8 +20,11 @@ the related lists. Each object has one.
 
 A related list needs three things: the child object, the lookup field on that
 child pointing back here, and the columns to show. Person's layout uses
-Membership via `person`, Transaction via `person`, and so on. If the lookup
-field doesn't actually point at this object, the layout is rejected on save.
+Membership via `person`, Transaction via `person`, and so on. Choosing the child
+object fills in its label, its lookup back here and its name column; the lookup
+menu only offers fields that point at this object. Add columns by searching for
+them; they show on the record page in the order of their tokens, which you can
+drag or move with ‹ ›.
 
 Fields a profile can't see are stripped from the layout before it reaches that
 user, so hiding a field in a profile doesn't leave a gap in the form.

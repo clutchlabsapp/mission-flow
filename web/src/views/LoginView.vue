@@ -29,17 +29,17 @@ async function submit() {
   <div class="login">
     <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="login-logo" />
     <h1>{{ branding.appName }}</h1>
-    <form class="card" @submit.prevent="submit">
-      <div v-if="error" class="banner error">{{ error }}</div>
+    <form class="card card-body" @submit.prevent="submit">
+      <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div class="field">
         <label>Email</label>
-        <input v-model="email" type="email" autocomplete="username" required />
+        <input class="form-control" v-model="email" type="email" autocomplete="username" required />
       </div>
       <div class="field">
         <label>Password</label>
-        <input v-model="password" type="password" autocomplete="current-password" required />
+        <input class="form-control" v-model="password" type="password" autocomplete="current-password" required />
       </div>
-      <button class="primary" style="width: 100%" :disabled="busy">
+      <button class="btn btn-primary" style="width: 100%" :disabled="busy">
         {{ busy ? 'Signing in…' : 'Sign in' }}
       </button>
     </form>

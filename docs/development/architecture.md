@@ -3,13 +3,13 @@
 ## Shape
 
 ```
-web/     Vue 3 + Vite single-page app (TypeScript)
-server/  Swift 6 + Vapor 4 JSON API
-         Postgres 16 — system tables plus one JSONB records table
+web/     Vue 3 + Vite single-page app (TypeScript), styled with Bootstrap 5.3
+server/  Go JSON API, which also serves the built web app
+         SQLite (default) or Postgres 16 — system tables plus one JSON records table
 ```
 
-The browser talks only to `/api/*`. Vite proxies that to the Vapor server in
-development.
+The browser talks only to `/api/*`. Vite proxies that to the Go server in
+development; in production the server embeds the built app and serves both.
 
 ## Why metadata, not migrations
 
@@ -28,7 +28,7 @@ definition of an object *is a row*:
 Adding a field is an `UPDATE` on one row. No DDL runs at runtime, so an admin
 mistake cannot lock a table or drop a column.
 
-The cost is that queries go through JSONB. `Services/RecordQuery.swift` casts
+The cost is that queries go through JSONB. `records.Query` (`server/internal/records/query.go`) casts
 each field to its metadata-declared type (`::numeric`, `::timestamptz`,
 `::boolean`) so filters and sorts behave like typed columns.
 
@@ -66,9 +66,9 @@ CREATE INDEX CONCURRENTLY mfidx_transaction_person_… ON records ((data ->> 'pe
 WHERE object_api_name = 'transaction' AND deleted_at IS NULL
 ```
 
-`Services/RecordIndexService.swift` owns this. Saving an object diffs what the
+`objects.SyncIndexes` (`server/internal/objects/indexes.go`) owns this. Saving an object diffs what the
 schema wants against what the database has and creates or drops the difference;
-`swift run App reindex` does the same for every object, and both are safe to
+The `reindex` command does the same for every object, and both are safe to
 repeat. Index names are derived from the object, the field, the expression *and*
 the predicate, so redefining any of them produces a new name and the stale index
 is dropped rather than silently left behind.
@@ -77,15 +77,15 @@ is dropped rather than silently left behind.
 
 ```
 Request
-  └─ AuthenticationMiddleware   session cookie or bearer token → user +
-      │                          profile permissions
-      └─ RequireAuth / RequireAdmin
-          └─ Controller         parses input, loads ObjectSchema from the database
-              └─ RecordService  object + field + row-level access
-                  └─ ValidationService  coercion, field rules, uniqueness,
+  └─ App.Authenticate   session cookie or bearer token → user +
+      │                  profile permissions
+      └─ auth.Require / auth.RequireAdmin
+          └─ route handler   parses input, loads ObjectSchema from the database
+              └─ records.Service    object + field + row-level access
+                  └─ records.Validator  coercion, field rules, uniqueness,
                      │                   reference integrity
-                     └─ Evaluator       admin-authored validation rules
-                         └─ SQL + SearchIndexService + ChangeLog
+                     └─ formula evaluator  admin-authored validation rules
+                         └─ SQL + SearchIndex + ChangeLog
                                           the JSON write, its search entry and
                                           the logs, in one transaction
 ```
@@ -96,8 +96,8 @@ parallel permission model to keep in step.
 
 ## The three logs
 
-Every write goes through `RecordService`, which is the single choke point where
-a change becomes observable. The change is computed once as a `RecordChange` and
+Every write goes through `records.Service`, which is the single choke point where
+a change becomes observable. The change is computed once as a `records.Change` and
 handed to `ChangeLog`, on the same transaction as the record itself — an event
 can never exist for a save that rolled back, and the logs can never disagree
 about what happened.
@@ -115,7 +115,7 @@ point lookup by record — opposite indexes on the same rows. And the feed carri
 whole records because a consumer needs context to act, while history stores only
 the delta because it is kept for years.
 
-`audit_log` is written from the controllers instead, since the events it records
+`audit_log` is written from the route handlers instead, since the events it records
 — a permission grant, a sign-in, a CSV export — are not record changes at all.
 
 ### The lag window
@@ -133,7 +133,7 @@ single most important detail in the feed: without it the loss is silent.
 
 Three details decide whether Postgres will actually use these:
 
-- **The expression must match the query's.** `RecordQuery` casts numbers to
+- **The expression must match the query's.** `records.Query` casts numbers to
   `numeric` and checkboxes to `boolean`, so the index carries the same cast.
   Dates compare as text rather than `timestamptz`, because a `timestamptz` cast
   is not immutable and therefore cannot be indexed at all — ISO dates order
@@ -148,8 +148,8 @@ Three details decide whether Postgres will actually use these:
   carry that predicate to use its index — a cascading `setNull` update that
   omitted it ran as an 11.9 ms sequential scan where the index does 0.069 ms.
 - **Multi-select fields need GIN, not btree.** Their values are JSON arrays
-  matched by containment, so `RecordIndexService` builds
-  `USING GIN ((data -> 'field') jsonb_path_ops)` for them, and `RecordQuery`
+  matched by containment, so `objects.SyncIndexes` builds
+  `USING GIN ((data -> 'field') jsonb_path_ops)` for them, and `records.Query`
   emits containment for multi-selects and equality for everything else rather
   than an `OR` of both, which would make neither index usable.
 
@@ -166,16 +166,17 @@ Measured on 370k records, 300k in one object:
 List-view search is a substring match, which no btree can serve, so each engine
 gets the index it is good at. The searchable fields are the same on both: an
 object's name field, or every plain text field when the name is a formula.
+Encrypted fields are never among them: their stored text is ciphertext.
 
 - **Postgres** keeps the `ILIKE '%term%'` query and indexes each searchable
   field with `GIN ((data ->> 'field') gin_trgm_ops)`, built by
-  `RecordIndexService` alongside the ordinary indexes. `pg_trgm` is created by
+  `objects.SyncIndexes` alongside the ordinary indexes. `pg_trgm` is created by
   the `CreateSearchIndex` migration; if the database user may not install
   extensions the migration logs a warning and search falls back to scanning.
-- **SQLite** has no trigram operator class, so `SearchIndexService` maintains an
-  FTS5 table, `record_search`, tokenized `trigram`. `RecordQuery` then filters
+- **SQLite** has no trigram operator class, so `records.SearchIndex` maintains an
+  FTS5 table, `record_search`, tokenized `trigram`. `records.Query` then filters
   with `id IN (SELECT record_id FROM record_search WHERE … body MATCH ?)`.
-  Creates, updates, deletes and cascades keep it current; `App reindex` rebuilds
+  Creates, updates, deletes and cascades keep it current; the `reindex` command rebuilds
   it.
 
 Terms under three characters have no trigram to look up, on either engine, so
@@ -195,25 +196,42 @@ Pagination counts remain O(rows in the object) — 12 ms at 300k.
 ## Views
 
 A list screen and a report were the same query with two front ends, so there is
-one saved definition — `ViewDef` — behind both. It carries the object, columns,
-filters and filter logic, sorts, a row limit, and optionally `summarizeBy` and
-`aggregates`.
+one saved definition — `ViewDef` — behind both. It carries the object (or a
+form, below), columns, filters and filter logic, sorts, a row limit, and
+optionally `summarizeBy` and `aggregates`. Aggregates without `summarizeBy` are
+a totals row over the whole list.
 
-`RecordService.run` answers it in the shape the definition asks for:
+`records.Service.Run` answers it in the shape the definition asks for:
 
 - **Rows** come from `list`, as any list screen always did.
-- **Groups** come from `ViewSummarizer`: one `GROUP BY` over the same WHERE
+- **Groups** come from `records.Summarizer`: one `GROUP BY` over the same WHERE
   clause the rows use, extracted into `whereClause` so the two cannot drift.
   Aggregates run in SQL, so a summary over 300k records reads no records at all.
+  The totals row is the same `SELECT` without the `GROUP BY`; a view with
+  totals but no grouping runs only that.
 - **Both** bucket the page's records under their groups. The counts come from
-  SQL and the records from Swift, and the two disagree by default — a checkbox
+  SQL and the records from Go, and the two disagree by default — a checkbox
   groups as `true` on Postgres and `1` on SQLite, and 500 comes back as 500.0 —
-  so `GroupKey` canonicalizes both sides in one place, and a group key is
+  so `groupkey.go` canonicalizes both sides in one place, and a group key is
   decoded as the type its expression produced rather than as text.
 
 Only stored fields can be grouped or totalled: a formula is evaluated per record
-after the read. Hidden fields are refused rather than dropped, so an aggregate
-never implies a value the reader cannot see.
+after the read. Grouping by a field hidden from the reader is refused, since
+the group keys would show its values. A total of a hidden field is dropped
+for that reader by `Service.Readable` before the run, as its column is, and a
+dashboard tile drawing it fails with its reason.
+
+**Form entries.** A `ViewDef` with `form` set reads a form's entries instead of
+`records`. Entries are JSON inside `form_entries` with no per-question
+columns, so `forms.Report` answers it in Go: it reads every entry (refusing
+past `MaxReportEntries`, 50,000), turns each into one line, or one per row of
+the repeating question named in `form.rows` (row fields as `rows.field`),
+then filters, searches, sorts, groups and totals the lines with the same
+semantics as the SQL path. Filter logic is shared through `records.MatchFilters`
+and `CheckLogic`, group keys through `records.GroupKey`. Because it works on
+opened values, calculated and encrypted answers can be filtered and totalled
+there, unlike stored fields of objects. These views need an administrator,
+as entries do.
 
 A dashboard tile names a view and a figure; running a dashboard runs each view
 separately, as the person looking, and a tile whose view they cannot see carries
@@ -234,6 +252,14 @@ palette is a fixed, colour-blind-validated order rather than hues generated from
 the brand accent, which would put indistinguishable neighbours beside each
 other; the accent colours single-series charts, where the axis carries
 identity.
+
+A list screen's search box and a clicked column header narrow or reorder one
+run without touching the definition: `search`, `sortField` and `sortDirection`
+on `/views/:id/run` override it for that request. A sort the database cannot
+do — a formula, an encrypted field, a related column — is ignored by the
+server; the browser sorts those over the page it already has instead
+(`web/src/columnSort.ts`) and marks the header with an asterisk, because that
+order covers only the rows loaded.
 
 Views are metadata rather than records, so visibility is decided on the view
 (`private`, `shared`, or named `profiles`) instead of by the record sharing
@@ -301,6 +327,90 @@ Office renderers are real parsers of hostile input, and keeping them current is
 now part of maintaining the app. They are ordinary dependencies, so `npm audit`
 sees them — which is the reason to reach for a package that declares what it
 depends on over one that vendors it.
+
+## Encrypted fields
+
+A field marked `encrypted` is sealed at the storage boundary and opened as it is
+read, so validation, formulas, the API and the event payload all see plain
+values, and only the database sees ciphertext. `cipher.Cipher` does both; it is
+called where `records.Service` writes and reads `records.data`, where `ChangeLog`
+writes `events` and `field_history`, and where the history and event
+routes read them back.
+
+- **Cipher.** AES-256-GCM (Go's standard library). The key is HKDF-SHA256 over
+  `ENCRYPTION_KEY`, which must be at least 32 characters.
+- **Stored form.** `enc:v1:<key id>:<base64 nonce+ciphertext+tag>`, still a JSON
+  string, so the records table does not change. The key id is a short
+  fingerprint of the derived key, which is how a value written under
+  `ENCRYPTION_KEY_PREVIOUS` still opens during a rotation.
+- **Bound to its field.** `object.field` is the associated data, so a value
+  copied into another field or object fails to open there.
+- **Not comparable.** A fresh nonce per value means equal values never encrypt
+  alike. That is why these fields are refused for filters, sorts, grouping,
+  totals, uniqueness, indexes, the name field and import matching, and left
+  out of search — checked in `objects.Validate`, `records.Query`,
+  `records.Summarizer`, the view routes and the importer.
+- **Never lost by accident.** A value that will not open is returned still
+  sealed rather than blank, so a save cannot overwrite the only copy. Text that
+  merely looks sealed is encrypted like any other value.
+
+**Key check.** `encryption_check` holds one known value sealed with the key.
+`prepareDatabase` opens it before serving: encrypted fields with no key, or
+with a key that does not open it, stop the app with a `StartupError` before
+anything can be written under the wrong key.
+
+**Switching and rotating.** `EncryptionMaintenance` rewrites a field's values
+wherever they are kept — records (deleted ones too), field history snapshots
+and values, and event `data` and `prior` — in the same transaction as the
+schema save that switched it. Records are updated with raw SQL so `updated_at`
+does not move. The `rekey` command uses the same rewrite to move every value onto the
+current key, then rewrites the key check. Encrypted form questions are sealed
+as `form:<id>` with the question, or `question.rowField`, as the field; the
+forms package reseals entries and their events when a form switches one, and
+the key check and `rekey` cover them alongside objects. `App generate-key` runs before the
+application boots, so it works even while a bad key is what stops startup.
+
+## Forms
+
+A form is a `Definition` (sections of questions, each a `meta.FieldDef` plus
+form `Rules` and an optional `Lookup`) stored as JSON in `forms`; each entry
+is a JSON document in `form_entries` with its status. Nothing about a form
+touches `object_definitions`, so editing one is not a schema change.
+
+The browser and the server work a form out the same way: rules, defaults and
+calculations use the same formula language, through `web/src/formula` on the
+page and `internal/formula` on the server, and the server's answer is the one
+saved. `forms.Answers` drops what the page sent for hidden and calculated
+questions and works them out again.
+
+A lookup's `expose` names the fields of the picked record formulas may read,
+as `lookup.field`. On the server `forms.Records` fetches the picked records
+once per submission, as an administrator, and `reach.go` gives each question
+or row the lookups it can see: its own row's, then the form's. On the page the
+same fields arrive with each lookup choice, so nothing else about the record
+leaves the server.
+
+A prefill link (`?entry=`) is decoded into the page's starting answers;
+the server treats it as `Prefill`, which may set hidden questions but never
+calculated ones.
+
+## Help pages
+
+`make build-docs` (and the Dockerfile) copies `docs/` into
+`server/internal/help/shipped`, which the binary embeds. On each start
+`help.Sync` reads it — titles from each file's first heading, parents from the
+nearest README, order from that README's contents list — into `help_pages`.
+Each shipped row keeps its `source` file and the `shipped_hash` of the version
+it last matched: when the row's own words still hash to that, it is unedited
+and follows a newer version; otherwise it keeps its words and the API reports
+`updateAvailable`. Deleted shipped rows are kept with `deleted_at`, so the
+next start does not add them again.
+
+Pages render on the server with goldmark, without its unsafe mode, so raw HTML
+and `javascript:` links never reach the browser. Relative `.md` links become
+`/help/<slug>` and `images/` pictures `/api/help/images/<name>`; uploaded
+pictures are rows in `files`, named in `help_images`, and win over shipped
+ones of the same name.
 
 ## Guardrails on schema edits
 

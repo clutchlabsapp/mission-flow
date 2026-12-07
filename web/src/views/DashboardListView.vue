@@ -37,14 +37,14 @@ onMounted(load)
         />
       </div>
     </div>
-    <router-link class="btn primary" to="/dashboards/new">New Dashboard</router-link>
+    <router-link class="btn btn-primary" to="/dashboards/new">New Dashboard</router-link>
   </div>
 
-  <div v-if="error" class="banner error">{{ error }}</div>
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div v-if="dashboards.length" class="card">
+  <div v-if="dashboards.length" class="card"><div class="card-body">
     <div class="table-wrap">
-      <table class="stack">
+      <table class="table table-hover align-middle stack">
         <thead>
           <tr><th>Name</th><th>Tiles</th><th>Shared with</th><th></th></tr>
         </thead>
@@ -61,14 +61,14 @@ onMounted(load)
             </td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <router-link v-if="dashboard.canEdit" class="btn" :to="`/dashboards/${dashboard.id}/edit`">Edit</router-link>
-                <button v-if="dashboard.canEdit" class="danger" @click="remove(dashboard)">Delete</button>
+                <router-link v-if="dashboard.canEdit" class="btn btn-outline-secondary" :to="`/dashboards/${dashboard.id}/edit`">Edit</router-link>
+                <button v-if="dashboard.canEdit" class="btn btn-outline-danger" @click="remove(dashboard)">Delete</button>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-  </div>
+  </div></div>
   <div v-else class="empty">No dashboards yet.</div>
 </template>

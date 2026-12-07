@@ -6,14 +6,14 @@ The pieces that end up running, and the tables behind them.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| Postgres 16 or SQLite | Postgres at localhost:5433, Docker volume `pgdata`; SQLite is a file | Chosen by `DATABASE_URL` |
-| App | localhost:8080 | Swift + Vapor, serving the API and the built web app |
+| SQLite (default) or Postgres 16 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
+| App | localhost:8080 | One Go binary, serving the API and the built web app |
 | Caddy | localhost:80 and :443 | Containers only; terminates TLS and forwards to the app |
 
 While working on the front end the Vite dev server runs on localhost:5173
 instead, proxying `/api` to port 8080 — see the [Quickstart](quickstart.md).
 
-Fifteen tables get created, and adding fields and objects later never adds more.
+Twenty-two tables get created, and adding fields and objects later never adds more.
 
 | Table | Holds |
 | --- | --- |
@@ -21,13 +21,17 @@ Fifteen tables get created, and adding fields and objects later never adds more.
 | `api_tokens` | Bearer credentials for [integrations](../integrations/api-tokens.md) |
 | `object_definitions`, `page_layouts` | The metadata that defines every object and screen |
 | `views`, `dashboards` | Saved [views](../admin/views.md) and the dashboards drawn from them |
+| `forms`, `form_entries` | [Forms](../admin/forms.md) anyone can fill in, and the entries they collect |
 | `branding` | Name, logo and palettes |
 | `records` | Every CRM record of every object, as JSON |
 | `record_counters` | Per-object record counts, kept current rather than counted on demand |
+| `record_comments`, `comment_mentions` | [Comments](../guide/activity.md#comment-on-a-record) on records, and the records each one mentions |
+| `files`, `attachments` | Uploaded [files](../guide/files.md), and which records each is attached to |
+| `encryption_check` | One value sealed with `ENCRYPTION_KEY`, so startup can tell the right key from a wrong one — see [Encrypted fields](../admin/fields.md#encrypted-fields) |
 | `events` | The [change feed](../integrations/events.md) integrations poll — pruned on a retention window |
 | `field_history` | Permanent [record change history](../admin/field-history.md) |
 | `audit_log` | Permanent [administrative and security events](../admin/audit-log.md) |
-| `_fluent_migrations` | Bookkeeping for the migration runner |
+| `schema_migrations` | Bookkeeping for the migration runner |
 
 On Postgres a search index is added per object; on SQLite there is one FTS5
 table for search. Neither is something you manage by hand.

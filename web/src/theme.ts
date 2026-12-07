@@ -79,6 +79,9 @@ function mix(hex: string, towards: [number, number, number], amount: number): st
   return '#' + blended.map((c) => c.toString(16).padStart(2, '0')).join('')
 }
 
+/** `#1b7f6b` → `27, 127, 107`, the form Bootstrap's `-rgb` variables take. */
+const rgbList = (hex: string) => parseHex(hex).join(', ')
+
 const BLACK: [number, number, number] = [0, 0, 0]
 const WHITE: [number, number, number] = [255, 255, 255]
 
@@ -86,11 +89,14 @@ const WHITE: [number, number, number] = [255, 255, 255]
 export function derive(palette: Palette, mode: 'light' | 'dark') {
   const accentIsLight = isLight(palette.accent)
   const sidebarIsLight = isLight(palette.sidebar)
+  // Hover has to move away from the page, which is light in one theme and
+  // dark in the other.
+  const strong = mix(palette.accent, mode === 'dark' ? WHITE : BLACK, 0.22)
   return {
     '--brand': palette.accent,
-    // Hover has to move away from the page, which is light in one theme and
-    // dark in the other.
-    '--brand-strong': mix(palette.accent, mode === 'dark' ? WHITE : BLACK, 0.22),
+    '--brand-rgb': rgbList(palette.accent),
+    '--brand-strong': strong,
+    '--brand-strong-rgb': rgbList(strong),
     '--on-brand': accentIsLight ? '#10201c' : '#ffffff',
     '--sidebar-bg': palette.sidebar,
     '--sidebar-text': sidebarIsLight ? 'rgba(0, 0, 0, 0.72)' : 'rgba(255, 255, 255, 0.82)',
@@ -107,6 +113,8 @@ export function applyTheme() {
   preference.resolved = mode
   const root = document.documentElement
   root.dataset.theme = mode
+  // Bootstrap's own light/dark switch.
+  root.dataset.bsTheme = mode
   const palette = mode === 'dark' ? branding.dark : branding.light
   for (const [name, value] of Object.entries(derive(palette, mode))) {
     root.style.setProperty(name, value)

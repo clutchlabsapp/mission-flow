@@ -1,0 +1,215 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
+)
+
+// Audit actions. Names are dotted so the admin screen can group them.
+const (
+	AuditSignIn       = "auth.signIn"
+	AuditSignInFailed = "auth.signInFailed"
+	AuditSignOut      = "auth.signOut"
+
+	AuditObjectCreated = "object.created"
+	AuditObjectUpdated = "object.updated"
+	AuditObjectDeleted = "object.deleted"
+	AuditLayoutSaved   = "layout.saved"
+
+	AuditUserCreated    = "user.created"
+	AuditUserUpdated    = "user.updated"
+	AuditProfileCreated = "profile.created"
+	AuditProfileUpdated = "profile.updated"
+	AuditProfileDeleted = "profile.deleted"
+
+	AuditDataImported = "data.imported"
+
+	AuditFormCreated = "form.created"
+	AuditFormUpdated = "form.updated"
+	AuditFormDeleted = "form.deleted"
+	// AuditFormEntryDeleted is an entry erased; nothing keeps a copy.
+	AuditFormEntryDeleted = "form.entryDeleted"
+
+	AuditHelpCreated  = "help.created"
+	AuditHelpUpdated  = "help.updated"
+	AuditHelpMoved    = "help.moved"
+	AuditHelpReset    = "help.reset"
+	AuditHelpDeleted  = "help.deleted"
+	AuditHelpImageAdd = "help.imageUploaded"
+
+	AuditRecordRestored = "record.restored"
+	// AuditRecordPurged is the one delete nothing can undo.
+	AuditRecordPurged = "record.purged"
+
+	AuditFileAttached = "file.attached"
+	AuditFileDetached = "file.detached"
+
+	AuditTokenCreated = "token.created"
+	AuditTokenUpdated = "token.updated"
+	AuditTokenRevoked = "token.revoked"
+
+	// AuditViewExported is the deliberate act of taking a view's rows away
+	// as a file; running a view is ordinary browsing and is not recorded.
+	AuditViewExported = "view.exported"
+)
+
+// AuditEntry is one line of the permanent administrative and security log.
+type AuditEntry struct {
+	ActorID    *string
+	ActorEmail *string
+	Action     string
+	TargetType *string
+	TargetID   *string
+	Detail     map[string]any
+	IP         *string
+}
+
+// WriteAudit appends an entry to the audit log.
+func WriteAudit(ctx context.Context, d *db.DB, entry AuditEntry) error {
+	detail := entry.Detail
+	if detail == nil {
+		detail = map[string]any{}
+	}
+	encoded, err := json.Marshal(detail)
+	if err != nil {
+		return err
+	}
+	var actor any
+	if entry.ActorID != nil {
+		actor = d.ID(*entry.ActorID)
+	}
+	_, err = d.Write.ExecContext(ctx, `INSERT INTO audit_log (at, actor_id, actor_email, action, target_type, target_id, detail, ip)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		d.Time(time.Now()), actor, entry.ActorEmail, entry.Action, entry.TargetType, entry.TargetID, string(encoded), entry.IP)
+	return err
+}
+
+// AuditQuery narrows the audit log. Action is a full name, or a family
+// such as "user" for every user.* action.
+type AuditQuery struct {
+	Action  string
+	ActorID string
+	// Search matches part of the actor's email, or the target id exactly.
+	Search   string
+	Page     int
+	PageSize int
+}
+
+// AuditRow is one entry as the admin screen reads it.
+type AuditRow struct {
+	ID         int64          `json:"id"`
+	At         api.Time       `json:"at"`
+	Action     string         `json:"action"`
+	ActorID    *string        `json:"actorId,omitempty"`
+	ActorEmail *string        `json:"actorEmail,omitempty"`
+	ActorName  *string        `json:"actorName,omitempty"`
+	TargetType *string        `json:"targetType,omitempty"`
+	TargetID   *string        `json:"targetId,omitempty"`
+	Detail     map[string]any `json:"detail"`
+	IP         *string        `json:"ip,omitempty"`
+}
+
+// AuditPage is a page of the log, newest first.
+type AuditPage struct {
+	Entries  []AuditRow `json:"entries"`
+	Total    int        `json:"total"`
+	Page     int        `json:"page"`
+	PageSize int        `json:"pageSize"`
+}
+
+// ReadAudit reads a page of the log, newest first, pages of up to 200.
+func ReadAudit(ctx context.Context, d *db.DB, q AuditQuery) (AuditPage, error) {
+	if q.PageSize <= 0 {
+		q.PageSize = 50
+	}
+	q.Page, q.PageSize = max(q.Page, 1), min(q.PageSize, 200)
+	where := []sqlq.Frag{sqlq.Text("TRUE")}
+	switch {
+	case q.Action == "":
+	case strings.Contains(q.Action, "."):
+		where = append(where, sqlq.Text("a.action = ?", q.Action))
+	default:
+		where = append(where, sqlq.Text("a.action LIKE ? ESCAPE '\\'", escapeLike(q.Action)+".%"))
+	}
+	if q.ActorID != "" {
+		if !db.ValidID(q.ActorID) {
+			return AuditPage{}, api.Fail(http.StatusBadRequest, "'actorId' must be a user id")
+		}
+		where = append(where, sqlq.Text("a.actor_id = ?", d.ID(q.ActorID)))
+	}
+	if q.Search != "" {
+		where = append(where, sqlq.Text("(LOWER(a.actor_email) LIKE ? ESCAPE '\\' OR a.target_id = ?)",
+			"%"+escapeLike(strings.ToLower(q.Search))+"%", q.Search))
+	}
+	filter := sqlq.Join(" AND ", where)
+	page := AuditPage{Entries: []AuditRow{}, Page: q.Page, PageSize: q.PageSize}
+	if err := sqlq.Q("SELECT COUNT(*) FROM audit_log a WHERE ", filter).QueryRow(ctx, d.Read).Scan(&page.Total); err != nil {
+		return AuditPage{}, err
+	}
+	rows, err := sqlq.Q(`SELECT a.id, a.at, a.action, a.actor_id, a.actor_email, u.name, a.target_type, a.target_id, a.detail, a.ip
+		FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id WHERE `, filter,
+		` ORDER BY a.id DESC LIMIT `, sqlq.Arg(q.PageSize), ` OFFSET `, sqlq.Arg((q.Page-1)*q.PageSize)).Query(ctx, d.Read)
+	if err != nil {
+		return AuditPage{}, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var (
+			e                                   AuditRow
+			at                                  db.NullTime
+			actor                               db.NullID
+			email, name, targetType, target, ip sql.NullString
+			detail                              []byte
+		)
+		if err := rows.Scan(&e.ID, &at, &e.Action, &actor, &email, &name, &targetType, &target, &detail, &ip); err != nil {
+			return AuditPage{}, err
+		}
+		e.At, e.ActorID = api.Time{Time: at.Time}, actor.Ptr()
+		e.ActorEmail, e.ActorName, e.TargetType, e.TargetID, e.IP = text(email), text(name), text(targetType), text(target), text(ip)
+		if err := json.Unmarshal(detail, &e.Detail); err != nil || e.Detail == nil {
+			e.Detail = map[string]any{}
+		}
+		page.Entries = append(page.Entries, e)
+	}
+	return page, rows.Err()
+}
+
+// AuditActions are the actions the log holds, so a filter offers only
+// what has happened here.
+func AuditActions(ctx context.Context, d *db.DB) ([]string, error) {
+	rows, err := d.Read.QueryContext(ctx, `SELECT DISTINCT action FROM audit_log ORDER BY action`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	actions := []string{}
+	for rows.Next() {
+		var action string
+		if err := rows.Scan(&action); err != nil {
+			return nil, err
+		}
+		actions = append(actions, action)
+	}
+	return actions, rows.Err()
+}
+
+// escapeLike makes % and _ match themselves. Both engines treat backslash
+// as the escape here: SQLite needs it named, Postgres has it by default.
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+func text(s sql.NullString) *string {
+	if !s.Valid {
+		return nil
+	}
+	return &s.String
+}

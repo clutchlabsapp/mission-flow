@@ -2,7 +2,7 @@
 
 # Fields
 
-The sixteen field types, what each accepts, and the settings that matter.
+The seventeen field types, what each accepts, and the settings that matter.
 
 Sixteen types. Every value is stored as JSON, so a field costs nothing to add
 and adding one never locks a table.
@@ -10,6 +10,18 @@ and adding one never locks a table.
 ![The field editor with API name, label, type, required, unique, help text and track history settings](../images/admin-field-editor.png)
 
 *Add field opens an editor below the field list. Apply updates the draft; Save object persists it.*
+
+## Default value
+
+A field can have a default value: what a new record starts with in that
+field, until someone changes it. It is set with the same control the record
+uses, so a picklist offers its choices and a lookup searches its records.
+Records already saved keep their values. When a record is created through the
+API without the field, it gets the default too.
+
+The default must be something the field could hold: a number for a number
+field, a choice on the list for a picklist. Formula fields, repeating
+sections and auto-numbers have no default.
 
 ## Help text
 
@@ -72,7 +84,8 @@ records change. Terms shorter than three characters can't use it and fall back
 to a slower scan.
 
 If an index build ever fails — a restore, a server killed mid-build — the
-command `swift run App reindex` puts every object back in order. It only
+command `reindex` puts every object back in order (`go run . reindex` in
+`server/`, or `docker compose run --rm mission-flow reindex`). It only
 touches what differs, so it is safe to run any time.
 
 ## Track history
@@ -87,6 +100,71 @@ Formula fields are never tracked whatever the checkbox says, having no stored
 value to have changed.
 
 See [Field history](field-history.md) for what the History list shows.
+
+## Encrypted fields
+
+Tick **Encrypted** on a field and its values are stored encrypted — in the
+record, in its field history and in the event feed — on SQLite and Postgres
+alike. Anyone who copies the database file or reads a backup sees scrambled
+text; people using the app see the plain value as usual, subject to the normal
+sharing rules.
+
+Only text-like fields can be encrypted: `text`, `textarea`, `email`, `phone`
+and `url`. Use it for things like tax IDs, account numbers or private notes.
+
+![The field editor for Phone with Encrypted ticked, and the warning that encrypted fields cannot be searched or filtered on](../images/admin-field-encrypted.png)
+
+*Ticking Encrypted warns what the field gives up, and that saving encrypts the values already stored.*
+
+**What you give up.** Every value is encrypted with fresh randomness, so the
+database cannot compare one value with another. An encrypted field:
+
+- is left out of list search,
+- cannot be filtered, sorted, grouped or totalled in a view — the view builder
+  does not offer it, though it can still be a column,
+- cannot be unique or indexed, or be the object's name field,
+- cannot be the field an import matches on.
+
+**Switching it on or off.** Saving the object converts the existing values in
+place: ticking it encrypts every stored value of that field, unticking it
+decrypts them. A view that filters, sorts, groups or totals on the field has to
+be changed first; saving tells you which. The conversion does not count as an
+edit, so records keep their *Last modified* time.
+
+### The key
+
+Encryption needs a key, set as `ENCRYPTION_KEY` in the container's environment
+(in `.env` beside the compose file). It must be at least 32 characters. Make one
+with:
+
+```bash
+docker run --rm clutchlabsapp/mission-flow generate-key
+```
+
+Until a key is set, the **Encrypted** checkbox is disabled. A key shorter than
+32 characters stops the app at startup with a message saying so.
+
+**Keep a copy of the key somewhere other than the server.** Without it the
+encrypted values cannot be read by anyone, including you. If fields are
+encrypted and the key is missing — or is not the one they were encrypted with —
+the app refuses to start rather than run without them.
+
+### Changing the key
+
+1. Set the new key as `ENCRYPTION_KEY` and the old one as
+   `ENCRYPTION_KEY_PREVIOUS`, then restart. Everything stays readable.
+2. Re-encrypt everything, encrypted form answers included, with the new key:
+   `docker compose run --rm mission-flow rekey`
+3. Remove `ENCRYPTION_KEY_PREVIOUS` and restart.
+
+### What it does not cover
+
+- Backups taken before a field was encrypted still hold its plain values.
+- The database can keep old copies of a changed row on disk for a while
+  (SQLite free pages, Postgres dead rows) until it reuses or vacuums that space.
+- Anyone with both the database and the key — such as someone with access to
+  the server itself — can read the values. Encryption protects the database and
+  its backups, not a compromised server.
 
 
 ## Text and contact types
@@ -134,6 +212,30 @@ want — deleting a value orphans every record already using it.
 
 Changing the *label* of a picklist entry is safe and instant. Changing its
 *stored value* is not: existing records keep the old value and will show it raw.
+
+## Repeating sections
+
+A `repeat` field holds a list of rows inside the record, such as a family's
+children, each with a name and an age. Define the **fields in each row** in the
+object builder; they can be text, long text, email, phone, URL, number,
+currency, percent, checkbox, date, date and time, picklist or multi-select.
+
+| Setting | Notes |
+| --- | --- |
+| Fields in each row | Each one is checked like a field of its own: required, limits, picklist values. An error names the row, as in *Children row 2: Age must be at least 0* |
+| Maximum rows | 1 to 200; 200 if left empty |
+
+A row left entirely blank is dropped rather than saved. On the detail page the
+rows show as a table; in list columns the field shows how many rows there are.
+
+The rows are stored with the record, not as records of their own, so a
+repeating section **cannot be filtered, sorted, grouped or totalled** in a
+view, and cannot be unique, indexed or encrypted. When each row needs its own
+owner, history or related lists, make a separate object with a lookup instead
+— see [Relationships](relationships.md).
+
+Once a section holds data, a row field cannot change type, for the same
+reason a field cannot: see [Changing a live schema](changing-a-live-schema.md).
 
 ## Generated values
 

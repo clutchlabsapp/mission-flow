@@ -1,0 +1,136 @@
+// Package commands holds the maintenance commands: migrate, seed, reindex
+// and rekey. Each opens the database as serve does, does one job, and exits.
+package commands
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
+	"github.com/clutchlabsapp/mission-flow/server/internal/serve"
+	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
+)
+
+// Names are the commands this package answers, with what each does.
+var Names = map[string]string{
+	"migrate": "Brings the database tables up to date",
+	"seed":    "Adds the starter schema, profiles and an administrator, where missing",
+	"reindex": "Rebuilds per-field indexes and the search index",
+	"rekey":   "Re-encrypts every encrypted field with the current ENCRYPTION_KEY",
+}
+
+// Run carries out one command and returns the process exit code.
+func Run(name string, args []string) int {
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	err := run(ctx, name, args, os.Getenv, log)
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	if err != nil {
+		var reason startup.Error
+		if errors.As(err, &reason) {
+			log.Error(reason.Error())
+		} else {
+			log.Error(name+" failed", "error", err)
+		}
+		return 1
+	}
+	return 0
+}
+
+func run(ctx context.Context, name string, args []string, getenv func(string) string, log *slog.Logger) error {
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	admin := seed.AdminFromEnvironment(getenv)
+	var ifUnseeded bool
+	if name == "seed" {
+		flags.StringVar(&admin.Email, "email", admin.Email, "administrator email")
+		flags.StringVar(&admin.Password, "password", admin.Password, "administrator password")
+		flags.BoolVar(&ifUnseeded, "if-unseeded", false, "do nothing when the database already has a user")
+	}
+	flags.SetOutput(os.Stderr)
+	flags.Usage = func() { fmt.Fprintf(os.Stderr, "%s: %s\n", name, Names[name]); flags.PrintDefaults() }
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+	}
+	prepared, err := serve.Prepare(ctx, log)
+	if err != nil {
+		return err
+	}
+	defer prepared.DB.Close()
+	switch name {
+	case "migrate":
+		return nil
+	case "seed":
+		_, err := (seed.Seeder{DB: prepared.DB, Cipher: prepared.Cipher, Log: log}).Run(ctx, admin, ifUnseeded)
+		return err
+	case "reindex":
+		return reindex(ctx, prepared, log)
+	case "rekey":
+		return rekey(ctx, prepared, log)
+	}
+	return fmt.Errorf("unknown command %q", name)
+}
+
+func reindex(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
+	admin := objects.Admin{DB: p.DB, Cipher: p.Cipher, Log: log}
+	for _, schema := range p.Schemas {
+		report, err := admin.Reindex(ctx, schema.APIName)
+		if err != nil {
+			return err
+		}
+		if err := (records.SearchIndex{Flavor: p.DB.Flavor}).Rebuild(ctx, p.DB.Write, schema); err != nil {
+			return err
+		}
+		log.Info("reindexed", "object", schema.APIName, "created", len(report.Created),
+			"dropped", len(report.Dropped), "unchanged", len(report.Unchanged), "failed", len(report.Failed))
+	}
+	return nil
+}
+
+func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
+	if !p.Cipher.IsConfigured() {
+		return startup.Error("Set ENCRYPTION_KEY to the new key, and the old key as ENCRYPTION_KEY_PREVIOUS, first.")
+	}
+	all, err := forms.List(ctx, p.DB)
+	if err != nil {
+		return err
+	}
+	tx, err := p.DB.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	changed, err := (objects.Encryption{DB: tx, Flavor: p.DB.Flavor, Cipher: p.Cipher}).Rekey(ctx, p.Schemas)
+	if err != nil {
+		return err
+	}
+	entries, err := forms.Rekey(ctx, tx, p.DB, p.Cipher, all)
+	if err != nil {
+		return err
+	}
+	changed += entries
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	// The key check moves to the new key too, so startup no longer needs the
+	// old one.
+	if err := p.Cipher.WriteCheck(ctx, p.DB); err != nil {
+		return err
+	}
+	log.Warn(fmt.Sprintf("re-encrypted %d stored row(s) with the current key; ENCRYPTION_KEY_PREVIOUS can now be removed", changed))
+	return nil
+}

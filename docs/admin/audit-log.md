@@ -5,7 +5,7 @@
 **Setup → Audit Log** records what administrators and the system did, as opposed
 to what changed inside records. It is kept permanently.
 
-![The audit log listing sign-ins, a CSV export, a schema change, tokens issued and a user created](../images/admin-audit-log.png)
+![The audit log listing a CSV export, API tokens issued, and users and profiles created](../images/admin-audit-log.png)
 
 *Filter by an action family such as **user**, or search for a person's email or
 a record id.*

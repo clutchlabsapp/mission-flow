@@ -13,40 +13,44 @@ cd mission-flow
 
 **Check:** `ls` shows `server/`, `web/`, `docs/`, and `Makefile`.
 
-## 2. Start the database
+## 2. Pick a database
+
+**SQLite, the default: nothing to do.** The database is one file,
+`server/mission-flow.sqlite`, created by the next step.
+
+**Postgres instead:** start it in Docker and point the server at it, in every
+terminal you use below:
 
 ```bash
 make db
+export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
 ```
 
-This runs Postgres 16 in Docker, listening on **port 5433** so it cannot
-collide with a Postgres you already run on 5432. Data lives in a Docker volume
-called `pgdata` and survives restarts.
+That Postgres listens on **port 5433** so it cannot collide with one you
+already run on 5432. See [Choosing a database](configuration.md#choosing-a-database).
 
-**Check:**
-
-```bash
-docker compose ps
-```
-
-The `db` service shows state `running` and `(healthy)`. If it says `starting`,
-wait ten seconds and run it again.
+**Check:** for SQLite, nothing. For Postgres, `docker ps` lists
+`mission-flow-db` as `Up`; give it a few seconds to accept connections.
 
 ## 3. Create the tables
+
+Steps 3 and 4 are what the server does by itself the first time it starts on an
+empty database, so you can skip to step 5. Running them yourself shows each
+part working, and step 4 lets you pick the administrator's credentials.
 
 ```bash
 make migrate
 ```
 
-The first run downloads and builds the Swift dependencies. Expect **five to
-fifteen minutes** and a lot of scrolling output — this happens once. Later
-builds take seconds.
+The first run downloads the Go modules and compiles the server, which takes
+under a minute. Later runs take seconds.
 
-**Check:** the last lines read:
+**Check:** the last lines read (with `postgres` instead of `sqlite` on
+Postgres):
 
 ```
-[ INFO ] [Migrator] Finished prepare [database-id: psql, migration: App.CreateSchema]
-Migration successful
+level=INFO msg="database open" engine=sqlite
+level=INFO msg=migrated migration=0001_initial
 ```
 
 ## 4. Load the starter schema
@@ -62,14 +66,17 @@ profiles (Standard User and Read Only), and one administrator.
 **Check:** you see eleven `seeded ...` lines, ending with:
 
 ```
-[ INFO ] seeded admin admin@missionflow.local (password: changeme123)
+level=INFO msg="seeded administrator" email=admin@missionflow.local
+level=WARN msg="the administrator has the default password; sign in and change it" email=admin@missionflow.local
 ```
+
+The default password is `changeme123`.
 
 To choose your own credentials instead, run it with arguments — do this before
 anyone else can reach the server:
 
 ```bash
-cd server && swift run App seed --email you@example.org --password "a-long-passphrase"
+cd server && go run . seed --email you@example.org --password "a-long-passphrase"
 ```
 
 Passwords must be at least 10 characters. `make seed` is safe to re-run: it
@@ -108,7 +115,7 @@ others.
 ## Steps 5 and 6 in one
 
 The two servers above are the working setup: Vite reloads the browser as you
-edit, and proxies `/api` to the Swift server behind it.
+edit, and proxies `/api` to the Go server behind it.
 
 For anything other than front-end work, one command does both:
 
