@@ -84,7 +84,10 @@ from a colleague's on the same view.
 
 ## Summarize it
 
-To turn that list into figures:
+To add up a column, edit the view, find **Summarize**, select **Add total** and
+choose what to work out — Sum of Amount. The sum shows under the Amount column.
+
+To turn that list into figures by group:
 
 1. Edit the view and find **Summarize**.
 2. Select **Add grouping** and choose the field to group by — Stage, say.

@@ -65,8 +65,9 @@ records on the current page, and their arrow carries an asterisk to say so.
 
 ## Summarizing
 
-**Summarize by** a field to group the records; add a total to work out a figure
-for each group.
+**Add total** works out a figure from a field: over the whole view, and for
+each group once you group it. **Add grouping** groups the records by a field.
+Either works without the other.
 
 | Total | What it gives you |
 | --- | --- |
@@ -77,6 +78,12 @@ for each group.
 
 Every group already shows how many records it holds, so there is no plain
 "count" total to add.
+
+**Where totals show.** A total of a column on screen sits under that column: a
+row of sums, a row of averages and so on, at the foot of the table and of
+each group. A total of a field that isn't a column shows as a badge beside
+the group's name, or below the table. On a phone each total is labelled with
+its column.
 
 You can group by up to two fields — stage, then month, say. **Keep the records
 on screen under each group** decides what the view looks like:
@@ -94,8 +101,10 @@ capped by the row limit. Two things follow from that:
 
 - **Calculated fields cannot be grouped or totalled.** A formula is worked out
   per record after the records are read, so there is nothing stored to group by.
-- **Hidden fields are refused, not ignored.** A total over a field your profile
-  cannot see would tell you about it anyway, so the view is rejected instead.
+- **Hidden fields.** Grouping by a field your profile cannot see is refused,
+  since the group names would show its values. A total of a hidden field is
+  left out for you, like its column; a dashboard tile drawing it says it
+  totals a field you cannot see.
 
 ## Views over form entries
 
