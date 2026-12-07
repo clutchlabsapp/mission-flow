@@ -65,7 +65,7 @@ function exportSpec() {
 }
 
 function labelFor(group: ViewGroup): string {
-  return groupLabel(group.keys, props.result?.definition?.summarizeBy ?? [], props.schema ?? null)
+  return groupLabel(group.keys, props.result?.definition?.summarizeBy ?? [], props.schema ?? null, props.result?.labels)
 }
 
 /**

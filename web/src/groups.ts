@@ -10,12 +10,15 @@ export function groupLabel(
   keys: (string | null)[],
   summarizeBy: string[],
   schema: ObjectDetail | null,
+  /** Names of looked-up records by id, for a group by a lookup. */
+  labels: Record<string, string> = {},
 ): string {
   return keys
     .map((key, level) => {
       const field = schema?.schema.fields.find((f) => f.apiName === summarizeBy[level])
       if (key === null || key === '') return '(blank)'
       if (field?.type === 'checkbox') return key === 'true' ? 'Yes' : 'No'
+      if (field?.type === 'reference' && labels[key]) return labels[key]
       return field?.picklistValues?.find((p) => p.value === key)?.label ?? key
     })
     .join(' · ')

@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../api'
 import ViewTable from '../components/ViewTable.vue'
 import { addSortParams, nextSort } from '../columnSort'
-import type { ColumnSort, ObjectDetail, SavedView, ViewResult } from '../types'
+import { formDetail, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
 
 const route = useRoute()
 const view = ref<SavedView | null>(null)
@@ -19,7 +19,7 @@ async function load() {
   error.value = ''
   try {
     view.value = await api.get<SavedView>(`/views/${route.params.id}`)
-    schema.value = await api.get<ObjectDetail>(`/metadata/objects/${view.value.objectApiName}`)
+    if (!view.value.definition.form) schema.value = await api.get<ObjectDetail>(`/metadata/objects/${view.value.objectApiName}`)
     await run()
   } catch (e) {
     error.value = (e as Error).message
@@ -30,6 +30,7 @@ async function run() {
   const params = new URLSearchParams({ page: String(page.value) })
   addSortParams(params, sort.value)
   result.value = await api.get<ViewResult>(`/views/${route.params.id}/run?${params}`)
+  if (result.value.fields) schema.value = formDetail(result.value.fields)
 }
 
 function sortBy(field: string) {
@@ -81,7 +82,10 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
         </div>
       </div>
       <div class="btn-row">
-        <router-link class="btn btn-outline-secondary" :to="`/o/${view.objectApiName}?view=${view.id}`">
+        <router-link v-if="view.definition.form" class="btn btn-outline-secondary" :to="`/admin/forms/${view.definition.form.id}/entries`">
+          Open entries
+        </router-link>
+        <router-link v-else class="btn btn-outline-secondary" :to="`/o/${view.objectApiName}?view=${view.id}`">
           Open in {{ schema?.schema.labelPlural ?? 'list' }}
         </router-link>
         <button class="btn btn-outline-secondary" @click="downloadCsv">Export CSV</button>

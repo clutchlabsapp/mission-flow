@@ -105,6 +105,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
       <div class="btn-row">
         <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">Open the form</a>
         <router-link class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit form</router-link>
+        <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">Report on entries</router-link>
       </div>
     </div>
 

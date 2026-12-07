@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
 import DashboardTileCard from '../components/DashboardTileCard.vue'
-import type { Dashboard, ObjectDetail, TileResult } from '../types'
+import { formDetail, type Dashboard, type ObjectDetail, type TileResult } from '../types'
 
 const route = useRoute()
 const dashboard = ref<Dashboard | null>(null)
@@ -33,6 +33,12 @@ async function load() {
 }
 
 const resultFor = (tileId: string) => results.value.find((r) => r.tileId === tileId)
+/** A tile's field labels: its object's, or a form view's own. */
+function schemaFor(tileId: string): ObjectDetail | null {
+  const result = resultFor(tileId)
+  if (result?.fields) return formDetail(result.fields)
+  return schemas.value[result?.objectApiName ?? ''] ?? null
+}
 
 watch(() => route.params.id, load, { immediate: true })
 </script>
@@ -57,7 +63,7 @@ watch(() => route.params.id, load, { immediate: true })
         :key="tile.id"
         :tile="tile"
         :result="resultFor(tile.id)"
-        :schema="schemas[resultFor(tile.id)?.objectApiName ?? ''] ?? null"
+        :schema="schemaFor(tile.id)"
       />
     </div>
     <div v-else class="empty">No tiles yet. Edit the dashboard to add one.</div>

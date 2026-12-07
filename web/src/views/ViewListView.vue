@@ -3,32 +3,40 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
-import type { SavedView } from '../types'
+import type { FormSummary, SavedView } from '../types'
 
 const views = ref<SavedView[]>([])
+/** The forms views of entries read, for their headings. */
+const forms = ref<FormSummary[]>([])
 const error = ref('')
 
 async function load() {
   views.value = await api.get<SavedView[]>('/views')
+  if (views.value.some((v) => v.definition.form) && !forms.value.length) forms.value = await api.get<FormSummary[]>('/admin/forms')
 }
 
-/// Grouped by object, which is how people look for one.
+/// Grouped by object, or by form for views of its entries, which is how
+/// people look for one.
 const byObject = computed(() => {
   const groups = new Map<string, SavedView[]>()
   for (const view of views.value) {
-    const list = groups.get(view.objectApiName) ?? []
+    const key = view.definition.form ? `form:${view.definition.form.id}` : view.objectApiName
+    const list = groups.get(key) ?? []
     list.push(view)
-    groups.set(view.objectApiName, list)
+    groups.set(key, list)
   }
-  return [...groups.entries()].map(([apiName, list]) => ({
-    apiName,
-    label: session.objects.find((o) => o.apiName === apiName)?.labelPlural ?? apiName,
+  return [...groups.entries()].map(([key, list]) => ({
+    apiName: key,
+    label: key.startsWith('form:')
+      ? `${forms.value.find((f) => `form:${f.id}` === key)?.name ?? 'A form'} entries`
+      : session.objects.find((o) => o.apiName === key)?.labelPlural ?? key,
     views: list,
   }))
 })
 
 function describe(view: SavedView): string {
   const parts: string[] = []
+  if (view.definition.form?.rows) parts.push('a line per row')
   if (view.definition.summarizeBy.length) parts.push('summarized')
   if (view.definition.filters.length) parts.push(`${view.definition.filters.length} filter(s)`)
   parts.push(view.visibility === 'private' ? 'private' : view.visibility === 'shared' ? 'shared' : 'some profiles')
@@ -54,7 +62,7 @@ onMounted(load)
     <div>
       <h1>Views</h1>
       <div class="sub">
-        Saved questions about one object
+        Saved questions about one object, or one form's entries
         <HelpTip
           text="A view is the list screen and the report in one: which records, which columns, and — when you summarize it — the groups and totals. Views can be private, shared with everyone, or shared with named profiles."
           label="Help for Views"

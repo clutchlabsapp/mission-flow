@@ -7,9 +7,9 @@ import FieldPicker, { type FieldOption } from '../components/FieldPicker.vue'
 import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
 import { useUnsavedGuard } from '../unsaved'
-import { blankView } from '../types'
+import { blankView, formDetail } from '../types'
 import type {
-  AggregateFunction, FilterOperator, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
+  AggregateFunction, FieldDef, FilterOperator, FormSummary, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
 } from '../types'
 
 const route = useRoute()
@@ -25,6 +25,8 @@ const profiles = ref<{ id: string; name: string }[]>([])
 const schema = ref<ObjectDetail | null>(null)
 /** The objects this one's lookups point at, for related columns. */
 const relatedSchemas = ref<Record<string, ObjectDetail>>({})
+/** The forms an administrator can report on the entries of. */
+const forms = ref<FormSummary[]>([])
 const preview = ref<ViewResult | null>(null)
 const error = ref('')
 const previewing = ref(false)
@@ -55,6 +57,12 @@ const operators: { value: FilterOperator; label: string }[] = [
 
 const availableFields = computed(() => schema.value?.schema.fields ?? [])
 const isNew = computed(() => !route.params.id)
+/** The form whose entries the view reads, if it reads one. */
+const form = computed(() => forms.value.find((f) => f.id === definition.value.form?.id) ?? null)
+/** What the source picker shows: an object's name, or form: and its id. */
+const source = computed(() => (definition.value.form ? `form:${definition.value.form.id}` : definition.value.objectApiName))
+/** A form's repeating questions, each of which can have a line per row. */
+const repeats = computed(() => form.value?.definition.sections.flatMap((s) => s.fields).filter((q) => q.type === 'repeat') ?? [])
 
 const { markSaved } = useUnsavedGuard(() => ({
   name: name.value,
@@ -66,10 +74,12 @@ const { markSaved } = useUnsavedGuard(() => ({
 }))
 /// Grouping and totals happen in the database, so a calculated field — worked
 /// out per record after the read — cannot be used for either.
-const storedFields = computed(() => availableFields.value.filter((f) => f.type !== 'formula' && !f.encrypted))
+/// A repeating section has no one value; a view of a form shows a line per
+/// row of one instead.
+const storedFields = computed(() => availableFields.value.filter((f) => f.type !== 'formula' && !f.encrypted && f.type !== 'repeat'))
 /// An encrypted value is stored differently every time, so the database has
 /// nothing to compare or order by: such fields can be columns, nothing more.
-const filterableFields = computed(() => availableFields.value.filter((f) => !f.encrypted))
+const filterableFields = computed(() => availableFields.value.filter((f) => !f.encrypted && f.type !== 'repeat'))
 const encryptedLabels = computed(() => availableFields.value.filter((f) => f.encrypted).map((f) => f.label))
 const numberFields = computed(() =>
   storedFields.value.filter((f) => ['number', 'currency', 'percent'].includes(f.type)))
@@ -80,6 +90,7 @@ const canAddGrouping = computed(() => definition.value.summarizeBy.length < 2)
 /// the server would refuse both.
 const columnOptions = computed<FieldOption[]>(() => {
   const own = availableFields.value.map((f) => ({ value: f.apiName, label: f.label }))
+  if (definition.value.form) return own
   const related = availableFields.value
     .filter((f) => f.type === 'reference' && f.referenceTo && relatedSchemas.value[f.referenceTo])
     .flatMap((lookup) => {
@@ -107,13 +118,27 @@ async function loadObject(apiName: string) {
   relatedSchemas.value = loaded
 }
 
+/** The fields a view of the form's entries can use, with a line per row
+ *  of rows if set. */
+async function loadForm(id: string, rows?: string) {
+  const fields = await api.get<FieldDef[]>(`/views/form-fields?${new URLSearchParams({ form: id, rows: rows ?? '' })}`)
+  schema.value = formDetail(fields, `${forms.value.find((f) => f.id === id)?.name ?? 'Form'} entries`)
+  relatedSchemas.value = {}
+}
+
 async function load() {
   profiles.value = session.user?.isAdmin ? await api.get('/admin/profiles') : []
+  forms.value = session.user?.isAdmin ? await api.get<FormSummary[]>('/admin/forms') : []
   if (isNew.value) {
-    const object = (route.query.object as string) || session.objects[0]?.apiName || ''
-    definition.value = blankView(object)
-    await loadObject(object)
-    definition.value.columns = availableFields.value.slice(0, 4).map((f) => f.apiName)
+    const fromForm = route.query.form as string | undefined
+    if (fromForm) {
+      await changeSource(`form:${fromForm}`)
+    } else {
+      const object = (route.query.object as string) || session.objects[0]?.apiName || ''
+      definition.value = blankView(object)
+      await loadObject(object)
+      definition.value.columns = availableFields.value.slice(0, 4).map((f) => f.apiName)
+    }
     markSaved()
     return
   }
@@ -124,12 +149,39 @@ async function load() {
   visibility.value = view.visibility
   visibleToProfiles.value = view.visibleToProfiles
   isDefault.value = view.isDefault
-  await loadObject(view.definition.objectApiName)
+  if (view.definition.form) await loadForm(view.definition.form.id, view.definition.form.rows)
+  else await loadObject(view.definition.objectApiName)
   markSaved()
+}
+
+/** Picks what the view reads: an object, or form: and a form's id. */
+async function changeSource(value: string) {
+  if (!value.startsWith('form:')) return changeObject(value)
+  definition.value = { ...blankView(''), form: { id: value.slice(5) } }
+  await loadForm(value.slice(5))
+  definition.value.columns = availableFields.value.slice(0, 4).map((f) => f.apiName)
+  isDefault.value = false
+}
+
+/** A line per entry, or per row of a repeating question: what no longer
+ *  exists is dropped, and the new row fields are offered. */
+async function changeRows(rows: string) {
+  if (!definition.value.form) return
+  definition.value.form = { ...definition.value.form, rows: rows || undefined }
+  await loadForm(definition.value.form.id, rows)
+  const known = new Set(availableFields.value.map((f) => f.apiName))
+  const d = definition.value
+  d.columns = d.columns.filter((c) => known.has(c))
+  for (const f of availableFields.value) if (rows && f.apiName.startsWith(`${rows}.`) && !d.columns.includes(f.apiName)) d.columns.push(f.apiName)
+  d.filters = d.filters.filter((f) => known.has(f.field))
+  d.sorts = d.sorts.filter((f) => known.has(f.field))
+  d.summarizeBy = d.summarizeBy.filter((f) => known.has(f))
+  d.aggregates = d.aggregates.filter((a) => !a.field || known.has(a.field))
 }
 
 async function changeObject(apiName: string) {
   definition.value.objectApiName = apiName
+  definition.value.form = undefined
   await loadObject(apiName)
   definition.value.columns = availableFields.value.slice(0, 4).map((f) => f.apiName)
   definition.value.filters = []
@@ -170,7 +222,7 @@ function addSort() {
 }
 
 async function runPreview() {
-  if (!definition.value.objectApiName || !definition.value.columns.length) {
+  if ((!definition.value.objectApiName && !definition.value.form) || !definition.value.columns.length) {
     preview.value = null
     return
   }
@@ -238,17 +290,38 @@ watch(() => route.params.id, load, { immediate: true })
         <input class="form-control" v-model="name" type="text" />
       </div>
       <div class="field">
-        <label>Object</label>
-        <select class="form-select" :value="definition.objectApiName" @change="changeObject(($event.target as HTMLSelectElement).value)">
-          <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
+        <label for="view-source">Reads</label>
+        <select id="view-source" class="form-select" :value="source" @change="changeSource(($event.target as HTMLSelectElement).value)">
+          <optgroup label="Records">
+            <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
+          </optgroup>
+          <optgroup v-if="forms.length" label="Form entries">
+            <option v-for="f in forms" :key="f.id" :value="`form:${f.id}`">{{ f.name }} entries</option>
+          </optgroup>
         </select>
       </div>
+    </div>
+    <div v-if="definition.form" class="field">
+      <label for="view-rows">
+        One line per
+        <HelpTip
+          text="**Entry** shows each entry once. A repeating question shows each of its rows on a line of its own, with the entry's answers beside it, so you can filter, group and total the rows: loaves by product across every order. An entry with no rows still shows once."
+          label="Help for One line per"
+        />
+      </label>
+      <select id="view-rows" class="form-select" :value="definition.form.rows ?? ''" @change="changeRows(($event.target as HTMLSelectElement).value)">
+        <option value="">Entry</option>
+        <option v-for="q in repeats" :key="q.apiName" :value="q.apiName">Row of {{ q.label }}</option>
+      </select>
     </div>
     <div class="field">
       <label>Description</label>
       <input class="form-control" v-model="description" type="text" />
     </div>
 
+    <p v-if="definition.form" class="help muted">
+      Form entries are for administrators, so only administrators can open this view, whoever it is shared with.
+    </p>
     <div class="grid cols-2">
       <div class="field">
         <label>
@@ -278,7 +351,7 @@ watch(() => route.params.id, load, { immediate: true })
       </div>
     </div>
 
-    <div v-if="session.user?.isAdmin" class="field">
+    <div v-if="session.user?.isAdmin && !definition.form" class="field">
       <label style="display: flex; gap: 6px; color: var(--text)">
         <input class="form-check-input" v-model="isDefault" type="checkbox" :disabled="visibility === 'private'" />
         Open this view first on the object's list screen

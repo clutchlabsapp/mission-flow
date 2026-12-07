@@ -25,6 +25,10 @@ const props = withDefaults(
 const emit = defineEmits<{ sort: [field: string] }>()
 
 const definition = computed(() => props.result.definition)
+/// A view of a form's entries: its lines are not records to open, and have
+/// no owner.
+const isForm = computed(() => !!definition.value.form)
+const links = computed(() => props.linkRecords && !isForm.value)
 const isSummarized = computed(() => definition.value.summarizeBy.length > 0)
 /// Groups alone, with no records underneath.
 const groupsOnly = computed(() => isSummarized.value && !definition.value.showRows)
@@ -74,12 +78,14 @@ function round(value: number): string {
 
 /** The group's own heading: "Won" or "Won · Austin". */
 function groupHeading(group: ViewGroup): string {
-  return groupLabel(group.keys, definition.value.summarizeBy, props.schema)
+  return groupLabel(group.keys, definition.value.summarizeBy, props.schema, props.result.labels)
 }
 
 /// What the database can order by: not a formula, not an encrypted field,
 /// and not a column from a related record. Those sort in the page instead.
 function sortsInDatabase(column: FieldDef): boolean {
+  // A form's entries are sorted whole on the server, row fields included.
+  if (isForm.value) return column.type !== 'repeat'
   return !column.apiName.includes('.') && column.type !== 'formula' && !column.encrypted
 }
 
@@ -215,7 +221,7 @@ function recordLink(id: string): string {
           <tbody>
             <tr v-for="record in shown(group.records)" :key="record.id">
               <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
-                <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
+                <router-link v-if="position === 0 && links" :to="recordLink(record.id)">
                   <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
                 </router-link>
                 <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
@@ -258,18 +264,18 @@ function recordLink(id: string): string {
               {{ column.label }}
               <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}<template v-if="shownSort?.field === column.apiName">*</template></span>
             </th>
-            <th>Owner</th>
+            <th v-if="!isForm">Owner</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="record in shown(result.page.records)" :key="record.id">
             <td v-for="(column, position) in result.columns" :key="column.apiName" :data-label="column.label">
-              <router-link v-if="position === 0 && linkRecords" :to="recordLink(record.id)">
+              <router-link v-if="position === 0 && links" :to="recordLink(record.id)">
                 <FieldValue :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
               </router-link>
               <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
             </td>
-            <td class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
+            <td v-if="!isForm" class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
           </tr>
         </tbody>
       </table>

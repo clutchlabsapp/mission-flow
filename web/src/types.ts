@@ -169,8 +169,17 @@ export interface ViewAggregate {
   field?: string | null
 }
 
+/** A form whose entries a view reads instead of an object's records; rows,
+ *  when set, is a repeating question to show a line per row of. */
+export interface ViewForm {
+  id: string
+  rows?: string
+}
+
 export interface ViewDef {
+  /** Blank for a view of a form's entries. */
   objectApiName: string
+  form?: ViewForm | null
   columns: string[]
   filters: ViewFilter[]
   filterLogic?: string | null
@@ -213,6 +222,10 @@ export interface ViewSummaryResult {
 export interface ViewResult {
   definition: ViewDef
   columns: FieldDef[]
+  /** Every field a view of a form's entries can use. */
+  fields?: FieldDef[]
+  /** Names of the records a form view's lookups point at, by id. */
+  labels?: Record<string, string>
   page: RecordPage
   summary: ViewSummaryResult | null
 }
@@ -295,6 +308,8 @@ export interface TileResult {
   objectApiName?: string
   definition?: ViewDef
   columns?: FieldDef[]
+  fields?: FieldDef[]
+  labels?: Record<string, string>
   page?: RecordPage
   summary?: ViewSummaryResult | null
   error?: string
@@ -461,4 +476,17 @@ export interface HelpFound {
   slug: string
   title: string
   snippet: string
+}
+
+/** A view of a form's entries has no object, so this stands in for one:
+ *  tables, group headings and charts read its fields the same way. */
+export function formDetail(fields: FieldDef[], label = 'Entries'): ObjectDetail {
+  return {
+    schema: {
+      apiName: '', label, labelPlural: label, nameField: '', sharingModel: 'private', showInNavigation: false,
+      fields, validationRules: [],
+    },
+    permission: { create: false, read: true, edit: false, delete: false, viewAll: true, modifyAll: false },
+    fieldAccess: {},
+  }
 }
