@@ -428,6 +428,12 @@ label .req { color: var(--danger); }
     text-align: left;
     padding-top: 6px;
   }
+  /* Totals under the columns: every cell keeps its column name. */
+  table.stack tfoot { display: block; }
+  table.stack tfoot tr { border-top: 2px solid var(--border); border-bottom: 0; }
+  table.stack tfoot td:first-child { display: flex; font-size: inherit; font-weight: inherit; padding-bottom: 3px; }
+  table.stack tfoot td:first-child::before { content: attr(data-label); }
+  table.stack tfoot td:empty { display: none; }
 }
 
 /* --- views ---------------------------------------------------------------- */
@@ -445,6 +451,10 @@ label .req { color: var(--danger); }
 }
 .total-row { background: var(--info-bg); border: 1px solid var(--info-border); }
 .group-note { font-size: 12px; padding: 4px 10px; }
+/* A column's totals, under it. */
+.view-foot td { border-top: 2px solid var(--border); background: var(--surface-3); white-space: nowrap; }
+.view-foot tr + tr td { border-top: 0; }
+.foot-fn { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 4px; }
 
 .view-picker { display: flex; align-items: center; gap: 8px; }
 .view-picker select { max-width: 260px; }

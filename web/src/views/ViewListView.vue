@@ -38,6 +38,7 @@ function describe(view: SavedView): string {
   const parts: string[] = []
   if (view.definition.form?.rows) parts.push('a line per row')
   if (view.definition.summarizeBy.length) parts.push('summarized')
+  else if (view.definition.aggregates.length) parts.push('with totals')
   if (view.definition.filters.length) parts.push(`${view.definition.filters.length} filter(s)`)
   parts.push(view.visibility === 'private' ? 'private' : view.visibility === 'shared' ? 'shared' : 'some profiles')
   return parts.join(' · ')

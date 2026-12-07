@@ -55,6 +55,19 @@ function aggregateLabel(aggregate: ViewAggregate): string {
 /// would print the same number twice.
 const shownAggregates = computed(() => definition.value.aggregates.filter((a) => a.field))
 
+/// Totals of a column on screen sit under it, a row per kind of total;
+/// the rest read as badges.
+const FOOT_ORDER: ViewAggregate['function'][] = ['sum', 'avg', 'min', 'max', 'count']
+const FOOT_WORDS: Record<string, string> = { sum: 'Sum', avg: 'Average', min: 'Smallest', max: 'Largest', count: 'Filled in' }
+const shownColumns = computed(() => new Set(props.result.columns.map((c) => c.apiName)))
+const footAggregates = computed(() => shownAggregates.value.filter((a) => shownColumns.value.has(a.field!)))
+const badgeAggregates = computed(() => shownAggregates.value.filter((a) => !shownColumns.value.has(a.field!)))
+const footFunctions = computed(() => FOOT_ORDER.filter((fn) => footAggregates.value.some((a) => a.function === fn)))
+
+function footAggregate(column: FieldDef, fn: string): ViewAggregate | undefined {
+  return footAggregates.value.find((a) => a.field === column.apiName && a.function === fn)
+}
+
 function aggregateKey(aggregate: ViewAggregate): string {
   return aggregate.field ? `${aggregate.function}:${aggregate.field}` : aggregate.function
 }
@@ -195,7 +208,7 @@ function recordLink(id: string): string {
         <strong>{{ groupHeading(group) }}</strong>
         <span class="muted">{{ group.count }} record(s)</span>
         <span class="spacer"></span>
-        <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
+        <span v-for="aggregate in badgeAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
           {{ aggregateLabel(aggregate) }}: {{ formatAggregate(group, aggregate) }}
         </span>
       </div>
@@ -228,6 +241,11 @@ function recordLink(id: string): string {
               </td>
             </tr>
           </tbody>
+          <tfoot v-if="group && footFunctions.length" class="view-foot">
+            <tr v-for="fn in footFunctions" :key="fn">
+              <td v-for="column in result.columns" :key="column.apiName" :data-label="column.label"><span v-if="footAggregate(column, fn)"><span class="foot-fn">{{ FOOT_WORDS[fn] }}</span> <strong>{{ formatAggregate(group, footAggregate(column, fn)!) }}</strong></span></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
       <div v-if="group.records.length < group.count" class="muted group-note">
@@ -278,7 +296,20 @@ function recordLink(id: string): string {
             <td v-if="!isForm" class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
           </tr>
         </tbody>
+        <tfoot v-if="result.summary && footFunctions.length" class="view-foot">
+          <tr v-for="fn in footFunctions" :key="fn">
+            <td v-for="column in result.columns" :key="column.apiName" :data-label="column.label"><span v-if="footAggregate(column, fn)"><span class="foot-fn">{{ FOOT_WORDS[fn] }}</span> <strong>{{ formatAggregate(result.summary.total, footAggregate(column, fn)!) }}</strong></span></td>
+            <td v-if="!isForm"></td>
+          </tr>
+        </tfoot>
       </table>
+    </div>
+    <div v-if="result.summary && badgeAggregates.length" class="view-group-header total-row">
+      <strong>Total</strong>
+      <span class="spacer"></span>
+      <span v-for="aggregate in badgeAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
+        {{ aggregateLabel(aggregate) }}: {{ formatAggregate(result.summary.total, aggregate) }}
+      </span>
     </div>
     <div v-if="shownColumn" class="muted group-note">{{ shownNote }}</div>
   </template>

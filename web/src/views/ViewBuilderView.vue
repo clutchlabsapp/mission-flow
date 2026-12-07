@@ -194,8 +194,10 @@ function addGrouping() {
   definition.value.summarizeBy.push(storedFields.value[0]?.apiName ?? '')
 }
 
+/** A new total starts on the first number column shown, which it sits under. */
 function addAggregate() {
-  definition.value.aggregates.push({ function: 'sum', field: numberFields.value[0]?.apiName ?? null })
+  const field = numberFields.value.find((f) => definition.value.columns.includes(f.apiName)) ?? numberFields.value[0]
+  definition.value.aggregates.push({ function: 'sum', field: field?.apiName ?? null })
 }
 
 /** Count works on any field; the rest need a number to work on. */
@@ -420,7 +422,7 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Summarize
       <HelpTip
-        text="Summarizing groups the records and works out a figure for each group — a count, a sum, an average. Group by up to two fields. Calculated fields are worked out per record after the read, so they cannot be grouped or totalled. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md)"
+        text="**Add total** works out a sum, average, smallest or largest value of a number field, over the whole table and, once grouped, for each group. A total of a column on screen shows under that column. **Add grouping** groups the records by up to two fields. Calculated fields are worked out per record after the read, so they cannot be grouped or totalled. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md#summarizing)"
         label="Help for Summarize"
       />
     </div>
@@ -450,7 +452,7 @@ watch(() => route.params.id, load, { immediate: true })
 
     <div class="btn-row">
       <button class="btn btn-outline-secondary" :disabled="!canAddGrouping" @click="addGrouping">Add grouping</button>
-      <button class="btn btn-outline-secondary" :disabled="!definition.summarizeBy.length" @click="addAggregate">Add total</button>
+      <button class="btn btn-outline-secondary" @click="addAggregate">Add total</button>
       <label v-if="definition.summarizeBy.length" style="display: flex; gap: 6px; margin: 0 0 0 12px; color: var(--text)">
         <input class="form-check-input" v-model="definition.showRows" type="checkbox" />
         Keep the records on screen under each group
