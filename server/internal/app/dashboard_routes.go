@@ -172,15 +172,16 @@ func (a *App) deleteDashboard(r *http.Request) (any, error) {
 // tileResult is what one tile drew, or why it could not: one deleted view
 // does not take the page down with it.
 type tileResult struct {
-	TileID        string           `json:"tileId"`
-	ViewName      *string          `json:"viewName,omitempty"`
-	ObjectAPIName *string          `json:"objectApiName,omitempty"`
-	Definition    *meta.ViewDef    `json:"definition,omitempty"`
-	Columns       []meta.FieldDef  `json:"columns,omitempty"`
-	Fields        []meta.FieldDef  `json:"fields,omitempty"`
-	Page          *records.Page    `json:"page,omitempty"`
-	Summary       *records.Summary `json:"summary,omitempty"`
-	Error         *string          `json:"error,omitempty"`
+	TileID        string            `json:"tileId"`
+	ViewName      *string           `json:"viewName,omitempty"`
+	ObjectAPIName *string           `json:"objectApiName,omitempty"`
+	Definition    *meta.ViewDef     `json:"definition,omitempty"`
+	Columns       []meta.FieldDef   `json:"columns,omitempty"`
+	Fields        []meta.FieldDef   `json:"fields,omitempty"`
+	Labels        map[string]string `json:"labels,omitempty"`
+	Page          *records.Page     `json:"page,omitempty"`
+	Summary       *records.Summary  `json:"summary,omitempty"`
+	Error         *string           `json:"error,omitempty"`
 }
 
 func (a *App) runDashboard(r *http.Request) (any, error) {
@@ -218,7 +219,7 @@ func (a *App) runTile(r *http.Request, caller *auth.Context, tile store.Tile) (t
 			return tileResult{}, err
 		}
 		return tileResult{TileID: tile.ID, ViewName: &v.Name, Definition: &v.Definition, Columns: result.Columns,
-			Fields: result.Fields, Page: &result.Page, Summary: result.Summary}, nil
+			Fields: result.Fields, Labels: result.Labels, Page: &result.Page, Summary: result.Summary}, nil
 	}
 	service, schema, err := a.viewService(r, caller, v.ObjectAPIName)
 	if err != nil {

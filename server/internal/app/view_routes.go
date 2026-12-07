@@ -282,9 +282,12 @@ type viewResult struct {
 	Columns    []meta.FieldDef `json:"columns"`
 	// Fields is every field a view of a form's entries can use, which has
 	// no object to look them up on.
-	Fields  []meta.FieldDef  `json:"fields,omitempty"`
-	Page    records.Page     `json:"page"`
-	Summary *records.Summary `json:"summary,omitempty"`
+	Fields []meta.FieldDef `json:"fields,omitempty"`
+	// Labels names the records a form view's lookup answers point at, by
+	// id, for its group headings.
+	Labels  map[string]string `json:"labels,omitempty"`
+	Page    records.Page      `json:"page"`
+	Summary *records.Summary  `json:"summary,omitempty"`
 }
 
 func (a *App) runView(r *http.Request) (any, error) {

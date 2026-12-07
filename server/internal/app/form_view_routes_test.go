@@ -59,6 +59,9 @@ func TestAViewReportsOnAFormsEntriesRowByRow(t *testing.T) {
 	if strings.Join(got, " ") != "Ann=6 Bo=3" && strings.Join(got, " ") != "Bo=3 Ann=6" {
 		t.Errorf("groups: %v", got)
 	}
+	if result.Labels[ids["Ann"]] != "Ann" {
+		t.Errorf("labels: %v", result.Labels)
+	}
 	if result.Page.Total != 3 || len(result.Columns) != 3 || result.Columns[1].Label != "Visits › Who" || len(result.Fields) == 0 {
 		t.Errorf("result: total %d, columns %+v", result.Page.Total, result.Columns)
 	}

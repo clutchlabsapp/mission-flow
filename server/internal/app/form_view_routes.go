@@ -93,48 +93,65 @@ func (a *App) formViewResult(ctx context.Context, caller *auth.Context, definiti
 	if err != nil {
 		return viewResult{}, err
 	}
-	a.labelLines(ctx, caller, fields, result.Records)
-	if summary != nil {
-		for i := range summary.Groups {
-			a.labelLines(ctx, caller, fields, summary.Groups[i].Records)
-		}
-	}
+	labels := a.labelLines(ctx, caller, schema, definition.SummarizeBy, result.Records, summary)
 	columns := make([]meta.FieldDef, 0, len(definition.Columns))
 	for _, name := range definition.Columns {
 		if field, ok := schema.Field(name); ok {
 			columns = append(columns, field)
 		}
 	}
-	return viewResult{Definition: definition, Columns: columns, Fields: fields, Page: result, Summary: summary}, nil
+	return viewResult{Definition: definition, Columns: columns, Fields: fields, Labels: labels, Page: result, Summary: summary}, nil
 }
 
-// labelLines names the records the lines' lookup answers point at, as the
-// caller sees them. One that is gone keeps its id.
-func (a *App) labelLines(ctx context.Context, caller *auth.Context, fields []meta.FieldDef, lines []records.Record) {
+// labelLines names the records the lines' lookup answers point at, and
+// the groups' when grouped by a lookup, as the caller sees them; by id. One
+// that is gone keeps its id.
+func (a *App) labelLines(ctx context.Context, caller *auth.Context, schema meta.ObjectSchema, groupedBy []string,
+	lines []records.Record, summary *records.Summary) map[string]string {
+	all := append([]records.Record{}, lines...)
+	if summary != nil {
+		for _, g := range summary.Groups {
+			all = append(all, g.Records...)
+		}
+	}
 	service := a.newRecordService(caller)
 	labels := map[string]string{}
-	for _, field := range fields {
+	name := func(object, id string) string {
+		if label, seen := labels[id]; seen {
+			return label
+		}
+		labels[id] = id
+		if target, err := a.schema(ctx, object); err == nil {
+			if record, err := service.Get(ctx, *target, id); err == nil {
+				labels[id] = meta.DisplayString(record.Data[target.NameField])
+			}
+		}
+		return labels[id]
+	}
+	for _, field := range schema.Fields {
 		if field.Type != meta.TypeReference || field.ReferenceTo == nil {
 			continue
 		}
-		schema, err := a.schema(ctx, *field.ReferenceTo)
-		if err != nil {
+		for _, line := range all {
+			if id, ok := line.Data[field.APIName].(string); ok && id != "" {
+				line.References[field.APIName] = records.Ref{ID: id, Label: name(*field.ReferenceTo, id)}
+			}
+		}
+		if summary == nil {
 			continue
 		}
-		for _, line := range lines {
-			id, ok := line.Data[field.APIName].(string)
-			if !ok || id == "" {
+		for level, grouped := range groupedBy {
+			if grouped != field.APIName {
 				continue
 			}
-			if _, seen := labels[id]; !seen {
-				labels[id] = id
-				if record, err := service.Get(ctx, *schema, id); err == nil {
-					labels[id] = meta.DisplayString(record.Data[schema.NameField])
+			for _, g := range summary.Groups {
+				if key := g.Keys[level]; key != nil {
+					name(*field.ReferenceTo, *key)
 				}
 			}
-			line.References[field.APIName] = records.Ref{ID: id, Label: labels[id]}
 		}
 	}
+	return labels
 }
 
 // formViewQuery is the page and the clicked sort a list screen asks for.
