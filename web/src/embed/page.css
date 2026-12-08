@@ -1,0 +1,34 @@
+/* The page look: only what makes the form work, meaning where things sit
+   and what floats over what. Every rule is wrapped in :where(), which
+   weighs nothing, so any rule of the page's own wins. Colours, fonts,
+   borders and spacing are the page's. The few colours here are the
+   browser's own (Canvas, CanvasText), for the boxes that float over the
+   form, which would be see-through otherwise. */
+:where(.mf-embed) { container-type: inline-size; }
+:where(.mf-embed .form-grid) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1em; }
+:where(.mf-embed .form-grid > .cell) { grid-column: span var(--span, 12); min-width: 0; }
+:where(.mf-embed .form-grid > .cell.new-row) { grid-column: 1 / span var(--span, 12); }
+@container (max-width: 480px) {
+  :where(.mf-embed .form-grid > .cell) { grid-column: 1 / -1; }
+}
+:where(.mf-embed .field) { margin-bottom: 1em; }
+:where(.mf-embed .field > label) { display: block; }
+:where(.mf-embed .field input:not([type="checkbox"], [type="radio"]), .mf-embed .field select, .mf-embed .field textarea, .mf-embed .field output) {
+  display: block; width: 100%; box-sizing: border-box;
+}
+:where(.mf-embed .description, .mf-embed .thanks) { white-space: pre-line; }
+:where(.mf-embed .lookup) { position: relative; }
+:where(.mf-embed .lookup-results) {
+  position: absolute; z-index: 20; top: 100%; left: 0; right: 0; max-height: 220px; overflow-y: auto;
+  background: Canvas; color: CanvasText; border: 1px solid GrayText;
+}
+:where(.mf-embed .lookup-results > div) { padding: 0.4em 0.6em; cursor: pointer; }
+:where(.mf-embed .lookup-results > div:hover) { background: Highlight; color: HighlightText; }
+:where(.mf-embed .help-tip) { position: relative; display: inline-block; }
+:where(.mf-embed .help-tip-bubble) {
+  position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: max-content; max-width: 280px;
+  padding: 0.5em 0.7em; background: Canvas; color: CanvasText; border: 1px solid GrayText; font-size: 0.875em;
+}
+:where(.mf-embed .help-tip-bubble.right) { left: auto; right: 0; }
+:where(.mf-embed .repeat-row) { margin-bottom: 1em; }
+:where(.mf-embed .repeat-row-head) { display: flex; justify-content: space-between; align-items: center; }
