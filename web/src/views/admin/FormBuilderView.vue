@@ -41,6 +41,25 @@ const nameTyped = (field: object) => autoNamed.delete(toRaw(field))
 
 const isNew = computed(() => !route.params.id)
 
+/** The code another site pastes to show the form, in the look picked: the
+ *  form's own, or the site's. */
+const embedLook = ref<'app' | 'page'>('app')
+const embedCopied = ref(false)
+const embedCode = computed(() => [
+  `<div data-mission-flow-form="${slug.value}"${embedLook.value === 'page' ? ' data-style="page"' : ''}></div>`,
+  `<script src="${location.origin}/embed/form.js" async></` + 'script>',
+].join('\n'))
+
+async function copyEmbed() {
+  try {
+    await navigator.clipboard.writeText(embedCode.value)
+    embedCopied.value = true
+    window.setTimeout(() => (embedCopied.value = false), 2000)
+  } catch {
+    // Without clipboard access the code can still be selected and copied.
+  }
+}
+
 const { markSaved } = useUnsavedGuard(() => ({
   name: name.value, slug: slug.value, isActive: isActive.value, definition: definition.value,
 }))
@@ -313,6 +332,25 @@ watch(() => route.params.id, () => {
     </label>
   </div></div>
 
+  <div v-if="!isNew" class="card"><div class="card-body">
+    <div class="section-title">Put it on another site</div>
+    <p class="muted embed-intro">Paste this into any web page where the form should appear.</p>
+    <div class="embed-looks">
+      <label class="check">
+        <input class="form-check-input" type="radio" name="embed-look" value="app" v-model="embedLook" />
+        Mission Flow's look
+        <HelpTip text="The form keeps the styling it has here, sealed off from the site's, so neither changes the other." label="Help for Mission Flow's look" />
+      </label>
+      <label class="check">
+        <input class="form-check-input" type="radio" name="embed-look" value="page" v-model="embedLook" />
+        The site's own look
+        <HelpTip text="The form brings no fonts or colours of its own, so the site's styles apply. Its inputs and buttons carry Bootstrap's class names (`form-control`, `btn`, `btn-primary`), so a site built on Bootstrap styles it with no extra work." label="Help for the site's own look" />
+      </label>
+    </div>
+    <textarea class="form-control mono embed-code" readonly rows="2" :value="embedCode" aria-label="Code to put the form on another site" @focus="($event.target as HTMLTextAreaElement).select()" />
+    <button class="btn btn-outline-secondary btn-sm" type="button" @click="copyEmbed">{{ embedCopied ? 'Copied' : 'Copy the code' }}</button>
+  </div></div>
+
   <div class="card"><div class="card-body">
     <div class="section-title">What people see</div>
     <div class="field">
@@ -510,6 +548,9 @@ watch(() => route.params.id, () => {
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .rows { width: 90px; }
 .mono { font-family: var(--bs-font-monospace); }
+.embed-intro { margin-bottom: 8px; }
+.embed-looks { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 10px; }
+.embed-code { font-size: 12px; margin-bottom: 8px; resize: vertical; }
 @media (max-width: 720px) {
   .column-row { grid-template-columns: 1fr 1fr; }
 }
