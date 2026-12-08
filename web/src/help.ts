@@ -17,6 +17,7 @@ export const docs = {
   apiTokens: `${DOCS}/integrations/api-tokens`,
   fieldHistory: `${DOCS}/admin/field-history`,
   auditLog: `${DOCS}/admin/audit-log`,
+  email: `${DOCS}/admin/email`,
 }
 
 /** The documentation as published in the repository, which older help text links to. */

@@ -50,6 +50,7 @@ async function signOut() {
         <router-link to="/admin/users">Users</router-link>
         <router-link to="/admin/profiles">Profiles</router-link>
         <router-link to="/admin/branding">Branding</router-link>
+        <router-link to="/admin/email">Email</router-link>
         <router-link to="/admin/tokens">API Tokens</router-link>
         <router-link to="/admin/forms">Forms</router-link>
         <router-link to="/admin/import">Import</router-link>
