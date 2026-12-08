@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { createServer } from 'node:http'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = join(ROOT, 'docs/images')
@@ -547,7 +548,40 @@ shot('form-pages', async () => {
   const visitor = await open({ height: 1000, scale: 2, signedIn: false })
   await visit(visitor, `/f/gala?entry=${encodeURIComponent(JSON.stringify(entry))}`)
   await save('form-public', visitor, { fullPage: true })
+
+  // The builder's embed code, and the form embedded on another site in both
+  // looks. The site is served from its own port, so the form really is on
+  // another origin. (A made-up address would not do: Chrome stops a public
+  // site loading scripts from this machine.)
+  const builder = await open({ height: 900, scale: 2 })
+  await visit(builder, `/admin/forms/${ids.galaForm}`)
+  await save('form-embed-code', card(builder, 'Put it on another site'))
+  const host = createServer((_, res) => res.writeHead(200, { 'Content-Type': 'text/html' }).end(embedHost))
+  await new Promise((done) => host.listen(PORT + 1, '127.0.0.1', done))
+  try {
+    const site = await open({ width: 1200, height: 560, scale: 2, signedIn: false })
+    await site.goto(`http://127.0.0.1:${PORT + 1}/`)
+    await settle(site)
+    await save('form-embed', site, { fullPage: true })
+  } finally {
+    host.close()
+  }
 })
+
+// A venue's own page with the gala form twice: in Mission Flow's look, and
+// in the site's look, where the site's fonts, colours and buttons apply.
+const embedHost = `<!doctype html><html><head><meta charset="utf-8"><title>Riverside Hall</title><style>
+body{font-family:Georgia,serif;background:#fbf6ee;color:#3b2a1a;margin:0;padding:28px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:40px;max-width:1140px;margin:auto}
+h2{color:#8a3b12;font-size:15px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid #e3d5c2;padding-bottom:8px}
+.site h1{font-size:28px;color:#8a3b12;font-style:italic;margin:0 0 8px}
+.site input,.site select,.site output{border:0;border-bottom:2px solid #c9a27e;background:transparent;padding:6px 2px;font:inherit}
+.site label{font-weight:bold;margin-bottom:2px}
+.site button{background:#8a3b12;color:#fff;border:0;padding:8px 20px;border-radius:999px;font:inherit}
+</style></head><body><div class="wrap">
+<section><h2>Mission Flow's look</h2><div data-mission-flow-form="gala"></div></section>
+<section class="site"><h2>The site's own look</h2><div data-mission-flow-form="gala" data-style="page"></div></section>
+</div><script src="${BASE}/embed/form.js"></script></body></html>`
 
 shot('dashboards', async () => {
   for (const [name, theme] of [['dashboard', 'light'], ['dashboard-dark', 'dark']]) {
