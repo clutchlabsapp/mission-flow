@@ -30,7 +30,7 @@ func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
 
 func tableNames() []string {
 	var names []string
-	for _, table := range append(append([]Table{}, tables...), formTables...) {
+	for _, table := range append(append(append(append([]Table{}, tables...), formTables...), helpTables...), emailTables...) {
 		names = append(names, table.Name)
 	}
 	return names
