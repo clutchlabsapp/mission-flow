@@ -3,10 +3,16 @@ export interface ApiError extends Error {
   fieldErrors: { field: string | null; message: string }[]
 }
 
+/** Where the API is, and whether to send the sign-in cookie. The app talks
+ *  to its own server. A form embedded on another site points at the server
+ *  the script came from and sends no cookie: it has no sign-in there, and a
+ *  browser refuses a cookie-carrying request to an API open to every site. */
+export const apiConfig: { base: string; credentials: RequestCredentials } = { base: '/api', credentials: 'include' }
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${apiConfig.base}${path}`, {
     method,
-    credentials: 'include',
+    credentials: apiConfig.credentials,
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
