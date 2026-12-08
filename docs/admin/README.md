@@ -23,7 +23,7 @@ saving it is the whole operation.
 | [Views](views.md) | List screens and reports in one: filters, totals, groups, form entries, and who sees them |
 | [Field history](field-history.md) | What changed on a record, and choosing what to track |
 | [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
-| [Forms](forms.md) | Pages anyone can fill in, and the entries they collect |
+| [Forms](forms.md) | Pages anyone can fill in, on their own or on your site, and the entries they collect |
 | [Importing records](importing.md) | Loading a CSV into an object: mapping, matching, and checking first |
 | [Recycle bin](recycle-bin.md) | Restoring deleted records, and erasing them for good |
 | [Help pages](help-pages.md) | These guides in the app: who sees them, editing, and updates |

@@ -394,6 +394,15 @@ A prefill link (`?entry=`) is decoded into the page's starting answers;
 the server treats it as `Prefill`, which may set hidden questions but never
 calculated ones.
 
+`PublicForm.vue` draws a form both at `/f/` and on other sites. The embed is
+a second Vite build (`vite.embed.config.ts`) into `dist/embed`: `form.js`,
+with Vue in it, and `form.css`, the app's stylesheet. The script points
+`apiConfig` at the server it was loaded from and sends no cookie, which the
+API's open CORS needs. Mission Flow's look mounts the form in a shadow root
+holding `form.css` and the branding colours; the page's look mounts it in the
+page with only `embed/page.css`, every rule inside `:where()` so the site's
+own rules always win.
+
 ## Help pages
 
 `make build-docs` (and the Dockerfile) copies `docs/` into
