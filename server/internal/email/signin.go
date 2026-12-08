@@ -2,6 +2,7 @@ package email
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -88,6 +89,62 @@ type SignIns struct {
 
 	mu     sync.Mutex
 	cached map[string]*oauth2.Token
+	// pending are sign-ins sent to Microsoft or Google and not yet back,
+	// by the state they carry.
+	pending map[string]pendingSignIn
+}
+
+type pendingSignIn struct {
+	accountID, userID string
+	expires           time.Time
+}
+
+// signInWindow is how long an administrator has to finish signing in.
+const signInWindow = 15 * time.Minute
+
+// Begin notes a sign-in an administrator is starting, and returns the
+// state that must come back with it. The state is random and kept only in
+// memory: a sign-in that comes back to another server, or after a restart,
+// is refused.
+func (s *SignIns) Begin(accountID, userID string) string {
+	state := rand.Text()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.pending == nil {
+		s.pending = map[string]pendingSignIn{}
+	}
+	now := time.Now()
+	for key, p := range s.pending {
+		if now.After(p.expires) {
+			delete(s.pending, key)
+		}
+	}
+	s.pending[state] = pendingSignIn{accountID: accountID, userID: userID, expires: now.Add(signInWindow)}
+	return state
+}
+
+// Finish is the account a returning sign-in is for, once: false when the
+// state is unknown, expired, or was started by someone else.
+func (s *SignIns) Finish(state, userID string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.pending[state]
+	delete(s.pending, state)
+	if !ok || p.userID != userID || time.Now().After(p.expires) {
+		return "", false
+	}
+	delete(s.cached, p.accountID)
+	return p.accountID, true
+}
+
+// Config is the account's sign-in setup, with the test endpoint if set.
+func (s *SignIns) Config(a Account, redirectURL string) *oauth2.Config {
+	config := OAuthConfig(a, redirectURL)
+	if s.Endpoint != nil {
+		config.Endpoint.TokenURL = s.Endpoint.TokenURL
+		config.Endpoint.AuthStyle = s.Endpoint.AuthStyle
+	}
+	return config
 }
 
 // AccessToken is a current access token for the account.
@@ -100,11 +157,7 @@ func (s *SignIns) AccessToken(ctx context.Context, a Account) (string, error) {
 	if a.RefreshToken == "" {
 		return "", ErrSignInExpired
 	}
-	config := OAuthConfig(a, "")
-	if s.Endpoint != nil {
-		config.Endpoint = *s.Endpoint
-	}
-	token, err := config.TokenSource(ctx, &oauth2.Token{RefreshToken: a.RefreshToken}).Token()
+	token, err := s.Config(a, "").TokenSource(ctx, &oauth2.Token{RefreshToken: a.RefreshToken}).Token()
 	var refused *oauth2.RetrieveError
 	if errors.As(err, &refused) && refused.ErrorCode == "invalid_grant" {
 		return "", ErrSignInExpired
