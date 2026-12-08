@@ -6,6 +6,7 @@ import { session } from '../session'
 import FieldValue from '../components/FieldValue.vue'
 import HelpTip from '../components/HelpTip.vue'
 import RecordComments from '../components/RecordComments.vue'
+import RecordEmails from '../components/RecordEmails.vue'
 import RecordFiles from '../components/RecordFiles.vue'
 import RecordHistory from '../components/RecordHistory.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
@@ -21,6 +22,15 @@ const error = ref('')
 const title = computed(() => {
   if (!record.value || !detail.value) return ''
   return String(record.value.data[detail.value.schema.nameField] ?? 'Record')
+})
+
+/** The record's email addresses, which an email from it offers as To. */
+const emailAddresses = computed(() => {
+  if (!record.value || !detail.value) return []
+  return detail.value.schema.fields
+    .filter((f) => f.type === 'email')
+    .map((f) => record.value!.data[f.apiName])
+    .filter((v): v is string => typeof v === 'string' && v.includes('@'))
 })
 
 function fieldDef(apiName: string) {
@@ -142,6 +152,8 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
     </div></div>
 
     <RecordComments :object="String(route.params.object)" :record-id="String(route.params.id)" />
+
+    <RecordEmails :object="String(route.params.object)" :record-id="String(route.params.id)" :addresses="emailAddresses" />
 
     <RecordFiles
       :object="String(route.params.object)"
