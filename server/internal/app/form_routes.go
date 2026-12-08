@@ -8,6 +8,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -104,6 +105,15 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 	}
 	if err := objects.RequireKey(ctx, a.DB, a.Cipher, f.KeySchema()); err != nil {
 		return err
+	}
+	if c := f.Definition.ConfirmationEmail; c != nil {
+		account, err := a.emailStore().Account(ctx, c.AccountID)
+		if err != nil {
+			return err
+		}
+		if account == nil {
+			return api.Fail(http.StatusBadRequest, "The confirmation email's account no longer exists")
+		}
 	}
 	taken, err := forms.SlugTaken(ctx, a.DB, f.Slug, f.ID)
 	if err == nil && taken {
@@ -252,11 +262,38 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 	if err := a.checkLookups(r.Context(), *f, data); err != nil {
 		return nil, err
 	}
+	// Read before sealing: the address may be an encrypted answer.
+	confirmTo := f.Definition.ConfirmationTo(data)
 	if data, err = forms.SealAnswers(a.Cipher, *f, data); err != nil {
 		return nil, err
 	}
-	if _, err := forms.Submit(r.Context(), a.DB, *f, data); err != nil {
+	entry, err := forms.Submit(r.Context(), a.DB, *f, data)
+	if err != nil {
 		return nil, err
 	}
+	if confirmTo != "" {
+		a.confirmEntry(r.Context(), *f, entry, confirmTo)
+	}
 	return map[string]string{"message": f.Definition.ThankYou()}, nil
+}
+
+// confirmEntry queues the form's confirmation email. The entry is saved
+// whatever happens here, so a failure is only logged; the send log shows
+// what went.
+func (a *App) confirmEntry(ctx context.Context, f forms.Form, entry forms.Entry, to string) {
+	c := f.Definition.ConfirmationEmail
+	account, err := a.emailStore().Account(ctx, c.AccountID)
+	if err != nil || account == nil {
+		a.Log.Warn("form confirmation not sent: its email account is missing", "form", f.Slug, "error", err)
+		return
+	}
+	m := email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: to,
+		Subject: c.Subject, Body: c.Body, FormID: &f.ID, EntryID: &entry.ID}
+	if err := email.CheckMessage(m.ToAddress, m.Subject, m.Body); err != nil {
+		a.Log.Warn("form confirmation not sent", "form", f.Slug, "error", err)
+		return
+	}
+	if err := a.queueEmail(ctx, &m); err != nil {
+		a.Log.Error("form confirmation not queued", "form", f.Slug, "error", err)
+	}
 }
