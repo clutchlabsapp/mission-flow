@@ -21,6 +21,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
@@ -172,8 +173,13 @@ func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
 	if err == nil {
 		sealedForms, err = forms.KeySchemas(ctx, database)
 	}
+	// So do email accounts' passwords and sign-ins.
+	var sealedEmail []meta.ObjectSchema
 	if err == nil {
-		err = fields.Verify(ctx, database, append(slices.Clip(schemas), sealedForms...))
+		sealedEmail, err = email.KeySchemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail))
 	}
 	if err != nil {
 		database.Close()

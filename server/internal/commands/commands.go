@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -123,6 +124,11 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 		return err
 	}
 	changed += entries
+	accounts, err := email.Rekey(ctx, tx, p.DB, p.Cipher)
+	if err != nil {
+		return err
+	}
+	changed += accounts
 	if err := tx.Commit(); err != nil {
 		return err
 	}

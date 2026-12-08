@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -86,6 +87,10 @@ func TestRekeyMovesValuesAndTheCheckToTheNewKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	account := email.Account{Name: "Office", FromAddress: "a@example.org", Provider: email.SendGrid, Secret: "SG.key"}
+	if err := (email.Store{DB: p.DB, Cipher: p.Cipher}).Save(ctx, &account); err != nil {
+		t.Fatal(err)
+	}
 	p.DB.Close()
 
 	t.Setenv("ENCRYPTION_KEY", newKey)
@@ -102,5 +107,8 @@ func TestRekeyMovesValuesAndTheCheckToTheNewKey(t *testing.T) {
 	got, err := service.Get(ctx, schema, record.ID)
 	if err != nil || got.Data["code"] != "1234" {
 		t.Errorf("after rekey: %+v %v", got.Data, err)
+	}
+	if got, _ := (email.Store{DB: p.DB, Cipher: p.Cipher}).Account(ctx, account.ID); got.Secret != "SG.key" {
+		t.Errorf("email secret after rekey: %q", got.Secret)
 	}
 }
