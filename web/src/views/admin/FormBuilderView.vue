@@ -9,6 +9,7 @@ import LookupEditor from '../../components/LookupEditor.vue'
 import { workForm, type Related } from '../../forms'
 import { followRelated } from '../../related'
 import { apiNameFromLabel } from '../../labels'
+import { docs } from '../../help'
 import { useUnsavedGuard } from '../../unsaved'
 import {
   ENCRYPTABLE, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
@@ -115,6 +116,26 @@ function answersFor(q: FormQuestion, column?: FormColumn) {
 const qid = (section: number, index: number, part: string) => `q-${section}-${index}-${part}`
 
 const questions = computed(() => definition.value.sections.flatMap((s) => s.fields))
+
+/** Accounts a confirmation can be sent from, and the questions it can go to. */
+const emailAccounts = ref<{ id: string; name: string; fromAddress: string; isActive: boolean }[]>([])
+api.get<{ accounts: typeof emailAccounts.value }>('/admin/email/accounts')
+  .then((list) => { emailAccounts.value = list.accounts })
+  .catch(() => {})
+const emailQuestions = computed(() => questions.value.filter((q) => q.type === 'email'))
+const confirming = computed({
+  get: () => !!definition.value.confirmationEmail,
+  set: (on: boolean) => {
+    definition.value.confirmationEmail = on
+      ? {
+          accountId: emailAccounts.value.length === 1 ? emailAccounts.value[0].id : '',
+          toQuestion: emailQuestions.value.length === 1 ? emailQuestions.value[0].apiName : '',
+          subject: 'We received your entry',
+          body: 'Thank you. We have received your entry.',
+        }
+      : undefined
+  },
+})
 
 const toSlug = (text: string) =>
   text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
@@ -503,6 +524,49 @@ watch(() => route.params.id, () => {
       <button class="btn btn-outline-danger" :disabled="definition.statuses.length === 1" @click="definition.statuses.splice(i, 1)">Remove</button>
     </div>
     <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">Add a status</button>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">
+      Confirmation email
+      <HelpTip :text="`Emails the person who filled the form in, at the address they gave, once their entry is saved. Everyone gets the same message. [Email accounts](${docs.email})`" label="Help for the confirmation email" />
+    </div>
+    <label class="form-check">
+      <input class="form-check-input" type="checkbox" v-model="confirming" />
+      Email a confirmation to the person who fills it in
+    </label>
+    <template v-if="definition.confirmationEmail">
+      <div v-if="!emailAccounts.length" class="alert alert-warning">
+        There are no email accounts to send from yet. Add one in <router-link to="/admin/email">Setup › Email</router-link>.
+      </div>
+      <div v-if="!emailQuestions.length" class="alert alert-warning">
+        Add an Email question first: the confirmation goes to the address given there.
+      </div>
+      <div class="grid cols-2">
+        <div class="field">
+          <label for="confirm-from">Send from <span class="req">*</span></label>
+          <select id="confirm-from" class="form-select" v-model="definition.confirmationEmail.accountId">
+            <option value="">Choose an account</option>
+            <option v-for="a in emailAccounts" :key="a.id" :value="a.id">{{ a.name }} ({{ a.fromAddress }}){{ a.isActive ? '' : ' — off' }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="confirm-to">Send to the answer to <span class="req">*</span></label>
+          <select id="confirm-to" class="form-select" v-model="definition.confirmationEmail.toQuestion">
+            <option value="">Choose a question</option>
+            <option v-for="q in emailQuestions" :key="q.apiName" :value="q.apiName">{{ q.label }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="confirm-subject">Subject <span class="req">*</span></label>
+        <input id="confirm-subject" class="form-control" v-model="definition.confirmationEmail.subject" type="text" maxlength="300" />
+      </div>
+      <div class="field">
+        <label for="confirm-body">Message <span class="req">*</span></label>
+        <textarea id="confirm-body" class="form-control" v-model="definition.confirmationEmail.body" rows="5" />
+      </div>
+    </template>
   </div></div>
   </div>
 
