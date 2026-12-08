@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
@@ -29,6 +30,10 @@ type App struct {
 	FormLimiter *ratelimit.Limiter
 	// LookupLimiter caps the searches public forms make for lookup choices.
 	LookupLimiter *ratelimit.Limiter
+	// Email sends what is queued in the outbox, and SignIns holds Office 365
+	// and Gmail sign-ins; both nil until the server starts sending.
+	Email   *email.Worker
+	SignIns *email.SignIns
 	// HelpDocs is the documentation the help pages started from, which
 	// reset and the newer-version check compare against.
 	HelpDocs fs.FS
