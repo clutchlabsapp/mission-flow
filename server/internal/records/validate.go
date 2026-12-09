@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -25,6 +26,10 @@ type Validator struct {
 	// a rule reads through a lookup.
 	Schemas map[string]meta.ObjectSchema
 	Cipher  *cipher.Cipher
+	// Caller, when set, is who is saving. A rule reading anything hidden
+	// from them blocks the save without its own message, which would tell
+	// them something about values they cannot see. Nil shows every message.
+	Caller *auth.Context
 }
 
 // Validate returns the values to store. existing is the stored record when
@@ -167,6 +172,8 @@ func (v Validator) runRules(ctx context.Context, values meta.Data, user formula.
 		}
 		result, err := formula.Evaluate(rule.Condition, context)
 		switch {
+		case (err != nil || formula.Truthy(result)) && v.readsHidden(rule):
+			errs = append(errs, api.FieldError{Field: rule.ErrorField, Message: HiddenRuleMessage})
 		case err != nil:
 			errs = append(errs, api.FieldError{Field: rule.ErrorField,
 				Message: fmt.Sprintf("Validation rule '%s' could not be evaluated: %s", rule.Label, err)})
@@ -175,6 +182,49 @@ func (v Validator) runRules(ctx context.Context, values meta.Data, user formula.
 		}
 	}
 	return errs, nil
+}
+
+// HiddenRuleMessage is what someone is told when a rule that reads data
+// hidden from them blocks their save.
+const HiddenRuleMessage = "This record cannot be saved because of a validation rule that reads data you cannot see. Ask an administrator."
+
+// readsHidden is whether the rule reads a field hidden from the caller, or
+// reads through a lookup into an object they cannot read. Rules are worked
+// out with full access, so their verdict on such data is not the caller's to
+// learn; a rule that cannot be read is treated as hidden.
+func (v Validator) readsHidden(rule meta.ValidationRule) bool {
+	if v.Caller == nil || v.Caller.IsAdmin {
+		return false
+	}
+	expr, err := formula.Parse(rule.Condition)
+	if err != nil {
+		return true
+	}
+	for name := range formula.Identifiers(expr) {
+		if strings.HasPrefix(name, "$") {
+			continue // $User and the like are the caller's own
+		}
+		current := v.Schema
+		segments := strings.Split(name, ".")
+		for i, segment := range segments {
+			if v.Caller.FieldAccess(current.APIName, segment) == meta.FieldHidden {
+				return true
+			}
+			if i == len(segments)-1 {
+				break
+			}
+			field, ok := current.Field(segment)
+			if !ok || field.ReferenceTo == nil {
+				return true
+			}
+			next, ok := v.Schemas[*field.ReferenceTo]
+			if !ok || !v.Caller.Object(next.APIName).Read {
+				return true
+			}
+			current = next
+		}
+	}
+	return false
 }
 
 // ruleFields is the record's values plus whatever the active rules read

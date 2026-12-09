@@ -182,3 +182,53 @@ func TestEveryResponseCarriesSecurityHeaders(t *testing.T) {
 		t.Error("HSTS sent over plain HTTP")
 	}
 }
+
+// Someone who may read an object sees its fields, not the formulas and
+// rules behind them, which name other objects and what blocks a save.
+func TestObjectMetadataLeavesOutFormulasAndRulesForNonAdmins(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	a.DB.Write.Exec(`UPDATE object_definitions SET schema = $1 WHERE api_name = 'person'`,
+		`{"apiName":"person","label":"Person","labelPlural":"People","nameField":"name","fields":[
+			{"apiName":"name","label":"Name","type":"text"},
+			{"apiName":"greeting","label":"Greeting","type":"formula","formula":"\"Hi \" & name","formulaReturnType":"text"}],
+		  "validationRules":[{"apiName":"r","label":"R","condition":"name = 'x'","errorMessage":"No x","active":true}]}`)
+	for caller, wantSource := range map[*auth.Context]bool{
+		standardUser: false,
+		{UserID: adaID, IsAdmin: true}: true,
+	} {
+		w := callAs(t, a, caller, "GET", "/api/metadata/objects/person", "", nil)
+		body := w.Body.String()
+		if w.Code != 200 || strings.Contains(body, `\"Hi \"`) != wantSource ||
+			strings.Contains(body, "No x") != wantSource || !strings.Contains(body, `"formulaReturnType":"text"`) {
+			t.Errorf("admin %v: %d %s", caller.IsAdmin, w.Code, body)
+		}
+	}
+}
+
+// % and _ typed into a search or filter match themselves.
+func TestSearchAndFilterTextIsNotAPattern(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	for _, name := range []string{"Ada", "50% off", "a_b", `back\slash`} {
+		callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":`+fmt.Sprintf("%q", name)+`}}`, nil)
+	}
+	for query, want := range map[string]int{
+		"search=%25":   1, // %
+		"search=_":     1,
+		"search=%5C":   1, // \
+		"search=50%25": 1,
+		"search=a":     3,
+		`filters=[{"field":"name","op":"contains","value":"%25"}]`:    1,
+		`filters=[{"field":"name","op":"startsWith","value":"a_"}]`:   1,
+		`filters=[{"field":"name","op":"startsWith","value":"%25a"}]`: 0,
+	} {
+		var page records.Page
+		if w := callAs(t, a, admin, "GET", "/api/records/person?"+query, "", &page); w.Code != 200 || page.Total != want {
+			t.Errorf("%s: %d, %d records", query, w.Code, page.Total)
+		}
+	}
+}

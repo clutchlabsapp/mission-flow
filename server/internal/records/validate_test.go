@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -160,8 +161,15 @@ func TestRulesReadRelatedRecordsWhateverTheUserMaySee(t *testing.T) {
 	// Me cannot see tiers, nor Globex, which is private to someone else.
 	s := f.as(meID, nil)
 	_, err := s.Create(ctx, contact, meta.Data{"name": "Cy", "account": f.theirs}, nil)
-	if got := messages(t, err); got != "-: Silver accounts take no contacts" {
+	// ... but does not say why: its own message would tell them the tier.
+	if got := messages(t, err); got != "-: "+HiddenRuleMessage {
 		t.Errorf("errors = %s", got)
+	}
+	// Someone who can see what it reads gets its message.
+	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: meID, IsAdmin: true}}
+	_, err = admin.Create(ctx, contact, meta.Data{"name": "Cy", "account": f.theirs}, nil)
+	if got := messages(t, err); got != "-: Silver accounts take no contacts" {
+		t.Errorf("admin errors = %s", got)
 	}
 	di, err := s.Create(ctx, contact, meta.Data{"name": "Di", "account": f.mine}, nil)
 	if err != nil {

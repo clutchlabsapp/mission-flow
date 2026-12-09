@@ -5,6 +5,7 @@ package records
 import (
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -102,10 +103,20 @@ func (d Dialect) WithoutKey(key string) (sqlq.Frag, error) {
 	return sqlq.Text("json_remove(data, '$." + key + "')"), nil
 }
 
-// Like is case-insensitive matching. SQLite's LIKE already ignores ASCII case.
-func (d Dialect) Like() string {
+// Like is case-insensitive matching of lhs against a pattern, with
+// backslash named as the escape on both engines: SQLite needs it named, and
+// Postgres has it by default. SQLite's LIKE already ignores ASCII case.
+func (d Dialect) Like(lhs sqlq.Frag, pattern string) sqlq.Frag {
+	op := "LIKE"
 	if d.Flavor == db.Postgres {
-		return "ILIKE"
+		op = "ILIKE"
 	}
-	return "LIKE"
+	return sqlq.Q("(", lhs, ") "+op+" ", sqlq.Arg(pattern), ` ESCAPE '\'`)
+}
+
+// EscapeLike makes % and _ in typed text match themselves rather than any
+// run of characters, so a search or filter for "50%" means what it says and
+// a bare "%" does not match everything.
+func EscapeLike(text string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(text)
 }

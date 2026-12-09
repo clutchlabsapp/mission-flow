@@ -127,11 +127,11 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 		if err != nil {
 			return lhs, err
 		}
-		pattern := text + "%"
+		pattern := EscapeLike(text) + "%"
 		if filter.Op == meta.OpContains {
 			pattern = "%" + pattern
 		}
-		return sqlq.Q("(", lhs, ") "+q.Dialect.Like()+" ", sqlq.Arg(pattern)), nil
+		return q.Dialect.Like(lhs, pattern), nil
 
 	case meta.OpIncludes:
 		values := []string{text}
@@ -255,7 +255,7 @@ func (q Query) SearchIn(term string, fields []meta.FieldDef) sqlq.Frag {
 		if err != nil {
 			continue
 		}
-		parts = append(parts, sqlq.Q("(", lhs, ") "+q.Dialect.Like()+" ", sqlq.Arg("%"+term+"%")))
+		parts = append(parts, q.Dialect.Like(lhs, "%"+EscapeLike(term)+"%"))
 	}
 	return sqlq.Join(" OR ", parts)
 }
