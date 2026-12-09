@@ -50,6 +50,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Views](admin/views.md) | List screens and reports, over records or a form's entries |
 | [Forms](admin/forms.md) | Public pages, forms on your own site, and working through their entries |
 | [Email](admin/email.md) | Sending through your own email accounts, and the send log |
+| [Plugins](admin/plugins.md) | Objects others publish in git repositories, and writing your own |
 | [Help pages](admin/help-pages.md) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Branding](admin/branding.md) | Name, logo, colours, light and dark |

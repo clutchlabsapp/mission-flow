@@ -423,6 +423,26 @@ state for the authorization-code flow is random and held in memory for 15
 minutes, tied to the admin who started it. `EMAIL_DELIVERY=log` swaps in
 `LogSender`.
 
+## Plugins
+
+`server/internal/plugins` installs plugins from git repositories. `Releases`
+lists a repository's version tags with go-git; `Fetch` clones one tag at depth
+1 into memory, records the commit it resolves to, and reads
+`mission-flow-plugin.json` and the files it lists, within size limits. Only
+`https` addresses are accepted, and a token is sent as the password for
+private repositories and not stored. The app reaches git through the `Source`
+interface, so tests use a stand-in.
+
+`Installer.Plan` parses each object file, requires the `<id>__` prefix,
+orders the objects so each comes after the plugin objects it looks up, and
+runs `objects.Validate` on all of them before anything is written.
+`Install` creates each object with `objects.Admin` (or `Restore`s one a
+removed copy left), deactivates what it added if one fails, and writes a
+`plugins` row. The install route fetches again and refuses if the tag now
+resolves to a different commit than the preview showed. `Remove` deactivates
+the objects in reverse order and keeps the row, so a reinstall from the same
+repository restores them with their records.
+
 ## Help pages
 
 `make build-docs` (and the Dockerfile) copies `docs/` into
