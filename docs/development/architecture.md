@@ -448,7 +448,40 @@ removed copy left), deactivates what it added if one fails, and writes a
 `plugins` row. The install route fetches again and refuses if the tag now
 resolves to a different commit than the preview showed. `Remove` deactivates
 the objects in reverse order and keeps the row, so a reinstall from the same
-repository restores them with their records.
+repository restores them with their records; with `erase` it deletes the
+objects, their records and the plugin's code, and forgets the row.
+
+### Plugin logic
+
+`Fetch` also reads the folder of `logic.entry`, and `plugins.Bundle` builds it
+with esbuild's Go API from memory into one IIFE that sets `__plugin`. A
+resolver plugin allows only the plugin's own files and the virtual
+`mission-flow` kit, whose functions all call `__mf.call(name, ...args)`.
+`Install` keeps the bundle and sources in `plugin_code`, makes an inactive user
+(`<id>@plugins.mission-flow.invalid`, left out of the user list) for the
+plugin to act as, and starts its event cursor at the newest event.
+
+`plugins/jsvm` runs a bundle in QuickJS compiled to WebAssembly
+(fastschema/qjs on wazero). Each call gets a fresh interpreter with no
+mounted directory, a context deadline that closes the module, and a copy of
+the wasm whose memory section is rewritten to a 64 MB maximum (QuickJS's own
+limit misses some allocations). A prelude deletes the `std`, `os` and `bjson`
+globals, captures `console`, and leaves one bridge: host functions the caller
+passes by name. A name not passed throws, which is how permissions hold.
+
+`pluginrun.Runner` is the record service's `BeforeSave` hook for every
+service the app makes. It passes the record to each active plugin that lists
+the object, as that plugin's own `auth.Context` built from its manifest
+(full access to its objects, read or read-and-write to named ones, never
+delete), with read-only hosts: the save holds SQLite's single writer, so a
+write from inside would wait on itself. Logs go through a queue for the same
+reason. `Runner.Start` ticks every five seconds: it reads each plugin's
+watched objects from the event feed as that plugin, claims the cursor in
+`plugin_state` with a compare-and-set before each event so two servers never
+both deliver one, skips events the plugin's own user caused, and runs
+`schedules.<name>` once its hour or day has passed, claimed the same way.
+`http.fetch` dials only public addresses and only the hosts the manifest
+names.
 
 ## Help pages
 
