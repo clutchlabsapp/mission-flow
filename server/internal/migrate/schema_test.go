@@ -31,7 +31,7 @@ func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
 
 func tableNames() []string {
 	var names []string
-	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables) {
+	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables, pluginCodeTables) {
 		names = append(names, table.Name)
 	}
 	return names

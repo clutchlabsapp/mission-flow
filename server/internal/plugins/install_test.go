@@ -228,3 +228,60 @@ func TestPluginObjectsAreCheckedFirst(t *testing.T) {
 func ptr(s string) *string { return &s }
 
 const adminID = "0F8FAD5B-D9CB-469F-A165-70867728950E"
+
+func TestLogicIsKeptWithItsOwnUser(t *testing.T) {
+	i, d := installer(t)
+	ctx := context.Background()
+	const repo = "https://github.com/acme/grants"
+	r := release(repo, funderJSON)
+	r.Manifest.Logic = &Logic{Entry: "logic/index.js"}
+	r.Code = Code{Logic: "var __plugin = {}", Sources: map[string]string{"logic/index.js": "export {}"}}
+	plan, err := i.Plan(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Install(ctx, plan, nil); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := i.LoadCode(ctx, "grants")
+	if err != nil || loaded == nil || loaded.Logic != "var __plugin = {}" || loaded.UserID == "" {
+		t.Fatalf("loaded %+v, %v", loaded, err)
+	}
+	var active bool
+	var hash string
+	if err := d.Read.QueryRow(`SELECT is_active, password_hash FROM users WHERE email = $1`, UserEmail("grants")).
+		Scan(&active, &hash); err != nil || active || hash != noPassword {
+		t.Fatalf("the plugin's user is active=%v hash=%q, %v", active, hash, err)
+	}
+	if sources, err := i.Sources(ctx, "grants"); err != nil || sources["logic/index.js"] != "export {}" {
+		t.Fatalf("sources %v, %v", sources, err)
+	}
+
+	// Hidden, it does not run; installed again, it keeps the same user.
+	if _, _, err := i.Remove(ctx, "grants", false); err != nil {
+		t.Fatal(err)
+	}
+	if loaded, _ := i.LoadCode(ctx, "grants"); loaded != nil {
+		t.Fatal("a hidden plugin's code loaded")
+	}
+	plan, err = i.Plan(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Install(ctx, plan, nil); err != nil {
+		t.Fatal(err)
+	}
+	again, _ := i.LoadCode(ctx, "grants")
+	if again == nil || again.UserID != loaded.UserID {
+		t.Fatalf("reinstalled as %+v, before %s", again, loaded.UserID)
+	}
+
+	// Deleted, its code is forgotten.
+	if _, _, err := i.Remove(ctx, "grants", true); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	if err := d.Read.QueryRow(`SELECT COUNT(*) FROM plugin_code`).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("%d code rows left, %v", left, err)
+	}
+}

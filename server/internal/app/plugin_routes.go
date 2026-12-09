@@ -21,6 +21,15 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("POST /api/admin/plugins/preview", a.previewPlugin)
 	router.Handle("POST /api/admin/plugins/install", a.installPlugin)
 	router.Handle("DELETE /api/admin/plugins/{id}", a.removePlugin)
+	router.Handle("GET /api/admin/plugins/{id}/sources", a.pluginSources)
+}
+
+// pluginSources are an installed plugin's code files as written.
+func (a *App) pluginSources(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	return a.pluginInstaller().Sources(r.Context(), r.PathValue("id"))
 }
 
 func (a *App) pluginInstaller() plugins.Installer {
@@ -88,6 +97,9 @@ type pluginPreview struct {
 	Manifest   plugins.Manifest        `json:"manifest"`
 	Objects    []plugins.PlannedObject `json:"objects"`
 	Reinstall  bool                    `json:"reinstall"`
+	// Sources are the plugin's code files as written, to read before
+	// installing.
+	Sources map[string]string `json:"sources,omitempty"`
 }
 
 // pluginPlan fetches a release and checks it against this organization.
@@ -110,7 +122,7 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 	}
 	release := plan.Release
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
-		Objects: plan.Objects, Reinstall: plan.Reinstall}, nil
+		Objects: plan.Objects, Reinstall: plan.Reinstall, Sources: release.Code.Sources}, nil
 }
 
 func (a *App) installPlugin(r *http.Request) (any, error) {
@@ -132,7 +144,8 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 	}
 	a.Audit(r, store.AuditPluginInstalled, AuditOptions{Target: "plugin", TargetID: installed.PluginID,
 		Detail: map[string]any{"name": installed.Name, "repository": installed.RepositoryURL, "tag": installed.Tag,
-			"commit": installed.Commit, "objects": installed.Objects}})
+			"permissions": installed.Manifest.Permissions,
+			"commit":      installed.Commit, "objects": installed.Objects}})
 	return installed, nil
 }
 

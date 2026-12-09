@@ -1,0 +1,129 @@
+package plugins
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+)
+
+// UserEmail is the address of the user a plugin acts as. The .invalid
+// domain can never receive mail.
+func UserEmail(pluginID string) string { return pluginID + store.PluginUserDomain }
+
+// noPassword is a password hash no password matches, so a plugin's user
+// can never sign in.
+const noPassword = "!plugin"
+
+// pluginUser is the id of the user the plugin acts as, made the first time.
+// The user is inactive: it cannot sign in, hold a token or own records
+// people assign, and the plugin's access comes from its manifest alone.
+func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (string, error) {
+	var id db.NullID
+	err := q.QueryRowContext(ctx, `SELECT id FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id)
+	if err == nil {
+		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, updated_at = $2 WHERE id = $3`,
+			m.Name+" (plugin)", d.Time(time.Now()), d.ID(id.ID))
+		return id.ID, err
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
+	created := db.NewID()
+	now := d.Time(time.Now())
+	_, err = q.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
+		d.ID(created), UserEmail(m.ID), noPassword, m.Name+" (plugin)", false, false, now)
+	return created, err
+}
+
+// saveCode keeps a plugin's built code and sources, replacing any before.
+// A plugin with no logic keeps no code.
+func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
+	tx, err := i.DB.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_code WHERE plugin_id = $1`, m.ID); err != nil {
+		return err
+	}
+	if m.Logic != nil {
+		userID, err := pluginUser(ctx, tx, i.DB, m)
+		if err != nil {
+			return err
+		}
+		sources, _ := json.Marshal(code.Sources)
+		now := i.DB.Time(time.Now())
+		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_code (id, plugin_id, logic, sources, user_id, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $6)`,
+			i.DB.ID(db.NewID()), m.ID, code.Logic, string(sources), i.DB.ID(userID), now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// forget drops what a plugin's logic kept: its code, logs and saved state.
+// Its user stays, so changes it made still name it.
+func (i Installer) forget(ctx context.Context, pluginID string) error {
+	for _, table := range []string{"plugin_code", "plugin_logs", "plugin_state"} {
+		if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM `+table+` WHERE plugin_id = $1`, pluginID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Loaded is an installed plugin's code, ready to run.
+type Loaded struct {
+	Manifest Manifest
+	Logic    string
+	// UserID is who it acts as.
+	UserID string
+}
+
+// LoadCode is the code of an active plugin with logic, or nil.
+func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, error) {
+	var (
+		manifest []byte
+		logic    sql.NullString
+		userID   db.NullID
+	)
+	err := i.DB.Read.QueryRowContext(ctx, `SELECT p.manifest, c.logic, c.user_id FROM plugins p
+		JOIN plugin_code c ON c.plugin_id = p.plugin_id WHERE p.plugin_id = $1 AND p.is_active = $2`,
+		pluginID, true).Scan(&manifest, &logic, &userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	loaded := &Loaded{Logic: logic.String, UserID: userID.ID}
+	if err := json.Unmarshal(manifest, &loaded.Manifest); err != nil {
+		return nil, err
+	}
+	if loaded.Logic == "" || loaded.UserID == "" || loaded.Manifest.Logic == nil {
+		return nil, nil
+	}
+	return loaded, nil
+}
+
+// Sources are the files an installed plugin's code was built from.
+func (i Installer) Sources(ctx context.Context, pluginID string) (map[string]string, error) {
+	var raw []byte
+	err := i.DB.Read.QueryRowContext(ctx, `SELECT sources FROM plugin_code WHERE plugin_id = $1`, pluginID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return map[string]string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sources := map[string]string{}
+	return sources, json.Unmarshal(raw, &sources)
+}

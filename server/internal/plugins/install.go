@@ -256,7 +256,17 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 	if err != nil {
 		return p, errors.Join(err, i.deactivate(ctx, done))
 	}
+	if err := i.saveCode(ctx, r.Manifest, r.Code); err != nil {
+		return p, errors.Join(err, i.deactivate(ctx, done), i.markRemoved(ctx, p.PluginID))
+	}
 	return p, nil
+}
+
+// markRemoved records a plugin as removed, after an install that failed
+// part way.
+func (i Installer) markRemoved(ctx context.Context, pluginID string) error {
+	_, err := i.DB.Write.ExecContext(ctx, `UPDATE plugins SET is_active = $1 WHERE plugin_id = $2`, false, pluginID)
+	return err
 }
 
 // Remove takes a plugin away, in one of two ways. Hiding deactivates its
@@ -328,6 +338,9 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 		if err != nil {
 			return *p, erased, err
 		}
+	}
+	if err := i.forget(ctx, pluginID); err != nil {
+		return *p, erased, err
 	}
 	_, err = i.DB.Write.ExecContext(ctx, `DELETE FROM plugins WHERE plugin_id = $1`, pluginID)
 	p.IsActive = false

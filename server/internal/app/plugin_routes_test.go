@@ -28,8 +28,9 @@ func (f *fakePlugins) Releases(_ context.Context, repoURL, token string) ([]stri
 func (f *fakePlugins) Fetch(_ context.Context, repoURL, tag, token string) (plugins.Release, error) {
 	return plugins.Release{URL: repoURL, Tag: tag, Commit: f.commit,
 		Manifest: plugins.Manifest{Format: 1, ID: "grants", Name: "Grants", Version: "1.0.0",
-			Setup: plugins.Setup{Objects: []string{"funder.json"}}},
-		Files: map[string][]byte{"funder.json": []byte(fakeFunder)}}, nil
+			Setup: plugins.Setup{Objects: []string{"funder.json"}}, Logic: &plugins.Logic{Entry: "logic/index.js"}},
+		Files: map[string][]byte{"funder.json": []byte(fakeFunder)},
+		Code:  plugins.Code{Logic: "var __plugin = {}", Sources: map[string]string{"logic/index.js": "export {}"}}}, nil
 }
 
 func TestPluginRoutes(t *testing.T) {
@@ -75,6 +76,22 @@ func TestPluginRoutes(t *testing.T) {
 	}
 	if !installed.IsActive || installed.InstalledBy == nil {
 		t.Errorf("installed = %+v", installed)
+	}
+	if preview.Sources["logic/index.js"] != "export {}" {
+		t.Errorf("the preview's sources = %v", preview.Sources)
+	}
+	var sources map[string]string
+	callAs(t, a, admin, "GET", "/api/admin/plugins/grants/sources", "", &sources)
+	if sources["logic/index.js"] != "export {}" {
+		t.Errorf("installed sources = %v", sources)
+	}
+	// The user the plugin acts as is not one an admin manages.
+	var users []map[string]any
+	callAs(t, a, admin, "GET", "/api/admin/users", "", &users)
+	for _, u := range users {
+		if strings.HasSuffix(u["email"].(string), "plugins.mission-flow.invalid") {
+			t.Errorf("the plugin's user is listed: %v", u)
+		}
 	}
 	var list []plugins.Installed
 	callAs(t, a, admin, "GET", "/api/admin/plugins", "", &list)
