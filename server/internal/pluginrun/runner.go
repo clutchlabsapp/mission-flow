@@ -54,6 +54,8 @@ type Runner struct {
 	mu       sync.Mutex
 	active   []*plugins.Loaded
 	loadedAt time.Time
+	// key signs screen states.
+	key []byte
 
 	// Logs are written by one goroutine of their own: a plugin checking a
 	// save runs while that save holds the database's write lock.
