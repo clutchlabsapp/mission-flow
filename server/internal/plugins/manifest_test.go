@@ -1,0 +1,68 @@
+package plugins
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+)
+
+const goodManifest = `{"format":1,"id":"dupes","name":"Duplicate checker","version":"1.2.0",
+	"permissions":["records.read:person","email.send"],"setup":{"objects":["setup/match.json"]}}`
+
+func TestManifestsAreChecked(t *testing.T) {
+	m, err := ParseManifest([]byte(goodManifest))
+	if err != nil || m.Prefix() != "dupes__" {
+		t.Fatalf("%+v %v", m, err)
+	}
+	cases := map[string]struct{ from, to, want string }{
+		"format":     {`"format":1`, `"format":2`, "format 2"},
+		"id":         {`"id":"dupes"`, `"id":"Dupes"`, "lowercase"},
+		"reserved":   {`"id":"dupes"`, `"id":"system"`, "reserved"},
+		"version":    {`"1.2.0"`, `"latest"`, "1.2.3"},
+		"permission": {`"email.send"`, `"files.delete"`, "Unknown permission"},
+		"escape":     {`setup/match.json`, `../match.json`, "inside the plugin"},
+		"absolute":   {`setup/match.json`, `/etc/match.json`, "inside the plugin"},
+		"not json":   {`setup/match.json`, `setup/match.js`, "inside the plugin"},
+		"empty":      {`"setup/match.json"`, ``, "adds nothing"},
+		"logic":      {`"setup":`, `"logic":{"entry":"index.ts"},"setup":`, "cannot run yet"},
+		"unknown":    {`"setup":`, `"sneaky":true,"setup":`, "not valid"},
+	}
+	for name, c := range cases {
+		_, err := ParseManifest([]byte(strings.Replace(goodManifest, c.from, c.to, 1)))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestPluginObjectsCarryThePrefix(t *testing.T) {
+	m, _ := ParseManifest([]byte(goodManifest))
+	object := func(apiName, lookup string) meta.ObjectSchema {
+		var schema meta.ObjectSchema
+		err := json.Unmarshal([]byte(`{"apiName":"`+apiName+`","label":"Match","labelPlural":"Matches","nameField":"name",
+			"sharingModel":"publicReadWrite","fields":[{"apiName":"name","label":"Name","type":"text"},
+			{"apiName":"other","label":"Other","type":"reference","referenceTo":"`+lookup+`"}]}`), &schema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return schema
+	}
+	if err := m.CheckObject(object("dupes__match", "person")); err != nil {
+		t.Errorf("own prefix, core lookup: %v", err)
+	}
+	if err := m.CheckObject(object("dupes__match", "dupes__group")); err != nil {
+		t.Errorf("own object lookup: %v", err)
+	}
+	for name, schema := range map[string]meta.ObjectSchema{
+		"no prefix":      object("match", "person"),
+		"bare prefix":    object("dupes__", "person"),
+		"another's":      object("other__match", "person"),
+		"another lookup": object("dupes__match", "other__thing"),
+	} {
+		if m.CheckObject(schema) == nil {
+			t.Errorf("%s: passed", name)
+		}
+	}
+}
