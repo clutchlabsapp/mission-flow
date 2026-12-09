@@ -14,6 +14,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
 )
 
@@ -37,6 +38,8 @@ type App struct {
 	// HelpDocs is the documentation the help pages started from, which
 	// reset and the newer-version check compare against.
 	HelpDocs fs.FS
+	// PluginSource is where plugin releases are read from.
+	PluginSource plugins.Source
 }
 
 // Form submissions allowed per address per window.
@@ -59,5 +62,6 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		FormLimiter:   &ratelimit.Limiter{Limit: FormSubmissionLimit, Window: FormSubmissionWindow},
 		LookupLimiter: &ratelimit.Limiter{Limit: LookupSearchLimit, Window: FormSubmissionWindow},
 		HelpDocs:      help.Docs(),
+		PluginSource:  plugins.Git{},
 	}
 }

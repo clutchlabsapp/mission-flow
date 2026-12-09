@@ -198,3 +198,21 @@ func unreachable(err error) error {
 	}
 	return fail("The repository could not be read: %v", err)
 }
+
+// Source is where releases come from: git repositories, or a stand-in in
+// tests.
+type Source interface {
+	Releases(ctx context.Context, repoURL, token string) ([]string, error)
+	Fetch(ctx context.Context, repoURL, tag, token string) (Release, error)
+}
+
+// Git reads releases from git repositories over https.
+type Git struct{}
+
+func (Git) Releases(ctx context.Context, repoURL, token string) ([]string, error) {
+	return Releases(ctx, repoURL, token)
+}
+
+func (Git) Fetch(ctx context.Context, repoURL, tag, token string) (Release, error) {
+	return Fetch(ctx, repoURL, tag, token)
+}
