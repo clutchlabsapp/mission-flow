@@ -34,8 +34,12 @@ build-docs:
 	cp -R docs/. server/internal/help/shipped/
 
 # One binary holding the API, the web app and the docs: bin/mission-flow.
+# The commit goes into the binary, so `mission-flow version` names the build.
+VERSION_PKG := github.com/clutchlabsapp/mission-flow/server/internal/version
+COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null)
+
 build: build-web build-docs
-	cd server && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ../bin/mission-flow .
+	cd server && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X $(VERSION_PKG).Commit=$(COMMIT)" -o ../bin/mission-flow .
 
 # Serves the built web app from the API, the way the container does.
 # One process, one port — no Vite, no proxy.
@@ -58,13 +62,16 @@ docs-screenshots: build-web build-docs
 
 # --- the image --------------------------------------------------------------
 # Builds the image people pull from Docker Hub, and publishes it:
-#   make push                                       # clutchlabsapp/mission-flow:latest
+#   make push                                       # clutchlabsapp/mission-flow:latest and :0.1.0, the release
 #   make push APP_IMAGE=yourname/mission-flow:1.0   # under another name
 # Running it is docs/docker-compose.example.yml; see docs/install/containers.md.
 APP_IMAGE ?= clutchlabsapp/mission-flow:latest
+# The release number, from the server's version package.
+APP_VERSION := $(shell sed -n 's/^const Number = "\(.*\)"/\1/p' server/internal/version/version.go)
 
 image:
-	docker build -t $(APP_IMAGE) .
+	docker build --build-arg COMMIT=$(COMMIT) -t $(APP_IMAGE) -t $(firstword $(subst :, ,$(APP_IMAGE))):$(APP_VERSION) .
 
 push: image
 	docker push $(APP_IMAGE)
+	docker push $(firstword $(subst :, ,$(APP_IMAGE))):$(APP_VERSION)
