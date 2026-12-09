@@ -22,6 +22,8 @@ func TestManifestsAreChecked(t *testing.T) {
 		"reserved":    {`"id":"dupes"`, `"id":"system"`, "reserved"},
 		"version":     {`"1.2.0"`, `"latest"`, "1.2.3"},
 		"permission":  {`"email.send"`, `"files.delete"`, "Unknown permission"},
+		"bare http":   {`"email.send"`, `"http"`, "needs what it is for"},
+		"bare read":   {`"email.send"`, `"records.read"`, "needs what it is for"},
 		"escape":      {`setup/match.json`, `../match.json`, "inside the plugin"},
 		"absolute":    {`setup/match.json`, `/etc/match.json`, "inside the plugin"},
 		"not json":    {`setup/match.json`, `setup/match.js`, "inside the plugin"},

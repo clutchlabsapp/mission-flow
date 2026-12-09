@@ -139,6 +139,9 @@ func (m Manifest) Check() error {
 		if !permissionPattern.MatchString(p) {
 			return fail("Unknown permission '%s'", p)
 		}
+		if action, _, _ := strings.Cut(p, ":"); action != "email.send" && !strings.Contains(p, ":") {
+			return fail("The permission '%s' needs what it is for, such as %s:person or http:api.example.com", p, action)
+		}
 	}
 	for _, file := range m.Setup.Objects {
 		if !safePath(file) || path.Ext(file) != ".json" {
