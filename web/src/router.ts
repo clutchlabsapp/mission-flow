@@ -20,6 +20,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/dashboards/:id', name: 'dashboard', component: () => import('./views/DashboardView.vue') },
   { path: '/dashboards/:id/edit', name: 'dashboard-edit', component: () => import('./views/DashboardBuilderView.vue') },
   // Help pages; /help alone is the front page.
+  { path: '/p/:plugin/:screen', name: 'plugin-screen', component: () => import('./views/PluginScreenView.vue') },
   { path: '/help/:slug(.*)?', name: 'help', component: () => import('./views/HelpView.vue') },
   // Saved reports were the same thing under another name.
   { path: '/reports', redirect: '/views' },
