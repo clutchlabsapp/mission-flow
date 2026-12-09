@@ -13,6 +13,14 @@ interface Manifest {
   author?: string
   homepage?: string
   permissions?: string[]
+  logic?: Logic
+}
+
+interface Logic {
+  entry: string
+  beforeSave?: string[]
+  events?: string[]
+  schedules?: { name: string; every: 'hour' | 'day' }[]
 }
 
 interface Installed {
@@ -38,7 +46,10 @@ interface Preview {
   manifest: Manifest
   objects: PlannedObject[]
   reinstall: boolean
+  sources?: Record<string, string>
 }
+
+interface LogLine { id: number; at: string; hook: string; level: string; message: string }
 
 const plugins = ref<Installed[]>([])
 const error = ref('')
@@ -137,6 +148,47 @@ function installAgain(p: Installed) {
   findReleases()
 }
 
+/// What a permission lets the plugin do, in words.
+function describe(permission: string): string {
+  const [action, target] = permission.split(':')
+  switch (action) {
+    case 'records.read': return `Read ${target} records`
+    case 'records.write': return `Read, create and change ${target} records`
+    case 'email.send': return 'Send email from your email accounts'
+    case 'http': return `Reach ${target} on the web`
+  }
+  return permission
+}
+
+/// When the plugin's code runs, in words.
+function moments(logic: Logic): string[] {
+  return [
+    ...(logic.beforeSave ?? []).map((o) => `Checks ${o} records before each save, and may change or stop it`),
+    ...(logic.events ?? []).map((o) => `Is told when ${o} records change`),
+    ...(logic.schedules ?? []).map((s) => `Runs “${s.name}” every ${s.every}`),
+  ]
+}
+
+// An installed plugin's code or log, opened below its row.
+const opened = ref<{ id: string; kind: 'code' | 'log' } | null>(null)
+const openedSources = ref<Record<string, string>>({})
+const openedLogs = ref<LogLine[]>([])
+
+async function open(p: Installed, kind: 'code' | 'log') {
+  if (opened.value?.id === p.id && opened.value.kind === kind) {
+    opened.value = null
+    return
+  }
+  const loaded = await step(async () => {
+    if (kind === 'code') openedSources.value = await api.get<Record<string, string>>(`/admin/plugins/${p.pluginId}/sources`)
+    else openedLogs.value = await api.get<LogLine[]>(`/admin/plugins/${p.pluginId}/logs`)
+    return true
+  })
+  if (loaded) opened.value = { id: p.id, kind }
+}
+
+const when = (at: string) => new Date(at).toLocaleString()
+
 const short = (commit: string) => commit.slice(0, 7)
 const label = (url: string) => url.replace(/^https:\/\//, '')
 
@@ -147,7 +199,7 @@ onMounted(load)
   <div class="page-header">
     <div>
       <h1>Plugins</h1>
-      <div class="sub">Objects other people have published in git repositories, installed by their address</div>
+      <div class="sub">Objects and code other people have published in git repositories, installed by their address</div>
     </div>
   </div>
 
@@ -197,6 +249,7 @@ onMounted(load)
         repository reach you only when you install again.
       </div>
 
+      <template v-if="preview.objects.length">
       <div class="section-title">It adds {{ preview.objects.length }} {{ preview.objects.length === 1 ? 'object' : 'objects' }}</div>
       <table class="table align-middle">
         <thead><tr><th>Object</th><th>API name</th><th>Fields</th><th></th></tr></thead>
@@ -209,9 +262,29 @@ onMounted(load)
           </tr>
         </tbody>
       </table>
-      <div v-if="preview.manifest.permissions?.length" class="small">
-        It asks for: <code v-for="p in preview.manifest.permissions" :key="p" class="permission">{{ p }}</code>
+      </template>
+      <template v-if="preview.manifest.logic">
+        <div class="section-title">It runs code</div>
+        <ul class="plain-list">
+          <li v-for="m in moments(preview.manifest.logic)" :key="m">{{ m }}</li>
+        </ul>
+        <p class="muted small">
+          The code runs in a locked box with no files or network of its own. It can only do what it asks for below.
+        </p>
+      </template>
+      <div v-if="preview.manifest.permissions?.length">
+        <div class="section-title">It asks to</div>
+        <ul class="plain-list">
+          <li v-for="p in preview.manifest.permissions" :key="p">{{ describe(p) }} <code class="muted small">{{ p }}</code></li>
+        </ul>
       </div>
+      <details v-if="preview.sources && Object.keys(preview.sources).length" class="sources">
+        <summary>Read its code ({{ Object.keys(preview.sources).length }} {{ Object.keys(preview.sources).length === 1 ? 'file' : 'files' }})</summary>
+        <div v-for="(text, name) in preview.sources" :key="name">
+          <div class="file-name"><code>{{ name }}</code></div>
+          <pre class="code">{{ text }}</pre>
+        </div>
+      </details>
       <div class="btn-row">
         <button class="btn btn-primary" :disabled="busy" @click="install">
           {{ preview.reinstall ? 'Install again' : 'Install' }}
@@ -249,11 +322,38 @@ onMounted(load)
             </td>
             <td class="right">
               <div class="btn-row end">
+                <template v-if="p.manifest.logic">
+                  <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">Code</button>
+                  <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">Log</button>
+                </template>
                 <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
                 <template v-else>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">Install again</button>
                   <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">Delete</button>
                 </template>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="opened?.id === p.id">
+            <td colspan="6">
+              <div v-if="opened.kind === 'code'" class="opened">
+                <div v-for="m in moments(p.manifest.logic!)" :key="m" class="small">{{ m }}</div>
+                <div v-for="(text, name) in openedSources" :key="name">
+                  <div class="file-name"><code>{{ name }}</code></div>
+                  <pre class="code">{{ text }}</pre>
+                </div>
+              </div>
+              <div v-else class="opened">
+                <div v-if="!openedLogs.length" class="muted">Nothing logged yet. Lines the code logs, and its failures, show here.</div>
+                <table v-else class="table table-sm log">
+                  <tbody>
+                    <tr v-for="line in openedLogs" :key="line.id" :class="{ 'text-danger': line.level === 'error', 'text-warning-emphasis': line.level === 'warn' }">
+                      <td class="nowrap muted small">{{ when(line.at) }}</td>
+                      <td class="nowrap small"><code>{{ line.hook }}</code></td>
+                      <td class="small">{{ line.message }}</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </td>
           </tr>
@@ -300,8 +400,16 @@ onMounted(load)
 <style scoped>
 .release-select { width: auto; }
 .preview { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bs-border-color); }
-.permission { margin-right: 6px; }
 .remove-panel { padding: 8px 4px; display: grid; gap: 10px; }
+.plain-list { margin: 0 0 12px; padding-left: 20px; }
+.sources { margin: 12px 0; }
+.sources summary { cursor: pointer; font-weight: 600; }
+.file-name { margin-top: 10px; }
+pre.code { max-height: 320px; overflow: auto; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color);
+  border-radius: 6px; padding: 10px; font-size: 12.5px; white-space: pre; margin: 4px 0 0; }
+.opened { padding: 8px 4px; }
+.log td { border: 0; padding: 2px 8px; }
+.nowrap { white-space: nowrap; width: 1%; }
 .confirm-field { max-width: 320px; }
 .btn-row.end { justify-content: flex-end; }
 .preview .table { margin-bottom: 16px; }
