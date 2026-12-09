@@ -1,0 +1,20 @@
+{
+  "apiName": "grants__grant",
+  "label": "Grant",
+  "labelPlural": "Grants",
+  "nameField": "name",
+  "fields": [
+    { "apiName": "name", "label": "Name", "type": "text", "required": true },
+    { "apiName": "funder", "label": "Funder", "type": "reference", "referenceTo": "grants__funder" },
+    { "apiName": "amount", "label": "Amount", "type": "currency" },
+    {
+      "apiName": "status", "label": "Status", "type": "picklist",
+      "picklistValues": [
+        { "value": "applied", "label": "Applied", "active": true },
+        { "value": "awarded", "label": "Awarded", "active": true },
+        { "value": "declined", "label": "Declined", "active": true }
+      ]
+    },
+    { "apiName": "deadline", "label": "Report deadline", "type": "date" }
+  ]
+}

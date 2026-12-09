@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "grants",
+  "name": "Grant Tracking",
+  "version": "1.0.0",
+  "description": "Funders, the grants they make, and a page to see each funder's grants at a glance.",
+  "author": "Mission Flow",
+  "minMissionFlowVersion": "0.1.0",
+  "setup": {
+    "objects": ["objects/funder.json", "objects/grant.json"]
+  },
+  "logic": {
+    "entry": "logic/index.ts",
+    "beforeSave": ["grants__grant"],
+    "schedules": [{ "name": "remindDeadlines", "every": "day" }]
+  },
+  "screens": [
+    { "id": "overview", "title": "Grants by funder" }
+  ]
+}
