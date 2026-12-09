@@ -183,6 +183,7 @@ default, so an empty file — or none — is fine to start with.
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's credentials |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `EVENT_RETENTION_DAYS` / `EVENT_LAG_SECONDS` | `7` / `5` | The [event feed](../integrations/events.md) |
+| `EMAIL_DELIVERY` | unset | `log` to log [email](../admin/email.md) instead of sending it |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), at least 32 characters. Keep a copy off the server |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 

@@ -28,6 +28,9 @@ type Config struct {
 	// transaction cannot commit behind a consumer's cursor.
 	EventRetentionDays int
 	EventLagSeconds    float64
+	// EmailLogOnly is EMAIL_DELIVERY=log: email is logged, marked sent, and
+	// never handed to a provider, for trying Mission Flow out.
+	EmailLogOnly bool
 }
 
 // FromEnvironment reads the settings through getenv, usually os.Getenv.
@@ -39,6 +42,7 @@ func FromEnvironment(getenv func(string) string) Config {
 		WebRoot:            getenv("WEB_ROOT"),
 		EventRetentionDays: max(intOr(getenv("EVENT_RETENTION_DAYS"), 7), 1),
 		EventLagSeconds:    max(floatOr(getenv("EVENT_LAG_SECONDS"), 5), 0),
+		EmailLogOnly:       strings.EqualFold(getenv("EMAIL_DELIVERY"), "log"),
 	}
 	if c.DatabaseURL == "" {
 		c.DatabaseURL = db.DefaultURL

@@ -254,6 +254,71 @@ The ticked fields of each choice are sent to the page, so anyone filling in
 the form can see them. Tick only what people may see. Sealed (encrypted)
 fields cannot be ticked.
 
+## Putting a form on another site
+
+A form can sit on any web page, such as your own website, as well as at its
+own link. Open the form, and under **Put it on another site** pick a look and
+copy the code. Paste it into the page where the form should appear:
+
+```html
+<div data-mission-flow-form="gala"></div>
+<script src="https://crm.example.org/embed/form.js" async></script>
+```
+
+![Put it on another site: a choice of look, the code to paste, and Copy the code](../images/form-embed-code.png)
+
+The form is drawn into the page itself, not in a frame, so it is as wide as
+the space you give it and grows as people add rows. Entries arrive in
+Mission Flow as they do from the form's link.
+
+There are two looks:
+
+- **Mission Flow's look** keeps the styling the form has at its own link,
+  with your accent colour from Branding. It is sealed off from the page, so
+  the page's styles do not change it and it does not change the page.
+- **The site's own look** (`data-style="page"`) brings no fonts, colours or
+  borders of its own, so the page's styles apply. It keeps only what the
+  form needs to work: questions side by side where you set a width, and the
+  lookup list and help bubbles floating over the form. Its inputs and
+  buttons carry Bootstrap's class names (`form-control`, `form-select`,
+  `btn`, `btn-primary`, `alert`), so a site built on Bootstrap styles it with
+  no extra work; any other site can style those classes, or the whole form
+  through `.mf-embed`.
+
+![The same form on a venue's website, in Mission Flow's look and in the site's own look](../images/form-embed.png)
+
+A few more settings go on the `div`:
+
+| Setting | What it does |
+| --- | --- |
+| `data-prefill` | Fills the form in, with the same JSON as a [prefill link](#prefill-links). |
+| `data-theme="dark"` | Draws Mission Flow's look in its dark colours. |
+
+An `?entry=` on the page's own address fills the form in too, so prefill
+links work on your site as well. The script can go anywhere on the page, once
+for any number of forms. A page that adds a form after loading, such as a
+single-page app, calls `MissionFlow.embedForms()` to draw it.
+
+The form is open to every site: anyone can copy the code, as anyone can share
+its link. To stop it, untick **Open**.
+
+## Confirmation email
+
+A form can email each person who fills it in, at the address they gave, once
+their entry is saved. Under **Confirmation email**, tick **Email a confirmation
+to the person who fills it in**, then choose:
+
+| Setting | What it does |
+| --- | --- |
+| **Send from** | The [email account](email.md) it comes from |
+| **Send to the answer to** | The form's Email question; it can be encrypted |
+| **Subject** and **Message** | The email itself, in plain text |
+
+Everyone gets the same message: answers are not merged into it. A person who
+leaves the email question blank gets nothing. The confirmation appears in the
+[send log](email.md#the-send-log), linked to the form's entries, and the entry
+is saved even if the email later fails.
+
 ## Statuses
 
 The steps an entry moves through, in order. A new entry takes the first. Up to
@@ -299,4 +364,4 @@ recorded in the [audit log](audit-log.md).
 
 ---
 
-Next: [Importing records](importing.md)
+Next: [Email](email.md)

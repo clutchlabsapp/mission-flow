@@ -129,6 +129,30 @@ type Definition struct {
 	Statuses       []string `json:"statuses"`
 	SubmitLabel    *string  `json:"submitLabel,omitempty"`
 	SuccessMessage *string  `json:"successMessage,omitempty"`
+	// ConfirmationEmail, when set, emails the person who filled the form in.
+	ConfirmationEmail *ConfirmationEmail `json:"confirmationEmail,omitempty"`
+}
+
+// ConfirmationEmail is the message a form sends each person who fills it
+// in, to the address they gave. It is the same for everyone: plain text,
+// with no answers merged in.
+type ConfirmationEmail struct {
+	// AccountID is the email account it is sent from.
+	AccountID string `json:"accountId"`
+	// ToQuestion is the email question whose answer it goes to.
+	ToQuestion string `json:"toQuestion"`
+	Subject    string `json:"subject"`
+	Body       string `json:"body"`
+}
+
+// ConfirmationTo is the address an entry's confirmation goes to, or empty
+// when the form sends none or the person left the question blank.
+func (d Definition) ConfirmationTo(data meta.Data) string {
+	if d.ConfirmationEmail == nil {
+		return ""
+	}
+	to, _ := data[d.ConfirmationEmail.ToQuestion].(string)
+	return strings.TrimSpace(to)
 }
 
 // Questions is every question, in order.
@@ -376,6 +400,29 @@ func Validate(form Form) error {
 			return fail("Status '%s' is listed twice", status)
 		}
 		seen[strings.ToLower(status)] = true
+	}
+	return checkConfirmation(definition)
+}
+
+// checkConfirmation: a confirmation goes to an email question, and says
+// something.
+func checkConfirmation(d Definition) error {
+	c := d.ConfirmationEmail
+	if c == nil {
+		return nil
+	}
+	if strings.TrimSpace(c.AccountID) == "" {
+		return fail("Choose the email account the confirmation is sent from")
+	}
+	q, ok := d.Question(c.ToQuestion)
+	if !ok || q.Type != meta.TypeEmail {
+		return fail("Choose the email question the confirmation goes to")
+	}
+	if strings.TrimSpace(c.Subject) == "" || strings.ContainsAny(c.Subject, "\r\n") {
+		return fail("Give the confirmation email a one-line subject")
+	}
+	if strings.TrimSpace(c.Body) == "" {
+		return fail("Write the confirmation email's message")
 	}
 	return nil
 }

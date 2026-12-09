@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && vite build -c vite.embed.config.ts",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --no-warnings --test \"src/**/*.test.ts\""
   },

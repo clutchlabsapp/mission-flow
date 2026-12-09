@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema}
 }
 
 func timestamps() []Column {
@@ -103,6 +103,63 @@ var helpTables = []Table{
 		{Name: "file_id", Type: UUID, Required: true, References: "files", OnDelete: "CASCADE"},
 		{Name: "uploaded_by", Type: UUID},
 		{Name: "created_at", Type: DateTime},
+	}},
+}
+
+// emailSchema adds the accounts Mission Flow sends email through, and the
+// outbox: every message waits there until the sender hands it to the
+// account's provider, and stays as the record of what went to whom.
+var emailSchema = Migration{Name: "0004_email", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, emailTables...); err != nil {
+		return err
+	}
+	desc := func(column string) string { return Descending(column, tx.DB.Flavor) }
+	return tx.Exec(ctx,
+		"CREATE INDEX email_messages_due_idx ON email_messages (status, next_attempt_at)",
+		"CREATE INDEX email_messages_record_idx ON email_messages (object_api_name, record_id, "+desc("created_at")+")",
+		"CREATE INDEX email_messages_created_idx ON email_messages ("+desc("created_at")+")")
+}}
+
+var emailTables = []Table{
+	{Name: "email_accounts", Unique: [][]string{{"name"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "name", Type: Text, Required: true},
+		{Name: "from_address", Type: Text, Required: true},
+		{Name: "from_name", Type: Text},
+		{Name: "provider", Type: Text, Required: true},
+		// settings is what the provider needs that is not secret: a host and
+		// port, a user name, an app's client id.
+		{Name: "settings", Type: JSON, Required: true},
+		// secret is the password, key or client secret, and refresh_token the
+		// Microsoft or Google sign-in; both sealed with the encryption key.
+		{Name: "secret", Type: Text},
+		{Name: "refresh_token", Type: Text},
+		{Name: "connected_as", Type: Text},
+		// allowed_profiles may send from the account; administrators always may.
+		{Name: "allowed_profiles", Type: JSON, Required: true},
+		{Name: "is_active", Type: Bool, Required: true, Default: "TRUE"},
+		{Name: "created_by", Type: UUID},
+	}, timestamps())},
+	{Name: "email_messages", Columns: []Column{
+		IDColumn,
+		{Name: "account_id", Type: UUID, References: "email_accounts", OnDelete: "SET NULL"},
+		{Name: "from_address", Type: Text, Required: true},
+		{Name: "to_address", Type: Text, Required: true},
+		{Name: "subject", Type: Text, Required: true},
+		{Name: "body", Type: Text, Required: true},
+		{Name: "status", Type: Text, Required: true},
+		{Name: "attempts", Type: Int, Required: true, Default: "0"},
+		{Name: "next_attempt_at", Type: DateTime},
+		{Name: "last_error", Type: Text},
+		{Name: "sent_at", Type: DateTime},
+		// What the message was sent about: a record, or a form's entry.
+		{Name: "object_api_name", Type: Text},
+		{Name: "record_id", Type: UUID},
+		{Name: "form_id", Type: UUID},
+		{Name: "entry_id", Type: UUID},
+		{Name: "created_by", Type: UUID},
+		{Name: "created_at", Type: DateTime, Required: true},
+		{Name: "updated_at", Type: DateTime},
 	}},
 }
 

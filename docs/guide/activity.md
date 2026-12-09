@@ -67,6 +67,33 @@ A comment that mentions a record also appears in that record's comments, marked
 "mentioned this on" with a link back. You can delete your own comments;
 administrators can delete anyone's.
 
+## Email someone from a record
+
+Records show an **Emails** box when your administrator has given your profile
+an email account to send from.
+
+1. Select **Write an email**.
+2. Pick the account it goes **From**.
+3. Check **To**: it starts with the record's email address, and offers the
+   others it has.
+4. Write a **Subject** and **Message**. Email is plain text.
+5. Select **Send**.
+
+The message is sent within a few seconds, and listed in the box with its
+status: **waiting**, **sent** or **failed**. Select one to read it again.
+
+![An email listed on a person's page, opened to show its text](../images/record-emails.png)
+
+Everyone who can see the record sees what was sent about it. Once it is sent,
+the email is also saved as an Email [interaction](#log-a-call-email-or-meeting)
+on the person, so it shows in their history with your calls and meetings.
+
+Replies go to the account's own mailbox, not into Mission Flow, so log anything
+that matters in them as an interaction yourself.
+
+If a message failed, ask an administrator: the send log on **Setup → Email**
+says why, and can send it again.
+
 ---
 
 Next: [Initiatives](initiatives.md)

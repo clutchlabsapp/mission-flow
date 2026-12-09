@@ -394,6 +394,42 @@ A prefill link (`?entry=`) is decoded into the page's starting answers;
 the server treats it as `Prefill`, which may set hidden questions but never
 calculated ones.
 
+`PublicForm.vue` draws a form both at `/f/` and on other sites. The embed is
+a second Vite build (`vite.embed.config.ts`) into `dist/embed`: `form.js`,
+with Vue in it, and `form.css`, the app's stylesheet. The script points
+`apiConfig` at the server it was loaded from and sends no cookie, which the
+API's open CORS needs. Mission Flow's look mounts the form in a shadow root
+holding `form.css` and the branding colours; the page's look mounts it in the
+page with only `embed/page.css`, every rule inside `:where()` so the site's
+own rules always win.
+
+## Email
+
+`server/internal/email` sends through each account's SMTP server, using
+go-mail; SES and SendGrid are fixed SMTP hosts, and Office 365 and Gmail sign
+in with XOAUTH2. Nothing sends inline: `email.Queue` writes a row to
+`email_messages`, and the `Worker` started by `serve` claims due rows (an
+`UPDATE … WHERE status = 'queued'`, so two servers never take the same one),
+sends, and marks each sent, queued for a retry (1, 5, 30, 120 minutes) or
+failed. `PermanentError` skips the retries. On start it requeues rows a
+stopped server left `sending`.
+
+Account secrets and refresh tokens are sealed like encrypted fields, bound to
+`_email.secret` and `_email.refreshToken`; `email.KeySchemas` makes startup
+demand the key once any exist, and `rekey` re-seals them. `SignIns` trades a
+refresh token for an access token, caches it until a minute before expiry,
+and stores the new refresh token Microsoft returns on each use. Sign-in
+state for the authorization-code flow is random and held in memory for 15
+minutes, tied to the admin who started it. `EMAIL_DELIVERY=log` swaps in
+`LogSender`.
+
+The worker's `OnSent` hook runs after a message is marked sent; `serve` sets
+it to `App.LogEmailInteraction`, which creates an `interaction` record on the
+person: the record it was sent from, or else the first person whose
+unencrypted email field matches the recipient, ignoring case. Fields are
+filled only where the object still has them, and a failure is logged, never
+returned, so it cannot resend the email.
+
 ## Help pages
 
 `make build-docs` (and the Dockerfile) copies `docs/` into

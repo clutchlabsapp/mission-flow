@@ -17,7 +17,8 @@ shell or set them in your process manager.
 | `ADMIN_PASSWORD` | `changeme123` | That administrator's password, the same way |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before pruning |
 | `EVENT_LAG_SECONDS` | `5` | How long an event is withheld from the feed so out-of-order commits settle. Must exceed your slowest write; the server warns when one outruns it |
-| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields). At least 32 characters; `go run . generate-key` (in `server/`) makes one |
+| `EMAIL_DELIVERY` | unset | `log` writes [email](../admin/email.md) to the server log and marks it sent, without delivering it. For trying Mission Flow out |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields) and saved [email](../admin/email.md) passwords and sign-ins. At least 32 characters; `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 | `WEB_ROOT` | unset | A folder of built web app files to serve instead of the ones built into the server. Unset, the server serves its own; with neither, it serves the API alone |
 

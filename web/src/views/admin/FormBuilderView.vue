@@ -9,6 +9,7 @@ import LookupEditor from '../../components/LookupEditor.vue'
 import { workForm, type Related } from '../../forms'
 import { followRelated } from '../../related'
 import { apiNameFromLabel } from '../../labels'
+import { docs } from '../../help'
 import { useUnsavedGuard } from '../../unsaved'
 import {
   ENCRYPTABLE, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
@@ -40,6 +41,25 @@ const isAutoNamed = (field: object) => autoNamed.has(toRaw(field))
 const nameTyped = (field: object) => autoNamed.delete(toRaw(field))
 
 const isNew = computed(() => !route.params.id)
+
+/** The code another site pastes to show the form, in the look picked: the
+ *  form's own, or the site's. */
+const embedLook = ref<'app' | 'page'>('app')
+const embedCopied = ref(false)
+const embedCode = computed(() => [
+  `<div data-mission-flow-form="${slug.value}"${embedLook.value === 'page' ? ' data-style="page"' : ''}></div>`,
+  `<script src="${location.origin}/embed/form.js" async></` + 'script>',
+].join('\n'))
+
+async function copyEmbed() {
+  try {
+    await navigator.clipboard.writeText(embedCode.value)
+    embedCopied.value = true
+    window.setTimeout(() => (embedCopied.value = false), 2000)
+  } catch {
+    // Without clipboard access the code can still be selected and copied.
+  }
+}
 
 const { markSaved } = useUnsavedGuard(() => ({
   name: name.value, slug: slug.value, isActive: isActive.value, definition: definition.value,
@@ -96,6 +116,26 @@ function answersFor(q: FormQuestion, column?: FormColumn) {
 const qid = (section: number, index: number, part: string) => `q-${section}-${index}-${part}`
 
 const questions = computed(() => definition.value.sections.flatMap((s) => s.fields))
+
+/** Accounts a confirmation can be sent from, and the questions it can go to. */
+const emailAccounts = ref<{ id: string; name: string; fromAddress: string; isActive: boolean }[]>([])
+api.get<{ accounts: typeof emailAccounts.value }>('/admin/email/accounts')
+  .then((list) => { emailAccounts.value = list.accounts })
+  .catch(() => {})
+const emailQuestions = computed(() => questions.value.filter((q) => q.type === 'email'))
+const confirming = computed({
+  get: () => !!definition.value.confirmationEmail,
+  set: (on: boolean) => {
+    definition.value.confirmationEmail = on
+      ? {
+          accountId: emailAccounts.value.length === 1 ? emailAccounts.value[0].id : '',
+          toQuestion: emailQuestions.value.length === 1 ? emailQuestions.value[0].apiName : '',
+          subject: 'We received your entry',
+          body: 'Thank you. We have received your entry.',
+        }
+      : undefined
+  },
+})
 
 const toSlug = (text: string) =>
   text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
@@ -313,6 +353,25 @@ watch(() => route.params.id, () => {
     </label>
   </div></div>
 
+  <div v-if="!isNew" class="card"><div class="card-body">
+    <div class="section-title">Put it on another site</div>
+    <p class="muted embed-intro">Paste this into any web page where the form should appear.</p>
+    <div class="embed-looks">
+      <label class="check">
+        <input class="form-check-input" type="radio" name="embed-look" value="app" v-model="embedLook" />
+        Mission Flow's look
+        <HelpTip text="The form keeps the styling it has here, sealed off from the site's, so neither changes the other." label="Help for Mission Flow's look" />
+      </label>
+      <label class="check">
+        <input class="form-check-input" type="radio" name="embed-look" value="page" v-model="embedLook" />
+        The site's own look
+        <HelpTip text="The form brings no fonts or colours of its own, so the site's styles apply. Its inputs and buttons carry Bootstrap's class names (`form-control`, `btn`, `btn-primary`), so a site built on Bootstrap styles it with no extra work." label="Help for the site's own look" />
+      </label>
+    </div>
+    <textarea class="form-control mono embed-code" readonly rows="2" :value="embedCode" aria-label="Code to put the form on another site" @focus="($event.target as HTMLTextAreaElement).select()" />
+    <button class="btn btn-outline-secondary btn-sm" type="button" @click="copyEmbed">{{ embedCopied ? 'Copied' : 'Copy the code' }}</button>
+  </div></div>
+
   <div class="card"><div class="card-body">
     <div class="section-title">What people see</div>
     <div class="field">
@@ -466,6 +525,49 @@ watch(() => route.params.id, () => {
     </div>
     <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">Add a status</button>
   </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">
+      Confirmation email
+      <HelpTip :text="`Emails the person who filled the form in, at the address they gave, once their entry is saved. Everyone gets the same message. [Email accounts](${docs.email})`" label="Help for the confirmation email" />
+    </div>
+    <label class="form-check">
+      <input class="form-check-input" type="checkbox" v-model="confirming" />
+      Email a confirmation to the person who fills it in
+    </label>
+    <template v-if="definition.confirmationEmail">
+      <div v-if="!emailAccounts.length" class="alert alert-warning">
+        There are no email accounts to send from yet. Add one in <router-link to="/admin/email">Setup › Email</router-link>.
+      </div>
+      <div v-if="!emailQuestions.length" class="alert alert-warning">
+        Add an Email question first: the confirmation goes to the address given there.
+      </div>
+      <div class="grid cols-2">
+        <div class="field">
+          <label for="confirm-from">Send from <span class="req">*</span></label>
+          <select id="confirm-from" class="form-select" v-model="definition.confirmationEmail.accountId">
+            <option value="">Choose an account</option>
+            <option v-for="a in emailAccounts" :key="a.id" :value="a.id">{{ a.name }} ({{ a.fromAddress }}){{ a.isActive ? '' : ' — off' }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="confirm-to">Send to the answer to <span class="req">*</span></label>
+          <select id="confirm-to" class="form-select" v-model="definition.confirmationEmail.toQuestion">
+            <option value="">Choose a question</option>
+            <option v-for="q in emailQuestions" :key="q.apiName" :value="q.apiName">{{ q.label }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="confirm-subject">Subject <span class="req">*</span></label>
+        <input id="confirm-subject" class="form-control" v-model="definition.confirmationEmail.subject" type="text" maxlength="300" />
+      </div>
+      <div class="field">
+        <label for="confirm-body">Message <span class="req">*</span></label>
+        <textarea id="confirm-body" class="form-control" v-model="definition.confirmationEmail.body" rows="5" />
+      </div>
+    </template>
+  </div></div>
   </div>
 
   <aside class="builder-preview"><div class="card"><div class="card-body">
@@ -510,6 +612,9 @@ watch(() => route.params.id, () => {
 .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 0; white-space: nowrap; }
 .rows { width: 90px; }
 .mono { font-family: var(--bs-font-monospace); }
+.embed-intro { margin-bottom: 8px; }
+.embed-looks { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 10px; }
+.embed-code { font-size: 12px; margin-bottom: 8px; resize: vertical; }
 @media (max-width: 720px) {
   .column-row { grid-template-columns: 1fr 1fr; }
 }

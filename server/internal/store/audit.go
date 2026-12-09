@@ -56,6 +56,11 @@ const (
 	AuditTokenUpdated = "token.updated"
 	AuditTokenRevoked = "token.revoked"
 
+	AuditEmailAccountCreated = "emailAccount.created"
+	AuditEmailAccountUpdated = "emailAccount.updated"
+	AuditEmailAccountDeleted = "emailAccount.deleted"
+	AuditEmailSignedIn       = "emailAccount.signedIn"
+
 	// AuditViewExported is the deliberate act of taking a view's rows away
 	// as a file; running a view is ordinary browsing and is not recorded.
 	AuditViewExported = "view.exported"

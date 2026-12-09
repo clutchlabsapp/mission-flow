@@ -162,3 +162,42 @@ func TestEncryptedAnswersAreSealedAtRestAndOpenForAdmins(t *testing.T) {
 		t.Errorf("still sealed: %s", raw)
 	}
 }
+
+// A form with a confirmation emails the address the person gave, once
+// their entry is saved, and the public page does not reveal the setup.
+func TestFormConfirmationsAreQueued(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, IsAdmin: true}
+	var account emailAccountView
+	callAs(t, a, admin, "POST", "/api/admin/email/accounts", `{"name":"Office","fromAddress":"hello@example.org",
+		"provider":"sendgrid","secret":"SG.key"}`, &account)
+	form := func(accountID string) string {
+		return `{"name":"Sign up","slug":"sign-up","definition":{"title":"Join us","sections":[{"fields":[
+			{"apiName":"name","label":"Your name","type":"text"},
+			{"apiName":"email","label":"Email","type":"email","encrypted":true}]}],
+			"confirmationEmail":{"accountId":"` + accountID + `","toQuestion":"email","subject":"Thanks","body":"We got it."}}}`
+	}
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", form("0F8FAD5B-D9CB-469F-A165-70867728950E"), nil); w.Code != http.StatusBadRequest {
+		t.Errorf("an unknown account: %d %s", w.Code, w.Body)
+	}
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", form(account.ID), &made); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, nil, "GET", "/api/forms/sign-up", "", nil); strings.Contains(w.Body.String(), "We got it") {
+		t.Errorf("the public page shows the confirmation: %s", w.Body)
+	}
+	callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Ann"}}`, nil)
+	if w := callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Bo","email":"bo@example.org"}}`, nil); w.Code != 200 {
+		t.Fatalf("submit: %d %s", w.Code, w.Body)
+	}
+	queued, err := a.outbox().Recent(t.Context(), "", 10, 0)
+	if err != nil || len(queued) != 1 {
+		t.Fatalf("queued %+v %v", queued, err)
+	}
+	m := queued[0]
+	if m.ToAddress != "bo@example.org" || m.Subject != "Thanks" || m.Body != "We got it." || *m.FormID != made.ID || m.EntryID == nil {
+		t.Errorf("queued %+v", m)
+	}
+}

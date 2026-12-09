@@ -21,6 +21,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
@@ -111,12 +112,16 @@ func run(args []string, log *slog.Logger) error {
 	}
 	syncHelp(ctx, database, help.Docs(), log)
 
+	handler := app.New(cfg, database, fields, log)
+	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
+	handler.Email.OnSent = handler.LogEmailInteraction
 	server := &http.Server{
 		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
-		Handler:           withWebApp(cfg.WebRoot, app.New(cfg, database, fields, log).Handler(), log),
+		Handler:           withWebApp(cfg.WebRoot, handler.Handler(), log),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
+	go handler.Email.Run(ctx, 30*time.Second)
 	failed := make(chan error, 1)
 	go func() {
 		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env)
@@ -131,6 +136,19 @@ func run(args []string, log *slog.Logger) error {
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return server.Shutdown(shutdown)
+}
+
+// emailWorker is the outbox's sender: the providers' SMTP servers, or only
+// the log when EMAIL_DELIVERY=log.
+func emailWorker(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) (*email.Worker, *email.SignIns) {
+	accounts := email.Store{DB: database, Cipher: fields}
+	signIns := &email.SignIns{Store: accounts}
+	var sender email.Sender = email.SMTPSender{SignIns: signIns}
+	if cfg.EmailLogOnly {
+		log.Warn("EMAIL_DELIVERY=log: email is logged and marked sent, never delivered")
+		sender = email.LogSender{Log: log}
+	}
+	return email.NewWorker(accounts, sender, log), signIns
 }
 
 // Prepared is an open database with its tables up to date and the
@@ -172,8 +190,13 @@ func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
 	if err == nil {
 		sealedForms, err = forms.KeySchemas(ctx, database)
 	}
+	// So do email accounts' passwords and sign-ins.
+	var sealedEmail []meta.ObjectSchema
 	if err == nil {
-		err = fields.Verify(ctx, database, append(slices.Clip(schemas), sealedForms...))
+		sealedEmail, err = email.KeySchemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail))
 	}
 	if err != nil {
 		database.Close()

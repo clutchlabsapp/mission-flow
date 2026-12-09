@@ -1,0 +1,19 @@
+/* The Mission Flow look, inside the form's shadow root. Bootstrap styles
+   html and body, which a shadow root has neither of, so the box the form
+   sits in takes their part. Sizes are in rem, so they follow the page's own
+   root font size. */
+:host { display: block; }
+.mf-embed {
+  container-type: inline-size;
+  font-family: var(--bs-body-font-family);
+  font-size: var(--bs-body-font-size);
+  font-weight: var(--bs-body-font-weight);
+  line-height: var(--bs-body-line-height);
+  color: var(--bs-body-color);
+  text-align: left;
+  -webkit-text-size-adjust: 100%;
+}
+/* The page decides how wide the form is, not the screen. */
+@container (max-width: 480px) {
+  .form-grid > .cell, .form-grid > .cell.new-row { grid-column: 1 / -1; }
+}

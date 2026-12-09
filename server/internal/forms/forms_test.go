@@ -104,6 +104,18 @@ func TestValidateRefusesFormsThatCannotWork(t *testing.T) {
 		"width":        {func(f *Form) { question(f, 0).Width = 5 }, "'Name' must take a quarter"},
 		"status twice": {func(f *Form) { f.Definition.Statuses = []string{"New", "new"} }, "listed twice"},
 		"long status":  {func(f *Form) { f.Definition.Statuses = []string{strings.Repeat("x", 41)} }, "longer than 40"},
+		"confirm to a name": {func(f *Form) {
+			f.Definition.ConfirmationEmail = &ConfirmationEmail{AccountID: "a", ToQuestion: "name", Subject: "Thanks", Body: "Got it"}
+		}, "the email question"},
+		"confirm with no subject": {func(f *Form) {
+			f.Definition.ConfirmationEmail = &ConfirmationEmail{AccountID: "a", ToQuestion: "email", Subject: "Hi\nBcc: x", Body: "Got it"}
+		}, "one-line subject"},
+		"confirm from nowhere": {func(f *Form) {
+			f.Definition.ConfirmationEmail = &ConfirmationEmail{ToQuestion: "email", Subject: "Thanks", Body: "Got it"}
+		}, "email account"},
+		"confirm well": {func(f *Form) {
+			f.Definition.ConfirmationEmail = &ConfirmationEmail{AccountID: "a", ToQuestion: "email", Subject: "Thanks", Body: "Got it"}
+		}, ""},
 	}
 	for name, c := range cases {
 		form := sample(t)

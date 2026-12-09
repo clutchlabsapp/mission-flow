@@ -424,6 +424,17 @@ export interface FormDefinition {
   statuses: string[]
   submitLabel?: string
   successMessage?: string
+  /** Emailed to the person who filled it in, at the address they gave. */
+  confirmationEmail?: ConfirmationEmail
+}
+
+/** The same plain-text message for everyone: no answers merged in. */
+export interface ConfirmationEmail {
+  accountId: string
+  /** The email question whose answer it goes to. */
+  toQuestion: string
+  subject: string
+  body: string
 }
 
 /** A form anyone with its link can fill in. */

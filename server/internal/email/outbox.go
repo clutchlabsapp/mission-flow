@@ -1,0 +1,246 @@
+package email
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+)
+
+// Status is where a message is on its way out.
+type Status string
+
+const (
+	// Queued is waiting for the sender, for the first time or to try again.
+	Queued Status = "queued"
+	// Sending is in the sender's hands now.
+	Sending Status = "sending"
+	// Sent was accepted by the provider.
+	Sent Status = "sent"
+	// Failed was given up on; an administrator can send it again.
+	Failed Status = "failed"
+)
+
+func (s *Status) UnmarshalJSON(data []byte) error {
+	return meta.DecodeEnum(data, s, Queued, Sending, Sent, Failed)
+}
+
+// Message is one email in the outbox.
+type Message struct {
+	ID            string     `json:"id"`
+	AccountID     *string    `json:"accountId,omitempty"`
+	FromAddress   string     `json:"fromAddress"`
+	ToAddress     string     `json:"toAddress"`
+	Subject       string     `json:"subject"`
+	Body          string     `json:"body"`
+	Status        Status     `json:"status"`
+	Attempts      int        `json:"attempts"`
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+	LastError     *string    `json:"lastError,omitempty"`
+	SentAt        *time.Time `json:"sentAt,omitempty"`
+	// What it was sent about: a record, or a form entry.
+	ObjectAPIName *string    `json:"objectApiName,omitempty"`
+	RecordID      *string    `json:"recordId,omitempty"`
+	FormID        *string    `json:"formId,omitempty"`
+	EntryID       *string    `json:"entryId,omitempty"`
+	CreatedBy     *string    `json:"createdBy,omitempty"`
+	CreatedAt     time.Time  `json:"createdAt"`
+	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
+}
+
+// Limits on what one message may hold. Plain text, one recipient.
+const (
+	MaxSubject = 300
+	MaxBody    = 100_000
+)
+
+// CheckMessage is the first problem with a message about to be queued.
+func CheckMessage(to, subject, body string) error {
+	switch {
+	case !IsAddress(to):
+		return api.Fail(400, "The To address is not an email address")
+	case strings.TrimSpace(subject) == "":
+		return api.Fail(400, "Give the email a subject")
+	case strings.ContainsAny(subject, "\r\n"):
+		return api.Fail(400, "The subject must be one line")
+	case len(subject) > MaxSubject:
+		return api.Fail(400, "The subject is too long")
+	case strings.TrimSpace(body) == "":
+		return api.Fail(400, "Write the email's message")
+	case len(body) > MaxBody:
+		return api.Fail(400, "The message is too long")
+	}
+	return nil
+}
+
+const messageColumns = `id, account_id, from_address, to_address, subject, body, status, attempts, next_attempt_at,
+	last_error, sent_at, object_api_name, record_id, form_id, entry_id, created_by, created_at, updated_at`
+
+func scanMessage(scan func(...any) error) (Message, error) {
+	var (
+		m                                    Message
+		id, account, record, form, entry, by db.NullID
+		next, sent, created, updated         db.NullTime
+		lastError, object                    sql.NullString
+	)
+	err := scan(&id, &account, &m.FromAddress, &m.ToAddress, &m.Subject, &m.Body, &m.Status, &m.Attempts, &next,
+		&lastError, &sent, &object, &record, &form, &entry, &by, &created, &updated)
+	if err != nil {
+		return m, err
+	}
+	m.ID, m.AccountID, m.RecordID, m.FormID, m.EntryID, m.CreatedBy = id.ID, account.Ptr(), record.Ptr(), form.Ptr(), entry.Ptr(), by.Ptr()
+	m.NextAttemptAt, m.SentAt, m.UpdatedAt = next.Ptr(), sent.Ptr(), updated.Ptr()
+	if c := created.Ptr(); c != nil {
+		m.CreatedAt = *c
+	}
+	if lastError.Valid {
+		m.LastError = &lastError.String
+	}
+	if object.Valid {
+		m.ObjectAPIName = &object.String
+	}
+	return m, nil
+}
+
+// Executor is the database or a transaction.
+type Executor interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// Queue puts a message in the outbox, due now, through exec: the database,
+// or a transaction that also saves what the message is about.
+func Queue(ctx context.Context, exec Executor, flavor db.Flavor, m *Message) error {
+	now := time.Now()
+	m.ID, m.Status, m.Attempts, m.CreatedAt, m.NextAttemptAt = db.NewID(), Queued, 0, now, &now
+	id := func(value *string) any {
+		if value == nil {
+			return nil
+		}
+		return flavor.ID(*value)
+	}
+	_, err := exec.ExecContext(ctx, `INSERT INTO email_messages (`+messageColumns+`)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, NULL, NULL, $9, $10, $11, $12, $13, $8, $8)`,
+		flavor.ID(m.ID), id(m.AccountID), m.FromAddress, m.ToAddress, m.Subject, m.Body, string(Queued), flavor.Time(now),
+		m.ObjectAPIName, id(m.RecordID), id(m.FormID), id(m.EntryID), id(m.CreatedBy))
+	return err
+}
+
+// Outbox reads the messages and moves them through their statuses.
+type Outbox struct{ DB *db.DB }
+
+func (o Outbox) list(ctx context.Context, where string, args ...any) ([]Message, error) {
+	rows, err := o.DB.Read.QueryContext(ctx, `SELECT `+messageColumns+` FROM email_messages `+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []Message{}
+	for rows.Next() {
+		m, err := scanMessage(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, m)
+	}
+	return list, rows.Err()
+}
+
+// Message finds one message. Nil if none.
+func (o Outbox) Message(ctx context.Context, id string) (*Message, error) {
+	if !db.ValidID(id) {
+		return nil, nil
+	}
+	list, err := o.list(ctx, `WHERE id = $1`, o.DB.ID(id))
+	if err != nil || len(list) == 0 {
+		return nil, err
+	}
+	return &list[0], nil
+}
+
+// Recent is a page of messages, newest first, optionally of one status.
+func (o Outbox) Recent(ctx context.Context, status Status, limit, offset int) ([]Message, error) {
+	if status != "" {
+		return o.list(ctx, `WHERE status = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`, string(status), limit, offset)
+	}
+	return o.list(ctx, `ORDER BY created_at DESC LIMIT $1 OFFSET $2`, limit, offset)
+}
+
+// ForRecord is every message sent about one record, newest first.
+func (o Outbox) ForRecord(ctx context.Context, object, recordID string) ([]Message, error) {
+	if !db.ValidID(recordID) {
+		return []Message{}, nil
+	}
+	return o.list(ctx, `WHERE object_api_name = $1 AND record_id = $2 ORDER BY created_at DESC LIMIT 200`,
+		object, o.DB.ID(recordID))
+}
+
+// Due is the queued messages whose time has come, oldest first.
+func (o Outbox) Due(ctx context.Context, now time.Time, limit int) ([]Message, error) {
+	return o.list(ctx, `WHERE status = $1 AND next_attempt_at <= $2 ORDER BY next_attempt_at LIMIT $3`,
+		string(Queued), o.DB.Time(now), limit)
+}
+
+// Claim marks a queued message as being sent. False when it was not queued
+// any more: another sender took it, or it was changed.
+func (o Outbox) Claim(ctx context.Context, id string, now time.Time) (bool, error) {
+	result, err := o.DB.Write.ExecContext(ctx, `UPDATE email_messages SET status = $2, attempts = attempts + 1, updated_at = $3
+		WHERE id = $1 AND status = $4`, o.DB.ID(id), string(Sending), o.DB.Time(now), string(Queued))
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n == 1, err
+}
+
+// MarkSent records that the provider took the message.
+func (o Outbox) MarkSent(ctx context.Context, id string, now time.Time) error {
+	_, err := o.DB.Write.ExecContext(ctx, `UPDATE email_messages SET status = $2, sent_at = $3, updated_at = $3,
+		next_attempt_at = NULL, last_error = NULL WHERE id = $1`, o.DB.ID(id), string(Sent), o.DB.Time(now))
+	return err
+}
+
+// MarkFailed records a failed attempt: queued again for retryAt, or failed
+// for good when retryAt is nil.
+func (o Outbox) MarkFailed(ctx context.Context, id, reason string, retryAt *time.Time, now time.Time) error {
+	status, next := Failed, any(nil)
+	if retryAt != nil {
+		status, next = Queued, o.DB.Time(*retryAt)
+	}
+	_, err := o.DB.Write.ExecContext(ctx, `UPDATE email_messages SET status = $2, next_attempt_at = $3, last_error = $4,
+		updated_at = $5 WHERE id = $1`, o.DB.ID(id), string(status), next, reason, o.DB.Time(now))
+	return err
+}
+
+// ErrNotFailed is retrying a message that has not failed.
+var ErrNotFailed = errors.New("only a failed message can be sent again")
+
+// Retry queues a failed message again, now, with a fresh set of attempts.
+func (o Outbox) Retry(ctx context.Context, id string) error {
+	now := time.Now()
+	result, err := o.DB.Write.ExecContext(ctx, `UPDATE email_messages SET status = $2, attempts = 0, next_attempt_at = $3,
+		updated_at = $3 WHERE id = $1 AND status = $4`, o.DB.ID(id), string(Queued), o.DB.Time(now), string(Failed))
+	if err != nil {
+		return err
+	}
+	if n, _ := result.RowsAffected(); n == 0 {
+		return ErrNotFailed
+	}
+	return nil
+}
+
+// Recover queues again messages left marked as sending by a server that
+// stopped mid-send. Whether the provider took them is unknown, so they may
+// go twice; that beats never going at all.
+func (o Outbox) Recover(ctx context.Context, staleBefore time.Time) (int64, error) {
+	result, err := o.DB.Write.ExecContext(ctx, `UPDATE email_messages SET status = $1, next_attempt_at = $2
+		WHERE status = $3 AND updated_at < $4`, string(Queued), o.DB.Time(time.Now()), string(Sending), o.DB.Time(staleBefore))
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}

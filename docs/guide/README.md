@@ -10,7 +10,7 @@ to whichever matches what you're doing.
 | [Getting started](getting-started.md) | Sign in · what's in the left nav |
 | [People and groups](people-and-groups.md) | Add a person · add a group · connect a person to a group · edit or delete a record |
 | [Money](money.md) | Record a pledge · mark it received · record money going out |
-| [Activity](activity.md) | Log a call, email or meeting · create a task · see what's due · comment on a record |
+| [Activity](activity.md) | Log a call, email or meeting · create a task · see what's due · comment on a record · email someone from a record |
 | [Initiatives](initiatives.md) | Set up an initiative · track who's coming |
 | [Finding and summarizing](finding-and-summarizing.md) | Search and sort · make a view · summarize it · export to a spreadsheet |
 | [Files on a record](files.md) | Attaching documents and images, and where they are stored |
