@@ -31,6 +31,11 @@ export async function loadSession() {
   }
 }
 
+/** Reloads the objects in the navigation, after objects are added or taken away. */
+export async function refreshObjects() {
+  session.objects = await api.get<ObjectSummary[]>('/metadata/objects')
+}
+
 export async function login(email: string, password: string) {
   session.user = await api.post<UserPublic>('/auth/login', { email, password })
   session.objects = await api.get<ObjectSummary[]>('/metadata/objects')
