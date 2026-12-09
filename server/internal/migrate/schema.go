@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema}
 }
 
 func timestamps() []Column {
@@ -161,6 +161,32 @@ var emailTables = []Table{
 		{Name: "created_at", Type: DateTime, Required: true},
 		{Name: "updated_at", Type: DateTime},
 	}},
+}
+
+// pluginsSchema records the plugins installed from git repositories: which
+// release, pinned to its exact commit, and the objects each one added.
+var pluginsSchema = Migration{Name: "0005_plugins", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, pluginTables...)
+}}
+
+var pluginTables = []Table{
+	{Name: "plugins", Unique: [][]string{{"plugin_id"}}, Columns: columns([]Column{
+		IDColumn,
+		// plugin_id is the manifest's id, which prefixes its objects' names.
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "name", Type: Text, Required: true},
+		{Name: "version", Type: Text, Required: true},
+		{Name: "repository_url", Type: Text, Required: true},
+		{Name: "tag", Type: Text, Required: true},
+		{Name: "commit_hash", Type: Text, Required: true},
+		{Name: "manifest", Type: JSON, Required: true},
+		// objects are the API names the plugin added.
+		{Name: "objects", Type: JSON, Required: true},
+		// A removed plugin keeps its row, and its objects keep their records,
+		// so installing it again brings them back.
+		{Name: "is_active", Type: Bool, Required: true, Default: "TRUE"},
+		{Name: "installed_by", Type: UUID},
+	}, timestamps())},
 }
 
 var tables = []Table{
