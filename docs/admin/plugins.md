@@ -7,11 +7,19 @@ Grants for tracking grant money. You install it by pasting the address of its
 git repository. There is no central store: anyone can publish a plugin on
 GitHub, GitLab, Codeberg or their own git server, and you choose whose to trust.
 
-A plugin can add **objects**, and **logic**: code that checks records before
-they are saved, reacts when records change, or runs every hour or day. The code
-runs in a locked box and can only do what you approved when installing it.
-Plugins with their own screens are planned, and Mission Flow refuses them for
-now.
+A plugin can add three things:
+
+- **Objects**, like Funders and Grants.
+- **Logic**: code that checks records before they are saved, reacts when
+  records change, or runs every hour or day.
+- **Screens**: pages of its own, listed under **Plugins** in the side menu.
+
+Its code runs on the server in a locked box and can only do what you approved
+when installing it. None of it runs in anyone's browser.
+
+The sample plugin in Mission Flow's own repository, in the folder
+`examples/plugins/grants`, uses all three. It is the best place to start
+writing one.
 
 **Setup → Plugins** installs and removes them.
 
@@ -262,6 +270,94 @@ The kit gives the code these, each one only if its permissions allow:
 Each function waits for its answer; there is no need for `await`, though
 `async` functions work too.
 
+### Screens
+
+A screen is a page the plugin adds. Its code runs on the server, like logic,
+and returns a description of the page: headings, figures, a table, dropdowns,
+boxes to type in and buttons. Mission Flow draws that with its own pieces, so
+a screen looks like the rest of the app and can't run code in the browser.
+
+![The sample plugin's screen, narrowed to one funder and a search](../images/plugins-screen.png)
+
+The manifest lists each screen. A screen needs `logic`, since its code lives
+there:
+
+```json
+"screens": [{ "id": "overview", "title": "Grants by funder" }]
+```
+
+The logic's entry file exports `screens`, with one object per screen id. Each
+has a `render` function, and a function for each control that reacts:
+
+```ts
+import { records } from "mission-flow"
+
+export const screens = {
+  overview: {
+    render(state, context) {
+      const funder = state?.funder ?? ""
+      const grants = records.find("grants__grant", {
+        filters: funder ? [{ field: "funder", op: "eq", value: funder }] : [],
+      })
+      return [
+        { type: "select", name: "funder", label: "Funder", value: funder, onChange: "pickFunder",
+          options: [{ value: "", label: "All funders" } /* , ... */] },
+        { type: "stats", items: [{ label: "Grants", value: grants.total }] },
+      ]
+    },
+    pickFunder: (state, event) => ({ ...state, funder: event.value }),
+  },
+}
+```
+
+How it works:
+
+1. Opening the screen runs `render(null, context)`.
+2. A control with `onChange` or `onClick` names a function. When the control
+   changes, the browser sends the change in the background: at once for a
+   dropdown, tick box or date, and once typing pauses for a third of a
+   second for a text box.
+3. That function gets `(state, event, context)` and returns the new
+   **state**: any small JSON value the screen keeps while it is open, such
+   as which funder is picked. Returning nothing keeps the state as it was.
+4. `render(state, context)` runs again, and only what changed is redrawn.
+   What the person is typing stays put.
+
+`event` has the control's `name` and `value`, and `values`, every named
+control's value. `context.user` is the person viewing, with `id`, `name`,
+`email` and `isAdmin`.
+
+The browser holds the state, but Mission Flow signs it, so a viewer can't
+change it to fool the plugin.
+
+A screen reads and changes records with the same kit as logic, but only
+what **both** the plugin's permissions and the viewer's profile allow. A
+person who can't see grants gets an error, not the plugin's view of them.
+
+The pieces a screen can use:
+
+| Type | What it shows | Its keys |
+| --- | --- | --- |
+| `heading` | A heading | `text`, `level` (1 to 3) |
+| `text` | A paragraph | `text`, `tone` |
+| `alert` | A coloured box | `title`, `text`, `tone` |
+| `stats` | Big figures in boxes | `items`: each `{ label, value }` |
+| `table` | A table | `columns`: each `{ key, label, link }`; `rows`; `object`; `empty` |
+| `select` | A dropdown | `name`, `label`, `value`, `options`: each `{ value, label }`; `onChange` |
+| `input` | A box to type in | `name`, `label`, `value`, `inputType` (`text`, `number`, `date`, `email`, `checkbox`, `textarea`); `onChange` |
+| `button` | A button | `label`, `onClick`, `tone` |
+| `link` | A link to a record or object | `text`, `object`, `id` |
+| `row` | Pieces side by side | `children` |
+| `card` | A box around pieces | `title`, `children` |
+
+`tone` is `muted`, `info`, `success`, `warning` or `danger`, and `primary`
+for a button. `select` and `input` can also be `disabled`. In a `table` with
+an `object`, a column marked `link` links each row to its record, using the
+row's `id`.
+
+A piece of an unknown type or with an unknown key stops the screen, with a
+message naming the plugin, so mistakes show up while writing it.
+
 ### Limits
 
 - Each file can be up to 256 KB, and a release can list up to 200 files. A
@@ -269,7 +365,10 @@ Each function waits for its answer; there is no need for `await`, though
 - Fetching a release has 60 seconds.
 - Mission Flow downloads only the tagged commit, not the history.
 - Each run has a memory limit of 64 MB, and a time limit: 2 seconds for
-  `beforeSave`, 10 for `onEvent`, and 30 for a schedule.
+  `beforeSave`, 10 for `onEvent` and for each step of a screen, and 30 for a
+  schedule.
+- A screen's state can be up to 64 KB. A screen can have up to 2,000 pieces,
+  nested 12 deep, with up to 500 rows in a table.
 - A web request can bring back up to 1 MB.
 
 ---

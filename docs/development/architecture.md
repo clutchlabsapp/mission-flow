@@ -483,6 +483,23 @@ both deliver one, skips events the plugin's own user caused, and runs
 `http.fetch` dials only public addresses and only the hosts the manifest
 names.
 
+### Plugin screens
+
+Screens are drawn on the server. `Runner.Screen` runs
+`screens.<id>.<handler>(state, event, context)` for a change, then
+`screens.<id>.render(state, context)`, as an `auth.Context` that is the
+intersection of the viewer's and the plugin's (`Intersect`). `readView`
+decodes the returned nodes and refuses unknown fields; `checkNodes` checks
+types, tones and the size limits. The state is the plugin's JSON, returned as
+text with an HMAC token (key in `plugin_state` under `_mission-flow`); the
+browser sends both back unchanged, and a mismatch is a 409.
+
+`PluginScreenView.vue` draws the nodes with `ScreenNode.vue`, through
+interpolation only. Controls keep their values in a reactive map. Changes go
+out one at a time, each with the state the last answer gave; typed changes
+wait 300 ms. Each answer updates only inputs the person has not changed
+since that request went out, so typing is never overwritten.
+
 ## Help pages
 
 `make build-docs` (and the Dockerfile) copies `docs/` into
