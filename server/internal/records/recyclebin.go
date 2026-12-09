@@ -264,3 +264,56 @@ func (s *Service) attachedFiles(ctx context.Context, q sqlq.Querier, in sqlq.Fra
 	}
 	return ids, rows.Err()
 }
+
+// EraseObject deletes every record of an object for good, deleted ones too,
+// with what hangs off them: attachments (and files nothing else uses),
+// comments, mentions, field history, events and search entries. For an
+// object that is itself being erased; nothing can bring the records back.
+func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, objectAPIName string) (int, error) {
+	object := sqlq.Arg(objectAPIName)
+	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM attachments WHERE object_api_name = ", object).Query(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	var files []string
+	for rows.Next() {
+		var id db.NullID
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		files = append(files, id.ID)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	steps := []sqlq.Frag{
+		sqlq.Q("DELETE FROM attachments WHERE object_api_name = ", object),
+		sqlq.Q("DELETE FROM comment_mentions WHERE object_api_name = ", object),
+		sqlq.Q("DELETE FROM field_history WHERE object_api_name = ", object),
+		sqlq.Q("DELETE FROM events WHERE object_api_name = ", object),
+	}
+	for _, step := range steps {
+		if _, err := step.Exec(ctx, q); err != nil {
+			return 0, err
+		}
+	}
+	if err := deleteUnusedFiles(ctx, q, flavor, files); err != nil {
+		return 0, err
+	}
+	if err := removeComments(ctx, q, sqlq.Q("object_api_name = ", object)); err != nil {
+		return 0, err
+	}
+	if flavor == db.SQLite {
+		if _, err := sqlq.Q("DELETE FROM "+SearchTable+" WHERE object_api_name = ", object).Exec(ctx, q); err != nil {
+			return 0, err
+		}
+	}
+	result, err := sqlq.Q("DELETE FROM records WHERE object_api_name = ", object).Exec(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	n, err := result.RowsAffected()
+	return int(n), err
+}
