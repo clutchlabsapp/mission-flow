@@ -244,6 +244,34 @@ func (a Admin) Deactivate(ctx context.Context, apiName string) error {
 	return err
 }
 
+// Restore brings back an inactive object with the definition given, and its
+// records with it. If the definition cannot be saved, it stays inactive.
+func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+	found, err := a.Find(ctx, schema.APIName)
+	if err != nil {
+		return nil, err
+	}
+	if found.IsActive {
+		return nil, api.Fail(http.StatusConflict, fmt.Sprintf("'%s' is already active", schema.APIName))
+	}
+	setActive := func(active bool) error {
+		_, err := a.DB.Write.ExecContext(ctx, `UPDATE object_definitions SET is_active = $1, updated_at = $2 WHERE api_name = $3`,
+			active, a.DB.Time(time.Now()), schema.APIName)
+		return err
+	}
+	if err := setActive(true); err != nil {
+		return nil, err
+	}
+	detail, err := a.Update(ctx, schema)
+	if err != nil {
+		if undo := setActive(false); undo != nil {
+			return nil, errors.Join(err, undo)
+		}
+		return nil, err
+	}
+	return detail, nil
+}
+
 // Reindex rebuilds an object's indexes, after a restore or a failed build.
 func (a Admin) Reindex(ctx context.Context, apiName string) (IndexReport, error) {
 	found, err := a.Find(ctx, apiName)

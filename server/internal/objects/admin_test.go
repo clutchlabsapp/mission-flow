@@ -100,4 +100,25 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	if _, err := admin.Find(ctx, "nothing"); status(err) != http.StatusNotFound {
 		t.Errorf("unknown: %v", err)
 	}
+
+	// Restoring brings an object back with a new definition; one that cannot
+	// be saved stays inactive.
+	broken := company
+	broken.SharingModel = "nobody"
+	if _, err := admin.Restore(ctx, broken); status(err) != http.StatusBadRequest {
+		t.Errorf("broken restore: %v", err)
+	}
+	if found, _ := admin.Find(ctx, "company"); found.IsActive {
+		t.Error("a failed restore left the object active")
+	}
+	company.Label = "Organization"
+	if _, err := admin.Restore(ctx, company); err != nil {
+		t.Fatal(err)
+	}
+	if found, _ := admin.Find(ctx, "company"); !found.IsActive || found.Schema.Label != "Organization" {
+		t.Errorf("restored as %+v", found)
+	}
+	if _, err := admin.Restore(ctx, company); status(err) != http.StatusConflict {
+		t.Errorf("restoring an active object: %v", err)
+	}
 }
