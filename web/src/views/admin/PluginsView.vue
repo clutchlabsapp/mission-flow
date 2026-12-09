@@ -105,11 +105,29 @@ function reset() {
   preview.value = null
 }
 
-async function remove(p: Installed) {
-  if (!confirm(`Remove ${p.name}? Its ${p.objects.length} objects are hidden, and their records kept. Installing it again brings them back.`)) return
-  await step(() => api.del(`/admin/plugins/${p.pluginId}`))
-  if (error.value) return
-  notice.value = `Removed ${p.name}.`
+// Removing asks how: hide the plugin's objects and keep their records, or
+// delete them for good, which needs the plugin's id typed to confirm.
+const removing = ref<Installed | null>(null)
+const removeHow = ref<'hide' | 'delete'>('hide')
+const confirmText = ref('')
+
+function startRemove(p: Installed, how: 'hide' | 'delete') {
+  removing.value = p
+  removeHow.value = how
+  confirmText.value = ''
+}
+
+async function remove() {
+  const p = removing.value
+  if (!p) return
+  const erase = removeHow.value === 'delete'
+  const result = await step(() =>
+    api.del<{ records: number }>(`/admin/plugins/${p.pluginId}${erase ? '?erase=true' : ''}`))
+  if (!result) return
+  removing.value = null
+  notice.value = erase
+    ? `Deleted ${p.name}, its objects and ${result.records} ${result.records === 1 ? 'record' : 'records'}.`
+    : `Removed ${p.name}. Its objects are hidden and their records kept.`
   await Promise.all([load(), refreshObjects()])
 }
 
@@ -211,7 +229,8 @@ onMounted(load)
           <tr><th>Plugin</th><th>Release</th><th>Repository</th><th>Objects</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
-          <tr v-for="p in plugins" :key="p.id">
+          <template v-for="p in plugins" :key="p.id">
+          <tr>
             <td>
               {{ p.name }}
               <div v-if="p.manifest.description" class="muted small">{{ p.manifest.description }}</div>
@@ -229,10 +248,46 @@ onMounted(load)
               <span v-else class="badge rounded-pill bg-body-secondary text-body-secondary">Removed</span>
             </td>
             <td class="right">
-              <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="remove(p)">Remove</button>
-              <button v-else class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">Install again</button>
+              <div class="btn-row end">
+                <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
+                <template v-else>
+                  <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">Install again</button>
+                  <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">Delete</button>
+                </template>
+              </div>
             </td>
           </tr>
+          <tr v-if="removing?.id === p.id">
+            <td colspan="6">
+              <div class="remove-panel">
+                <div class="section-title">Remove {{ p.name }}</div>
+                <label v-if="p.isActive" class="form-check">
+                  <input class="form-check-input" type="radio" value="hide" v-model="removeHow" />
+                  <strong>Hide it.</strong> Its objects are hidden and their records kept. Installing it again brings them back.
+                </label>
+                <label class="form-check">
+                  <input class="form-check-input" type="radio" value="delete" v-model="removeHow" />
+                  <strong>Delete it.</strong> Its {{ p.objects.length }} {{ p.objects.length === 1 ? 'object' : 'objects' }}
+                  and every record in them are deleted for good, with their files, comments and history. This cannot be undone.
+                </label>
+                <div v-if="removeHow === 'delete'" class="field confirm-field">
+                  <label>Type <code>{{ p.pluginId }}</code> to confirm</label>
+                  <input class="form-control" v-model="confirmText" autocomplete="off" />
+                </div>
+                <div class="btn-row">
+                  <button
+                    v-if="removeHow === 'delete'"
+                    class="btn btn-danger"
+                    :disabled="busy || confirmText !== p.pluginId"
+                    @click="remove"
+                  >Delete for good</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="remove">Hide it</button>
+                  <button class="btn btn-outline-secondary" @click="removing = null">Cancel</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+          </template>
           <tr v-if="!plugins.length">
             <td colspan="6" class="muted">No plugins yet.</td>
           </tr>
@@ -246,6 +301,9 @@ onMounted(load)
 .release-select { width: auto; }
 .preview { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bs-border-color); }
 .permission { margin-right: 6px; }
+.remove-panel { padding: 8px 4px; display: grid; gap: 10px; }
+.confirm-field { max-width: 320px; }
+.btn-row.end { justify-content: flex-end; }
 .preview .table { margin-bottom: 16px; }
 .span-2 { grid-column: span 2; }
 @media (max-width: 820px) { .span-2 { grid-column: auto; } }

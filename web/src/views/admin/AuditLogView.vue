@@ -67,6 +67,7 @@ const LABELS: Record<string, string> = {
   'emailAccount.signedIn': 'Email account signed in',
   'plugin.installed': 'Plugin installed',
   'plugin.removed': 'Plugin removed',
+  'plugin.erased': 'Plugin deleted',
   'view.exported': 'Exported CSV',
   'form.created': 'Form created',
   'form.updated': 'Form changed',

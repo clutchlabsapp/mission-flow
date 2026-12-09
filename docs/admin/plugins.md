@@ -52,13 +52,21 @@ underscores together in their API names.
 
 ## Removing a plugin
 
-**Remove** hides the plugin's objects. Their records are kept, just as when you
-[delete an object](objects.md) in the Object Manager. **Install again** brings the objects back
-with their records. Only the repository the plugin first came from can install
-it again.
+**Remove** asks how:
+
+- **Hide it.** The plugin's objects are hidden and their records kept, just as
+  when you [delete an object](objects.md) in the Object Manager. **Install
+  again** brings the objects back with their records. Only the repository the
+  plugin first came from can install it again.
+- **Delete it.** The plugin's objects and every record in them are deleted for
+  good, with their files, comments, history and the list views and dashboard
+  tiles built on them. Mission Flow forgets the plugin, so any repository can
+  install it fresh. You type the plugin's id to confirm. This cannot be undone.
+
+A hidden plugin can be deleted later with **Delete**.
 
 If one of your own objects looks up a plugin's object, the plugin cannot be
-removed. Remove that lookup field first.
+removed or deleted. Remove that lookup field first.
 
 ## Trust
 
@@ -67,7 +75,7 @@ so the risk is small: it cannot run code or see your data. That changes when
 plugins can run logic, and those will list what they need, such as reading
 People, for you to approve.
 
-Only administrators can install and remove plugins. Both are written to the
+Only administrators can install, remove and delete plugins. Each is written to the
 [audit log](audit-log.md), with the repository and commit.
 
 ## Writing a plugin
