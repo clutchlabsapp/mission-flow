@@ -19,6 +19,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
 // ManifestFile is where a plugin's manifest sits in its repository.
@@ -40,6 +41,9 @@ type Manifest struct {
 	Description string `json:"description,omitempty"`
 	Author      string `json:"author,omitempty"`
 	Homepage    string `json:"homepage,omitempty"`
+	// MinMissionFlowVersion is the oldest Mission Flow the plugin works
+	// with, such as 0.1.0. A newer one is assumed to work too.
+	MinMissionFlowVersion string `json:"minMissionFlowVersion,omitempty"`
 	// Permissions are what the plugin's logic may do, such as
 	// records.read:person. They are shown to the administrator before
 	// installing.
@@ -90,6 +94,10 @@ func (m Manifest) Check() error {
 		return fail("The plugin needs a name of up to 80 characters")
 	case !versionPattern.MatchString(m.Version):
 		return fail("The version must look like 1.2.3")
+	case m.MinMissionFlowVersion != "" && !versionValid(m.MinMissionFlowVersion):
+		return fail("minMissionFlowVersion must look like 0.1.0")
+	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
+		return fail("This plugin needs Mission Flow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Logic) > 0 || len(m.Screens) > 0:
 		return fail("This plugin has logic or screens, which this version of Mission Flow cannot run yet")
 	case len(m.Setup.Objects) == 0:
@@ -106,6 +114,11 @@ func (m Manifest) Check() error {
 		}
 	}
 	return nil
+}
+
+func versionValid(text string) bool {
+	_, ok := version.Parse(text)
+	return ok
 }
 
 // Prefix starts the name of everything the plugin adds.

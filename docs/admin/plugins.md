@@ -97,6 +97,7 @@ top level:
 | `name` | What administrators see, up to 80 characters |
 | `version` | Like `1.2.0`. It must match the release's tag |
 | `description`, `author`, `homepage` | Optional, shown before installing |
+| `minMissionFlowVersion` | Optional: the oldest Mission Flow it works with, such as `0.1.0`. An older Mission Flow refuses to install it |
 | `setup.objects` | The object files, as paths in the repository |
 
 Each object file is an object definition, the same shape as the Object Manager

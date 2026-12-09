@@ -17,17 +17,22 @@ func TestManifestsAreChecked(t *testing.T) {
 		t.Fatalf("%+v %v", m, err)
 	}
 	cases := map[string]struct{ from, to, want string }{
-		"format":     {`"format":1`, `"format":2`, "format 2"},
-		"id":         {`"id":"dupes"`, `"id":"Dupes"`, "lowercase"},
-		"reserved":   {`"id":"dupes"`, `"id":"system"`, "reserved"},
-		"version":    {`"1.2.0"`, `"latest"`, "1.2.3"},
-		"permission": {`"email.send"`, `"files.delete"`, "Unknown permission"},
-		"escape":     {`setup/match.json`, `../match.json`, "inside the plugin"},
-		"absolute":   {`setup/match.json`, `/etc/match.json`, "inside the plugin"},
-		"not json":   {`setup/match.json`, `setup/match.js`, "inside the plugin"},
-		"empty":      {`"setup/match.json"`, ``, "adds nothing"},
-		"logic":      {`"setup":`, `"logic":{"entry":"index.ts"},"setup":`, "cannot run yet"},
-		"unknown":    {`"setup":`, `"sneaky":true,"setup":`, "not valid"},
+		"format":      {`"format":1`, `"format":2`, "format 2"},
+		"id":          {`"id":"dupes"`, `"id":"Dupes"`, "lowercase"},
+		"reserved":    {`"id":"dupes"`, `"id":"system"`, "reserved"},
+		"version":     {`"1.2.0"`, `"latest"`, "1.2.3"},
+		"permission":  {`"email.send"`, `"files.delete"`, "Unknown permission"},
+		"escape":      {`setup/match.json`, `../match.json`, "inside the plugin"},
+		"absolute":    {`setup/match.json`, `/etc/match.json`, "inside the plugin"},
+		"not json":    {`setup/match.json`, `setup/match.js`, "inside the plugin"},
+		"empty":       {`"setup/match.json"`, ``, "adds nothing"},
+		"logic":       {`"setup":`, `"logic":{"entry":"index.ts"},"setup":`, "cannot run yet"},
+		"unknown":     {`"setup":`, `"sneaky":true,"setup":`, "not valid"},
+		"too new":     {`"setup":`, `"minMissionFlowVersion":"99.0.0","setup":`, "needs Mission Flow 99.0.0"},
+		"bad minimum": {`"setup":`, `"minMissionFlowVersion":"soon","setup":`, "look like 0.1.0"},
+	}
+	if _, err := ParseManifest([]byte(strings.Replace(goodManifest, `"setup":`, `"minMissionFlowVersion":"0.0.1","setup":`, 1))); err != nil {
+		t.Errorf("an older minimum: %v", err)
 	}
 	for name, c := range cases {
 		_, err := ParseManifest([]byte(strings.Replace(goodManifest, c.from, c.to, 1)))
