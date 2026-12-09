@@ -1,0 +1,208 @@
+[Documentation](../README.md) › [Administrator Guide](README.md) › Email
+
+# Email
+
+Mission Flow sends email through the accounts your organization already has. It
+sends two kinds of email today:
+
+- A **confirmation** to each person who fills in a [form](forms.md#confirmation-email).
+- An **email written from a record**, by anyone whose profile you allow.
+
+Everything is plain text and goes to one person at a time. Newsletters and
+other bulk email are not part of Mission Flow.
+
+**Setup → Email** holds the accounts and the **send log** of every message.
+
+## How sending works
+
+A message never goes straight out. It waits in an **outbox** first, and a sender
+running inside the server delivers it within a few seconds. A slow or broken
+provider never makes anyone wait, and every message leaves a record.
+
+If a send fails, the sender tries again after 1, 5, 30 and 120 minutes. After
+the fifth failure it marks the message **failed**. Some failures are not worth
+retrying and are marked failed at once: an address the mail server refuses, an
+account that is switched off or deleted, or a Microsoft or Google sign-in that
+was withdrawn. **Send again** in the send log queues a failed message once
+more, after you fix the cause.
+
+If the server stops in the middle of a send, the message is tried again when
+the server next starts. Whether the first try got through cannot be known, so
+in that rare case the person may get the email twice.
+
+## Accounts
+
+An account is one address Mission Flow sends from, such as
+`hello@yourorg.org`. You can add as many as you like. Each one has:
+
+| Setting | What it does |
+| --- | --- |
+| **Name** | How people pick it, such as "Front desk" |
+| **From address** and **From name** | What the person receiving it sees |
+| **Provider** | Who delivers it; see below |
+| **Profiles that may send from it** | People with these profiles can choose it when they email from a record. Administrators always can |
+| **On** | Untick to stop all sending from it without deleting it |
+
+Passwords, keys and sign-ins are encrypted with the server's
+`ENCRYPTION_KEY`, the same key as [encrypted fields](fields.md#encrypted-fields),
+and are never shown again once saved. The server must have that key set before
+you can save one. Leaving the password box blank when you change an account
+keeps the one already saved.
+
+**Send test** emails you (or an address you type) from the account, so you can
+check it works. Watch the send log for the result.
+
+## Providers
+
+| Provider | What you need |
+| --- | --- |
+| **SMTP server** | The server name, security, port, user name and password |
+| **Office 365** | An app registered with Microsoft: its client ID, client secret and tenant ID, then a sign-in |
+| **Gmail / Google Workspace** | An app registered with Google: its client ID and client secret, then a sign-in |
+| **Amazon SES** | The AWS region, and SES SMTP credentials |
+| **Twilio SendGrid** | An API key that can send mail |
+
+All five deliver over SMTP, the standard way mail servers talk. A password is
+only ever sent over an encrypted connection.
+
+### SMTP server
+
+Use this for any mail server that takes a user name and password. Ask whoever
+runs it for the server name and port. **STARTTLS** on port 587 is the usual
+choice; **TLS** on port 465 is the older one. **None** sends without
+encryption, and is only for a relay on your own network that needs no password.
+
+### Office 365
+
+Microsoft is ending password sign-in for sending mail, so Mission Flow signs in
+the way Microsoft asks apps to. You do this once:
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to
+   **App registrations → New registration**. Name it "Mission Flow".
+2. Under **Redirect URI**, choose **Web** and paste the redirect address shown
+   on the new account in Mission Flow. It ends in
+   `/api/admin/email/sign-in/callback`.
+3. On the app's **Overview**, copy the **Application (client) ID** and the
+   **Directory (tenant) ID**.
+4. Under **Certificates & secrets → New client secret**, make a secret and copy
+   its **Value**. It is shown only once. Note when it expires: sending stops
+   then, until you add a new one.
+5. Under **API permissions → Add a permission → APIs my organization uses**,
+   find **Office 365 Exchange Online**, then **Delegated permissions**, and
+   add **SMTP.Send**.
+6. Make sure the mailbox may send by SMTP: in the Microsoft 365 admin center,
+   open the user, then **Mail → Manage email apps**, and tick **Authenticated
+   SMTP**.
+
+Then, in Mission Flow, add the account with that client ID, tenant ID and
+secret, save it, and press **Sign in**. Sign in as the mailbox it should send
+from and accept the permissions. You come back to the email screen, and the
+account shows **Ready**.
+
+If the person who signed in is not the from address, Mission Flow sends as the
+person who signed in, and shows "signed in as" beside the account. To send as
+a shared mailbox, give that person **Send As** permission on it in Exchange.
+
+### Gmail and Google Workspace
+
+1. In the [Google Cloud console](https://console.cloud.google.com), make a
+   project, then open **APIs & Services → OAuth consent screen**. For a
+   Workspace organization choose **Internal**, so only your own people can
+   sign in.
+2. Under **Credentials → Create credentials → OAuth client ID**, choose
+   **Web application**. Under **Authorized redirect URIs**, paste the redirect
+   address shown in Mission Flow.
+3. Copy the **Client ID** and **Client secret**.
+
+Add the account in Mission Flow, save it, and press **Sign in**. Sign in as the
+mailbox it should send from and allow access. Google asks for full access to
+Gmail because that is the only permission that allows sending by SMTP; Mission
+Flow uses it only to send.
+
+Gmail limits how much one mailbox sends: about 2,000 messages a day for
+Workspace, and 500 for a personal account.
+
+### Amazon SES
+
+1. In the SES console, verify your sending domain, or at least the from
+   address. A new SES account can only send to verified addresses until you
+   ask AWS to lift that limit.
+2. Under **SMTP settings → Create SMTP credentials**, make a user. Copy its
+   **SMTP user name** and **SMTP password**. These are not your AWS access
+   keys.
+
+Add the account with the region you verified in, such as `us-east-1`, and those
+credentials.
+
+### Twilio SendGrid
+
+1. Verify your sender or domain under **Settings → Sender Authentication**.
+2. Under **Settings → API Keys**, make a key with **Mail Send** access.
+
+Add the account with that key. Mission Flow fills in the rest.
+
+## Getting mail delivered
+
+Sending is the easy part; landing in the inbox rather than the spam folder is
+the hard part, and it depends on your domain's settings, not on Mission Flow.
+Whoever manages your domain's DNS should check these three records for each
+domain you send from:
+
+| Record | What it says |
+| --- | --- |
+| **SPF** | Which servers may send mail for your domain. It must include your provider: for example `include:spf.protection.outlook.com` for Office 365, `include:_spf.google.com` for Gmail, `include:amazonses.com` for SES, or `include:sendgrid.net` for SendGrid |
+| **DKIM** | A signature your provider adds, which proves the mail was not changed. Each provider shows you the records to add when you set up the domain |
+| **DMARC** | What other servers should do with mail that fails SPF or DKIM. Start with `v=DMARC1; p=none; rua=mailto:you@yourorg.org` and tighten it once reports look clean |
+
+Gmail and Yahoo refuse or bury mail from domains without these. Send yourself
+a test and look at the message's details ("Show original" in Gmail): SPF, DKIM
+and DMARC should each say **PASS**.
+
+## Limits worth knowing
+
+- **Sending limits.** Every provider caps how much you send per day or per
+  second. Messages over the limit fail and are retried later, which can delay
+  them by hours.
+- **Bounces.** When an address does not exist, the provider sometimes accepts
+  the message first and reports the bounce later by email to the from address.
+  Mission Flow does not read those reports, so a message marked **sent** has
+  reached the provider, not necessarily the person. Keep an eye on the from
+  address's inbox.
+- **Replies.** Replies go to the from address's mailbox, not into Mission Flow.
+- **Bulk email law.** Newsletters and appeals need an unsubscribe link and a
+  record of consent (CAN-SPAM in the US, GDPR in Europe). Mission Flow's email
+  is for one-to-one messages and confirmations only; use a dedicated service
+  for bulk mail.
+
+## The send log
+
+The send log on **Setup → Email** lists every message, newest first, with its
+status:
+
+| Status | Meaning |
+| --- | --- |
+| **queued** | Waiting to go, for the first time or to be tried again; the time of the next try is shown |
+| **sending** | Being handed to the provider now |
+| **sent** | The provider accepted it |
+| **failed** | Given up on. Open it to see why, fix the cause, then **Send again** |
+
+Open a message to read it, see the error if it failed, and follow a link to the
+record or form it came from. Each record also lists the emails sent about it;
+see [Activity](../guide/activity.md#email-someone-from-a-record).
+
+## Trying Mission Flow without sending
+
+Set `EMAIL_DELIVERY=log` on the server, and email is written to the server's
+log and marked sent, but never delivered. The email screen shows a warning
+while this is on. See [Configuration](../install/configuration.md).
+
+## What is recorded
+
+Adding, changing, deleting and signing in an account are written to the
+[audit log](audit-log.md). The send log keeps every message, including its
+text, for as long as the database does. Deleting an account keeps the messages
+sent from it.
+
+---
+
+Next: [Importing records](importing.md)

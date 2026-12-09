@@ -302,6 +302,23 @@ single-page app, calls `MissionFlow.embedForms()` to draw it.
 The form is open to every site: anyone can copy the code, as anyone can share
 its link. To stop it, untick **Open**.
 
+## Confirmation email
+
+A form can email each person who fills it in, at the address they gave, once
+their entry is saved. Under **Confirmation email**, tick **Email a confirmation
+to the person who fills it in**, then choose:
+
+| Setting | What it does |
+| --- | --- |
+| **Send from** | The [email account](email.md) it comes from |
+| **Send to the answer to** | The form's Email question; it can be encrypted |
+| **Subject** and **Message** | The email itself, in plain text |
+
+Everyone gets the same message: answers are not merged into it. A person who
+leaves the email question blank gets nothing. The confirmation appears in the
+[send log](email.md#the-send-log), linked to the form's entries, and the entry
+is saved even if the email later fails.
+
 ## Statuses
 
 The steps an entry moves through, in order. A new entry takes the first. Up to
@@ -347,4 +364,4 @@ recorded in the [audit log](audit-log.md).
 
 ---
 
-Next: [Importing records](importing.md)
+Next: [Email](email.md)
