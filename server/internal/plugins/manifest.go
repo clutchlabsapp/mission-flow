@@ -6,8 +6,9 @@
 //
 // A plugin adds setup, which runs no code, and logic: JavaScript or
 // TypeScript that runs in a locked box (see jsvm) and reaches data only
-// through the permissions the administrator approved. Screens come later,
-// and a manifest that asks for them is refused rather than half installed.
+// through the permissions the administrator approved. Its logic can also
+// draw screens: pages in Mission Flow's navigation, described by the code on
+// the server and drawn by the web app with its own components.
 package plugins
 
 import (
@@ -52,8 +53,15 @@ type Manifest struct {
 	Setup       Setup    `json:"setup"`
 	// Logic is the plugin's code and when it runs.
 	Logic *Logic `json:"logic,omitempty"`
-	// Screens are reserved for the screens still to come.
-	Screens json.RawMessage `json:"screens,omitempty"`
+	// Screens are pages the plugin's logic draws, listed in the navigation.
+	Screens []Screen `json:"screens,omitempty"`
+}
+
+// Screen is one page a plugin draws. Its code is screens.<id> in the
+// plugin's logic: a render function, and the handlers its controls name.
+type Screen struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
 }
 
 // Logic is a plugin's code: an entry file, inside a folder of the
@@ -130,8 +138,8 @@ func (m Manifest) Check() error {
 		return fail("minMissionFlowVersion must look like 0.1.0")
 	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
 		return fail("This plugin needs Mission Flow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
-	case len(m.Screens) > 0:
-		return fail("This plugin has screens, which this version of Mission Flow cannot show yet")
+	case len(m.Screens) > 0 && m.Logic == nil:
+		return fail("A plugin's screens are drawn by its logic: add logic with an entry file")
 	case len(m.Setup.Objects) == 0 && m.Logic == nil:
 		return fail("The plugin adds nothing: list its objects under setup, or its logic")
 	}
@@ -148,8 +156,30 @@ func (m Manifest) Check() error {
 			return fail("'%s' must be a .json file inside the plugin", file)
 		}
 	}
+	seen := map[string]bool{}
+	for _, screen := range m.Screens {
+		switch {
+		case !namePattern.MatchString(screen.ID):
+			return fail("A screen's id must be letters, numbers and underscores, starting with a letter")
+		case seen[screen.ID]:
+			return fail("The screen '%s' is listed twice", screen.ID)
+		case strings.TrimSpace(screen.Title) == "" || len(screen.Title) > 60:
+			return fail("The screen '%s' needs a title of up to 60 characters", screen.ID)
+		}
+		seen[screen.ID] = true
+	}
 	if m.Logic != nil {
 		return m.checkLogic()
+	}
+	return nil
+}
+
+// FindScreen is the plugin's screen with the id, or nil.
+func (m Manifest) FindScreen(id string) *Screen {
+	for i := range m.Screens {
+		if m.Screens[i].ID == id {
+			return &m.Screens[i]
+		}
 	}
 	return nil
 }
