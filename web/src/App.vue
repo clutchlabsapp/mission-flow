@@ -58,6 +58,7 @@ async function signOut() {
         <router-link to="/admin/recycle-bin">Recycle Bin</router-link>
         <router-link to="/admin/audit">Audit Log</router-link>
       </template>
+      <div v-if="session.version" class="version">Version {{ session.version }}</div>
     </nav>
     <div class="main">
       <header class="topbar">

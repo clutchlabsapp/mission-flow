@@ -63,6 +63,7 @@ a:hover { text-decoration: underline; }
   text-decoration: none;
 }
 .sidebar a:hover { background: var(--sidebar-hover); }
+.sidebar .version { padding: 16px 18px 0; font-size: 12px; opacity: 0.6; }
 .sidebar a.router-link-active { background: var(--sidebar-active); color: var(--sidebar-strong); }
 .sidebar .section {
   padding: 16px 18px 6px;

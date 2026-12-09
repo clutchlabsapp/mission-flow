@@ -478,3 +478,13 @@ place, so both are recoverable.
 
 Deleting a *record* honours each child lookup's `deleteConstraint`: `cascade`
 deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
+
+## Versions
+
+`server/internal/version` holds the release number, `Number`, as
+major.minor.patch, and `Commit`, which `make build` and the Dockerfile stamp
+with `-ldflags -X`. `mission-flow version`, `/health` and the startup log
+report it; the web app's `package.json` carries the same number, and a test
+fails if the two differ. To release, raise `Number` and `web/package.json`
+together, add the release to `CHANGELOG.md`, and `make push`, which tags the
+image with the number as well as `latest`.
