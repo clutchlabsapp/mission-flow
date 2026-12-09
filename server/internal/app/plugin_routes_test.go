@@ -131,3 +131,64 @@ func TestPluginRoutes(t *testing.T) {
 		t.Errorf("audit = %v", actions)
 	}
 }
+
+// checkingPlugins serves a plugin whose code checks funders before saves.
+type checkingPlugins struct{ fakePlugins }
+
+func (c *checkingPlugins) Fetch(ctx context.Context, repoURL, tag, token string) (plugins.Release, error) {
+	release, _ := c.fakePlugins.Fetch(ctx, repoURL, tag, token)
+	code := `export function beforeSave(record: any) {
+  if (record.data.name === "Nobody") return { errors: [{ field: "name", message: "Name the funder" }] }
+  console.log("checked", record.data.name)
+  return { changes: { name: record.data.name.toUpperCase() } }
+}`
+	bundle, err := plugins.Bundle(map[string][]byte{"logic/index.ts": []byte(code)}, "logic/index.ts")
+	release.Manifest.Logic = &plugins.Logic{Entry: "logic/index.ts", BeforeSave: []string{"grants__funder"}}
+	release.Code = plugins.Code{Logic: bundle, Sources: map[string]string{"logic/index.ts": code}}
+	return release, err
+}
+
+func TestInstalledPluginsCheckSaves(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	a.PluginSource = &checkingPlugins{fakePlugins{commit: strings.Repeat("a", 40)}}
+	admin := &auth.Context{UserID: adaID, Email: "ada@example.com", Name: "Ada", IsAdmin: true}
+	install := `{"repository": "github.com/acme/grants", "tag": "v1.0.0", "commit": "` + strings.Repeat("a", 40) + `"}`
+	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/install", install, nil); w.Code != http.StatusOK {
+		t.Fatalf("install = %d %s", w.Code, w.Body)
+	}
+	var saved struct {
+		Data map[string]any `json:"data"`
+	}
+	if w := callAs(t, a, admin, "POST", "/api/records/grants__funder", `{"data": {"name": "Arts Council"}}`, &saved); w.Code != http.StatusOK {
+		t.Fatalf("create = %d %s", w.Code, w.Body)
+	}
+	if saved.Data["name"] != "ARTS COUNCIL" {
+		t.Errorf("saved = %v", saved.Data)
+	}
+	w := callAs(t, a, admin, "POST", "/api/records/grants__funder", `{"data": {"name": "Nobody"}}`, nil)
+	if w.Code != http.StatusUnprocessableEntity || !strings.Contains(w.Body.String(), "Name the funder") {
+		t.Errorf("refused = %d %s", w.Code, w.Body)
+	}
+	a.Plugins.FlushLogs()
+	var logs []map[string]any
+	callAs(t, a, admin, "GET", "/api/admin/plugins/grants/logs", "", &logs)
+	if len(logs) != 1 || logs[0]["message"] != "checked Arts Council" {
+		t.Errorf("logs = %v", logs)
+	}
+
+	// Hidden, it checks nothing.
+	callAs(t, a, admin, "DELETE", "/api/admin/plugins/grants", "", nil)
+	if len(mustActive(t, a)) != 0 {
+		t.Error("a removed plugin is still active")
+	}
+}
+
+func mustActive(t *testing.T, a *App) []*plugins.Loaded {
+	t.Helper()
+	active, err := a.Plugins.Active(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return active
+}

@@ -123,6 +123,7 @@ func run(args []string, log *slog.Logger) error {
 	}
 	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
 	go handler.Email.Run(ctx, 30*time.Second)
+	handler.Plugins.Start(ctx, 5*time.Second)
 	failed := make(chan error, 1)
 	go func() {
 		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env, "version", version.String())

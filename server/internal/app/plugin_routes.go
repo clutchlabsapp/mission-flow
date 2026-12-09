@@ -8,6 +8,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -22,6 +23,16 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("POST /api/admin/plugins/install", a.installPlugin)
 	router.Handle("DELETE /api/admin/plugins/{id}", a.removePlugin)
 	router.Handle("GET /api/admin/plugins/{id}/sources", a.pluginSources)
+	router.Handle("GET /api/admin/plugins/{id}/logs", a.pluginLogs)
+}
+
+// pluginLogs are what an installed plugin's code logged, and its failures,
+// newest first.
+func (a *App) pluginLogs(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	return pluginrun.Logs(r.Context(), a.DB, r.PathValue("id"), 200)
 }
 
 // pluginSources are an installed plugin's code files as written.
@@ -139,6 +150,7 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 			"Check what it adds again before installing")
 	}
 	installed, err := a.pluginInstaller().Install(r.Context(), plan, &caller.UserID)
+	a.Plugins.Reset()
 	if err != nil {
 		return nil, err
 	}
@@ -157,6 +169,7 @@ func (a *App) removePlugin(r *http.Request) (any, error) {
 	// otherwise they are hidden, to come back if it is installed again.
 	erase := r.URL.Query().Get("erase") == "true"
 	removed, erased, err := a.pluginInstaller().Remove(r.Context(), r.PathValue("id"), erase)
+	a.Plugins.Reset()
 	if erased > 0 || (err == nil && erase) {
 		a.Audit(r, store.AuditPluginErased, AuditOptions{Target: "plugin", TargetID: removed.PluginID,
 			Detail: map[string]any{"name": removed.Name, "objects": removed.Objects, "records": erased, "finished": err == nil}})
