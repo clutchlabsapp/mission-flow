@@ -200,6 +200,23 @@ while this is on. See [Configuration](../install/configuration.md).
 
 ## What is recorded
 
+Every email that goes out is saved as an **Interaction** of type Email, on the
+person it went to. Its subject is the email's subject, and its summary holds
+the address and the text.
+
+- An email written from a person's record goes on that person.
+- Any other email, such as a form confirmation, goes on the person whose email
+  address matches the recipient. If several people share it, the one added
+  first is used.
+- An email written from another record, such as a group, is also linked to
+  that record when Interactions have a lookup to it.
+- An email with no person and no record to link, such as a test to your own
+  address, is not saved as an Interaction.
+
+The Interaction is saved once the email is sent; a failed email is not. It
+belongs to whoever sent the email. A form confirmation belongs to whoever made
+the form. Email "sent" with `EMAIL_DELIVERY=log` is saved too.
+
 Adding, changing, deleting and signing in an account are written to the
 [audit log](audit-log.md). The send log keeps every message, including its
 text, for as long as the database does. Deleting an account keeps the messages
