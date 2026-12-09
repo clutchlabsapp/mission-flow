@@ -75,6 +75,9 @@ type Service struct {
 	// Lag is the event feed's read delay; a write slower than this is
 	// warned about, since its events may be stepped over.
 	Lag time.Duration
+	// BeforeSave, when set, sees each record about to be saved and may
+	// change its values or stop the save. It is how plugins check records.
+	BeforeSave BeforeSave
 
 	schemas map[string]meta.ObjectSchema
 }
