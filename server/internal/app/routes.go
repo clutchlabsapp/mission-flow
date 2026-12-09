@@ -14,6 +14,7 @@ func (a *App) Handler() http.Handler {
 	router := a.router()
 	authenticated := a.Authenticate(router)
 	return api.CORS(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		a.securityHeaders(w, r)
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			authenticated.ServeHTTP(w, r)
 			return
@@ -52,4 +53,25 @@ func (a *App) router() *api.Router {
 	a.pluginRoutes(router)
 	a.recordEmailRoutes(router)
 	return router
+}
+
+// securityHeaders are set on every response before a handler runs, so a
+// handler that serves stored content can tighten them (attachments add a
+// sandbox policy) but none starts without them.
+//
+//   - nosniff: a browser takes the declared type and never guesses HTML.
+//   - frame-ancestors and X-Frame-Options: only the app may frame itself, so
+//     another site cannot overlay the signed-in app to trick clicks.
+//   - Referrer-Policy: record ids in the app's URLs stay off other sites.
+//   - Strict-Transport-Security, on HTTPS only: the browser refuses to come
+//     back over plain HTTP.
+func (a *App) securityHeaders(w http.ResponseWriter, r *http.Request) {
+	headers := w.Header()
+	headers.Set("X-Content-Type-Options", "nosniff")
+	headers.Set("Content-Security-Policy", "frame-ancestors 'self'")
+	headers.Set("X-Frame-Options", "SAMEORIGIN")
+	headers.Set("Referrer-Policy", "same-origin")
+	if a.BrowserIsOnHTTPS(r) {
+		headers.Set("Strict-Transport-Security", "max-age=31536000")
+	}
 }

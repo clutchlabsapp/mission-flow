@@ -261,6 +261,11 @@ func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition 
 		names = append(names, sort.Field)
 	}
 	for _, name := range names {
+		// Filtering or sorting on a hidden field reveals its values, so a
+		// view cannot do either; running one that does is refused too.
+		if field, ok := schema.Field(name); ok && caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
+			return api.Fail(http.StatusForbidden, fmt.Sprintf("You cannot filter or sort on '%s'", field.Label))
+		}
 		if field, ok := schema.Field(name); ok && field.Incomparable() != "" {
 			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is %s, so it cannot be filtered or sorted on", field.Label, field.Incomparable()))
 		}
@@ -334,7 +339,9 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 	}
 	if field := params.Get("sortField"); field != "" {
 		stored, ok := schema.Field(field)
-		if records.IsSystemField(field) || (ok && !stored.IsComputed() && stored.Incomparable() == "") {
+		sortable := ok && !stored.IsComputed() && stored.Incomparable() == "" &&
+			caller.FieldAccess(schema.APIName, field) != meta.FieldHidden
+		if records.IsSystemField(field) || sortable {
 			query.SortField, query.SortDirection = field, meta.Asc
 			if params.Get("sortDirection") == string(meta.Desc) {
 				query.SortDirection = meta.Desc

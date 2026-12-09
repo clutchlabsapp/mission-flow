@@ -32,6 +32,11 @@ type App struct {
 	FormLimiter *ratelimit.Limiter
 	// LookupLimiter caps the searches public forms make for lookup choices.
 	LookupLimiter *ratelimit.Limiter
+	// SignInAddressLimiter caps sign-in attempts per client address, and
+	// SignInEmailLimiter per email, so neither guessing many passwords for
+	// one account nor spreading guesses over many addresses goes unchecked.
+	SignInAddressLimiter *ratelimit.Limiter
+	SignInEmailLimiter   *ratelimit.Limiter
 	// Email sends what is queued in the outbox, and SignIns holds Office 365
 	// and Gmail sign-ins; both nil until the server starts sending.
 	Email   *email.Worker
@@ -52,20 +57,27 @@ const (
 	// A person typing into a lookup searches once a pause; this allows many
 	// forms' worth without letting a script page through the records.
 	LookupSearchLimit = 300
+	// An office behind one address may have several people signing in at
+	// once; one account sees far fewer attempts unless it is being guessed.
+	SignInAddressLimit = 30
+	SignInEmailLimit   = 10
+	SignInWindow       = 10 * time.Minute
 )
 
 // New is an app over an open database.
 func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) *App {
 	a := &App{
-		Config:        cfg,
-		DB:            database,
-		Cipher:        fields,
-		Log:           log,
-		API:           &api.Server{Release: cfg.Production, Log: log},
-		FormLimiter:   &ratelimit.Limiter{Limit: FormSubmissionLimit, Window: FormSubmissionWindow},
-		LookupLimiter: &ratelimit.Limiter{Limit: LookupSearchLimit, Window: FormSubmissionWindow},
-		HelpDocs:      help.Docs(),
-		PluginSource:  plugins.Git{},
+		Config:               cfg,
+		DB:                   database,
+		Cipher:               fields,
+		Log:                  log,
+		API:                  &api.Server{Release: cfg.Production, Log: log},
+		FormLimiter:          &ratelimit.Limiter{Limit: FormSubmissionLimit, Window: FormSubmissionWindow},
+		LookupLimiter:        &ratelimit.Limiter{Limit: LookupSearchLimit, Window: FormSubmissionWindow},
+		SignInAddressLimiter: &ratelimit.Limiter{Limit: SignInAddressLimit, Window: SignInWindow},
+		SignInEmailLimiter:   &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
+		HelpDocs:             help.Docs(),
+		PluginSource:         plugins.Git{},
 	}
 	a.Plugins = &pluginrun.Runner{DB: database, Cipher: fields, Log: log,
 		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail}

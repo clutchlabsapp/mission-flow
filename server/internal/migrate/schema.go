@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions}
 }
 
 func timestamps() []Column {
@@ -474,3 +474,10 @@ func createSearchIndex(ctx context.Context, tx *Tx) error {
 	}
 	return tx.Exec(ctx, "RELEASE SAVEPOINT pg_trgm")
 }
+
+// hashedSessions signs everyone out once: sessions are now stored by the
+// hash of their token, so the plain tokens stored before can never match
+// again and are only a risk while they sit in the database.
+var hashedSessions = Migration{Name: "0007_hashed_sessions", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, "DELETE FROM user_sessions")
+}}

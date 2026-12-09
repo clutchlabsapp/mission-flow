@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -92,11 +93,16 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
+// sessionKey is what is stored for a session's cookie token: its SHA-256,
+// as for API tokens, so a copy of the database holds no session anyone can
+// sign in with.
+func sessionKey(token string) string { return auth.HashAPIToken(token) }
+
 // CreateSession stores a new session for a user.
 func CreateSession(ctx context.Context, d *db.DB, token, userID string, expires time.Time) error {
 	_, err := d.Write.ExecContext(ctx,
 		`INSERT INTO user_sessions (id, token, user_id, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)`,
-		db.NewID(), token, d.ID(userID), d.Time(expires), d.Time(time.Now()))
+		db.NewID(), sessionKey(token), d.ID(userID), d.Time(expires), d.Time(time.Now()))
 	return err
 }
 
@@ -105,7 +111,7 @@ func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, erro
 	var s Session
 	var id, userID db.NullID
 	var expires db.NullTime
-	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, token).
+	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, sessionKey(token)).
 		Scan(&id, &userID, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -119,7 +125,7 @@ func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, erro
 
 // DeleteSession signs a session out.
 func DeleteSession(ctx context.Context, d *db.DB, token string) error {
-	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, token)
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, sessionKey(token))
 	return err
 }
 
