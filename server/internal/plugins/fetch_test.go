@@ -154,3 +154,32 @@ func TestRepositoryAddresses(t *testing.T) {
 		}
 	}
 }
+
+func TestLogicIsReadAndBuilt(t *testing.T) {
+	repo := newPluginRepo(t)
+	manifest := `{"format": 1, "id": "grants", "name": "Grants", "version": "1.0.0",
+		"logic": {"entry": "logic/index.ts"}}`
+	hash := repo.commit(map[string]string{
+		ManifestFile:                    manifest,
+		"logic/index.ts":                `import { double } from "./math"; export const run = () => double(21)`,
+		"logic/math.ts":                 `export const double = (n: number) => n * 2`,
+		"logic/README.md":               `not code, left out`,
+		"logic/node_modules/x/index.js": `left out`,
+		"other/secret.ts":               `outside the folder, left out`,
+	})
+	repo.tag("v1.0.0", hash, false)
+	release, err := Fetch(context.Background(), repo.url(), "v1.0.0", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(release.Code.Sources) != 2 || release.Code.Sources["logic/math.ts"] == "" || !strings.Contains(release.Code.Logic, "__plugin") {
+		t.Fatalf("got %+v", release.Code)
+	}
+
+	broken := repo.commit(map[string]string{"logic/index.ts": `import fs from "fs"; export const x = fs`,
+		ManifestFile: strings.Replace(manifest, "1.0.0", "1.0.1", 1)})
+	repo.tag("v1.0.1", broken, false)
+	if _, err := Fetch(context.Background(), repo.url(), "v1.0.1", ""); err == nil || !strings.Contains(err.Error(), "may not use") {
+		t.Fatalf("a refused import gave %v", err)
+	}
+}

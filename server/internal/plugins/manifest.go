@@ -4,9 +4,10 @@
 // tagged releases. Mission Flow pins the exact commit it installed, so a
 // release that changes later cannot slip in unnoticed.
 //
-// This first version installs setup only: new objects, which run no code.
-// Logic and screens come later, and a manifest that asks for them is refused
-// for now rather than half installed.
+// A plugin adds setup, which runs no code, and logic: JavaScript or
+// TypeScript that runs in a locked box (see jsvm) and reaches data only
+// through the permissions the administrator approved. Screens come later,
+// and a manifest that asks for them is refused rather than half installed.
 package plugins
 
 import (
@@ -49,10 +50,40 @@ type Manifest struct {
 	// installing.
 	Permissions []string `json:"permissions,omitempty"`
 	Setup       Setup    `json:"setup"`
-	// Logic and Screens are reserved for the plugin code still to come.
-	Logic   json.RawMessage `json:"logic,omitempty"`
+	// Logic is the plugin's code and when it runs.
+	Logic *Logic `json:"logic,omitempty"`
+	// Screens are reserved for the screens still to come.
 	Screens json.RawMessage `json:"screens,omitempty"`
 }
+
+// Logic is a plugin's code: an entry file, inside a folder of the
+// repository, and the moments Mission Flow calls what it exports.
+type Logic struct {
+	// Entry is the file the code starts from, such as logic/index.ts. Every
+	// file it imports must be in the same folder or below.
+	Entry string `json:"entry"`
+	// BeforeSave are the objects whose records are passed to the exported
+	// beforeSave function before each save. It may change values or stop
+	// the save with errors.
+	BeforeSave []string `json:"beforeSave,omitempty"`
+	// Events are the objects whose changes are passed to the exported
+	// onEvent function, shortly after they happen.
+	Events []string `json:"events,omitempty"`
+	// Schedules run an exported function of schedules every hour or day.
+	Schedules []Schedule `json:"schedules,omitempty"`
+}
+
+// Schedule runs schedules.<name> every hour or every day.
+type Schedule struct {
+	Name  string `json:"name"`
+	Every string `json:"every"`
+}
+
+// How often a schedule may run.
+const (
+	EveryHour = "hour"
+	EveryDay  = "day"
+)
 
 // Setup is what a plugin adds that runs no code. Each entry is the path of a
 // JSON file in the repository.
@@ -62,6 +93,7 @@ type Setup struct {
 
 var (
 	idPattern      = regexp.MustCompile(`^[a-z][a-z0-9]{1,19}$`)
+	namePattern    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,39}$`)
 	versionPattern = regexp.MustCompile(`^v?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 	// A permission is an action, and for most a target: records.read:person.
 	permissionPattern = regexp.MustCompile(`^(records\.(read|write)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
@@ -98,10 +130,10 @@ func (m Manifest) Check() error {
 		return fail("minMissionFlowVersion must look like 0.1.0")
 	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
 		return fail("This plugin needs Mission Flow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
-	case len(m.Logic) > 0 || len(m.Screens) > 0:
-		return fail("This plugin has logic or screens, which this version of Mission Flow cannot run yet")
-	case len(m.Setup.Objects) == 0:
-		return fail("The plugin adds nothing: list its objects under setup")
+	case len(m.Screens) > 0:
+		return fail("This plugin has screens, which this version of Mission Flow cannot show yet")
+	case len(m.Setup.Objects) == 0 && m.Logic == nil:
+		return fail("The plugin adds nothing: list its objects under setup, or its logic")
 	}
 	for _, p := range m.Permissions {
 		if !permissionPattern.MatchString(p) {
@@ -113,7 +145,59 @@ func (m Manifest) Check() error {
 			return fail("'%s' must be a .json file inside the plugin", file)
 		}
 	}
+	if m.Logic != nil {
+		return m.checkLogic()
+	}
 	return nil
+}
+
+// checkLogic: the entry is code in a folder, and every object a hook
+// watches is the plugin's own or one its permissions cover.
+func (m Manifest) checkLogic() error {
+	l := m.Logic
+	if !safePath(l.Entry) || !isCode(l.Entry) || path.Ext(l.Entry) == ".json" || path.Dir(l.Entry) == "." {
+		return fail("logic.entry must be a .ts or .js file inside a folder, such as logic/index.ts")
+	}
+	for _, object := range l.BeforeSave {
+		if !m.owns(object) && !slices.Contains(m.Permissions, "records.write:"+object) {
+			return fail("Checking %s before it is saved needs the permission records.write:%s", object, object)
+		}
+	}
+	for _, object := range l.Events {
+		if !m.owns(object) && !m.Can("records.read", object) {
+			return fail("Watching %s for changes needs the permission records.read:%s", object, object)
+		}
+	}
+	seen := map[string]bool{}
+	for _, s := range l.Schedules {
+		switch {
+		case !namePattern.MatchString(s.Name):
+			return fail("A schedule's name must be letters, numbers and underscores, starting with a letter")
+		case seen[s.Name]:
+			return fail("The schedule '%s' is listed twice", s.Name)
+		case s.Every != EveryHour && s.Every != EveryDay:
+			return fail("The schedule '%s' must run every \"hour\" or every \"day\"", s.Name)
+		}
+		seen[s.Name] = true
+	}
+	return nil
+}
+
+// owns is an object the plugin added, by its prefix.
+func (m Manifest) owns(object string) bool {
+	return strings.HasPrefix(object, m.Prefix()) && len(object) > len(m.Prefix())
+}
+
+// Can is whether the plugin may take an action on an object: always on its
+// own objects; on others, records.read is covered by records.write too.
+func (m Manifest) Can(action, object string) bool {
+	if m.owns(object) {
+		return true
+	}
+	if slices.Contains(m.Permissions, action+":"+object) {
+		return true
+	}
+	return action == "records.read" && slices.Contains(m.Permissions, "records.write:"+object)
 }
 
 func versionValid(text string) bool {

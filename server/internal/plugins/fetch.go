@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/url"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ import (
 const (
 	maxFileSize  = 256 << 10
 	maxFiles     = 200
+	maxCodeSize  = 2 << 20
 	fetchTimeout = 60 * time.Second
 )
 
@@ -38,6 +40,17 @@ type Release struct {
 	Manifest Manifest
 	// Files are the setup files the manifest lists, by path.
 	Files map[string][]byte
+	// Code is the plugin's logic, built and as written.
+	Code Code
+}
+
+// Code is a plugin's logic: the script that runs, and the files it was
+// built from, which an administrator can read before installing.
+type Code struct {
+	// Logic is the built script, or empty for a plugin with no logic.
+	Logic string `json:"logic,omitempty"`
+	// Sources are the code files as written, by path.
+	Sources map[string]string `json:"sources,omitempty"`
 }
 
 // RepositoryURL checks an address an administrator pasted and returns it in
@@ -148,7 +161,49 @@ func Fetch(ctx context.Context, repoURL, tag, token string) (Release, error) {
 			return release, err
 		}
 	}
+	if logic := release.Manifest.Logic; logic != nil {
+		sources, err := readCode(tree, path.Dir(logic.Entry))
+		if err != nil {
+			return release, err
+		}
+		if release.Code.Logic, err = Bundle(sources, logic.Entry); err != nil {
+			return release, err
+		}
+		release.Code.Sources = map[string]string{}
+		for name, data := range sources {
+			release.Code.Sources[name] = string(data)
+		}
+	}
 	return release, nil
+}
+
+// readCode reads the code files in a folder and below, within the limits.
+func readCode(tree *object.Tree, folder string) (map[string][]byte, error) {
+	sub, err := tree.Tree(folder)
+	if err != nil {
+		return nil, fail("The release has no folder %s", folder)
+	}
+	files := map[string][]byte{}
+	total := 0
+	err = sub.Files().ForEach(func(f *object.File) error {
+		if !isCode(f.Name) || strings.Contains(f.Name, "node_modules/") {
+			return nil
+		}
+		name := path.Join(folder, f.Name)
+		if len(files) == maxFiles {
+			return fail("%s holds more than %d code files", folder, maxFiles)
+		}
+		data, err := readFile(tree, name)
+		if err != nil {
+			return err
+		}
+		if total += len(data); total > maxCodeSize {
+			return fail("The code in %s is larger than %d MB", folder, maxCodeSize>>20)
+		}
+		files[name] = data
+		return nil
+	})
+	return files, err
 }
 
 // tagCommit is the commit a tag points to, through an annotated tag if it is
