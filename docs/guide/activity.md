@@ -81,6 +81,9 @@ an email account to send from.
 
 The message is sent within a few seconds, and listed in the box with its
 status: **waiting**, **sent** or **failed**. Select one to read it again.
+
+![An email listed on a person's page, opened to show its text](../images/record-emails.png)
+
 Everyone who can see the record sees what was sent about it. Replies go to the
 account's own mailbox, not into Mission Flow, so log anything that matters as
 an [interaction](#log-a-call-email-or-meeting).

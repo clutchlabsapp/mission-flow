@@ -13,6 +13,8 @@ other bulk email are not part of Mission Flow.
 
 **Setup → Email** holds the accounts and the **send log** of every message.
 
+![The email screen: two accounts, one ready and one waiting for its sign-in, and the send log](../images/email-setup.png)
+
 ## How sending works
 
 A message never goes straight out. It waits in an **outbox** first, and a sender

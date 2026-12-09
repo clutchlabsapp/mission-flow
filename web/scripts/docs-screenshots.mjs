@@ -49,6 +49,8 @@ const env = {
   ADMIN_EMAIL: ADMIN.email,
   ADMIN_PASSWORD: ADMIN.password,
   EVENT_LAG_SECONDS: '0',
+  // Email is logged and marked sent, so the send log fills without sending.
+  EMAIL_DELIVERY: 'log',
   // So the field editor offers encryption, as it does on a server with a key.
   ENCRYPTION_KEY: 'docs-screenshots-key-not-for-real-use',
 }
@@ -329,6 +331,21 @@ await post('/admin/tokens', { name: 'n8n — nightly sync', userId: users['Integ
 await post('/admin/tokens', { name: 'Windmill', userId: users['Integration Service'] })
 
 await post(`/views/${ids.byStage}/exported`, { rows: 4 })
+
+// Two email accounts, one still waiting for its Microsoft sign-in, and an
+// email sent from Mei's record.
+const frontDesk = await post('/admin/email/accounts', {
+  name: 'Front desk', fromAddress: 'hello@hopewell.example.org', fromName: 'Hopewell Community', provider: 'sendgrid',
+  secret: 'SG.sample-key', allowedProfiles: [profiles['Standard User'], profiles['Volunteer Coordinator']],
+})
+await post('/admin/email/accounts', {
+  name: 'Development office', fromAddress: 'giving@hopewell.example.org', provider: 'office365',
+  settings: { clientId: '7c1e0d3a-0000-4000-8000-000000000000', tenantId: 'hopewell.example.org' }, secret: 'sample-secret',
+})
+await post(`/records/person/${ids.mei}/emails`, {
+  accountId: frontDesk.id, to: 'mei.chen@example.org', subject: 'Saturday volunteer shift',
+  body: 'Hi Mei,\n\nThanks for helping at the book drive. We start at 9 at Riverside.\n\nSee you then,\nJo',
+})
 
 // Two deletes waiting in the recycle bin, each taking a related record along.
 for (const [first, last] of [['Samuel', 'Boateng'], ['Rosa', 'Delgado']]) {
@@ -674,6 +691,19 @@ shot('import', async () => {
   await page.waitForSelector('text=Result')
   await settle(page)
   await save('admin-import-check', card(page, 'Result'))
+})
+
+shot('email', async () => {
+  const page = await open({ height: 760 })
+  await visit(page, '/admin/email')
+  await page.waitForTimeout(500)
+  // The docs server only logs email; the warning saying so is not the point.
+  await page.addStyleTag({ content: '.alert-warning { display: none }' })
+  await save('email-setup', page, { fullPage: true })
+  const mei = await open()
+  await visit(mei, `/o/person/${ids.mei}`)
+  await card(mei, 'Emails').locator('.email-row').first().click()
+  await save('record-emails', card(mei, 'Emails'))
 })
 
 shot('branding', async () => {
