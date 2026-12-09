@@ -3,6 +3,7 @@ module github.com/clutchlabsapp/mission-flow/server
 go 1.26.0
 
 require (
+	github.com/evanw/esbuild v0.28.2
 	github.com/fastschema/qjs v0.0.6
 	github.com/go-git/go-git/v5 v5.19.3
 	github.com/google/uuid v1.6.0
