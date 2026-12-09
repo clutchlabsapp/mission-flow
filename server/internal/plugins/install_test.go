@@ -9,18 +9,24 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	mfauth "github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
 func installer(t *testing.T) (Installer, *db.DB) {
 	t.Helper()
 	d := dbtest.Empty(t)
 	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active) VALUES ($1, 'a@b.c', 'x', 'Admin', $2, $3)`,
+		d.ID(adminID), true, true); err != nil {
 		t.Fatal(err)
 	}
 	admin := objects.Admin{DB: d, Cipher: &cipher.Cipher{}, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
@@ -88,13 +94,13 @@ func TestPluginsInstallAndRemove(t *testing.T) {
 	if err := i.Objects.Create(ctx, report); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := i.Remove(ctx, "grants"); statusOf(err) != http.StatusConflict || !strings.Contains(err.Error(), "Report") {
+	if _, _, err := i.Remove(ctx, "grants", false); statusOf(err) != http.StatusConflict || !strings.Contains(err.Error(), "Report") {
 		t.Errorf("removing while looked up: %v", err)
 	}
 	if err := i.Objects.Deactivate(ctx, "report"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := i.Remove(ctx, "grants"); err != nil {
+	if _, _, err := i.Remove(ctx, "grants", false); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"grants__funder", "grants__grant"} {
@@ -123,6 +129,63 @@ func TestPluginsInstallAndRemove(t *testing.T) {
 	}
 	if list, _ := i.List(ctx); len(list) != 1 || !list[0].IsActive {
 		t.Errorf("list = %+v", list)
+	}
+
+	// Erasing deletes its objects and records for good, and forgets it; the
+	// organization's own object that once looked it up, though hidden, has
+	// to let go first.
+	grant, _ := i.Objects.Find(ctx, "grants__grant")
+	service := &records.Service{DB: i.DB, Cipher: i.Objects.Cipher, Caller: &mfauth.Context{UserID: adminID, IsAdmin: true}}
+	if _, err := service.Create(ctx, grant.Schema, meta.Data{"name": "Spring appeal"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := i.Remove(ctx, "grants", true); statusOf(err) != http.StatusConflict {
+		t.Errorf("erasing while a hidden object looks it up: %v", err)
+	}
+	report.Fields = report.Fields[:1]
+	if _, err := i.Objects.Restore(ctx, report); err != nil {
+		t.Fatal(err)
+	}
+	_, erased, err := i.Remove(ctx, "grants", true)
+	if err != nil || erased != 1 {
+		t.Fatalf("erased %d: %v", erased, err)
+	}
+	for _, name := range []string{"grants__funder", "grants__grant"} {
+		if _, err := i.Objects.Find(ctx, name); statusOf(err) != http.StatusNotFound {
+			t.Errorf("%s left: %v", name, err)
+		}
+	}
+	if found, _ := i.Find(ctx, "grants"); found != nil {
+		t.Error("the plugin is still recorded")
+	}
+	// Forgotten, it installs as new, from any repository.
+	if plan, err := i.Plan(ctx, release("https://github.com/someone/else", funderJSON)); err != nil || plan.Reinstall {
+		t.Errorf("after erasing: %+v %v", plan, err)
+	}
+}
+
+// A hidden plugin can be erased later.
+func TestAHiddenPluginCanBeErased(t *testing.T) {
+	i, _ := installer(t)
+	ctx := context.Background()
+	plan, err := i.Plan(ctx, release("https://github.com/acme/grants", funderJSON))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Install(ctx, plan, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := i.Remove(ctx, "grants", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := i.Remove(ctx, "grants", false); statusOf(err) != http.StatusNotFound {
+		t.Errorf("hiding twice: %v", err)
+	}
+	if _, _, err := i.Remove(ctx, "grants", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Objects.Find(ctx, "grants__funder"); statusOf(err) != http.StatusNotFound {
+		t.Errorf("left: %v", err)
 	}
 }
 
@@ -163,3 +226,5 @@ func TestPluginObjectsAreCheckedFirst(t *testing.T) {
 }
 
 func ptr(s string) *string { return &s }
+
+const adminID = "0F8FAD5B-D9CB-469F-A165-70867728950E"

@@ -95,6 +95,13 @@ func TestPluginRoutes(t *testing.T) {
 	if w := callAs(t, a, admin, "DELETE", "/api/admin/plugins/grants", "", nil); w.Code != http.StatusNotFound {
 		t.Errorf("removing twice = %d", w.Code)
 	}
+	var erased removedPlugin
+	if w := callAs(t, a, admin, "DELETE", "/api/admin/plugins/grants?erase=true", "", &erased); w.Code != http.StatusOK || !erased.Erased {
+		t.Fatalf("erase = %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, admin, "GET", "/api/admin/objects/grants__funder", "", nil); w.Code != http.StatusNotFound {
+		t.Errorf("the funder after erasing = %d", w.Code)
+	}
 	var actions []string
 	rows, _ := a.DB.Read.Query(`SELECT action FROM audit_log WHERE action LIKE 'plugin.%' ORDER BY action`)
 	for rows.Next() {
@@ -103,7 +110,7 @@ func TestPluginRoutes(t *testing.T) {
 		actions = append(actions, action)
 	}
 	rows.Close()
-	if strings.Join(actions, " ") != "plugin.installed plugin.removed" {
+	if strings.Join(actions, " ") != "plugin.erased plugin.installed plugin.removed" {
 		t.Errorf("audit = %v", actions)
 	}
 }

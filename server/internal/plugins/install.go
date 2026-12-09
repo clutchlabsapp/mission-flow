@@ -259,39 +259,79 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 	return p, nil
 }
 
-// Remove takes a plugin away. Its objects are deactivated, not deleted, so
-// their records stay and come back if the plugin is installed again. An
-// object of the organization's own that looks up one of them stops it.
-func (i Installer) Remove(ctx context.Context, pluginID string) (Installed, error) {
+// Remove takes a plugin away, in one of two ways. Hiding deactivates its
+// objects and keeps their records, so installing it again brings them back.
+// Erasing deletes its objects and every record in them for good, and forgets
+// the plugin; a hidden plugin can be erased later. Either way, an object of
+// the organization's own that looks up one of the plugin's objects stops it.
+// It returns how many records were erased.
+func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Installed, int, error) {
 	p, err := i.Find(ctx, pluginID)
 	if err != nil {
-		return Installed{}, err
+		return Installed{}, 0, err
 	}
-	if p == nil || !p.IsActive {
-		return Installed{}, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
+	if p == nil || (!p.IsActive && !erase) {
+		return Installed{}, 0, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
 	}
-	active, err := store.Schemas(ctx, i.DB)
+	// Hiding only minds active objects; erasing minds hidden ones too.
+	query := `SELECT schema FROM object_definitions WHERE is_active = $1`
+	args := []any{true}
+	if erase {
+		query, args = `SELECT schema FROM object_definitions`, nil
+	}
+	rows, err := i.DB.Read.QueryContext(ctx, query, args...)
 	if err != nil {
-		return *p, err
+		return *p, 0, err
 	}
-	for _, schema := range active {
+	var others []meta.ObjectSchema
+	for rows.Next() {
+		var raw []byte
+		var schema meta.ObjectSchema
+		if err := rows.Scan(&raw); err != nil {
+			rows.Close()
+			return *p, 0, err
+		}
+		if err := json.Unmarshal(raw, &schema); err != nil {
+			rows.Close()
+			return *p, 0, err
+		}
+		others = append(others, schema)
+	}
+	rows.Close()
+	for _, schema := range others {
 		if slices.Contains(p.Objects, schema.APIName) {
 			continue
 		}
 		for _, field := range schema.ReferenceFields() {
 			if field.ReferenceTo != nil && slices.Contains(p.Objects, *field.ReferenceTo) {
-				return *p, conflict("%s looks up %s, which this plugin added. Remove that field first",
+				return *p, 0, conflict("%s looks up %s, which this plugin added. Remove that field first",
 					schema.Label, *field.ReferenceTo)
 			}
 		}
 	}
-	if err := i.deactivate(ctx, p.Objects); err != nil {
-		return *p, err
+	if !erase {
+		if err := i.deactivate(ctx, p.Objects); err != nil {
+			return *p, 0, err
+		}
+		_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET is_active = $1, updated_at = $2 WHERE plugin_id = $3`,
+			false, i.DB.Time(time.Now()), pluginID)
+		p.IsActive = false
+		return *p, 0, err
 	}
-	_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET is_active = $1, updated_at = $2 WHERE plugin_id = $3`,
-		false, i.DB.Time(time.Now()), pluginID)
+	erased := 0
+	for _, name := range slices.Backward(p.Objects) {
+		if _, err := i.Objects.Find(ctx, name); err != nil {
+			continue // already gone
+		}
+		n, err := i.Objects.Erase(ctx, name)
+		erased += n
+		if err != nil {
+			return *p, erased, err
+		}
+	}
+	_, err = i.DB.Write.ExecContext(ctx, `DELETE FROM plugins WHERE plugin_id = $1`, pluginID)
 	p.IsActive = false
-	return *p, err
+	return *p, erased, err
 }
 
 // deactivate takes objects away, the last added first, so an object goes

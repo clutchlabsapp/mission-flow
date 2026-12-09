@@ -140,13 +140,30 @@ func (a *App) removePlugin(r *http.Request) (any, error) {
 	if _, err := auth.RequireAdmin(r); err != nil {
 		return nil, err
 	}
-	removed, err := a.pluginInstaller().Remove(r.Context(), r.PathValue("id"))
+	// ?erase=true deletes the plugin's objects and their records for good;
+	// otherwise they are hidden, to come back if it is installed again.
+	erase := r.URL.Query().Get("erase") == "true"
+	removed, erased, err := a.pluginInstaller().Remove(r.Context(), r.PathValue("id"), erase)
+	if erased > 0 || (err == nil && erase) {
+		a.Audit(r, store.AuditPluginErased, AuditOptions{Target: "plugin", TargetID: removed.PluginID,
+			Detail: map[string]any{"name": removed.Name, "objects": removed.Objects, "records": erased, "finished": err == nil}})
+	}
 	if err != nil {
 		return nil, err
 	}
-	a.Audit(r, store.AuditPluginRemoved, AuditOptions{Target: "plugin", TargetID: removed.PluginID,
-		Detail: map[string]any{"name": removed.Name, "objects": removed.Objects}})
-	return removed, nil
+	if !erase {
+		a.Audit(r, store.AuditPluginRemoved, AuditOptions{Target: "plugin", TargetID: removed.PluginID,
+			Detail: map[string]any{"name": removed.Name, "objects": removed.Objects}})
+	}
+	return removedPlugin{Installed: removed, Erased: erase, Records: erased}, nil
+}
+
+// removedPlugin is a plugin taken away, and whether its records went with
+// it.
+type removedPlugin struct {
+	plugins.Installed
+	Erased  bool `json:"erased"`
+	Records int  `json:"records"`
 }
 
 // refusePluginName keeps the double underscore for plugins: an object of
