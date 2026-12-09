@@ -84,34 +84,64 @@ func (i Installer) forget(ctx context.Context, pluginID string) error {
 type Loaded struct {
 	Manifest Manifest
 	Logic    string
+	// Objects are the objects it added.
+	Objects []string
 	// UserID is who it acts as.
 	UserID string
 }
 
-// LoadCode is the code of an active plugin with logic, or nil.
-func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, error) {
+const loadQuery = `SELECT p.manifest, p.objects, c.logic, c.user_id FROM plugins p
+	JOIN plugin_code c ON c.plugin_id = p.plugin_id WHERE p.is_active = $1`
+
+func scanLoaded(scan func(...any) error) (*Loaded, error) {
 	var (
-		manifest []byte
-		logic    sql.NullString
-		userID   db.NullID
+		manifest, objects []byte
+		logic             sql.NullString
+		userID            db.NullID
 	)
-	err := i.DB.Read.QueryRowContext(ctx, `SELECT p.manifest, c.logic, c.user_id FROM plugins p
-		JOIN plugin_code c ON c.plugin_id = p.plugin_id WHERE p.plugin_id = $1 AND p.is_active = $2`,
-		pluginID, true).Scan(&manifest, &logic, &userID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
+	if err := scan(&manifest, &objects, &logic, &userID); err != nil {
 		return nil, err
 	}
 	loaded := &Loaded{Logic: logic.String, UserID: userID.ID}
 	if err := json.Unmarshal(manifest, &loaded.Manifest); err != nil {
 		return nil, err
 	}
+	if err := json.Unmarshal(objects, &loaded.Objects); err != nil {
+		return nil, err
+	}
 	if loaded.Logic == "" || loaded.UserID == "" || loaded.Manifest.Logic == nil {
 		return nil, nil
 	}
 	return loaded, nil
+}
+
+// LoadCode is the code of an active plugin with logic, or nil.
+func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, error) {
+	loaded, err := scanLoaded(i.DB.Read.QueryRowContext(ctx, loadQuery+` AND p.plugin_id = $2`, true, pluginID).Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return loaded, err
+}
+
+// ActiveCode is every active plugin with logic, by id.
+func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
+	rows, err := i.DB.Read.QueryContext(ctx, loadQuery+` ORDER BY p.plugin_id`, true)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var all []*Loaded
+	for rows.Next() {
+		loaded, err := scanLoaded(rows.Scan)
+		if err != nil {
+			return nil, err
+		}
+		if loaded != nil {
+			all = append(all, loaded)
+		}
+	}
+	return all, rows.Err()
 }
 
 // Sources are the files an installed plugin's code was built from.
