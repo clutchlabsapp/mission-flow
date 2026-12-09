@@ -190,7 +190,7 @@ func TestBeforeSaveRunsThePluginsCheck(t *testing.T) {
 func TestEventsReachThePluginButNotItsOwn(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	f.runner.Tick(ctx, time.Now()) // starts the cursor from now
+	// Installing started the cursor: changes from now on reach the plugin.
 	if _, err := f.admin.Create(ctx, f.person, meta.Data{"firstName": "Ada"}, nil); err != nil {
 		t.Fatal(err)
 	}

@@ -136,7 +136,7 @@ func clone(data meta.Data) meta.Data {
 
 // Keys in plugin_state for the worker's own bookkeeping.
 const (
-	cursorKey   = "events.cursor"
+	cursorKey   = plugins.EventCursorKey
 	schedulePre = "schedule."
 	maxEvents   = 20
 )

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -15,6 +16,9 @@ import (
 // UserEmail is the address of the user a plugin acts as. The .invalid
 // domain can never receive mail.
 func UserEmail(pluginID string) string { return pluginID + store.PluginUserDomain }
+
+// EventCursorKey is where a plugin's place in the event log is kept.
+const EventCursorKey = "events.cursor"
 
 // noPassword is a password hash no password matches, so a plugin's user
 // can never sign in.
@@ -63,6 +67,18 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_code (id, plugin_id, logic, sources, user_id, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $6)`,
 			i.DB.ID(db.NewID()), m.ID, code.Logic, string(sources), i.DB.ID(userID), now); err != nil {
+			return err
+		} // Events reach the plugin from the moment it is installed: not
+		// every change kept before, nor those while it was hidden.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, m.ID, EventCursorKey); err != nil {
+			return err
+		}
+		var cursor int64
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM events`).Scan(&cursor); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
+			VALUES ($1, $2, $3, $4, $5)`, i.DB.ID(db.NewID()), m.ID, EventCursorKey, strconv.FormatInt(cursor, 10), now); err != nil {
 			return err
 		}
 	}
