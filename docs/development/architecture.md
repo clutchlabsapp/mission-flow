@@ -423,6 +423,13 @@ state for the authorization-code flow is random and held in memory for 15
 minutes, tied to the admin who started it. `EMAIL_DELIVERY=log` swaps in
 `LogSender`.
 
+The worker's `OnSent` hook runs after a message is marked sent; `serve` sets
+it to `App.LogEmailInteraction`, which creates an `interaction` record on the
+person: the record it was sent from, or else the first person whose
+unencrypted email field matches the recipient, ignoring case. Fields are
+filled only where the object still has them, and a failure is logged, never
+returned, so it cannot resend the email.
+
 ## Plugins
 
 `server/internal/plugins` installs plugins from git repositories. `Releases`

@@ -114,6 +114,7 @@ func run(args []string, log *slog.Logger) error {
 
 	handler := app.New(cfg, database, fields, log)
 	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
+	handler.Email.OnSent = handler.LogEmailInteraction
 	server := &http.Server{
 		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
 		Handler:           withWebApp(cfg.WebRoot, handler.Handler(), log),

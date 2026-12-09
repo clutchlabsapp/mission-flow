@@ -22,6 +22,9 @@ type Worker struct {
 	Log      *slog.Logger
 	// Now is the clock, for tests.
 	Now func() time.Time
+	// OnSent, when set, runs after each message is sent and marked sent,
+	// such as to log it on the person it went to.
+	OnSent func(ctx context.Context, m Message)
 
 	wake chan struct{}
 }
@@ -119,6 +122,11 @@ func (w *Worker) record(ctx context.Context, m Message, sendErr error) {
 	if sendErr == nil {
 		if err := w.Outbox.MarkSent(ctx, m.ID, now); err != nil {
 			w.Log.Error("email sent but not marked sent; it may go again", "message", m.ID, "error", err)
+			return
+		}
+		if w.OnSent != nil {
+			m.Status, m.SentAt = Sent, &now
+			w.OnSent(ctx, m)
 		}
 		return
 	}

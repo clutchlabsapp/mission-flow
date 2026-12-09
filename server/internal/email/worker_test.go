@@ -59,9 +59,14 @@ func status(t *testing.T, w *Worker, id string) Message {
 func TestTheWorkerSendsWhatIsDue(t *testing.T) {
 	sender := &fakeSender{}
 	w, account, _ := worker(t, sender)
+	var told []Message
+	w.OnSent = func(_ context.Context, m Message) { told = append(told, m) }
 	m := queue(t, w, account)
 	if n := w.RunOnce(context.Background()); n != 1 || len(sender.sent) != 1 {
 		t.Fatalf("took %d, sent %d", n, len(sender.sent))
+	}
+	if len(told) != 1 || told[0].ID != m.ID || told[0].Status != Sent || told[0].SentAt == nil {
+		t.Errorf("OnSent was told %+v", told)
 	}
 	got := status(t, w, m.ID)
 	if got.Status != Sent || got.SentAt == nil || got.Attempts != 1 || got.Body != "Hi Ada" {
@@ -95,6 +100,7 @@ func TestFailuresRetryThenGiveUp(t *testing.T) {
 		}
 		*clock = clock.Add(RetryDelays[attempt-1] + time.Second)
 	}
+	w.OnSent = func(context.Context, Message) { t.Error("OnSent ran for a failed message") }
 	w.RunOnce(ctx)
 	if got := status(t, w, m.ID); got.Status != Failed || *got.LastError != "connection refused" {
 		t.Fatalf("after the last try: %+v", got)
