@@ -24,6 +24,32 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("DELETE /api/admin/plugins/{id}", a.removePlugin)
 	router.Handle("GET /api/admin/plugins/{id}/sources", a.pluginSources)
 	router.Handle("GET /api/admin/plugins/{id}/logs", a.pluginLogs)
+	router.Handle("GET /api/plugin-screens", a.pluginScreens)
+	router.Handle("POST /api/plugin-screens/{plugin}/{screen}", a.drawPluginScreen)
+}
+
+// pluginScreens are the installed plugins' screens, for the navigation.
+func (a *App) pluginScreens(r *http.Request) (any, error) {
+	if _, err := auth.Require(r); err != nil {
+		return nil, err
+	}
+	return a.Plugins.ScreenLinks(r.Context())
+}
+
+// drawPluginScreen draws a plugin's screen for the caller, first with no
+// state and then, as its controls change, with the state and the event.
+func (a *App) drawPluginScreen(r *http.Request) (any, error) {
+	caller, err := auth.Require(r)
+	if err != nil {
+		return nil, err
+	}
+	var req pluginrun.ScreenRequest
+	if r.ContentLength != 0 {
+		if err := api.Decode(r, &req); err != nil {
+			return nil, err
+		}
+	}
+	return a.Plugins.Screen(r.Context(), caller, r.PathValue("plugin"), r.PathValue("screen"), req)
 }
 
 // pluginLogs are what an installed plugin's code logged, and its failures,

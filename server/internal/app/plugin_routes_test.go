@@ -2,12 +2,14 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
@@ -191,4 +193,49 @@ func mustActive(t *testing.T, a *App) []*plugins.Loaded {
 		t.Fatal(err)
 	}
 	return active
+}
+
+// screenPlugins serves a plugin with one screen that counts clicks.
+type screenPlugins struct{ fakePlugins }
+
+func (c *screenPlugins) Fetch(ctx context.Context, repoURL, tag, token string) (plugins.Release, error) {
+	release, _ := c.fakePlugins.Fetch(ctx, repoURL, tag, token)
+	code := `export const screens = { counter: {
+  render: (state: any) => [{ type: "heading", text: "Clicked " + (state?.n ?? 0) }, { type: "button", label: "More", onClick: "more" }],
+  more: (state: any) => ({ n: (state?.n ?? 0) + 1 }),
+} }`
+	bundle, err := plugins.Bundle(map[string][]byte{"logic/index.ts": []byte(code)}, "logic/index.ts")
+	release.Manifest.Logic = &plugins.Logic{Entry: "logic/index.ts"}
+	release.Manifest.Screens = []plugins.Screen{{ID: "counter", Title: "Counter"}}
+	release.Code = plugins.Code{Logic: bundle, Sources: map[string]string{"logic/index.ts": code}}
+	return release, err
+}
+
+func TestPluginScreenRoutes(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	a.PluginSource = &screenPlugins{fakePlugins{commit: strings.Repeat("a", 40)}}
+	admin := &auth.Context{UserID: adaID, Email: "ada@example.com", Name: "Ada", IsAdmin: true}
+	install := `{"repository": "github.com/acme/grants", "tag": "v1.0.0", "commit": "` + strings.Repeat("a", 40) + `"}`
+	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/install", install, nil); w.Code != http.StatusOK {
+		t.Fatalf("install = %d %s", w.Code, w.Body)
+	}
+	var links []pluginrun.ScreenLink
+	callAs(t, a, admin, "GET", "/api/plugin-screens", "", &links)
+	if len(links) != 1 || links[0].Screen != "counter" || links[0].PluginName != "Grants" {
+		t.Fatalf("links = %+v", links)
+	}
+	var view pluginrun.ScreenView
+	if w := callAs(t, a, admin, "POST", "/api/plugin-screens/grants/counter", "", &view); w.Code != http.StatusOK {
+		t.Fatalf("draw = %d %s", w.Code, w.Body)
+	}
+	body, _ := json.Marshal(pluginrun.ScreenRequest{State: view.State, Token: view.Token,
+		Event: &pluginrun.ScreenEvent{Handler: "more"}})
+	callAs(t, a, admin, "POST", "/api/plugin-screens/grants/counter", string(body), &view)
+	if view.View[0].Text != "Clicked 1" {
+		t.Errorf("after a click = %+v", view.View)
+	}
+	if w := callAs(t, a, admin, "POST", "/api/plugin-screens/grants/nope", "", nil); w.Code != http.StatusNotFound {
+		t.Errorf("a missing screen = %d", w.Code)
+	}
 }
