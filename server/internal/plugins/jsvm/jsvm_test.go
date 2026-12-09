@@ -180,3 +180,14 @@ func TestCapMemorySetsAMaximum(t *testing.T) {
 		t.Fatal("want an error for a non-module")
 	}
 }
+
+func TestAValidationErrorBecomesItsFieldErrors(t *testing.T) {
+	result, err := run(t, `class ValidationError extends Error { constructor(e) { super("x"); this.name = "ValidationError"; this.errors = e } }
+	globalThis.__plugin = { check() { throw new ValidationError([{ field: "amount", message: "Too high" }]) } }`, "check", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(result.Value) != `{"$validation":[{"field":"amount","message":"Too high"}]}` {
+		t.Fatalf("got %s", result.Value)
+	}
+}

@@ -116,15 +116,26 @@ const prelude = `(() => {
   Object.defineProperty(globalThis, "__mf", { value: Object.freeze({ call }), enumerable: false });
 })();`
 
+// Validation is the key of the result a call gives when the plugin threw
+// the kit's ValidationError: its value is the list of field errors.
+const Validation = "$validation"
+
 // invoke calls the named function with the arguments and settles to its
 // result as JSON. A missing function is reported by name.
-const invoke = `(async (name, args) => {
+var invoke = strings.ReplaceAll(`(async (name, args) => {
   "use strict";
   const target = name.split(".").reduce((o, key) => (o == null ? undefined : o[key]), globalThis.__plugin);
   if (typeof target !== "function") throw new Error("The plugin has no function " + name);
-  const value = await target(...JSON.parse(args));
+  let value;
+  try {
+    value = await target(...JSON.parse(args));
+  } catch (e) {
+    // A ValidationError from the kit carries errors for fields.
+    if (e && e.name === "ValidationError" && Array.isArray(e.errors)) return JSON.stringify({ [VALIDATION]: e.errors });
+    throw e;
+  }
   return JSON.stringify(value === undefined ? null : value);
-})`
+})`, "VALIDATION", `"`+Validation+`"`)
 
 // Run makes the call in a new interpreter, which is thrown away after.
 func Run(ctx context.Context, call Call) (result Result, err error) {
