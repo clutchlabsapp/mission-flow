@@ -84,6 +84,37 @@ func TestHiddenFieldsCannotBeFilteredSortedOrSearched(t *testing.T) {
 	}
 }
 
+// A public form's lookup search matches only what its choices show, so an
+// anonymous visitor cannot probe the other fields of the records it offers.
+func TestPublicLookupSearchMatchesOnlyShownFields(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	if _, err := a.DB.Write.Exec(`INSERT INTO object_definitions (id, api_name, schema, is_active) VALUES ($1, $2, $3, $4)`,
+		"55555555-5555-5555-5555-555555555555", "contact",
+		`{"apiName":"contact","label":"Contact","labelPlural":"Contacts","nameField":"title","fields":[
+			{"apiName":"title","label":"Title","type":"formula","formula":"nickname & \" \" & surname"},
+			{"apiName":"nickname","label":"Nickname","type":"text"},
+			{"apiName":"surname","label":"Surname","type":"text"},
+			{"apiName":"secret","label":"Secret","type":"text"}]}`, true); err != nil {
+		t.Fatal(err)
+	}
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	callAs(t, a, admin, "POST", "/api/records/contact", `{"data":{"nickname":"Al","surname":"Mason","secret":"zebra-crossing"}}`, nil)
+	form := `{"name":"Pick","slug":"pick","definition":{"title":"Pick","sections":[{"fields":[
+		{"apiName":"who","label":"Who","type":"reference","referenceTo":"contact"}]}]}}`
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", form, nil); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	for term, want := range map[string]int{"zebra": 0, "ze": 0, "Al": 1, "Mason": 1} {
+		var reply lookupReply
+		callAs(t, a, nil, "POST", "/api/forms/pick/lookup/who", `{"search":"`+term+`"}`, &reply)
+		if len(reply.Choices) != want {
+			t.Errorf("search %q: %+v", term, reply.Choices)
+		}
+	}
+}
+
 func TestSignInIsRateLimited(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14})
 	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)

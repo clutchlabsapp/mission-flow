@@ -148,7 +148,7 @@ func (a *App) findChoices(ctx context.Context, definition forms.Definition, p fo
 		filters, logic = withID(filters, logic, input.ID)
 	}
 	found, err := a.lookupReader().List(ctx, schema, records.ListQuery{
-		PageSize: MaxLookupChoices + 1, Search: strings.TrimSpace(input.Search),
+		PageSize: MaxLookupChoices + 1, Search: strings.TrimSpace(input.Search), SearchFields: p.Searched(schema),
 		SortField: schema.NameField, SortDirection: meta.Asc, Filters: filters, FilterLogic: logic,
 	})
 	if err != nil {

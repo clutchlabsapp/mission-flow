@@ -60,6 +60,9 @@ type ListQuery struct {
 	Sorts       []meta.ViewSort   `json:"sorts,omitempty"`
 	Filters     []meta.ViewFilter `json:"filters,omitempty"`
 	FilterLogic string            `json:"filterLogic,omitempty"`
+	// SearchFields, when set, limits the search to these fields, for a
+	// caller who may only see some of them, such as a public form's lookup.
+	SearchFields []string `json:"-"`
 }
 
 // MaxPageSize is the most records one page returns.
@@ -136,17 +139,25 @@ func (s *Service) requireVisible(schema meta.ObjectSchema, name, verb string) er
 }
 
 // searchable is what the caller's search may match: the object's searchable
-// fields they can see, or nil when they can see all of them, so the search
-// index can still be used.
-func (s *Service) searchable(schema meta.ObjectSchema) []meta.FieldDef {
-	all := schema.SearchableFields()
-	visible := make([]meta.FieldDef, 0, len(all))
-	for _, field := range all {
+// fields they can see, narrowed to only (when given), or nil when that is
+// every searchable field, so the search index can still be used.
+func (s *Service) searchable(schema meta.ObjectSchema, only []string) []meta.FieldDef {
+	candidates := schema.SearchableFields()
+	if only != nil {
+		candidates = []meta.FieldDef{}
+		for _, name := range only {
+			if field, ok := schema.Field(name); ok && field.Searchable() {
+				candidates = append(candidates, field)
+			}
+		}
+	}
+	visible := make([]meta.FieldDef, 0, len(candidates))
+	for _, field := range candidates {
 		if s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
 			visible = append(visible, field)
 		}
 	}
-	if len(visible) == len(all) {
+	if only == nil && len(visible) == len(candidates) {
 		return nil
 	}
 	return visible
@@ -179,7 +190,7 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 		conditions = append(conditions, combined)
 	}
 	if query.Search != "" {
-		conditions = append(conditions, q.SearchIn(query.Search, s.searchable(schema)))
+		conditions = append(conditions, q.SearchIn(query.Search, s.searchable(schema, query.SearchFields)))
 	}
 	for i, c := range conditions {
 		conditions[i] = sqlq.Q("(", c, ")")
