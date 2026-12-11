@@ -21,10 +21,18 @@ const (
 type Actor struct {
 	Kind ActorKind
 	ID   *string
+	// Via is the plugin the change was made through, when a person used a
+	// plugin's screen.
+	Via *string
 }
 
 // Actor is the signed-in caller as the maker of a change.
 func (c *Context) Actor() Actor {
 	id := c.UserID
-	return Actor{Kind: ActorUser, ID: &id}
+	a := Actor{Kind: ActorUser, ID: &id}
+	if c.Via != "" {
+		via := c.Via
+		a.Via = &via
+	}
+	return a
 }

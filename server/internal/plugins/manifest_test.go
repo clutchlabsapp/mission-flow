@@ -32,6 +32,8 @@ func TestManifestsAreChecked(t *testing.T) {
 		"screen id":    {`"setup":`, `"logic":{"entry":"logic/index.ts"},"screens":[{"id":"9","title":"X"}],"setup":`, "screen's id"},
 		"screen twice": {`"setup":`, `"logic":{"entry":"logic/index.ts"},"screens":[{"id":"a","title":"X"},{"id":"a","title":"Y"}],"setup":`, "listed twice"},
 		"no title":     {`"setup":`, `"logic":{"entry":"logic/index.ts"},"screens":[{"id":"a","title":" "}],"setup":`, "needs a title"},
+		"audience":     {`"setup":`, `"logic":{"entry":"logic/index.ts"},"screens":[{"id":"a","title":"X","audience":"all"}],"setup":`, "use admins or everyone"},
+		"screen fetch": {`"setup":`, `"logic":{"entry":"logic/index.ts"},"screens":[{"id":"a","title":"X","fetch":true}],"setup":`, "needs an http permission"},
 		"entry root":   {`"setup":`, `"logic":{"entry":"index.ts"},"setup":`, "inside a folder"},
 		"entry json":   {`"setup":`, `"logic":{"entry":"logic/index.json"},"setup":`, "inside a folder"},
 		"entry out":    {`"setup":`, `"logic":{"entry":"../logic/index.ts"},"setup":`, "inside a folder"},

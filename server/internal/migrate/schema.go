@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin}
 }
 
 func timestamps() []Column {
@@ -495,4 +495,11 @@ var userKinds = Migration{Name: "0008_user_kinds", Prepare: func(ctx context.Con
 		"UPDATE users SET kind = 'plugin', is_active = FALSE, is_admin = FALSE, password_hash = '!plugin' WHERE id IN "+plugins,
 		"DELETE FROM user_sessions WHERE user_id IN "+plugins,
 		"UPDATE api_tokens SET is_active = FALSE WHERE user_id IN "+plugins)
+}}
+
+// viaPlugin marks a change a person made through a plugin's screen with the
+// plugin, in the event feed and the field history.
+var viaPlugin = Migration{Name: "0009_via_plugin", Prepare: func(ctx context.Context, tx *Tx) error {
+	column := Column{Name: "via_plugin", Type: Text}
+	return tx.Exec(ctx, AddColumnSQL("events", column, tx.DB.Flavor), AddColumnSQL("field_history", column, tx.DB.Flavor))
 }}

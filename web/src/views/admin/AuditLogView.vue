@@ -68,6 +68,7 @@ const LABELS: Record<string, string> = {
   'plugin.installed': 'Plugin installed',
   'plugin.removed': 'Plugin removed',
   'plugin.erased': 'Plugin deleted',
+  'plugin.screen_access': 'Plugin screen access changed',
   'view.exported': 'Exported CSV',
   'form.created': 'Form created',
   'form.updated': 'Form changed',

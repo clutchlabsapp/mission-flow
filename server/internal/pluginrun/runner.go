@@ -24,6 +24,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
+	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
@@ -56,6 +57,8 @@ type Runner struct {
 	loadedAt time.Time
 	// key signs screen states.
 	key []byte
+	// fetchLimit counts screens' web requests.
+	fetchLimit *ratelimit.Limiter
 
 	// Logs are written by one goroutine of their own: a plugin checking a
 	// save runs while that save holds the database's write lock.

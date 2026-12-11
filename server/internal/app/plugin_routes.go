@@ -24,16 +24,19 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("DELETE /api/admin/plugins/{id}", a.removePlugin)
 	router.Handle("GET /api/admin/plugins/{id}/sources", a.pluginSources)
 	router.Handle("GET /api/admin/plugins/{id}/logs", a.pluginLogs)
+	router.Handle("GET /api/admin/plugins/{id}/screens", a.pluginScreenAccess)
+	router.Handle("PUT /api/admin/plugins/{id}/screens/{screen}", a.setPluginScreenAccess)
 	router.Handle("GET /api/plugin-screens", a.pluginScreens)
 	router.Handle("POST /api/plugin-screens/{plugin}/{screen}", a.drawPluginScreen)
 }
 
 // pluginScreens are the installed plugins' screens, for the navigation.
 func (a *App) pluginScreens(r *http.Request) (any, error) {
-	if _, err := auth.Require(r); err != nil {
+	caller, err := auth.Require(r)
+	if err != nil {
 		return nil, err
 	}
-	return a.Plugins.ScreenLinks(r.Context())
+	return a.Plugins.ScreenLinks(r.Context(), caller)
 }
 
 // drawPluginScreen draws a plugin's screen for the caller, first with no
@@ -50,6 +53,72 @@ func (a *App) drawPluginScreen(r *http.Request) (any, error) {
 		}
 	}
 	return a.Plugins.Screen(r.Context(), caller, r.PathValue("plugin"), r.PathValue("screen"), req)
+}
+
+// screenAccess is who may open one of a plugin's screens. Profiles narrow a
+// screen for everyone; none means every signed-in person.
+type screenAccess struct {
+	plugins.Screen
+	Profiles []string `json:"profiles"`
+}
+
+// pluginScreenAccess lists an installed plugin's screens and who may open
+// each.
+func (a *App) pluginScreenAccess(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	active, err := a.Plugins.Active(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	list := []screenAccess{}
+	for _, l := range active {
+		if l.Manifest.ID != r.PathValue("id") {
+			continue
+		}
+		for _, s := range l.Manifest.Screens {
+			profiles, err := a.Plugins.ScreenProfiles(r.Context(), l.Manifest.ID, s.ID)
+			if err != nil {
+				return nil, err
+			}
+			list = append(list, screenAccess{Screen: s, Profiles: profiles})
+		}
+	}
+	return list, nil
+}
+
+// setPluginScreenAccess narrows a screen for everyone to chosen profiles,
+// or opens it to every signed-in person again.
+func (a *App) setPluginScreenAccess(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	var input struct {
+		Profiles []string `json:"profiles"`
+	}
+	if err := api.Decode(r, &input); err != nil {
+		return nil, err
+	}
+	if len(input.Profiles) == 0 {
+		input.Profiles = nil
+	}
+	for _, id := range input.Profiles {
+		profile, err := store.ProfileByID(r.Context(), a.DB, id)
+		if err != nil {
+			return nil, err
+		}
+		if profile == nil {
+			return nil, api.Fail(http.StatusBadRequest, "No such profile")
+		}
+	}
+	pluginID, screenID := r.PathValue("id"), r.PathValue("screen")
+	if err := a.Plugins.SetScreenProfiles(r.Context(), pluginID, screenID, input.Profiles); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditPluginScreenAccess, AuditOptions{Target: "plugin", TargetID: pluginID,
+		Detail: map[string]any{"screen": screenID, "profiles": input.Profiles}})
+	return screenAccess{Screen: plugins.Screen{ID: screenID}, Profiles: input.Profiles}, nil
 }
 
 // pluginLogs are what an installed plugin's code logged, and its failures,

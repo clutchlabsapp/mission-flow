@@ -20,14 +20,16 @@ import (
 
 // Event is one record or form entry change as a feed consumer sees it.
 type Event struct {
-	ID         int64     `json:"id"`
-	OccurredAt api.Time  `json:"occurredAt"`
-	Object     string    `json:"object"`
-	Type       string    `json:"type"`
-	RecordID   string    `json:"recordId"`
-	ActorKind  string    `json:"actorKind"`
-	ActorID    *string   `json:"actorId,omitempty"`
-	Data       meta.Data `json:"data"`
+	ID         int64    `json:"id"`
+	OccurredAt api.Time `json:"occurredAt"`
+	Object     string   `json:"object"`
+	Type       string   `json:"type"`
+	RecordID   string   `json:"recordId"`
+	ActorKind  string   `json:"actorKind"`
+	ActorID    *string  `json:"actorId,omitempty"`
+	// ViaPlugin is the plugin whose screen the change was made through.
+	ViaPlugin *string   `json:"viaPlugin,omitempty"`
+	Data      meta.Data `json:"data"`
 	// Prior holds the old values of the fields that changed, on updates.
 	Prior meta.Data `json:"prior,omitempty"`
 }
@@ -91,7 +93,7 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 		where = append(where, in)
 	}
 	// One row past the limit says whether another page waits, without a count.
-	rows, err := sqlq.Q(`SELECT id, occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior
+	rows, err := sqlq.Q(`SELECT id, occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior, via_plugin
 		FROM events WHERE `, sqlq.Join(" AND ", where), " ORDER BY id LIMIT ", sqlq.Arg(limit+1)).Query(ctx, f.DB.Read)
 	if err != nil {
 		return Page{}, err
@@ -118,7 +120,7 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 			recordID, actor, owner db.NullID
 			data, prior            []byte
 		)
-		if err := rows.Scan(&e.ID, &at, &e.Object, &e.Type, &recordID, &e.ActorKind, &actor, &owner, &data, &prior); err != nil {
+		if err := rows.Scan(&e.ID, &at, &e.Object, &e.Type, &recordID, &e.ActorKind, &actor, &owner, &data, &prior, &e.ViaPlugin); err != nil {
 			return Page{}, err
 		}
 		// The cursor moves past events the caller cannot see, so a hidden

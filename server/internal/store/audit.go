@@ -66,6 +66,8 @@ const (
 	// AuditPluginErased is a plugin removed with its objects and records
 	// deleted for good.
 	AuditPluginErased = "plugin.erased"
+	// AuditPluginScreenAccess is a change to who may open a plugin's screen.
+	AuditPluginScreenAccess = "plugin.screen_access"
 
 	// AuditViewExported is the deliberate act of taking a view's rows away
 	// as a file; running a view is ordinary browsing and is not recorded.

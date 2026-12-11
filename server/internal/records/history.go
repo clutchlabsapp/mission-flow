@@ -26,6 +26,8 @@ type HistoryEntry struct {
 	ActorKind string  `json:"actorKind"`
 	ActorID   *string `json:"actorId,omitempty"`
 	ActorName *string `json:"actorName,omitempty"`
+	// ViaPlugin is the plugin whose screen the change was made through.
+	ViaPlugin *string `json:"viaPlugin,omitempty"`
 }
 
 // HistoryPage is one page of a record's trail, newest first.
@@ -64,7 +66,7 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 	if err := sqlq.Q("SELECT COUNT(*) FROM field_history WHERE ", where).QueryRow(ctx, s.DB.Read).Scan(&total); err != nil {
 		return HistoryPage{}, err
 	}
-	rows, err := sqlq.Q(`SELECT id, changed_at, change_type, field_api_name, delta, actor_kind, actor_id
+	rows, err := sqlq.Q(`SELECT id, changed_at, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin
 		FROM field_history WHERE `, where, " ORDER BY id DESC LIMIT ", sqlq.Arg(pageSize),
 		" OFFSET ", sqlq.Arg((page-1)*pageSize)).Query(ctx, s.DB.Read)
 	if err != nil {
@@ -81,7 +83,7 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 			raw   []byte
 			actor db.NullID
 		)
-		if err := rows.Scan(&e.ID, &at, &e.ChangeType, &e.Field, &raw, &e.ActorKind, &actor); err != nil {
+		if err := rows.Scan(&e.ID, &at, &e.ChangeType, &e.Field, &raw, &e.ActorKind, &actor, &e.ViaPlugin); err != nil {
 			return HistoryPage{}, err
 		}
 		e.ChangedAt, e.ActorID = api.Time{Time: at.Time}, actor.Ptr()

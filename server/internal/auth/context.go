@@ -25,6 +25,9 @@ type Context struct {
 	Permissions meta.PermissionSet
 	// TokenID is set when the caller used an API token rather than a session.
 	TokenID *string
+	// Via is the plugin a person is acting through, from its screen. Their
+	// changes are theirs, marked as made through it.
+	Via string
 }
 
 // IsToken is true when the caller used an API token.

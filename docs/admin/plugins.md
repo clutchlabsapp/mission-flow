@@ -264,7 +264,8 @@ The kit gives the code these, each one only if its permissions allow:
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
 | `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address; without it, the first account set up to send is used. `object` and `recordId` list it on that record |
 | `http.fetch(url, { method, headers, body })` | Makes a web request to an allowed host. Returns `{ status, ok, headers, body, json() }` |
-| `store.get(key)`, `store.set(key, value)` | Keeps small values between runs, up to 64 KB each and 1,000 keys |
+| `store.get(key)`, `store.set(key, value)` | Keeps small values between runs, up to 64 KB each and 1,000 keys. On a screen, these are the viewer's own values (see [Screens](#screens)) |
+| `store.getShared(key)` | Reads a value the plugin's background code kept. Lets a screen read what `onEvent` or a schedule saved |
 | `console.log`, `warn`, `error` | Write to the plugin's log |
 
 Each function waits for its answer; there is no need for `await`, though
@@ -283,8 +284,17 @@ The manifest lists each screen. A screen needs `logic`, since its code lives
 there:
 
 ```json
-"screens": [{ "id": "overview", "title": "Grants by funder" }]
+"screens": [{ "id": "overview", "title": "Grants by funder", "audience": "everyone" }]
 ```
+
+`audience` is who can open the screen:
+
+- `admins` (the default): only administrators.
+- `everyone`: every signed-in person. An administrator can narrow this to
+  chosen profiles under **Admin → Plugins → Screens**.
+
+A screen that needs the web adds `"fetch": true`; the plugin must also have
+an `http` permission. Other screens can't make web requests.
 
 The logic's entry file exports `screens`, with one object per screen id. Each
 has a `render` function, and a function for each control that reacts:
@@ -330,9 +340,20 @@ control's value. `context.user` is the person viewing, with `id`, `name`,
 The browser holds the state, but Mission Flow signs it, so a viewer can't
 change it to fool the plugin.
 
-A screen reads and changes records with the same kit as logic, but only
-what **both** the plugin's permissions and the viewer's profile allow. A
-person who can't see grants gets an error, not the plugin's view of them.
+A screen acts **as the viewer**, never as the plugin:
+
+- **Records:** it uses the same kit as logic, but only what **both** the
+  plugin's permissions and the viewer's profile allow. A person who can't see
+  grants gets an error, not the plugin's view of them. Changes are the
+  viewer's, marked "via the plugin" in the record's history.
+- **Email:** it sends only from accounts the viewer's profile may use, and the
+  message is recorded as sent by the viewer. `object` and `recordId` must name
+  a record the viewer can read.
+- **Stored values:** `store.get` and `store.set` keep each viewer's values
+  apart, up to 100 per person. `store.getShared` reads the plugin's shared
+  values; a screen can't change them.
+- **Web requests:** only with `"fetch": true`, up to 30 every 10 minutes per
+  person. Each one is written to the plugin's log with who made it.
 
 The pieces a screen can use:
 

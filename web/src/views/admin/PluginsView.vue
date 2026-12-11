@@ -14,7 +14,14 @@ interface Manifest {
   homepage?: string
   permissions?: string[]
   logic?: Logic
+  screens?: Screen[]
 }
+
+interface Screen { id: string; title: string; audience?: 'admins' | 'everyone'; fetch?: boolean }
+
+interface ScreenAccess extends Screen { profiles: string[] | null }
+
+interface Profile { id: string; name: string }
 
 interface Logic {
   entry: string
@@ -161,30 +168,52 @@ function describe(permission: string): string {
 }
 
 /// When the plugin's code runs, in words.
-function moments(logic: Logic): string[] {
+function moments(m: Manifest): string[] {
+  const logic = m.logic
+  if (!logic) return []
   return [
     ...(logic.beforeSave ?? []).map((o) => `Checks ${o} records before each save, and may change or stop it`),
     ...(logic.events ?? []).map((o) => `Is told when ${o} records change`),
     ...(logic.schedules ?? []).map((s) => `Runs “${s.name}” every ${s.every}`),
+    ...(m.screens ?? []).map((s) => `Adds the screen “${s.title}”, for ${audience(s)}${s.fetch ? ', which reaches the web' : ''}`),
   ]
 }
 
-// An installed plugin's code or log, opened below its row.
-const opened = ref<{ id: string; kind: 'code' | 'log' } | null>(null)
+const audience = (s: Screen) => (s.audience === 'everyone' ? 'everyone signed in' : 'administrators only')
+
+// An installed plugin's code, log or screens, opened below its row.
+const opened = ref<{ id: string; kind: 'code' | 'log' | 'screens' } | null>(null)
 const openedSources = ref<Record<string, string>>({})
 const openedLogs = ref<LogLine[]>([])
+const openedScreens = ref<ScreenAccess[]>([])
+const profiles = ref<Profile[]>([])
 
-async function open(p: Installed, kind: 'code' | 'log') {
+async function open(p: Installed, kind: 'code' | 'log' | 'screens') {
   if (opened.value?.id === p.id && opened.value.kind === kind) {
     opened.value = null
     return
   }
   const loaded = await step(async () => {
     if (kind === 'code') openedSources.value = await api.get<Record<string, string>>(`/admin/plugins/${p.pluginId}/sources`)
-    else openedLogs.value = await api.get<LogLine[]>(`/admin/plugins/${p.pluginId}/logs`)
+    else if (kind === 'log') openedLogs.value = await api.get<LogLine[]>(`/admin/plugins/${p.pluginId}/logs`)
+    else {
+      const [screens, all] = await Promise.all([
+        api.get<ScreenAccess[]>(`/admin/plugins/${p.pluginId}/screens`),
+        api.get<Profile[]>('/admin/profiles'),
+      ])
+      openedScreens.value = screens.map((s) => ({ ...s, profiles: s.profiles ?? [] }))
+      profiles.value = all
+    }
     return true
   })
   if (loaded) opened.value = { id: p.id, kind }
+}
+
+// A screen for everyone can be narrowed to chosen profiles; none chosen
+// means everyone signed in.
+async function saveScreen(p: Installed, s: ScreenAccess) {
+  const saved = await step(() => api.put(`/admin/plugins/${p.pluginId}/screens/${s.id}`, { profiles: s.profiles }))
+  if (saved) notice.value = `Saved who can open “${s.title}”.`
 }
 
 const when = (at: string) => new Date(at).toLocaleString()
@@ -266,7 +295,7 @@ onMounted(load)
       <template v-if="preview.manifest.logic">
         <div class="section-title">It runs code</div>
         <ul class="plain-list">
-          <li v-for="m in moments(preview.manifest.logic)" :key="m">{{ m }}</li>
+          <li v-for="m in moments(preview.manifest)" :key="m">{{ m }}</li>
         </ul>
         <p class="muted small">
           The code runs in a locked box with no files or network of its own. It can only do what it asks for below.
@@ -325,6 +354,7 @@ onMounted(load)
                 <template v-if="p.manifest.logic">
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">Code</button>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">Log</button>
+                  <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">Screens</button>
                 </template>
                 <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
                 <template v-else>
@@ -337,10 +367,30 @@ onMounted(load)
           <tr v-if="opened?.id === p.id">
             <td colspan="6">
               <div v-if="opened.kind === 'code'" class="opened">
-                <div v-for="m in moments(p.manifest.logic!)" :key="m" class="small">{{ m }}</div>
+                <div v-for="m in moments(p.manifest)" :key="m" class="small">{{ m }}</div>
                 <div v-for="(text, name) in openedSources" :key="name">
                   <div class="file-name"><code>{{ name }}</code></div>
                   <pre class="code">{{ text }}</pre>
+                </div>
+              </div>
+              <div v-else-if="opened.kind === 'screens'" class="opened screens">
+                <div v-for="s in openedScreens" :key="s.id">
+                  <div class="section-title">{{ s.title }}</div>
+                  <p v-if="s.audience !== 'everyone'" class="muted small">
+                    Administrators only. The plugin does not offer this screen to anyone else.
+                  </p>
+                  <template v-else>
+                    <p class="muted small">
+                      Who else can open it. With no profile ticked, everyone signed in can. Administrators always can.
+                    </p>
+                    <label v-for="pr in profiles" :key="pr.id" class="form-check">
+                      <input class="form-check-input" type="checkbox" :value="pr.id" v-model="s.profiles" />
+                      {{ pr.name }}
+                    </label>
+                    <div class="btn-row">
+                      <button class="btn btn-primary" :disabled="busy" @click="saveScreen(p, s)">Save</button>
+                    </div>
+                  </template>
                 </div>
               </div>
               <div v-else class="opened">

@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -143,19 +144,69 @@ type ScreenLink struct {
 	Title      string `json:"title"`
 }
 
-// ScreenLinks lists the screens of the active plugins.
-func (r *Runner) ScreenLinks(ctx context.Context) ([]ScreenLink, error) {
+// ScreenLinks lists the screens of the active plugins the viewer may open.
+func (r *Runner) ScreenLinks(ctx context.Context, viewer *auth.Context) ([]ScreenLink, error) {
 	active, err := r.Active(ctx)
 	if err != nil {
 		return nil, err
 	}
 	links := []ScreenLink{}
 	for _, l := range active {
-		for _, s := range l.Manifest.Screens {
-			links = append(links, ScreenLink{Plugin: l.Manifest.ID, PluginName: l.Manifest.Name, Screen: s.ID, Title: s.Title})
+		for i, s := range l.Manifest.Screens {
+			if ok, err := r.mayOpen(ctx, l, &l.Manifest.Screens[i], viewer); err != nil {
+				return nil, err
+			} else if ok {
+				links = append(links, ScreenLink{Plugin: l.Manifest.ID, PluginName: l.Manifest.Name, Screen: s.ID, Title: s.Title})
+			}
 		}
 	}
 	return links, nil
+}
+
+// mayOpen is true when the viewer is in the screen's audience: any
+// administrator; anyone else only on a screen for everyone, and then only
+// in the profiles the administrator chose, if they chose any.
+func (r *Runner) mayOpen(ctx context.Context, l *plugins.Loaded, s *plugins.Screen, viewer *auth.Context) (bool, error) {
+	if viewer.IsAdmin {
+		return true, nil
+	}
+	if !s.ForEveryone() {
+		return false, nil
+	}
+	profiles, err := r.ScreenProfiles(ctx, l.Manifest.ID, s.ID)
+	if err != nil || profiles == nil {
+		return err == nil, err
+	}
+	return viewer.ProfileID != nil && slices.Contains(profiles, *viewer.ProfileID), nil
+}
+
+// screenProfilesKey keeps the profiles an administrator narrowed a screen
+// to. Plugin code cannot reach it: its keys all start kv. or viewer.
+func screenProfilesKey(screenID string) string { return "screens." + screenID + ".profiles" }
+
+// ScreenProfiles are the profiles a screen for everyone is narrowed to, or
+// nil when it is not.
+func (r *Runner) ScreenProfiles(ctx context.Context, pluginID, screenID string) ([]string, error) {
+	raw, err := r.state(ctx, pluginID, screenProfilesKey(screenID))
+	if raw == nil || err != nil {
+		return nil, err
+	}
+	var profiles []string
+	return profiles, json.Unmarshal(raw, &profiles)
+}
+
+// SetScreenProfiles narrows a screen for everyone to the profiles given,
+// or, with nil, opens it to everyone again.
+func (r *Runner) SetScreenProfiles(ctx context.Context, pluginID, screenID string, profiles []string) error {
+	l, s, err := r.findScreen(ctx, pluginID, screenID)
+	if err != nil {
+		return err
+	}
+	if !s.ForEveryone() {
+		return api.Fail(http.StatusBadRequest, "Only administrators can open this screen; the plugin does not offer it to others")
+	}
+	raw, _ := json.Marshal(profiles)
+	return r.setState(ctx, l.Manifest.ID, screenProfilesKey(screenID), raw, "", 0)
 }
 
 // Screen draws one of a plugin's screens for a viewer, after running the
@@ -165,6 +216,11 @@ func (r *Runner) Screen(ctx context.Context, viewer *auth.Context, pluginID, scr
 	l, screen, err := r.findScreen(ctx, pluginID, screenID)
 	if err != nil {
 		return ScreenView{}, err
+	}
+	if ok, err := r.mayOpen(ctx, l, screen, viewer); err != nil {
+		return ScreenView{}, err
+	} else if !ok {
+		return ScreenView{}, api.Fail(http.StatusNotFound, "No such screen")
 	}
 	view := ScreenView{Plugin: pluginID, Screen: screenID, Title: screen.Title, State: "null"}
 	key, err := r.signingKey(ctx)
@@ -177,8 +233,8 @@ func (r *Runner) Screen(ctx context.Context, viewer *auth.Context, pluginID, scr
 		}
 		view.State = req.State
 	}
-	caller := Intersect(viewer, Caller(l))
-	hosts := r.hosts(l, caller, readWrite)
+	caller := Intersect(viewer, Caller(l), l.Manifest.ID)
+	hosts := r.hosts(l, caller, readWrite, &onScreen{viewer: viewer, screen: screen})
 	who := map[string]any{"user": map[string]any{"id": viewer.UserID, "name": viewer.Name, "email": viewer.Email,
 		"isAdmin": viewer.IsAdmin}}
 	base := "screens." + screenID + "."
@@ -233,7 +289,8 @@ func screenFailed(l *plugins.Loaded, err error) error {
 
 // Intersect is a viewer acting through a plugin: as the viewer, with only
 // what both may do on each object, and the viewer's field rules.
-func Intersect(viewer, plugin *auth.Context) *auth.Context {
+// Changes are marked as made through the plugin, via.
+func Intersect(viewer, plugin *auth.Context, via string) *auth.Context {
 	perms := meta.PermissionSet{Objects: map[string]meta.ObjectPermission{}, Fields: map[string]meta.FieldAccess{}}
 	if !viewer.IsAdmin {
 		for key, access := range viewer.Permissions.Fields {
@@ -247,7 +304,7 @@ func Intersect(viewer, plugin *auth.Context) *auth.Context {
 			ModifyAll: p.ModifyAll && v.ModifyAll}
 	}
 	return &auth.Context{UserID: viewer.UserID, Name: viewer.Name, Email: viewer.Email, ProfileID: viewer.ProfileID,
-		Permissions: perms}
+		Permissions: perms, Via: via}
 }
 
 // readView checks what render returned: known node types and fields,

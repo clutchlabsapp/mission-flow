@@ -499,6 +499,19 @@ types, tones and the size limits. The state is the plugin's JSON, returned as
 text with an HMAC token (key in `plugin_state` under `_mission-flow`); the
 browser sends both back unchanged, and a mismatch is a 409.
 
+Everything a screen does is the viewer's. `Intersect` also sets
+`auth.Context.Via` to the plugin's id, which `Actor()` carries into
+`events.via_plugin` and `field_history.via_plugin`. The host functions get an
+`onScreen` (viewer and screen) beside the merged caller: `email.send` keeps to
+accounts `MayUse` allows the viewer and records them as `created_by`;
+`store.get`/`set` use `viewer.<userId>.` keys (100 each) while background
+code uses `kv.` keys, which a screen reads with `store.getShared`;
+`http.fetch` exists only if the screen's manifest entry has `fetch`, and is
+rate-limited per plugin and viewer and logged. `mayOpen` checks the screen's
+`audience` (`admins` by default) and the profiles an administrator narrowed
+it to, kept in `plugin_state` as `screens.<id>.profiles`, a key plugin code
+cannot reach.
+
 `PluginScreenView.vue` draws the nodes with `ScreenNode.vue`, through
 interpolation only. Controls keep their values in a reactive map. Changes go
 out one at a time, each with the state the last answer gave; typed changes

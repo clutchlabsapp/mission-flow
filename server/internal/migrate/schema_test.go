@@ -44,7 +44,8 @@ func TestPluginUsersAreMarkedByKind(t *testing.T) {
 	ctx := context.Background()
 	d := dbtest.Empty(t)
 	all := All()
-	if _, err := Run(ctx, d, all[:len(all)-1]); err != nil {
+	before := slices.IndexFunc(all, func(m Migration) bool { return m.Name == "0008_user_kinds" })
+	if _, err := Run(ctx, d, all[:before]); err != nil {
 		t.Fatal(err)
 	}
 	const plugin, named, person = "11111111-1111-1111-1111-111111111111",
