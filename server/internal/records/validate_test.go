@@ -185,3 +185,23 @@ func TestRulesReadRelatedRecordsWhateverTheUserMaySee(t *testing.T) {
 		t.Errorf("errors = %s", got)
 	}
 }
+
+// A rule that reads a record the person saving may not see, through a field
+// they could otherwise read, gives its verdict but not its message.
+func TestRulesSayNothingAboutRecordsTheUserCannotSee(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	contact := f.schemas["contact"]
+	contact.ValidationRules = []meta.ValidationRule{
+		{APIName: "named", Label: "Named", Condition: "NOT(ISBLANK(account.name))", ErrorMessage: "The account has a name", Active: true},
+	}
+	s := f.as(meID, nil)
+	_, err := s.Create(ctx, contact, meta.Data{"name": "Cy", "account": f.theirs}, nil)
+	if got := messages(t, err); got != "-: "+HiddenRuleMessage {
+		t.Errorf("another owner's private account = %s", got)
+	}
+	_, err = s.Create(ctx, contact, meta.Data{"name": "Cy", "account": f.mine}, nil)
+	if got := messages(t, err); got != "-: The account has a name" {
+		t.Errorf("their own account = %s", got)
+	}
+}

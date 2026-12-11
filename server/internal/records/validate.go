@@ -161,7 +161,7 @@ func (v Validator) checkReferences(ctx context.Context, values meta.Data, _ stri
 // rule that cannot be worked out blocks it too, saying so.
 func (v Validator) runRules(ctx context.Context, values meta.Data, user formula.User) ([]api.FieldError, error) {
 	var errs []api.FieldError
-	fields, err := v.ruleFields(ctx, values)
+	fields, unseen, err := v.ruleFields(ctx, values)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +172,7 @@ func (v Validator) runRules(ctx context.Context, values meta.Data, user formula.
 		}
 		result, err := formula.Evaluate(rule.Condition, context)
 		switch {
-		case (err != nil || formula.Truthy(result)) && v.readsHidden(rule):
+		case (err != nil || formula.Truthy(result)) && (v.readsHidden(rule) || readsUnseen(rule, unseen)):
 			errs = append(errs, api.FieldError{Field: rule.ErrorField, Message: HiddenRuleMessage})
 		case err != nil:
 			errs = append(errs, api.FieldError{Field: rule.ErrorField,
@@ -227,11 +227,23 @@ func (v Validator) readsHidden(rule meta.ValidationRule) bool {
 	return false
 }
 
+// readsUnseen is whether the rule read through a linked record the person
+// saving may not see, such as another owner's record of a private object.
+func readsUnseen(rule meta.ValidationRule, unseen map[string]bool) bool {
+	for _, path := range formula.SourceRelationshipPaths(rule.Condition) {
+		if unseen[path] {
+			return true
+		}
+	}
+	return false
+}
+
 // ruleFields is the record's values plus whatever the active rules read
 // through lookups. Related records are read with full access, so a rule
 // holds the same for everyone: a value hidden from the person saving
-// would otherwise read as blank and quietly let them past it.
-func (v Validator) ruleFields(ctx context.Context, values meta.Data) (map[string]any, error) {
+// would otherwise read as blank and quietly let them past it. unseen are
+// the lookup paths that passed through a record the caller may not see.
+func (v Validator) ruleFields(ctx context.Context, values meta.Data) (map[string]any, map[string]bool, error) {
 	fields := formula.FieldContext(v.Schema, values)
 	seen := map[string]bool{}
 	var paths []string
@@ -247,22 +259,26 @@ func (v Validator) ruleFields(ctx context.Context, values meta.Data) (map[string
 		}
 	}
 	if len(paths) == 0 {
-		return fields, nil
+		return fields, nil, nil
 	}
 	if v.Schemas == nil {
-		return nil, errors.New("validation rules read related records but no schemas were given")
+		return nil, nil, errors.New("validation rules read related records but no schemas were given")
 	}
 	const self = "record"
+	unseen := map[string]bool{}
 	resolver := Resolver{DB: v.DB, Flavor: v.Dialect.Flavor, Cipher: v.Cipher,
-		Caller: &auth.Context{IsAdmin: true}, Schemas: v.Schemas}
+		Caller: &auth.Context{IsAdmin: true}, Schemas: v.Schemas, Unseen: unseen}
+	if v.Caller != nil && !v.Caller.IsAdmin {
+		resolver.Viewer = v.Caller
+	}
 	related, err := resolver.Resolve(ctx, paths, v.Schema, []Stored{{ID: self, Data: values}})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, path := range paths {
 		fields[path] = related[self][path]
 	}
-	return fields, nil
+	return fields, unseen, nil
 }
 
 func exists(ctx context.Context, q sqlq.Querier, query sqlq.Frag) (bool, error) {

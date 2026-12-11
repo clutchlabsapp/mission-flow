@@ -26,6 +26,11 @@ type Resolver struct {
 	Cipher  *cipher.Cipher
 	Caller  *auth.Context
 	Schemas map[string]meta.ObjectSchema
+	// Viewer, when set, is the person the values are worked out for while
+	// Caller reads with more access. Each path that passed through a record
+	// Viewer may not see is added to Unseen.
+	Viewer *auth.Context
+	Unseen map[string]bool
 }
 
 type step struct {
@@ -119,6 +124,9 @@ func (r Resolver) Resolve(ctx context.Context, paths []string, schema meta.Objec
 			target := r.Schemas[w.object]
 			if !ok || !Visible(r.Caller, target, row.OwnerID) {
 				continue
+			}
+			if r.Viewer != nil && r.Unseen != nil && !Visible(r.Viewer, target, row.OwnerID) {
+				r.Unseen[w.step.path] = true
 			}
 			s := w.step
 			s.index++
