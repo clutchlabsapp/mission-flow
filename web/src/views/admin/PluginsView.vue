@@ -54,6 +54,7 @@ interface Preview {
   objects: PlannedObject[]
   reinstall: boolean
   sources?: Record<string, string>
+  limits: { publicAddressesOnly: boolean; downloadMB: number; webResponseMB: number }
 }
 
 interface LogLine { id: number; at: string; hook: string; level: string; message: string }
@@ -155,14 +156,18 @@ function installAgain(p: Installed) {
   findReleases()
 }
 
-/// What a permission lets the plugin do, in words.
-function describe(permission: string): string {
+/// What a permission lets the plugin do, in words, with the limits it
+/// runs under.
+function describe(permission: string, limits?: Preview['limits']): string {
   const [action, target] = permission.split(':')
   switch (action) {
     case 'records.read': return `Read ${target} records`
     case 'records.write': return `Read, create and change ${target} records`
     case 'email.send': return 'Send email from your email accounts'
-    case 'http': return `Reach ${target} on the web`
+    case 'http':
+      return limits
+        ? `Reach ${target} on the web, at public addresses only, with answers up to ${limits.webResponseMB} MB`
+        : `Reach ${target} on the web`
   }
   return permission
 }
@@ -275,7 +280,8 @@ onMounted(load)
 
       <div class="alert alert-warning small">
         Install plugins only from people you trust. Mission Flow pins this exact commit, so later changes to the
-        repository reach you only when you install again.
+        repository reach you only when you install again. It downloads releases only from public addresses, up to
+        {{ preview.limits.downloadMB }} MB.
       </div>
 
       <template v-if="preview.objects.length">
@@ -304,7 +310,7 @@ onMounted(load)
       <div v-if="preview.manifest.permissions?.length">
         <div class="section-title">It asks to</div>
         <ul class="plain-list">
-          <li v-for="p in preview.manifest.permissions" :key="p">{{ describe(p) }} <code class="muted small">{{ p }}</code></li>
+          <li v-for="p in preview.manifest.permissions" :key="p">{{ describe(p, preview.limits) }} <code class="muted small">{{ p }}</code></li>
         </ul>
       </div>
       <details v-if="preview.sources && Object.keys(preview.sources).length" class="sources">

@@ -383,7 +383,14 @@ message naming the plugin, so mistakes show up while writing it.
 
 - Each file can be up to 256 KB, and a release can list up to 200 files. A
   logic folder can hold up to 200 code files and 2 MB.
-- Fetching a release has 60 seconds.
+- Fetching a release has 60 seconds, and a release can download up to
+  20 MB.
+- Plugins reach only public internet addresses, both when Mission Flow
+  downloads them and when their code makes web requests. Private, shared
+  (such as `100.64.0.0/10`), loopback, link-local, test and reserved
+  addresses are refused, checked on the address actually connected to, so a
+  host name pointed inside the network is refused too. The install screen
+  shows these limits beside the permissions.
 - Mission Flow downloads only the tagged commit, not the history.
 - Each run has a memory limit of 64 MB, and a time limit: 2 seconds for
   `beforeSave`, 10 for `onEvent` and for each step of a screen, and 30 for a

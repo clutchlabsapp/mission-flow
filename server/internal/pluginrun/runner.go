@@ -10,7 +10,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -48,9 +47,6 @@ type Runner struct {
 	Lag time.Duration
 	// QueueEmail puts a message in the outbox.
 	QueueEmail func(ctx context.Context, m *email.Message) error
-	// HTTP makes plugins' web requests; nil uses a client that refuses
-	// private addresses.
-	HTTP *http.Client
 
 	mu       sync.Mutex
 	active   []*plugins.Loaded

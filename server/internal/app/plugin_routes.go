@@ -206,6 +206,17 @@ type pluginPreview struct {
 	// Sources are the plugin's code files as written, to read before
 	// installing.
 	Sources map[string]string `json:"sources,omitempty"`
+	// Limits are the network limits the plugin runs under, shown beside
+	// its permissions.
+	Limits pluginLimits `json:"limits"`
+}
+
+// pluginLimits are fixed for every plugin: it reaches only public
+// addresses, and what it may download is capped.
+type pluginLimits struct {
+	PublicAddressesOnly bool `json:"publicAddressesOnly"`
+	DownloadMB          int  `json:"downloadMB"`
+	WebResponseMB       int  `json:"webResponseMB"`
 }
 
 // pluginPlan fetches a release and checks it against this organization.
@@ -228,7 +239,9 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 	}
 	release := plan.Release
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
-		Objects: plan.Objects, Reinstall: plan.Reinstall, Sources: release.Code.Sources}, nil
+		Objects: plan.Objects, Reinstall: plan.Reinstall, Sources: release.Code.Sources,
+		Limits: pluginLimits{PublicAddressesOnly: true, DownloadMB: plugins.MaxDownload >> 20,
+			WebResponseMB: pluginrun.MaxResponse >> 20}}, nil
 }
 
 func (a *App) installPlugin(r *http.Request) (any, error) {

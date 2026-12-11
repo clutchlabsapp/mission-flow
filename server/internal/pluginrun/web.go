@@ -5,20 +5,19 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
-	"syscall"
-	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
 // Limits on a plugin's web requests.
 const (
-	maxResponse  = 1 << 20
+	// MaxResponse is the most a web request may bring back.
+	MaxResponse  = 1 << 20
 	maxRedirects = 3
 )
 
@@ -47,30 +46,8 @@ func webHosts(m plugins.Manifest) []string {
 	return hosts
 }
 
-// publicOnly refuses a connection to a private, loopback or link-local
-// address, so a plugin's host cannot be pointed back inside the network.
-func publicOnly(_, address string, _ syscall.RawConn) error {
-	host, _, err := net.SplitHostPort(address)
-	if err != nil {
-		return err
-	}
-	ip := net.ParseIP(host)
-	if ip == nil || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsUnspecified() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast() {
-		return fmt.Errorf("plugins may not reach %s", host)
-	}
-	return nil
-}
-
-var defaultClient = &http.Client{
-	// No proxy: the address check must see where the request really goes.
-	Transport: &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: 5 * time.Second, Control: publicOnly}).DialContext,
-		TLSHandshakeTimeout:   5 * time.Second,
-		ResponseHeaderTimeout: 10 * time.Second,
-		MaxIdleConns:          10,
-	},
-}
+// client makes plugins' web requests, only ever to public addresses.
+var client = &http.Client{Transport: netguard.Transport()}
 
 // allowedURL is an https address on one of the hosts.
 func allowedURL(raw string, hosts []string) (*url.URL, error) {
@@ -111,10 +88,6 @@ func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options 
 	if req.Header.Get("User-Agent") == "" {
 		req.Header.Set("User-Agent", "Mission Flow plugin")
 	}
-	client := r.HTTP
-	if client == nil {
-		client = defaultClient
-	}
 	guarded := *client
 	guarded.CheckRedirect = func(next *http.Request, via []*http.Request) error {
 		if len(via) >= maxRedirects {
@@ -128,12 +101,12 @@ func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options 
 		return nil, err
 	}
 	defer resp.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
+	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxResponse+1))
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > maxResponse {
-		return nil, fmt.Errorf("the response is larger than %d MB", maxResponse>>20)
+	if len(data) > MaxResponse {
+		return nil, fmt.Errorf("the response is larger than %d MB", MaxResponse>>20)
 	}
 	out := fetched{Status: resp.StatusCode, Headers: map[string]string{}, Body: string(data)}
 	for name := range resp.Header {
