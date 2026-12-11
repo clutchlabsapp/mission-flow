@@ -61,6 +61,12 @@ const (
 	AuditEmailAccountDeleted = "emailAccount.deleted"
 	AuditEmailSignedIn       = "emailAccount.signedIn"
 
+	AuditPluginInstalled = "plugin.installed"
+	AuditPluginRemoved   = "plugin.removed"
+	// AuditPluginErased is a plugin removed with its objects and records
+	// deleted for good.
+	AuditPluginErased = "plugin.erased"
+
 	// AuditViewExported is the deliberate act of taking a view's rows away
 	// as a file; running a view is ordinary browsing and is not recorded.
 	AuditViewExported = "view.exported"

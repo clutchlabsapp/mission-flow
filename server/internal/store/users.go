@@ -130,9 +130,17 @@ func DeleteExpiredSessions(ctx context.Context, d *db.DB) error {
 	return err
 }
 
-// Users is every user, by email.
+// PluginUserDomain ends the address of each user a plugin acts as. Those
+// users cannot sign in, and are left out of the user list.
+const PluginUserDomain = "@plugins.mission-flow.invalid"
+
+// IsPluginUser is a user a plugin acts as.
+func (u *User) IsPluginUser() bool { return strings.HasSuffix(u.Email, PluginUserDomain) }
+
+// Users is every user who can sign in or be made able to, by email: not the
+// users plugins act as.
 func Users(ctx context.Context, d *db.DB) ([]User, error) {
-	rows, err := d.Read.QueryContext(ctx, userQuery+`ORDER BY u.email`)
+	rows, err := d.Read.QueryContext(ctx, userQuery+`WHERE u.email NOT LIKE $1 ORDER BY u.email`, "%"+PluginUserDomain)
 	if err != nil {
 		return nil, err
 	}

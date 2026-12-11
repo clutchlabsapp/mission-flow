@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -92,6 +93,9 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return "", err
 	}
+	if values, err = s.beforeSave(ctx, validator, schema, "", nil, values); err != nil {
+		return "", err
+	}
 	if err := ApplyAutoNumbers(ctx, tx, schema, values); err != nil {
 		return "", err
 	}
@@ -149,6 +153,9 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return err
 	}
+	if after, err = s.beforeSave(ctx, validator, schema, row.ID, before, after); err != nil {
+		return err
+	}
 	owner := row.OwnerID
 	if ownerID != nil && (s.Caller.IsAdmin || s.Caller.Object(schema.APIName).ModifyAll) {
 		if err := s.requireUser(ctx, tx, *ownerID); err != nil {
@@ -182,6 +189,37 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 		return err
 	}
 	return s.log(tx, schema).Record(ctx, change)
+}
+
+// BeforeSave sees a record about to be saved: its values before (nil when
+// new) and after. It returns the values to change, which are checked again
+// like any input, or an error that stops the save.
+type BeforeSave func(ctx context.Context, caller *auth.Context, schema meta.ObjectSchema, recordID string,
+	before, after meta.Data) (meta.Data, error)
+
+// beforeSave runs the hook, if any, and checks what it changed.
+func (s *Service) beforeSave(ctx context.Context, validator Validator, schema meta.ObjectSchema, recordID string,
+	before, after meta.Data) (meta.Data, error) {
+	if s.BeforeSave == nil {
+		return after, nil
+	}
+	changes, err := s.BeforeSave(ctx, s.Caller, schema, recordID, before, after)
+	if err != nil || len(changes) == 0 {
+		return after, err
+	}
+	if recordID == "" {
+		// A new record is checked whole, so defaults do not undo what the
+		// first check settled.
+		merged := meta.Data{}
+		for key, value := range after {
+			merged[key] = value
+		}
+		for key, value := range changes {
+			merged[key] = value
+		}
+		return validator.Validate(ctx, merged, nil, "", s.user())
+	}
+	return validator.Validate(ctx, changes, after, recordID, s.user())
 }
 
 func (s *Service) log(tx sqlq.Querier, schema meta.ObjectSchema) ChangeLog {

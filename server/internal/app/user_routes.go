@@ -130,7 +130,7 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if user == nil {
+	if user == nil || user.IsPluginUser() {
 		return nil, api.Fail(http.StatusNotFound, "User not found")
 	}
 	var input struct {

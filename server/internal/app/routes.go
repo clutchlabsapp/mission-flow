@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
 // Handler is the whole server: CORS around everything, and the caller worked
@@ -25,7 +26,7 @@ func (a *App) Handler() http.Handler {
 func (a *App) router() *api.Router {
 	router := api.NewRouter(a.API)
 	router.Handle("GET /health", func(*http.Request) (any, error) {
-		return map[string]string{"status": "ok"}, nil
+		return map[string]string{"status": "ok", "version": version.Number}, nil
 	})
 	a.authRoutes(router)
 	a.metadataRoutes(router)
@@ -48,6 +49,7 @@ func (a *App) router() *api.Router {
 	a.dashboardRoutes(router)
 	a.eventRoutes(router)
 	a.emailRoutes(router)
+	a.pluginRoutes(router)
 	a.recordEmailRoutes(router)
 	return router
 }

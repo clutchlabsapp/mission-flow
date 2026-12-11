@@ -18,6 +18,7 @@ export const docs = {
   fieldHistory: `${DOCS}/admin/field-history`,
   auditLog: `${DOCS}/admin/audit-log`,
   email: `${DOCS}/admin/email`,
+  plugins: `${DOCS}/admin/plugins`,
 }
 
 /** The documentation as published in the repository, which older help text links to. */

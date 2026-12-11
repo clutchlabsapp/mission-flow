@@ -63,6 +63,7 @@ a:hover { text-decoration: underline; }
   text-decoration: none;
 }
 .sidebar a:hover { background: var(--sidebar-hover); }
+.sidebar .version { padding: 16px 18px 0; font-size: 12px; opacity: 0.6; }
 .sidebar a.router-link-active { background: var(--sidebar-active); color: var(--sidebar-strong); }
 .sidebar .section {
   padding: 16px 18px 6px;
@@ -716,3 +717,13 @@ body.has-overlay { overflow: hidden; }
 .help-content pre code { background: none; padding: 0; }
 .help-content blockquote { border-left: 3px solid var(--border); padding-left: 12px; color: var(--muted); }
 .help-content hr { margin: 20px 0; border-color: var(--border); }
+
+/* A plugin's screen, drawn from the description its code returns. */
+.plugin-screen .screen-heading { margin: 18px 0 10px; }
+.screen-row { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: flex-end; }
+.screen-row > .screen-control { flex: 1 1 180px; }
+.screen-row > .form-check { flex: 0 0 auto; margin-bottom: 14px; }
+.screen-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.screen-stats > .card { margin-bottom: 0; }
+.plugin-screen > .btn { margin-bottom: 14px; }
+.screen-stats .tile-metric { font-size: 28px; }

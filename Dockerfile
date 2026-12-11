@@ -51,7 +51,10 @@ COPY docs/ ./internal/help/shipped/
 
 # Pure Go (the SQLite driver included), so the binary is static and the
 # runtime image needs no compiler libraries. -s -w drops debug symbols.
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /staging/App .
+ARG COMMIT=""
+RUN CGO_ENABLED=0 go build -trimpath \
+      -ldflags="-s -w -X github.com/clutchlabsapp/mission-flow/server/internal/version.Commit=${COMMIT}" \
+      -o /staging/App .
 
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble

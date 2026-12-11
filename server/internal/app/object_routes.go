@@ -57,6 +57,9 @@ func (a *App) createObject(r *http.Request) (any, error) {
 	if err := api.Decode(r, &schema); err != nil {
 		return nil, err
 	}
+	if err := refusePluginName(schema); err != nil {
+		return nil, err
+	}
 	if err := admin.Create(r.Context(), schema); err != nil {
 		return nil, err
 	}

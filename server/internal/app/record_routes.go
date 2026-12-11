@@ -40,8 +40,12 @@ func (a *App) recordService(r *http.Request) (*records.Service, meta.ObjectSchem
 	return a.newRecordService(caller), *schema, nil
 }
 
-// newRecordService is the record service acting as the caller.
+// newRecordService is the record service acting as the caller, with
+// installed plugins' checks before each save.
 func (a *App) newRecordService(caller *auth.Context) *records.Service {
+	if a.Plugins != nil {
+		return a.Plugins.Service(caller)
+	}
 	return &records.Service{
 		DB: a.DB, Cipher: a.Cipher, Caller: caller, Log: a.Log,
 		Lag: time.Duration(a.Config.EventLagSeconds * float64(time.Second)),

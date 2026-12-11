@@ -25,6 +25,7 @@ saving it is the whole operation.
 | [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
 | [Forms](forms.md) | Pages anyone can fill in, on their own or on your site, and the entries they collect |
 | [Email](email.md) | Accounts to send from, setting up each provider, getting mail delivered, and the send log |
+| [Plugins](plugins.md) | Installing objects others publish in git repositories, removing them, and writing your own |
 | [Importing records](importing.md) | Loading a CSV into an object: mapping, matching, and checking first |
 | [Recycle bin](recycle-bin.md) | Restoring deleted records, and erasing them for good |
 | [Help pages](help-pages.md) | These guides in the app: who sees them, editing, and updates |

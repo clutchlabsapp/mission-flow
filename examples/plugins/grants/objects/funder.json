@@ -1,0 +1,10 @@
+{
+  "apiName": "grants__funder",
+  "label": "Funder",
+  "labelPlural": "Funders",
+  "nameField": "name",
+  "fields": [
+    { "apiName": "name", "label": "Name", "type": "text", "required": true },
+    { "apiName": "website", "label": "Website", "type": "url" }
+  ]
+}

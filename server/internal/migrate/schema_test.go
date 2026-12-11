@@ -2,6 +2,7 @@ package migrate
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
@@ -30,7 +31,7 @@ func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
 
 func tableNames() []string {
 	var names []string
-	for _, table := range append(append(append(append([]Table{}, tables...), formTables...), helpTables...), emailTables...) {
+	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables, pluginCodeTables) {
 		names = append(names, table.Name)
 	}
 	return names

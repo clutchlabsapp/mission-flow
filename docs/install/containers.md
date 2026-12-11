@@ -202,6 +202,25 @@ From the folder holding the compose file:
 | `docker compose pull && docker compose up -d` | Upgrade to the latest image; new migrations apply as it starts |
 | `docker compose down` | Stop everything, keeping the data |
 | `docker compose run --rm mission-flow …` | A [one-off command](#one-off-commands) |
+| `docker compose run --rm mission-flow version` | Show which release is installed |
+
+## Versions
+
+Each release has a number, major.minor.patch, such as `0.1.0`. The image is
+published as `clutchlabsapp/mission-flow:0.1.0` and as `latest`. The running
+release shows at the bottom of the navigation, and in the answer at `/health`.
+
+Until 1.0.0, a minor release (`0.2.0`) may change how things work, while a
+patch release (`0.1.1`) only fixes them. To upgrade only when you choose, put a
+release in the compose file instead of `latest`:
+
+```yaml
+    image: clutchlabsapp/mission-flow:0.1.0
+```
+
+Then read what changed in the
+[changelog](https://github.com/clutchlabsapp/mission-flow/blob/main/CHANGELOG.md)
+before changing the number.
 
 ## Without Compose
 

@@ -244,6 +244,133 @@ func (a Admin) Deactivate(ctx context.Context, apiName string) error {
 	return err
 }
 
+// Erase deletes an object for good: its definition, layouts, list views
+// (and the dashboard tiles drawn from them), counters and indexes, and every
+// record with what hangs off it. Nothing can bring it back. An object
+// another object looks up, active or not, cannot be erased. It returns how
+// many records went.
+func (a Admin) Erase(ctx context.Context, apiName string) (int, error) {
+	found, err := a.Find(ctx, apiName)
+	if err != nil {
+		return 0, err
+	}
+	rows, err := a.DB.Read.QueryContext(ctx, `SELECT schema FROM object_definitions WHERE api_name <> $1`, apiName)
+	if err != nil {
+		return 0, err
+	}
+	var dependents []string
+	for rows.Next() {
+		var raw []byte
+		var other meta.ObjectSchema
+		if err := rows.Scan(&raw); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		if err := json.Unmarshal(raw, &other); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		for _, field := range other.ReferenceFields() {
+			if field.ReferenceTo != nil && *field.ReferenceTo == apiName {
+				dependents = append(dependents, other.Label)
+				break
+			}
+		}
+	}
+	rows.Close()
+	if len(dependents) > 0 {
+		return 0, api.Fail(http.StatusConflict, strings.Join(dependents, ", ")+" still reference this object")
+	}
+	if _, err := SyncIndexes(ctx, a.DB, found.Schema, false, a.Log); err != nil {
+		return 0, err
+	}
+	views, err := store.Views(ctx, a.DB, apiName)
+	if err != nil {
+		return 0, err
+	}
+	gone := map[string]bool{}
+	for _, v := range views {
+		gone[strings.ToUpper(v.ID)] = true
+	}
+	tx, err := a.DB.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	erased, err := records.EraseObject(ctx, tx, a.DB.Flavor, apiName)
+	if err != nil {
+		return 0, err
+	}
+	for _, table := range []string{"views", "page_layouts", "record_counters"} {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE object_api_name = $1`, apiName); err != nil {
+			return 0, err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM object_definitions WHERE api_name = $1`, apiName); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return erased, a.dropTiles(ctx, gone)
+}
+
+// dropTiles takes tiles drawn from views that are gone off every dashboard.
+func (a Admin) dropTiles(ctx context.Context, gone map[string]bool) error {
+	if len(gone) == 0 {
+		return nil
+	}
+	dashboards, err := store.Dashboards(ctx, a.DB)
+	if err != nil {
+		return err
+	}
+	for i := range dashboards {
+		b := &dashboards[i]
+		kept := make([]store.Tile, 0, len(b.Tiles))
+		for _, tile := range b.Tiles {
+			if !gone[strings.ToUpper(tile.ViewID)] {
+				kept = append(kept, tile)
+			}
+		}
+		if len(kept) == len(b.Tiles) {
+			continue
+		}
+		b.Tiles = kept
+		if err := store.SaveDashboard(ctx, a.DB, b); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Restore brings back an inactive object with the definition given, and its
+// records with it. If the definition cannot be saved, it stays inactive.
+func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+	found, err := a.Find(ctx, schema.APIName)
+	if err != nil {
+		return nil, err
+	}
+	if found.IsActive {
+		return nil, api.Fail(http.StatusConflict, fmt.Sprintf("'%s' is already active", schema.APIName))
+	}
+	setActive := func(active bool) error {
+		_, err := a.DB.Write.ExecContext(ctx, `UPDATE object_definitions SET is_active = $1, updated_at = $2 WHERE api_name = $3`,
+			active, a.DB.Time(time.Now()), schema.APIName)
+		return err
+	}
+	if err := setActive(true); err != nil {
+		return nil, err
+	}
+	detail, err := a.Update(ctx, schema)
+	if err != nil {
+		if undo := setActive(false); undo != nil {
+			return nil, errors.Join(err, undo)
+		}
+		return nil, err
+	}
+	return detail, nil
+}
+
 // Reindex rebuilds an object's indexes, after a restore or a failed build.
 func (a Admin) Reindex(ctx context.Context, apiName string) (IndexReport, error) {
 	found, err := a.Find(ctx, apiName)

@@ -30,6 +30,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 	"github.com/clutchlabsapp/mission-flow/server/internal/webapp"
 )
 
@@ -122,9 +123,10 @@ func run(args []string, log *slog.Logger) error {
 	}
 	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
 	go handler.Email.Run(ctx, 30*time.Second)
+	handler.Plugins.Start(ctx, 5*time.Second)
 	failed := make(chan error, 1)
 	go func() {
-		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env)
+		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env, "version", version.String())
 		failed <- server.ListenAndServe()
 	}()
 	select {

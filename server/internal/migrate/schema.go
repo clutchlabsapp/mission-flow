@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema}
 }
 
 func timestamps() []Column {
@@ -159,6 +159,71 @@ var emailTables = []Table{
 		{Name: "entry_id", Type: UUID},
 		{Name: "created_by", Type: UUID},
 		{Name: "created_at", Type: DateTime, Required: true},
+		{Name: "updated_at", Type: DateTime},
+	}},
+}
+
+// pluginsSchema records the plugins installed from git repositories: which
+// release, pinned to its exact commit, and the objects each one added.
+var pluginsSchema = Migration{Name: "0005_plugins", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, pluginTables...)
+}}
+
+var pluginTables = []Table{
+	{Name: "plugins", Unique: [][]string{{"plugin_id"}}, Columns: columns([]Column{
+		IDColumn,
+		// plugin_id is the manifest's id, which prefixes its objects' names.
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "name", Type: Text, Required: true},
+		{Name: "version", Type: Text, Required: true},
+		{Name: "repository_url", Type: Text, Required: true},
+		{Name: "tag", Type: Text, Required: true},
+		{Name: "commit_hash", Type: Text, Required: true},
+		{Name: "manifest", Type: JSON, Required: true},
+		// objects are the API names the plugin added.
+		{Name: "objects", Type: JSON, Required: true},
+		// A removed plugin keeps its row, and its objects keep their records,
+		// so installing it again brings them back.
+		{Name: "is_active", Type: Bool, Required: true, Default: "TRUE"},
+		{Name: "installed_by", Type: UUID},
+	}, timestamps())},
+}
+
+// pluginCodeSchema keeps what plugin logic needs: its built code and the
+// files it came from, the user it acts as, what it logged, and the little
+// it saves between runs.
+var pluginCodeSchema = Migration{Name: "0006_plugin_code", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, pluginCodeTables...); err != nil {
+		return err
+	}
+	return tx.Exec(ctx, "CREATE INDEX plugin_logs_plugin_idx ON plugin_logs (plugin_id, id)")
+}}
+
+var pluginCodeTables = []Table{
+	{Name: "plugin_code", Unique: [][]string{{"plugin_id"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "plugin_id", Type: Text, Required: true},
+		// logic is the built script; sources are the files as written.
+		{Name: "logic", Type: Text},
+		{Name: "sources", Type: JSON, Required: true},
+		// user_id is who the plugin acts as: a user of its own that cannot
+		// sign in, so its changes show as the plugin's.
+		{Name: "user_id", Type: UUID, References: "users", OnDelete: "SET NULL"},
+	}, timestamps())},
+	{Name: "plugin_logs", Columns: []Column{
+		{Name: "id", Type: Identity},
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "at", Type: DateTime, Required: true},
+		// hook is what ran: beforeSave, onEvent, a schedule or an action.
+		{Name: "hook", Type: Text, Required: true},
+		{Name: "level", Type: Text, Required: true},
+		{Name: "message", Type: Text, Required: true},
+	}},
+	{Name: "plugin_state", Unique: [][]string{{"plugin_id", "key"}}, Columns: []Column{
+		IDColumn,
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "key", Type: Text, Required: true},
+		{Name: "value", Type: JSON, Required: true},
 		{Name: "updated_at", Type: DateTime},
 	}},
 }

@@ -1,7 +1,7 @@
 // Mission Flow's server: the JSON API and the built web app, in one process.
 //
 // The first argument names a command: serve, migrate, seed, reindex, rekey,
-// health or generate-key. No argument means serve.
+// health, generate-key or version. No argument means serve.
 package main
 
 import (
@@ -12,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server/internal/keys"
 	"github.com/clutchlabsapp/mission-flow/server/internal/serve"
+	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
 func main() {
@@ -36,6 +37,9 @@ func run(command string, args []string) int {
 	case "generate-key":
 		// Nothing but the key on stdout, so KEY=$(App generate-key) works.
 		fmt.Println(keys.Generate())
+		return 0
+	case "version", "--version":
+		fmt.Println(version.String())
 		return 0
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n", command)

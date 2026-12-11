@@ -14,6 +14,8 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: false,
       },
+      // The server's release number, which the navigation shows.
+      '/health': 'http://localhost:8080',
     },
   },
 })

@@ -40,6 +40,13 @@ async function signOut() {
       <router-link v-for="o in objects" :key="o.apiName" :to="`/o/${o.apiName}`">
         {{ o.labelPlural }}
       </router-link>
+      <template v-if="session.screens.length">
+        <div class="section">Plugins</div>
+        <router-link
+          v-for="s in session.screens" :key="`${s.plugin}/${s.screen}`"
+          :to="`/p/${s.plugin}/${s.screen}`" :title="s.pluginName"
+        >{{ s.title }}</router-link>
+      </template>
       <div class="section">Analyze</div>
       <router-link to="/views">Views</router-link>
       <router-link to="/dashboards">Dashboards</router-link>
@@ -54,9 +61,11 @@ async function signOut() {
         <router-link to="/admin/tokens">API Tokens</router-link>
         <router-link to="/admin/forms">Forms</router-link>
         <router-link to="/admin/import">Import</router-link>
+        <router-link to="/admin/plugins">Plugins</router-link>
         <router-link to="/admin/recycle-bin">Recycle Bin</router-link>
         <router-link to="/admin/audit">Audit Log</router-link>
       </template>
+      <div v-if="session.version" class="version">Version {{ session.version }}</div>
     </nav>
     <div class="main">
       <header class="topbar">
