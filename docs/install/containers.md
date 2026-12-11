@@ -174,7 +174,7 @@ default, so an empty file — or none — is fine to start with.
 
 | Variable | Default | What it controls |
 | --- | --- | --- |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | The first administrator, created on the first start |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / made up and shown once in the log | The first administrator, created on the first start |
 | `DOMAIN` | unset (`:80`) | Public hostname. Set it for automatic HTTPS |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Host ports Caddy listens on |
 | `PUID` / `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |

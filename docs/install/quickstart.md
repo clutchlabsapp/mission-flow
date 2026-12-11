@@ -67,10 +67,10 @@ profiles (Standard User and Read Only), and one administrator.
 
 ```
 level=INFO msg="seeded administrator" email=admin@missionflow.local
-level=WARN msg="the administrator has the default password; sign in and change it" email=admin@missionflow.local
+level=WARN msg="ADMIN_PASSWORD was not set, so the administrator was given this password. It is shown only now: sign in and change it" email=admin@missionflow.local password=...
 ```
 
-The default password is `changeme123`.
+Copy that password: it isn't shown again.
 
 To choose your own credentials instead, run it with arguments — do this before
 anyone else can reach the server:

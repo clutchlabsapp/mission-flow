@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -54,8 +53,8 @@ func (o *optionalID) UnmarshalJSON(data []byte) error {
 }
 
 func passwordHash(password string) (string, error) {
-	if utf8.RuneCountInString(password) < auth.MinPasswordLength {
-		return "", api.Fail(http.StatusBadRequest, "Password must be at least 10 characters")
+	if err := auth.CheckPassword(password); err != nil {
+		return "", api.Fail(http.StatusBadRequest, err.Error())
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	return string(hash), err

@@ -90,6 +90,13 @@ func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
 		return nil, "", time.Time{}, api.Fail(http.StatusUnauthorized, "Invalid email or password")
 	}
+	// A password set before it was banned still matches; it is refused all
+	// the same.
+	if auth.IsBannedPassword(input.Password) {
+		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
+		return nil, "", time.Time{}, api.Fail(http.StatusForbidden,
+			"This password is no longer allowed. Ask an administrator to set you a new one")
+	}
 
 	if err := store.DeleteExpiredSessions(ctx, a.DB); err != nil {
 		a.Log.Warn("could not remove expired sessions", "error", err)

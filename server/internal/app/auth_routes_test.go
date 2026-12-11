@@ -39,7 +39,7 @@ func auditActions(t *testing.T, a *App) string {
 
 func TestSigningInAndOut(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14, Production: true})
-	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
 	handler := a.Handler()
 
@@ -48,7 +48,7 @@ func TestSigningInAndOut(t *testing.T) {
 		t.Fatal(wrong.Code, wrong.Body.String())
 	}
 
-	login := send(handler, "POST", "/api/auth/login", `{"email":"ADA@example.com","password":"changeme123"}`)
+	login := send(handler, "POST", "/api/auth/login", `{"email":"ADA@example.com","password":"correct-horse-9"}`)
 	want := `{"id":"` + adaID + `","email":"ada@example.com","name":"Ada","isAdmin":false,"isActive":true,"profileID":"` + profileID + `","profileName":"Standard User"}`
 	if login.Code != 200 || login.Body.String() != want {
 		t.Fatal(login.Code, login.Body.String())
@@ -78,10 +78,10 @@ func TestSigningInAndOut(t *testing.T) {
 
 func TestADeactivatedUserCannotSignIn(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14})
-	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
 	a.DB.Write.Exec(`UPDATE users SET is_active = $1`, false)
-	if got := send(a.Handler(), "POST", "/api/auth/login", `{"email":"ada@example.com","password":"changeme123"}`); got.Code != 401 {
+	if got := send(a.Handler(), "POST", "/api/auth/login", `{"email":"ada@example.com","password":"correct-horse-9"}`); got.Code != 401 {
 		t.Error(got.Code)
 	}
 }

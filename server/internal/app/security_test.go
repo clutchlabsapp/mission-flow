@@ -117,7 +117,7 @@ func TestPublicLookupSearchMatchesOnlyShownFields(t *testing.T) {
 
 func TestSignInIsRateLimited(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14})
-	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
 	handler := a.Handler()
 	for i := range SignInEmailLimit {
@@ -127,7 +127,7 @@ func TestSignInIsRateLimited(t *testing.T) {
 	}
 	// Even the right password waits out the window, or guessing would
 	// still be told when it had won.
-	blocked := send(handler, "POST", "/api/auth/login", `{"email":" ADA@example.com","password":"changeme123"}`)
+	blocked := send(handler, "POST", "/api/auth/login", `{"email":" ADA@example.com","password":"correct-horse-9"}`)
 	if blocked.Code != http.StatusTooManyRequests || blocked.Header().Get("Retry-After") != "600" {
 		t.Errorf("past the limit: %d %v", blocked.Code, blocked.Header())
 	}
@@ -145,10 +145,10 @@ func TestSignInIsRateLimited(t *testing.T) {
 
 func TestSessionsAreStoredHashed(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14})
-	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
 	handler := a.Handler()
-	login := send(handler, "POST", "/api/auth/login", `{"email":"ada@example.com","password":"changeme123"}`)
+	login := send(handler, "POST", "/api/auth/login", `{"email":"ada@example.com","password":"correct-horse-9"}`)
 	cookie := login.Result().Cookies()[0]
 	var stored string
 	if err := a.DB.Read.QueryRow(`SELECT token FROM user_sessions`).Scan(&stored); err != nil {
@@ -238,7 +238,7 @@ func TestSearchAndFilterTextIsNotAPattern(t *testing.T) {
 // plugin's user cannot sign in even with a password and an active flag.
 func TestPluginUsersAreKnownByKindNotAddress(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14})
-	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
 	const plugin = "66666666-6666-6666-6666-666666666666"
 	if _, err := a.DB.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind)
@@ -248,10 +248,10 @@ func TestPluginUsersAreKnownByKindNotAddress(t *testing.T) {
 	}
 	a.DB.Write.Exec(`UPDATE users SET email = 'ada@plugins.mission-flow.invalid' WHERE id = $1`, adaID)
 	handler := a.Handler()
-	if w := send(handler, "POST", "/api/auth/login", `{"email":"grants@plugins.mission-flow.invalid","password":"changeme123"}`); w.Code != 401 {
+	if w := send(handler, "POST", "/api/auth/login", `{"email":"grants@plugins.mission-flow.invalid","password":"correct-horse-9"}`); w.Code != 401 {
 		t.Errorf("a plugin's user signed in: %d", w.Code)
 	}
-	if w := send(handler, "POST", "/api/auth/login", `{"email":"ada@plugins.mission-flow.invalid","password":"changeme123"}`); w.Code != 200 {
+	if w := send(handler, "POST", "/api/auth/login", `{"email":"ada@plugins.mission-flow.invalid","password":"correct-horse-9"}`); w.Code != 200 {
 		t.Errorf("a person with a plugin-looking address could not sign in: %d", w.Code)
 	}
 
@@ -270,5 +270,19 @@ func TestPluginUsersAreKnownByKindNotAddress(t *testing.T) {
 		`{"email":"Sneaky@PLUGINS.mission-flow.invalid","name":"S","password":"changeme12345"}`, nil)
 	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "kept for plugins") {
 		t.Errorf("a person took a plugin address: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestTheOldDefaultPasswordIsRefused(t *testing.T) {
+	a := testApp(t, config.Config{SessionTTLDays: 14})
+	old, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	seedAda(t, a, string(old))
+	if w := send(a.Handler(), "POST", "/api/auth/login", `{"email":"ada@example.com","password":"changeme123"}`); w.Code != http.StatusForbidden {
+		t.Errorf("signing in with it = %d %s", w.Code, w.Body)
+	}
+	admin := &auth.Context{UserID: adaID, IsAdmin: true}
+	if w := callAs(t, a, admin, "POST", "/api/admin/users",
+		`{"email":"new@example.com","name":"New","password":"CHANGEME123"}`, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("setting it = %d %s", w.Code, w.Body)
 	}
 }

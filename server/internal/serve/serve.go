@@ -111,6 +111,9 @@ func run(args []string, log *slog.Logger) error {
 	if seeded {
 		log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
 	}
+	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).RetireBannedPasswords(ctx); err != nil {
+		return err
+	}
 	syncHelp(ctx, database, help.Docs(), log)
 
 	handler := app.New(cfg, database, fields, log)
