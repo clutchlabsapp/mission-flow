@@ -1,0 +1,11 @@
+# Every text file is stored and checked out with LF, on every OS. Windows
+# Git would otherwise turn them into CRLF, which breaks entrypoint.sh in the
+# container ("/bin/sh^M: not found") and shows every line as changed.
+* text=auto eol=lf
+
+# Never touch these.
+*.png     binary
+*.wasm    binary
+*.docx    binary
+*.xlsx    binary
+*.afphoto binary
