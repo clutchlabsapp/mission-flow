@@ -457,9 +457,14 @@ objects, their records and the plugin's code, and forgets the row.
 with esbuild's Go API from memory into one IIFE that sets `__plugin`. A
 resolver plugin allows only the plugin's own files and the virtual
 `mission-flow` kit, whose functions all call `__mf.call(name, ...args)`.
-`Install` keeps the bundle and sources in `plugin_code`, makes an inactive user
-(`<id>@plugins.mission-flow.invalid`, left out of the user list) for the
-plugin to act as, and starts its event cursor at the newest event.
+`Install` keeps the bundle and sources in `plugin_code`, makes a user of kind
+`plugin` (`<id>@plugins.mission-flow.invalid`) for the plugin to act as, and
+starts its event cursor at the newest event. The user exists only so the
+plugin's changes have an author. Its kind, never its address, is what keeps it
+out of the user list and refuses it sign-in, sessions and tokens; the
+installer locks it (inactive, not an admin, no password) every install and
+refuses an address a person's account already has. People cannot be given
+addresses on that domain.
 
 `plugins/jsvm` runs a bundle in QuickJS compiled to WebAssembly
 (fastschema/qjs on wazero). Each call gets a fresh interpreter with no

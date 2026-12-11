@@ -102,7 +102,7 @@ func (a *App) createToken(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if user == nil {
+	if user == nil || user.IsPluginUser() {
 		return nil, api.Fail(http.StatusBadRequest, "Unknown user")
 	}
 	if !user.IsActive {

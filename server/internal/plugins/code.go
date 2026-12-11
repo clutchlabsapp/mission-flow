@@ -25,14 +25,22 @@ const EventCursorKey = "events.cursor"
 const noPassword = "!plugin"
 
 // pluginUser is the id of the user the plugin acts as, made the first time.
-// The user is inactive: it cannot sign in, hold a token or own records
-// people assign, and the plugin's access comes from its manifest alone.
+// It is of the plugin kind and locked: inactive, not an admin, with no
+// password, so it cannot sign in, hold a token or own records people
+// assign, and the plugin's access comes from its manifest alone. A person's
+// account that happens to have the plugin's address is never taken over.
 func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (string, error) {
 	var id db.NullID
-	err := q.QueryRowContext(ctx, `SELECT id FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id)
+	var kind string
+	err := q.QueryRowContext(ctx, `SELECT id, kind FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id, &kind)
 	if err == nil {
-		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, updated_at = $2 WHERE id = $3`,
-			m.Name+" (plugin)", d.Time(time.Now()), d.ID(id.ID))
+		if kind != store.UserKindPlugin {
+			return "", fail("A person's account already uses %s, so this plugin cannot have its user. "+
+				"Deactivate that account or change its address first", UserEmail(m.ID))
+		}
+		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,
+			profile_id = NULL, updated_at = $5 WHERE id = $6`,
+			m.Name+" (plugin)", noPassword, false, false, d.Time(time.Now()), d.ID(id.ID))
 		return id.ID, err
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -40,9 +48,9 @@ func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (stri
 	}
 	created := db.NewID()
 	now := d.Time(time.Now())
-	_, err = q.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
-		d.ID(created), UserEmail(m.ID), noPassword, m.Name+" (plugin)", false, false, now)
+	_, err = q.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
+		d.ID(created), UserEmail(m.ID), noPassword, m.Name+" (plugin)", false, false, store.UserKindPlugin, now)
 	return created, err
 }
 

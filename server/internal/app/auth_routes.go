@@ -86,7 +86,7 @@ func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
 		hash = []byte(user.PasswordHash)
 	}
 	matched := bcrypt.CompareHashAndPassword(hash, []byte(input.Password)) == nil
-	if user == nil || !user.IsActive || !matched {
+	if user == nil || !user.IsActive || user.IsPluginUser() || !matched {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
 		return nil, "", time.Time{}, api.Fail(http.StatusUnauthorized, "Invalid email or password")
 	}

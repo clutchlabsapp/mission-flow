@@ -195,7 +195,7 @@ func TestObjectMetadataLeavesOutFormulasAndRulesForNonAdmins(t *testing.T) {
 			{"apiName":"greeting","label":"Greeting","type":"formula","formula":"\"Hi \" & name","formulaReturnType":"text"}],
 		  "validationRules":[{"apiName":"r","label":"R","condition":"name = 'x'","errorMessage":"No x","active":true}]}`)
 	for caller, wantSource := range map[*auth.Context]bool{
-		standardUser: false,
+		standardUser:                   false,
 		{UserID: adaID, IsAdmin: true}: true,
 	} {
 		w := callAs(t, a, caller, "GET", "/api/metadata/objects/person", "", nil)
@@ -230,5 +230,45 @@ func TestSearchAndFilterTextIsNotAPattern(t *testing.T) {
 		if w := callAs(t, a, admin, "GET", "/api/records/person?"+query, "", &page); w.Code != 200 || page.Total != want {
 			t.Errorf("%s: %d, %d records", query, w.Code, page.Total)
 		}
+	}
+}
+
+// Whether a user is a plugin's comes from their kind, never their address:
+// a person whose address looks like a plugin's is listed and editable, and a
+// plugin's user cannot sign in even with a password and an active flag.
+func TestPluginUsersAreKnownByKindNotAddress(t *testing.T) {
+	a := testApp(t, config.Config{SessionTTLDays: 14})
+	hash, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	seedAda(t, a, string(hash))
+	const plugin = "66666666-6666-6666-6666-666666666666"
+	if _, err := a.DB.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind)
+		VALUES ($1, 'grants@plugins.mission-flow.invalid', $2, 'Grants (plugin)', $3, $4, 'plugin')`,
+		plugin, string(hash), false, true); err != nil {
+		t.Fatal(err)
+	}
+	a.DB.Write.Exec(`UPDATE users SET email = 'ada@plugins.mission-flow.invalid' WHERE id = $1`, adaID)
+	handler := a.Handler()
+	if w := send(handler, "POST", "/api/auth/login", `{"email":"grants@plugins.mission-flow.invalid","password":"changeme123"}`); w.Code != 401 {
+		t.Errorf("a plugin's user signed in: %d", w.Code)
+	}
+	if w := send(handler, "POST", "/api/auth/login", `{"email":"ada@plugins.mission-flow.invalid","password":"changeme123"}`); w.Code != 200 {
+		t.Errorf("a person with a plugin-looking address could not sign in: %d", w.Code)
+	}
+
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	listed := callAs(t, a, admin, "GET", "/api/admin/users", "", nil).Body.String()
+	if !strings.Contains(listed, "ada@plugins.mission-flow.invalid") || strings.Contains(listed, "grants@") {
+		t.Errorf("users list: %s", listed)
+	}
+	if w := callAs(t, a, admin, "PATCH", "/api/admin/users/"+plugin, `{"isActive":true}`, nil); w.Code != http.StatusNotFound {
+		t.Errorf("a plugin's user was edited: %d", w.Code)
+	}
+	if w := callAs(t, a, admin, "POST", "/api/admin/tokens", `{"name":"t","userId":"`+plugin+`"}`, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("a token was issued to a plugin's user: %d %s", w.Code, w.Body)
+	}
+	w := callAs(t, a, admin, "POST", "/api/admin/users",
+		`{"email":"Sneaky@PLUGINS.mission-flow.invalid","name":"S","password":"changeme12345"}`, nil)
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "kept for plugins") {
+		t.Errorf("a person took a plugin address: %d %s", w.Code, w.Body)
 	}
 }

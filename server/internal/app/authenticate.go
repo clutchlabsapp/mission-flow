@@ -85,7 +85,7 @@ func (a *App) sessionCaller(r *http.Request) (*auth.Context, error) {
 // activeUser is the user, or nil when they are gone or deactivated.
 func (a *App) activeUser(ctx context.Context, id string) (*store.User, error) {
 	user, err := store.UserByID(ctx, a.DB, id)
-	if err != nil || user == nil || !user.IsActive {
+	if err != nil || user == nil || !user.IsActive || user.IsPluginUser() {
 		return nil, err
 	}
 	return user, nil

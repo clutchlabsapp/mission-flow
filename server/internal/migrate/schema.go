@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds}
 }
 
 func timestamps() []Column {
@@ -480,4 +480,19 @@ func createSearchIndex(ctx context.Context, tx *Tx) error {
 // again and are only a risk while they sit in the database.
 var hashedSessions = Migration{Name: "0007_hashed_sessions", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, "DELETE FROM user_sessions")
+}}
+
+// userKinds marks the users plugins act as by a column of their own, not by
+// their email address, which a person's account could also be given. A
+// plugin user is one the installer made (its unusable password) or one a
+// plugin's code names. Each is locked: inactive, not an admin, no password,
+// no sessions and no tokens.
+var userKinds = Migration{Name: "0008_user_kinds", Prepare: func(ctx context.Context, tx *Tx) error {
+	const plugins = "(SELECT id FROM users WHERE password_hash = '!plugin' " +
+		"UNION SELECT user_id FROM plugin_code WHERE user_id IS NOT NULL)"
+	return tx.Exec(ctx,
+		AddColumnSQL("users", Column{Name: "kind", Type: Text, Required: true, Default: "'person'"}, tx.DB.Flavor),
+		"UPDATE users SET kind = 'plugin', is_active = FALSE, is_admin = FALSE, password_hash = '!plugin' WHERE id IN "+plugins,
+		"DELETE FROM user_sessions WHERE user_id IN "+plugins,
+		"UPDATE api_tokens SET is_active = FALSE WHERE user_id IN "+plugins)
 }}
