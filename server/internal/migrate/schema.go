@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, homePagesSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, homePagesSchema, navigationSchema}
 }
 
 func timestamps() []Column {
@@ -526,4 +526,22 @@ var homePageTables = []Table{
 		{Name: "profile_id", Type: UUID, Required: true, References: "profiles", OnDelete: "CASCADE"},
 		{Name: "home_page_id", Type: UUID, Required: true, References: "home_pages", OnDelete: "CASCADE"},
 	}},
+}
+
+// navigationSchema adds each profile's own sidebar, when an administrator
+// has arranged one, and each person's pinned pages.
+var navigationSchema = Migration{Name: "0011_navigation", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, navigationTables...)
+}}
+
+var navigationTables = []Table{
+	// A profile without a row here gets the standard sidebar.
+	{Name: "profile_navs", Unique: [][]string{{"profile_id"}}, Columns: columns([]Column{
+		{Name: "profile_id", Type: UUID, Required: true, References: "profiles", OnDelete: "CASCADE"},
+		{Name: "nav_groups", Type: JSON, Required: true},
+	}, timestamps())},
+	{Name: "user_pins", Unique: [][]string{{"user_id"}}, Columns: columns([]Column{
+		{Name: "user_id", Type: UUID, Required: true, References: "users", OnDelete: "CASCADE"},
+		{Name: "pins", Type: JSON, Required: true},
+	}, timestamps())},
 }
