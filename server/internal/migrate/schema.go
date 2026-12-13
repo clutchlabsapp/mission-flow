@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, homePagesSchema}
 }
 
 func timestamps() []Column {
@@ -503,3 +503,27 @@ var viaPlugin = Migration{Name: "0009_via_plugin", Prepare: func(ctx context.Con
 	column := Column{Name: "via_plugin", Type: Text}
 	return tx.Exec(ctx, AddColumnSQL("events", column, tx.DB.Flavor), AddColumnSQL("field_history", column, tx.DB.Flavor))
 }}
+
+// homePagesSchema adds home pages: a layout of columns holding views,
+// dashboards and forms. Each profile can have its own; the rest see the
+// default one.
+var homePagesSchema = Migration{Name: "0010_home_pages", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, homePageTables...)
+}}
+
+var homePageTables = []Table{
+	{Name: "home_pages", Columns: columns([]Column{
+		IDColumn,
+		{Name: "name", Type: Text, Required: true},
+		{Name: "description", Type: Text},
+		{Name: "layout", Type: Text, Required: true},
+		{Name: "regions", Type: JSON, Required: true},
+		{Name: "is_default", Type: Bool, Required: true, Default: "FALSE"},
+		{Name: "created_by", Type: UUID},
+	}, timestamps())},
+	// Which home page each profile sees. A profile has at most one.
+	{Name: "home_page_profiles", Unique: [][]string{{"profile_id"}}, Columns: []Column{
+		{Name: "profile_id", Type: UUID, Required: true, References: "profiles", OnDelete: "CASCADE"},
+		{Name: "home_page_id", Type: UUID, Required: true, References: "home_pages", OnDelete: "CASCADE"},
+	}},
+}
