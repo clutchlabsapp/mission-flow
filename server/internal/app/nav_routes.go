@@ -264,12 +264,18 @@ func (n *navReader) standard() ([]store.NavGroup, error) {
 	for _, s := range n.screens {
 		screens = append(screens, store.NavItem{Type: store.NavScreen, Ref: s.Plugin + "/" + s.Screen})
 	}
-	return []store.NavGroup{
+	groups := []store.NavGroup{}
+	for _, g := range []store.NavGroup{
 		{Items: []store.NavItem{page("home")}},
 		{Title: "Objects", Items: objects},
 		{Title: "Plugins", Items: screens},
 		{Title: "Analyze", Items: []store.NavItem{page("views"), page("dashboards"), page("help")}},
-	}, nil
+	} {
+		if len(g.Items) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	return groups, nil
 }
 
 // groups are the links the viewer may open, leaving out groups with none.
@@ -340,8 +346,7 @@ func (a *App) myNav(r *http.Request) (any, error) {
 }
 
 // savePins replaces the caller's pins, in the order given. A pin they can
-// no longer open is kept, and simply not shown, so it returns if they get
-// access back.
+// no longer open is not shown, and goes the next time they change their pins.
 func (a *App) savePins(r *http.Request) (any, error) {
 	caller, err := auth.Require(r)
 	if err != nil {
