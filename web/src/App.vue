@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import GlobalSearch from './components/GlobalSearch.vue'
 import { logout, session } from './session'
 import { branding, logoUrl, preference, setMode } from './theme'
 
@@ -74,6 +75,7 @@ async function signOut() {
           <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" />
           <span v-else>{{ branding.appName }}</span>
         </router-link>
+        <GlobalSearch />
         <strong class="hide-narrow">{{ session.user.name }}</strong>
         <div class="btn-row">
           <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>

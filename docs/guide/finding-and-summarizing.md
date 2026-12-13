@@ -16,6 +16,22 @@ more switched on. There is no second place to go.
 
 ![The Transactions list with a view picker, search box and Edit view](../images/view-list-picker.png)
 
+## Search everything at once
+
+The **Search everything** box at the top of every page looks through every
+object you can open: people, groups, tasks and the rest.
+
+1. Select the box, or press **Ctrl+K** (**⌘K** on a Mac) from anywhere.
+2. Type at least 3 characters. Results appear as you type, grouped by object,
+   with up to 5 per object. Exact name matches come first, then names that
+   start with what you typed.
+3. Use the arrow keys and Enter, or select a result, to open it.
+4. If an object has more matches, select **See all … matching** to open that
+   object's list with the same search filled in.
+
+It matches the same fields as each list's own search box (below), and shows
+only records and fields you're allowed to see.
+
 ## Search and sort a list
 
 1. Select any object in the left nav.

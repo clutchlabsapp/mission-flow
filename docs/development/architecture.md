@@ -189,6 +189,18 @@ Measured on 50k people:
 | Postgres, `ILIKE` on three fields | 21.5 ms | 0.763 ms |
 | SQLite, `LIKE` on six fields | 71.3 ms | 0.289 ms |
 
+App-wide search (`GET /api/search?q=`, `records.Service.SearchAll`) runs that
+same list search once per object the caller may read, through
+`Service.Where`, so sharing, hidden fields and encrypted fields are handled by
+the one code path that already handles them for lists. Each object returns at
+most 5 rows, ranked in SQL by a stored name equal to the term, then starting
+with it, then newest; formula names are ranked in Go after they are worked
+out. Objects with nothing the caller may search are skipped, since an empty
+search narrows nothing. Terms must be 3 characters so every query can use the
+index; the route caps it at 60 searches a minute per user and 5 seconds a
+search. One query per object keeps each object's rules separate; if an
+install grows to hundreds of objects, these could run in parallel.
+
 ### Still unindexed
 
 Pagination counts remain O(rows in the object) — 12 ms at 300k.
