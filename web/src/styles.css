@@ -728,3 +728,25 @@ body.has-overlay { overflow: hidden; }
 .screen-stats > .card { margin-bottom: 0; }
 .plugin-screen > .btn { margin-bottom: 14px; }
 .screen-stats .tile-metric { font-size: 28px; }
+
+/* Home pages: the layout's columns, each a stack of blocks. A block sizes
+   what it holds to its own width, so a narrow column gets one-column forms
+   and tiles. */
+.home-grid { display: grid; gap: 24px; align-items: start; }
+.home-region { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.home-block { container-type: inline-size; min-width: 0; }
+.home-block > .card { margin-bottom: 0; }
+.home-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.home-block-head h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.home-more { margin-top: 10px; font-size: 13px; }
+.home-block .mf-form h1 { font-size: 18px !important; }
+@container (max-width: 760px) {
+  .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-grid .tile { grid-column: auto !important; }
+}
+@container (max-width: 560px) {
+  .record-form .grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .home-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
