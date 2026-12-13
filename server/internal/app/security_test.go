@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -284,5 +285,25 @@ func TestTheOldDefaultPasswordIsRefused(t *testing.T) {
 	if w := callAs(t, a, admin, "POST", "/api/admin/users",
 		`{"email":"new@example.com","name":"New","password":"CHANGEME123"}`, nil); w.Code != http.StatusBadRequest {
 		t.Errorf("setting it = %d %s", w.Code, w.Body)
+	}
+}
+
+func TestHealthShowsTheVersionOnlyToPeopleSignedIn(t *testing.T) {
+	a := testApp(t, config.Config{SessionTTLDays: 14})
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
+	seedAda(t, a, string(hash))
+	handler := a.Handler()
+	if w := send(handler, "GET", "/health", ""); w.Code != 200 || w.Body.String() != `{"status":"ok"}` {
+		t.Errorf("anonymous = %d %s", w.Code, w.Body)
+	}
+	login := send(handler, "POST", "/api/auth/login", `{"email":"ada@example.com","password":"correct-horse-9"}`)
+	req := httptest.NewRequest("GET", "/health", nil)
+	for _, c := range login.Result().Cookies() {
+		req.AddCookie(c)
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	if !strings.Contains(w.Body.String(), `"version"`) {
+		t.Errorf("signed in = %s", w.Body)
 	}
 }

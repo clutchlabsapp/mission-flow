@@ -496,7 +496,7 @@ Screens are drawn on the server. `Runner.Screen` runs
 intersection of the viewer's and the plugin's (`Intersect`). `readView`
 decodes the returned nodes and refuses unknown fields; `checkNodes` checks
 types, tones and the size limits. The state is the plugin's JSON, returned as
-text with an HMAC token (key in `plugin_state` under `_mission-flow`); the
+text with an HMAC token (key derived from `ENCRYPTION_KEY` by `Cipher.SigningKey`, never stored; only without that key is one kept in `plugin_state` under `_mission-flow`); the
 browser sends both back unchanged, and a mismatch is a 409.
 
 Everything a screen does is the viewer's. `Intersect` also sets
@@ -551,7 +551,7 @@ deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
 
 `server/internal/version` holds the release number, `Number`, as
 major.minor.patch, and `Commit`, which `make build` and the Dockerfile stamp
-with `-ldflags -X`. `mission-flow version`, `/health` and the startup log
+with `-ldflags -X`. `mission-flow version`, `/health` (signed in only) and the startup log
 report it; the web app's `package.json` carries the same number, and a test
 fails if the two differ. To release, raise `Number` and `web/package.json`
 together, add the release to `CHANGELOG.md`, and `make push`, which tags the

@@ -34,10 +34,10 @@ async function loadVersion() {
 }
 
 export async function loadSession() {
-  loadVersion()
   try {
     const me = await api.get<{ user: UserPublic; permissions: PermissionSet }>('/auth/me')
     session.user = me.user
+    loadVersion()
     session.permissions = me.permissions
     await refreshObjects()
   } catch {
@@ -63,6 +63,7 @@ export async function refreshObjects() {
 
 export async function login(email: string, password: string) {
   session.user = await api.post<UserPublic>('/auth/login', { email, password })
+  loadVersion()
   await refreshObjects()
   const me = await api.get<{ permissions: PermissionSet }>('/auth/me')
   session.permissions = me.permissions
@@ -74,4 +75,5 @@ export async function logout() {
   session.permissions = null
   session.objects = []
   session.screens = []
+  session.version = ''
 }

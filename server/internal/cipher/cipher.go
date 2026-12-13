@@ -47,6 +47,9 @@ const Prefix = "enc:v1:"
 type Key struct {
 	ID   string
 	aead cipher.AEAD
+	// signing is a second key from the same secret, for signatures. It is
+	// never stored, so reading the database does not give it away.
+	signing []byte
 }
 
 // Cipher holds the current key and, during a rotation, the previous one.
@@ -104,8 +107,25 @@ func Derive(secret string) *Key {
 	if err != nil {
 		panic(err)
 	}
+	signing, err := hkdf.Key(sha256.New, []byte(secret), []byte("mission-flow"), "signing-v1", 32)
+	if err != nil {
+		panic(err)
+	}
 	fingerprint := sha256.Sum256(derived)
-	return &Key{ID: hex.EncodeToString(fingerprint[:4]), aead: aead}
+	return &Key{ID: hex.EncodeToString(fingerprint[:4]), aead: aead, signing: signing}
+}
+
+// SigningKey is a key for purpose, derived from the current secret, or nil
+// with none. Different purposes get unrelated keys.
+func (c *Cipher) SigningKey(purpose string) []byte {
+	if !c.IsConfigured() {
+		return nil
+	}
+	key, err := hkdf.Key(sha256.New, c.Current.signing, nil, purpose, 32)
+	if err != nil {
+		panic(err)
+	}
+	return key
 }
 
 // IsConfigured is true when encrypted fields can be saved.

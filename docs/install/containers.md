@@ -208,7 +208,8 @@ From the folder holding the compose file:
 
 Each release has a number, major.minor.patch, such as `0.1.0`. The image is
 published as `clutchlabsapp/mission-flow:0.1.0` and as `latest`. The running
-release shows at the bottom of the navigation, and in the answer at `/health`.
+release shows at the bottom of the navigation, and in the answer at `/health`
+for people signed in.
 
 Until 1.0.0, a minor release (`0.2.0`) may change how things work, while a
 patch release (`0.1.1`) only fixes them. To upgrade only when you choose, put a

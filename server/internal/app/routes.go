@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
@@ -15,7 +16,9 @@ func (a *App) Handler() http.Handler {
 	authenticated := a.Authenticate(router)
 	return api.CORS(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a.securityHeaders(w, r)
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		// /health is authenticated too, only to decide whether to show the
+		// version: a check with no credentials touches no database.
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/health" {
 			authenticated.ServeHTTP(w, r)
 			return
 		}
@@ -26,7 +29,13 @@ func (a *App) Handler() http.Handler {
 // router is every route, without authentication or CORS around it.
 func (a *App) router() *api.Router {
 	router := api.NewRouter(a.API)
-	router.Handle("GET /health", func(*http.Request) (any, error) {
+	// Anyone may ask whether the server is up; only people signed in learn
+	// its version, which would otherwise tell an attacker which known bugs
+	// to try.
+	router.Handle("GET /health", func(r *http.Request) (any, error) {
+		if auth.From(r) == nil {
+			return map[string]string{"status": "ok"}, nil
+		}
 		return map[string]string{"status": "ok", "version": version.Number}, nil
 	})
 	a.authRoutes(router)

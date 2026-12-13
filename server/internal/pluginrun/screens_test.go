@@ -240,3 +240,18 @@ func TestScreenChangesAreMarkedWithThePlugin(t *testing.T) {
 		t.Errorf("event via = %v, %v", via, err)
 	}
 }
+
+func TestTheScreenKeyIsNotStoredWithAnEncryptionKey(t *testing.T) {
+	f := setupScreens(t)
+	ctx := context.Background()
+	if err := f.runner.setState(ctx, screenOwner, screenKey, json.RawMessage(`"00"`), "", 0); err != nil {
+		t.Fatal(err)
+	}
+	key, err := f.runner.signingKey(ctx)
+	if err != nil || len(key) != 32 {
+		t.Fatalf("key = %x, %v", key, err)
+	}
+	if kept, err := f.runner.state(ctx, screenOwner, screenKey); err != nil || kept != nil {
+		t.Errorf("a key is still stored: %s, %v", kept, err)
+	}
+}

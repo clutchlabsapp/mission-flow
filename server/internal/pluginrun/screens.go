@@ -353,14 +353,26 @@ func checkNodes(nodes []Node, depth int, count *int) error {
 	return nil
 }
 
-// signingKey is the secret screen states are signed with, made once and
-// kept, so every server signs alike.
+// signingKey is the secret screen states are signed with. With
+// ENCRYPTION_KEY set it is derived from that and never stored, and any key
+// kept from before is deleted. Without one, a key is made once and kept in
+// the database, so every server signs alike.
 func (r *Runner) signingKey(ctx context.Context) ([]byte, error) {
 	r.mu.Lock()
 	key := r.key
 	r.mu.Unlock()
 	if key != nil {
 		return key, nil
+	}
+	if derived := r.Cipher.SigningKey("plugin-screens"); derived != nil {
+		if _, err := r.DB.Write.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`,
+			screenOwner, screenKey); err != nil {
+			return nil, err
+		}
+		r.mu.Lock()
+		r.key = derived
+		r.mu.Unlock()
+		return derived, nil
 	}
 	raw, err := r.state(ctx, screenOwner, screenKey)
 	if err != nil {

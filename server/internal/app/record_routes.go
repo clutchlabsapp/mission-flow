@@ -93,7 +93,7 @@ func listQuery(values url.Values) (records.ListQuery, error) {
 	}
 	if text := values.Get("filters"); text != "" {
 		if err := json.Unmarshal([]byte(text), &query.Filters); err != nil {
-			return query, api.Fail(http.StatusBadRequest, "'filters' must be a JSON list of filters: "+err.Error())
+			return query, api.Fail(http.StatusBadRequest, "'filters' must be a JSON list of filters, each {field, op, value}")
 		}
 	}
 	return query, nil

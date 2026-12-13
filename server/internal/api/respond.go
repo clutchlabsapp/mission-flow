@@ -117,7 +117,7 @@ func Decode(r *http.Request, target any) error {
 	case errors.As(err, &wrongType):
 		return Fail(http.StatusBadRequest, "Wrong type for '"+wrongType.Field+"': expected "+wrongType.Type.String()+".")
 	}
-	return Fail(http.StatusBadRequest, err.Error())
+	return Fail(http.StatusBadRequest, "The given data could not be read.")
 }
 
 // DecodeRequired is Decode for an input whose listed keys must be present
@@ -141,7 +141,7 @@ func DecodeRequired(r *http.Request, target any, required ...string) error {
 		if errors.As(err, &wrongType) {
 			return Fail(http.StatusBadRequest, "Wrong type for '"+wrongType.Field+"': expected "+wrongType.Type.String()+".")
 		}
-		return Fail(http.StatusBadRequest, err.Error())
+		return Fail(http.StatusBadRequest, "The given data could not be read.")
 	}
 	return nil
 }
