@@ -330,6 +330,17 @@ for (const [name, email, profile] of [
 await post('/admin/tokens', { name: 'n8n — nightly sync', userId: users['Integration Service'], expiresAt: '2027-01-31T00:00:00Z' })
 await post('/admin/tokens', { name: 'Windmill', userId: users['Integration Service'] })
 
+// A home page for staff. It is not the default, so the admin's home (the
+// 'home' shot) keeps the plain object cards.
+ids.homePage = (await post('/admin/home-pages', {
+  name: 'Staff home', layout: '25-50-25', isDefault: false, profiles: [profiles['Standard User']],
+  regions: [
+    [{ type: 'newRecord', ref: 'task', title: 'Add a task' }],
+    [{ type: 'dashboard', ref: ids.dashboard }],
+    [{ type: 'view', ref: allTasks.id, title: 'Due next', rows: 5 }, { type: 'view', ref: allPeople.id, title: 'People', rows: 5 }],
+  ],
+})).id
+
 await post(`/views/${ids.byStage}/exported`, { rows: 4 })
 
 // Two email accounts, one still waiting for its Microsoft sign-in, and an
@@ -704,6 +715,17 @@ shot('email', async () => {
   await visit(mei, `/o/person/${ids.mei}`)
   await card(mei, 'Emails').locator('.email-row').first().click()
   await save('record-emails', card(mei, 'Emails'))
+})
+
+shot('home-pages', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, `/admin/home-pages/${ids.homePage}`)
+  await save('home-page-builder', page, { fullPage: true })
+  // Preview as an admin; the note saying it is a preview is not the point.
+  await visit(page, `/?page=${ids.homePage}`)
+  await page.addStyleTag({ content: '.alert-info { display: none }' })
+  await page.waitForTimeout(500)
+  await save('home-page', page, { fullPage: true })
 })
 
 shot('branding', async () => {
