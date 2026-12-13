@@ -73,6 +73,8 @@ const LABELS: Record<string, string> = {
   'homePage.created': 'Home page created',
   'homePage.updated': 'Home page changed',
   'homePage.deleted': 'Home page deleted',
+  'profile.navUpdated': 'Profile sidebar changed',
+  'profile.navReset': 'Profile sidebar reset',
   'form.created': 'Form created',
   'form.updated': 'Form changed',
   'form.deleted': 'Form deleted',

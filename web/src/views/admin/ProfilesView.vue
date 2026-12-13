@@ -95,7 +95,10 @@ onMounted(load)
             <td>{{ profile.name }}</td>
             <td class="muted">{{ profile.description }}</td>
             <td>{{ profile.userCount }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">Edit permissions</button></td>
+            <td class="right"><div class="btn-row" style="justify-content: flex-end">
+              <router-link class="btn btn-outline-secondary" :to="`/admin/profiles/${profile.id}/sidebar`">Sidebar</router-link>
+              <button class="btn btn-outline-secondary" @click="select(profile)">Edit permissions</button>
+            </div></td>
           </tr>
         </tbody>
       </table>

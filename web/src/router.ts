@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue'), meta: { admin: true } },
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
+  { path: '/admin/profiles/:id/sidebar', name: 'admin-profile-sidebar', component: () => import('./views/admin/ProfileSidebarView.vue'), meta: { admin: true } },
   { path: '/admin/home-pages', name: 'admin-home-pages', component: () => import('./views/admin/HomePagesView.vue'), meta: { admin: true } },
   { path: '/admin/home-pages/new', name: 'admin-home-page-new', component: () => import('./views/admin/HomePageBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/home-pages/:id', name: 'admin-home-page', component: () => import('./views/admin/HomePageBuilderView.vue'), meta: { admin: true } },
