@@ -330,6 +330,19 @@ for (const [name, email, profile] of [
 await post('/admin/tokens', { name: 'n8n — nightly sync', userId: users['Integration Service'], expiresAt: '2027-01-31T00:00:00Z' })
 await post('/admin/tokens', { name: 'Windmill', userId: users['Integration Service'] })
 
+// The coordinator's own sidebar, and a few pins for the admin, so the nav
+// shot shows a Pinned group.
+const navItem = (type, ref, title) => ({ type, ref, ...(title ? { title } : {}) })
+await put(`/admin/profiles/${profiles['Volunteer Coordinator']}/nav`, {
+  groups: [
+    { title: '', items: [navItem('page', 'home')] },
+    { title: 'Volunteers', items: [navItem('object', 'person'), navItem('object', 'task'), navItem('object', 'interaction')] },
+    { title: 'Events', items: [navItem('object', 'initiative'), navItem('form', ids.galaForm, 'Gala sign-up')] },
+    { title: 'Help', items: [navItem('page', 'help'), navItem('link', 'https://hopewell.example.org/handbook', 'Volunteer handbook')] },
+  ],
+})
+await put('/nav/pins', { pins: [navItem('record', `person/${ids.mei}`), navItem('record', `initiative/${ids.gala}`), navItem('view', ids.byStage)] })
+
 // A home page for staff. It is not the default, so the admin's home (the
 // 'home' shot) keeps the plain object cards.
 ids.homePage = (await post('/admin/home-pages', {
@@ -726,6 +739,12 @@ shot('home-pages', async () => {
   await page.addStyleTag({ content: '.alert-info { display: none }' })
   await page.waitForTimeout(500)
   await save('home-page', page, { fullPage: true })
+})
+
+shot('profile-sidebar', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, `/admin/profiles/${profiles['Volunteer Coordinator']}/sidebar`)
+  await save('profile-sidebar', page, { fullPage: true })
 })
 
 shot('branding', async () => {
