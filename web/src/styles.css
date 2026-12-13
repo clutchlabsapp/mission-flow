@@ -65,6 +65,24 @@ a:hover { text-decoration: underline; }
 .sidebar a:hover { background: var(--sidebar-hover); }
 .sidebar .version { padding: 16px 18px 0; font-size: 12px; opacity: 0.6; }
 .sidebar a.router-link-active { background: var(--sidebar-active); color: var(--sidebar-strong); }
+/* A pin: its link, and a button to unpin it that shows on hover or focus. */
+.sidebar .pin { display: flex; align-items: center; }
+.sidebar .pin > a { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sidebar .pin.dragging { opacity: 0.5; }
+.sidebar .unpin {
+  background: none;
+  border: 0;
+  color: var(--sidebar-muted);
+  padding: 8px 14px 8px 4px;
+  font-size: 12px;
+  opacity: 0;
+}
+.sidebar .pin:hover .unpin, .sidebar .pin:focus-within .unpin { opacity: 1; }
+.sidebar .unpin:hover { color: var(--sidebar-strong); }
+@media (hover: none) { .sidebar .unpin { opacity: 1; } }
+@media (min-width: 861px) {
+  .nav-hidden .sidebar { display: none; }
+}
 .sidebar .section {
   padding: 16px 18px 6px;
   font-size: 11px;
@@ -81,8 +99,10 @@ a:hover { text-decoration: underline; }
   padding: 10px 24px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
 }
+.topbar > .btn-row { margin-left: auto; }
+.pin-toggle.on { color: var(--brand); border-color: var(--brand); }
 
 .content { padding: 24px; flex: 1; }
 
@@ -328,7 +348,6 @@ label .req { color: var(--danger); }
    The navigation becomes a drawer, tables either scroll or stack, and
    everything gets a little more room to breathe under a thumb. */
 
-.nav-toggle,
 .topbar-brand,
 .nav-backdrop { display: none; }
 
@@ -355,7 +374,6 @@ label .req { color: var(--danger); }
     background: rgba(0, 0, 0, 0.45);
   }
 
-  .nav-toggle { display: inline-flex; }
   .topbar-brand {
     display: flex;
     align-items: center;
