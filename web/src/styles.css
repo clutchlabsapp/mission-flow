@@ -496,6 +496,7 @@ tfoot td { border-top: 2px solid var(--border); }
 .tile-editor { background: var(--bg); box-shadow: none; }
 
 .tile-plot { width: 100%; height: 100%; }
+.tile-chart > .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0; }
 /* Vega's tooltip is appended to the document body, so it is themed here rather
    than inside the chart. */
 #vg-tooltip-element.vg-tooltip.custom-theme {
