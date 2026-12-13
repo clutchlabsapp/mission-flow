@@ -64,6 +64,15 @@ A rule reads the related record in full, whoever is saving. Someone who can't
 see the initiative, or its Status, is still held to the rule. A lookup left blank
 reads every field through it as blank.
 
+Someone held to a rule that reads data they can't see (a field hidden from
+them, an object they can't open, or a linked record they can't see, such as
+someone else's private record) is not shown its error message, which could
+tell them about that data. They see *This record cannot be saved because
+of a validation rule that reads data you cannot see. Ask an administrator.*
+instead. Non-admins never see a rule's condition or message in the app. The
+save is still blocked, so they learn only that some rule stopped it, never
+which one or why.
+
 A rule cannot use a **formula field**, here or on a related record. Formula
 values are worked out when read and never stored, so there is nothing to test
 at save time. Test the fields the formula is built from instead.

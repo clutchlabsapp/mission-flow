@@ -59,10 +59,11 @@ func (l ChangeLog) event(ctx context.Context, at time.Time, change *Change, data
 		priorArg = string(raw)
 	}
 	_, err = l.DB.ExecContext(ctx, `INSERT INTO events
-		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior, via_plugin)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		l.Flavor.Time(at), change.Object, string(change.Kind), l.Flavor.ID(change.RecordID),
-		string(change.Actor.Kind), l.idArg(change.Actor.ID), l.idArg(change.OwnerID), string(encoded), priorArg)
+		string(change.Actor.Kind), l.idArg(change.Actor.ID), l.idArg(change.OwnerID), string(encoded), priorArg,
+		change.Actor.Via)
 	return err
 }
 
@@ -100,10 +101,10 @@ func (l ChangeLog) history(ctx context.Context, at time.Time, change *Change, da
 			return err
 		}
 		if _, err := l.DB.ExecContext(ctx, `INSERT INTO field_history
-			(changed_at, object_api_name, record_id, change_type, field_api_name, delta, actor_kind, actor_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+			(changed_at, object_api_name, record_id, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 			l.Flavor.Time(at), change.Object, l.Flavor.ID(change.RecordID), r.changeType, r.field,
-			string(delta), string(change.Actor.Kind), l.idArg(change.Actor.ID)); err != nil {
+			string(delta), string(change.Actor.Kind), l.idArg(change.Actor.ID), change.Actor.Via); err != nil {
 			return err
 		}
 	}

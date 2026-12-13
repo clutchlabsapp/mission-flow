@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -22,9 +23,11 @@ type User struct {
 	Name         string
 	IsAdmin      bool
 	IsActive     bool
-	ProfileID    *string
-	ProfileName  *string
-	Permissions  meta.PermissionSet
+	// Kind is UserKindPerson, or UserKindPlugin for the user a plugin acts as.
+	Kind        string
+	ProfileID   *string
+	ProfileName *string
+	Permissions meta.PermissionSet
 }
 
 // PublicUser is a user as the API shows one: never the password hash.
@@ -43,7 +46,7 @@ func (u *User) Public() PublicUser {
 		ProfileID: u.ProfileID, ProfileName: u.ProfileName}
 }
 
-const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.profile_id, p.name, p.permissions
+const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -64,7 +67,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var id, profileID db.NullID
 	var profileName sql.NullString
 	var permissions []byte
-	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &profileID, &profileName, &permissions)
+	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -92,11 +95,16 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
+// sessionKey is what is stored for a session's cookie token: its SHA-256,
+// as for API tokens, so a copy of the database holds no session anyone can
+// sign in with.
+func sessionKey(token string) string { return auth.HashAPIToken(token) }
+
 // CreateSession stores a new session for a user.
 func CreateSession(ctx context.Context, d *db.DB, token, userID string, expires time.Time) error {
 	_, err := d.Write.ExecContext(ctx,
 		`INSERT INTO user_sessions (id, token, user_id, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)`,
-		db.NewID(), token, d.ID(userID), d.Time(expires), d.Time(time.Now()))
+		db.NewID(), sessionKey(token), d.ID(userID), d.Time(expires), d.Time(time.Now()))
 	return err
 }
 
@@ -105,7 +113,7 @@ func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, erro
 	var s Session
 	var id, userID db.NullID
 	var expires db.NullTime
-	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, token).
+	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, sessionKey(token)).
 		Scan(&id, &userID, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -119,7 +127,7 @@ func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, erro
 
 // DeleteSession signs a session out.
 func DeleteSession(ctx context.Context, d *db.DB, token string) error {
-	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, token)
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, sessionKey(token))
 	return err
 }
 
@@ -130,17 +138,26 @@ func DeleteExpiredSessions(ctx context.Context, d *db.DB) error {
 	return err
 }
 
-// PluginUserDomain ends the address of each user a plugin acts as. Those
-// users cannot sign in, and are left out of the user list.
+// The kinds of user. A plugin's user exists only so its changes have an
+// author: only the plugin installer makes one, and it can never sign in,
+// hold a session or token, or be edited as a person.
+const (
+	UserKindPerson = "person"
+	UserKindPlugin = "plugin"
+)
+
+// PluginUserDomain ends the address of each user a plugin acts as. It is
+// reserved, so no person's address can take a plugin's, but it is not what
+// marks a plugin user: Kind is.
 const PluginUserDomain = "@plugins.mission-flow.invalid"
 
 // IsPluginUser is a user a plugin acts as.
-func (u *User) IsPluginUser() bool { return strings.HasSuffix(u.Email, PluginUserDomain) }
+func (u *User) IsPluginUser() bool { return u.Kind == UserKindPlugin }
 
 // Users is every user who can sign in or be made able to, by email: not the
 // users plugins act as.
 func Users(ctx context.Context, d *db.DB) ([]User, error) {
-	rows, err := d.Read.QueryContext(ctx, userQuery+`WHERE u.email NOT LIKE $1 ORDER BY u.email`, "%"+PluginUserDomain)
+	rows, err := d.Read.QueryContext(ctx, userQuery+`WHERE u.kind = $1 ORDER BY u.email`, UserKindPerson)
 	if err != nil {
 		return nil, err
 	}
@@ -171,9 +188,10 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	}
 	u.ID = db.NewID()
 	now := d.Time(time.Now())
-	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, profile_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsAdmin, u.IsActive, idArg(d, u.ProfileID), now)
+	u.Kind = UserKindPerson
+	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsAdmin, u.IsActive, u.Kind, idArg(d, u.ProfileID), now)
 	return err
 }
 

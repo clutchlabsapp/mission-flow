@@ -33,7 +33,7 @@ services:
       # Only needed to override that, for a proxy that forwards no X-Forwarded-Proto.
       # SESSION_COOKIE_SECURE: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
       EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
     volumes:

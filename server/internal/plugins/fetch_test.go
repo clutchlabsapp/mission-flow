@@ -183,3 +183,10 @@ func TestLogicIsReadAndBuilt(t *testing.T) {
 		t.Fatalf("a refused import gave %v", err)
 	}
 }
+
+func TestRepositoriesInsideTheNetworkAreRefused(t *testing.T) {
+	_, err := Releases(context.Background(), "https://127.0.0.1/acme/grants", "")
+	if err == nil || !strings.Contains(err.Error(), "not on the public internet") {
+		t.Errorf("a local repository = %v", err)
+	}
+}

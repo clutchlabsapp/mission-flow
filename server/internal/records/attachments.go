@@ -356,10 +356,10 @@ func (s *Service) fileEvent(ctx context.Context, tx *sql.Tx, kind string, schema
 		ownerID = s.DB.Flavor.ID(*row.OwnerID)
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO events
-		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, via_plugin)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 		s.DB.Flavor.Time(time.Now()), schema.APIName, kind, s.DB.Flavor.ID(row.ID),
-		string(actor.Kind), actorID, ownerID, string(data))
+		string(actor.Kind), actorID, ownerID, string(data), actor.Via)
 	return err
 }
 

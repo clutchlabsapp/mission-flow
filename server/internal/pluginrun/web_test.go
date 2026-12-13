@@ -2,9 +2,11 @@ package pluginrun
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
@@ -28,18 +30,10 @@ func TestWebRequestsReachOnlyTheirHosts(t *testing.T) {
 }
 
 func TestWebRequestsNeverReachInside(t *testing.T) {
-	for _, address := range []string{"127.0.0.1:443", "10.0.0.5:443", "192.168.1.1:443", "169.254.169.254:80", "[::1]:443", "0.0.0.0:443"} {
-		if err := publicOnly("tcp", address, nil); err == nil {
-			t.Errorf("%s was allowed", address)
-		}
-	}
-	if err := publicOnly("tcp", "93.184.216.34:443", nil); err != nil {
-		t.Errorf("a public address was refused: %v", err)
-	}
 	r := &Runner{}
 	// localhost resolves inside, so even a host the plugin may use is refused.
 	_, err := r.fetch(context.Background(), []string{"localhost"}, "https://localhost/", fetchOptions{})
-	if err == nil || !strings.Contains(err.Error(), "may not reach") {
+	if !errors.Is(err, netguard.ErrNotPublic) {
 		t.Errorf("localhost = %v", err)
 	}
 }

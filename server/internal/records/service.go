@@ -60,6 +60,9 @@ type ListQuery struct {
 	Sorts       []meta.ViewSort   `json:"sorts,omitempty"`
 	Filters     []meta.ViewFilter `json:"filters,omitempty"`
 	FilterLogic string            `json:"filterLogic,omitempty"`
+	// SearchFields, when set, limits the search to these fields, for a
+	// caller who may only see some of them, such as a public form's lookup.
+	SearchFields []string `json:"-"`
 }
 
 // MaxPageSize is the most records one page returns.
@@ -121,6 +124,45 @@ func (s *Service) sharing(schema meta.ObjectSchema) sqlq.Frag {
 	return sqlq.Text("owner_id = ?", s.DB.Flavor.ID(s.Caller.UserID))
 }
 
+// requireVisible refuses a field hidden from the caller. Leaving its column
+// out is not enough: filtering or sorting on it would still tell them its
+// values, through how many rows match and in what order they come back.
+func (s *Service) requireVisible(schema meta.ObjectSchema, name, verb string) error {
+	if IsSystemField(name) || s.Caller.FieldAccess(schema.APIName, name) != meta.FieldHidden {
+		return nil
+	}
+	label := name
+	if field, ok := schema.Field(name); ok {
+		label = field.Label
+	}
+	return api.Fail(http.StatusForbidden, "You cannot "+verb+" '"+label+"'")
+}
+
+// searchable is what the caller's search may match: the object's searchable
+// fields they can see, narrowed to only (when given), or nil when that is
+// every searchable field, so the search index can still be used.
+func (s *Service) searchable(schema meta.ObjectSchema, only []string) []meta.FieldDef {
+	candidates := schema.SearchableFields()
+	if only != nil {
+		candidates = []meta.FieldDef{}
+		for _, name := range only {
+			if field, ok := schema.Field(name); ok && field.Searchable() {
+				candidates = append(candidates, field)
+			}
+		}
+	}
+	visible := make([]meta.FieldDef, 0, len(candidates))
+	for _, field := range candidates {
+		if s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
+			visible = append(visible, field)
+		}
+	}
+	if only == nil && len(visible) == len(candidates) {
+		return nil
+	}
+	return visible
+}
+
 // Where is everything that narrows a list: the object, the recycle bin,
 // sharing, the filters and the search. Rows and summaries share it.
 func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, error) {
@@ -131,6 +173,9 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 	}
 	clauses := make([]sqlq.Frag, len(query.Filters))
 	for i, filter := range query.Filters {
+		if err := s.requireVisible(schema, filter.Field, "filter on"); err != nil {
+			return sqlq.Frag{}, err
+		}
 		clause, err := q.Clause(filter)
 		if err != nil {
 			return sqlq.Frag{}, err
@@ -145,7 +190,7 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 		conditions = append(conditions, combined)
 	}
 	if query.Search != "" {
-		conditions = append(conditions, q.Search(query.Search))
+		conditions = append(conditions, q.SearchIn(query.Search, s.searchable(schema, query.SearchFields)))
 	}
 	for i, c := range conditions {
 		conditions[i] = sqlq.Q("(", c, ")")
@@ -178,6 +223,11 @@ func (s *Service) List(ctx context.Context, schema meta.ObjectSchema, query List
 			direction = meta.Asc
 		}
 		sorts = []meta.ViewSort{{Field: query.SortField, Direction: direction}}
+	}
+	for _, sort := range sorts {
+		if err := s.requireVisible(schema, sort.Field, "sort by"); err != nil {
+			return Page{}, err
+		}
 	}
 	order, err := Query{Schema: schema, Dialect: s.dialect()}.OrderBy(sorts)
 	if err != nil {

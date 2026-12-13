@@ -17,6 +17,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 func installer(t *testing.T) (Installer, *db.DB) {
@@ -248,10 +249,10 @@ func TestLogicIsKeptWithItsOwnUser(t *testing.T) {
 		t.Fatalf("loaded %+v, %v", loaded, err)
 	}
 	var active bool
-	var hash string
-	if err := d.Read.QueryRow(`SELECT is_active, password_hash FROM users WHERE email = $1`, UserEmail("grants")).
-		Scan(&active, &hash); err != nil || active || hash != noPassword {
-		t.Fatalf("the plugin's user is active=%v hash=%q, %v", active, hash, err)
+	var hash, kind string
+	if err := d.Read.QueryRow(`SELECT is_active, password_hash, kind FROM users WHERE email = $1`, UserEmail("grants")).
+		Scan(&active, &hash, &kind); err != nil || active || hash != noPassword || kind != store.UserKindPlugin {
+		t.Fatalf("the plugin's user is active=%v hash=%q kind=%q, %v", active, hash, kind, err)
 	}
 	if sources, err := i.Sources(ctx, "grants"); err != nil || sources["logic/index.js"] != "export {}" {
 		t.Fatalf("sources %v, %v", sources, err)
@@ -283,5 +284,33 @@ func TestLogicIsKeptWithItsOwnUser(t *testing.T) {
 	var left int
 	if err := d.Read.QueryRow(`SELECT COUNT(*) FROM plugin_code`).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("%d code rows left, %v", left, err)
+	}
+}
+
+// A person's account with a plugin's address is never taken over as the
+// plugin's user, whatever its flags.
+func TestAPersonsAccountIsNotTakenAsAPluginsUser(t *testing.T) {
+	i, d := installer(t)
+	ctx := context.Background()
+	if _, err := d.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`, d.ID(db.NewID()), UserEmail("grants"), "$2a$hash", "Mallory", true, true,
+		store.UserKindPerson); err != nil {
+		t.Fatal(err)
+	}
+	r := release("https://github.com/acme/grants", funderJSON)
+	r.Manifest.Logic = &Logic{Entry: "logic/index.js"}
+	r.Code = Code{Logic: "var __plugin = {}", Sources: map[string]string{"logic/index.js": "export {}"}}
+	plan, err := i.Plan(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := i.Install(ctx, plan, nil); err == nil || !strings.Contains(err.Error(), "A person's account already uses") {
+		t.Fatalf("installed over a person: %v", err)
+	}
+	var kind string
+	var admin bool
+	if err := d.Read.QueryRow(`SELECT kind, is_admin FROM users WHERE email = $1`, UserEmail("grants")).
+		Scan(&kind, &admin); err != nil || kind != store.UserKindPerson || !admin {
+		t.Fatalf("the person's account changed: kind=%q admin=%v, %v", kind, admin, err)
 	}
 }

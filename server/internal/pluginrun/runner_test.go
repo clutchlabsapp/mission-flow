@@ -24,6 +24,8 @@ import (
 
 const adminID = "0F8FAD5B-D9CB-469F-A165-70867728950E"
 
+var testCipher = &cipher.Cipher{Current: cipher.Derive(strings.Repeat("k", 40))}
+
 const personJSON = `{"apiName": "person", "label": "Person", "labelPlural": "People", "nameField": "firstName",
 	"fields": [{"apiName": "firstName", "label": "First name", "type": "text"}]}`
 
@@ -70,6 +72,18 @@ type fixture struct {
 
 func setup(t *testing.T) *fixture {
 	t.Helper()
+	manifest := plugins.Manifest{Format: 1, ID: "grants", Name: "Grants", Version: "1.0.0",
+		Permissions: []string{"records.read:person"},
+		Setup:       plugins.Setup{Objects: []string{"objects/grant.json"}},
+		Logic: &plugins.Logic{Entry: "logic/index.ts", BeforeSave: []string{"grants__grant"},
+			Events: []string{"person", "grants__grant"}, Schedules: []plugins.Schedule{{Name: "nightly", Every: plugins.EveryDay}}}}
+	return setupWith(t, manifest, logic)
+}
+
+// setupWith installs a plugin with the manifest and code, beside a person
+// and a secret object of Mission Flow's own.
+func setupWith(t *testing.T, manifest plugins.Manifest, logic string) *fixture {
+	t.Helper()
 	ctx := context.Background()
 	d := dbtest.Empty(t)
 	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
@@ -80,7 +94,7 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	admin := objects.Admin{DB: d, Cipher: &cipher.Cipher{}, Log: log}
+	admin := objects.Admin{DB: d, Cipher: testCipher, Log: log}
 	for _, raw := range []string{personJSON, secretJSON} {
 		var schema meta.ObjectSchema
 		if err := json.Unmarshal([]byte(raw), &schema); err != nil {
@@ -90,11 +104,6 @@ func setup(t *testing.T) *fixture {
 			t.Fatal(err)
 		}
 	}
-	manifest := plugins.Manifest{Format: 1, ID: "grants", Name: "Grants", Version: "1.0.0",
-		Permissions: []string{"records.read:person"},
-		Setup:       plugins.Setup{Objects: []string{"objects/grant.json"}},
-		Logic: &plugins.Logic{Entry: "logic/index.ts", BeforeSave: []string{"grants__grant"},
-			Events: []string{"person", "grants__grant"}, Schedules: []plugins.Schedule{{Name: "nightly", Every: plugins.EveryDay}}}}
 	if err := manifest.Check(); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +121,7 @@ func setup(t *testing.T) *fixture {
 	if _, err := installer.Install(ctx, plan, nil); err != nil {
 		t.Fatal(err)
 	}
-	runner := &Runner{DB: d, Cipher: &cipher.Cipher{}, Log: log}
+	runner := &Runner{DB: d, Cipher: testCipher, Log: log}
 	f := &fixture{d: d, runner: runner,
 		admin: runner.Service(&auth.Context{UserID: adminID, Name: "Admin", IsAdmin: true})}
 	for name, target := range map[string]*meta.ObjectSchema{"grants__grant": &f.grant, "person": &f.person} {

@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"unicode/utf8"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
@@ -64,27 +63,21 @@ func Profiles() []store.Profile {
 	}
 }
 
-// Admin is who the first administrator is.
+// Admin is who the first administrator is. With no password, one is made
+// up and written to the log once.
 type Admin struct {
 	Email    string
 	Password string
 }
 
-// DefaultAdminEmail and DefaultAdminPassword are used when ADMIN_EMAIL and
-// ADMIN_PASSWORD are not set. The password is for a first local try only.
-const (
-	DefaultAdminEmail    = "admin@missionflow.local"
-	DefaultAdminPassword = "changeme123"
-)
+// DefaultAdminEmail is used when ADMIN_EMAIL is not set.
+const DefaultAdminEmail = "admin@missionflow.local"
 
 // AdminFromEnvironment reads ADMIN_EMAIL and ADMIN_PASSWORD.
 func AdminFromEnvironment(getenv func(string) string) Admin {
 	admin := Admin{Email: getenv("ADMIN_EMAIL"), Password: getenv("ADMIN_PASSWORD")}
 	if admin.Email == "" {
 		admin.Email = DefaultAdminEmail
-	}
-	if admin.Password == "" {
-		admin.Password = DefaultAdminPassword
 	}
 	return admin
 }
@@ -112,8 +105,11 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 		}
 	}
 	// Checked before anything changes, so a bad password leaves no half-seed.
-	if utf8.RuneCountInString(admin.Password) < auth.MinPasswordLength {
-		return false, fmt.Errorf("the administrator's password must be at least %d characters", auth.MinPasswordLength)
+	generated := admin.Password == ""
+	if generated {
+		admin.Password = auth.NewPassword()
+	} else if err := auth.CheckPassword(admin.Password); err != nil {
+		return false, fmt.Errorf("ADMIN_PASSWORD can't be used: %v", err)
 	}
 	saved, err := store.Layouts(ctx, s.DB)
 	if err != nil {
@@ -149,7 +145,7 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 	if err != nil {
 		return false, err
 	}
-	return true, s.admin(ctx, admin, standardID)
+	return true, s.admin(ctx, admin, standardID, generated)
 }
 
 // profiles adds the starter profiles missing by name, and returns the
@@ -179,7 +175,7 @@ func (s Seeder) profiles(ctx context.Context) (*string, error) {
 	return nil, nil
 }
 
-func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string) error {
+func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string, generated bool) error {
 	existing, err := store.UserByEmail(ctx, s.DB, admin.Email)
 	if err != nil || existing != nil {
 		if existing != nil {
@@ -197,8 +193,51 @@ func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string) error
 		return err
 	}
 	s.Log.Info("seeded administrator", "email", user.Email)
-	if admin.Password == DefaultAdminPassword {
-		s.Log.Warn("the administrator has the default password; sign in and change it", "email", user.Email)
+	if generated {
+		s.Log.Warn("ADMIN_PASSWORD was not set, so the administrator was given this password. "+
+			"It is shown only now: sign in and change it", "email", user.Email, "password", admin.Password)
 	}
 	return nil
+}
+
+// RetireBannedPasswords gives every active administrator whose password is
+// banned a new one, signs them out, and logs the new password once. It runs
+// on each start, so a database made before the ban is fixed too; other
+// people with a banned password can't sign in until an administrator sets
+// them a new one.
+func (s Seeder) RetireBannedPasswords(ctx context.Context) error {
+	users, err := store.Users(ctx, s.DB)
+	if err != nil {
+		return err
+	}
+	for i := range users {
+		u := &users[i]
+		if !u.IsAdmin || !u.IsActive || !hasBannedPassword(u.PasswordHash) {
+			continue
+		}
+		password := auth.NewPassword()
+		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		u.PasswordHash = string(hash)
+		if err := store.UpdateUser(ctx, s.DB, u); err != nil {
+			return err
+		}
+		if err := store.DeleteUserSessions(ctx, s.DB, u.ID); err != nil {
+			return err
+		}
+		s.Log.Warn("an administrator had a password that is no longer allowed, so it was replaced. "+
+			"It is shown only now: sign in and change it", "email", u.Email, "password", password)
+	}
+	return nil
+}
+
+func hasBannedPassword(hash string) bool {
+	for _, banned := range auth.BannedPasswords {
+		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(banned)) == nil {
+			return true
+		}
+	}
+	return false
 }

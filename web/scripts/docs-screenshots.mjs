@@ -28,7 +28,7 @@ const APP = process.env.APP_BIN ?? join(ROOT, 'bin/mission-flow')
 const WEB_ROOT = join(ROOT, 'web/dist')
 const PORT = Number(process.env.DOCS_PORT ?? 8189)
 const BASE = `http://127.0.0.1:${PORT}`
-const ADMIN = { email: 'admin@missionflow.local', password: 'changeme123' }
+const ADMIN = { email: 'admin@missionflow.local', password: 'docs-screenshots-only' }
 const only = new Set(process.argv.slice(2))
 
 for (const [path, hint] of [[APP, 'cd server && go build -o ../bin/mission-flow .'], [join(WEB_ROOT, 'index.html'), 'cd web && npm run build']]) {

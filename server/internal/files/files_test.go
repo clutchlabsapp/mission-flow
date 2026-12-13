@@ -15,6 +15,10 @@ func TestContentTypeComesFromTheBytes(t *testing.T) {
 		{"PK\x03\x04rest", "a.zip", "", "application/zip"},
 		{"<?xml?><SVG xmlns>", "a.png", "image/png", "image/svg+xml"},
 		{"a,b\n1,2", "a.csv", "text/csv", "text/csv"},
+		{"a,b\n1,2", "a.csv", "TEXT/CSV; charset=utf-8", "text/csv"},
+		{"<html><script>", "a.html", "text/html", "text/plain"},
+		{"<script>", "a.js", "text/javascript", "text/plain"},
+		{"hi", "a.txt", "text/", "application/octet-stream"},
 		{"<html><script>", "a.html", "application/x-anything", "application/octet-stream"},
 		{"", "a", "", "application/octet-stream"},
 	}

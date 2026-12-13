@@ -238,4 +238,26 @@ func TestPluginScreenRoutes(t *testing.T) {
 	if w := callAs(t, a, admin, "POST", "/api/plugin-screens/grants/nope", "", nil); w.Code != http.StatusNotFound {
 		t.Errorf("a missing screen = %d", w.Code)
 	}
+
+	// The screen is for administrators only: no one else sees or opens it,
+	// and it cannot be opened to a profile.
+	person := &auth.Context{UserID: adaID, Name: "Ada"}
+	callAs(t, a, person, "GET", "/api/plugin-screens", "", &links)
+	if len(links) != 0 {
+		t.Errorf("a person sees %+v", links)
+	}
+	if w := callAs(t, a, person, "POST", "/api/plugin-screens/grants/counter", "", nil); w.Code != http.StatusNotFound {
+		t.Errorf("a person opened it: %d", w.Code)
+	}
+	var access []map[string]any
+	if w := callAs(t, a, admin, "GET", "/api/admin/plugins/grants/screens", "", &access); w.Code != http.StatusOK ||
+		len(access) != 1 || access[0]["id"] != "counter" {
+		t.Errorf("access = %d %+v", w.Code, access)
+	}
+	if w := callAs(t, a, admin, "PUT", "/api/admin/plugins/grants/screens/counter", `{"profiles": []}`, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("opening an admin screen = %d", w.Code)
+	}
+	if w := callAs(t, a, person, "GET", "/api/admin/plugins/grants/screens", "", nil); w.Code != http.StatusForbidden {
+		t.Errorf("a person read screen access: %d", w.Code)
+	}
 }

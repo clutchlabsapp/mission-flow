@@ -65,7 +65,7 @@ func (r *Runner) BeforeSave(ctx context.Context, caller *auth.Context, schema me
 		}
 		who := saveContext{User: saveUser{ID: caller.UserID, Name: caller.Name, Email: caller.Email}}
 		value, err := r.run(ctx, l, "beforeSave", "beforeSave", []any{record, who},
-			r.hosts(l, Caller(l), readOnly), BeforeSaveTime)
+			r.hosts(l, Caller(l), readOnly, nil), BeforeSaveTime)
 		if err != nil {
 			return nil, failed(l, err)
 		}
@@ -223,7 +223,7 @@ func (r *Runner) deliverEvents(ctx context.Context, l *plugins.Loaded) error {
 		if event.ActorID != nil && *event.ActorID == l.UserID {
 			continue
 		}
-		r.run(ctx, l, "onEvent", "onEvent", []any{event}, r.hosts(l, caller, readWrite), EventTime) //nolint:errcheck // logged
+		r.run(ctx, l, "onEvent", "onEvent", []any{event}, r.hosts(l, caller, readWrite, nil), EventTime) //nolint:errcheck // logged
 	}
 	// Events the plugin cannot see still move the cursor on.
 	if page.Cursor > cursor {
@@ -261,6 +261,6 @@ func (r *Runner) runSchedule(ctx context.Context, l *plugins.Loaded, s plugins.S
 	if err != nil || !claimed {
 		return err
 	}
-	r.run(ctx, l, "schedules."+s.Name, "schedules."+s.Name, nil, r.hosts(l, Caller(l), readWrite), ScheduleTime) //nolint:errcheck // logged
+	r.run(ctx, l, "schedules."+s.Name, "schedules."+s.Name, nil, r.hosts(l, Caller(l), readWrite, nil), ScheduleTime) //nolint:errcheck // logged
 	return nil
 }

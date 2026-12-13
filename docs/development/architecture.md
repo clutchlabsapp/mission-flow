@@ -457,9 +457,14 @@ objects, their records and the plugin's code, and forgets the row.
 with esbuild's Go API from memory into one IIFE that sets `__plugin`. A
 resolver plugin allows only the plugin's own files and the virtual
 `mission-flow` kit, whose functions all call `__mf.call(name, ...args)`.
-`Install` keeps the bundle and sources in `plugin_code`, makes an inactive user
-(`<id>@plugins.mission-flow.invalid`, left out of the user list) for the
-plugin to act as, and starts its event cursor at the newest event.
+`Install` keeps the bundle and sources in `plugin_code`, makes a user of kind
+`plugin` (`<id>@plugins.mission-flow.invalid`) for the plugin to act as, and
+starts its event cursor at the newest event. The user exists only so the
+plugin's changes have an author. Its kind, never its address, is what keeps it
+out of the user list and refuses it sign-in, sessions and tokens; the
+installer locks it (inactive, not an admin, no password) every install and
+refuses an address a person's account already has. People cannot be given
+addresses on that domain.
 
 `plugins/jsvm` runs a bundle in QuickJS compiled to WebAssembly
 (fastschema/qjs on wazero). Each call gets a fresh interpreter with no
@@ -491,8 +496,21 @@ Screens are drawn on the server. `Runner.Screen` runs
 intersection of the viewer's and the plugin's (`Intersect`). `readView`
 decodes the returned nodes and refuses unknown fields; `checkNodes` checks
 types, tones and the size limits. The state is the plugin's JSON, returned as
-text with an HMAC token (key in `plugin_state` under `_mission-flow`); the
+text with an HMAC token (key derived from `ENCRYPTION_KEY` by `Cipher.SigningKey`, never stored; only without that key is one kept in `plugin_state` under `_mission-flow`); the
 browser sends both back unchanged, and a mismatch is a 409.
+
+Everything a screen does is the viewer's. `Intersect` also sets
+`auth.Context.Via` to the plugin's id, which `Actor()` carries into
+`events.via_plugin` and `field_history.via_plugin`. The host functions get an
+`onScreen` (viewer and screen) beside the merged caller: `email.send` keeps to
+accounts `MayUse` allows the viewer and records them as `created_by`;
+`store.get`/`set` use `viewer.<userId>.` keys (100 each) while background
+code uses `kv.` keys, which a screen reads with `store.getShared`;
+`http.fetch` exists only if the screen's manifest entry has `fetch`, and is
+rate-limited per plugin and viewer and logged. `mayOpen` checks the screen's
+`audience` (`admins` by default) and the profiles an administrator narrowed
+it to, kept in `plugin_state` as `screens.<id>.profiles`, a key plugin code
+cannot reach.
 
 `PluginScreenView.vue` draws the nodes with `ScreenNode.vue`, through
 interpolation only. Controls keep their values in a reactive map. Changes go
@@ -533,7 +551,7 @@ deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
 
 `server/internal/version` holds the release number, `Number`, as
 major.minor.patch, and `Commit`, which `make build` and the Dockerfile stamp
-with `-ldflags -X`. `mission-flow version`, `/health` and the startup log
+with `-ldflags -X`. `mission-flow version`, `/health` (signed in only) and the startup log
 report it; the web app's `package.json` carries the same number, and a test
 fails if the two differ. To release, raise `Number` and `web/package.json`
 together, add the release to `CHANGELOG.md`, and `make push`, which tags the

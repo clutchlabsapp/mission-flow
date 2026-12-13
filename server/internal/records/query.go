@@ -127,11 +127,11 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 		if err != nil {
 			return lhs, err
 		}
-		pattern := text + "%"
+		pattern := EscapeLike(text) + "%"
 		if filter.Op == meta.OpContains {
 			pattern = "%" + pattern
 		}
-		return sqlq.Q("(", lhs, ") "+q.Dialect.Like()+" ", sqlq.Arg(pattern)), nil
+		return q.Dialect.Like(lhs, pattern), nil
 
 	case meta.OpIncludes:
 		values := []string{text}
@@ -227,11 +227,25 @@ func (q Query) systemArg(name string, value any) (sqlq.Frag, error) {
 // goes through its FTS5 table; Postgres uses ILIKE, served by trigram
 // indexes. Terms too short for trigrams scan on both.
 func (q Query) Search(term string) sqlq.Frag {
-	searchable := q.Schema.SearchableFields()
+	return q.SearchIn(term, nil)
+}
+
+// SearchIn is Search over only the fields given, for a caller who cannot see
+// every searchable field: matching a hidden one would reveal its contents.
+// Nil means all of them. A subset cannot use the search index, which holds
+// every searchable field run together, so it scans.
+func (q Query) SearchIn(term string, fields []meta.FieldDef) sqlq.Frag {
+	searchable := fields
+	if fields == nil {
+		searchable = q.Schema.SearchableFields()
+	}
 	if len(searchable) == 0 {
+		if fields != nil {
+			return sqlq.Text("FALSE")
+		}
 		return sqlq.Text("TRUE")
 	}
-	if q.Dialect.Flavor == db.SQLite && CanUseIndex(term) {
+	if fields == nil && q.Dialect.Flavor == db.SQLite && CanUseIndex(term) {
 		return sqlq.Text("id IN (SELECT record_id FROM "+SearchTable+
 			" WHERE object_api_name = ? AND body MATCH ?)", q.Schema.APIName, MatchExpression(term))
 	}
@@ -241,7 +255,7 @@ func (q Query) Search(term string) sqlq.Frag {
 		if err != nil {
 			continue
 		}
-		parts = append(parts, sqlq.Q("(", lhs, ") "+q.Dialect.Like()+" ", sqlq.Arg("%"+term+"%")))
+		parts = append(parts, q.Dialect.Like(lhs, "%"+EscapeLike(term)+"%"))
 	}
 	return sqlq.Join(" OR ", parts)
 }

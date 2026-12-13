@@ -174,7 +174,7 @@ default, so an empty file — or none — is fine to start with.
 
 | Variable | Default | What it controls |
 | --- | --- | --- |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / `changeme123` | The first administrator, created on the first start |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@missionflow.local` / made up and shown once in the log | The first administrator, created on the first start |
 | `DOMAIN` | unset (`:80`) | Public hostname. Set it for automatic HTTPS |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Host ports Caddy listens on |
 | `PUID` / `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
@@ -208,7 +208,8 @@ From the folder holding the compose file:
 
 Each release has a number, major.minor.patch, such as `0.1.0`. The image is
 published as `clutchlabsapp/mission-flow:0.1.0` and as `latest`. The running
-release shows at the bottom of the navigation, and in the answer at `/health`.
+release shows at the bottom of the navigation, and in the answer at `/health`
+for people signed in.
 
 Until 1.0.0, a minor release (`0.2.0`) may change how things work, while a
 patch release (`0.1.1`) only fixes them. To upgrade only when you choose, put a

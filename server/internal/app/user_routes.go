@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -54,8 +53,8 @@ func (o *optionalID) UnmarshalJSON(data []byte) error {
 }
 
 func passwordHash(password string) (string, error) {
-	if utf8.RuneCountInString(password) < auth.MinPasswordLength {
-		return "", api.Fail(http.StatusBadRequest, "Password must be at least 10 characters")
+	if err := auth.CheckPassword(password); err != nil {
+		return "", api.Fail(http.StatusBadRequest, err.Error())
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	return string(hash), err
@@ -93,6 +92,10 @@ func (a *App) createUser(r *http.Request) (any, error) {
 	email := strings.TrimSpace(input.Email)
 	if local, domain, found := strings.Cut(email, "@"); !found || local == "" || domain == "" || strings.Contains(domain, "@") {
 		return nil, api.Fail(http.StatusBadRequest, "That is not an email address")
+	}
+	// Plugins' users have these addresses; a person's account may not.
+	if strings.HasSuffix(strings.ToLower(email), store.PluginUserDomain) {
+		return nil, api.Fail(http.StatusBadRequest, "Addresses ending "+store.PluginUserDomain+" are kept for plugins")
 	}
 	if strings.TrimSpace(input.Name) == "" {
 		return nil, api.Fail(http.StatusBadRequest, "A user needs a name")

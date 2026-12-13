@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -80,5 +81,49 @@ func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
 	users, _ = store.Users(ctx, d)
 	if len(schemas) != 8 || len(users) != 1 {
 		t.Errorf("%d objects, %d users", len(schemas), len(users))
+	}
+}
+
+func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
+	d := dbtest.Empty(t)
+	ctx := context.Background()
+	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
+		t.Fatal(err)
+	}
+	var logged strings.Builder
+	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(&logged, nil))}
+	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "ChangeMe123"}, true); err == nil {
+		t.Fatal("ADMIN_PASSWORD changeme123 was accepted")
+	}
+	// With no password, one is made up and logged once.
+	if ran, err := s.Run(ctx, Admin{Email: "boss@example.org"}, true); err != nil || !ran {
+		t.Fatalf("seeding with no password: %v %v", ran, err)
+	}
+	users, _ := store.Users(ctx, d)
+	if len(users) != 1 || bcrypt.CompareHashAndPassword([]byte(users[0].PasswordHash), []byte("changeme123")) == nil ||
+		!strings.Contains(logged.String(), "password=") {
+		t.Fatalf("users = %+v, log = %s", users, logged.String())
+	}
+
+	// An administrator left with it from before is given a new one and
+	// signed out.
+	old, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
+	boss := users[0]
+	boss.PasswordHash = string(old)
+	if err := store.UpdateUser(ctx, d, &boss); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CreateSession(ctx, d, "token", boss.ID, time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RetireBannedPasswords(ctx); err != nil {
+		t.Fatal(err)
+	}
+	users, _ = store.Users(ctx, d)
+	if bcrypt.CompareHashAndPassword([]byte(users[0].PasswordHash), []byte("changeme123")) == nil {
+		t.Error("the banned password was kept")
+	}
+	if session, _ := store.SessionByToken(ctx, d, "token"); session != nil {
+		t.Error("the administrator stayed signed in")
 	}
 }

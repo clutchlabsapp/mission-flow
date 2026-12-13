@@ -1,7 +1,9 @@
 package app
 
 import (
+	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,6 +27,10 @@ func (a *App) authRoutes(router *api.Router) {
 func (a *App) login(w http.ResponseWriter, r *http.Request) (any, error) {
 	user, token, expires, err := a.signIn(r)
 	if err != nil {
+		var abort api.Abort
+		if errors.As(err, &abort) && abort.Status == http.StatusTooManyRequests {
+			w.Header().Set("Retry-After", strconv.Itoa(int(SignInWindow.Seconds())))
+		}
 		return nil, err
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -39,6 +45,16 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) (any, error) {
 	return user.Public(), nil
 }
 
+// unknownUserHash is a hash of nothing anyone can type, at the cost real
+// passwords are hashed with.
+var unknownUserHash = func() []byte {
+	hash, err := bcrypt.GenerateFromPassword([]byte(auth.NewSessionToken()), bcrypt.DefaultCost)
+	if err != nil {
+		panic(err)
+	}
+	return hash
+}()
+
 func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
 	var input struct {
 		Email    string `json:"email"`
@@ -48,15 +64,38 @@ func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
 		return nil, "", time.Time{}, err
 	}
 	ctx := r.Context()
-	email := strings.ToLower(input.Email)
+	email := strings.ToLower(strings.TrimSpace(input.Email))
+	// Both limits count every attempt, so a script learns nothing from which
+	// one stops it, and each attempt costs a bcrypt comparison worth capping.
+	addressOK := a.SignInAddressLimiter == nil || a.SignInAddressLimiter.Allow(a.ClientIP(r))
+	emailOK := a.SignInEmailLimiter == nil || a.SignInEmailLimiter.Allow(email)
+	if !addressOK || !emailOK {
+		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
+		return nil, "", time.Time{}, api.Fail(http.StatusTooManyRequests,
+			"Too many sign-in attempts. Please wait a few minutes and try again.")
+	}
 	user, err := store.UserByEmail(ctx, a.DB, email)
 	if err != nil {
 		return nil, "", time.Time{}, err
 	}
-	if user == nil || !user.IsActive ||
-		bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password)) != nil {
+	// With no such user, compare against a stand-in hash anyway, so a wrong
+	// email takes as long as a wrong password and does not reveal who has an
+	// account.
+	hash := unknownUserHash
+	if user != nil {
+		hash = []byte(user.PasswordHash)
+	}
+	matched := bcrypt.CompareHashAndPassword(hash, []byte(input.Password)) == nil
+	if user == nil || !user.IsActive || user.IsPluginUser() || !matched {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
 		return nil, "", time.Time{}, api.Fail(http.StatusUnauthorized, "Invalid email or password")
+	}
+	// A password set before it was banned still matches; it is refused all
+	// the same.
+	if auth.IsBannedPassword(input.Password) {
+		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
+		return nil, "", time.Time{}, api.Fail(http.StatusForbidden,
+			"This password is no longer allowed. Ask an administrator to set you a new one")
 	}
 
 	if err := store.DeleteExpiredSessions(ctx, a.DB); err != nil {
