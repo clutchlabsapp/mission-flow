@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -174,5 +175,24 @@ func TestSearchAllTreatsWildcardsAsText(t *testing.T) {
 	}
 	if got := groupsOf(results); fmt.Sprint(got["note"]) != "[Up 50% now]" {
 		t.Errorf("found %v", got)
+	}
+}
+
+func TestSearchAllFindsAPastedID(t *testing.T) {
+	f := searchFixture(t)
+	ctx := context.Background()
+	s := f.searcher(meID)
+	results, err := s.SearchAll(ctx, strings.ToLower(f.mine))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results.Groups) != 1 || results.Groups[0].Matches[0].Label != "Acme" {
+		t.Errorf("own account: %+v", results)
+	}
+	// Someone else's private account, and an id nobody has, look the same.
+	for _, id := range []string{f.theirs, db.NewID()} {
+		if results, err := s.SearchAll(ctx, id); err != nil || len(results.Groups) != 0 {
+			t.Errorf("%s: %+v, %v", id, results, err)
+		}
 	}
 }

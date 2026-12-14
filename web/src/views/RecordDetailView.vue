@@ -161,6 +161,8 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
       :can-edit="record.canEdit"
     />
 
-    <RecordHistory :object="String(route.params.object)" :record-id="String(route.params.id)" />
+    <div id="history">
+      <RecordHistory :object="String(route.params.object)" :record-id="String(route.params.id)" />
+    </div>
   </template>
 </template>

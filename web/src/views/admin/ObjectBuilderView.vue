@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
@@ -24,7 +24,7 @@ const fieldLabelTouched = ref(false)
 const ruleLabelTouched = ref(false)
 
 // Field and rule edits are drafts until Save object, so they count too.
-const { markSaved } = useUnsavedGuard(() => ({
+const { dirty, markSaved } = useUnsavedGuard(() => ({
   schema: schema.value,
   field: editingField.value,
   rule: editingRule.value,
@@ -114,7 +114,23 @@ async function load() {
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
   saved.value = JSON.parse(JSON.stringify(schema.value))
   markSaved()
+  openFromLink()
 }
+
+/** A link from the search box can open a field (?field=<apiName>) or start a
+ *  new one (?new=field), then bring the editor into view. */
+function openFromLink() {
+  if (!schema.value) return
+  // Only opening the editor changes nothing worth asking about on leaving.
+  const wasClean = !dirty.value
+  const index = schema.value.fields.findIndex((f) => f.apiName === route.query.field)
+  if (index >= 0) editField(index)
+  else if (route.query.new === 'field') newField()
+  else return
+  if (wasClean) markSaved()
+  nextTick(() => document.getElementById('field-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+watch(() => [route.query.field, route.query.new], openFromLink)
 
 async function save() {
   error.value = ''
@@ -336,7 +352,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">Add field</button></div>
     </div></div>
 
-    <div v-if="editingField" class="card"><div class="card-body">
+    <div v-if="editingField" id="field-editor" class="card"><div class="card-body">
       <div class="section-title">{{ editingIndex >= 0 ? 'Edit field' : 'New field' }}</div>
       <div class="grid cols-3">
         <div class="field">
@@ -560,7 +576,7 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
     </div></div>
 
-    <div class="card"><div class="card-body">
+    <div id="validation-rules" class="card"><div class="card-body">
       <div class="section-title">Validation rules</div>
       <div class="table-wrap">
         <table v-if="schema.validationRules.length" class="table table-hover align-middle">

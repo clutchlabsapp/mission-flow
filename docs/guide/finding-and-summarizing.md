@@ -16,21 +16,34 @@ more switched on. There is no second place to go.
 
 ![The Transactions list with a view picker, search box and Edit view](../images/view-list-picker.png)
 
-## Search everything at once
+## Search or jump anywhere
 
-The **Search everything** box at the top of every page looks through every
-object you can open: people, groups, tasks and the rest.
+The **Search or jump to…** box at the top of every page finds both records
+and places in the app. Select it, or press **Ctrl+K** (**⌘K** on a Mac) from
+anywhere.
 
-1. Select the box, or press **Ctrl+K** (**⌘K** on a Mac) from anywhere.
-2. Type at least 3 characters. Results appear as you type, grouped by object,
-   with up to 5 per object. Exact name matches come first, then names that
-   start with what you typed.
-3. Use the arrow keys and Enter, or select a result, to open it.
-4. If an object has more matches, select **See all … matching** to open that
-   object's list with the same search filled in.
+- **Pages first.** As soon as you type, it offers lists, views, dashboards,
+  help pages and "New …" for anything you can create. Typing loosely works:
+  "new per" finds **New Person**, and "trash" finds the Recycle Bin. A small
+  tag on each result (Object, View, Setup…) tells apart things with the same
+  name.
+- **Records below.** From 3 characters it also searches records in every
+  object you can open, up to 5 per object, exact name matches first. **See
+  all … matching** opens that object's list with the search filled in.
+  Pasting a record's ID opens that record.
+- **The page you're on.** With the box empty, it lists actions for the
+  current page, such as **Edit this record** or **View history**, then what
+  you opened recently. Things you open often move up the list.
+- **Actions only.** Start with `>` to list only things that do something,
+  like `> new` for every "New …".
 
-It matches the same fields as each list's own search box (below), and shows
-only records and fields you're allowed to see.
+Use the arrow keys and Enter, or select a result. It shows only records,
+fields and pages you're allowed to see.
+
+**Administrators** can also jump straight into Setup: "person fields",
+"person layout" or "person validation rules" open those parts of Object
+Manager; typing a field's name (such as "person email") opens that field's
+settings; and users, profiles and forms can be found by name.
 
 ## Search and sort a list
 

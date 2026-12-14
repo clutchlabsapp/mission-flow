@@ -2,6 +2,8 @@ package records
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"net/http"
 	"sort"
 	"strings"
@@ -58,6 +60,9 @@ type SearchResults struct {
 // matched. Groups come best match first.
 func (s *Service) SearchAll(ctx context.Context, term string) (SearchResults, error) {
 	term = strings.TrimSpace(term)
+	if validID(term) {
+		return s.findByID(ctx, term)
+	}
 	if utf8.RuneCountInString(term) < SearchAllMinimum {
 		return SearchResults{}, api.Fail(http.StatusBadRequest, "Type at least 3 characters to search")
 	}
@@ -209,4 +214,41 @@ func labelRank(label, lowered string) int {
 	default:
 		return 2
 	}
+}
+
+// findByID is a pasted record id: the one record with it, when the caller
+// may see it, or nothing. Whether a record exists that they may not see is
+// not told.
+func (s *Service) findByID(ctx context.Context, id string) (SearchResults, error) {
+	results := SearchResults{Term: id, Groups: []MatchGroup{}}
+	var object string
+	err := sqlq.Q("SELECT object_api_name FROM records WHERE id = ", sqlq.Arg(s.DB.Flavor.ID(id)),
+		" AND deleted_at IS NULL").QueryRow(ctx, s.DB.Read).Scan(&object)
+	if errors.Is(err, sql.ErrNoRows) {
+		return results, nil
+	}
+	if err != nil {
+		return results, err
+	}
+	schemas, err := s.Schemas(ctx)
+	if err != nil {
+		return results, err
+	}
+	schema, ok := schemas[object]
+	if !ok || !s.Caller.Object(object).Read {
+		return results, nil
+	}
+	rows, err := liveByIDs(ctx, s.DB.Read, s.DB.Flavor, object, []string{id})
+	if err != nil || len(rows) == 0 || !Visible(s.Caller, schema, rows[0].OwnerID) {
+		return results, err
+	}
+	computed, err := s.computed(ctx, schema, rows)
+	if err != nil {
+		return results, err
+	}
+	results.Groups = append(results.Groups, MatchGroup{
+		ObjectAPIName: object, Label: schema.Label, LabelPlural: schema.LabelPlural,
+		Matches: []Match{{ID: rows[0].ID, ObjectAPIName: object, Label: s.matchLabel(schema, computed[0])}},
+	})
+	return results, nil
 }

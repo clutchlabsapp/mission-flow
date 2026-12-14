@@ -1,0 +1,109 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { score } from './match.ts'
+import { COVERED_ROUTES, NOT_DESTINATIONS, contextActions, destinations, rank } from './destinations.ts'
+import type { Inputs, NavigationData } from './destinations.ts'
+import { Recents } from './recent.ts'
+
+const full = { read: true, create: true, edit: true }
+const navigation: NavigationData = {
+  views: [{ id: 'v1', name: 'Big gifts', objectApiName: 'transaction', canEdit: true }],
+  dashboards: [{ id: 'd1', name: 'Board report' }],
+  help: [{ id: 'guide/money', name: 'Money' }],
+  forms: [{ id: 'f1', name: 'Volunteer sign up' }],
+  users: [{ id: 'u1', name: 'Maya Shah', detail: 'maya@example.org' }],
+  profiles: [{ id: 'p1', name: 'Standard User' }],
+  fields: [{ id: 'email', name: 'Email', objectApiName: 'person', detail: 'email' }],
+}
+const admin: Inputs = {
+  isAdmin: true,
+  objects: [
+    { apiName: 'person', label: 'Person', labelPlural: 'People', permission: full },
+    { apiName: 'transaction', label: 'Transaction', labelPlural: 'Transactions', permission: full },
+    { apiName: 'secret', label: 'Secret', labelPlural: 'Secrets', permission: { read: false, create: false, edit: false } },
+  ],
+  screens: [{ plugin: 'grants', pluginName: 'Grants', screen: 'inbox', title: 'Grant inbox' }],
+  navigation,
+  here: null,
+}
+const user: Inputs = { ...admin, isAdmin: false, navigation: { ...navigation, forms: [], users: [], profiles: [], fields: [] } }
+
+const top = (query: string, inputs = admin) => rank(query, inputs)[0]?.destination.label
+
+test('typing is forgiven', () => {
+  assert.ok(score('pfld', 'Person fields') > 0)
+  assert.ok(score('obj mgr', 'Object Manager') > 0)
+  assert.ok(score('fields person', 'Person fields') > score('pfld', 'Person fields'))
+  assert.ok(score('cafe', 'Café list') > 0)
+  assert.equal(score('xyz', 'Person fields'), 0)
+  assert.equal(score('sam', 'Transaction › Method'), 0)
+  assert.ok(score('people', 'People') > score('people', 'Peoples’ notes'))
+})
+
+test('the obvious result comes first', () => {
+  assert.equal(top('people'), 'People')
+  assert.equal(top('pfld'), 'Person fields')
+  assert.equal(top('trash'), 'Recycle Bin')
+  assert.equal(top('obj mgr'), 'Object Manager')
+  assert.equal(top('maya'), 'Maya Shah')
+  assert.equal(top('new person'), 'New Person')
+  assert.equal(top('big gifts'), 'Big gifts')
+  assert.equal(top('person email'), 'Person › Email')
+})
+
+test('people see only what they may open', () => {
+  const labels = destinations(user).map((d) => d.label)
+  for (const hidden of ['Object Manager', 'Users', 'Person fields', 'Maya Shah', 'Secrets', 'Volunteer sign up']) {
+    assert.ok(!labels.includes(hidden), hidden)
+  }
+  for (const shown of ['People', 'New Person', 'Big gifts', 'Board report', 'Money', 'Grant inbox']) {
+    assert.ok(labels.includes(shown), shown)
+  }
+  const readOnly: Inputs = { ...user, objects: [{ apiName: 'person', label: 'Person', labelPlural: 'People', permission: { read: true, create: false, edit: false } }] }
+  assert.ok(!destinations(readOnly).some((d) => d.label === 'New Person'))
+})
+
+test('same-named things carry different tags', () => {
+  const users = rank('users', admin).map((r) => r.destination.tag)
+  assert.ok(users.includes('Setup'))
+})
+
+test('the page you are on offers its actions', () => {
+  const onRecord: Inputs = { ...admin, here: { name: 'record-detail', params: { object: 'person', id: 'r1' } } }
+  const labels = contextActions(onRecord).map((d) => d.label)
+  assert.deepEqual(labels.slice(0, 3), ['Edit this record', 'View history', 'New Person'])
+  assert.ok(labels.includes('Open People in Object Manager'))
+  assert.ok(!contextActions({ ...onRecord, isAdmin: false }).some((d) => d.label.includes('Object Manager')))
+  assert.equal(top('edit', onRecord), 'Edit this record')
+  const onView: Inputs = { ...admin, here: { name: 'view-run', params: { id: 'v1' } } }
+  assert.equal(contextActions(onView)[0]?.to, '/views/v1/edit')
+})
+
+test('">" lists only actions', () => {
+  const ranked = rank('>', admin)
+  assert.ok(ranked.length > 0 && ranked.every((r) => r.destination.action))
+  assert.equal(rank('> new person', admin)[0]?.destination.label, 'New Person')
+})
+
+test('what you open often ranks higher', () => {
+  let now = 1_000_000
+  const stored = new Map<string, string>()
+  const storage = { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) }
+  const recents = new Recents(storage, 'k', () => now)
+  const before = rank('pe', admin, (key) => recents.boost(key)).map((r) => r.destination.label)
+  for (let i = 0; i < 5; i++) recents.opened({ key: 'setup:person', label: 'Person fields', to: '/admin/objects/person', tag: 'Setup' })
+  const after = rank('pe', admin, (key) => recents.boost(key)).map((r) => r.destination.label)
+  assert.ok(after.indexOf('Person fields') < before.indexOf('Person fields'))
+  assert.equal(new Recents(storage, 'k', () => now).list()[0]?.key, 'setup:person')
+  now += 30 * 24 * 60 * 60 * 1000
+  assert.ok(recents.boost('setup:person') < 12.1)
+})
+
+test('every page in the router is a destination or left out on purpose', () => {
+  const router = readFileSync(new URL('../router.ts', import.meta.url), 'utf8')
+  const names = [...router.matchAll(/name: '([^']+)'/g)].map((m) => m[1])
+  const known = new Set([...COVERED_ROUTES, ...NOT_DESTINATIONS])
+  assert.deepEqual(names.filter((n) => !known.has(n)), [])
+  assert.deepEqual([...known].filter((n) => !names.includes(n)), [])
+})

@@ -46,6 +46,20 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(),
   routes,
+  // A link to a part of a page (#history, #validation-rules) scrolls to it.
+  // Pages draw after their data arrives, so wait up to a few seconds for it.
+  scrollBehavior(to) {
+    if (!to.hash) return false
+    return new Promise((resolve) => {
+      const started = Date.now()
+      const look = () => {
+        if (document.querySelector(to.hash)) resolve({ el: to.hash, behavior: 'smooth', top: 12 })
+        else if (Date.now() - started > 3000) resolve(false)
+        else window.setTimeout(look, 100)
+      }
+      look()
+    })
+  },
 })
 
 router.beforeEach(async (to) => {
