@@ -354,7 +354,7 @@ routes read them back.
   sealed rather than blank, so a save cannot overwrite the only copy. Text that
   merely looks sealed is encrypted like any other value.
 
-**Key check.** `encryption_check` holds one known value sealed with the key.
+**Key check.** The `encryptionCheck` row of `settings` holds one known value sealed with the key.
 `prepareDatabase` opens it before serving: encrypted fields with no key, or
 with a key that does not open it, stop the app with a `StartupError` before
 anything can be written under the wrong key.
@@ -457,7 +457,7 @@ objects, their records and the plugin's code, and forgets the row.
 with esbuild's Go API from memory into one IIFE that sets `__plugin`. A
 resolver plugin allows only the plugin's own files and the virtual
 `mission-flow` kit, whose functions all call `__mf.call(name, ...args)`.
-`Install` keeps the bundle and sources in `plugin_code`, makes a user of kind
+`Install` keeps the bundle and sources on the plugin's `plugins` row, makes a user of kind
 `plugin` (`<id>@plugins.mission-flow.invalid`) for the plugin to act as, and
 starts its event cursor at the newest event. The user exists only so the
 plugin's changes have an author. Its kind, never its address, is what keeps it
