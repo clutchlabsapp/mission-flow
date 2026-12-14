@@ -215,7 +215,7 @@ func (s *Service) Purge(ctx context.Context, batch string) (int, error) {
 		if err != nil {
 			return err
 		}
-		if _, err := sqlq.Q("DELETE FROM attachments WHERE record_id IN ", in).Exec(ctx, tx); err != nil {
+		if _, err := sqlq.Q("DELETE FROM file_links WHERE record_id IN ", in).Exec(ctx, tx); err != nil {
 			return err
 		}
 		if err := deleteUnusedFiles(ctx, tx, s.DB.Flavor, files); err != nil {
@@ -249,7 +249,7 @@ func (s *Service) batch(ctx context.Context, q sqlq.Querier, batch string) ([]St
 }
 
 func (s *Service) attachedFiles(ctx context.Context, q sqlq.Querier, in sqlq.Frag) ([]string, error) {
-	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM attachments WHERE record_id IN ", in).Query(ctx, q)
+	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE record_id IN ", in).Query(ctx, q)
 	if err != nil {
 		return nil, err
 	}
@@ -271,7 +271,7 @@ func (s *Service) attachedFiles(ctx context.Context, q sqlq.Querier, in sqlq.Fra
 // object that is itself being erased; nothing can bring the records back.
 func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, objectAPIName string) (int, error) {
 	object := sqlq.Arg(objectAPIName)
-	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM attachments WHERE object_api_name = ", object).Query(ctx, q)
+	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE object_api_name = ", object).Query(ctx, q)
 	if err != nil {
 		return 0, err
 	}
@@ -289,7 +289,7 @@ func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, objectAP
 		return 0, err
 	}
 	steps := []sqlq.Frag{
-		sqlq.Q("DELETE FROM attachments WHERE object_api_name = ", object),
+		sqlq.Q("DELETE FROM file_links WHERE object_api_name = ", object),
 		sqlq.Q("DELETE FROM comment_mentions WHERE object_api_name = ", object),
 		sqlq.Q("DELETE FROM field_history WHERE object_api_name = ", object),
 		sqlq.Q("DELETE FROM events WHERE object_api_name = ", object),

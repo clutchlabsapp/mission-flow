@@ -369,7 +369,8 @@ var tables = []Table{
 		{Name: "ip", Type: Text},
 	}},
 
-	// Files are stored once by hash; attachments link them to records.
+	// Files are stored once by hash; attachments link them to records (and
+	// become file_links in 0011_fewer_tables).
 	{Name: "files", Unique: [][]string{{"sha256"}}, Columns: []Column{
 		IDColumn,
 		{Name: "sha256", Type: Text, Required: true},
@@ -540,7 +541,7 @@ var pageTables = []Table{
 // row in plugins, and the branding and the encryption key check, each a
 // single row, into settings.
 var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context.Context, tx *Tx) error {
-	if err := tx.Create(ctx, settingsTables...); err != nil {
+	if err := tx.Create(ctx, append(settingsTables, fileLinkTables...)...); err != nil {
 		return err
 	}
 	f := tx.DB.Flavor
@@ -565,11 +566,40 @@ var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context
 		`DROP TABLE plugin_code`,
 		`DROP TABLE branding`,
 		`DROP TABLE encryption_check`,
+		`INSERT INTO file_links (id, file_id, object_api_name, record_id, role, position, created_by, created_at)
+			SELECT id, file_id, object_api_name, record_id, role, position, attached_by, created_at FROM attachments`,
+		`INSERT INTO file_links (id, file_id, name, role, position, created_by, created_at)
+			SELECT id, file_id, name, 'help', 0, uploaded_by, created_at FROM help_images`,
+		`DROP TABLE attachments`,
+		`DROP TABLE help_images`,
+		"CREATE INDEX file_links_record_idx ON file_links (object_api_name, record_id)",
+		"CREATE INDEX file_links_file_idx ON file_links (file_id)",
 	)
 }}
 
 // droppedTables are made by earlier migrations and gone after fewerTables.
-var droppedTables = []string{"plugin_code", "branding", "encryption_check"}
+var droppedTables = []string{"plugin_code", "branding", "encryption_check", "attachments", "help_images"}
+
+var fileLinkTables = []Table{
+	// Where each stored file is used: on a record (listed with it, or shown
+	// inside its text), or as a picture help pages show by name. A file
+	// nothing links to is deleted.
+	{Name: "file_links", Unique: [][]string{{"file_id", "record_id"}, {"name"}}, Columns: []Column{
+		IDColumn,
+		{Name: "file_id", Type: UUID, Required: true, References: "files", OnDelete: "CASCADE"},
+		// role is attachment or inline for a record's file, help for a
+		// help picture.
+		{Name: "role", Type: Text, Required: true},
+		// A record's file: the record, and its place among the record's files.
+		{Name: "object_api_name", Type: Text},
+		{Name: "record_id", Type: UUID},
+		{Name: "position", Type: Int, Required: true, Default: "0"},
+		// A help picture: the name pages show it by.
+		{Name: "name", Type: Text},
+		{Name: "created_by", Type: UUID},
+		{Name: "created_at", Type: DateTime},
+	}},
+}
 
 var settingsTables = []Table{
 	// One row per setting the whole app has, such as the branding. data

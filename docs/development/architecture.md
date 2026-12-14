@@ -270,10 +270,13 @@ columns its layout named, which is why a list screen has no "no view yet" case.
 
 Two tables. `files` holds the bytes, keyed by the SHA-256 of the content: the
 same document uploaded twice is one row, so a policy PDF attached to forty
-records is stored once. `attachments` links a file to a record, with a role
-saying whether it hangs off the record or is referred to from inside its
-content. Both directions are indexed, because both are asked: what is on this
-record, and who may read this file.
+records is stored once. `file_links` says where each file is used. Its role
+says whether the file hangs off a record (`attachment`), is referred to from
+inside the record's content (`inline`), or is a picture help pages show by
+name (`help`). Both directions are indexed, because both are asked: what is
+on this record, and who may read this file. A file is deleted only when no
+link of any role is left, so a help picture with the same bytes as a record's
+file survives that file being taken off the record.
 
 A file is readable through the records it is attached to — if you can read any
 one of them, you can read the file. That is the loosest of the reasonable rules
@@ -533,7 +536,7 @@ next start does not add them again.
 Pages render on the server with goldmark, without its unsafe mode, so raw HTML
 and `javascript:` links never reach the browser. Relative `.md` links become
 `/help/<slug>` and `images/` pictures `/api/help/images/<name>`; uploaded
-pictures are rows in `files`, named in `help_images`, and win over shipped
+pictures are rows in `files`, named by a `help` row in `file_links`, and win over shipped
 ones of the same name.
 
 ## Guardrails on schema edits

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -35,7 +36,7 @@ func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
 
 func tableNames() []string {
 	var names []string
-	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables, pluginCodeTables, pageTables, settingsTables) {
+	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables, pluginCodeTables, pageTables, settingsTables, fileLinkTables) {
 		if !slices.Contains(droppedTables, table.Name) {
 			names = append(names, table.Name)
 		}
@@ -106,6 +107,7 @@ func TestSmallTablesFoldWithTheirData(t *testing.T) {
 		t.Fatal(err)
 	}
 	const user = "11111111-1111-1111-1111-111111111111"
+	const file = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 	for _, statement := range []struct {
 		sql  string
 		args []any
@@ -120,6 +122,12 @@ func TestSmallTablesFoldWithTheirData(t *testing.T) {
 		{`INSERT INTO branding (id, app_name, default_mode, light, dark, logo, logo_type) VALUES ($1, 'Hopewell', 'dark', '{"brand":"#123456"}', '{}', $2, 'image/png')`,
 			[]any{d.ID("55555555-5555-5555-5555-555555555555"), []byte{1, 2, 3}}},
 		{`INSERT INTO encryption_check (id, value) VALUES ($1, 'sealed:abc')`, []any{d.ID("66666666-6666-6666-6666-666666666666")}},
+		{`INSERT INTO files (id, sha256, bytes, content_type, size, filename) VALUES ($1, 'abc', $2, 'image/png', 3, 'x.png')`,
+			[]any{d.ID(file), []byte{1, 2, 3}}},
+		{`INSERT INTO attachments (id, file_id, object_api_name, record_id, role, position, attached_by) VALUES ($1, $2, 'person', $3, 'inline', 2, $4)`,
+			[]any{d.ID("77777777-7777-7777-7777-777777777777"), d.ID(file), d.ID("88888888-8888-8888-8888-888888888888"), d.ID(user)}},
+		{`INSERT INTO help_images (id, name, file_id, uploaded_by) VALUES ($1, 'x.png', $2, $3)`,
+			[]any{d.ID("99999999-9999-9999-9999-999999999999"), d.ID(file), d.ID(user)}},
 	} {
 		if _, err := d.Write.Exec(statement.sql, statement.args...); err != nil {
 			t.Fatal(err)
@@ -158,6 +166,24 @@ func TestSmallTablesFoldWithTheirData(t *testing.T) {
 	if err := d.Read.QueryRow(`SELECT value FROM settings WHERE name = 'encryptionCheck'`).Scan(&value); err != nil ||
 		json.Unmarshal([]byte(value), &check) != nil || check != "sealed:abc" {
 		t.Errorf("check = %s, %v", value, err)
+	}
+	links := map[string]string{}
+	rows, err := d.Read.Query(`SELECT role, COALESCE(object_api_name, ''), COALESCE(name, ''), position, created_by FROM file_links WHERE file_id = $1`, d.ID(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var role, object, name string
+		var position int
+		var by db.NullID
+		if err := rows.Scan(&role, &object, &name, &position, &by); err != nil {
+			t.Fatal(err)
+		}
+		links[role] = fmt.Sprintf("%s|%s|%d|%t", object, name, position, strings.EqualFold(by.ID, user))
+	}
+	rows.Close()
+	if links["inline"] != "person||2|true" || links["help"] != "|x.png|0|true" || len(links) != 2 {
+		t.Errorf("file links = %v", links)
 	}
 	for _, gone := range droppedTables {
 		if _, err := d.Read.Exec("SELECT 1 FROM " + gone); err == nil {
