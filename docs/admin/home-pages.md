@@ -102,4 +102,4 @@ Creating, changing and deleting home pages are recorded in the
 
 ---
 
-Next: [Changing a live schema](changing-a-live-schema.md)
+Next: [Sidebars](sidebars.md)

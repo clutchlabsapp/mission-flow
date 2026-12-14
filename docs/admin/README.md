@@ -22,6 +22,7 @@ saving it is the whole operation.
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
 | [Views](views.md) | List screens and reports in one: filters, totals, groups, form entries, and who sees them |
 | [Home pages](home-pages.md) | The first screen after signing in: layouts, what goes on them, and a page for each profile |
+| [Sidebars](sidebars.md) | The links down the left: groups, order, what's hidden, shared by several profiles |
 | [Field history](field-history.md) | What changed on a record, and choosing what to track |
 | [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
 | [Forms](forms.md) | Pages anyone can fill in, on their own or on your site, and the entries they collect |
