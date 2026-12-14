@@ -1,55 +1,97 @@
 <script setup lang="ts">
-// Arranges one profile's sidebar: its groups, their order, and which links
-// are in it. Anything left out is hidden from the profile's people. Only
-// what the profile can open is offered, so an object it can't read never is.
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+// Builds a sidebar: its groups, their order, the links in each, and the
+// profiles that share it. Anything left out is hidden from those people.
+// Only what at least one of its profiles can open is offered, so an object
+// none of them can read never is.
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
-import { moved, navTypeLabels, sameItem, type NavGroup, type NavItem, type NavItemType, type NavLink } from '../../nav'
+import { moved, navTypeLabels, sameItem, type NavGroup, type NavItem, type NavItemType, type SidebarDef, type SidebarOption } from '../../nav'
 import { refreshNav } from '../../session'
 import { useUnsavedGuard } from '../../unsaved'
 
 const route = useRoute()
-const id = computed(() => route.params.id as string)
+const router = useRouter()
+const id = computed(() => (route.params.id as string | undefined) ?? '')
 
-const profileName = ref('')
-const custom = ref(false)
+const name = ref('')
 const groups = ref<NavGroup[]>([])
-const options = ref<NavLink[]>([])
+const isDefault = ref(false)
+const chosenProfiles = ref<string[]>([])
+const others = ref<SidebarDef[]>([])
+const profiles = ref<{ id: string; name: string }[]>([])
+const allOptions = ref<SidebarOption[]>([])
+const standard = ref<NavGroup[]>([])
 const error = ref('')
 const saved = ref('')
 const busy = ref(false)
-const { markSaved } = useUnsavedGuard(() => groups.value)
+const { markSaved } = useUnsavedGuard(() => ({ name: name.value, groups: groups.value, isDefault: isDefault.value, profiles: chosenProfiles.value }))
 
-interface ProfileNav { custom: boolean; groups: NavGroup[]; options: NavLink[] }
+const copy = (gs: NavGroup[]) => gs.map((g) => ({ title: g.title, items: g.items.map((i) => ({ ...i })) }))
 
-function show(nav: ProfileNav) {
-  custom.value = nav.custom
-  options.value = nav.options
-  groups.value = nav.groups.map((g) => ({ title: g.title, items: g.items.map((i) => ({ ...i })) }))
+function show(s: SidebarDef | undefined) {
+  name.value = s?.name ?? ''
+  groups.value = copy(s?.groups ?? standard.value)
+  isDefault.value = s?.isDefault ?? !others.value.some((x) => x.isDefault)
+  chosenProfiles.value = (s?.profiles ?? []).map((x) => x.toUpperCase())
   markSaved()
 }
 
 async function load() {
   error.value = ''
+  saved.value = ''
   try {
-    const [profile, nav] = await Promise.all([
-      api.get<{ name: string }>(`/admin/profiles/${id.value}`),
-      api.get<ProfileNav>(`/admin/profiles/${id.value}/nav`),
+    const [list, p, o] = await Promise.all([
+      api.get<SidebarDef[]>('/admin/sidebars'),
+      api.get<{ id: string; name: string }[]>('/admin/profiles'),
+      api.get<{ options: SidebarOption[]; standard: NavGroup[] }>('/admin/sidebar-options'),
     ])
-    profileName.value = profile.name
-    show(nav)
+    profiles.value = p
+    allOptions.value = o.options
+    standard.value = o.standard
+    others.value = list.filter((x) => x.id !== id.value)
+    const mine = list.find((x) => x.id === id.value)
+    if (id.value && !mine) { error.value = 'Sidebar not found'; return }
+    show(mine)
   } catch (e) {
     error.value = (e as Error).message
   }
 }
 
+// ----- who sees it -----
+const same = (a: string, b: string) => a.toUpperCase() === b.toUpperCase()
+const holder = (profile: string) => others.value.find((s) => s.profiles.some((x) => same(x, profile)))
+function toggleProfile(profile: string, on: boolean) {
+  const p = profile.toUpperCase()
+  chosenProfiles.value = on ? [...chosenProfiles.value, p] : chosenProfiles.value.filter((x) => x !== p)
+}
+const otherDefault = computed(() => others.value.find((s) => s.isDefault))
+// The profiles whose people will see it: the chosen ones, or every profile
+// for the default (it may reach any profile without a sidebar of its own).
+const audience = computed(() => (isDefault.value ? profiles.value.map((p) => p.id.toUpperCase()) : chosenProfiles.value))
+const profileName = (pid: string) => profiles.value.find((p) => same(p.id, pid))?.name ?? 'Unknown profile'
+
 // ----- what each link names -----
-const optionFor = (item: NavItem) => options.value.find((o) => sameItem(o, item))
+// Offered: what at least one of its profiles can open, or everything while
+// nobody is chosen yet.
+const options = computed(() =>
+  audience.value.length ? allOptions.value.filter((o) => o.profiles.some((p) => audience.value.includes(p.toUpperCase()))) : allOptions.value,
+)
+const optionFor = (item: NavItem) => allOptions.value.find((o) => sameItem(o, item))
 const labelOf = (item: NavItem) => (item.type === 'link' ? item.title ?? item.ref : optionFor(item)?.title)
+// The profiles that will see the sidebar but can't open this link.
+function shutOut(item: NavItem): string {
+  const o = optionFor(item)
+  if (item.type === 'link' || !o || !audience.value.length) return ''
+  const missing = audience.value.filter((p) => !o.profiles.some((x) => same(x, p)))
+  if (!missing.length) return ''
+  if (missing.length === audience.value.length) return 'None of its profiles can open this. Remove it to save.'
+  return missing.length > 3 ? `Hidden from ${missing.length} profiles` : `Hidden from ${missing.map(profileName).join(', ')}`
+}
+// Whether some profile that sees the sidebar can open the link.
+const opens = (item: NavItem) => item.type === 'link' || options.value.some((o) => sameItem(o, item))
 const placed = (o: { type: string; ref: string }) => groups.value.some((g) => g.items.some((i) => sameItem(i, o)))
-// What the profile could have but doesn't: hidden from its people.
 const hidden = computed(() => options.value.filter((o) => !placed(o)))
 const addableTypes: NavItemType[] = ['object', 'view', 'dashboard', 'form', 'help', 'screen', 'page', 'link']
 const typesOffered = computed(() => addableTypes.filter((t) => t === 'link' || options.value.some((o) => o.type === t)))
@@ -64,6 +106,13 @@ function moveToGroup(g: number, i: number, to: number) {
   groups.value[to].items.push(item)
 }
 function removeItem(g: number, i: number) { groups.value[g].items.splice(i, 1) }
+// The standard sidebar, less what none of its profiles can open.
+function startFromStandard() {
+  if (groups.value.length && !confirm('Replace these groups with the standard sidebar?')) return
+  groups.value = copy(standard.value)
+    .map((g) => ({ ...g, items: g.items.filter(opens) }))
+    .filter((g) => g.items.length)
+}
 
 const adding = ref<{ group: number; type: NavItemType; ref: string; title: string; url: string } | null>(null)
 function startAdd(group: number) { adding.value = { group, type: typesOffered.value[0] ?? 'link', ref: '', title: '', url: '' } }
@@ -80,13 +129,16 @@ function add() {
   }
   adding.value = null
 }
-function addHidden(o: NavLink) {
+function addHidden(o: SidebarOption) {
   if (!groups.value.length) groups.value.push({ title: '', items: [] })
   groups.value[groups.value.length - 1].items.push({ type: o.type, ref: o.ref })
 }
 
 function body() {
   return {
+    name: name.value.trim(),
+    isDefault: isDefault.value,
+    profiles: chosenProfiles.value,
     groups: groups.value.map((g) => ({
       title: g.title.trim(),
       items: g.items.map((i) => ({ type: i.type, ref: i.ref, ...(i.title?.trim() ? { title: i.title.trim() } : {}) })),
@@ -99,9 +151,13 @@ async function save() {
   error.value = ''
   saved.value = ''
   try {
-    show(await api.put<ProfileNav>(`/admin/profiles/${id.value}/nav`, body()))
-    saved.value = `Saved. ${profileName.value} sees this sidebar from their next page.`
+    const out = id.value
+      ? await api.patch<SidebarDef>(`/admin/sidebars/${id.value}`, body())
+      : await api.post<SidebarDef>('/admin/sidebars', body())
+    show(out)
+    saved.value = 'Saved. Its people see it from their next page.'
     refreshNav()
+    if (!id.value) router.replace(`/admin/sidebars/${out.id}`)
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -109,40 +165,73 @@ async function save() {
   }
 }
 
-async function reset() {
-  if (!confirm(`Give ${profileName.value} the standard sidebar again? This arrangement is lost.`)) return
-  busy.value = true
-  error.value = ''
+async function destroy() {
+  if (!confirm(`Delete the sidebar "${name.value}"? Its profiles get the default sidebar, or the standard one.`)) return
   try {
-    show(await api.del<ProfileNav>(`/admin/profiles/${id.value}/nav`))
-    saved.value = `${profileName.value} has the standard sidebar again.`
+    await api.del(`/admin/sidebars/${id.value}`)
+    markSaved()
     refreshNav()
+    router.push('/admin/sidebars')
   } catch (e) {
     error.value = (e as Error).message
-  } finally {
-    busy.value = false
   }
 }
 
 onMounted(load)
+watch(id, (now, before) => { if (before && now !== before) load() })
 </script>
 
 <template>
   <div class="page-header">
-    <h1>Sidebar for {{ profileName || 'profile' }}</h1>
+    <h1>{{ id ? 'Edit sidebar' : 'New sidebar' }}</h1>
     <div class="btn-row">
-      <router-link class="btn btn-outline-secondary" to="/admin/profiles">Profiles</router-link>
-      <button v-if="custom" class="btn btn-outline-secondary" :disabled="busy" @click="reset">Use the standard sidebar</button>
+      <router-link class="btn btn-outline-secondary" to="/admin/sidebars">Sidebars</router-link>
+      <button v-if="id" class="btn btn-outline-danger" :disabled="busy" @click="destroy">Delete</button>
       <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'Saving…' : 'Save' }}</button>
     </div>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <div v-if="saved" class="alert alert-success" role="status">{{ saved }}</div>
-  <p v-if="!custom" class="muted">
-    {{ profileName }} uses the standard sidebar, shown below. Change it and save to give {{ profileName }} its own.
-  </p>
 
-  <div class="nav-builder">
+  <div class="card"><div class="card-body">
+    <div class="grid cols-2">
+      <div class="field">
+        <label for="sidebar-name">Name</label>
+        <input id="sidebar-name" v-model="name" class="form-control" placeholder="Program staff" />
+      </div>
+    </div>
+    <div class="field">
+      <label>
+        Who sees it
+        <HelpTip text="Each profile has one sidebar, and several profiles can share it. Ticking a profile moves it here from any other sidebar. The default is for everyone whose profile has no sidebar of its own." label="Help for who sees it" />
+      </label>
+      <div class="form-check">
+        <input id="sidebar-default" v-model="isDefault" class="form-check-input" type="checkbox" />
+        <label class="form-check-label" for="sidebar-default">
+          The default, for everyone without a sidebar of their own
+          <span v-if="isDefault && otherDefault" class="muted">(instead of {{ otherDefault.name }})</span>
+        </label>
+      </div>
+      <div v-for="p in profiles" :key="p.id" class="form-check">
+        <input
+          :id="`sidebar-profile-${p.id}`" class="form-check-input" type="checkbox"
+          :checked="chosenProfiles.includes(p.id.toUpperCase())" @change="toggleProfile(p.id, ($event.target as HTMLInputElement).checked)"
+        />
+        <label class="form-check-label" :for="`sidebar-profile-${p.id}`">
+          {{ p.name }}
+          <span v-if="holder(p.id)" class="muted">
+            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? 'moves here from' : 'uses' }} {{ holder(p.id)!.name }})
+          </span>
+        </label>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="section-title nav-title">
+    Groups
+    <button class="btn btn-sm btn-outline-secondary" type="button" @click="startFromStandard">Start from the standard sidebar</button>
+  </div>
+<div class="nav-builder">
     <div class="nav-groups">
       <div v-for="(group, g) in groups" :key="g" class="card nav-group"><div class="card-body">
         <div class="nav-group-head">
@@ -154,8 +243,9 @@ onMounted(load)
 
         <div v-for="(item, i) in group.items" :key="`${item.type}:${item.ref}`" class="nav-row">
           <div class="nav-row-name">
-            <strong>{{ labelOf(item) ?? 'Can’t be opened by this profile' }}</strong>
+            <strong>{{ labelOf(item) ?? 'None of its profiles can open this' }}</strong>
             <span class="muted">{{ navTypeLabels[item.type] }}</span>
+            <span v-if="shutOut(item)" class="nav-note">{{ shutOut(item) }}</span>
           </div>
           <input
             v-if="item.type !== 'link'" v-model="item.title" class="form-control form-control-sm nav-row-title"
@@ -204,11 +294,11 @@ onMounted(load)
         <div class="section-title">
           Not in the sidebar
           <HelpTip
-            text="Everything this profile can open that isn't in its sidebar. Its people can still reach these from other pages and lists. Objects the profile can't read are never offered."
+            text="Everything its profiles can open that isn't in the sidebar. People can still reach these from other pages and lists. Objects none of its profiles can read are never offered."
             label="Help for what is not in the sidebar"
           />
         </div>
-        <p v-if="!hidden.length" class="muted small">Everything this profile can open is in its sidebar.</p>
+        <p v-if="!hidden.length" class="muted small">Everything its profiles can open is in the sidebar.</p>
         <ul class="nav-hidden-list">
           <li v-for="o in hidden" :key="`${o.type}:${o.ref}`">
             <span>{{ o.title }} <span class="muted">· {{ navTypeLabels[o.type] }}</span></span>
@@ -239,5 +329,7 @@ onMounted(load)
 .nav-hidden-list { list-style: none; padding: 0; margin: 0; }
 .nav-hidden-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
 .small { font-size: 13px; margin: 0; }
+.nav-note { font-size: 12px; color: var(--bs-warning-text-emphasis); }
+.nav-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 @media (max-width: 900px) { .nav-builder { grid-template-columns: minmax(0, 1fr); } }
 </style>

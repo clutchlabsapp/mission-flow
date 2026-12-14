@@ -76,3 +76,19 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
   out.splice(to, 0, item)
   return out
 }
+
+/** A saved sidebar, shared by the profiles it lists. */
+export interface SidebarDef {
+  id: string
+  name: string
+  description?: string
+  groups: NavGroup[]
+  isDefault: boolean
+  profiles: string[]
+  updatedAt?: string
+}
+
+/** Something a sidebar can link to, with the profiles that can open it. */
+export interface SidebarOption extends NavLink {
+  profiles: string[]
+}
