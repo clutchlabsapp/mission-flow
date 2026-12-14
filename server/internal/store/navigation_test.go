@@ -36,34 +36,10 @@ func TestNavItemsAreChecked(t *testing.T) {
 	}
 }
 
-func TestProfileNavAndPinsAreKept(t *testing.T) {
+func TestPinsAreKept(t *testing.T) {
 	d := testDB(t)
 	ctx := context.Background()
-	staff := Profile{Name: "Staff"}
-	if err := SaveProfile(ctx, d, &staff); err != nil {
-		t.Fatal(err)
-	}
-	if nav, err := ProfileNav(ctx, d, staff.ID); nav != nil || err != nil {
-		t.Fatalf("standard = %v, %v", nav, err)
-	}
-	groups := []NavGroup{{Title: " Work ", Items: []NavItem{{Type: NavObject, Ref: "task"}}}, {Title: "Empty"}}
-	for range 2 { // the second save updates the row the first made
-		if err := SaveProfileNav(ctx, d, staff.ID, groups); err != nil {
-			t.Fatal(err)
-		}
-	}
-	nav, err := ProfileNav(ctx, d, staff.ID)
-	if err != nil || len(nav) != 2 || nav[0].Title != "Work" || nav[0].Items[0].Ref != "task" || nav[1].Items == nil {
-		t.Fatalf("saved = %+v, %v", nav, err)
-	}
-	if err := ResetProfileNav(ctx, d, staff.ID); err != nil {
-		t.Fatal(err)
-	}
-	if nav, _ := ProfileNav(ctx, d, staff.ID); nav != nil {
-		t.Errorf("reset = %+v", nav)
-	}
-
-	ada := User{Email: "ada@example.org", Name: "Ada", PasswordHash: "h", IsActive: true, ProfileID: &staff.ID}
+	ada := User{Email: "ada@example.org", Name: "Ada", PasswordHash: "h", IsActive: true}
 	if err := CreateUser(ctx, d, &ada); err != nil {
 		t.Fatal(err)
 	}

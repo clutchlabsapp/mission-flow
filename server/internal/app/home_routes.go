@@ -33,7 +33,7 @@ type homePageSummary struct {
 	UpdatedAt   *api.Time          `json:"updatedAt,omitempty"`
 }
 
-func summarizeHomePage(p store.HomePage) homePageSummary {
+func summarizeHomePage(p store.Page) homePageSummary {
 	return homePageSummary{ID: p.ID, Name: p.Name, Description: p.Description, Layout: p.Layout, Regions: p.Regions,
 		IsDefault: p.IsDefault, Profiles: p.Profiles, UpdatedAt: api.TimeOf(p.UpdatedAt)}
 }
@@ -42,7 +42,7 @@ func (a *App) listHomePages(r *http.Request) (any, error) {
 	if _, err := auth.RequireAdmin(r); err != nil {
 		return nil, err
 	}
-	pages, err := store.HomePages(r.Context(), a.DB)
+	pages, err := store.Pages(r.Context(), a.DB, store.PageHome)
 	if err != nil {
 		return nil, err
 	}
@@ -53,12 +53,12 @@ func (a *App) listHomePages(r *http.Request) (any, error) {
 	return out, nil
 }
 
-func (a *App) findHomePage(r *http.Request) (*store.HomePage, *auth.Context, error) {
+func (a *App) findHomePage(r *http.Request) (*store.Page, *auth.Context, error) {
 	caller, err := auth.RequireAdmin(r)
 	if err != nil {
 		return nil, nil, err
 	}
-	p, err := store.HomePageByID(r.Context(), a.DB, r.PathValue("id"))
+	p, err := store.PageByID(r.Context(), a.DB, store.PageHome, r.PathValue("id"))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -90,11 +90,11 @@ func (a *App) createHomePage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := store.HomePage{CreatedBy: &caller.UserID}
+	p := store.Page{Kind: store.PageHome, CreatedBy: &caller.UserID}
 	if err := a.applyHomePageInput(r, &p); err != nil {
 		return nil, err
 	}
-	if err := store.SaveHomePage(r.Context(), a.DB, &p); err != nil {
+	if err := store.SavePage(r.Context(), a.DB, &p); err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditHomePageCreated, AuditOptions{Target: "homePage", TargetID: p.ID,
@@ -110,7 +110,7 @@ func (a *App) updateHomePage(r *http.Request) (any, error) {
 	if err := a.applyHomePageInput(r, p); err != nil {
 		return nil, err
 	}
-	if err := store.SaveHomePage(r.Context(), a.DB, p); err != nil {
+	if err := store.SavePage(r.Context(), a.DB, p); err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditHomePageUpdated, AuditOptions{Target: "homePage", TargetID: p.ID,
@@ -123,7 +123,7 @@ func (a *App) deleteHomePage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := store.DeleteHomePage(r.Context(), a.DB, p.ID); err != nil {
+	if err := store.DeletePage(r.Context(), a.DB, store.PageHome, p.ID); err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditHomePageDeleted, AuditOptions{Target: "homePage", TargetID: p.ID,
@@ -133,7 +133,7 @@ func (a *App) deleteHomePage(r *http.Request) (any, error) {
 
 // applyHomePageInput reads and checks a page. Each item must name something
 // that exists; who may see it is decided whenever someone opens the page.
-func (a *App) applyHomePageInput(r *http.Request, p *store.HomePage) error {
+func (a *App) applyHomePageInput(r *http.Request, p *store.Page) error {
 	var input homePageInput
 	if err := api.DecodeRequired(r, &input, "name", "layout", "regions"); err != nil {
 		return err
@@ -230,16 +230,16 @@ func (a *App) myHome(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var p *store.HomePage
+	var p *store.Page
 	if id := r.URL.Query().Get("page"); id != "" {
 		if !caller.IsAdmin {
 			return nil, errForbidden
 		}
-		if p, err = store.HomePageByID(r.Context(), a.DB, id); err == nil && p == nil {
+		if p, err = store.PageByID(r.Context(), a.DB, store.PageHome, id); err == nil && p == nil {
 			err = api.Fail(http.StatusNotFound, "Home page not found")
 		}
 	} else {
-		p, err = store.HomePageFor(r.Context(), a.DB, caller.ProfileID)
+		p, err = store.PageFor(r.Context(), a.DB, store.PageHome, caller.ProfileID)
 	}
 	if err != nil || p == nil {
 		return nil, err

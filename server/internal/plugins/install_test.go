@@ -282,7 +282,7 @@ func TestLogicIsKeptWithItsOwnUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	var left int
-	if err := d.Read.QueryRow(`SELECT COUNT(*) FROM plugin_code`).Scan(&left); err != nil || left != 0 {
+	if err := d.Read.QueryRow(`SELECT COUNT(*) FROM plugins WHERE logic IS NOT NULL`).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("%d code rows left, %v", left, err)
 	}
 }

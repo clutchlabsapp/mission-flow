@@ -2,9 +2,13 @@ package migrate
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 )
 
@@ -31,8 +35,10 @@ func TestTheSchemaBuildsOnEitherEngine(t *testing.T) {
 
 func tableNames() []string {
 	var names []string
-	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables, pluginCodeTables, homePageTables, navigationTables) {
-		names = append(names, table.Name)
+	for _, table := range slices.Concat(tables, formTables, helpTables, emailTables, pluginTables, pluginCodeTables, pageTables, settingsTables) {
+		if !slices.Contains(droppedTables, table.Name) {
+			names = append(names, table.Name)
+		}
 	}
 	return names
 }
@@ -86,5 +92,76 @@ func TestPluginUsersAreMarkedByKind(t *testing.T) {
 	var sessions int
 	if err := d.Read.QueryRow(`SELECT COUNT(*) FROM user_sessions`).Scan(&sessions); err != nil || sessions != 0 {
 		t.Errorf("%d plugin sessions left, %v", sessions, err)
+	}
+}
+
+// Folding the small tables away keeps what they held: plugin code moves
+// onto its plugin, and the branding and key check become settings.
+func TestSmallTablesFoldWithTheirData(t *testing.T) {
+	ctx := context.Background()
+	d := dbtest.Empty(t)
+	all := All()
+	before := slices.IndexFunc(all, func(m Migration) bool { return m.Name == "0011_fewer_tables" })
+	if _, err := Run(ctx, d, all[:before]); err != nil {
+		t.Fatal(err)
+	}
+	const user = "11111111-1111-1111-1111-111111111111"
+	for _, statement := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO users (id, email, password_hash, name, is_admin, is_active) VALUES ($1, 'g@x', '!plugin', 'G', $2, $2)`, []any{d.ID(user), false}},
+		{`INSERT INTO plugins (id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active)
+			VALUES ($1, 'grants', 'Grants', '1.0.0', 'x', 'v1', 'abc', '{}', '[]', $2)`, []any{d.ID("22222222-2222-2222-2222-222222222222"), true}},
+		{`INSERT INTO plugins (id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active)
+			VALUES ($1, 'plain', 'Plain', '1.0.0', 'x', 'v1', 'abc', '{}', '[]', $2)`, []any{d.ID("33333333-3333-3333-3333-333333333333"), true}},
+		{`INSERT INTO plugin_code (id, plugin_id, logic, sources, user_id) VALUES ($1, 'grants', 'run()', '{"a.ts":"x"}', $2)`,
+			[]any{d.ID("44444444-4444-4444-4444-444444444444"), d.ID(user)}},
+		{`INSERT INTO branding (id, app_name, default_mode, light, dark, logo, logo_type) VALUES ($1, 'Hopewell', 'dark', '{"brand":"#123456"}', '{}', $2, 'image/png')`,
+			[]any{d.ID("55555555-5555-5555-5555-555555555555"), []byte{1, 2, 3}}},
+		{`INSERT INTO encryption_check (id, value) VALUES ($1, 'sealed:abc')`, []any{d.ID("66666666-6666-6666-6666-666666666666")}},
+	} {
+		if _, err := d.Write.Exec(statement.sql, statement.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Run(ctx, d, all); err != nil {
+		t.Fatal(err)
+	}
+
+	var logic, sources sql.NullString
+	var userID db.NullID
+	if err := d.Read.QueryRow(`SELECT logic, sources, user_id FROM plugins WHERE plugin_id = 'grants'`).Scan(&logic, &sources, &userID); err != nil {
+		t.Fatal(err)
+	}
+	if logic.String != "run()" || !strings.Contains(sources.String, `"a.ts"`) || !strings.EqualFold(userID.ID, user) {
+		t.Errorf("grants = %q %q %q", logic.String, sources.String, userID.ID)
+	}
+	if err := d.Read.QueryRow(`SELECT logic FROM plugins WHERE plugin_id = 'plain'`).Scan(&logic); err != nil || logic.Valid {
+		t.Errorf("plain = %v, %v", logic, err)
+	}
+
+	var value string
+	var data []byte
+	if err := d.Read.QueryRow(`SELECT value, data FROM settings WHERE name = 'branding'`).Scan(&value, &data); err != nil {
+		t.Fatal(err)
+	}
+	var branding struct {
+		AppName, DefaultMode, LogoType string
+		Light                          map[string]string
+	}
+	if err := json.Unmarshal([]byte(value), &branding); err != nil || branding.AppName != "Hopewell" || branding.DefaultMode != "dark" ||
+		branding.LogoType != "image/png" || branding.Light["brand"] != "#123456" || len(data) != 3 {
+		t.Errorf("branding = %s %v %v", value, data, err)
+	}
+	var check string
+	if err := d.Read.QueryRow(`SELECT value FROM settings WHERE name = 'encryptionCheck'`).Scan(&value); err != nil ||
+		json.Unmarshal([]byte(value), &check) != nil || check != "sealed:abc" {
+		t.Errorf("check = %s, %v", value, err)
+	}
+	for _, gone := range droppedTables {
+		if _, err := d.Read.Exec("SELECT 1 FROM " + gone); err == nil {
+			t.Errorf("%s is still there", gone)
+		}
 	}
 }

@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, homePagesSchema, navigationSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables}
 }
 
 func timestamps() []Column {
@@ -504,44 +504,80 @@ var viaPlugin = Migration{Name: "0009_via_plugin", Prepare: func(ctx context.Con
 	return tx.Exec(ctx, AddColumnSQL("events", column, tx.DB.Flavor), AddColumnSQL("field_history", column, tx.DB.Flavor))
 }}
 
-// homePagesSchema adds home pages: a layout of columns holding views,
-// dashboards and forms. Each profile can have its own; the rest see the
-// default one.
-var homePagesSchema = Migration{Name: "0010_home_pages", Prepare: func(ctx context.Context, tx *Tx) error {
-	return tx.Create(ctx, homePageTables...)
+// pagesSchema adds pages: home pages and sidebars. Each is built once and
+// shared by the profiles that point at it; a profile pointing at none gets
+// the default page of that kind. It also gives each person their pins.
+var pagesSchema = Migration{Name: "0010_pages", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, pageTables...); err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		AddColumnSQL("profiles", Column{Name: "home_page_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
+		AddColumnSQL("profiles", Column{Name: "sidebar_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
+		// The pages a person pinned to the top of their sidebar, in order.
+		AddColumnSQL("users", Column{Name: "pins", Type: JSON}, f),
+	)
 }}
 
-var homePageTables = []Table{
-	{Name: "home_pages", Columns: columns([]Column{
+var pageTables = []Table{
+	{Name: "pages", Columns: columns([]Column{
 		IDColumn,
+		// kind is home or sidebar.
+		{Name: "kind", Type: Text, Required: true},
 		{Name: "name", Type: Text, Required: true},
 		{Name: "description", Type: Text},
-		{Name: "layout", Type: Text, Required: true},
-		{Name: "regions", Type: JSON, Required: true},
+		// layout is a home page's columns; a sidebar has none.
+		{Name: "layout", Type: Text},
+		// content is a home page's columns of items, or a sidebar's groups.
+		{Name: "content", Type: JSON, Required: true},
 		{Name: "is_default", Type: Bool, Required: true, Default: "FALSE"},
 		{Name: "created_by", Type: UUID},
 	}, timestamps())},
-	// Which home page each profile sees. A profile has at most one.
-	{Name: "home_page_profiles", Unique: [][]string{{"profile_id"}}, Columns: []Column{
-		{Name: "profile_id", Type: UUID, Required: true, References: "profiles", OnDelete: "CASCADE"},
-		{Name: "home_page_id", Type: UUID, Required: true, References: "home_pages", OnDelete: "CASCADE"},
-	}},
 }
 
-// navigationSchema adds each profile's own sidebar, when an administrator
-// has arranged one, and each person's pinned pages.
-var navigationSchema = Migration{Name: "0011_navigation", Prepare: func(ctx context.Context, tx *Tx) error {
-	return tx.Create(ctx, navigationTables...)
+// fewerTables folds three small tables into others: a plugin's code into its
+// row in plugins, and the branding and the encryption key check, each a
+// single row, into settings.
+var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, settingsTables...); err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	code := func(column string) string {
+		return "(SELECT c." + column + " FROM plugin_code c WHERE c.plugin_id = plugins.plugin_id)"
+	}
+	branding := `json_object('appName', app_name, 'defaultMode', default_mode, 'light', json(light), 'dark', json(dark), 'logoType', logo_type)`
+	check := `json_quote(value)`
+	if f == db.Postgres {
+		branding = `jsonb_build_object('appName', app_name, 'defaultMode', default_mode, 'light', light, 'dark', dark, 'logoType', logo_type)`
+		check = `to_jsonb(value)`
+	}
+	return tx.Exec(ctx,
+		AddColumnSQL("plugins", Column{Name: "logic", Type: Text}, f),
+		AddColumnSQL("plugins", Column{Name: "sources", Type: JSON}, f),
+		// user_id is who the plugin's code acts as: a user of its own that
+		// cannot sign in, so its changes show as the plugin's.
+		AddColumnSQL("plugins", Column{Name: "user_id", Type: UUID, References: "users", OnDelete: "SET NULL"}, f),
+		`UPDATE plugins SET logic = `+code("logic")+`, sources = `+code("sources")+`, user_id = `+code("user_id"),
+		`INSERT INTO settings (name, value, data, updated_at) SELECT 'branding', `+branding+`, logo, updated_at FROM branding`,
+		`INSERT INTO settings (name, value, updated_at) SELECT 'encryptionCheck', `+check+`, created_at FROM encryption_check LIMIT 1`,
+		`DROP TABLE plugin_code`,
+		`DROP TABLE branding`,
+		`DROP TABLE encryption_check`,
+	)
 }}
 
-var navigationTables = []Table{
-	// A profile without a row here gets the standard sidebar.
-	{Name: "profile_navs", Unique: [][]string{{"profile_id"}}, Columns: columns([]Column{
-		{Name: "profile_id", Type: UUID, Required: true, References: "profiles", OnDelete: "CASCADE"},
-		{Name: "nav_groups", Type: JSON, Required: true},
-	}, timestamps())},
-	{Name: "user_pins", Unique: [][]string{{"user_id"}}, Columns: columns([]Column{
-		{Name: "user_id", Type: UUID, Required: true, References: "users", OnDelete: "CASCADE"},
-		{Name: "pins", Type: JSON, Required: true},
-	}, timestamps())},
+// droppedTables are made by earlier migrations and gone after fewerTables.
+var droppedTables = []string{"plugin_code", "branding", "encryption_check"}
+
+var settingsTables = []Table{
+	// One row per setting the whole app has, such as the branding. data
+	// holds a setting's file, such as the logo.
+	{Name: "settings", Unique: [][]string{{"name"}}, Columns: []Column{
+		{Name: "name", Type: Text, Required: true},
+		{Name: "value", Type: JSON, Required: true},
+		{Name: "data", Type: Bytes},
+		{Name: "updated_at", Type: DateTime},
+	}},
 }

@@ -17,15 +17,18 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// The sidebar: each profile's groups of links, which administrators can
-// arrange, and the pages each person pins above them. Every link is checked
+// The sidebar: groups of links that administrators arrange and share among
+// profiles, and the pages each person pins above them. Every link is checked
 // against the person looking, so nobody sees a link they could not open.
 func (a *App) navRoutes(router *api.Router) {
 	router.Handle("GET /api/nav", a.myNav)
 	router.Handle("PUT /api/nav/pins", a.savePins)
-	router.Handle("GET /api/admin/profiles/{id}/nav", a.profileNav)
-	router.Handle("PUT /api/admin/profiles/{id}/nav", a.saveProfileNav)
-	router.Handle("DELETE /api/admin/profiles/{id}/nav", a.resetProfileNav)
+	router.Handle("GET /api/admin/sidebars", a.listSidebars)
+	router.Handle("POST /api/admin/sidebars", a.createSidebar)
+	router.Handle("GET /api/admin/sidebar-options", a.sidebarOptions)
+	router.Handle("GET /api/admin/sidebars/{id}", a.showSidebar)
+	router.Handle("PATCH /api/admin/sidebars/{id}", a.updateSidebar)
+	router.Handle("DELETE /api/admin/sidebars/{id}", a.deleteSidebar)
 }
 
 // navLink is a sidebar link as one person sees it. To is a path in the app;
@@ -312,8 +315,8 @@ type myNavOut struct {
 	Pins   []navLink     `json:"pins"`
 }
 
-// myNav is the caller's sidebar: their profile's, or the standard one, and
-// their pins.
+// myNav is the caller's sidebar: their profile's, else the default one,
+// else the standard one; and their pins.
 func (a *App) myNav(r *http.Request) (any, error) {
 	caller, err := auth.Require(r)
 	if err != nil {
@@ -321,12 +324,13 @@ func (a *App) myNav(r *http.Request) (any, error) {
 	}
 	reader := a.navReader(r.Context(), caller)
 	var groups []store.NavGroup
-	if caller.ProfileID != nil {
-		if groups, err = store.ProfileNav(r.Context(), a.DB, *caller.ProfileID); err != nil {
-			return nil, err
-		}
+	sidebar, err := store.PageFor(r.Context(), a.DB, store.PageSidebar, caller.ProfileID)
+	if err != nil {
+		return nil, err
 	}
-	if groups == nil {
+	if sidebar != nil {
+		groups = sidebar.Groups
+	} else {
 		if groups, err = reader.standard(); err != nil {
 			return nil, err
 		}
@@ -386,33 +390,261 @@ func profileViewer(p *store.Profile) *auth.Context {
 	return &auth.Context{ProfileID: &id, Permissions: p.Permissions}
 }
 
-type profileNavOut struct {
-	// Custom is false while the profile has the standard sidebar.
-	Custom bool             `json:"custom"`
-	Groups []store.NavGroup `json:"groups"`
-	// Options is everything the profile's people may open, for the
-	// builder to offer. Objects they cannot read are not among them.
-	Options []navLink `json:"options"`
+type sidebarSummary struct {
+	ID          string           `json:"id"`
+	Name        string           `json:"name"`
+	Description *string          `json:"description,omitempty"`
+	Groups      []store.NavGroup `json:"groups"`
+	IsDefault   bool             `json:"isDefault"`
+	Profiles    []string         `json:"profiles"`
+	UpdatedAt   *api.Time        `json:"updatedAt,omitempty"`
 }
 
-// profileNav is a profile's sidebar for the builder, and what can go in it.
-func (a *App) profileNav(r *http.Request) (any, error) {
-	p, err := a.findProfile(r)
+func summarizeSidebar(p store.Page) sidebarSummary {
+	return sidebarSummary{ID: p.ID, Name: p.Name, Description: p.Description, Groups: p.Groups, IsDefault: p.IsDefault,
+		Profiles: p.Profiles, UpdatedAt: api.TimeOf(p.UpdatedAt)}
+}
+
+func (a *App) listSidebars(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	pages, err := store.Pages(r.Context(), a.DB, store.PageSidebar)
 	if err != nil {
 		return nil, err
 	}
-	reader := a.navReader(r.Context(), profileViewer(p))
-	out := profileNavOut{}
-	if out.Groups, err = store.ProfileNav(r.Context(), a.DB, p.ID); err != nil {
+	out := make([]sidebarSummary, len(pages))
+	for i, p := range pages {
+		out[i] = summarizeSidebar(p)
+	}
+	return out, nil
+}
+
+func (a *App) findSidebar(r *http.Request) (*store.Page, *auth.Context, error) {
+	caller, err := auth.RequireAdmin(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	p, err := store.PageByID(r.Context(), a.DB, store.PageSidebar, r.PathValue("id"))
+	if err == nil && p == nil {
+		err = api.Fail(http.StatusNotFound, "Sidebar not found")
+	}
+	return p, caller, err
+}
+
+func (a *App) showSidebar(r *http.Request) (any, error) {
+	p, _, err := a.findSidebar(r)
+	if err != nil {
 		return nil, err
 	}
-	out.Custom = out.Groups != nil
-	if !out.Custom {
-		if out.Groups, err = reader.standard(); err != nil {
-			return nil, err
+	return summarizeSidebar(*p), nil
+}
+
+func (a *App) createSidebar(r *http.Request) (any, error) {
+	caller, err := auth.RequireAdmin(r)
+	if err != nil {
+		return nil, err
+	}
+	p := store.Page{Kind: store.PageSidebar, CreatedBy: &caller.UserID}
+	if err := a.applySidebarInput(r, caller, &p); err != nil {
+		return nil, err
+	}
+	if err := store.SavePage(r.Context(), a.DB, &p); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditSidebarCreated, AuditOptions{Target: "sidebar", TargetID: p.ID,
+		Detail: map[string]any{"name": p.Name, "default": p.IsDefault, "profiles": p.Profiles}})
+	return summarizeSidebar(p), nil
+}
+
+func (a *App) updateSidebar(r *http.Request) (any, error) {
+	p, caller, err := a.findSidebar(r)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.applySidebarInput(r, caller, p); err != nil {
+		return nil, err
+	}
+	if err := store.SavePage(r.Context(), a.DB, p); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditSidebarUpdated, AuditOptions{Target: "sidebar", TargetID: p.ID,
+		Detail: map[string]any{"name": p.Name, "default": p.IsDefault, "profiles": p.Profiles}})
+	return summarizeSidebar(*p), nil
+}
+
+func (a *App) deleteSidebar(r *http.Request) (any, error) {
+	p, _, err := a.findSidebar(r)
+	if err != nil {
+		return nil, err
+	}
+	if err := store.DeletePage(r.Context(), a.DB, store.PageSidebar, p.ID); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditSidebarDeleted, AuditOptions{Target: "sidebar", TargetID: p.ID, Detail: map[string]any{"name": p.Name}})
+	return nil, nil
+}
+
+const maxNavGroups, maxNavGroupItems = 30, 100
+
+type sidebarInput struct {
+	Name        string           `json:"name"`
+	Description *string          `json:"description"`
+	Groups      []store.NavGroup `json:"groups"`
+	IsDefault   bool             `json:"isDefault"`
+	Profiles    []string         `json:"profiles"`
+}
+
+// applySidebarInput reads and checks a sidebar. Each link must be one that
+// at least one of the profiles using it can open: its own profiles, or, for
+// the default, any profile.
+func (a *App) applySidebarInput(r *http.Request, caller *auth.Context, p *store.Page) error {
+	var input sidebarInput
+	if err := api.DecodeRequired(r, &input, "name", "groups"); err != nil {
+		return err
+	}
+	if strings.TrimSpace(input.Name) == "" {
+		return api.Fail(http.StatusBadRequest, "A sidebar needs a name")
+	}
+	if len(input.Groups) > maxNavGroups {
+		return api.Fail(http.StatusBadRequest, "A sidebar can have up to 30 groups")
+	}
+	ctx := r.Context()
+	all, err := store.Profiles(ctx, a.DB)
+	if err != nil {
+		return err
+	}
+	byID := map[string]store.Profile{}
+	for _, profile := range all {
+		byID[strings.ToUpper(profile.ID)] = profile
+	}
+	var audience []store.Profile
+	for _, id := range input.Profiles {
+		profile, ok := byID[strings.ToUpper(id)]
+		if !ok {
+			return api.Fail(http.StatusBadRequest, "The sidebar names a profile that does not exist")
+		}
+		audience = append(audience, profile)
+	}
+	if input.IsDefault {
+		audience = all
+	}
+	readers := make([]*navReader, len(audience))
+	for i := range audience {
+		readers[i] = a.navReader(ctx, profileViewer(&audience[i]))
+	}
+	anyone := a.navReader(ctx, caller)
+	for _, g := range input.Groups {
+		if len(g.Items) > maxNavGroupItems {
+			return api.Fail(http.StatusBadRequest, "A group can have up to 100 links")
+		}
+		for _, item := range g.Items {
+			if item.Type == store.NavRecord {
+				return api.Fail(http.StatusBadRequest, "Records can be pinned, but not put in a shared sidebar")
+			}
+			if item.Type == store.NavLink {
+				continue
+			}
+			ok, err := opens(anyone, readers, item)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return api.Fail(http.StatusBadRequest, a.cannotOpen(ctx, len(readers) > 0, item))
+			}
 		}
 	}
-	if out.Options, err = reader.options(); err != nil {
+	p.Name, p.Description, p.Groups = strings.TrimSpace(input.Name), input.Description, input.Groups
+	p.IsDefault, p.Profiles = input.IsDefault, input.Profiles
+	if p.Profiles == nil {
+		p.Profiles = []string{}
+	}
+	return nil
+}
+
+// opens is whether any of readers can open an item; with no readers, whether
+// it exists at all.
+func opens(anyone *navReader, readers []*navReader, item store.NavItem) (bool, error) {
+	if len(readers) == 0 {
+		link, err := anyone.link(item)
+		return link != nil, err
+	}
+	for _, reader := range readers {
+		link, err := reader.link(item)
+		if err != nil || link != nil {
+			return link != nil, err
+		}
+	}
+	return false, nil
+}
+
+// cannotOpen says why a link can't be in a sidebar.
+func (a *App) cannotOpen(ctx context.Context, forProfiles bool, item store.NavItem) string {
+	s, _ := store.Schema(ctx, a.DB, item.Ref)
+	switch {
+	case item.Type == store.NavObject && s == nil:
+		return "There is no object '" + item.Ref + "'"
+	case item.Type == store.NavObject:
+		return "None of the profiles using this sidebar can read " + s.LabelPlural
+	case forProfiles:
+		return "The sidebar names a " + string(item.Type) + " that none of its profiles can open, or that was deleted"
+	default:
+		return "The sidebar names a " + string(item.Type) + " that does not exist"
+	}
+}
+
+// sidebarOption is a link the builder can offer, with the profiles whose
+// people can open it. An object no profile can read is not offered.
+type sidebarOption struct {
+	navLink
+	Profiles []string `json:"profiles"`
+}
+
+type sidebarOptionsOut struct {
+	Options []sidebarOption `json:"options"`
+	// Standard is the sidebar everyone has until one is set up, to start from.
+	Standard []store.NavGroup `json:"standard"`
+}
+
+// sidebarOptions is everything a sidebar can link to, and who can open each.
+func (a *App) sidebarOptions(r *http.Request) (any, error) {
+	caller, err := auth.RequireAdmin(r)
+	if err != nil {
+		return nil, err
+	}
+	ctx := r.Context()
+	everything := a.navReader(ctx, caller)
+	links, err := everything.options()
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := store.Profiles(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	who := map[string][]string{}
+	for i := range profiles {
+		theirs, err := a.navReader(ctx, profileViewer(&profiles[i])).options()
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range theirs {
+			key := string(l.Type) + ":" + l.Ref
+			who[key] = append(who[key], profiles[i].ID)
+		}
+	}
+	out := sidebarOptionsOut{Options: []sidebarOption{}}
+	for _, l := range links {
+		holders := who[string(l.Type)+":"+l.Ref]
+		if l.Type == store.NavObject && len(holders) == 0 {
+			continue
+		}
+		if holders == nil {
+			holders = []string{}
+		}
+		out.Options = append(out.Options, sidebarOption{navLink: l, Profiles: holders})
+	}
+	if out.Standard, err = everything.standard(); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -472,72 +704,4 @@ func keys[V any](m map[string]V) []string {
 		out = append(out, k)
 	}
 	return out
-}
-
-const maxNavGroups, maxNavGroupItems = 30, 100
-
-// saveProfileNav sets a profile's sidebar. Every link must be one the
-// profile's people can open.
-func (a *App) saveProfileNav(r *http.Request) (any, error) {
-	p, err := a.findProfile(r)
-	if err != nil {
-		return nil, err
-	}
-	var body struct {
-		Groups []store.NavGroup `json:"groups"`
-	}
-	if err := api.DecodeRequired(r, &body); err != nil {
-		return nil, err
-	}
-	if len(body.Groups) > maxNavGroups {
-		return nil, api.Fail(http.StatusBadRequest, "A sidebar can have up to 30 groups")
-	}
-	reader := a.navReader(r.Context(), profileViewer(p))
-	for _, g := range body.Groups {
-		if len(g.Items) > maxNavGroupItems {
-			return nil, api.Fail(http.StatusBadRequest, "A group can have up to 100 links")
-		}
-		for _, item := range g.Items {
-			if item.Type == store.NavRecord {
-				return nil, api.Fail(http.StatusBadRequest, "Records can be pinned, but not put in a profile's sidebar")
-			}
-			link, err := reader.link(item)
-			if err != nil {
-				return nil, err
-			}
-			if link == nil {
-				return nil, api.Fail(http.StatusBadRequest, a.cannotOpen(r.Context(), p, item))
-			}
-		}
-	}
-	if err := store.SaveProfileNav(r.Context(), a.DB, p.ID, body.Groups); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditProfileNavUpdated, AuditOptions{Target: "profile", TargetID: p.ID,
-		Detail: map[string]any{"name": p.Name, "groups": len(body.Groups)}})
-	return a.profileNav(r)
-}
-
-// cannotOpen says why a profile's people cannot have a link.
-func (a *App) cannotOpen(ctx context.Context, p *store.Profile, item store.NavItem) string {
-	if item.Type == store.NavObject {
-		if s, err := store.Schema(ctx, a.DB, item.Ref); err == nil && s != nil {
-			return p.Name + " can't read " + s.LabelPlural + ", so it can't be in their sidebar"
-		}
-		return "There is no object '" + item.Ref + "'"
-	}
-	return "The sidebar names a " + string(item.Type) + " that " + p.Name + " can't open, or that was deleted"
-}
-
-// resetProfileNav gives a profile the standard sidebar again.
-func (a *App) resetProfileNav(r *http.Request) (any, error) {
-	p, err := a.findProfile(r)
-	if err != nil {
-		return nil, err
-	}
-	if err := store.ResetProfileNav(r.Context(), a.DB, p.ID); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditProfileNavReset, AuditOptions{Target: "profile", TargetID: p.ID, Detail: map[string]any{"name": p.Name}})
-	return a.profileNav(r)
 }

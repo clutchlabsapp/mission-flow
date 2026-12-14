@@ -38,11 +38,12 @@ const (
 	// AuditFormEntryDeleted is an entry erased; nothing keeps a copy.
 	AuditFormEntryDeleted = "form.entryDeleted"
 
-	AuditHomePageCreated   = "homePage.created"
-	AuditHomePageUpdated   = "homePage.updated"
-	AuditHomePageDeleted   = "homePage.deleted"
-	AuditProfileNavUpdated = "profile.navUpdated"
-	AuditProfileNavReset   = "profile.navReset"
+	AuditHomePageCreated = "homePage.created"
+	AuditHomePageUpdated = "homePage.updated"
+	AuditHomePageDeleted = "homePage.deleted"
+	AuditSidebarCreated  = "sidebar.created"
+	AuditSidebarUpdated  = "sidebar.updated"
+	AuditSidebarDeleted  = "sidebar.deleted"
 
 	AuditHelpCreated  = "help.created"
 	AuditHelpUpdated  = "help.updated"

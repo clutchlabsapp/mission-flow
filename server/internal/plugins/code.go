@@ -62,7 +62,7 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_code WHERE plugin_id = $1`, m.ID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = NULL, sources = NULL, user_id = NULL WHERE plugin_id = $1`, m.ID); err != nil {
 		return err
 	}
 	if m.Logic != nil {
@@ -72,9 +72,8 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		}
 		sources, _ := json.Marshal(code.Sources)
 		now := i.DB.Time(time.Now())
-		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_code (id, plugin_id, logic, sources, user_id, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $6)`,
-			i.DB.ID(db.NewID()), m.ID, code.Logic, string(sources), i.DB.ID(userID), now); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
+			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
 			return err
 		} // Events reach the plugin from the moment it is installed: not
 		// every change kept before, nor those while it was hidden.
@@ -93,10 +92,11 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 	return tx.Commit()
 }
 
-// forget drops what a plugin's logic kept: its code, logs and saved state.
-// Its user stays, so changes it made still name it.
+// forget drops what a plugin's logic kept: its logs and saved state. Its
+// code goes with its row in plugins. Its user stays, so changes it made
+// still name it.
 func (i Installer) forget(ctx context.Context, pluginID string) error {
-	for _, table := range []string{"plugin_code", "plugin_logs", "plugin_state"} {
+	for _, table := range []string{"plugin_logs", "plugin_state"} {
 		if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM `+table+` WHERE plugin_id = $1`, pluginID); err != nil {
 			return err
 		}
@@ -114,8 +114,9 @@ type Loaded struct {
 	UserID string
 }
 
-const loadQuery = `SELECT p.manifest, p.objects, c.logic, c.user_id FROM plugins p
-	JOIN plugin_code c ON c.plugin_id = p.plugin_id WHERE p.is_active = $1`
+// loadQuery reads the active plugins that have code.
+const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id FROM plugins p
+	WHERE p.logic IS NOT NULL AND p.is_active = $1`
 
 func scanLoaded(scan func(...any) error) (*Loaded, error) {
 	var (
@@ -171,8 +172,8 @@ func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
 // Sources are the files an installed plugin's code was built from.
 func (i Installer) Sources(ctx context.Context, pluginID string) (map[string]string, error) {
 	var raw []byte
-	err := i.DB.Read.QueryRowContext(ctx, `SELECT sources FROM plugin_code WHERE plugin_id = $1`, pluginID).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
+	err := i.DB.Read.QueryRowContext(ctx, `SELECT sources FROM plugins WHERE plugin_id = $1`, pluginID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && raw == nil) {
 		return map[string]string{}, nil
 	}
 	if err != nil {

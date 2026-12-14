@@ -47,39 +47,52 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 		t.Errorf("standard = %q", got)
 	}
 
-	// The builder offers only what the profile can open.
-	var built profileNavOut
-	if w := callAs(t, a, admin, "GET", "/api/admin/profiles/"+staff.ID+"/nav", "", &built); w.Code != http.StatusOK || built.Custom {
-		t.Fatalf("builder = %d %+v", w.Code, built)
+	// The builder offers what each profile can open, saying which can.
+	helpers := &store.Profile{Name: "Helpers"}
+	if err := store.SaveProfile(t.Context(), a.DB, helpers); err != nil {
+		t.Fatal(err)
 	}
-	offered := map[string]bool{}
-	for _, o := range built.Options {
-		offered[string(o.Type)+":"+o.Ref] = true
+	var options sidebarOptionsOut
+	if w := callAs(t, a, admin, "GET", "/api/admin/sidebar-options", "", &options); w.Code != http.StatusOK || len(options.Standard) == 0 {
+		t.Fatalf("options = %d %s", w.Code, w.Body)
 	}
-	if !offered["object:person"] || offered["object:group"] || !offered["view:"+people.ID] || !offered["page:home"] {
-		t.Errorf("options = %+v", built.Options)
+	offered := map[string][]string{}
+	for _, o := range options.Options {
+		offered[string(o.Type)+":"+o.Ref] = o.Profiles
+	}
+	if p := offered["object:person"]; !hasID(p, staff.ID) || hasID(p, helpers.ID) {
+		t.Errorf("person = %v", p)
+	}
+	if p := offered["object:group"]; hasID(p, staff.ID) || hasID(p, helpers.ID) {
+		t.Errorf("groups = %v", p)
+	}
+	if p := offered["page:home"]; !hasID(p, staff.ID) || !hasID(p, helpers.ID) {
+		t.Errorf("home = %v", p)
 	}
 
-	nav := func(items string) string {
-		return `{"groups":[{"title":"Work","items":[` + items + `]},{"title":"Empty","items":[]}]}`
+	sidebar := func(profiles, items string) string {
+		return `{"name":"Work","profiles":[` + profiles + `],"groups":[{"title":"Work","items":[` + items + `]},{"title":"Empty","items":[]}]}`
 	}
+	both := `"` + staff.ID + `","` + helpers.ID + `"`
 	for items, want := range map[string]string{
-		`{"type":"object","ref":"group"}`:                         "Staff can't read Groups",
+		`{"type":"object","ref":"group"}`:                         "None of the profiles using this sidebar can read Groups",
 		`{"type":"object","ref":"spaceship"}`:                     "There is no object 'spaceship'",
-		`{"type":"view","ref":"` + adaID + `"}`:                   "names a view that Staff can't open",
+		`{"type":"view","ref":"` + adaID + `"}`:                   "names a view that none of its profiles can open",
 		`{"type":"record","ref":"person/` + adaID + `"}`:          "Records can be pinned",
 		`{"type":"link","ref":"javascript:alert(1)","title":"x"}`: "could not be read",
 	} {
-		if w := callAs(t, a, admin, "PUT", "/api/admin/profiles/"+staff.ID+"/nav", nav(items), nil); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), want) {
+		if w := callAs(t, a, admin, "POST", "/api/admin/sidebars", sidebar(both, items), nil); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), want) {
 			t.Errorf("%s: %d %s", items, w.Code, w.Body)
 		}
 	}
-	if w := callAs(t, a, worker, "PUT", "/api/admin/profiles/"+staff.ID+"/nav", nav(""), nil); w.Code != http.StatusForbidden {
+	if w := callAs(t, a, worker, "POST", "/api/admin/sidebars", sidebar(both, ""), nil); w.Code != http.StatusForbidden {
 		t.Errorf("as staff = %d", w.Code)
 	}
-	good := nav(`{"type":"view","ref":"` + people.ID + `","title":"Our people"},{"type":"object","ref":"person"},
+	// People only Staff can read is allowed on a sidebar Helpers share.
+	good := sidebar(both, `{"type":"view","ref":"`+people.ID+`","title":"Our people"},{"type":"object","ref":"person"},
 		{"type":"link","ref":"https://example.org/handbook","title":"Handbook"}`)
-	if w := callAs(t, a, admin, "PUT", "/api/admin/profiles/"+staff.ID+"/nav", good, &built); w.Code != http.StatusOK || !built.Custom || len(built.Groups) != 2 {
+	var built sidebarSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/sidebars", good, &built); w.Code != http.StatusOK || len(built.Groups) != 2 || len(built.Profiles) != 2 {
 		t.Fatalf("save = %d %s", w.Code, w.Body)
 	}
 
@@ -91,9 +104,9 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 	if l := mine.Groups[0].Items; l[0].To != "/views/"+people.ID || l[1].To != "/o/person" || l[2].Href != "https://example.org/handbook" {
 		t.Errorf("links = %+v", l)
 	}
-	// Losing read access takes the object, and its view, out of the sidebar.
-	reader := &auth.Context{UserID: "reader", ProfileID: &staff.ID}
-	callAs(t, a, reader, "GET", "/api/nav", "", &mine)
+	// Someone sharing the sidebar without read access gets only the link.
+	helper := &auth.Context{UserID: "helper", ProfileID: &helpers.ID}
+	callAs(t, a, helper, "GET", "/api/nav", "", &mine)
 	if got := titles(mine.Groups); got != "Work:Handbook" {
 		t.Errorf("without access = %q", got)
 	}
@@ -119,12 +132,21 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 		t.Errorf("51 pins = %d", w.Code)
 	}
 
-	// Back to the standard sidebar.
-	if w := callAs(t, a, admin, "DELETE", "/api/admin/profiles/"+staff.ID+"/nav", "", &built); w.Code != http.StatusOK || built.Custom {
-		t.Errorf("reset = %d %+v", w.Code, built)
+	// Deleting the sidebar brings back the standard one.
+	if w := callAs(t, a, admin, "DELETE", "/api/admin/sidebars/"+built.ID, "", nil); w.Code != http.StatusNoContent {
+		t.Errorf("delete = %d %s", w.Code, w.Body)
 	}
 	callAs(t, a, worker, "GET", "/api/nav", "", &mine)
 	if got := titles(mine.Groups); !strings.HasPrefix(got, ":Home") {
 		t.Errorf("after reset = %q", got)
 	}
+}
+
+func hasID(ids []string, id string) bool {
+	for _, x := range ids {
+		if strings.EqualFold(x, id) {
+			return true
+		}
+	}
+	return false
 }

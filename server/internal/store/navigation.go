@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -127,43 +126,6 @@ type NavGroup struct {
 // MaxPins is how many pages one person can pin.
 const MaxPins = 50
 
-// ProfileNav is a profile's own sidebar, or nil when it uses the standard one.
-func ProfileNav(ctx context.Context, d *db.DB, profileID string) ([]NavGroup, error) {
-	if !db.ValidID(profileID) {
-		return nil, nil
-	}
-	var raw []byte
-	err := d.Read.QueryRowContext(ctx, `SELECT nav_groups FROM profile_navs WHERE profile_id = $1`, d.ID(profileID)).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	groups := []NavGroup{}
-	return groups, json.Unmarshal(raw, &groups)
-}
-
-// SaveProfileNav sets a profile's own sidebar.
-func SaveProfileNav(ctx context.Context, d *db.DB, profileID string, groups []NavGroup) error {
-	if groups == nil {
-		groups = []NavGroup{}
-	}
-	for i := range groups {
-		groups[i].Title = strings.TrimSpace(groups[i].Title)
-		if groups[i].Items == nil {
-			groups[i].Items = []NavItem{}
-		}
-	}
-	return upsertJSON(ctx, d, "profile_navs", "profile_id", "nav_groups", profileID, groups)
-}
-
-// ResetProfileNav gives a profile the standard sidebar again.
-func ResetProfileNav(ctx context.Context, d *db.DB, profileID string) error {
-	_, err := d.Write.ExecContext(ctx, `DELETE FROM profile_navs WHERE profile_id = $1`, d.ID(profileID))
-	return err
-}
-
 // UserPins are the pages a person pinned, in their order.
 func UserPins(ctx context.Context, d *db.DB, userID string) ([]NavItem, error) {
 	pins := []NavItem{}
@@ -171,8 +133,8 @@ func UserPins(ctx context.Context, d *db.DB, userID string) ([]NavItem, error) {
 		return pins, nil
 	}
 	var raw []byte
-	err := d.Read.QueryRowContext(ctx, `SELECT pins FROM user_pins WHERE user_id = $1`, d.ID(userID)).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
+	err := d.Read.QueryRowContext(ctx, `SELECT pins FROM users WHERE id = $1`, d.ID(userID)).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && raw == nil) {
 		return pins, nil
 	}
 	if err != nil {
@@ -186,32 +148,10 @@ func SaveUserPins(ctx context.Context, d *db.DB, userID string, pins []NavItem) 
 	if pins == nil {
 		pins = []NavItem{}
 	}
-	return upsertJSON(ctx, d, "user_pins", "user_id", "pins", userID, pins)
-}
-
-// upsertJSON sets the one row a key has in a table holding a JSON value.
-func upsertJSON(ctx context.Context, d *db.DB, table, key, column, id string, value any) error {
-	raw, err := json.Marshal(value)
+	raw, err := json.Marshal(pins)
 	if err != nil {
 		return err
 	}
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	now := d.Time(time.Now())
-	res, err := tx.ExecContext(ctx, `UPDATE `+table+` SET `+column+` = $1, updated_at = $2 WHERE `+key+` = $3`, string(raw), now, d.ID(id))
-	if err != nil {
-		return err
-	}
-	if n, err := res.RowsAffected(); err != nil {
-		return err
-	} else if n == 0 {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO `+table+` (`+key+`, `+column+`, created_at, updated_at) VALUES ($1, $2, $3, $3)`,
-			d.ID(id), string(raw), now); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
+	_, err = d.Write.ExecContext(ctx, `UPDATE users SET pins = $1 WHERE id = $2`, string(raw), d.ID(userID))
+	return err
 }
