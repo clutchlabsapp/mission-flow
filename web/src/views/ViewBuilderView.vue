@@ -322,7 +322,7 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
 
     <p v-if="definition.form" class="help muted">
-      Form entries are for administrators, so only administrators can open this view, whoever it is shared with.
+      Only administrators and the profiles chosen under the form's "Who sees entries" can open this view, whoever it is shared with.
     </p>
     <div class="grid cols-2">
       <div class="field">
