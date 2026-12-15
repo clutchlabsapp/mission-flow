@@ -513,13 +513,58 @@ var pagesSchema = Migration{Name: "0010_pages", Prepare: func(ctx context.Contex
 		return err
 	}
 	f := tx.DB.Flavor
-	return tx.Exec(ctx,
+	if err := tx.Exec(ctx,
 		AddColumnSQL("profiles", Column{Name: "home_page_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
 		AddColumnSQL("profiles", Column{Name: "sidebar_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
 		// The pages a person pinned to the top of their sidebar, in order.
 		AddColumnSQL("users", Column{Name: "pins", Type: JSON}, f),
-	)
+		// At most one default page of each kind.
+		"CREATE UNIQUE INDEX pages_one_default ON pages (kind) WHERE is_default",
+	); err != nil {
+		return err
+	}
+	return tx.Exec(ctx, pageKindChecks(f)...)
 }}
+
+// pageKindChecks make the database itself refuse a profile whose home page
+// is a sidebar, or whose sidebar is a home page, and a page changing kind.
+// A foreign key can only say the page exists.
+func pageKindChecks(f db.Flavor) []string {
+	const wrongKind = "A profile can only use a home page as its home page and a sidebar as its sidebar"
+	const kindFixed = "A page cannot change kind"
+	if f == db.Postgres {
+		return []string{
+			`CREATE FUNCTION profile_page_kinds() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF (NEW.home_page_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.home_page_id) IS DISTINCT FROM 'home')
+					OR (NEW.sidebar_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.sidebar_id) IS DISTINCT FROM 'sidebar') THEN
+					RAISE EXCEPTION '` + wrongKind + `';
+				END IF;
+				RETURN NEW;
+			END $$`,
+			`CREATE TRIGGER profiles_page_kinds BEFORE INSERT OR UPDATE OF home_page_id, sidebar_id ON profiles
+				FOR EACH ROW EXECUTE PROCEDURE profile_page_kinds()`,
+			`CREATE FUNCTION page_kind_fixed() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF NEW.kind <> OLD.kind THEN
+					RAISE EXCEPTION '` + kindFixed + `';
+				END IF;
+				RETURN NEW;
+			END $$`,
+			`CREATE TRIGGER pages_kind_fixed BEFORE UPDATE OF kind ON pages
+				FOR EACH ROW EXECUTE PROCEDURE page_kind_fixed()`,
+		}
+	}
+	when := `WHEN (NEW.home_page_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.home_page_id) IS NOT 'home')
+		OR (NEW.sidebar_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.sidebar_id) IS NOT 'sidebar')
+		BEGIN SELECT RAISE(ABORT, '` + wrongKind + `'); END`
+	return []string{
+		`CREATE TRIGGER profiles_page_kinds_insert BEFORE INSERT ON profiles ` + when,
+		`CREATE TRIGGER profiles_page_kinds_update BEFORE UPDATE OF home_page_id, sidebar_id ON profiles ` + when,
+		`CREATE TRIGGER pages_kind_fixed BEFORE UPDATE OF kind ON pages WHEN NEW.kind <> OLD.kind
+			BEGIN SELECT RAISE(ABORT, '` + kindFixed + `'); END`,
+	}
+}
 
 var pageTables = []Table{
 	{Name: "pages", Columns: columns([]Column{
