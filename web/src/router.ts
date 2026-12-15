@@ -25,7 +25,8 @@ const routes: RouteRecordRaw[] = [
   // Saved reports were the same thing under another name.
   { path: '/reports', redirect: '/views' },
   { path: '/reports/:id', redirect: (to: RouteLocationGeneric) => `/views/${to.params.id}` },
-  { path: '/admin', name: 'admin', component: () => import('./views/admin/AdminHomeView.vue'), meta: { admin: true } },
+  { path: '/admin', name: 'admin', component: () => import('./views/admin/AdminOverviewView.vue'), meta: { admin: true } },
+  { path: '/admin/objects', name: 'admin-objects', component: () => import('./views/admin/AdminHomeView.vue'), meta: { admin: true } },
   { path: '/admin/objects/:object', name: 'admin-object', component: () => import('./views/admin/ObjectBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue'), meta: { admin: true } },

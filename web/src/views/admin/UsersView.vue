@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { UserPublic } from '../../types'
@@ -55,7 +56,12 @@ async function resetPassword(user: UserPublic) {
   if (password) await update(user, { password })
 }
 
-onMounted(load)
+// The Setup overview's New user button opens the form straight away.
+const route = useRoute()
+onMounted(() => {
+  creating.value = !!route.query.new
+  load()
+})
 </script>
 
 <template>

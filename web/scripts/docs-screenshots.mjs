@@ -637,9 +637,16 @@ shot('dashboards', async () => {
   await save('dashboard-builder', page, { fullPage: true })
 })
 
+shot('admin-overview', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, '/admin')
+  await page.waitForSelector('.overview-tile')
+  await save('admin-overview', page, { fullPage: true })
+})
+
 shot('objects', async () => {
   const page = await open()
-  await visit(page, '/admin')
+  await visit(page, '/admin/objects')
   await save('admin-object-manager', page)
   await visit(page, '/admin/objects/transaction')
   await save('admin-object-builder', page, { fullPage: true })

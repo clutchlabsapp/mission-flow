@@ -125,7 +125,8 @@ async function signOut() {
       </template>
       <template v-if="session.user.isAdmin">
         <div class="section">Setup</div>
-        <router-link to="/admin">Object Manager</router-link>
+        <router-link to="/admin">Overview</router-link>
+        <router-link to="/admin/objects">Object Manager</router-link>
         <router-link to="/admin/users">Users</router-link>
         <router-link to="/admin/profiles">Profiles</router-link>
         <router-link to="/admin/home-pages">Home pages</router-link>
