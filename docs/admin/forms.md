@@ -7,7 +7,8 @@ volunteer sign-up, an event registration, an application. Nobody needs an
 account. Each filled-in form is an **entry**, kept with its form and moved
 through the form's own statuses, such as *New*, *In review* and *Done*.
 
-Entries are not records of an object. Only administrators see them. A form
+Entries are not records of an object. Administrators see them, and so do
+the [profiles you choose](#who-sees-entries) for each form. A form
 reaches records in one place only: a [record lookup](#record-lookups)
 question, which saves the id of the record picked.
 
@@ -339,7 +340,7 @@ entries, newest first.
 - **View** shows every answer, repeating rows as a table. Answers to questions
   removed since are shown as text.
 - **Delete entry** erases it for good, and is recorded in the
-  [audit log](audit-log.md).
+  [audit log](audit-log.md). Only administrators can delete entries.
 
 ![A form's entries with status buttons, a status per row, and Report on entries](../images/form-entries.png)
 
@@ -350,6 +351,22 @@ repeating row if you like.
 Each new entry, status change and deletion is also in the
 [change feed](../integrations/events.md#form-entries), so an integration can
 act on it.
+
+## Who sees entries
+
+Administrators see every form's entries. To let other people work through
+a form's entries, tick their profiles under **Who sees entries** in the
+form builder and save. People in those profiles then:
+
+- find **Form entries** in their sidebar, listing the forms shared with
+  them, and open each form's entries there;
+- filter entries, open them and change their status;
+- build and run [views](views.md#views-over-form-entries) over them.
+
+They can't edit the form or delete entries. They see every answer,
+including [encrypted answers](#encrypted-answers), so only
+tick profiles you trust with them. Unticking a profile takes its access
+away straight away.
 
 ## What people filling it in can do
 

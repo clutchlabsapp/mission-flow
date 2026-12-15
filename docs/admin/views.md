@@ -139,8 +139,9 @@ Record lookups show the picked record's name, and grouping by one names each
 group after its record. Calculated answers are plain columns here: filter,
 group and total them like any other.
 
-Only administrators can open a view over form entries, whoever it is shared
-with, and it cannot be an object's default. A form with more than 50,000
+Only administrators and the [profiles that see the form's
+entries](forms.md#who-sees-entries) can open a view over form entries,
+whoever it is shared with, and it cannot be an object's default. A form with more than 50,000
 entries is too big to report on.
 
 ## Who can see a view

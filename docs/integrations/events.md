@@ -82,8 +82,9 @@ on a sign-up the moment it arrives. Ask for only these with `object=formEntry`.
 | `data.answers` | Keyed by each question's name, as shown in the form builder |
 | `prior` | On a status move, the old status |
 
-Only administrators see form entries, so only a token belonging to an
-administrator receives these events.
+Only a token belonging to an administrator receives these events, even
+though [chosen profiles](../admin/forms.md#who-sees-entries) can see a
+form's entries in the app.
 
 ## Filtering
 

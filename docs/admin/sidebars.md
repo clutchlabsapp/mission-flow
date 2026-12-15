@@ -3,8 +3,9 @@
 # Sidebars
 
 The sidebar is the list of links down the left of the app. Until you build
-one, everyone has the standard sidebar: Home, the objects they can read, any
-plugin screens, then Views, Dashboards and Help.
+one, everyone has the standard sidebar: Home, Form entries (for those who
+[see some form's entries](forms.md#who-sees-entries)), the objects they can
+read, any plugin screens, then Views, Dashboards and Help.
 
 **Setup → Sidebars** builds others. One sidebar can be shared by several
 profiles, so a team of coordinators and drivers can use the same one.
