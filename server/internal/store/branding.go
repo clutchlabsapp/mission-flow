@@ -61,32 +61,49 @@ func DefaultBranding() Branding {
 		Light: Palette{Accent: "#1b7f6b", Sidebar: "#08312a"}, Dark: Palette{Accent: "#3dbb9e", Sidebar: "#101c1a"}}
 }
 
-// brandingSetting is the branding as its setting keeps it; the logo is the
-// setting's file.
+// brandingSetting is the look as its setting keeps it. The logo is a
+// setting of its own, so saving one never undoes the other.
 type brandingSetting struct {
 	AppName     string    `json:"appName"`
 	DefaultMode ThemeMode `json:"defaultMode"`
 	Light       Palette   `json:"light"`
 	Dark        Palette   `json:"dark"`
-	LogoType    *string   `json:"logoType"`
+}
+
+// logoSetting is the logo's type; its bytes are the setting's file.
+type logoSetting struct {
+	Type string `json:"type"`
 }
 
 // CurrentBranding reads the branding, or the defaults before any is saved.
+// UpdatedAt is when the logo last changed.
 func CurrentBranding(ctx context.Context, d *db.DB) (Branding, error) {
 	b := DefaultBranding()
 	saved := brandingSetting{AppName: b.AppName, DefaultMode: b.DefaultMode, Light: b.Light, Dark: b.Dark}
-	logo, updated, found, err := Setting(ctx, d, "branding", &saved)
-	if err != nil || !found {
+	if _, _, _, err := Setting(ctx, d, "branding", &saved); err != nil {
 		return b, err
 	}
-	return Branding{AppName: saved.AppName, DefaultMode: saved.DefaultMode, Light: saved.Light, Dark: saved.Dark,
-		Logo: logo, LogoType: saved.LogoType, UpdatedAt: updated}, nil
+	b.AppName, b.DefaultMode, b.Light, b.Dark = saved.AppName, saved.DefaultMode, saved.Light, saved.Dark
+	var logo logoSetting
+	data, updated, found, err := Setting(ctx, d, "logo", &logo)
+	if err != nil || !found || data == nil || logo.Type == "" {
+		return b, err
+	}
+	b.Logo, b.LogoType, b.UpdatedAt = data, &logo.Type, updated
+	return b, nil
 }
 
-// SaveBranding writes the branding setting.
+// SaveBranding writes the name, mode and colours. It leaves the logo alone.
 func SaveBranding(ctx context.Context, d *db.DB, b *Branding) error {
-	b.UpdatedAt = time.Now()
 	return SaveSetting(ctx, d.Write, d, "branding",
-		brandingSetting{AppName: b.AppName, DefaultMode: b.DefaultMode, Light: b.Light, Dark: b.Dark, LogoType: b.LogoType},
-		b.Logo, b.UpdatedAt)
+		brandingSetting{AppName: b.AppName, DefaultMode: b.DefaultMode, Light: b.Light, Dark: b.Dark}, nil, time.Now())
+}
+
+// SaveLogo writes the logo, or removes it when logo is nil.
+func SaveLogo(ctx context.Context, d *db.DB, logo []byte, contentType string) error {
+	if logo == nil {
+		_, err := d.Write.ExecContext(ctx, `DELETE FROM settings WHERE name = $1`, "logo")
+		return err
+	}
+	return SaveSetting(ctx, d.Write, d, "logo", logoSetting{Type: contentType}, logo, time.Now())
 }

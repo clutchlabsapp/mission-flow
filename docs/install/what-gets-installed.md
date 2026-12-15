@@ -23,7 +23,7 @@ Twenty-eight tables get created, and adding fields and objects later never adds 
 | `views`, `dashboards` | Saved [views](../admin/views.md) and the dashboards drawn from them |
 | `forms`, `form_entries` | [Forms](../admin/forms.md) anyone can fill in, and the entries they collect |
 | `pages` | [Home pages](../admin/home-pages.md) and [sidebars](../admin/sidebars.md); each profile points at its own |
-| `settings` | App-wide settings by name: the branding (name, logo and palettes), and one value sealed with `ENCRYPTION_KEY` so startup can tell the right key from a wrong one — see [Encrypted fields](../admin/fields.md#encrypted-fields) |
+| `settings` | App-wide settings by name: the branding (name and palettes), the logo, and one value sealed with `ENCRYPTION_KEY` so startup can tell the right key from a wrong one — see [Encrypted fields](../admin/fields.md#encrypted-fields) |
 | `help_pages` | The in-app [help pages](../admin/help-pages.md) |
 | `email_accounts`, `email_messages` | [Email](../admin/email.md) sending accounts, and the outbox and send log |
 | `plugins`, `plugin_state`, `plugin_logs` | Installed [plugins](../admin/plugins.md) and their code, the data they keep, and their logs |

@@ -155,12 +155,16 @@ func TestSmallTablesFoldWithTheirData(t *testing.T) {
 		t.Fatal(err)
 	}
 	var branding struct {
-		AppName, DefaultMode, LogoType string
-		Light                          map[string]string
+		AppName, DefaultMode string
+		Light                map[string]string
 	}
 	if err := json.Unmarshal([]byte(value), &branding); err != nil || branding.AppName != "Hopewell" || branding.DefaultMode != "dark" ||
-		branding.LogoType != "image/png" || branding.Light["brand"] != "#123456" || len(data) != 3 {
+		branding.Light["brand"] != "#123456" || data != nil {
 		t.Errorf("branding = %s %v %v", value, data, err)
+	}
+	if err := d.Read.QueryRow(`SELECT value, data FROM settings WHERE name = 'logo'`).Scan(&value, &data); err != nil ||
+		!strings.Contains(value, "image/png") || len(data) != 3 {
+		t.Errorf("logo = %s %v %v", value, data, err)
 	}
 	var check string
 	if err := d.Read.QueryRow(`SELECT value FROM settings WHERE name = 'encryptionCheck'`).Scan(&value); err != nil ||

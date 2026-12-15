@@ -143,28 +143,20 @@ func (a *App) uploadLogo(r *http.Request) (any, error) {
 	if !strings.HasPrefix(kind, "image/") {
 		return nil, api.Fail(http.StatusBadRequest, "The logo must be a PNG, JPEG, GIF, WebP or SVG image")
 	}
+	if err := store.SaveLogo(r.Context(), a.DB, logo, kind); err != nil {
+		return nil, err
+	}
 	b, err := store.CurrentBranding(r.Context(), a.DB)
-	if err != nil {
-		return nil, err
-	}
-	b.Logo, b.LogoType = logo, &kind
-	if err := store.SaveBranding(r.Context(), a.DB, &b); err != nil {
-		return nil, err
-	}
-	return b.Public(), nil
+	return b.Public(), err
 }
 
 func (a *App) deleteLogo(r *http.Request) (any, error) {
 	if _, err := auth.RequireAdmin(r); err != nil {
 		return nil, err
 	}
+	if err := store.SaveLogo(r.Context(), a.DB, nil, ""); err != nil {
+		return nil, err
+	}
 	b, err := store.CurrentBranding(r.Context(), a.DB)
-	if err != nil {
-		return nil, err
-	}
-	b.Logo, b.LogoType = nil, nil
-	if err := store.SaveBranding(r.Context(), a.DB, &b); err != nil {
-		return nil, err
-	}
-	return b.Public(), nil
+	return b.Public(), err
 }

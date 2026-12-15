@@ -584,7 +584,7 @@ var pageTables = []Table{
 
 // fewerTables folds three small tables into others: a plugin's code into its
 // row in plugins, and the branding and the encryption key check, each a
-// single row, into settings.
+// single row, into settings; the logo becomes a setting of its own.
 var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context.Context, tx *Tx) error {
 	if err := tx.Create(ctx, append(settingsTables, fileLinkTables...)...); err != nil {
 		return err
@@ -593,10 +593,12 @@ var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context
 	code := func(column string) string {
 		return "(SELECT c." + column + " FROM plugin_code c WHERE c.plugin_id = plugins.plugin_id)"
 	}
-	branding := `json_object('appName', app_name, 'defaultMode', default_mode, 'light', json(light), 'dark', json(dark), 'logoType', logo_type)`
+	branding := `json_object('appName', app_name, 'defaultMode', default_mode, 'light', json(light), 'dark', json(dark))`
+	logo := `json_object('type', logo_type)`
 	check := `json_quote(value)`
 	if f == db.Postgres {
-		branding = `jsonb_build_object('appName', app_name, 'defaultMode', default_mode, 'light', light, 'dark', dark, 'logoType', logo_type)`
+		branding = `jsonb_build_object('appName', app_name, 'defaultMode', default_mode, 'light', light, 'dark', dark)`
+		logo = `jsonb_build_object('type', logo_type)`
 		check = `to_jsonb(value)`
 	}
 	return tx.Exec(ctx,
@@ -606,7 +608,9 @@ var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context
 		// cannot sign in, so its changes show as the plugin's.
 		AddColumnSQL("plugins", Column{Name: "user_id", Type: UUID, References: "users", OnDelete: "SET NULL"}, f),
 		`UPDATE plugins SET logic = `+code("logic")+`, sources = `+code("sources")+`, user_id = `+code("user_id"),
-		`INSERT INTO settings (name, value, data, updated_at) SELECT 'branding', `+branding+`, logo, updated_at FROM branding`,
+		`INSERT INTO settings (name, value, updated_at) SELECT 'branding', `+branding+`, updated_at FROM branding`,
+		`INSERT INTO settings (name, value, data, updated_at) SELECT 'logo', `+logo+`, logo, updated_at FROM branding
+			WHERE logo IS NOT NULL AND logo_type IS NOT NULL`,
 		`INSERT INTO settings (name, value, updated_at) SELECT 'encryptionCheck', `+check+`, created_at FROM encryption_check LIMIT 1`,
 		`DROP TABLE plugin_code`,
 		`DROP TABLE branding`,
