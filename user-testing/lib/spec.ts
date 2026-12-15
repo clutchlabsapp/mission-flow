@@ -1,0 +1,158 @@
+// The shape of a model: what an admin builds for it through Setup. Each
+// model's spec.ts fills these in; lib/admin/ turns them into clicks.
+
+export type FieldType =
+  | 'text' | 'textarea' | 'email' | 'phone' | 'url'
+  | 'number' | 'currency' | 'percent' | 'checkbox'
+  | 'date' | 'datetime' | 'picklist' | 'multipicklist'
+  | 'reference' | 'autoNumber' | 'formula'
+
+export interface FieldSpec {
+  apiName: string
+  label: string
+  type: FieldType
+  required?: boolean
+  /** Picklist values, as labels; each value's name is made from its label. */
+  options?: string[]
+  /** For a reference: the object it points at. */
+  referenceTo?: string
+  /** For a formula. */
+  formula?: string
+  helpText?: string
+}
+
+export interface ObjectSpec {
+  apiName: string
+  label: string
+  plural: string
+  /** The Name field every new object starts with, relabelled; or replaced by
+   *  another field as the record's name. */
+  name?: { label?: string; field?: string }
+  fields: FieldSpec[]
+  /** Fields to add to an object that already exists, such as Person. */
+  existing?: boolean
+}
+
+/** c, r, e, d for create, read, edit, delete; V and M for view all and
+ *  modify all. "re" reads and edits. */
+export type Access = string
+
+export interface ProfileSpec {
+  name: string
+  /** By plural label, as the profile screen lists them: { People: "cre" }. */
+  objects: Record<string, Access>
+}
+
+export interface UserSpec {
+  /** Who they are in the model, such as "Front desk". */
+  role: string
+  name: string
+  email: string
+  profile: string
+}
+
+/** Fields are named by their labels, as the view builder shows them. */
+export interface FilterSpec {
+  field: string
+  /** As the builder words it: equals, not equal to, less than, at most,
+   *  greater than, at least, contains, starts with, includes, is blank,
+   *  is not blank. */
+  op: string
+  value?: string
+}
+
+export interface ViewSpec {
+  name: string
+  /** The object's API name. */
+  object: string
+  columns: string[]
+  filters?: FilterSpec[]
+  groupBy?: string[]
+  totals?: { fn: 'count' | 'sum' | 'avg' | 'min' | 'max'; field: string }[]
+  sort?: { field: string; direction: 'asc' | 'desc' }
+  /** Profiles it is shared with; none keeps it to admins. */
+  sharedWith?: string[]
+}
+
+export interface TileSpec {
+  view: string
+  /** As the builder words it: Big number, Progress to a target, Column
+   *  chart, Bar chart, Line chart, Pie chart, Donut chart, The view’s own table. */
+  drawAs: string
+  title?: string
+  /** "count", or a total of the view's, such as "sum:paidAmount". */
+  figure?: string
+}
+
+export interface DashboardSpec {
+  name: string
+  tiles: TileSpec[]
+  sharedWith?: string[]
+}
+
+export interface QuestionSpec {
+  label: string
+  /** What formulas call it; made from the label when left out. */
+  name?: string
+  type: FieldType | 'repeat'
+  required?: boolean
+  options?: string[]
+  /** For a record lookup question: the object, the fields each choice
+   *  shows, and the fields the form's formulas may read (by label). */
+  lookupOf?: string
+  lookupShows?: string[]
+  lookupReads?: string[]
+  /** For a calculated question, and how its answer is shown, such as
+   *  "Amount of money". */
+  formula?: string
+  shownAs?: string
+  /** A repeating question's own questions. */
+  rows?: QuestionSpec[]
+  /** Shown only when this is true, such as `concerns = "yes"`. */
+  shownWhen?: string
+}
+
+export interface FormSpec {
+  name: string
+  slug: string
+  title: string
+  questions: QuestionSpec[]
+  statuses?: string[]
+  /** Profiles that see and process its entries. */
+  entryProfiles?: string[]
+}
+
+export type HomeItemSpec = { view: string; rows?: number } | { dashboard: string } | { form: string } | { newRecord: string }
+
+export interface HomePageSpec {
+  name: string
+  /** As the builder names it: One column, Two columns, Narrow left… */
+  layout: string
+  /** What goes in each column, in order. */
+  columns: HomeItemSpec[][]
+  profiles: string[]
+}
+
+/** A sidebar link as the builder offers it: its kind and its title, such
+ *  as { type: 'Object', title: 'Courses' } or { type: 'App page', title: 'Home' }. */
+export interface SidebarItemSpec { type: string; title: string }
+
+export interface SidebarSpec {
+  name: string
+  groups: { title: string; items: SidebarItemSpec[] }[]
+  profiles: string[]
+}
+
+export interface ModelSpec {
+  name: string
+  objects: ObjectSpec[]
+  /** Fields put on the page of objects that already have a layout. */
+  layouts: { object: string; fields: string[] }[]
+  profiles: ProfileSpec[]
+  users: UserSpec[]
+  views: ViewSpec[]
+  dashboards: DashboardSpec[]
+  forms: FormSpec[]
+  homePages: HomePageSpec[]
+  sidebars: SidebarSpec[]
+}

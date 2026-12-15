@@ -1,0 +1,79 @@
+// Setup › Object Manager, as an admin uses it: new objects, their fields,
+// picklist values, lookups and formulas, then each page's layout.
+import { type Page, expect } from '@playwright/test'
+import { apiNameFrom, box, card, landed, open, tick } from '../ui/basics.ts'
+import type { FieldSpec, ObjectSpec } from '../spec.ts'
+
+export async function createObject(page: Page, object: ObjectSpec) {
+  if (!object.existing) {
+    await open(page, '/admin/objects')
+    await page.getByRole('button', { name: 'New Object' }).click()
+    const draft = card(page, 'New object')
+    await box(draft, 'API name').fill(object.apiName)
+    await box(draft, 'Label').fill(object.label)
+    await box(draft, 'Plural label').fill(object.plural)
+    await draft.getByRole('button', { name: 'Create' }).click()
+    await page.waitForURL(`**/admin/objects/${object.apiName}`)
+  } else {
+    await open(page, `/admin/objects/${object.apiName}`)
+  }
+  await expect(page.getByRole('heading', { level: 1, name: object.plural })).toBeVisible()
+
+  if (object.name?.label) await relabel(page, 'name', object.name.label)
+  for (const field of object.fields) await addField(page, field)
+  if (object.name?.field) await box(card(page, 'Properties'), 'Name field').selectOption(object.name.field)
+  await saveObject(page)
+}
+
+export async function saveObject(page: Page) {
+  await page.getByRole('button', { name: 'Save object' }).click()
+  await landed(page, () => expect(page.locator('.alert-primary', { hasText: 'Saved' })).toBeVisible())
+}
+
+async function relabel(page: Page, apiName: string, label: string) {
+  const row = page.locator('tr', { has: page.locator('td.muted', { hasText: new RegExp(`^${apiName}$`) }) })
+  await row.getByRole('button', { name: 'Edit' }).click()
+  const editor = page.locator('#field-editor')
+  await box(editor, 'Label').fill(label)
+  await editor.getByRole('button', { name: 'Apply' }).click()
+}
+
+export async function addField(page: Page, field: FieldSpec) {
+  await page.getByRole('button', { name: 'Add field' }).click()
+  const editor = page.locator('#field-editor')
+  await box(editor, 'API name').fill(field.apiName)
+  await box(editor, 'Label').fill(field.label)
+  await box(editor, 'Type').selectOption(field.type)
+  if (field.required) await tick(editor, 'Required').check()
+  if (field.helpText) await box(editor, 'Help text').fill(field.helpText)
+  if (field.type === 'reference') await box(editor, 'References').selectOption(field.referenceTo!)
+  if (field.type === 'formula') await box(editor, 'Formula').fill(field.formula!)
+  if (field.options) {
+    for (const option of field.options) {
+      await editor.getByRole('button', { name: 'Add value' }).click()
+      const row = editor.locator('.toolbar').filter({ has: page.locator('input[placeholder=value]') }).last()
+      await row.locator('input[placeholder=value]').fill(apiNameFrom(option))
+      await row.locator('input[placeholder=Label]').fill(option)
+    }
+  }
+  await editor.getByRole('button', { name: 'Apply' }).click()
+  await expect(editor).toHaveCount(0)
+}
+
+/** Puts fields on an object's page, in a section of its own or the first. */
+export async function addToLayout(page: Page, apiName: string, fields: string[], section?: string) {
+  await open(page, `/admin/objects/${apiName}/layout`)
+  await expect(page.getByRole('button', { name: 'Save layout' })).toBeVisible()
+  if (section) {
+    await page.getByRole('button', { name: 'Add section' }).click()
+    await page.locator('.card input.form-control').filter({ hasNot: page.locator('[placeholder]') }).last().fill(section)
+  }
+  const target = section
+    ? page.locator('.card').filter({ has: page.locator('option', { hasText: 'Add field…' }) }).last()
+    : page.locator('.card').filter({ has: page.locator('option', { hasText: 'Add field…' }) }).first()
+  for (const field of fields) {
+    await target.locator('select').filter({ has: page.locator('option', { hasText: 'Add field…' }) }).selectOption(field)
+  }
+  await page.getByRole('button', { name: 'Save layout' }).click()
+  await landed(page, () => expect(page.locator('.alert-primary', { hasText: /saved/i })).toBeVisible())
+}

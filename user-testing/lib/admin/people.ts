@@ -1,0 +1,41 @@
+// Setup › Profiles and Setup › Users: what each kind of person may do, and
+// the staff who sign in.
+import { type Page, expect } from '@playwright/test'
+import { box, landed, open } from '../ui/basics.ts'
+import type { ProfileSpec, UserSpec } from '../spec.ts'
+
+const KEYS: Record<string, string> = { c: 'create', r: 'read', e: 'edit', d: 'delete', V: 'viewAll', M: 'modifyAll' }
+
+export async function createProfile(page: Page, profile: ProfileSpec) {
+  await open(page, '/admin/profiles')
+  page.once('dialog', (dialog) => dialog.accept(profile.name))
+  await page.getByRole('button', { name: 'New Profile' }).click()
+  const row = page.locator('tr', { has: page.getByRole('cell', { name: profile.name, exact: true }) })
+  await row.getByRole('button', { name: 'Edit permissions' }).click()
+  await expect(page.locator('#profile-editor h1')).toHaveText(profile.name)
+  await setAccess(page, profile)
+}
+
+/** Ticks exactly the permissions the spec gives on each object it names. */
+export async function setAccess(page: Page, profile: ProfileSpec) {
+  for (const [plural, access] of Object.entries(profile.objects)) {
+    const object = page.locator('.card').filter({ has: page.locator('.section-title', { hasText: new RegExp(`^\\s*${plural}\\s*(\\?|$)`) }) })
+    await expect(object, `the ${plural} card on ${profile.name}`).toHaveCount(1)
+    for (const [letter, key] of Object.entries(KEYS)) {
+      await object.locator('label', { hasText: new RegExp(`^\\s*${key}\\s*$`) }).locator('input').setChecked(access.includes(letter))
+    }
+  }
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await landed(page, () => expect(page.locator('.alert-primary')).toBeVisible())
+}
+
+export async function createUser(page: Page, user: UserSpec, password: string) {
+  await open(page, '/admin/users')
+  await page.getByRole('button', { name: 'New User' }).click()
+  await box(page, 'Email').fill(user.email)
+  await box(page, 'Name').fill(user.name)
+  await box(page, 'Password').fill(password)
+  await box(page, 'Profile').selectOption({ label: user.profile })
+  await page.getByRole('button', { name: 'Create user' }).click()
+  await landed(page, () => expect(page.getByRole('cell', { name: user.email })).toBeVisible())
+}
