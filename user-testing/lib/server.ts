@@ -2,7 +2,7 @@
 // test meets the app exactly as people get it. Nothing here reaches into
 // the server's code or its database: tests only use the running app.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -77,7 +77,10 @@ export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?
 
   let server: ChildProcess
   const start = async () => {
-    server = spawn(APP, ['serve', '--hostname', '127.0.0.1'], { env, cwd, stdio: ['ignore', 'ignore', 'inherit'] })
+    // The server's log goes next to its database: <db>.log.
+    const log = openSync(`${dbFile}.log`, 'a')
+    server = spawn(APP, ['serve', '--hostname', '127.0.0.1'], { env, cwd, stdio: ['ignore', log, log] })
+    closeSync(log)
     for (let i = 0; ; i++) {
       try {
         if ((await fetch(`${baseURL}/health`)).ok) return
