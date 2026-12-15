@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles}
 }
 
 func timestamps() []Column {
@@ -660,3 +660,9 @@ var settingsTables = []Table{
 		{Name: "updated_at", Type: DateTime},
 	}},
 }
+
+// entryProfiles lets profiles besides administrators see and process a
+// form's entries: the profiles, by id, each form names.
+var entryProfiles = Migration{Name: "0012_entry_profiles", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, AddColumnSQL("forms", Column{Name: "entry_profiles", Type: JSON, Required: true, Default: "'[]'"}, tx.DB.Flavor))
+}}

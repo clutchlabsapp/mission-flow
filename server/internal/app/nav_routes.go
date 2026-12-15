@@ -46,8 +46,8 @@ type navGroupOut struct {
 	Items []navLink `json:"items"`
 }
 
-var navPageTitles = map[string]string{"home": "Home", "views": "Views", "dashboards": "Dashboards", "help": "Help"}
-var navPagePaths = map[string]string{"home": "/", "views": "/views", "dashboards": "/dashboards", "help": "/help"}
+var navPageTitles = map[string]string{"home": "Home", "entries": "Form entries", "views": "Views", "dashboards": "Dashboards", "help": "Help"}
+var navPagePaths = map[string]string{"home": "/", "entries": "/entries", "views": "/views", "dashboards": "/dashboards", "help": "/help"}
 
 // navReader resolves links for one person, reading each kind of thing once.
 type navReader struct {
@@ -156,6 +156,19 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 	switch item.Type {
 	case store.NavPage:
 		out.Title, out.To = navPageTitles[item.Ref], navPagePaths[item.Ref]
+		// Form entries is for those who may see some form's entries.
+		if item.Ref == "entries" {
+			if err := n.load("forms"); err != nil {
+				return nil, err
+			}
+			some := false
+			for _, f := range n.forms {
+				some = some || f.EntriesOpenTo(n.viewer)
+			}
+			if !some {
+				return nil, nil
+			}
+		}
 	case store.NavObject:
 		if err := n.load("objects"); err != nil {
 			return nil, err
@@ -191,7 +204,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 			return nil, err
 		}
 		v, ok := n.views[item.Ref]
-		if !ok || !viewVisible(v, n.viewer) || !viewReadable(v.Definition, n.viewer) {
+		if !ok || !viewVisible(v, n.viewer) || !n.a.viewReadable(n.ctx, v.Definition, n.viewer) {
 			return nil, nil
 		}
 		out.Title, out.To = v.Name, "/views/"+v.ID
@@ -269,7 +282,7 @@ func (n *navReader) standard() ([]store.NavGroup, error) {
 	}
 	groups := []store.NavGroup{}
 	for _, g := range []store.NavGroup{
-		{Items: []store.NavItem{page("home")}},
+		{Items: []store.NavItem{page("home"), page("entries")}},
 		{Title: "Objects", Items: objects},
 		{Title: "Plugins", Items: screens},
 		{Title: "Analyze", Items: []store.NavItem{page("views"), page("dashboards"), page("help")}},

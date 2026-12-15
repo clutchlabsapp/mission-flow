@@ -142,7 +142,7 @@ func TestEncryptedAnswersAreSealedAtRestAndOpenForAdmins(t *testing.T) {
 		t.Errorf("stored in the clear: %s", raw)
 	}
 	var page entryPage
-	if w := callAs(t, a, admin, "GET", "/api/admin/forms/"+made.ID+"/entries", "", &page); w.Code != 200 || page.Entries[0].Data["name"] != "Ann Hidden" {
+	if w := callAs(t, a, admin, "GET", "/api/entry-forms/"+made.ID+"/entries", "", &page); w.Code != 200 || page.Entries[0].Data["name"] != "Ann Hidden" {
 		t.Fatalf("entries: %d %s", w.Code, w.Body)
 	}
 	var feed struct {

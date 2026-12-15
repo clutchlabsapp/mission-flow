@@ -95,7 +95,7 @@ func (a *App) listViews(r *http.Request) (any, error) {
 	}
 	out := []viewSummary{}
 	for _, v := range views {
-		if viewReadable(v.Definition, caller) && viewVisible(v, caller) {
+		if a.viewReadable(r.Context(), v.Definition, caller) && viewVisible(v, caller) {
 			out = append(out, summarizeView(v, caller))
 		}
 	}
@@ -113,7 +113,7 @@ func (a *App) findView(r *http.Request) (*store.SavedView, *auth.Context, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	if v == nil || !viewVisible(*v, caller) || !viewReadable(v.Definition, caller) {
+	if v == nil || !viewVisible(*v, caller) || !a.viewReadable(r.Context(), v.Definition, caller) {
 		return nil, nil, api.Fail(http.StatusNotFound, "View not found")
 	}
 	return v, caller, nil

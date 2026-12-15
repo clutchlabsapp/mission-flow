@@ -81,7 +81,7 @@ func TestLookupsOfferOnlyWhatTheirFilterAllows(t *testing.T) {
 		t.Fatalf("submit: %d %s", w.Code, w.Body)
 	}
 	var page entryPage
-	callAs(t, a, admin, "GET", "/api/admin/forms/"+made.ID+"/entries", "", &page)
+	callAs(t, a, admin, "GET", "/api/entry-forms/"+made.ID+"/entries", "", &page)
 	if page.Entries[0].Data["helper"] != ids["Bo"] || page.Labels[ids["Bo"]] != "Bo" {
 		t.Errorf("entry %+v labels %v", page.Entries[0].Data, page.Labels)
 	}
@@ -167,7 +167,7 @@ func TestLookupsInRowsReadTheirRow(t *testing.T) {
 		t.Fatalf("submit: %d %s", w.Code, w.Body)
 	}
 	var page entryPage
-	callAs(t, a, admin, "GET", "/api/admin/forms/"+made.ID+"/entries", "", &page)
+	callAs(t, a, admin, "GET", "/api/entry-forms/"+made.ID+"/entries", "", &page)
 	if page.Labels[ids["Ann"]] != "Ann" || page.Labels[ids["Bo"]] != "Bo" {
 		t.Errorf("labels %v", page.Labels)
 	}

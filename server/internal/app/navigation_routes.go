@@ -58,7 +58,7 @@ func (a *App) navigation(r *http.Request) (any, error) {
 		return nil, err
 	}
 	for _, v := range views {
-		if viewReadable(v.Definition, caller) && viewVisible(v, caller) {
+		if a.viewReadable(ctx, v.Definition, caller) && viewVisible(v, caller) {
 			out.Views = append(out.Views, navigationItem{
 				ID: v.ID, Name: v.Name, ObjectAPIName: v.ObjectAPIName, CanEdit: summarizeView(v, caller).CanEdit,
 			})
@@ -80,16 +80,19 @@ func (a *App) navigation(r *http.Request) (any, error) {
 	for _, p := range pages {
 		out.Help = append(out.Help, navigationItem{ID: p.Slug, Name: p.Title})
 	}
-	if !caller.IsAdmin {
-		return out, nil
-	}
-
+	// Forms are those whose entries the caller may see; administrators
+	// may also edit them.
 	all, err := forms.List(ctx, a.DB)
 	if err != nil {
 		return nil, err
 	}
 	for _, f := range all {
-		out.Forms = append(out.Forms, navigationItem{ID: f.ID, Name: f.Name})
+		if f.EntriesOpenTo(caller) {
+			out.Forms = append(out.Forms, navigationItem{ID: f.ID, Name: f.Name, CanEdit: caller.IsAdmin})
+		}
+	}
+	if !caller.IsAdmin {
+		return out, nil
 	}
 	users, err := store.Users(ctx, a.DB)
 	if err != nil {

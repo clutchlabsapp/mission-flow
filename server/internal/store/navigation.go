@@ -38,7 +38,7 @@ const (
 )
 
 // NavPages are the app's own pages a sidebar can link to.
-var NavPages = []string{"home", "views", "dashboards", "help"}
+var NavPages = []string{"home", "entries", "views", "dashboards", "help"}
 
 func (k *NavItemType) UnmarshalJSON(data []byte) error {
 	return meta.DecodeEnum(data, k, NavPage, NavObject, NavView, NavDashboard, NavForm, NavScreen, NavHelp, NavLink, NavRecord)
