@@ -57,7 +57,11 @@ async function resetPassword(user: UserPublic) {
   if (password) await update(user, { password })
 }
 
-onMounted(load)
+// The Setup overview's New user button opens the form straight away.
+onMounted(() => {
+  creating.value = !!route.query.new
+  load()
+})
 </script>
 
 <template>

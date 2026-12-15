@@ -501,3 +501,41 @@ export function formDetail(fields: FieldDef[], label = 'Entries'): ObjectDetail 
     fieldAccess: {},
   }
 }
+
+export type HomeItemType = 'view' | 'dashboard' | 'form' | 'newRecord'
+
+/** One piece of a home page, as an administrator sets it. */
+export interface HomeItem {
+  type: HomeItemType
+  /** A view, dashboard or form's id, or for a new record the object's API name. */
+  ref: string
+  title?: string | null
+  /** How many of a view's rows show. */
+  rows?: number
+}
+
+/** A home page, as the builder edits it. */
+export interface HomePageDef {
+  id: string
+  name: string
+  layout: string
+  regions: HomeItem[][]
+  isDefault: boolean
+  profiles: string[]
+  updatedAt?: string
+}
+
+/** One piece of a home page as the person opening it sees it. */
+export interface HomeBlock extends HomeItem {
+  name: string
+  object?: string
+  slug?: string
+}
+
+/** The caller's home page, holding only what they may see. */
+export interface HomeOut {
+  id: string
+  name: string
+  layout: string
+  regions: HomeBlock[][]
+}

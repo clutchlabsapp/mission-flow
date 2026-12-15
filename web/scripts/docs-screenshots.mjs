@@ -330,6 +330,31 @@ for (const [name, email, profile] of [
 await post('/admin/tokens', { name: 'n8n — nightly sync', userId: users['Integration Service'], expiresAt: '2027-01-31T00:00:00Z' })
 await post('/admin/tokens', { name: 'Windmill', userId: users['Integration Service'] })
 
+// A sidebar the coordinators share, and a few pins for the admin, so the
+// nav shot shows a Pinned group.
+const navItem = (type, ref, title) => ({ type, ref, ...(title ? { title } : {}) })
+ids.sidebar = (await post('/admin/sidebars', {
+  name: 'Volunteer team', profiles: [profiles['Volunteer Coordinator']],
+  groups: [
+    { title: '', items: [navItem('page', 'home')] },
+    { title: 'Volunteers', items: [navItem('object', 'person'), navItem('object', 'task'), navItem('object', 'interaction')] },
+    { title: 'Events', items: [navItem('object', 'initiative'), navItem('form', ids.galaForm, 'Gala sign-up')] },
+    { title: 'Help', items: [navItem('page', 'help'), navItem('link', 'https://hopewell.example.org/handbook', 'Volunteer handbook')] },
+  ],
+})).id
+await put('/nav/pins', { pins: [navItem('record', `person/${ids.mei}`), navItem('record', `initiative/${ids.gala}`), navItem('view', ids.byStage)] })
+
+// A home page for staff. It is not the default, so the admin's home (the
+// 'home' shot) keeps the plain object cards.
+ids.homePage = (await post('/admin/home-pages', {
+  name: 'Staff home', layout: '25-50-25', isDefault: false, profiles: [profiles['Standard User']],
+  regions: [
+    [{ type: 'newRecord', ref: 'task', title: 'Add a task' }],
+    [{ type: 'dashboard', ref: ids.dashboard }],
+    [{ type: 'view', ref: allTasks.id, title: 'Due next', rows: 5 }, { type: 'view', ref: allPeople.id, title: 'People', rows: 5 }],
+  ],
+})).id
+
 await post(`/views/${ids.byStage}/exported`, { rows: 4 })
 
 // Two email accounts, one still waiting for its Microsoft sign-in, and an
@@ -612,9 +637,16 @@ shot('dashboards', async () => {
   await save('dashboard-builder', page, { fullPage: true })
 })
 
+shot('admin-overview', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, '/admin')
+  await page.waitForSelector('.overview-tile')
+  await save('admin-overview', page, { fullPage: true })
+})
+
 shot('objects', async () => {
   const page = await open()
-  await visit(page, '/admin')
+  await visit(page, '/admin/objects')
   await save('admin-object-manager', page)
   await visit(page, '/admin/objects/transaction')
   await save('admin-object-builder', page, { fullPage: true })
@@ -704,6 +736,23 @@ shot('email', async () => {
   await visit(mei, `/o/person/${ids.mei}`)
   await card(mei, 'Emails').locator('.email-row').first().click()
   await save('record-emails', card(mei, 'Emails'))
+})
+
+shot('home-pages', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, `/admin/home-pages/${ids.homePage}`)
+  await save('home-page-builder', page, { fullPage: true })
+  // Preview as an admin; the note saying it is a preview is not the point.
+  await visit(page, `/?page=${ids.homePage}`)
+  await page.addStyleTag({ content: '.alert-info { display: none }' })
+  await page.waitForTimeout(500)
+  await save('home-page', page, { fullPage: true })
+})
+
+shot('sidebar-builder', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, `/admin/sidebars/${ids.sidebar}`)
+  await save('sidebar-builder', page, { fullPage: true })
 })
 
 shot('branding', async () => {

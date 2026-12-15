@@ -32,7 +32,7 @@ type Image struct {
 // SaveImage stores an uploaded picture under a name made from its file
 // name, kept clear of the shipped pictures' and of earlier uploads', and
 // returns the name. Its bytes go in the files table, once however often
-// they are uploaded, as record attachments' do.
+// they are uploaded, as record attachments' do, and a file link names it.
 func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, content []byte, declared string, by *string) (string, error) {
 	if len(content) == 0 {
 		return "", api.Fail(http.StatusBadRequest, "The file is empty")
@@ -66,7 +66,7 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 		if err := tx.QueryRowContext(ctx, `SELECT id FROM files WHERE sha256 = $1`, digest).Scan(&fileID); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO help_images (id, name, file_id, uploaded_by, created_at) VALUES ($1, $2, $3, $4, $5)`,
+		_, err = tx.ExecContext(ctx, `INSERT INTO file_links (id, name, file_id, role, created_by, created_at) VALUES ($1, $2, $3, 'help', $4, $5)`,
 			d.ID(db.NewID()), name, d.ID(fileID.ID), editor, now)
 		return err
 	})
@@ -90,7 +90,7 @@ func freeImageName(ctx context.Context, tx *sql.Tx, docs fs.FS, filename, ext st
 			continue
 		}
 		var count int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM help_images WHERE name = $1`, name).Scan(&count); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM file_links WHERE name = $1`, name).Scan(&count); err != nil {
 			return "", err
 		}
 		if count == 0 {
@@ -103,8 +103,8 @@ func freeImageName(ctx context.Context, tx *sql.Tx, docs fs.FS, filename, ext st
 // with; nil when there is neither.
 func ImageByName(ctx context.Context, d *db.DB, docs fs.FS, name string) (*Image, error) {
 	var image Image
-	err := d.Read.QueryRowContext(ctx, `SELECT f.bytes, f.content_type, f.sha256 FROM help_images h
-		JOIN files f ON f.id = h.file_id WHERE h.name = $1`, name).Scan(&image.Bytes, &image.ContentType, &image.ETag)
+	err := d.Read.QueryRowContext(ctx, `SELECT f.bytes, f.content_type, f.sha256 FROM file_links h
+		JOIN files f ON f.id = h.file_id WHERE h.name = $1 AND h.role = 'help'`, name).Scan(&image.Bytes, &image.ContentType, &image.ETag)
 	if err == nil {
 		return &image, nil
 	}

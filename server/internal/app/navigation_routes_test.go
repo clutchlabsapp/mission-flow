@@ -30,13 +30,16 @@ func TestNavigationListsOnlyWhatTheCallerMayOpen(t *testing.T) {
 	if len(seen.Views) != 1 || seen.Views[0].Name != "Everyone" {
 		t.Errorf("views = %+v", seen.Views)
 	}
-	if len(seen.Users)+len(seen.Profiles)+len(seen.Forms)+len(seen.Fields) != 0 {
+	if len(seen.Users)+len(seen.Profiles)+len(seen.Forms)+len(seen.Fields)+len(seen.HomePages)+len(seen.Sidebars) != 0 {
 		t.Errorf("admin lists shown: %+v", seen)
 	}
 
+	callAs(t, a, admin, "POST", "/api/admin/home-pages", `{"name":"Front desk","layout":"100","regions":[[]]}`, nil)
+	callAs(t, a, admin, "POST", "/api/admin/sidebars", `{"name":"Drivers","groups":[]}`, nil)
 	var all navigation
 	callAs(t, a, admin, "GET", "/api/navigation", "", &all)
-	if len(all.Views) != 3 || len(all.Users) != 1 || all.Users[0].Name != "Ada" {
+	if len(all.Views) != 3 || len(all.Users) != 1 || all.Users[0].Name != "Ada" ||
+		len(all.HomePages) != 1 || all.HomePages[0].Name != "Front desk" || len(all.Sidebars) != 1 || all.Sidebars[0].Name != "Drivers" {
 		t.Errorf("admin = %+v", all)
 	}
 	found := false

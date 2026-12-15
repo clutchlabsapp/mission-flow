@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { api } from './api'
+import type { NavGroupOut, NavItem, NavLink } from './nav'
 import { forgetRecents } from './navigator/recent'
 import type { ScreenLink } from './pluginScreens'
 import type { ObjectSummary, PermissionSet, UserPublic } from './types'
@@ -13,6 +14,9 @@ interface SessionState {
   loaded: boolean
   /** The server's release, such as 0.1.0. */
   version: string
+  /** The sidebar's groups, for this person's profile, and their pins. */
+  nav: NavGroupOut[]
+  pins: NavLink[]
 }
 
 export const session = reactive<SessionState>({
@@ -22,6 +26,8 @@ export const session = reactive<SessionState>({
   screens: [],
   loaded: false,
   version: '',
+  nav: [],
+  pins: [],
 })
 
 /** Reads the server's release number, which the navigation shows. */
@@ -46,6 +52,8 @@ export async function loadSession() {
     session.permissions = null
     session.objects = []
     session.screens = []
+    session.nav = []
+    session.pins = []
   } finally {
     session.loaded = true
   }
@@ -57,9 +65,28 @@ export async function refreshObjects() {
   const [objects, screens] = await Promise.all([
     api.get<ObjectSummary[]>('/metadata/objects'),
     api.get<ScreenLink[]>('/plugin-screens').catch(() => [] as ScreenLink[]),
+    refreshNav(),
   ])
   session.objects = objects
   session.screens = screens
+}
+
+/** Reloads the sidebar: after a profile's sidebar changes, or what is in it
+ *  is added, renamed or taken away. A failure leaves the old one. */
+export async function refreshNav() {
+  try {
+    const nav = await api.get<{ groups: NavGroupOut[]; pins: NavLink[] }>('/nav')
+    session.nav = nav.groups
+    session.pins = nav.pins
+  } catch {
+    // Keep what is showing.
+  }
+}
+
+/** Saves the person's pins, in this order, and shows them as the server
+ *  resolved them. */
+export async function savePins(pins: NavItem[]) {
+  session.pins = await api.put<NavLink[]>('/nav/pins', { pins })
 }
 
 export async function login(email: string, password: string) {
@@ -82,5 +109,7 @@ export async function logout() {
   session.permissions = null
   session.objects = []
   session.screens = []
+  session.nav = []
+  session.pins = []
   session.version = ''
 }

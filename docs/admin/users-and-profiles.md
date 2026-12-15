@@ -21,6 +21,11 @@ New objects are not automatically added to existing profiles. After creating an
 object, open each profile that should see it and grant access, or nobody but
 administrators will know it exists.
 
+### A profile's sidebar
+
+Each profile can have its own arrangement of the sidebar, which several
+profiles can share. See [Sidebars](sidebars.md).
+
 ### Users
 
 **Setup → Users.**

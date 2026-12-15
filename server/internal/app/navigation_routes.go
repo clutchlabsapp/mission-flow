@@ -25,7 +25,8 @@ type navigationItem struct {
 
 // navigation lists the named pages behind the search box's "go to"
 // results: views, dashboards and help pages the caller may open, and for
-// admins forms, users, profiles and every object's fields. Objects and
+// admins forms, users, profiles, home pages, sidebars and every object's
+// fields. Objects and
 // plugin screens the web app already has. Each list goes through the same
 // checks as the page it leads to, so nothing appears that would not open.
 type navigation struct {
@@ -36,6 +37,8 @@ type navigation struct {
 	Users      []navigationItem `json:"users"`
 	Profiles   []navigationItem `json:"profiles"`
 	Fields     []navigationItem `json:"fields"`
+	HomePages  []navigationItem `json:"homePages"`
+	Sidebars   []navigationItem `json:"sidebars"`
 }
 
 func (a *App) navigation(r *http.Request) (any, error) {
@@ -47,6 +50,7 @@ func (a *App) navigation(r *http.Request) (any, error) {
 	out := navigation{
 		Views: []navigationItem{}, Dashboards: []navigationItem{}, Help: []navigationItem{},
 		Forms: []navigationItem{}, Users: []navigationItem{}, Profiles: []navigationItem{}, Fields: []navigationItem{},
+		HomePages: []navigationItem{}, Sidebars: []navigationItem{},
 	}
 
 	views, err := store.Views(ctx, a.DB, "")
@@ -104,6 +108,19 @@ func (a *App) navigation(r *http.Request) (any, error) {
 	}
 	for _, p := range profiles {
 		out.Profiles = append(out.Profiles, navigationItem{ID: p.ID, Name: p.Name})
+	}
+	for _, kind := range []store.PageKind{store.PageHome, store.PageSidebar} {
+		pages, err := store.Pages(ctx, a.DB, kind)
+		if err != nil {
+			return nil, err
+		}
+		into := &out.HomePages
+		if kind == store.PageSidebar {
+			into = &out.Sidebars
+		}
+		for _, p := range pages {
+			*into = append(*into, navigationItem{ID: p.ID, Name: p.Name})
+		}
 	}
 	schemas, err := store.Schemas(ctx, a.DB)
 	if err != nil {

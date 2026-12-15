@@ -1,0 +1,42 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+)
+
+// A setting is one named value the whole app has, such as the branding,
+// kept as JSON, with an optional file beside it, such as the logo.
+
+// Setting reads a setting into value. Found is false when it was never saved.
+func Setting(ctx context.Context, d *db.DB, name string, value any) (data []byte, updated time.Time, found bool, err error) {
+	var raw []byte
+	var at db.NullTime
+	err = d.Read.QueryRowContext(ctx, `SELECT value, data, updated_at FROM settings WHERE name = $1`, name).Scan(&raw, &data, &at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, time.Time{}, false, nil
+	}
+	if err != nil {
+		return nil, time.Time{}, false, err
+	}
+	return data, at.Time, true, json.Unmarshal(raw, value)
+}
+
+// SaveSetting writes a setting, and its file, replacing what was there.
+func SaveSetting(ctx context.Context, q interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}, d *db.DB, name string, value any, data []byte, at time.Time) error {
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	_, err = q.ExecContext(ctx, `INSERT INTO settings (name, value, data, updated_at) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (name) DO UPDATE SET value = excluded.value, data = excluded.data, updated_at = excluded.updated_at`,
+		name, string(raw), data, d.Time(at))
+	return err
+}

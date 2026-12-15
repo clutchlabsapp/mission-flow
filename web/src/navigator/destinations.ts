@@ -7,7 +7,7 @@ import { score } from './match.ts'
  *  name, such as the People object and the Users setup page. */
 export type Tag =
   | 'Page' | 'Object' | 'New' | 'View' | 'Dashboard' | 'Help' | 'Setup'
-  | 'Field' | 'User' | 'Profile' | 'Form' | 'Plugin' | 'Action' | 'Record'
+  | 'Field' | 'User' | 'Profile' | 'Form' | 'Home page' | 'Sidebar' | 'Plugin' | 'Action' | 'Record'
 
 export interface Destination {
   key: string
@@ -42,6 +42,8 @@ export interface NavigationData {
   users: NavigationItem[]
   profiles: NavigationItem[]
   fields: NavigationItem[]
+  homePages?: NavigationItem[]
+  sidebars?: NavigationItem[]
 }
 
 /** The page the person is on, for the actions that fit it. */
@@ -62,7 +64,9 @@ export const COVERED_ROUTES = [
   'views', 'view-new', 'view-run', 'view-edit',
   'dashboards', 'dashboard-new', 'dashboard', 'dashboard-edit',
   'plugin-screen', 'help',
-  'admin', 'admin-object', 'admin-layout', 'admin-users', 'admin-profiles', 'admin-branding',
+  'admin', 'admin-objects', 'admin-object', 'admin-layout',
+  'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
+  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-branding',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
   'admin-form-entries', 'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit',
 ]
@@ -83,7 +87,13 @@ const PAGES: Page[] = [
   { path: '/dashboards', label: 'Dashboards', keywords: ['charts', 'analyze'] },
   { path: '/dashboards/new', label: 'New dashboard', keywords: ['create dashboard', 'add dashboard'], action: true },
   { path: '/help', label: 'Help', keywords: ['docs', 'documentation', 'guide', 'manual'] },
-  { path: '/admin', label: 'Object Manager', keywords: [...SETUP, 'objects', 'schema', 'fields'], admin: true },
+  { path: '/admin', label: 'Setup overview', keywords: [...SETUP, 'overview', 'storage', 'database size', 'system'], admin: true },
+  { path: '/admin/objects', label: 'Object Manager', keywords: [...SETUP, 'objects', 'schema', 'fields'], admin: true },
+  { path: '/admin/objects?new=1', label: 'New object', keywords: ['create object', 'add object', 'new record type'], admin: true, action: true },
+  { path: '/admin/home-pages', label: 'Home pages', keywords: [...SETUP, 'home', 'landing', 'layout'], admin: true },
+  { path: '/admin/home-pages/new', label: 'New home page', keywords: ['create home page', 'add home page'], admin: true, action: true },
+  { path: '/admin/sidebars', label: 'Sidebars', keywords: [...SETUP, 'menu', 'navigation', 'nav'], admin: true },
+  { path: '/admin/sidebars/new', label: 'New sidebar', keywords: ['create sidebar', 'add sidebar', 'new menu'], admin: true, action: true },
   { path: '/admin/users', label: 'Users', keywords: [...SETUP, 'people', 'accounts', 'logins', 'staff'], admin: true },
   { path: '/admin/profiles', label: 'Profiles', keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
   { path: '/admin/branding', label: 'Branding', keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },
@@ -149,6 +159,12 @@ export function destinations(inputs: Inputs): Destination[] {
   for (const f of navigation.forms) {
     out.push({ key: `form:${f.id}`, label: f.name, to: `/admin/forms/${f.id}`, tag: 'Form', keywords: ['form'] })
     out.push({ key: `form-entries:${f.id}`, label: `${f.name} entries`, to: `/admin/forms/${f.id}/entries`, tag: 'Form', keywords: ['submissions', 'responses'] })
+  }
+  for (const p of navigation.homePages ?? []) {
+    out.push({ key: `home-page:${p.id}`, label: p.name, to: `/admin/home-pages/${p.id}`, tag: 'Home page', keywords: ['home page'] })
+  }
+  for (const s of navigation.sidebars ?? []) {
+    out.push({ key: `sidebar:${s.id}`, label: s.name, to: `/admin/sidebars/${s.id}`, tag: 'Sidebar', keywords: ['sidebar', 'menu'] })
   }
   for (const u of navigation.users) {
     out.push({ key: `user:${u.id}`, label: u.name, detail: u.detail, to: `/admin/users#user-${u.id}`, tag: 'User', keywords: [u.detail ?? ''] })

@@ -38,6 +38,13 @@ const (
 	// AuditFormEntryDeleted is an entry erased; nothing keeps a copy.
 	AuditFormEntryDeleted = "form.entryDeleted"
 
+	AuditHomePageCreated = "homePage.created"
+	AuditHomePageUpdated = "homePage.updated"
+	AuditHomePageDeleted = "homePage.deleted"
+	AuditSidebarCreated  = "sidebar.created"
+	AuditSidebarUpdated  = "sidebar.updated"
+	AuditSidebarDeleted  = "sidebar.deleted"
+
 	AuditHelpCreated  = "help.created"
 	AuditHelpUpdated  = "help.updated"
 	AuditHelpMoved    = "help.moved"
@@ -111,7 +118,10 @@ type AuditQuery struct {
 	Action  string
 	ActorID string
 	// Search matches part of the actor's email, or the target id exactly.
-	Search   string
+	Search string
+	// Families keeps only actions of these families, such as "object" for
+	// object.created and object.updated.
+	Families []string
 	Page     int
 	PageSize int
 }
@@ -151,6 +161,13 @@ func ReadAudit(ctx context.Context, d *db.DB, q AuditQuery) (AuditPage, error) {
 		where = append(where, sqlq.Text("a.action = ?", q.Action))
 	default:
 		where = append(where, sqlq.Text("a.action LIKE ? ESCAPE '\\'", escapeLike(q.Action)+".%"))
+	}
+	if len(q.Families) > 0 {
+		ors := make([]sqlq.Frag, len(q.Families))
+		for i, family := range q.Families {
+			ors[i] = sqlq.Text("a.action LIKE ? ESCAPE '\\'", escapeLike(family)+".%")
+		}
+		where = append(where, sqlq.Q("(", sqlq.Join(" OR ", ors), ")"))
 	}
 	if q.ActorID != "" {
 		if !db.ValidID(q.ActorID) {

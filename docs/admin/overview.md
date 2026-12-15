@@ -1,0 +1,56 @@
+[Documentation](../README.md) › [Administrator Guide](README.md) › Setup overview
+
+# Setup overview
+
+**Setup → Overview** is the first page of Setup. It shows what the system
+holds, what takes up the database's space, and the last few changes to how
+it is set up.
+
+![The Setup overview with shortcuts, counts, space by table and by record type, and recent changes](../images/admin-overview.png)
+
+## Shortcuts
+
+The buttons at the top start the things administrators make most:
+**New object**, **New user**, **New home page**, **New sidebar** and
+**New form**. Each opens the usual screen, ready to fill in.
+
+## Counts
+
+- **Users:** people who can sign in, how many are active, and how many are
+  administrators. Plugins' own users aren't counted.
+- **Records:** records outside the [recycle bin](recycle-bin.md), and how
+  many record types there are.
+- **Files:** files uploaded to records and help pages, and their total size.
+  A file uploaded more than once is stored, and counted, once.
+- **Database size:** the whole database, and how much of it is files.
+- **Plugins:** plugins installed, and how many are switched on.
+
+## Space by table
+
+How much of the database each table takes, its indexes included. Files are
+stored inside the database, in the `files` table, so it is usually the
+largest. The seven largest tables are listed, and the rest are added up in
+one row.
+
+On SQLite, deleting data doesn't shrink the database file: the space is kept
+for new data to reuse. The overview says how much of the size is that unused
+space.
+
+## Space by record type
+
+Each record type's records, the space their own data takes, and the files on
+them. A file on several records counts once, against the record it was put on
+first. Records in the recycle bin aren't counted. A type marked *(hidden)*
+belongs to an object that was taken out of use, such as by a removed plugin,
+whose records are kept.
+
+## Recent setup changes
+
+The last five changes to how the app is set up: objects, layouts, users,
+profiles, forms, home pages, sidebars, help pages, API tokens, email accounts
+and plugins. Sign-ins and record changes aren't included. **Audit log** opens
+the [whole log](audit-log.md).
+
+---
+
+Next: [The starter schema](starter-schema.md)

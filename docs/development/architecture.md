@@ -205,7 +205,7 @@ The same box navigates the app. `web/src/navigator/destinations.ts` lists
 every place it can jump to and the actions for the current page; a test holds
 that list to the router's route names, so a new page is either listed or
 deliberately left out. Objects and plugin screens come from the session;
-views, dashboards, help pages and, for admins, forms, users, profiles and
+views, dashboards, help pages and, for admins, forms, users, profiles, home pages, sidebars and
 fields come from `GET /api/navigation`, which applies each page's own access
 checks. Matching (`navigator/match.ts`) is word starts and letters in order,
 with synonyms, and what each person opens is ranked up from a per-user list
@@ -298,10 +298,13 @@ columns its layout named, which is why a list screen has no "no view yet" case.
 
 Two tables. `files` holds the bytes, keyed by the SHA-256 of the content: the
 same document uploaded twice is one row, so a policy PDF attached to forty
-records is stored once. `attachments` links a file to a record, with a role
-saying whether it hangs off the record or is referred to from inside its
-content. Both directions are indexed, because both are asked: what is on this
-record, and who may read this file.
+records is stored once. `file_links` says where each file is used. Its role
+says whether the file hangs off a record (`attachment`), is referred to from
+inside the record's content (`inline`), or is a picture help pages show by
+name (`help`). Both directions are indexed, because both are asked: what is
+on this record, and who may read this file. A file is deleted only when no
+link of any role is left, so a help picture with the same bytes as a record's
+file survives that file being taken off the record.
 
 A file is readable through the records it is attached to — if you can read any
 one of them, you can read the file. That is the loosest of the reasonable rules
@@ -382,7 +385,7 @@ routes read them back.
   sealed rather than blank, so a save cannot overwrite the only copy. Text that
   merely looks sealed is encrypted like any other value.
 
-**Key check.** `encryption_check` holds one known value sealed with the key.
+**Key check.** The `encryptionCheck` row of `settings` holds one known value sealed with the key.
 `prepareDatabase` opens it before serving: encrypted fields with no key, or
 with a key that does not open it, stop the app with a `StartupError` before
 anything can be written under the wrong key.
@@ -485,7 +488,7 @@ objects, their records and the plugin's code, and forgets the row.
 with esbuild's Go API from memory into one IIFE that sets `__plugin`. A
 resolver plugin allows only the plugin's own files and the virtual
 `mission-flow` kit, whose functions all call `__mf.call(name, ...args)`.
-`Install` keeps the bundle and sources in `plugin_code`, makes a user of kind
+`Install` keeps the bundle and sources on the plugin's `plugins` row, makes a user of kind
 `plugin` (`<id>@plugins.mission-flow.invalid`) for the plugin to act as, and
 starts its event cursor at the newest event. The user exists only so the
 plugin's changes have an author. Its kind, never its address, is what keeps it
@@ -561,7 +564,7 @@ next start does not add them again.
 Pages render on the server with goldmark, without its unsafe mode, so raw HTML
 and `javascript:` links never reach the browser. Relative `.md` links become
 `/help/<slug>` and `images/` pictures `/api/help/images/<name>`; uploaded
-pictures are rows in `files`, named in `help_images`, and win over shipped
+pictures are rows in `files`, named by a `help` row in `file_links`, and win over shipped
 ones of the same name.
 
 ## Guardrails on schema edits

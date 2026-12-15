@@ -3,19 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
+import { actionLabel, auditLabel as label, type AuditEntry } from '../../audit'
 
-interface AuditEntry {
-  id: number
-  at: string
-  action: string
-  actorId: string | null
-  actorEmail: string | null
-  actorName: string | null
-  targetType: string | null
-  targetId: string | null
-  detail: Record<string, unknown>
-  ip: string | null
-}
 
 const entries = ref<AuditEntry[]>([])
 const actions = ref<string[]>([])
@@ -45,46 +34,6 @@ async function load() {
   }
 }
 
-const LABELS: Record<string, string> = {
-  'auth.signIn': 'Signed in',
-  'auth.signInFailed': 'Sign-in failed',
-  'auth.signOut': 'Signed out',
-  'object.created': 'Object created',
-  'object.updated': 'Object changed',
-  'object.deleted': 'Object deleted',
-  'layout.saved': 'Layout saved',
-  'user.created': 'User created',
-  'user.updated': 'User changed',
-  'profile.created': 'Profile created',
-  'profile.updated': 'Profile changed',
-  'profile.deleted': 'Profile deleted',
-  'token.created': 'API token issued',
-  'token.updated': 'API token changed',
-  'token.revoked': 'API token revoked',
-  'emailAccount.created': 'Email account added',
-  'emailAccount.updated': 'Email account changed',
-  'emailAccount.deleted': 'Email account deleted',
-  'emailAccount.signedIn': 'Email account signed in',
-  'plugin.installed': 'Plugin installed',
-  'plugin.removed': 'Plugin removed',
-  'plugin.erased': 'Plugin deleted',
-  'plugin.screen_access': 'Plugin screen access changed',
-  'view.exported': 'Exported CSV',
-  'form.created': 'Form created',
-  'form.updated': 'Form changed',
-  'form.deleted': 'Form deleted',
-  'form.entryDeleted': 'Form entry deleted',
-  'help.created': 'Help page created',
-  'help.updated': 'Help page changed',
-  'help.moved': 'Help page moved',
-  'help.reset': 'Help page reset',
-  'help.deleted': 'Help page deleted',
-  'help.imageUploaded': 'Help picture uploaded',
-}
-
-function label(entry: AuditEntry) {
-  return LABELS[entry.action] ?? entry.action
-}
 
 function describe(value: unknown): string {
   if (value === null || value === undefined) return '—'
@@ -157,7 +106,7 @@ onMounted(async () => {
             <option v-for="family in families" :key="family" :value="family">{{ family }}</option>
           </optgroup>
           <optgroup label="Exact">
-            <option v-for="a in actions" :key="a" :value="a">{{ LABELS[a] ?? a }}</option>
+            <option v-for="a in actions" :key="a" :value="a">{{ actionLabel(a) }}</option>
           </optgroup>
         </select>
       </div>

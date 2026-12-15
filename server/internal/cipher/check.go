@@ -2,14 +2,13 @@ package cipher
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // The key check is a known value sealed with the key and kept in the
@@ -19,6 +18,8 @@ const (
 	checkPlaintext = "mission-flow encryption check"
 	checkObject    = "_system"
 	checkField     = "encryptionCheck"
+	// checkSetting is the setting the sealed value is kept in.
+	checkSetting = "encryptionCheck"
 )
 
 // Verify refuses to start when there are encrypted fields and the key is
@@ -40,9 +41,9 @@ func (c *Cipher) Verify(ctx context.Context, d *db.DB, schemas []meta.ObjectSche
 			"encrypted with; without it they cannot be read or saved.")
 	}
 	var stored string
-	err := d.Read.QueryRowContext(ctx, `SELECT value FROM encryption_check LIMIT 1`).Scan(&stored)
+	_, _, found, err := store.Setting(ctx, d, checkSetting, &stored)
 	switch {
-	case errors.Is(err, sql.ErrNoRows):
+	case err == nil && !found:
 		return c.WriteCheck(ctx, d)
 	case err != nil:
 		return err
@@ -61,17 +62,5 @@ func (c *Cipher) WriteCheck(ctx context.Context, d *db.DB) error {
 	if err != nil {
 		return err
 	}
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `DELETE FROM encryption_check`); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO encryption_check (id, value, created_at) VALUES ($1, $2, $3)`,
-		db.NewID(), sealed, d.Time(time.Now())); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return store.SaveSetting(ctx, d.Write, d, checkSetting, sealed, nil, time.Now())
 }

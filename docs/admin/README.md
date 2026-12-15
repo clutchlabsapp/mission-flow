@@ -11,6 +11,7 @@ saving it is the whole operation.
 
 | Page | What's in it |
 | --- | --- |
+| [Setup overview](overview.md) | The first page of Setup: shortcuts, counts, and what takes up the database's space |
 | [The starter schema](starter-schema.md) | The eight objects a new install ships with, and the reasoning behind them |
 | [Objects](objects.md) | Creating objects; labels, name field, sharing model, navigation |
 | [Fields](fields.md) | All seventeen types, with what each accepts and enforces, and encrypting a field |
@@ -21,6 +22,8 @@ saving it is the whole operation.
 | [Permissions](permissions.md) | Object, field and record-ownership access |
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, ownership |
 | [Views](views.md) | List screens and reports in one: filters, totals, groups, form entries, and who sees them |
+| [Home pages](home-pages.md) | The first screen after signing in: layouts, what goes on them, and a page for each profile |
+| [Sidebars](sidebars.md) | The links down the left: groups, order, what's hidden, shared by several profiles |
 | [Field history](field-history.md) | What changed on a record, and choosing what to track |
 | [Audit log](audit-log.md) | Schema, permission, sign-in and export events |
 | [Forms](forms.md) | Pages anyone can fill in, on their own or on your site, and the entries they collect |
@@ -49,4 +52,4 @@ outright to protect data, and knowing which ones saves a wasted afternoon.
 
 ---
 
-Next: [The starter schema](starter-schema.md)
+Next: [Setup overview](overview.md)

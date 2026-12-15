@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { api } from './api'
+import { moved, pinFor, type NavItem, type NavLink } from './nav'
+import { logout, savePins, session } from './session'
 import GlobalSearch from './components/GlobalSearch.vue'
-import { logout, session } from './session'
 import { branding, logoUrl, preference, setMode } from './theme'
 
 const router = useRouter()
@@ -12,8 +14,72 @@ const route = useRoute()
 // tapping a link never leaves it covering the page you asked for.
 const navOpen = ref(false)
 watch(() => route.fullPath, () => (navOpen.value = false))
-// Junction objects (Membership, Participation) are reached from related lists.
-const objects = computed(() => session.objects.filter((o) => o.showInNavigation))
+
+// On a wide screen the navigation can be hidden for more room. The choice is
+// this browser's, so it is remembered here rather than on the server.
+const hiddenKey = 'mf-sidebar-hidden'
+const navHidden = ref(readHidden())
+function readHidden() {
+  try { return localStorage.getItem(hiddenKey) === '1' } catch { return false }
+}
+const narrow = () => window.matchMedia('(max-width: 860px)').matches
+function toggleNav() {
+  if (narrow()) {
+    navOpen.value = !navOpen.value
+    return
+  }
+  navHidden.value = !navHidden.value
+  try { localStorage.setItem(hiddenKey, navHidden.value ? '1' : '0') } catch { /* not remembered */ }
+}
+
+// Pins: the pages this person keeps at the top of the sidebar.
+const target = computed(() => pinFor(route))
+const samePath = (link: NavLink) => !!link.to && link.to.toLowerCase() === route.path.toLowerCase()
+const pinnedAt = computed(() => session.pins.findIndex(samePath))
+const pinBusy = ref(false)
+const pinError = ref('')
+const asItems = (links: NavLink[]): NavItem[] => links.map((l) => ({ type: l.type, ref: l.ref }))
+
+async function togglePin() {
+  if (!target.value || pinBusy.value) return
+  pinBusy.value = true
+  pinError.value = ''
+  try {
+    const items = asItems(session.pins)
+    if (pinnedAt.value >= 0) {
+      items.splice(pinnedAt.value, 1)
+    } else if (target.value.item) {
+      items.push(target.value.item)
+    } else if (target.value.helpSlug) {
+      const page = await api.get<{ id: string }>(`/help/pages/${target.value.helpSlug}`)
+      items.push({ type: 'help', ref: page.id })
+    }
+    await savePins(items)
+  } catch (e) {
+    pinError.value = e instanceof Error ? e.message : 'Could not change your pins'
+  } finally {
+    pinBusy.value = false
+  }
+}
+
+async function unpin(i: number) {
+  const items = asItems(session.pins)
+  items.splice(i, 1)
+  await savePins(items).catch(() => undefined)
+}
+
+// Reordering pins: drag one onto another, or Alt+Up/Down on a focused pin.
+const dragFrom = ref<number | null>(null)
+async function movePin(from: number, to: number) {
+  if (from === to || to < 0 || to >= session.pins.length) return
+  const before = session.pins
+  session.pins = moved(session.pins, from, to)
+  await savePins(asItems(session.pins)).catch(() => (session.pins = before))
+}
+function dropOn(i: number) {
+  if (dragFrom.value !== null) movePin(dragFrom.value, i)
+  dragFrom.value = null
+}
 
 function toggleTheme() {
   setMode(preference.resolved === 'dark' ? 'light' : 'dark')
@@ -29,34 +95,43 @@ async function signOut() {
   <div v-if="!session.user || route.meta.bare" class="main">
     <router-view />
   </div>
-  <div v-else class="layout" :class="{ 'nav-open': navOpen }">
+  <div v-else class="layout" :class="{ 'nav-open': navOpen, 'nav-hidden': navHidden }">
     <div v-if="navOpen" class="nav-backdrop" @click="navOpen = false"></div>
     <nav class="sidebar" @keydown.esc="navOpen = false">
       <router-link to="/" class="brand">
         <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="brand-logo" />
         <span v-else>{{ branding.appName }}</span>
       </router-link>
-      <router-link to="/">Home</router-link>
-      <div class="section">Objects</div>
-      <router-link v-for="o in objects" :key="o.apiName" :to="`/o/${o.apiName}`">
-        {{ o.labelPlural }}
-      </router-link>
-      <template v-if="session.screens.length">
-        <div class="section">Plugins</div>
-        <router-link
-          v-for="s in session.screens" :key="`${s.plugin}/${s.screen}`"
-          :to="`/p/${s.plugin}/${s.screen}`" :title="s.pluginName"
-        >{{ s.title }}</router-link>
+      <template v-if="session.pins.length">
+        <div class="section">Pinned</div>
+        <div
+          v-for="(pin, i) in session.pins" :key="`${pin.type}:${pin.ref}`"
+          class="pin" :class="{ dragging: dragFrom === i }" draggable="true"
+          @dragstart="dragFrom = i" @dragend="dragFrom = null" @dragover.prevent @drop.prevent="dropOn(i)"
+        >
+          <router-link
+            v-if="pin.to" :to="pin.to" title="Drag, or press Alt and an arrow key, to reorder"
+            @keydown.alt.up.prevent="movePin(i, i - 1)" @keydown.alt.down.prevent="movePin(i, i + 1)"
+          >{{ pin.title }}</router-link>
+          <a v-else :href="pin.href" target="_blank" rel="noopener">{{ pin.title }}</a>
+          <button type="button" class="unpin" :aria-label="`Unpin ${pin.title}`" title="Unpin" @click="unpin(i)">✕</button>
+        </div>
       </template>
-      <div class="section">Analyze</div>
-      <router-link to="/views">Views</router-link>
-      <router-link to="/dashboards">Dashboards</router-link>
-      <router-link to="/help">Help</router-link>
+      <template v-for="(group, g) in session.nav" :key="g">
+        <div v-if="group.title" class="section">{{ group.title }}</div>
+        <template v-for="link in group.items" :key="`${link.type}:${link.ref}`">
+          <router-link v-if="link.to" :to="link.to">{{ link.title }}</router-link>
+          <a v-else :href="link.href" target="_blank" rel="noopener">{{ link.title }} <span aria-hidden="true">↗</span></a>
+        </template>
+      </template>
       <template v-if="session.user.isAdmin">
         <div class="section">Setup</div>
-        <router-link to="/admin">Object Manager</router-link>
+        <router-link to="/admin">Overview</router-link>
+        <router-link to="/admin/objects">Object Manager</router-link>
         <router-link to="/admin/users">Users</router-link>
         <router-link to="/admin/profiles">Profiles</router-link>
+        <router-link to="/admin/home-pages">Home pages</router-link>
+        <router-link to="/admin/sidebars">Sidebars</router-link>
         <router-link to="/admin/branding">Branding</router-link>
         <router-link to="/admin/email">Email</router-link>
         <router-link to="/admin/tokens">API Tokens</router-link>
@@ -70,11 +145,21 @@ async function signOut() {
     </nav>
     <div class="main">
       <header class="topbar">
-        <button class="btn btn-outline-secondary icon-button nav-toggle" aria-label="Menu" @click="navOpen = !navOpen">☰</button>
+        <button
+          class="btn btn-outline-secondary icon-button nav-toggle"
+          :aria-label="navHidden ? 'Show the menu' : 'Menu'" :title="navHidden ? 'Show the menu' : 'Hide the menu'"
+          :aria-expanded="!navHidden" @click="toggleNav"
+        >☰</button>
         <router-link to="/" class="topbar-brand">
           <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" />
           <span v-else>{{ branding.appName }}</span>
         </router-link>
+        <button
+          v-if="target" class="btn btn-outline-secondary icon-button pin-toggle" :class="{ on: pinnedAt >= 0 }"
+          :disabled="pinBusy" :aria-pressed="pinnedAt >= 0"
+          :title="pinError || (pinnedAt >= 0 ? 'Unpin this page' : 'Pin this page to the menu')"
+          :aria-label="pinnedAt >= 0 ? 'Unpin this page' : 'Pin this page to the menu'" @click="togglePin"
+        >{{ pinnedAt >= 0 ? '★' : '☆' }}</button>
         <GlobalSearch />
         <strong class="hide-narrow">{{ session.user.name }}</strong>
         <div class="btn-row">

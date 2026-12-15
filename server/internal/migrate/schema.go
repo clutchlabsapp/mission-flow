@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables}
 }
 
 func timestamps() []Column {
@@ -369,7 +369,8 @@ var tables = []Table{
 		{Name: "ip", Type: Text},
 	}},
 
-	// Files are stored once by hash; attachments link them to records.
+	// Files are stored once by hash; attachments link them to records (and
+	// become file_links in 0011_fewer_tables).
 	{Name: "files", Unique: [][]string{{"sha256"}}, Columns: []Column{
 		IDColumn,
 		{Name: "sha256", Type: Text, Required: true},
@@ -503,3 +504,159 @@ var viaPlugin = Migration{Name: "0009_via_plugin", Prepare: func(ctx context.Con
 	column := Column{Name: "via_plugin", Type: Text}
 	return tx.Exec(ctx, AddColumnSQL("events", column, tx.DB.Flavor), AddColumnSQL("field_history", column, tx.DB.Flavor))
 }}
+
+// pagesSchema adds pages: home pages and sidebars. Each is built once and
+// shared by the profiles that point at it; a profile pointing at none gets
+// the default page of that kind. It also gives each person their pins.
+var pagesSchema = Migration{Name: "0010_pages", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, pageTables...); err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	if err := tx.Exec(ctx,
+		AddColumnSQL("profiles", Column{Name: "home_page_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
+		AddColumnSQL("profiles", Column{Name: "sidebar_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
+		// The pages a person pinned to the top of their sidebar, in order.
+		AddColumnSQL("users", Column{Name: "pins", Type: JSON}, f),
+		// At most one default page of each kind.
+		"CREATE UNIQUE INDEX pages_one_default ON pages (kind) WHERE is_default",
+	); err != nil {
+		return err
+	}
+	return tx.Exec(ctx, pageKindChecks(f)...)
+}}
+
+// pageKindChecks make the database itself refuse a profile whose home page
+// is a sidebar, or whose sidebar is a home page, and a page changing kind.
+// A foreign key can only say the page exists.
+func pageKindChecks(f db.Flavor) []string {
+	const wrongKind = "A profile can only use a home page as its home page and a sidebar as its sidebar"
+	const kindFixed = "A page cannot change kind"
+	if f == db.Postgres {
+		return []string{
+			`CREATE FUNCTION profile_page_kinds() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF (NEW.home_page_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.home_page_id) IS DISTINCT FROM 'home')
+					OR (NEW.sidebar_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.sidebar_id) IS DISTINCT FROM 'sidebar') THEN
+					RAISE EXCEPTION '` + wrongKind + `';
+				END IF;
+				RETURN NEW;
+			END $$`,
+			`CREATE TRIGGER profiles_page_kinds BEFORE INSERT OR UPDATE OF home_page_id, sidebar_id ON profiles
+				FOR EACH ROW EXECUTE PROCEDURE profile_page_kinds()`,
+			`CREATE FUNCTION page_kind_fixed() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF NEW.kind <> OLD.kind THEN
+					RAISE EXCEPTION '` + kindFixed + `';
+				END IF;
+				RETURN NEW;
+			END $$`,
+			`CREATE TRIGGER pages_kind_fixed BEFORE UPDATE OF kind ON pages
+				FOR EACH ROW EXECUTE PROCEDURE page_kind_fixed()`,
+		}
+	}
+	when := `WHEN (NEW.home_page_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.home_page_id) IS NOT 'home')
+		OR (NEW.sidebar_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.sidebar_id) IS NOT 'sidebar')
+		BEGIN SELECT RAISE(ABORT, '` + wrongKind + `'); END`
+	return []string{
+		`CREATE TRIGGER profiles_page_kinds_insert BEFORE INSERT ON profiles ` + when,
+		`CREATE TRIGGER profiles_page_kinds_update BEFORE UPDATE OF home_page_id, sidebar_id ON profiles ` + when,
+		`CREATE TRIGGER pages_kind_fixed BEFORE UPDATE OF kind ON pages WHEN NEW.kind <> OLD.kind
+			BEGIN SELECT RAISE(ABORT, '` + kindFixed + `'); END`,
+	}
+}
+
+var pageTables = []Table{
+	{Name: "pages", Columns: columns([]Column{
+		IDColumn,
+		// kind is home or sidebar.
+		{Name: "kind", Type: Text, Required: true},
+		{Name: "name", Type: Text, Required: true},
+		{Name: "description", Type: Text},
+		// layout is a home page's columns; a sidebar has none.
+		{Name: "layout", Type: Text},
+		// content is a home page's columns of items, or a sidebar's groups.
+		{Name: "content", Type: JSON, Required: true},
+		{Name: "is_default", Type: Bool, Required: true, Default: "FALSE"},
+		{Name: "created_by", Type: UUID},
+	}, timestamps())},
+}
+
+// fewerTables folds three small tables into others: a plugin's code into its
+// row in plugins, and the branding and the encryption key check, each a
+// single row, into settings; the logo becomes a setting of its own.
+var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, append(settingsTables, fileLinkTables...)...); err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	code := func(column string) string {
+		return "(SELECT c." + column + " FROM plugin_code c WHERE c.plugin_id = plugins.plugin_id)"
+	}
+	branding := `json_object('appName', app_name, 'defaultMode', default_mode, 'light', json(light), 'dark', json(dark))`
+	logo := `json_object('type', logo_type)`
+	check := `json_quote(value)`
+	if f == db.Postgres {
+		branding = `jsonb_build_object('appName', app_name, 'defaultMode', default_mode, 'light', light, 'dark', dark)`
+		logo = `jsonb_build_object('type', logo_type)`
+		check = `to_jsonb(value)`
+	}
+	return tx.Exec(ctx,
+		AddColumnSQL("plugins", Column{Name: "logic", Type: Text}, f),
+		AddColumnSQL("plugins", Column{Name: "sources", Type: JSON}, f),
+		// user_id is who the plugin's code acts as: a user of its own that
+		// cannot sign in, so its changes show as the plugin's.
+		AddColumnSQL("plugins", Column{Name: "user_id", Type: UUID, References: "users", OnDelete: "SET NULL"}, f),
+		`UPDATE plugins SET logic = `+code("logic")+`, sources = `+code("sources")+`, user_id = `+code("user_id"),
+		`INSERT INTO settings (name, value, updated_at) SELECT 'branding', `+branding+`, updated_at FROM branding`,
+		`INSERT INTO settings (name, value, data, updated_at) SELECT 'logo', `+logo+`, logo, updated_at FROM branding
+			WHERE logo IS NOT NULL AND logo_type IS NOT NULL`,
+		`INSERT INTO settings (name, value, updated_at) SELECT 'encryptionCheck', `+check+`, created_at FROM encryption_check LIMIT 1`,
+		`DROP TABLE plugin_code`,
+		`DROP TABLE branding`,
+		`DROP TABLE encryption_check`,
+		`INSERT INTO file_links (id, file_id, object_api_name, record_id, role, position, created_by, created_at)
+			SELECT id, file_id, object_api_name, record_id, role, position, attached_by, created_at FROM attachments`,
+		`INSERT INTO file_links (id, file_id, name, role, position, created_by, created_at)
+			SELECT id, file_id, name, 'help', 0, uploaded_by, created_at FROM help_images`,
+		`DROP TABLE attachments`,
+		`DROP TABLE help_images`,
+		"CREATE INDEX file_links_record_idx ON file_links (object_api_name, record_id)",
+		"CREATE INDEX file_links_file_idx ON file_links (file_id)",
+	)
+}}
+
+// droppedTables are made by earlier migrations and gone after fewerTables.
+var droppedTables = []string{"plugin_code", "branding", "encryption_check", "attachments", "help_images"}
+
+var fileLinkTables = []Table{
+	// Where each stored file is used: on a record (listed with it, or shown
+	// inside its text), or as a picture help pages show by name. A file
+	// nothing links to is deleted.
+	{Name: "file_links", Unique: [][]string{{"file_id", "record_id"}, {"name"}}, Columns: []Column{
+		IDColumn,
+		{Name: "file_id", Type: UUID, Required: true, References: "files", OnDelete: "CASCADE"},
+		// role is attachment or inline for a record's file, help for a
+		// help picture.
+		{Name: "role", Type: Text, Required: true},
+		// A record's file: the record, and its place among the record's files.
+		{Name: "object_api_name", Type: Text},
+		{Name: "record_id", Type: UUID},
+		{Name: "position", Type: Int, Required: true, Default: "0"},
+		// A help picture: the name pages show it by.
+		{Name: "name", Type: Text},
+		{Name: "created_by", Type: UUID},
+		{Name: "created_at", Type: DateTime},
+	}},
+}
+
+var settingsTables = []Table{
+	// One row per setting the whole app has, such as the branding. data
+	// holds a setting's file, such as the logo.
+	{Name: "settings", Unique: [][]string{{"name"}}, Columns: []Column{
+		{Name: "name", Type: Text, Required: true},
+		{Name: "value", Type: JSON, Required: true},
+		{Name: "data", Type: Bytes},
+		{Name: "updated_at", Type: DateTime},
+	}},
+}

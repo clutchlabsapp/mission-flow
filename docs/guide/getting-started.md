@@ -56,6 +56,26 @@ You won't find Memberships or Participations in the nav. They connect two
 records together, so you create them from the record they belong to — see
 [Connect a person to a group](people-and-groups.md#connect-a-person-to-a-group).
 
+Your administrator can arrange the nav differently for your profile, so yours
+may have other groups, or links to particular views, forms or websites. Links
+marked **↗** open in a new tab.
+
+### Pin the pages you use most
+
+Click the **☆** in the top bar to pin the page you're on to the top of the
+left nav, under **Pinned**. You can pin a record, an object's list, a view, a
+dashboard, a plugin screen or a help page. Only you see your pins.
+
+- To unpin a page, click its **★**, or the **✕** next to it in the nav.
+- To reorder pins, drag one onto another. With the keyboard, move to a pin and
+  press **Alt** with the up or down arrow.
+
+### Hide the nav
+
+On a computer, click **☰** in the top bar to hide the left nav and give the page
+more room. Click it again to bring the nav back. Your browser remembers which
+you chose.
+
 ![The home page after signing in, listing the six objects as cards](../images/home.png)
 
 *The home page after signing in.*
