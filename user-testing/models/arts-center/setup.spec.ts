@@ -1,5 +1,6 @@
 // "Setting up each model": an admin builds the arts center through Setup on
 // an empty database, then the result is saved for the process tests.
+import { createEmailAccount } from '../../lib/admin/email.ts'
 import { createForm } from '../../lib/admin/forms.ts'
 import { addToLayout, createObject } from '../../lib/admin/objects.ts'
 import { createHomePage, createSidebar } from '../../lib/admin/pages.ts'
@@ -19,6 +20,9 @@ test('an admin sets up the arts center', async ({ page, org }) => {
   await test.step('profiles and users', async () => {
     for (const profile of model.profiles) await createProfile(page, profile)
     for (const user of model.users) await createUser(page, user, PASSWORD)
+  })
+  await test.step('email accounts', async () => {
+    for (const account of model.emailAccounts) await createEmailAccount(page, account)
   })
   await test.step('views and dashboards', async () => {
     for (const view of model.views) await test.step(view.name, () => createView(page, view))

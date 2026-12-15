@@ -335,4 +335,10 @@ export const artsCenter: ModelSpec = {
       ],
     },
   ],
+  emailAccounts: [
+    {
+      name: 'Arts center', fromAddress: 'hello@arts.example.org', fromName: 'Riverside Arts Center',
+      server: 'mail.arts.example.org', profiles: ['Front Desk', 'Education', 'Development'],
+    },
+  ],
 }

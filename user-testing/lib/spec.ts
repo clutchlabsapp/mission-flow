@@ -143,6 +143,16 @@ export interface SidebarSpec {
   profiles: string[]
 }
 
+/** An email account staff can send from (Setup › Email). */
+export interface EmailAccountSpec {
+  name: string
+  fromAddress: string
+  fromName: string
+  /** The SMTP server's name; never reached, as test runs only log email. */
+  server: string
+  profiles: string[]
+}
+
 export interface ModelSpec {
   name: string
   objects: ObjectSpec[]
@@ -155,4 +165,5 @@ export interface ModelSpec {
   forms: FormSpec[]
   homePages: HomePageSpec[]
   sidebars: SidebarSpec[]
+  emailAccounts: EmailAccountSpec[]
 }
