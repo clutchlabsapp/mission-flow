@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { score } from './match.ts'
 import { COVERED_ROUTES, NOT_DESTINATIONS, contextActions, destinations, rank } from './destinations.ts'
 import type { Inputs, NavigationData } from './destinations.ts'
-import { Recents } from './recent.ts'
+import { Recents, forgetRecents, recentsKey } from './recent.ts'
 
 const full = { read: true, create: true, edit: true }
 const navigation: NavigationData = {
@@ -88,14 +88,18 @@ test('">" lists only actions', () => {
 
 test('what you open often ranks higher', () => {
   let now = 1_000_000
-  const stored = new Map<string, string>()
-  const storage = { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) }
+  const storage = memoryStorage()
   const recents = new Recents(storage, 'k', () => now)
   const before = rank('pe', admin, (key) => recents.boost(key)).map((r) => r.destination.label)
-  for (let i = 0; i < 5; i++) recents.opened({ key: 'setup:person', label: 'Person fields', to: '/admin/objects/person', tag: 'Setup' })
+  for (let i = 0; i < 5; i++) recents.opened({ key: 'setup:person', to: '/admin/objects/person', tag: 'Setup' })
   const after = rank('pe', admin, (key) => recents.boost(key)).map((r) => r.destination.label)
   assert.ok(after.indexOf('Person fields') < before.indexOf('Person fields'))
   assert.equal(new Recents(storage, 'k', () => now).list()[0]?.key, 'setup:person')
+  // However often something else was opened, an exact name comes first.
+  // This page's actions get no extra lift from being opened before.
+  for (let i = 0; i < 20; i++) recents.opened({ key: 'here:add-field', to: '/admin/objects/person?new=field', tag: 'Action' })
+  const onObject: Inputs = { ...admin, here: { name: 'admin-object', params: { object: 'person' } } }
+  assert.equal(rank('people', onObject, (key) => recents.boost(key))[0]?.destination.label, 'People')
   now += 30 * 24 * 60 * 60 * 1000
   assert.ok(recents.boost('setup:person') < 12.1)
 })
@@ -106,4 +110,36 @@ test('every page in the router is a destination or left out on purpose', () => {
   const known = new Set([...COVERED_ROUTES, ...NOT_DESTINATIONS])
   assert.deepEqual(names.filter((n) => !known.has(n)), [])
   assert.deepEqual([...known].filter((n) => !names.includes(n)), [])
+})
+
+function memoryStorage() {
+  const stored = new Map<string, string>()
+  return {
+    getItem: (k: string) => stored.get(k) ?? null,
+    setItem: (k: string, v: string) => void stored.set(k, v),
+    removeItem: (k: string) => void stored.delete(k),
+    key: (i: number) => [...stored.keys()][i] ?? null,
+    get length() { return stored.size },
+    raw: stored,
+  }
+}
+
+test('the recent list keeps no names, and signing out clears it', () => {
+  const storage = memoryStorage()
+  // A list saved before names were left out.
+  storage.setItem(recentsKey('u1'), JSON.stringify([{ key: 'record:person/1', label: 'Maya Harbor', detail: 'Person', to: '/o/person/1', tag: 'Record', count: 2, last: 5 }]))
+  storage.setItem('mission-flow-theme', 'dark')
+  const recents = new Recents(storage, recentsKey('u1'))
+  recents.opened({ key: 'user:u2', to: '/admin/users#user-u2', tag: 'User' })
+  const kept = storage.getItem(recentsKey('u1'))!
+  assert.ok(!kept.includes('Maya') && !kept.includes('label'), kept)
+  assert.deepEqual(recents.list().map((r) => r.key), ['user:u2', 'record:person/1'])
+  recents.forget('record:person/1')
+  assert.deepEqual(recents.list().map((r) => r.key), ['user:u2'])
+
+  storage.setItem(recentsKey('u2'), '[]')
+  forgetRecents(storage)
+  assert.equal(storage.getItem(recentsKey('u1')), null)
+  assert.equal(storage.getItem(recentsKey('u2')), null)
+  assert.equal(storage.getItem('mission-flow-theme'), 'dark')
 })

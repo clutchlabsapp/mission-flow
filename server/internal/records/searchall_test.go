@@ -196,3 +196,18 @@ func TestSearchAllFindsAPastedID(t *testing.T) {
 		}
 	}
 }
+
+// A list's own search box on an object with nothing it can match finds
+// nothing, rather than ignoring the search and showing every record.
+func TestListSearchOnAnObjectWithNothingSearchableFindsNothing(t *testing.T) {
+	f := searchFixture(t)
+	f.insert(t, "meter", meID, meta.Data{"reading": 42}, 7)
+	f.index(t)
+	page, err := f.searcher(meID).List(context.Background(), f.schemas["meter"], ListQuery{Search: "zebra"})
+	if err != nil || page.Total != 0 {
+		t.Errorf("search = %+v, %v", page, err)
+	}
+	if page, err = f.searcher(meID).List(context.Background(), f.schemas["meter"], ListQuery{}); err != nil || page.Total != 1 {
+		t.Errorf("without a search = %+v, %v", page, err)
+	}
+}

@@ -120,15 +120,31 @@ async function load() {
 /** A link from the search box can open a field (?field=<apiName>) or start a
  *  new one (?new=field), then bring the editor into view. */
 function openFromLink() {
-  if (!schema.value) return
-  // Only opening the editor changes nothing worth asking about on leaving.
-  const wasClean = !dirty.value
+  // Moving to another object, the link waits for that object to load.
+  if (!schema.value || schema.value.apiName !== route.params.object) return
   const index = schema.value.fields.findIndex((f) => f.apiName === route.query.field)
-  if (index >= 0) editField(index)
-  else if (route.query.new === 'field') newField()
-  else return
-  if (wasClean) markSaved()
+  const wanted = index >= 0 ? index : route.query.new === 'field' ? -1 : null
+  if (wanted === null) return
+  const already = editingField.value && editingIndex.value === wanted && wanted >= 0
+  if (!already) {
+    // The link stays on this page, so nothing asked before it came; a
+    // field half edited here is asked about before it is replaced.
+    if (fieldChanged() && !window.confirm('Discard your changes to the field you are editing?')) return
+    // Only opening the editor changes nothing worth asking about on leaving.
+    const wasClean = !dirty.value
+    if (wanted >= 0) editField(wanted)
+    else newField()
+    if (wasClean) markSaved()
+  }
   nextTick(() => document.getElementById('field-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+
+/** Whether the field editor holds anything not yet applied. */
+function fieldChanged() {
+  const field = editingField.value
+  if (!field || !schema.value) return false
+  if (editingIndex.value < 0) return !!(field.apiName || field.label)
+  return JSON.stringify(field) !== JSON.stringify(schema.value.fields[editingIndex.value])
 }
 watch(() => [route.query.field, route.query.new], openFromLink)
 

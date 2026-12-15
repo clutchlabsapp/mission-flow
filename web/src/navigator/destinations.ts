@@ -256,17 +256,21 @@ export function rank(
   const here = contextActions(inputs)
   let all = [...here, ...destinations(inputs)]
   if (actionsOnly) all = all.filter((d) => d.action)
-  const ranked: Ranked[] = []
-  const seen = new Set<string>()
+  // A page action and a plain link can lead to the same place ("Go to
+  // People list" and People); only the better match of the two is shown.
+  const best = new Map<string, Ranked>()
   for (const d of all) {
-    if (seen.has(d.to)) continue // a page action and a plain link to the same place
     // With nothing typed after ">", list the actions in order.
     const s = actionsOnly && !typed.trim() ? 1 : score(typed, d.label, d.keywords, d.detail)
     if (s <= 0) continue
-    seen.add(d.to)
-    const lift = (d.key.startsWith('here:') ? 10 : 0) + boost(d.key)
-    ranked.push({ destination: d, score: s + lift })
+    // Actions for this page get a fixed lift; they change with the page, so
+    // they are not remembered. An exact name always comes first.
+    const lift = d.key.startsWith('here:') ? 10 : boost(d.key)
+    const candidate = { destination: d, score: s + lift + (s >= 100 ? 50 : 0) }
+    const held = best.get(d.to)
+    if (!held || candidate.score > held.score) best.set(d.to, candidate)
   }
+  const ranked = [...best.values()]
   ranked.sort((a, b) => b.score - a.score || a.destination.label.length - b.destination.label.length)
   return ranked.slice(0, actionsOnly ? Math.max(limit, 20) : limit)
 }

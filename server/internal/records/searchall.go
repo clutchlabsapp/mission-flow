@@ -119,8 +119,7 @@ func (s *Service) SearchAll(ctx context.Context, term string) (SearchResults, er
 }
 
 // canSearch is whether a search could match anything in the object for the
-// caller. An object with nothing searchable would otherwise match every
-// record, since an empty search narrows nothing.
+// caller, so objects that could not are not queried at all.
 func (s *Service) canSearch(schema meta.ObjectSchema) bool {
 	if len(schema.SearchableFields()) == 0 {
 		return false

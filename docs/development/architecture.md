@@ -209,7 +209,11 @@ views, dashboards, help pages and, for admins, forms, users, profiles and
 fields come from `GET /api/navigation`, which applies each page's own access
 checks. Matching (`navigator/match.ts`) is word starts and letters in order,
 with synonyms, and what each person opens is ranked up from a per-user list
-in `localStorage`. Admin pages take deep links for it: `?field=` and
+in `localStorage`. That list holds only keys and links, never names: record
+names are looked up through `/api/lookup` when the box shows them, which also
+forgets any record that is gone or no longer allowed, and signing out clears
+it. Links that stay on the same page (only `?query` or `#section` changes) do
+not trigger the unsaved-changes prompt, since nothing on the page is lost. Admin pages take deep links for it: `?field=` and
 `?new=field` in Object Manager, `?profile=` on Profiles, and `#user-<id>`,
 `#history` and `#validation-rules`, which the router scrolls to once drawn.
 

@@ -52,8 +52,17 @@ export const router = createRouter({
     if (!to.hash) return false
     return new Promise((resolve) => {
       const started = Date.now()
+      // By id rather than as a CSS selector: help headings such as
+      // "2-step sign-in" or "Café" make ids a selector cannot name.
+      let id = to.hash.slice(1)
+      try {
+        id = decodeURIComponent(id)
+      } catch {
+        // A stray % stays as typed.
+      }
       const look = () => {
-        if (document.querySelector(to.hash)) resolve({ el: to.hash, behavior: 'smooth', top: 12 })
+        const el = document.getElementById(id)
+        if (el) resolve({ el, behavior: 'smooth', top: 12 })
         else if (Date.now() - started > 3000) resolve(false)
         else window.setTimeout(look, 100)
       }

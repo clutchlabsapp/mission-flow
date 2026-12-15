@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { api } from './api'
+import { forgetRecents } from './navigator/recent'
 import type { ScreenLink } from './pluginScreens'
 import type { ObjectSummary, PermissionSet, UserPublic } from './types'
 
@@ -71,6 +72,12 @@ export async function login(email: string, password: string) {
 
 export async function logout() {
   await api.post('/auth/logout')
+  // What was opened lately stays with the person, not the computer.
+  try {
+    forgetRecents(window.localStorage)
+  } catch {
+    // Storage blocked: nothing was kept.
+  }
   session.user = null
   session.permissions = null
   session.objects = []

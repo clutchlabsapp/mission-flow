@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
+import { useUnsavedGuard } from '../../unsaved'
 import type { FieldAccess, ObjectDetail, ObjectPermission, PermissionSet } from '../../types'
 
 interface ProfileDTO {
@@ -23,6 +24,8 @@ const notice = ref('')
 const permissionKeys: (keyof ObjectPermission)[] = ['create', 'read', 'edit', 'delete', 'viewAll', 'modifyAll']
 
 const route = useRoute()
+// Ticked boxes are a draft until Save profile.
+const { dirty, markSaved, confirmLeave } = useUnsavedGuard(() => selected.value)
 
 async function load() {
   profiles.value = await api.get<ProfileDTO[]>('/admin/profiles')
@@ -41,6 +44,8 @@ async function openFromLink() {
 watch(() => route.query.profile, openFromLink)
 
 async function select(profile: ProfileDTO) {
+  // Opening another profile replaces the one on screen, changes and all.
+  if (selected.value && selected.value.id !== profile.id && dirty.value && !confirmLeave()) return
   notice.value = ''
   // Fill in every object before rendering: a profile stores only the objects
   // it was given, and the checkboxes bind straight to this map.
@@ -56,6 +61,7 @@ async function select(profile: ProfileDTO) {
     }
   }
   selected.value = draft
+  markSaved()
 }
 
 function fieldAccess(objectApiName: string, fieldApiName: string): FieldAccess {
@@ -76,6 +82,7 @@ async function save() {
       permissions: selected.value!.permissions,
     })
     notice.value = 'Profile saved.'
+    markSaved()
     await load()
   } catch (e) {
     error.value = (e as Error).message

@@ -5,7 +5,7 @@ import { api } from '../api'
 import { session } from '../session'
 import { contextActions, destinations, rank } from '../navigator/destinations'
 import type { Destination, Inputs, NavigationData } from '../navigator/destinations'
-import { Recents } from '../navigator/recent'
+import { Recents, recentsKey } from '../navigator/recent'
 
 interface Match { id: string; objectApiName: string; label: string; rank: number }
 interface MatchGroup { objectApiName: string; label: string; labelPlural: string; matches: Match[]; more: boolean }
@@ -14,8 +14,6 @@ interface SearchResults { term: string; groups: MatchGroup[] }
 /** One row the keyboard can land on. */
 interface Row {
   key: string; to: string; label: string; detail?: string; tag?: string; more?: boolean; index: number
-  /** The object a record belongs to, kept with it in the recent list, where no heading says so. */
-  object?: string
 }
 interface Section { title: string; rows: Row[] }
 
@@ -39,7 +37,10 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 
 const navigation = ref<NavigationData | null>(null)
 let navigationLoaded = 0
-const recents = ref(new Recents(safeStorage(), `mission-flow-navigator-${session.user?.id ?? ''}`))
+const recents = ref(new Recents(safeStorage(), recentsKey(session.user?.id ?? '')))
+/** Names of recent records, looked up fresh each time the box opens, so
+ *  none is kept in the browser and one no longer allowed drops out. */
+const recordNames = ref(new Map<string, string>())
 /** Bumped when something is opened, so the recent list redraws. */
 const recentsVersion = ref(0)
 
@@ -74,16 +75,27 @@ const sections = computed<Section[]>(() => {
     out.push({ title: 'On this page', rows: contextActions(inputs.value).map(fromDestination) })
     // Only what can still be opened: a deleted view or a page no longer
     // allowed drops out. Records are checked when they are opened.
-    const known = new Set(destinations(inputs.value).map((d) => d.key))
-    const recent = recents.value.list().filter((r) => r.key.startsWith('record:') || known.has(r.key)).slice(0, 8)
-    out.push({ title: 'Recent', rows: recent.map((r) => ({ key: `recent:${r.key}`, to: r.to, label: r.label, detail: r.detail, tag: r.tag })) })
+    const known = new Map(destinations(inputs.value).map((d) => [d.key, d]))
+    const rows: Omit<Row, 'index'>[] = []
+    for (const r of recents.value.list()) {
+      if (rows.length >= 8) break
+      const record = recordOf(r.key)
+      if (record) {
+        const name = recordNames.value.get(r.key)
+        if (name !== undefined) rows.push({ key: `recent:${r.key}`, to: r.to, label: name, detail: objectLabel(record.object), tag: 'Record' })
+        continue
+      }
+      const d = known.get(r.key)
+      if (d) rows.push({ key: `recent:${r.key}`, to: d.to, label: d.label, detail: d.detail, tag: d.tag })
+    }
+    out.push({ title: 'Recent', rows })
   } else {
     const ranked = rank(term.value, inputs.value, (key) => recents.value.boost(key))
     out.push({ title: actionsOnly.value ? 'Actions' : 'Go to', rows: ranked.map((r) => fromDestination(r.destination)) })
     if (searchesRecords.value && results.value) {
       for (const group of results.value.groups) {
         const rows: Omit<Row, 'index'>[] = group.matches.map((m) => ({
-          key: `record:${group.objectApiName}/${m.id}`, to: `/o/${group.objectApiName}/${m.id}`, label: m.label, object: group.label,
+          key: `record:${group.objectApiName}/${m.id}`, to: `/o/${group.objectApiName}/${m.id}`, label: m.label,
         }))
         if (group.more) {
           rows.push({
@@ -143,8 +155,11 @@ async function loadNavigation() {
 function go(row: Row | undefined) {
   if (!row) return
   const key = row.key.replace(/^recent:/, '')
-  if (!row.more) {
-    recents.value.opened({ key, label: row.label, to: row.to, tag: row.tag ?? 'Record', detail: row.detail ?? row.object })
+  // "See all" and this page's actions are not worth remembering: the first
+  // is a search, the others mean something else on the next page.
+  if (!row.more && !key.startsWith('here:')) {
+    recents.value.opened({ key, to: row.to, tag: row.tag ?? 'Record' })
+    if (key.startsWith('record:')) recordNames.value.set(key, row.label)
     recentsVersion.value++
   }
   close()
@@ -176,6 +191,37 @@ function onKey(event: KeyboardEvent) {
 function onFocus() {
   open.value = true
   loadNavigation()
+  nameRecentRecords()
+}
+
+function recordOf(key: string) {
+  const match = /^record:([^/]+)\/(.+)$/.exec(key)
+  return match ? { object: match[1], id: match[2] } : null
+}
+
+function objectLabel(apiName: string) {
+  return session.objects.find((o) => o.apiName === apiName)?.label ?? apiName
+}
+
+/** Looks up the names of the recent records the empty box will show, with
+ *  the same checks as opening them: one that is gone or no longer allowed
+ *  is forgotten. */
+async function nameRecentRecords() {
+  const names = new Map<string, string>()
+  const wanted = recents.value.list().filter((r) => recordOf(r.key)).slice(0, 8)
+  await Promise.all(wanted.map(async (r) => {
+    const record = recordOf(r.key)!
+    try {
+      const [found] = await api.get<{ id: string; label: string }[]>(
+        `/lookup/${encodeURIComponent(record.object)}?id=${encodeURIComponent(record.id)}`)
+      names.set(r.key, found?.label || `Untitled ${objectLabel(record.object).toLowerCase()}`)
+    } catch (e) {
+      const status = (e as { status?: number }).status
+      if (status === 403 || status === 404) recents.value.forget(r.key)
+    }
+  }))
+  recordNames.value = names
+  recentsVersion.value++
 }
 
 // Ctrl+K, or ⌘K on a Mac, jumps to search from anywhere.
