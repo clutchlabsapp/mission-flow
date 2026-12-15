@@ -35,7 +35,8 @@ const remember = (object: string, id: string) => {
 async function load() {
   error.value = ''
   page.value = 1
-  search.value = ''
+  // App-wide search's "see all" arrives with its term already filled in.
+  search.value = typeof route.query.search === 'string' ? route.query.search : ''
   sort.value = null
   try {
     detail.value = await api.get<ObjectDetail>(`/metadata/objects/${objectApiName.value}`)
@@ -85,7 +86,7 @@ function onSearch() {
   searchTimer = window.setTimeout(() => { page.value = 1; run() }, 200)
 }
 
-watch(() => route.params.object, load, { immediate: true })
+watch(() => [route.params.object, route.query.search], load, { immediate: true })
 </script>
 
 <template>

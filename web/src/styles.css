@@ -382,7 +382,7 @@ label .req { color: var(--danger); }
     margin-right: auto;
   }
   .topbar-brand img { max-height: 26px; max-width: 150px; object-fit: contain; }
-  .topbar { gap: 10px; padding: 8px 12px; }
+  .topbar { gap: 10px; padding: 8px 12px; flex-wrap: wrap; }
   .hide-narrow { display: none; }
 }
 

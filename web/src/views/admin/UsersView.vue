@@ -11,6 +11,7 @@ interface ProfileDTO {
   userCount: number
 }
 
+const route = useRoute()
 const users = ref<UserPublic[]>([])
 const profiles = ref<ProfileDTO[]>([])
 const error = ref('')
@@ -57,7 +58,6 @@ async function resetPassword(user: UserPublic) {
 }
 
 // The Setup overview's New user button opens the form straight away.
-const route = useRoute()
 onMounted(() => {
   creating.value = !!route.query.new
   load()
@@ -124,7 +124,7 @@ onMounted(() => {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="user in users" :key="user.id">
+          <tr v-for="user in users" :id="`user-${user.id}`" :key="user.id" :class="{ 'table-active': route.hash === `#user-${user.id}` }">
             <td>{{ user.name }}</td>
             <td class="muted">{{ user.email }}</td>
             <td>
