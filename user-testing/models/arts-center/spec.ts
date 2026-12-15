@@ -110,7 +110,7 @@ export const artsCenter: ModelSpec = {
       name: 'Education',
       objects: {
         People: 'cre', Initiatives: 'cre', Interactions: 'cre', Tasks: 'cre',
-        'Membership Plans': 'r', Members: 'r', Courses: 'cred', Enrollments: 'creV', Exhibitions: 'cre',
+        'Membership Plans': 'r', Members: 'r', Courses: 'cred', Enrollments: 'creVM', Exhibitions: 'cre',
       },
     },
     {
@@ -260,7 +260,7 @@ export const artsCenter: ModelSpec = {
         { label: 'Email for updates', name: 'email', type: 'email', required: true },
         {
           label: 'Class', name: 'course', type: 'reference', lookupOf: 'course', required: true,
-          lookupShows: ['Day and time', 'Age range'], lookupReads: ['Fee'],
+          lookupShows: ['Course title', 'Day and time', 'Age range'], lookupReads: ['Fee'],
         },
         { label: 'I am a member', name: 'member', type: 'checkbox' },
         { label: 'Fee', type: 'formula', shownAs: 'Amount of money', formula: 'course.fee * IF(member, 0.9, 1)' },
