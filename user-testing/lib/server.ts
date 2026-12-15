@@ -1,0 +1,106 @@
+// Starts the built Mission Flow program on a database of its own, so every
+// test meets the app exactly as people get it. Nothing here reaches into
+// the server's code or its database: tests only use the running app.
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+export const HERE = join(ROOT, 'user-testing')
+/** The built program and web app; `npm run build:app` makes both. */
+export const APP = process.env.MF_BIN ?? join(ROOT, 'bin/mission-flow')
+export const WEB_ROOT = process.env.MF_WEB_ROOT ?? join(ROOT, 'web/dist')
+/** Databases of runs in progress, and the copies tests start from. */
+export const RUNS = join(HERE, '.runs')
+export const SNAPSHOTS = join(HERE, '.snapshots')
+
+/** The administrator every new database starts with. */
+export const ADMIN = { name: 'Admin', email: 'admin@example.org', password: 'User-testing-only-1!' }
+
+export function checkBuilt() {
+  for (const [path, hint] of [
+    [APP, 'cd server && go build -o ../bin/mission-flow .'],
+    [join(WEB_ROOT, 'index.html'), 'cd web && npm run build'],
+  ]) {
+    if (!existsSync(path)) throw new Error(`Missing ${path}. Run \`${hint}\` first, or \`npm run build:app\`.`)
+  }
+}
+
+async function freePort(): Promise<number> {
+  return new Promise((done, fail) => {
+    const probe = createServer()
+    probe.unref()
+    probe.on('error', fail)
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address() as { port: number }
+      probe.close(() => done(port))
+    })
+  })
+}
+
+export interface Running {
+  baseURL: string
+  dbFile: string
+  /** Stops the app, copies its database to `to`, and starts it again. */
+  snapshot(to: string): Promise<void>
+  stop(): Promise<void>
+}
+
+/** Starts Mission Flow on `dbFile`, made empty first unless `from` names a
+ *  snapshot to start from. */
+export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?: string }): Promise<Running> {
+  checkBuilt()
+  mkdirSync(dirname(dbFile), { recursive: true })
+  for (const suffix of ['', '-wal', '-shm']) rmSync(dbFile + suffix, { force: true })
+  if (from) {
+    if (!existsSync(from)) throw new Error(`No snapshot at ${from}: run the model's setup first.`)
+    copyFileSync(from, dbFile)
+  }
+  const port = await freePort()
+  const env = {
+    ...process.env,
+    DATABASE_URL: `sqlite://${dbFile}`,
+    WEB_ROOT,
+    PORT: String(port),
+    ADMIN_EMAIL: ADMIN.email,
+    ADMIN_PASSWORD: ADMIN.password,
+    EVENT_LAG_SECONDS: '0',
+    // Email is logged and marked sent, never delivered.
+    EMAIL_DELIVERY: 'log',
+    ENCRYPTION_KEY: 'user-testing-key-never-used-for-real-data',
+  }
+  const cwd = dirname(dbFile)
+  if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
+  const baseURL = `http://127.0.0.1:${port}`
+
+  let server: ChildProcess
+  const start = async () => {
+    server = spawn(APP, ['serve', '--hostname', '127.0.0.1'], { env, cwd, stdio: ['ignore', 'ignore', 'inherit'] })
+    for (let i = 0; ; i++) {
+      try {
+        if ((await fetch(`${baseURL}/health`)).ok) return
+      } catch { /* not up yet */ }
+      if (i > 150) throw new Error(`Mission Flow did not start on ${baseURL}`)
+      await new Promise((r) => setTimeout(r, 200))
+    }
+  }
+  const halt = () => new Promise<void>((done) => {
+    if (!server || server.exitCode !== null) return done()
+    server.once('exit', () => done())
+    server.kill('SIGTERM')
+  })
+  await start()
+  return {
+    baseURL,
+    dbFile,
+    async snapshot(to) {
+      await halt()
+      mkdirSync(dirname(to), { recursive: true })
+      copyFileSync(dbFile, to)
+      await start()
+    },
+    stop: halt,
+  }
+}
