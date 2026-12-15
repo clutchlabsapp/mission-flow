@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { UserPublic } from '../../types'
@@ -10,6 +11,7 @@ interface ProfileDTO {
   userCount: number
 }
 
+const route = useRoute()
 const users = ref<UserPublic[]>([])
 const profiles = ref<ProfileDTO[]>([])
 const error = ref('')
@@ -118,7 +120,7 @@ onMounted(load)
           </tr>
         </thead>
         <tbody>
-          <tr v-for="user in users" :key="user.id">
+          <tr v-for="user in users" :id="`user-${user.id}`" :key="user.id" :class="{ 'table-active': route.hash === `#user-${user.id}` }">
             <td>{{ user.name }}</td>
             <td class="muted">{{ user.email }}</td>
             <td>

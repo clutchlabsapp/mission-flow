@@ -239,11 +239,9 @@ func (q Query) SearchIn(term string, fields []meta.FieldDef) sqlq.Frag {
 	if fields == nil {
 		searchable = q.Schema.SearchableFields()
 	}
+	// Nothing to look in matches nothing: a search is never ignored.
 	if len(searchable) == 0 {
-		if fields != nil {
-			return sqlq.Text("FALSE")
-		}
-		return sqlq.Text("TRUE")
+		return sqlq.Text("FALSE")
 	}
 	if fields == nil && q.Dialect.Flavor == db.SQLite && CanUseIndex(term) {
 		return sqlq.Text("id IN (SELECT record_id FROM "+SearchTable+

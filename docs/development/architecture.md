@@ -189,6 +189,34 @@ Measured on 50k people:
 | Postgres, `ILIKE` on three fields | 21.5 ms | 0.763 ms |
 | SQLite, `LIKE` on six fields | 71.3 ms | 0.289 ms |
 
+App-wide search (`GET /api/search?q=`, `records.Service.SearchAll`) runs that
+same list search once per object the caller may read, through
+`Service.Where`, so sharing, hidden fields and encrypted fields are handled by
+the one code path that already handles them for lists. Each object returns at
+most 5 rows, ranked in SQL by a stored name equal to the term, then starting
+with it, then newest; formula names are ranked in Go after they are worked
+out. Objects with nothing the caller may search are skipped, since an empty
+search narrows nothing. Terms must be 3 characters so every query can use the
+index; the route caps it at 60 searches a minute per user and 5 seconds a
+search. One query per object keeps each object's rules separate; if an
+install grows to hundreds of objects, these could run in parallel.
+
+The same box navigates the app. `web/src/navigator/destinations.ts` lists
+every place it can jump to and the actions for the current page; a test holds
+that list to the router's route names, so a new page is either listed or
+deliberately left out. Objects and plugin screens come from the session;
+views, dashboards, help pages and, for admins, forms, users, profiles and
+fields come from `GET /api/navigation`, which applies each page's own access
+checks. Matching (`navigator/match.ts`) is word starts and letters in order,
+with synonyms, and what each person opens is ranked up from a per-user list
+in `localStorage`. That list holds only keys and links, never names: record
+names are looked up through `/api/lookup` when the box shows them, which also
+forgets any record that is gone or no longer allowed, and signing out clears
+it. Links that stay on the same page (only `?query` or `#section` changes) do
+not trigger the unsaved-changes prompt, since nothing on the page is lost. Admin pages take deep links for it: `?field=` and
+`?new=field` in Object Manager, `?profile=` on Profiles, and `#user-<id>`,
+`#history` and `#validation-rules`, which the router scrolls to once drawn.
+
 ### Still unindexed
 
 Pagination counts remain O(rows in the object) — 12 ms at 300k.

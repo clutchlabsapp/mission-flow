@@ -46,6 +46,29 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(),
   routes,
+  // A link to a part of a page (#history, #validation-rules) scrolls to it.
+  // Pages draw after their data arrives, so wait up to a few seconds for it.
+  scrollBehavior(to) {
+    if (!to.hash) return false
+    return new Promise((resolve) => {
+      const started = Date.now()
+      // By id rather than as a CSS selector: help headings such as
+      // "2-step sign-in" or "Café" make ids a selector cannot name.
+      let id = to.hash.slice(1)
+      try {
+        id = decodeURIComponent(id)
+      } catch {
+        // A stray % stays as typed.
+      }
+      const look = () => {
+        const el = document.getElementById(id)
+        if (el) resolve({ el, behavior: 'smooth', top: 12 })
+        else if (Date.now() - started > 3000) resolve(false)
+        else window.setTimeout(look, 100)
+      }
+      look()
+    })
+  },
 })
 
 router.beforeEach(async (to) => {
