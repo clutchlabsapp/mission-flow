@@ -11,6 +11,7 @@ saving it is the whole operation.
 
 | Page | What's in it |
 | --- | --- |
+| [Setup overview](overview.md) | The first page of Setup: shortcuts, counts, and what takes up the database's space |
 | [The starter schema](starter-schema.md) | The eight objects a new install ships with, and the reasoning behind them |
 | [Objects](objects.md) | Creating objects; labels, name field, sharing model, navigation |
 | [Fields](fields.md) | All seventeen types, with what each accepts and enforces, and encrypting a field |
@@ -51,4 +52,4 @@ outright to protect data, and knowing which ones saves a wasted afternoon.
 
 ---
 
-Next: [The starter schema](starter-schema.md)
+Next: [Setup overview](overview.md)
