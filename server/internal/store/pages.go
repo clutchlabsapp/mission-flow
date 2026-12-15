@@ -320,6 +320,13 @@ func SavePage(ctx context.Context, d *db.DB, p *Page) error {
 	defer tx.Rollback()
 	now := time.Now()
 	if p.IsDefault {
+		// Two default saves at once take turns, so the second clears the
+		// first's page too, new ones included. SQLite writes one at a time.
+		if d.Flavor == db.Postgres {
+			if _, err := tx.ExecContext(ctx, `LOCK TABLE pages IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE pages SET is_default = $1 WHERE kind = $2`, false, string(p.Kind)); err != nil {
 			return err
 		}

@@ -153,3 +153,69 @@ func TestSidebarsAreSharedByProfiles(t *testing.T) {
 		t.Errorf("staff home after = %+v", p)
 	}
 }
+
+// The database itself keeps one default of each kind, keeps a profile's
+// pages to their kinds and keeps a page's kind.
+func TestDatabaseKeepsPagesStraight(t *testing.T) {
+	d := testDB(t)
+	ctx := context.Background()
+	staff := &Profile{Name: "Staff"}
+	if err := SaveProfile(ctx, d, staff); err != nil {
+		t.Fatal(err)
+	}
+	home := &Page{Kind: PageHome, Name: "Home", Layout: "100", IsDefault: true}
+	other := &Page{Kind: PageHome, Name: "Other", Layout: "100", IsDefault: true}
+	side := &Page{Kind: PageSidebar, Name: "Side", IsDefault: true}
+	for _, p := range []*Page{home, other, side} {
+		if err := SavePage(ctx, d, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var defaults int
+	d.Read.QueryRow(`SELECT COUNT(*) FROM pages WHERE kind = 'home' AND is_default = $1`, true).Scan(&defaults)
+	if defaults != 1 {
+		t.Errorf("home defaults = %d", defaults)
+	}
+	if _, err := d.Write.Exec(`UPDATE pages SET is_default = $1 WHERE id = $2`, true, d.ID(home.ID)); err == nil {
+		t.Error("a second default home page was kept")
+	}
+	if _, err := d.Write.Exec(`UPDATE profiles SET home_page_id = $1 WHERE id = $2`, d.ID(side.ID), d.ID(staff.ID)); err == nil {
+		t.Error("a sidebar was kept as a home page")
+	}
+	if _, err := d.Write.Exec(`UPDATE profiles SET sidebar_id = $1 WHERE id = $2`, d.ID(home.ID), d.ID(staff.ID)); err == nil {
+		t.Error("a home page was kept as a sidebar")
+	}
+	if _, err := d.Write.Exec(`UPDATE profiles SET home_page_id = $1, sidebar_id = $2 WHERE id = $3`,
+		d.ID(home.ID), d.ID(side.ID), d.ID(staff.ID)); err != nil {
+		t.Errorf("right kinds refused: %v", err)
+	}
+	if _, err := d.Write.Exec(`UPDATE pages SET kind = 'sidebar' WHERE id = $1`, d.ID(home.ID)); err == nil {
+		t.Error("a page changed kind")
+	}
+	// Deleting a page still clears it from profiles.
+	if err := DeletePage(ctx, d, PageHome, home.ID); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// New default pages saved at the same moment still leave one default.
+func TestDefaultsSavedTogether(t *testing.T) {
+	d := testDB(t)
+	ctx := context.Background()
+	errs := make(chan error, 8)
+	for i := 0; i < 8; i++ {
+		go func() {
+			errs <- SavePage(ctx, d, &Page{Kind: PageHome, Name: "Home", Layout: "100", IsDefault: true})
+		}()
+	}
+	for i := 0; i < 8; i++ {
+		if err := <-errs; err != nil {
+			t.Error(err)
+		}
+	}
+	var defaults int
+	d.Read.QueryRow(`SELECT COUNT(*) FROM pages WHERE is_default = $1`, true).Scan(&defaults)
+	if defaults != 1 {
+		t.Errorf("defaults = %d", defaults)
+	}
+}
