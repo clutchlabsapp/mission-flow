@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -29,6 +30,8 @@ func TestNavItemsAreChecked(t *testing.T) {
 		`[{"type":"screen","ref":"grants"}]`,
 		`[{"type":"dashboard","ref":"nope"}]`,
 		`[{"type":"object"}]`,
+		`[{"type":"link","ref":"https://example.org","title":"` + strings.Repeat("x", 201) + `"}]`,
+		`[{"type":"link","ref":"https://example.org/` + strings.Repeat("x", 2000) + `","title":"x"}]`,
 	} {
 		if json.Unmarshal([]byte(bad), &items) == nil {
 			t.Errorf("%s was accepted", bad)

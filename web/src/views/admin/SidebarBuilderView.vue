@@ -248,10 +248,10 @@ watch(id, (now, before) => { if (before && now !== before) load() })
             <span v-if="shutOut(item)" class="nav-note">{{ shutOut(item) }}</span>
           </div>
           <input
-            v-if="item.type !== 'link'" v-model="item.title" class="form-control form-control-sm nav-row-title"
+            v-if="item.type !== 'link'" v-model="item.title" maxlength="200" class="form-control form-control-sm nav-row-title"
             placeholder="Title (optional)" :aria-label="`Title for ${labelOf(item) ?? 'link'}`"
           />
-          <input v-else v-model="item.ref" class="form-control form-control-sm nav-row-title" aria-label="Web address" />
+          <input v-else v-model="item.ref" maxlength="2000" class="form-control form-control-sm nav-row-title" aria-label="Web address" />
           <div class="nav-row-tools">
             <button class="btn btn-sm icon-button" type="button" :disabled="i === 0" title="Move up" aria-label="Move up" @click="moveItem(g, i, -1)">↑</button>
             <button class="btn btn-sm icon-button" type="button" :disabled="i === group.items.length - 1" title="Move down" aria-label="Move down" @click="moveItem(g, i, 1)">↓</button>
@@ -272,7 +272,7 @@ watch(id, (now, before) => { if (before && now !== before) load() })
             <option v-for="t in typesOffered" :key="t" :value="t">{{ navTypeLabels[t] }}</option>
           </select>
           <template v-if="adding.type === 'link'">
-            <input v-model="adding.title" class="form-control form-control-sm" placeholder="Title, such as Staff handbook" aria-label="Link title" />
+            <input v-model="adding.title" maxlength="200" class="form-control form-control-sm" placeholder="Title, such as Staff handbook" aria-label="Link title" />
             <input v-model="adding.url" class="form-control form-control-sm" placeholder="https://" aria-label="Web address" />
           </template>
           <select v-else v-model="adding.ref" class="form-select form-select-sm" :aria-label="`Which ${navTypeLabels[adding.type].toLowerCase()}`">

@@ -65,9 +65,14 @@ func (n *NavItem) UnmarshalJSON(data []byte) error {
 	if value.Ref == "" {
 		return &meta.DecodeError{Reason: "Value required for key 'ref'."}
 	}
+	if len(value.Ref) > MaxNavRef {
+		return &meta.DecodeError{Reason: "A link's address must be under 2,000 characters."}
+	}
 	if value.Title != nil {
 		if title := strings.TrimSpace(*value.Title); title == "" {
 			value.Title = nil
+		} else if len([]rune(title)) > MaxNavTitle {
+			return &meta.DecodeError{Reason: "A link's title must be 200 characters or fewer."}
 		} else {
 			value.Title = &title
 		}
@@ -122,6 +127,13 @@ type NavGroup struct {
 	Title string    `json:"title"`
 	Items []NavItem `json:"items"`
 }
+
+// MaxNavTitle and MaxNavRef keep a sidebar link, or a pin, small: each is
+// read on every page load.
+const (
+	MaxNavTitle = 200
+	MaxNavRef   = 2000
+)
 
 // MaxPins is how many pages one person can pin.
 const MaxPins = 50
