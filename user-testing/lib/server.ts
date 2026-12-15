@@ -70,6 +70,9 @@ export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?
     // Email is logged and marked sent, never delivered.
     EMAIL_DELIVERY: 'log',
     ENCRYPTION_KEY: 'user-testing-key-never-used-for-real-data',
+    // Visitors send X-Forwarded-For with an address of their own (see
+    // lib/ui/visitor.ts), so each counts against form limits like a phone.
+    TRUSTED_PROXY: 'true',
   }
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
