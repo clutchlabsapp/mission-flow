@@ -15,7 +15,7 @@ export interface ModelMeta {
 
 export const snapshotOf = (model: string) => join(SNAPSHOTS, `${model}-setup.sqlite`)
 
-export const test = base.extend<{ rand: Rand }, { org: Running }>({
+export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Running }>({
   org: [async ({}, use, worker) => {
     const meta = worker.project.metadata as ModelMeta
     const dbFile = join(RUNS, `${worker.project.name.replace(/\W+/g, '-')}-${worker.workerIndex}`, 'mission-flow.sqlite')
@@ -25,6 +25,19 @@ export const test = base.extend<{ rand: Rand }, { org: Running }>({
   }, { scope: 'worker' }],
 
   baseURL: async ({ org }, use) => use(org.baseURL),
+
+  // Fails a test when a page throws or logs an error. Failed requests are
+  // left out: the screens show those, and some (a 401 before sign-in) are
+  // expected.
+  browserErrors: [async ({ page }, use) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => {
+      if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text())
+    })
+    await use()
+    expect(errors, 'errors in the browser').toEqual([])
+  }, { auto: true }],
 
   rand: async ({}, use, info) => {
     const seed = hash(RUN_SEED, ...info.titlePath)

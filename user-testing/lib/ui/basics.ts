@@ -46,6 +46,15 @@ export async function signOut(page: Page) {
 export async function open(page: Page, url: string) {
   await page.goto(url)
   await page.waitForLoadState('networkidle')
+  await fitsTheScreen(page)
+}
+
+/** On a phone, a screen must not scroll sideways. */
+export async function fitsTheScreen(page: Page) {
+  const width = page.viewportSize()?.width ?? 1280
+  if (width > 600) return
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(wide, `${page.url()} scrolls sideways on a phone`).toBeLessThanOrEqual(width + 1)
 }
 
 /** Waits for a save to land (`done`), failing with the screen's own error
