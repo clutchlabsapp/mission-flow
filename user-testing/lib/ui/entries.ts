@@ -11,9 +11,10 @@ export async function openEntries(page: Page, formName: string) {
   await page.waitForLoadState('networkidle')
 }
 
-/** The entry row that shows `text`, such as the sender's last name. */
-export function entry(page: Page, text: string): Locator {
-  return page.locator('tbody tr', { hasText: text })
+/** The entry row that shows every one of `texts`, such as a first and
+ *  last name. */
+export function entry(page: Page, ...texts: string[]): Locator {
+  return texts.reduce((rows, text) => rows.filter({ hasText: text }), page.locator('tbody tr'))
 }
 
 /** Moves an entry to a new status and waits for it to save. */

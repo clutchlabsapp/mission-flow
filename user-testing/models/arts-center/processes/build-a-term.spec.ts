@@ -76,7 +76,7 @@ test('building and filling a term', async ({ page, browser, baseURL, rand }) => 
       const full = done.filter((d) => d.reg.course === r.course && d.status === 'Enrolled').length >= c.capacity
       const paid = Math.round(c.fee * (r.member ? 90 : 100)) / 100
       await openEntries(page, 'Class registration')
-      await entry(page, r.last).first().getByRole('button', { name: 'View' }).click()
+      await entry(page, r.first, r.last).getByRole('button', { name: 'View' }).click()
       await expect(page.locator('.answers')).toContainText(r.email)
       const personId = await newRecord(page, 'person', {
         'First Name': r.first, 'Last Name': r.last, Email: r.email, Type: 'Program Participant',
@@ -94,7 +94,7 @@ test('building and filling a term', async ({ page, browser, baseURL, rand }) => 
         })
       }
       await openEntries(page, 'Class registration')
-      await moveEntry(entry(page, r.last).first(), full ? 'Waitlisted' : 'Enrolled')
+      await moveEntry(entry(page, r.first, r.last), full ? 'Waitlisted' : 'Enrolled')
       done.push({ reg: r, id, personId, status: full ? 'Waitlist' : 'Enrolled' })
     }
   })

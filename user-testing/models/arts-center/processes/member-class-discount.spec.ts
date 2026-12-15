@@ -71,7 +71,7 @@ test('a member signs up for a class at a discount', async ({ page, browser, base
   await test.step('front desk adds the people and household', async () => {
     if (joinedOnline) {
       await openEntries(page, 'Join or renew')
-      await expect(entry(page, adult.last).first()).toBeVisible()
+      await expect(entry(page, adult.first, adult.last).first()).toBeVisible()
     }
     let groupName: string | undefined
     if (family) {
@@ -102,7 +102,7 @@ test('a member signs up for a class at a discount', async ({ page, browser, base
     await expect(page.getByText(`$${owed.toFixed(2)}`).first()).toBeVisible()
     if (joinedOnline) {
       await openEntries(page, 'Join or renew')
-      await moveEntry(entry(page, adult.last).first(), 'Member created')
+      await moveEntry(entry(page, adult.first, adult.last).first(), 'Member created')
     }
   })
 
