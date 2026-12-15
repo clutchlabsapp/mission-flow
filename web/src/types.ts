@@ -445,6 +445,8 @@ export interface FormSummary {
   definition: FormDefinition
   isActive: boolean
   entries: number
+  /** Profiles, by id, whose people see and process the entries. */
+  entryProfiles: string[]
   updatedAt?: string
 }
 

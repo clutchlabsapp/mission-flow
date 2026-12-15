@@ -82,7 +82,7 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
         </div>
       </div>
       <div class="btn-row">
-        <router-link v-if="view.definition.form" class="btn btn-outline-secondary" :to="`/admin/forms/${view.definition.form.id}/entries`">
+        <router-link v-if="view.definition.form" class="btn btn-outline-secondary" :to="`/entries/${view.definition.form.id}`">
           Open entries
         </router-link>
         <router-link v-else class="btn btn-outline-secondary" :to="`/o/${view.objectApiName}?view=${view.id}`">

@@ -438,7 +438,7 @@ onMounted(async () => {
                 <div class="muted small">
                   From {{ m.fromAddress }} ·
                   <router-link v-if="m.recordId && m.objectApiName" :to="`/o/${m.objectApiName}/${m.recordId}`">the record</router-link>
-                  <router-link v-else-if="m.formId" :to="`/admin/forms/${m.formId}/entries`">form confirmation</router-link>
+                  <router-link v-else-if="m.formId" :to="`/entries/${m.formId}`">form confirmation</router-link>
                   <span v-else>test</span>
                 </div>
                 <pre class="email-body">{{ m.body }}</pre>

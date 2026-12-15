@@ -63,12 +63,12 @@ export const COVERED_ROUTES = [
   'home', 'object-list', 'record-new', 'record-detail', 'record-edit',
   'views', 'view-new', 'view-run', 'view-edit',
   'dashboards', 'dashboard-new', 'dashboard', 'dashboard-edit',
-  'plugin-screen', 'help',
+  'entries', 'form-entries', 'plugin-screen', 'help',
   'admin', 'admin-objects', 'admin-object', 'admin-layout',
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
   'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-branding',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
-  'admin-form-entries', 'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit',
+  'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit',
 ]
 /** Route names it deliberately leaves out. */
 export const NOT_DESTINATIONS = [
@@ -154,11 +154,17 @@ export function destinations(inputs: Inputs): Destination[] {
   for (const h of navigation.help) {
     out.push({ key: `help:${h.id}`, label: h.name, to: `/help/${h.id}`, tag: 'Help', keywords: ['help', 'how to'] })
   }
+  // Forms are those whose entries the person may see.
+  if (navigation.forms.length) {
+    out.push({ key: 'page:/entries', label: 'Form entries', to: '/entries', tag: 'Page', keywords: ['submissions', 'responses', 'forms'] })
+  }
+  for (const f of navigation.forms) {
+    out.push({ key: `form-entries:${f.id}`, label: `${f.name} entries`, to: `/entries/${f.id}`, tag: 'Form', keywords: ['submissions', 'responses'] })
+  }
   if (!isAdmin) return out
 
   for (const f of navigation.forms) {
     out.push({ key: `form:${f.id}`, label: f.name, to: `/admin/forms/${f.id}`, tag: 'Form', keywords: ['form'] })
-    out.push({ key: `form-entries:${f.id}`, label: `${f.name} entries`, to: `/admin/forms/${f.id}/entries`, tag: 'Form', keywords: ['submissions', 'responses'] })
   }
   for (const p of navigation.homePages ?? []) {
     out.push({ key: `home-page:${p.id}`, label: p.name, to: `/admin/home-pages/${p.id}`, tag: 'Home page', keywords: ['home page'] })
@@ -247,10 +253,10 @@ export function contextActions(inputs: Inputs): Destination[] {
       if (inputs.navigation?.dashboards.find((d) => d.id === id)?.canEdit) act('edit', 'Edit this dashboard', `/dashboards/${id}/edit`, ['change', 'tiles'])
       break
     case 'admin-form':
-      act('entries', 'See this form’s entries', `/admin/forms/${id}/entries`, ['submissions', 'responses'])
+      act('entries', 'See this form’s entries', `/entries/${id}`, ['submissions', 'responses'])
       break
-    case 'admin-form-entries':
-      act('edit', 'Edit this form', `/admin/forms/${id}`, ['change', 'questions'])
+    case 'form-entries':
+      if (inputs.navigation?.forms.find((f) => f.id === id)?.canEdit) act('edit', 'Edit this form', `/admin/forms/${id}`, ['change', 'questions'])
       break
   }
   return out

@@ -11,7 +11,7 @@ const navigation: NavigationData = {
   views: [{ id: 'v1', name: 'Big gifts', objectApiName: 'transaction', canEdit: true }],
   dashboards: [{ id: 'd1', name: 'Board report' }],
   help: [{ id: 'guide/money', name: 'Money' }],
-  forms: [{ id: 'f1', name: 'Volunteer sign up' }],
+  forms: [{ id: 'f1', name: 'Volunteer sign up', canEdit: true }],
   users: [{ id: 'u1', name: 'Maya Shah', detail: 'maya@example.org' }],
   profiles: [{ id: 'p1', name: 'Standard User' }],
   fields: [{ id: 'email', name: 'Email', objectApiName: 'person', detail: 'email' }],

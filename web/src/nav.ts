@@ -52,6 +52,7 @@ export function pinFor(route: RouteLocationNormalizedLoaded): { item?: NavItem; 
     case 'home': return { item: { type: 'page', ref: 'home' } }
     case 'views': return { item: { type: 'page', ref: 'views' } }
     case 'dashboards': return { item: { type: 'page', ref: 'dashboards' } }
+    case 'entries': return { item: { type: 'page', ref: 'entries' } }
     case 'help': return one('slug') ? { helpSlug: one('slug') } : { item: { type: 'page', ref: 'help' } }
     case 'object-list': return { item: { type: 'object', ref: one('object') } }
     case 'record-detail': return { item: { type: 'record', ref: `${one('object')}/${one('id')}` } }

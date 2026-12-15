@@ -128,7 +128,7 @@ async function loadForm(id: string, rows?: string) {
 
 async function load() {
   profiles.value = session.user?.isAdmin ? await api.get('/admin/profiles') : []
-  forms.value = session.user?.isAdmin ? await api.get<FormSummary[]>('/admin/forms') : []
+  forms.value = await api.get<FormSummary[]>('/entry-forms')
   if (isNew.value) {
     const fromForm = route.query.form as string | undefined
     if (fromForm) {
