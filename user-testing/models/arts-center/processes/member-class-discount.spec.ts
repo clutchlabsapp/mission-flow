@@ -11,6 +11,7 @@ import type { Rand } from '../../../lib/random.ts'
 import { isoDate, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../../lib/ui/entries.ts'
 import { newRecord, sendForm, shown } from '../../../lib/ui/records.ts'
+import { visitor } from '../../../lib/ui/visitor.ts'
 import { groupCount, openView } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
 import { COURSES, type Course, PLANS } from '../starter.ts'
@@ -54,13 +55,13 @@ test('a member signs up for a class at a discount', async ({ page, browser, base
 
   if (joinedOnline) {
     await test.step('the family joins online at /f/join', async () => {
-      const visitor = await browser.newContext({ baseURL })
-      const tab = await visitor.newPage()
+      const device = await visitor(browser, baseURL, rand)
+      const tab = await device.newPage()
       await sendForm(tab, 'join', {
         'First name': adult.first, 'Last name': adult.last, Email: adult.email, Phone: adult.phone,
         Plan: plan.name, ...(family ? { 'Household members': household } : {}),
       })
-      await visitor.close()
+      await device.close()
     })
   }
 

@@ -81,3 +81,16 @@ export async function sendForm(page: Page, slug: string, answers: Record<string,
   await form.locator('button[type=submit]').click()
   await landed(page, () => expect(page.locator('.thanks')).toBeVisible())
 }
+
+/** Writes and sends an email from the record that is open, from its
+ *  Emails card, and waits for it to show in the record's list. */
+export async function emailFromRecord(page: Page, subject: string, message: string, to?: string) {
+  const emails = page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
+  await emails.getByRole('button', { name: 'Write an email' }).click()
+  if (to) await emails.getByLabel('To').fill(to)
+  await expect(emails.getByLabel('To')).not.toHaveValue('')
+  await emails.getByLabel('Subject').fill(subject)
+  await emails.getByLabel('Message').fill(message)
+  await emails.getByRole('button', { name: 'Send' }).click()
+  await landed(page, () => expect(emails.locator('.email-subject', { hasText: subject })).toBeVisible())
+}
