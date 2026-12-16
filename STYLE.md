@@ -18,7 +18,7 @@ There are three kinds of reader. Write to one at a time ([address separate audie
 
 - **Staff** use the app every day. They want to get a task done.
 - **Administrators** set the app up. Their mistakes affect everyone, so they need to know what each choice changes.
-- **Community** means the people and groups your organization serves and works with: volunteers, donors, families, event guests, applicants, and partner organizations. They never sign in.
+- **Community** means the people and groups your organization serves and works with: volunteers, donors, families, event guests, applicants, and partner organizations. Some of them, such as regular volunteers, may also have an account. What makes them community is that the organization serves them or works with them, not whether they sign in.
 
 ### Writing about the community
 
@@ -33,7 +33,7 @@ What Mission Flow does for the community today:
 - **A confirmation email** to each person who fills in a form.
 - **Emails written from a record,** each one saved as an Interaction, so the next person to help them sees what was said.
 
-Be just as clear about what it doesn't do. There are no newsletters or bulk email, and there's no login for people outside the organization. Don't hint at these. If a reader would expect them, say they aren't there.
+Be just as clear about what it doesn't do. For example, there are no newsletters or bulk email. Don't hint at features that aren't there. If a reader would expect one, say it isn't there.
 
 ### Writing to the community
 
