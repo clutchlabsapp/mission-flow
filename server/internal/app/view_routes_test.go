@@ -95,17 +95,21 @@ func TestViewDefinitionsAreChecked(t *testing.T) {
 		Fields:  map[string]meta.FieldAccess{"person.salary": meta.FieldHidden},
 	}}
 	for definition, want := range map[string]string{
-		`{"objectApiName":"person","columns":["nope"]}`:                                  "Unknown column 'nope'",
-		`{"objectApiName":"person","columns":[],"filters":[{"field":"nope","op":"eq"}]}`: "Unknown filter field 'nope'",
-		`{"objectApiName":"person","columns":[],"summarizeBy":["greeting"]}`:             "'Greeting' is calculated, so it cannot be used to summarize by",
-		`{"objectApiName":"person","columns":[],"summarizeBy":["salary"]}`:               "You cannot see 'Salary'",
-		`{"objectApiName":"note","columns":[]}`:                                          "You do not have access to Notes",
-		`{"objectApiName":"ghost","columns":[]}`:                                         "Unknown object 'ghost'",
+		`{"objectApiName":"person","columns":["nope"]}`:                                        "Unknown column 'nope'",
+		`{"objectApiName":"person","columns":[],"filters":[{"field":"nope","op":"eq"}]}`:       "Unknown filter field 'nope'",
+		`{"objectApiName":"person","columns":[],"filters":[{"field":"name","op":"thisWeek"}]}`: "'Name' is not a date, so it cannot be compared with today",
+		`{"objectApiName":"person","columns":[],"summarizeBy":["salary"]}`:                     "You cannot see 'Salary'",
+		`{"objectApiName":"note","columns":[]}`:                                                "You do not have access to Notes",
+		`{"objectApiName":"ghost","columns":[]}`:                                               "Unknown object 'ghost'",
 	} {
 		w := callAs(t, a, writer, "POST", "/api/views", `{"name":"V","definition":`+definition+`}`, nil)
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("%s: %d %s", definition, w.Code, w.Body)
 		}
+	}
+	// A formula is worked out, so it can group a view.
+	if w := callAs(t, a, writer, "POST", "/api/views", `{"name":"V","definition":{"objectApiName":"person","columns":[],"summarizeBy":["greeting"]}}`, nil); w.Code != http.StatusOK {
+		t.Errorf("grouping by a formula: %d %s", w.Code, w.Body)
 	}
 	w := callAs(t, a, writer, "POST", "/api/views", `{"name":"V","isDefault":true,"visibility":"shared","definition":{"objectApiName":"person","columns":[]}}`, nil)
 	if w.Code != http.StatusForbidden {

@@ -62,22 +62,23 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 		}
 		return false, nil
 	}
+	kind := valueKind(field, value)
 	var c int
 	switch {
-	case field.Type == meta.TypeCheckbox:
+	case kind == meta.TypeCheckbox:
 		have, _ := meta.BoolValue(value)
 		want, _ := meta.BoolValue(filter.Value)
 		c = cmp.Compare(boolInt(have), boolInt(want))
 	case blank:
 		return false, nil
-	case isNumberType(field.Type):
+	case isNumberType(kind):
 		have, ok := meta.DoubleValue(value)
 		if !ok {
 			return false, nil
 		}
 		want, _ := meta.DoubleValue(filter.Value)
 		c = cmp.Compare(have, want)
-	case field.Type == meta.TypeDatetime:
+	case kind == meta.TypeDatetime:
 		want, ok := meta.ParseDate(text)
 		if !ok {
 			return false, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date", text))
@@ -104,6 +105,22 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 	return false, api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown filter operator '%s'", filter.Op))
 }
 
+// valueKind is how a field's values compare: by the kind of value it
+// holds, and for a formula that does not say, by the value it gave.
+func valueKind(field meta.FieldDef, value any) meta.FieldType {
+	kind := field.ValueType()
+	if kind != meta.TypeFormula {
+		return kind
+	}
+	switch value.(type) {
+	case float64, int, int64:
+		return meta.TypeNumber
+	case bool:
+		return meta.TypeCheckbox
+	}
+	return meta.TypeText
+}
+
 func boolInt(yes bool) int {
 	if yes {
 		return 1
@@ -114,12 +131,13 @@ func boolInt(yes bool) int {
 // compareValues orders two values of a field: numbers as numbers, tick
 // boxes no before yes, the rest as text. Blanks are left to the caller.
 func compareValues(a, b any, field meta.FieldDef) int {
+	kind := valueKind(field, a)
 	switch {
-	case isNumberType(field.Type):
+	case isNumberType(kind):
 		x, _ := meta.DoubleValue(a)
 		y, _ := meta.DoubleValue(b)
 		return cmp.Compare(x, y)
-	case field.Type == meta.TypeCheckbox:
+	case kind == meta.TypeCheckbox:
 		x, _ := meta.BoolValue(a)
 		y, _ := meta.BoolValue(b)
 		return cmp.Compare(boolInt(x), boolInt(y))
@@ -135,7 +153,7 @@ func SortLines(lines []Record, sorts []meta.ViewSort, schema meta.ObjectSchema) 
 		for _, sort := range sorts {
 			field, _ := schema.Field(sort.Field)
 			a, b := x.Data[sort.Field], y.Data[sort.Field]
-			if field.Type == meta.TypeCheckbox {
+			if field.ValueType() == meta.TypeCheckbox {
 				a, b = orFalse(a), orFalse(b)
 			}
 			blankA, blankB := meta.IsBlank(a), meta.IsBlank(b)
@@ -184,7 +202,7 @@ func Summarize(lines []Record, view meta.ViewDef, schema meta.ObjectSchema) Summ
 		parts := make([]string, len(keys))
 		for i, name := range view.SummarizeBy {
 			value := line.Data[name]
-			if field, _ := schema.Field(name); field.Type == meta.TypeCheckbox {
+			if field, _ := schema.Field(name); field.ValueType() == meta.TypeCheckbox {
 				value = orFalse(value)
 			}
 			keys[i], values[i] = GroupKey(value), value

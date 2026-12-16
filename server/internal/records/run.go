@@ -9,6 +9,13 @@ import (
 // Run answers a view: its rows, its groups, or both. A view showing only
 // its groups never reads a record.
 func (s *Service) Run(ctx context.Context, schema meta.ObjectSchema, query ListQuery, definition meta.ViewDef) (Page, *Summary, error) {
+	if NeedsWorkingOut(schema, query, definition) {
+		page, summary, err := s.workedOut(ctx, schema, query, definition, !definition.IsSummarized() || definition.ShowRows)
+		if err == nil {
+			err = s.FillColumns(ctx, page.Records, definition.Columns, schema)
+		}
+		return page, summary, err
+	}
 	var page Page
 	var err error
 	if !definition.IsSummarized() || definition.ShowRows {

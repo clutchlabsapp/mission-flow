@@ -47,6 +47,9 @@ type Page struct {
 	Total    int      `json:"total"`
 	Page     int      `json:"page"`
 	PageSize int      `json:"pageSize"`
+	// CheckedOnly, when set, is how many records were read to work out
+	// formula fields: more matched, so the answer leaves some out.
+	CheckedOnly int `json:"checkedOnly,omitempty"`
 }
 
 // ListQuery narrows, sorts and pages a list.
@@ -200,30 +203,19 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 
 // List is one page of the object's records the caller may see.
 func (s *Service) List(ctx context.Context, schema meta.ObjectSchema, query ListQuery) (Page, error) {
+	if NeedsWorkingOut(schema, query, meta.ViewDef{}) {
+		page, _, err := s.workedOut(ctx, schema, query, meta.ViewDef{}, true)
+		return page, err
+	}
 	if err := s.requireRead(schema); err != nil {
 		return Page{}, err
 	}
-	page := max(query.Page, 1)
-	size := query.PageSize
-	if size == 0 {
-		size = 50
-	}
-	size = min(max(size, 1), MaxPageSize)
+	page, size := max(query.Page, 1), pageSize(query.PageSize)
 	where, err := s.Where(schema, query)
 	if err != nil {
 		return Page{}, err
 	}
-	sorts := []meta.ViewSort{{Field: "updatedAt", Direction: meta.Desc}}
-	if len(query.Sorts) > 0 {
-		sorts = query.Sorts
-	}
-	if query.SortField != "" {
-		direction := query.SortDirection
-		if direction == "" {
-			direction = meta.Asc
-		}
-		sorts = []meta.ViewSort{{Field: query.SortField, Direction: direction}}
-	}
+	sorts := query.sorts()
 	for _, sort := range sorts {
 		if err := s.requireVisible(schema, sort.Field, "sort by"); err != nil {
 			return Page{}, err
@@ -253,8 +245,37 @@ func (s *Service) List(ctx context.Context, schema meta.ObjectSchema, query List
 	return Page{Records: records, Total: total, Page: page, PageSize: size}, nil
 }
 
+// pageSize is the page size asked for, 50 by default, within bounds.
+func pageSize(size int) int {
+	if size == 0 {
+		size = 50
+	}
+	return min(max(size, 1), MaxPageSize)
+}
+
+// sorts is the order the query asks for, newest change first by default.
+// A clicked column, SortField, wins over the view's own sorts.
+func (query ListQuery) sorts() []meta.ViewSort {
+	sorts := []meta.ViewSort{{Field: "updatedAt", Direction: meta.Desc}}
+	if len(query.Sorts) > 0 {
+		sorts = query.Sorts
+	}
+	if query.SortField != "" {
+		direction := query.SortDirection
+		if direction == "" {
+			direction = meta.Asc
+		}
+		sorts = []meta.ViewSort{{Field: query.SortField, Direction: direction}}
+	}
+	return sorts
+}
+
 // Count is how many records match, without reading them.
 func (s *Service) Count(ctx context.Context, schema meta.ObjectSchema, query ListQuery) (int, error) {
+	if NeedsWorkingOut(schema, query, meta.ViewDef{}) {
+		page, _, err := s.workedOut(ctx, schema, query, meta.ViewDef{}, false)
+		return page.Total, err
+	}
 	if err := s.requireRead(schema); err != nil {
 		return 0, err
 	}

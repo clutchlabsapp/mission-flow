@@ -321,8 +321,9 @@ func (q Query) SearchIn(term string, fields []meta.FieldDef) sqlq.Frag {
 }
 
 // OrderBy sorts by each field in turn, blanks last. Formula fields have no
-// column and encrypted ones no order, so they are skipped rather than
-// failing the list. Nothing sortable gives an empty fragment.
+// column, so a list sorted by one is sorted after reading, see workedOut;
+// encrypted ones have no order, so they are skipped rather than failing
+// the list. Nothing sortable gives an empty fragment.
 func (q Query) OrderBy(sorts []meta.ViewSort) (sqlq.Frag, error) {
 	var parts []sqlq.Frag
 	for _, sort := range sorts {
