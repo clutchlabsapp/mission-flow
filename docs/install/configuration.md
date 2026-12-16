@@ -24,7 +24,7 @@ shell or set them wherever you start the server.
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.html) keeps events before deleting them |
 | `EVENT_LAG_SECONDS` | `5` | How long the feed holds back an event, so saves that finish out of order settle first. Must be longer than your slowest save. The server warns when a save takes longer |
 | `EMAIL_DELIVERY` | unset | `log` writes [email](../admin/email.html) to the server log and marks it sent, without delivering it. For trying Mission Flow out |
-| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.html#encrypted-fields) and saved [email](../admin/email.html) passwords and sign-ins. At least 32 characters. `go run . generate-key` (in `server/`) makes one |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.html#encrypted-fields), saved [email](../admin/email.html) passwords and sign-ins, and [two-step sign-in](../admin/users-and-profiles.html#require-two-step-sign-in), which can't be used without it. At least 32 characters. `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.html#changing-the-key) |
 | `WEB_ROOT` | unset | A folder of built web app files to serve instead of the ones built into the server. Unset, the server serves its own; with neither, it serves the API alone |
 

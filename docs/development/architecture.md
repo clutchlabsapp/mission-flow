@@ -100,6 +100,26 @@ An API token authenticates as a user rather than as a second kind of principal,
 so everything downstream of the middleware is identical for both. There is no
 parallel permission model to keep in step.
 
+Two-step sign-in (`internal/mfa`, `app/mfa_routes.go`) sits in front of the
+session, not in the middleware. When a user has it on, or their profile requires
+it, the password step answers with a ticket instead of a session cookie. The
+ticket is HMAC-signed with a key derived from `ENCRYPTION_KEY`, lasts five
+minutes, and names a fingerprint of the password hash, so a password reset
+spends it. The code step (or, for a required setup, the confirm step) takes the
+ticket and starts the session. Nothing is stored for a ticket. TOTP secrets are
+sealed like an encrypted field and counted by the startup key check and by
+`rekey`. Recovery codes are stored as SHA-256 hashes. The last accepted 30-second
+step is stored per user, and an update conditioned on it is what stops a code
+working twice, even under concurrent requests. API tokens never meet any of
+this: a token is already a secret only one program holds.
+
+Administrators are the people on the built-in Admin profile (`profiles.builtin
+= 'admin'`). `users.is_admin` is kept, because the middleware and every
+`auth.Context` read it, but the store writes it only from the profile, so the
+two can't disagree. The Admin profile requires two-step sign-in, except on a
+server without `ENCRYPTION_KEY`, where it can't be set up. There the password
+step lets administrators in rather than locking every one of them out.
+
 ## The three logs
 
 Every write goes through `records.Service`, which is the single choke point where

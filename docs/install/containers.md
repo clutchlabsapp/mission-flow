@@ -62,6 +62,7 @@ docker compose run --rm mission-flow reindex   # rebuild the search and field in
 docker compose run --rm mission-flow migrate   # apply migrations without starting the server
 docker compose run --rm mission-flow generate-key  # print a new ENCRYPTION_KEY
 docker compose run --rm mission-flow rekey     # re-encrypt with a new ENCRYPTION_KEY
+docker compose run --rm mission-flow reset-mfa --email someone@example.org  # turn off someone's two-step sign-in
 docker compose run --rm mission-flow --help    # every command the binary has
 ```
 
