@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Email
+[Documentation](../README.md) › [Administrator guide](README.md) › Email
 
 # Email
 
@@ -11,7 +11,7 @@ sends two kinds of email today:
 Everything is plain text and goes to one person at a time. Newsletters and
 other bulk email are not part of Mission Flow.
 
-**Setup → Email** holds the accounts and the **send log** of every message.
+**Setup › Email** holds the accounts and the **send log** of every message.
 
 ![The email screen: two accounts, one ready and one waiting for its sign-in, and the send log](../images/email-setup.png)
 
@@ -80,20 +80,20 @@ Microsoft is ending password sign-in for sending mail, so Mission Flow signs in
 the way Microsoft asks apps to. You do this once:
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to
-   **App registrations → New registration**. Name it "Mission Flow".
+   **App registrations › New registration**. Name it "Mission Flow".
 2. Under **Redirect URI**, choose **Web** and paste the redirect address shown
    on the new account in Mission Flow. It ends in
    `/api/admin/email/sign-in/callback`.
 3. On the app's **Overview**, copy the **Application (client) ID** and the
    **Directory (tenant) ID**.
-4. Under **Certificates & secrets → New client secret**, make a secret and copy
+4. Under **Certificates & secrets › New client secret**, make a secret and copy
    its **Value**. It is shown only once. Note when it expires: sending stops
    then, until you add a new one.
-5. Under **API permissions → Add a permission → APIs my organization uses**,
+5. Under **API permissions › Add a permission › APIs my organization uses**,
    find **Office 365 Exchange Online**, then **Delegated permissions**, and
    add **SMTP.Send**.
 6. Make sure the mailbox may send by SMTP: in the Microsoft 365 admin center,
-   open the user, then **Mail → Manage email apps**, and tick **Authenticated
+   open the user, then **Mail › Manage email apps**, and tick **Authenticated
    SMTP**.
 
 Then, in Mission Flow, add the account with that client ID, tenant ID and
@@ -108,10 +108,10 @@ a shared mailbox, give that person **Send As** permission on it in Exchange.
 ### Gmail and Google Workspace
 
 1. In the [Google Cloud console](https://console.cloud.google.com), make a
-   project, then open **APIs & Services → OAuth consent screen**. For a
+   project, then open **APIs & Services › OAuth consent screen**. For a
    Workspace organization choose **Internal**, so only your own people can
    sign in.
-2. Under **Credentials → Create credentials → OAuth client ID**, choose
+2. Under **Credentials › Create credentials › OAuth client ID**, choose
    **Web application**. Under **Authorized redirect URIs**, paste the redirect
    address shown in Mission Flow.
 3. Copy the **Client ID** and **Client secret**.
@@ -129,7 +129,7 @@ Workspace, and 500 for a personal account.
 1. In the SES console, verify your sending domain, or at least the from
    address. A new SES account can only send to verified addresses until you
    ask AWS to lift that limit.
-2. Under **SMTP settings → Create SMTP credentials**, make a user. Copy its
+2. Under **SMTP settings › Create SMTP credentials**, make a user. Copy its
    **SMTP user name** and **SMTP password**. These are not your AWS access
    keys.
 
@@ -138,8 +138,8 @@ credentials.
 
 ### Twilio SendGrid
 
-1. Verify your sender or domain under **Settings → Sender Authentication**.
-2. Under **Settings → API Keys**, make a key with **Mail Send** access.
+1. Verify your sender or domain under **Settings › Sender Authentication**.
+2. Under **Settings › API Keys**, make a key with **Mail Send** access.
 
 Add the account with that key. Mission Flow fills in the rest.
 
@@ -178,7 +178,7 @@ and DMARC should each say **PASS**.
 
 ## The send log
 
-The send log on **Setup → Email** lists every message, newest first, with its
+The send log on **Setup › Email** lists every message, newest first, with its
 status:
 
 | Status | Meaning |

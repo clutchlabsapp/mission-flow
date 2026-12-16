@@ -8,7 +8,7 @@ Authorization: Bearer mf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ## Issuing one
 
-**Setup → API tokens → New token.** A token needs a name and a **user to act
+**Setup › API tokens › New token.** A token needs a name and a **user to act
 as**.
 
 ![The API tokens screen listing two tokens, both acting as an Integration Service user](../images/admin-api-tokens.png)

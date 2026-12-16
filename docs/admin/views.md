@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Views
+[Documentation](../README.md) › [Administrator guide](README.md) › Views
 
 # Views
 

@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Objects
 
@@ -6,9 +6,9 @@ Creating objects, and the properties that control how each one behaves.
 
 ![The Object Manager listing eight objects with their field and record counts](../images/admin-object-manager.png)
 
-*Setup → Object Manager. Field and record counts tell you what is actually in use.*
+*Setup › Object Manager. Field and record counts tell you what is actually in use.*
 
-**Setup → Object Manager** lists every object with its field count and record
+**Setup › Object Manager** lists every object with its field count and record
 count.
 
 ### Creating one

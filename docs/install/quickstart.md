@@ -108,8 +108,8 @@ make web
 5, and you land on a home page listing six objects — People, Groups,
 Initiatives, Transactions, Interactions, Tasks.
 
-That's a working install. Read the [User Guide](../guide/README.md) next, or the
-[Administrator Guide](../admin/README.md) if you're the one setting it up for
+That's a working install. Read the [User guide](../guide/README.md) next, or the
+[Administrator guide](../admin/README.md) if you're the one setting it up for
 others.
 
 ## Steps 5 and 6 in one

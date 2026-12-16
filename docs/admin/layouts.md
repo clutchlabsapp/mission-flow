@@ -1,10 +1,10 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Page layouts
 
 What each object's detail page and edit form show.
 
-**Object Manager → an object → Edit layout.**
+**Object Manager › an object › Edit layout.**
 
 A layout controls the detail page, the edit form, and
 the related lists. Each object has one.

@@ -1,8 +1,8 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Branding
+[Documentation](../README.md) › [Administrator guide](README.md) › Branding
 
 # Branding
 
-**Setup → Branding** changes what the app looks like: its name, its logo, and
+**Setup › Branding** changes what the app looks like: its name, its logo, and
 the colours everyone sees. It is deliberately a short list. Anything beyond it —
 different fonts, corner radius, the page and card colours — is a developer's
 job: see [Theming](#theming-for-developers) below.
@@ -100,7 +100,7 @@ its CSS in place of Bootstrap's in `web/src/main.ts`; `theme.css` still loads
 after it, so remove any values there you want the theme to decide.
 
 The accent and navigation colours are the exception: they stay under
-**Setup → Branding**, so they can change without a rebuild. Bootstrap's
+**Setup › Branding**, so they can change without a rebuild. Bootstrap's
 "primary" colour follows the accent.
 
 ---

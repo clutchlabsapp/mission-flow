@@ -1,8 +1,8 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Setup overview
+[Documentation](../README.md) › [Administrator guide](README.md) › Setup overview
 
 # Setup overview
 
-**Setup → Overview** is the first page of Setup. It shows what the system
+**Setup › Overview** is the first page of Setup. It shows what the system
 holds, what takes up the database's space, and the last few changes to how
 it is set up.
 

@@ -7,14 +7,14 @@ Getting a server running, from prerequisites to production hardening.
 | | |
 | --- | --- |
 | [Prerequisites](install/prerequisites.md) | What has to be on the machine first |
-| [Quickstart](install/quickstart.md) | Six steps to a working system |
+| [Quickstart](install/quickstart.md) | 6 steps to a working system |
 | [Running in containers](install/containers.md) | Database, API and web app from one compose file |
 | [What gets installed](install/what-gets-installed.md) | The pieces, the ports, the tables |
 | [Configuration](install/configuration.md) | Environment variables, your own Postgres, tests |
 | [Going to production](install/production.md) | What to change before real users |
 | [Troubleshooting](install/troubleshooting.md) | Failures people actually hit |
 
-## [User Guide](guide/README.md)
+## [User guide](guide/README.md)
 
 Day-to-day work, one task per section.
 
@@ -30,7 +30,7 @@ Day-to-day work, one task per section.
 | [Dashboards](guide/dashboards.md) | Tiles, charts and gauges built from views |
 | [When something goes wrong](guide/when-something-goes-wrong.md) | Error messages and missing records |
 
-## [Administrator Guide](admin/README.md)
+## [Administrator guide](admin/README.md)
 
 Shaping the system: objects, fields, rules, layouts and access.
 
@@ -38,7 +38,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | --- | --- |
 | [The starter schema](admin/starter-schema.md) | What ships, and why it's shaped that way |
 | [Objects](admin/objects.md) | Creating objects and their properties |
-| [Fields](admin/fields.md) | The seventeen field types, indexing, history and encryption |
+| [Fields](admin/fields.md) | The 17 field types, indexing, history and encryption |
 | [Relationships](admin/relationships.md) | Lookups and delete behavior |
 | [Formulas](admin/formulas.md) | The expression language, with every function and examples |
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
@@ -53,7 +53,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Plugins](admin/plugins.md) | Objects others publish in git repositories, and writing your own |
 | [Help pages](admin/help-pages.md) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
-| [Branding](admin/branding.md) | Name, logo, colours, light and dark |
+| [Branding](admin/branding.md) | Name, logo, colors, light and dark |
 | [Naming rules](admin/naming.md) | Reserved words |
 
 ## [Integrations](integrations/README.md)
@@ -67,20 +67,21 @@ Connecting Mission Flow to other systems.
 
 ## [Development](development/architecture.md)
 
-[Architecture](development/architecture.md) — how the metadata engine works inside.
+[Architecture](development/architecture.md): how the metadata engine works inside.
 
 ---
 
 ## About these guides
 
-Each guide is written to a different shape, deliberately.
+We wrote each guide in a different shape, on purpose.
 
 **Installation** is a runbook: one supported path, a check after every step,
 and branching kept out of the main line. **The administrator guide** is
 reference tables paired with short explanations of consequences, because admins
 arrive with a specific question and their mistakes affect everyone. **The user
 guide** is one self-contained task per section, because nobody reads a CRM
-manual front to back — they search it mid-task.
+(customer relationship management) manual front to back. They search it in the
+middle of a task.
 
 ### Screenshots
 
@@ -93,16 +94,16 @@ make docs-screenshots SHOTS="home view-builder"  # just these
 ```
 
 It builds the app, runs it against a throwaway database filled with the sample
-organisation the guides use — the Chen family, Bright Futures Foundation, the
-Spring Gala — and photographs each screen. Your own data is never touched. The
+organization the guides use (the Chen family, Bright Futures Foundation, and the
+Spring Gala) and photographs each screen. Your own data is never touched. The
 first time, install the browser it drives: `cd web && npx playwright install
 chromium`. To change what an image shows, edit
 [`web/scripts/docs-screenshots.mjs`](../web/scripts/docs-screenshots.mjs).
 
 Screenshots show the eight objects a new install ships with: Person, Group,
 Membership, Initiative, Participation, Transaction, Interaction and Task. If
-your administrator has renamed or added objects, your screens will differ in
-their labels; the mechanics are the same.
+your administrator has renamed or added objects, your screens show different
+labels, but the steps are the same.
 
 ---
 

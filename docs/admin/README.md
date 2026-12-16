@@ -1,6 +1,6 @@
-[Documentation](../README.md) › Administrator Guide
+[Documentation](../README.md) › Administrator guide
 
-# Administrator Guide
+# Administrator guide
 
 Reference for the people who shape the system. Everything here is edited under
 **Setup** in the left nav, which only administrators see.

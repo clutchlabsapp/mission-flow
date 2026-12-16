@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Naming rules
 
@@ -18,4 +18,4 @@ word means two things on the same screen.
 
 ---
 
-Back to the [Administrator Guide](README.md)
+Back to the [Administrator guide](README.md)

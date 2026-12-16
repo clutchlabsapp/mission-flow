@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Users and profiles
 
@@ -6,7 +6,7 @@ Creating people who can sign in, and the permission bundles they carry.
 
 ### Profiles
 
-**Setup → Profiles.** A profile is a named bundle of the permissions above,
+**Setup › Profiles.** A profile is a named bundle of the permissions above,
 assigned to users. Two ship by default:
 
 | Profile | Grants |
@@ -28,7 +28,7 @@ profiles can share. See [Sidebars](sidebars.md).
 
 ### Users
 
-**Setup → Users.**
+**Setup › Users.**
 
 | Action | Notes |
 | --- | --- |

@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [User Guide](README.md)
+[Documentation](../README.md) › [User guide](README.md)
 
 # When something goes wrong
 
@@ -6,31 +6,31 @@ Messages that stop a save, and why a record or field might be missing.
 
 ## The app won't let me save
 
-The system checks records as they're saved. The message says what to fix, and
-the field it applies to is highlighted.
+Mission Flow checks each record as you save it. The message says what to fix,
+and it highlights the field the message is about.
 
 | Message | What it means |
 | --- | --- |
-| *Add an email or phone number, or mark this person Do Not Contact* | People need at least one way to be reached. Tick Do Not Contact if that's deliberate |
+| *Add an email or phone number, or mark this person Do Not Contact* | People need at least one way to be reached. Tick Do Not Contact if that's on purpose |
 | *Amount must be greater than zero* | Transactions can't be zero or negative. For money going out, use Direction: Outgoing |
-| *Link this transaction to a person or a group* | Every transaction needs a counterparty. Starting from their record fills this in |
+| *Link this transaction to a person or a group* | Every transaction needs a person or group on the other side. Starting from their record fills this in |
 | *End date cannot be before the start date* | Check the two dates |
-| *Email must be unique* | Someone already has that address — search for them first |
+| *Email must be unique* | Someone already has that address. Search for them first |
 | *[Field] is required* | A required field is empty |
-| *Cannot delete: N Transactions still reference this record* | Financial history is protected. Handle those transactions first |
+| *Cannot delete: N Transactions still reference this record* | Mission Flow protects financial history. Delete or reassign those transactions first |
 
 Your organization's administrator can add rules of their own, so you may see
-messages that aren't in this table. They're written by someone at your
-organization and should say what to do.
+messages that aren't in this table. Someone at your organization wrote them,
+and they should say what to do.
 
 ![A person form refusing to save, with the message about needing an email or phone](../images/validation-error.png)
 
-*The banner says what is wrong; the field it applies to is marked below.*
+*The banner says what's wrong, and the field it's about is marked below.*
 
 ## I can't see or change a record
 
-Access is set by your **profile**, which your administrator controls. Three
-things can be in play:
+Your **profile**, which your administrator controls, sets what you can see and
+change. Three things can be in play:
 
 - **A whole object is missing from the nav.** Your profile has no access to it.
 - **A field you expected isn't on the page.** That field is hidden from your
@@ -39,9 +39,9 @@ things can be in play:
   object doesn't allow others to change it. Deleting is stricter than editing
   everywhere: usually only the owner can delete.
 
-None of this is something you can change yourself. Ask an administrator, and
-tell them the object and the record — they'll know which of the three it is.
+You can't change any of this yourself. Ask an administrator, and tell them the
+object and the record. They'll know which of the three it is.
 
 ---
 
-Back to the [User Guide](README.md)
+Back to the [User guide](README.md)

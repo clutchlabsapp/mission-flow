@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Sidebars
+[Documentation](../README.md) › [Administrator guide](README.md) › Sidebars
 
 # Sidebars
 
@@ -7,7 +7,7 @@ one, everyone has the standard sidebar: Home, Form entries (for those who
 [see some form's entries](forms.md#who-sees-entries)), the objects they can
 read, any plugin screens, then Views, Dashboards and Help.
 
-**Setup → Sidebars** builds others. One sidebar can be shared by several
+**Setup › Sidebars** builds others. One sidebar can be shared by several
 profiles, so a team of coordinators and drivers can use the same one.
 
 ![Building a sidebar shared by the Volunteer Coordinator profile](../images/sidebar-builder.png)

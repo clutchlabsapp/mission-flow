@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Help pages
 
@@ -8,8 +8,8 @@ procedures, and hide what your people do not need.
 
 ## Who sees what
 
-The User Guide and the front page are for everyone. Everything else —
-installation, this Administrator Guide, integrations, architecture — starts as
+The User guide and the front page are for everyone. Everything else —
+installation, this Administrator guide, integrations, architecture — starts as
 **administrators only**. Tick or untick **Only administrators see this page**
 when editing a page; it covers the pages under it too. Administrators see an
 *admins* tag on those pages in the list.

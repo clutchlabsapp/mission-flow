@@ -102,8 +102,8 @@ never "Group by".
 | Guide | For |
 | --- | --- |
 | [Installation](docs/install/README.md) | Setting up a server |
-| [User Guide](docs/guide/README.md) | Day-to-day work: people, money, activity, reports |
-| [Administrator Guide](docs/admin/README.md) | Objects, fields, validation rules, layouts, permissions, history |
+| [User guide](docs/guide/README.md) | Day-to-day work: people, money, activity, reports |
+| [Administrator guide](docs/admin/README.md) | Objects, fields, validation rules, layouts, permissions, history |
 | [Integrations](docs/integrations/README.md) | The event feed, API tokens, connecting Windmill, n8n or Power Automate |
 | [Architecture](docs/development/architecture.md) | How the metadata engine works inside |
 

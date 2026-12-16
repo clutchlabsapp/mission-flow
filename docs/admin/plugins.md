@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Plugins
+[Documentation](../README.md) › [Administrator guide](README.md) › Plugins
 
 # Plugins
 
@@ -21,7 +21,7 @@ The sample plugin in Mission Flow's own repository, in the folder
 `examples/plugins/grants`, uses all three. It is the best place to start
 writing one.
 
-**Setup → Plugins** installs and removes them.
+**Setup › Plugins** installs and removes them.
 
 ![Checking what a plugin adds before installing it](../images/plugins-preview.png)
 
@@ -291,7 +291,7 @@ there:
 
 - `admins` (the default): only administrators.
 - `everyone`: every signed-in person. An administrator can narrow this to
-  chosen profiles under **Admin → Plugins → Screens**.
+  chosen profiles under **Admin › Plugins › Screens**.
 
 A screen that needs the web adds `"fetch": true`; the plugin must also have
 an `http` permission. Other screens can't make web requests.

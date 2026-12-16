@@ -1,8 +1,8 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Audit log
 
-**Setup → Audit Log** records what administrators and the system did, as opposed
+**Setup › Audit Log** records what administrators and the system did, as opposed
 to what changed inside records. It is kept permanently.
 
 ![The audit log listing a CSV export, API tokens issued, and users and profiles created](../images/admin-audit-log.png)
