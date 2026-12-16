@@ -86,9 +86,13 @@ export const foodBank: ModelSpec = {
         { apiName: 'hours', label: 'Hours', type: 'number' },
       ],
     },
+    {
+      apiName: 'initiative', label: 'Initiative', plural: 'Initiatives', existing: true,
+      fields: [{ apiName: 'goalPounds', label: 'Goal (lb)', type: 'number', helpText: 'For a food drive: the pounds it aims to bring in.' }],
+    },
   ],
 
-  layouts: [],
+  layouts: [{ object: 'initiative', fields: ['Goal (lb)'] }],
 
   relatedLists: {
     site: [{ child: 'Shifts', columns: ['Shift date', 'Role'] }, { child: 'Distributions', columns: ['Visit date', 'Pounds'] }],

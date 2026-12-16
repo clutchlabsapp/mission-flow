@@ -32,9 +32,14 @@ export const SHIFTS: Shift[] = [
   { name: 'Next Tue sorting', site: 'Main pantry', inDays: 9, starts: '9:00', ends: '12:00', role: 'Sorting', slots: 4 },
 ]
 
-/** An admin adds the partner agencies and the sites. */
+/** The year-round program food comes in under when it isn't from a drive. */
+export const RESCUE = 'Grocery rescue'
+
+/** An admin adds the partner agencies, the sites and the grocery rescue
+ *  program. */
 export async function addSites(page: Page) {
   for (const a of AGENCIES) await newRecord(page, 'group', { Name: a.name, Type: a.type })
+  await newRecord(page, 'initiative', { Name: RESCUE, Type: 'Other', Status: 'Active', 'Start Date': day(-365) })
   for (const s of SITES) {
     await newRecord(page, 'site', {
       'Site name': s.name, 'Site type': s.type, Address: s.address, 'Open days': s.openDays,
