@@ -3,12 +3,18 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { open } from './basics.ts'
 
-/** Opens a form's entries from the Form entries screen. */
-export async function openEntries(page: Page, formName: string) {
+/** Opens a form's entries from the Form entries screen, showing only those
+ *  with `status` when given. */
+export async function openEntries(page: Page, formName: string, status?: string) {
   await open(page, '/entries')
   await page.getByRole('link', { name: formName, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: formName })).toBeVisible()
   await page.waitForLoadState('networkidle')
+  if (status) {
+    await page.getByRole('group', { name: 'Show entries by status' }).getByRole('button', { name: status, exact: true }).click()
+    await expect(page.getByText(`with status ${status}`)).toBeVisible()
+    await page.waitForLoadState('networkidle')
+  }
 }
 
 /** The entry row that shows every one of `texts`, such as a first and
