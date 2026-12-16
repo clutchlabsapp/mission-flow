@@ -98,3 +98,58 @@ func GeneratedLayout(schema ObjectSchema) LayoutDef {
 		ListViewColumns: columns,
 	}
 }
+
+// RelatedListFor is the related list a parent gets for a lookup on child
+// that points at it: the child's name and up to three more of its plain
+// fields, ten rows.
+func RelatedListFor(child ObjectSchema, via FieldDef, label string) RelatedList {
+	columns := []string{}
+	if _, ok := child.Field(child.NameField); ok {
+		columns = append(columns, child.NameField)
+	}
+	for _, field := range child.Fields {
+		if len(columns) >= 4 {
+			break
+		}
+		if field.APIName == child.NameField || field.APIName == via.APIName || field.Encrypted ||
+			field.Type == TypeRepeat || field.Type == TypeTextarea {
+			continue
+		}
+		columns = append(columns, field.APIName)
+	}
+	return RelatedList{Label: label, ChildObject: child.APIName, ViaField: via.APIName, Columns: columns, RowLimit: 10}
+}
+
+// LookupsTo is child's own lookup fields that point at parent.
+func LookupsTo(child ObjectSchema, parent string) []FieldDef {
+	var lookups []FieldDef
+	for _, field := range child.Fields {
+		if field.Type == TypeReference && field.ReferenceTo != nil && *field.ReferenceTo == parent {
+			lookups = append(lookups, field)
+		}
+	}
+	return lookups
+}
+
+// RelatedListLabel names a related list by the child's plural label, and
+// by the lookup too when the child has more than one pointing at the same
+// parent.
+func RelatedListLabel(child ObjectSchema, via FieldDef, lookups int) string {
+	if lookups > 1 {
+		return child.LabelPlural + " (" + via.Label + ")"
+	}
+	return child.LabelPlural
+}
+
+// RelatedListsTo is a related list for every lookup, on any of the given
+// objects, that points at parent: what a parent with no saved layout shows.
+func RelatedListsTo(parent string, schemas []ObjectSchema) []RelatedList {
+	lists := []RelatedList{}
+	for _, child := range schemas {
+		lookups := LookupsTo(child, parent)
+		for _, via := range lookups {
+			lists = append(lists, RelatedListFor(child, via, RelatedListLabel(child, via, len(lookups))))
+		}
+	}
+	return lists
+}
