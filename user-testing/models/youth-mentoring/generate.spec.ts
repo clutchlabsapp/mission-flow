@@ -92,6 +92,10 @@ test(`the mentoring program's ${SIZE} run`, async ({ browser, baseURL, page, ran
     name: matchName(MENTORS[m.mentor], YOUTH[m.youth]), specialist: SPECIALISTS.findIndex((s) => s.name === m.specialist),
     started: new Date(Date.now() - m.startedDaysAgo * DAY), slot: i, surveyed: new Set<Timepoint>(['Start']), status: 'Active' as const,
   }))
+  // Grace and Hannah's family stops answering for the last five weeks of
+  // any run, so "no check-in this month" has a match to show. They are
+  // never put on hold or closed, so they stay active.
+  const quiet = running[0]
   ledger.add('active', running.length)
   ledger.add('waiting', waiting.length)
   ledger.add('stage:Approved', MENTORS.length)
@@ -135,14 +139,14 @@ test(`the mentoring program's ${SIZE} run`, async ({ browser, baseURL, page, ran
         }
       }
 
-      const due = running.filter((r) => r.status === 'Active' && r.slot === week % 4)
+      const due = running.filter((r) => r.status === 'Active' && r.slot === week % 4 && !(r === quiet && w < 5))
       const reported: { r: Running; c: CheckIn }[] = []
       const flagged: { r: Running; c: CheckIn }[] = []
       for (const r of due) {
         if (rand.chance(0.1)) continue // nobody could be reached this month
         const c: CheckIn = {
           date: when(), spokeWith: rand.pick(['Mentor', 'Youth', 'Guardian']), meetings: rand.int(0, 4), hours: rand.int(0, 10),
-          concern: rand.chance(0.08) || (w === 0 && !ledger.get('concerns') && r === due[0]) ? rand.pick(CONCERNS) : undefined,
+          concern: r !== quiet && (rand.chance(0.08) || (w === 0 && !ledger.get('concerns') && r === due[0])) ? rand.pick(CONCERNS) : undefined,
         }
         ledger.add('check-ins')
         if (c.concern) {
@@ -238,7 +242,7 @@ test(`the mentoring program's ${SIZE} run`, async ({ browser, baseURL, page, ran
       }
       // Now and then a match ends; at least one in a run, so the closures
       // report has something to show.
-      const closable = running.filter((r) => r.status === 'Active' && r.youthId && !made.includes(r))
+      const closable = running.filter((r) => r.status === 'Active' && r.youthId && !made.includes(r) && r !== quiet)
       if (closable.length && (rand.chance(0.3) || (w === 0 && !ledger.under('closed:').size))) {
         const r = rand.pick(closable)
         const months = (Date.now() - r.started.getTime()) / DAY / 30.4

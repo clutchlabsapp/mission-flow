@@ -14,7 +14,7 @@ export const SCHOOLS = ['Lincoln Middle School', 'Roosevelt High School', 'Garfi
 /** Cleared mentors. Kai's checks ran out last month, after approval. */
 export const MENTORS: (Mentor & { clearedUntil: number })[] = [
   { ...person('Rosa', 'Delgado', 'rosa.delgado@example.net'), interests: ['Art', 'Cooking'], availability: 'Saturday mornings', references: [], clearedUntil: 600 },
-  { ...person('Ben', 'Okafor', 'ben.okafor@example.net'), interests: ['Sports', 'Science'], availability: 'Weekday evenings', references: [], clearedUntil: 500 },
+  { ...person('Ben', 'Okafor', 'ben.okafor@example.net'), interests: ['Sports', 'Science'], availability: 'Weekday evenings', references: [], clearedUntil: 45 },
   { ...person('Hannah', "O'Brien", 'hannah.obrien@example.net'), interests: ['Reading', 'Music'], availability: 'Sunday afternoons', references: [], clearedUntil: 650 },
   { ...person('Wei', 'Zhang', 'wei.zhang@example.net'), interests: ['Gaming', 'Science'], availability: 'Weekday evenings', references: [], clearedUntil: 400 },
   { ...person('Kai', 'Nakamura', 'kai.nakamura@example.net'), interests: ['Outdoors', 'Sports'], availability: 'Saturday mornings', references: [], clearedUntil: -30 },
