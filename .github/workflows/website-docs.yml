@@ -1,0 +1,54 @@
+# Copies docs/ and CHANGELOG.md to the website branch whenever they change on
+# main, so https://getmissionflow.org always shows the current docs.
+#
+# The copying is done by _tools/sync_docs.py on the website branch. It adds
+# what the site needs on the way, such as page titles and .html links. See
+# that branch's README.md.
+
+name: Copy docs to the website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website-docs
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          path: main
+
+      - name: Check out the website branch
+        uses: actions/checkout@v4
+        with:
+          ref: website
+          path: website
+
+      - name: Copy the docs
+        run: python3 website/_tools/sync_docs.py main website
+
+      - name: Commit and push, if anything changed
+        working-directory: website
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The website already has these docs."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Copy docs from main at ${GITHUB_SHA::7}"
+          git push
