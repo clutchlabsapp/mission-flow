@@ -103,10 +103,12 @@ img { max-width: 100%; }
 pre { background: var(--code-bg); color: var(--code); border-radius: 10px; padding: 18px 22px; font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; }
 pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
 pre .c { color: #6f9c90; }
+.install pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--inline-code); padding: 1px 5px; border-radius: 4px; }
 
 /* Docs and plain pages */
-.prose { font-size: 16.5px; line-height: 1.7; }
+.prose { font-size: 16.5px; line-height: 1.7; overflow-wrap: break-word; }
+.prose :not(pre) > code { overflow-wrap: anywhere; }
 .prose h1 { font-size: 36px; margin: 8px 0 18px; letter-spacing: -0.01em; }
 .prose h2 { font-size: 25px; margin: 40px 0 12px; padding-top: 8px; }
 .prose h3 { font-size: 19px; margin: 28px 0 8px; }
@@ -142,7 +144,9 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 
 /* Tablets and phones */
 @media (max-width: 900px) {
-  .hero, .panel, .theme .wrap, .install, .doc-grid { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr), not 1fr: a long line of code must not widen the column
+     past the screen. */
+  .hero, .panel, .theme .wrap, .install, .doc-grid { grid-template-columns: minmax(0, 1fr); }
   .hero h1 { font-size: 36px; }
   .stage { height: 380px; }
   .big { height: 360px; }
