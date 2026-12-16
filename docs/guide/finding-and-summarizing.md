@@ -60,16 +60,13 @@ you can find users, profiles, and forms by name.
 3. Select a column header to sort by it. Select it again to reverse the order.
    This sorts what you're looking at without changing the saved view.
 
-   The database can't sort a few columns: calculated ones like People's Full
-   Name, encrypted ones, and fields from a related record. Those
-   sort only the records on the current page, and their arrow carries an
-   asterisk (**▲\***) with a note under the list saying so. To put a whole
-   list in order, sort by a column without the asterisk.
+   Calculated columns like People's Full Name sort the whole list too.
+   A couple of columns can't: encrypted ones and fields from a related
+   record. Those sort only the records on the current page, and their arrow
+   carries an asterisk (**▲\***) with a note under the list saying so.
 
-   ![The People list sorted by Full Name, with an asterisk on its arrow and a note under the list](../images/page-sort.png)
+   ![The People list sorted by Full Name](../images/page-sort.png)
 
-   *Full Name is calculated, so it sorts the page in your browser. Here every
-   record is on the page, so the order is complete.*
 4. Use **Previous** and **Next** at the bottom to move through pages.
 
 Search doesn't cover every field. To find records by amount, date, stage, or
@@ -136,9 +133,10 @@ To turn that list into a subtotal for each stage:
 ![A view summarized by stage, one row per stage with totals](../images/view-summary.png)
 
 Totals cover every record that matches, not just the ones on screen, so they
-stay right when a long list is split into pages. You can't summarize by or
-total a calculated field, like a person's Full Name, because Mission Flow works
-it out for each record rather than storing it.
+stay right when a long list is split into pages. You can summarize by and total
+calculated fields too. Mission Flow works those out over up to 20,000 matching
+records, and the view warns you when more matched; see
+[Calculated fields](../admin/views.html#calculated-fields).
 
 ## Export to a spreadsheet
 

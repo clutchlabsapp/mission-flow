@@ -266,8 +266,17 @@ then filters, searches, sorts, groups and totals the lines with the same
 semantics as the SQL path. Filter logic is shared through `records.MatchFilters`
 and `CheckLogic`, group keys through `records.GroupKey`. Because it works on
 opened values, calculated and encrypted answers can be filtered and totaled
-there, unlike stored fields of objects. These views need an administrator,
-as entries do.
+there. These views need an administrator, or a profile the form shares its
+entries with.
+
+Object views use the same in-memory engine (`records.MatchFilter`,
+`SortLines`, `Summarize`) for formula fields, which have no stored value.
+When a filter, sort, grouping or total names a formula, `records.workedOut`
+lets SQL narrow by everything else (stored filters joined by AND go in the
+WHERE; under other logic each one is read as a 0/1 column beside its row),
+reads at most `MaxWorkedOut` (20,000) records in the view's order, works out
+their formulas, and finishes in Go, presenting only the page shown. When more
+matched, `Page.checkedOnly` is set and the web app shows a warning.
 
 A dashboard tile names a view and a figure; running a dashboard runs each view
 separately, as the person looking, and a tile whose view they cannot see carries
