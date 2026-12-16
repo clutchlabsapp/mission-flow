@@ -127,6 +127,9 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 		VALUES ($1, $2, $3, $4, $5, $5)`, a.DB.ID(db.NewID()), schema.APIName, string(encoded), true, now); err != nil {
 		return err
 	}
+	if err := a.listOnParents(ctx, nil, schema); err != nil {
+		return err
+	}
 	return a.afterSave(ctx, schema)
 }
 
@@ -197,7 +200,49 @@ func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string
 		a.Log.Info("encryption changed", "object", schema.APIName, "encrypted", toEncrypt, "decrypted", toDecrypt,
 			"rows", decrypted+encrypted)
 	}
+	if err := a.listOnParents(ctx, &previous, schema); err != nil {
+		return nil, err
+	}
 	return Diff(previous, schema), a.afterSave(ctx, schema)
+}
+
+// listOnParents adds a related list to each parent's saved layout for
+// every lookup the object gains, so a new child shows on its parent's page
+// without a trip to the layout builder. A parent with no saved layout
+// already lists every child that looks it up; one that lists this child
+// through this lookup is left alone, as is a list an admin later removes.
+func (a Admin) listOnParents(ctx context.Context, previous *meta.ObjectSchema, schema meta.ObjectSchema) error {
+	for _, via := range schema.Fields {
+		if via.Type != meta.TypeReference || via.ReferenceTo == nil {
+			continue
+		}
+		if previous != nil {
+			if before, ok := previous.Field(via.APIName); ok && before.Type == meta.TypeReference {
+				continue
+			}
+		}
+		parent := *via.ReferenceTo
+		layout, err := store.DefaultLayout(ctx, a.DB, parent)
+		if err != nil {
+			return err
+		}
+		if layout == nil {
+			continue
+		}
+		listed := false
+		for _, list := range layout.RelatedLists {
+			listed = listed || (list.ChildObject == schema.APIName && list.ViaField == via.APIName)
+		}
+		if listed {
+			continue
+		}
+		label := meta.RelatedListLabel(schema, via, len(meta.LookupsTo(schema, parent)))
+		layout.RelatedLists = append(layout.RelatedLists, meta.RelatedListFor(schema, via, label))
+		if err := store.SaveLayout(ctx, a.DB, parent, parent+" Layout", *layout); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // afterSave brings indexes and search in line with the schema, and makes

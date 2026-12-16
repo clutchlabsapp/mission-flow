@@ -31,7 +31,14 @@ reaches that user, so hiding a field in a profile doesn't leave a gap in the
 form.
 
 An object with no saved layout gets one made for it: every field in a single
-Details section, and the first 5 fields as list columns.
+Details section, the first 5 fields as list columns, and a related list for
+every lookup on another object that points at it.
+
+Adding a lookup to an object also adds a related list for it to the saved
+layout of the object it points at, so new child records show on their
+parent's page straight away. It shows the child's name and up to three more
+of its fields, 10 rows. Change it or take it off in the layout builder like
+any other; saving the child object again doesn't put it back.
 
 ![The layout builder with two sections and five related lists](../images/admin-layout-builder.png)
 
