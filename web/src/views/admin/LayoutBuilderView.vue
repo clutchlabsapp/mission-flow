@@ -36,6 +36,18 @@ function backLookups(childObject: string) {
     .filter((f) => f.type === 'reference' && f.referenceTo === route.params.object)
 }
 
+/** True when another related list already shows this child through this
+ *  lookup, so a second one would show the same records. */
+function takenElsewhere(list: RelatedList, viaField: string) {
+  return layout.value!.relatedLists.some((other) => other !== list && other.childObject === list.childObject && other.viaField === viaField)
+}
+
+/** True when an earlier related list already shows the same records. */
+function repeatsEarlier(index: number) {
+  const list = layout.value!.relatedLists[index]
+  return !!list.viaField && layout.value!.relatedLists.slice(0, index).some((other) => other.childObject === list.childObject && other.viaField === list.viaField)
+}
+
 function childColumns(childObject: string): FieldOption[] {
   return (childSchemas[childObject]?.fields ?? []).map((f) => ({ value: f.apiName, label: f.label }))
 }
@@ -44,7 +56,8 @@ async function changeChild(list: RelatedList, childObject: string) {
   list.childObject = childObject
   await loadChild(childObject)
   const child = childSchemas[childObject]
-  list.viaField = backLookups(childObject)[0]?.apiName ?? ''
+  const lookups = backLookups(childObject)
+  list.viaField = (lookups.find((f) => !takenElsewhere(list, f.apiName)) ?? lookups[0])?.apiName ?? ''
   list.columns = child ? [child.nameField] : []
   if (!list.label || list.label === 'Related') {
     list.label = session.objects.find((o) => o.apiName === childObject)?.labelPlural ?? list.label
@@ -187,8 +200,13 @@ watch(() => route.params.object, load, { immediate: true })
           <span class="muted">via</span>
           <select class="form-select" v-model="list.viaField" style="max-width: 200px" :disabled="!list.childObject">
             <option value="" disabled>Lookup on the child…</option>
-            <option v-for="field in backLookups(list.childObject)" :key="field.apiName" :value="field.apiName">
-              {{ field.label }}
+            <option
+              v-for="field in backLookups(list.childObject)"
+              :key="field.apiName"
+              :value="field.apiName"
+              :disabled="field.apiName !== list.viaField && takenElsewhere(list, field.apiName)"
+            >
+              {{ field.label }}{{ field.apiName !== list.viaField && takenElsewhere(list, field.apiName) ? ' (already listed)' : '' }}
             </option>
           </select>
           <div class="spacer"></div>
@@ -196,6 +214,9 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div v-if="list.childObject && !backLookups(list.childObject).length" class="help" style="color: var(--danger)">
           No lookup on this object points back at {{ schema.label }}.
+        </div>
+        <div v-else-if="repeatsEarlier(index)" class="help" style="color: var(--danger)">
+          This page already has a list of these records. Remove this one, or pick another lookup.
         </div>
         <FieldPicker
           v-model="list.columns"
