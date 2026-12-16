@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TYPING_PAUSE } from '../typing'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -103,7 +104,7 @@ watch(query, (q) => {
     } catch (e) {
       error.value = (e as Error).message
     }
-  }, 250)
+  }, TYPING_PAUSE)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 

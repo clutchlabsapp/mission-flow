@@ -218,6 +218,7 @@ comparing with an answer left blank matches only records with that field
 blank.
 
 People type part of a name and pick from what matches, up to 25 at a time.
+The form searches once they pause typing, not on every letter.
 The form shows only records the filter lets through, and only the fields
 ticked to label them. Nothing else about the records leaves the server.
 Encrypted fields can't label a choice.

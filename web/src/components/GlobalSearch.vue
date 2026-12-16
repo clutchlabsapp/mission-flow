@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TYPING_PAUSE } from '../typing'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -127,7 +128,7 @@ watch(term, () => {
   sequence++
   results.value = null
   loading.value = searchesRecords.value
-  if (searchesRecords.value) timer = window.setTimeout(search, 250)
+  if (searchesRecords.value) timer = window.setTimeout(search, TYPING_PAUSE)
 })
 
 async function search() {
