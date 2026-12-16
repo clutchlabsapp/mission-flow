@@ -153,11 +153,24 @@ export interface EmailAccountSpec {
   profiles: string[]
 }
 
+/** A list of child records at the bottom of a record's page (Layout ›
+ *  Related lists). */
+export interface RelatedListSpec {
+  /** The child object's plural label, such as "Shift Signups". */
+  child: string
+  /** The lookup on the child that points back, when it has more than one. */
+  via?: string
+  /** Columns besides the child's name. */
+  columns?: string[]
+}
+
 export interface ModelSpec {
   name: string
   objects: ObjectSpec[]
   /** Fields put on the page of objects that already have a layout. */
   layouts: { object: string; fields: string[] }[]
+  /** Related lists added to objects' pages, by object API name. */
+  relatedLists?: Record<string, RelatedListSpec[]>
   profiles: ProfileSpec[]
   users: UserSpec[]
   views: ViewSpec[]

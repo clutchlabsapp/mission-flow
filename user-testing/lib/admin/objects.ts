@@ -1,8 +1,8 @@
 // Setup › Object Manager, as an admin uses it: new objects, their fields,
 // picklist values, lookups and formulas, then each page's layout.
 import { type Page, expect } from '@playwright/test'
-import { apiNameFrom, box, card, landed, open, tick } from '../ui/basics.ts'
-import type { FieldSpec, ObjectSpec } from '../spec.ts'
+import { apiNameFrom, box, card, escapeRegex, landed, open, tick } from '../ui/basics.ts'
+import type { FieldSpec, ObjectSpec, RelatedListSpec } from '../spec.ts'
 
 export async function createObject(page: Page, object: ObjectSpec) {
   if (!object.existing) {
@@ -73,6 +73,27 @@ export async function addToLayout(page: Page, apiName: string, fields: string[],
     : page.locator('.card').filter({ has: page.locator('option', { hasText: 'Add field…' }) }).first()
   for (const field of fields) {
     await target.locator('select').filter({ has: page.locator('option', { hasText: 'Add field…' }) }).selectOption(field)
+  }
+  await page.getByRole('button', { name: 'Save layout' }).click()
+  await landed(page, () => expect(page.locator('.alert-primary', { hasText: /saved/i })).toBeVisible())
+}
+
+/** Adds lists of child records to the bottom of an object's page, such as
+ *  a shift's signups. New objects' pages have none until an admin adds
+ *  them. */
+export async function addRelatedLists(page: Page, apiName: string, lists: RelatedListSpec[]) {
+  await open(page, `/admin/objects/${apiName}/layout`)
+  await expect(page.getByRole('button', { name: 'Save layout' })).toBeVisible()
+  for (const list of lists) {
+    await page.getByRole('button', { name: 'Add related list' }).click()
+    const editor = page.locator('.related-list-editor').last()
+    await editor.locator('select').first().selectOption({ label: list.child })
+    if (list.via) await editor.locator('select').nth(1).selectOption({ label: list.via })
+    for (const column of list.columns ?? []) {
+      await editor.locator('input[type=search]').fill(column)
+      await editor.locator('.lookup-results > div', { hasText: new RegExp(`^\\s*${escapeRegex(column)}\\s*$`) }).first().click()
+    }
+    await editor.locator('input[type=search]').blur()
   }
   await page.getByRole('button', { name: 'Save layout' }).click()
   await landed(page, () => expect(page.locator('.alert-primary', { hasText: /saved/i })).toBeVisible())

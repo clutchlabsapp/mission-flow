@@ -98,3 +98,11 @@ export async function emailFromRecord(page: Page, subject: string, message: stri
   await emails.getByRole('button', { name: 'Send' }).click()
   await landed(page, () => expect(emails.locator('.email-subject', { hasText: subject })).toBeVisible())
 }
+
+/** The records listed under a related list on a record's page, such as a
+ *  shift's "Shift Signups", as table rows, once the list has loaded. */
+export async function related(page: Page, label: string): Promise<Locator> {
+  const title = page.locator('.section-title', { hasText: new RegExp(`^\\s*${escapeRegex(label)} \\(\\d+\\)`) })
+  await expect(title).toBeVisible()
+  return page.locator('.card').filter({ has: title }).locator('tbody tr')
+}
