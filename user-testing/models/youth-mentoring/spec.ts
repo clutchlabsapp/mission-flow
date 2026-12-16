@@ -188,7 +188,7 @@ export const youthMentoring: ModelSpec = {
     },
     {
       name: 'Mentor pipeline by stage', object: 'mentorApplication',
-      columns: ['Application', 'Mentor', 'Applied'],
+      columns: ['Application', 'Mentor', 'Interests', 'Cleared until'],
       groupBy: ['Stage'],
       sharedWith: ['Recruitment', 'Program Staff'],
     },
