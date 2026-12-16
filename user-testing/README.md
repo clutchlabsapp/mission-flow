@@ -44,6 +44,14 @@ For each model, in order:
    once play out a month (or a year) of the organization's work, then check
    that every report has rows and that its totals match what was entered.
 
+## The models
+
+| Model | Folder | Processes |
+| --- | --- | --- |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report |
+| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive |
+| Youth mentoring | not built yet | |
+
 ## The generator
 
 `models/<model>/generate.spec.ts` plays out the organization's weeks. Each
@@ -53,8 +61,11 @@ week is planned first from the seed (who joins, who signs up, who pays), and
 a ledger keeps count of what should come of it. Then:
 
 1. *Morning:* visitors fill in public forms while staff do their own work
-   (door sales, gifts, grants).
-2. *Afternoon:* the front desk works through the new form entries.
+   (door sales, gifts and grants at the arts center; returning households'
+   visits and incoming food at the food bank).
+2. *Afternoon:* staff work through the new form entries.
+3. *Evening* (food bank): new households get their first food, and the
+   volunteer desk marks who came and puts up next week's shifts.
 
 At the end an admin opens every report and checks it has rows, and that its
 counts and totals match the ledger. The database is saved as
@@ -62,8 +73,8 @@ counts and totals match the ledger. The database is saved as
 
 | Size | Weeks | Browsers | Records | Time |
 | --- | --- | --- | --- | --- |
-| `small` (default) | 4 | 4 | about 300 | about 5 minutes |
-| `full` | 52 | 8 | about 3,000 | a few hours |
+| `small` (default) | 4 | 4 | 150 to 300 per model | 5 to 12 minutes per model |
+| `full` | 52 | 8 | 2,000 to 3,000 per model | a few hours |
 
 ## Known failures
 
