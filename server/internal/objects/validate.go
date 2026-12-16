@@ -298,7 +298,9 @@ func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map
 	shown := map[[2]string]string{}
 	for _, list := range layout.RelatedLists {
 		pair := [2]string{list.ChildObject, list.ViaField}
-		if first, ok := shown[pair]; ok {
+		if first, ok := shown[pair]; ok && first == list.Label {
+			return fail("Related list '%s' is on the page twice; remove one", first)
+		} else if ok {
 			return fail("Related lists '%s' and '%s' show the same records; remove one", first, list.Label)
 		}
 		shown[pair] = list.Label
