@@ -2,8 +2,8 @@
 
 # Formulas
 
-A formula works out a value from other values, like a spreadsheet cell. The
-same language is used in four places:
+A formula works out a value from other values, like a spreadsheet cell. You use
+the same language in three places:
 
 - [Formula fields](#formula-fields) on objects
 - [Validation rules](validation-rules.md)
@@ -11,7 +11,8 @@ same language is used in four places:
   [form questions](forms.md#hidden-and-required), including rows of
   [repeating sections](forms.md#repeating-rows)
 
-What a formula can read changes from place to place; how it is written does not.
+What a formula can read changes from place to place, but you write it the same
+way everywhere.
 
 ## Writing a formula
 
@@ -30,12 +31,13 @@ multi-select. Arithmetic counts a blank as 0, so `amount + 1` is 1 when
 *Amount* is empty.
 
 **Yes or no.** Wherever a formula is used as a condition (in `IF`, `AND`, a
-validation rule, a show-when rule), a value reads as *no* when it is `FALSE`,
-0, blank, or the text *false*, *no* or *0*. Anything else reads as *yes*.
+validation rule, or a hidden-when rule), a value reads as *no* when it's
+`FALSE`, 0, blank, or the text *false*, *no*, or *0*. Anything else reads as
+*yes*.
 
-**When a formula fails**, for instance dividing by zero or doing sums with text,
-a formula field or form calculation is left blank, and a validation rule
-blocks the save with a message saying it could not be worked out.
+**When a formula fails**, for example by dividing by zero or doing sums with
+text, a formula field or form calculation is left blank. A validation rule
+blocks the save with a message saying it couldn't be worked out.
 
 ## Operators
 
@@ -51,20 +53,20 @@ blocks the save with a message saying it could not be worked out.
 | `OR` or `\|\|` | Either | `ISBLANK(email) OR doNotContact` | yes when either is |
 | `NOT` or `!` | The opposite | `NOT doNotContact` | yes when the box is unticked |
 
-**Order.** `*` and `/` go before `+`, `-` and `&`; then comparisons; then
-`NOT`, `AND` and `OR`, in that order. Use brackets when in doubt:
-`2 + 3 * 4` is 14, `(2 + 3) * 4` is 20.
+**Order.** `*` and `/` go first, then `+`, `-`, and `&`, then comparisons, then
+`NOT`, `AND`, and `OR`, in that order. Use brackets when in doubt:
+`2 + 3 * 4` is 14, and `(2 + 3) * 4` is 20.
 
 **Comparing.**
 
-- Equal is forgiving: two blanks are equal, and `"100" = 100` is yes. Text is
-  compared exactly, so `"paid" = "Paid"` is no; use `LOWER` on both sides to
-  ignore case.
+- Equal is forgiving: two blanks are equal, and `"100" = 100` is yes. Text must
+  match exactly, so `"paid" = "Paid"` is no. Use `LOWER` on both sides to
+  ignore capitals.
 - `<` and `>` compare numbers when either side is a number, counting a blank
   as 0. Otherwise they compare as text, which puts dates written as
   *2026-01-31* in the right order: `startDate < endDate` works.
 - `+` joins instead of adding when either side is text in quotes:
-  `"No. " + 5` is *No. 5*. Use `&` to join; it is clearer.
+  `"No. " + 5` is *No. 5*. Use `&` to join, because it's clearer.
 
 `AND` and `OR` stop as soon as the answer is known, so
 `ISBLANK(group) OR group.name = "Board"` never reads a missing group's name.
@@ -140,7 +142,7 @@ empty multi-select.
 | `ISBLANK(email)` | *email* is empty | yes |
 | `ISBLANK(email)` | *email* is three spaces | yes |
 | `ISBLANK(email)` | *email* is a@b.org | no |
-| `ISBLANK(amount)` | *amount* is 0 | no — 0 is a value |
+| `ISBLANK(amount)` | *amount* is 0 | no, because 0 is a value |
 
 #### ISNULL
 
@@ -222,7 +224,7 @@ no become *true* and *false*, and a blank becomes empty text.
 | `TEXT(2)` | | 2 |
 | `TEXT(1.5)` | | 1.5 |
 | `"Gift of " & TEXT(amount)` | *amount* is 250 | Gift of 250 |
-| `TEXT(1 / 3)` | | 0.3333333333333333 — use `ROUND` first |
+| `TEXT(1 / 3)` | | 0.3333333333333333, so use `ROUND` first |
 
 #### CONTAINS
 
@@ -324,7 +326,7 @@ can round down: `ROUND(1.005, 2)` is 1.
 | Formula | When | Gives |
 | --- | --- | --- |
 | `CEILING(2.1)` | | 3 |
-| `CEILING(guests / 8)` | *guests* is 50 | 7 — tables of eight needed |
+| `CEILING(guests / 8)` | *guests* is 50 | 7 tables of eight needed |
 
 ### Totals and lists
 
@@ -346,7 +348,7 @@ counts as 1, or 0 when blank.
 #### SUM
 
 `SUM(…)` adds up numbers, lists of numbers, or both. Blank items in a list are
-left out; a blank given on its own counts as 0. A sum of nothing is 0.
+left out, and a blank given on its own counts as 0. A sum of nothing is 0.
 
 | Formula | When | Gives |
 | --- | --- | --- |
@@ -377,7 +379,7 @@ blank.
 | --- | --- | --- |
 | `MIN(3, 1, 2)` | | 1 |
 | `MIN(tickets.cost)` | costs of 5, 2.5 and 4 | 2.5 |
-| `MIN(amount, 500)` | *amount* is 800 | 500 — a cap |
+| `MIN(amount, 500)` | *amount* is 800 | 500 (a cap) |
 
 #### MAX
 
@@ -386,8 +388,8 @@ blank.
 | Formula | When | Gives |
 | --- | --- | --- |
 | `MAX(3, 1, 2)` | | 3 |
-| `MAX(tickets.cost, 10)` | costs of 5, 2.5 and 4 | 10 — at least 10 |
-| `MAX(amount - discount, 0)` | *amount* is 20, *discount* is 25 | 0 — never below zero |
+| `MAX(tickets.cost, 10)` | costs of 5, 2.5, and 4 | 10 (at least 10) |
+| `MAX(amount - discount, 0)` | *amount* is 20, *discount* is 25 | 0 (never below zero) |
 
 ### Dates
 
@@ -402,8 +404,8 @@ which can already be tomorrow or still be yesterday where you are.
 | Formula | When | Gives |
 | --- | --- | --- |
 | `TODAY()` | it is 4 March 2026 | 2026-03-04 |
-| `dueDate < TODAY()` | *dueDate* is 2026-03-01, it is 4 March 2026 | yes — overdue |
-| `transactionDate > TODAY()` | *transactionDate* is next week | yes — in the future |
+| `dueDate < TODAY()` | *dueDate* is 2026-03-01, and it's March 4, 2026 | yes (overdue) |
+| `transactionDate > TODAY()` | *transactionDate* is next week | yes (in the future) |
 
 #### NOW
 
@@ -430,7 +432,7 @@ date gives blank.
 | Formula | When | Gives |
 | --- | --- | --- |
 | `MONTH(transactionDate)` | *transactionDate* is 2026-03-04 | 3 |
-| `MONTH(transactionDate) >= 7` | *transactionDate* is 2026-09-01 | yes — second half of the year |
+| `MONTH(transactionDate) >= 7` | *transactionDate* is 2026-09-01 | yes (second half of the year) |
 
 #### DAY
 
@@ -449,7 +451,7 @@ Blank when either isn't a date.
 | Formula | When | Gives |
 | --- | --- | --- |
 | `DAYSBETWEEN(startDate, endDate)` | 2026-03-01 to 2026-03-04 | 3 |
-| `DAYSBETWEEN("2024-02-28", "2024-03-01")` | | 2 — a leap year |
+| `DAYSBETWEEN("2024-02-28", "2024-03-01")` | | 2 (a leap year) |
 | `DAYSBETWEEN(TODAY(), dueDate)` | *dueDate* was two days ago | -2 |
 | `DAYSBETWEEN(startDate, endDate) > 365` | *endDate* is blank | no |
 
@@ -457,17 +459,18 @@ Blank when either isn't a date.
 
 | Variable | Value |
 | --- | --- |
-| `$User.id` | The signed-in user's id |
+| `$User.id` | The signed-in user's ID |
 | `$User.name` | Their name |
 | `$User.email` | Their email |
 | `$User.isAdmin` | Whether they're an administrator |
 
 These work in formula fields and validation rules. Form formulas have no
-`$User`: people filling in a public form aren't signed in.
+`$User`, because people filling in a form aren't signed in.
 
 ## Formula fields
 
-Computed every time a record is read, never stored. Person's `fullName` is one:
+Mission Flow works out a formula field every time it reads a record, and never
+stores it. Person's `fullName` is one:
 
 ```
 TRIM(firstName & " " & lastName)
@@ -475,8 +478,8 @@ TRIM(firstName & " " & lastName)
 
 Limits worth knowing:
 
-- **Not required, not unique.** Both are rejected — the value isn't the user's
-  to control.
+- **Not required, not unique.** Mission Flow refuses both, because the value
+  isn't the user's to control.
 - **Sorts the page only.** A view can't sort by a formula, because there's no
   stored value to sort on. Clicking its column header sorts just the records on
   the current page, marked with an asterisk.
@@ -490,16 +493,17 @@ A formula can follow a lookup with a dot. On Transaction:
 
 ```
 group.name                  the donor group's name
-person.primaryGroup.city    the donor's group's city — two hops
+person.primaryGroup.city    the donor's group's city, two hops
 ```
 
-Each dot is one hop, and at most **three** hops are allowed. Every hop is
-another batch of queries when records are read, which is why the ceiling is low.
+Each dot is one hop, and a formula can take at most **three** hops. Every hop
+is another batch of database lookups when records are read, which is why the
+limit is low.
 
 ![The field editor checking the formula person.primaryGroup.city](../images/formula-editor.png)
 
-*Check syntax compiles the path against the schema, so a wrong field name is
-caught here rather than at save time.*
+*Check syntax checks the path against the objects and fields, so it catches a
+wrong field name here rather than at save time.*
 
 ![A transaction's Attribution section showing Donor Group and Donor City filled in from related records](../images/formula-related-values.png)
 
@@ -507,34 +511,35 @@ caught here rather than at save time.*
 
 ### What's refused
 
-| Written | Why it's rejected |
+| Written | Why it's refused |
 | --- | --- |
 | `group.nope` | `nope` isn't a field on Group |
 | `amount.name` | `amount` isn't a lookup, so nothing can be read through it |
-| `person.fullName` | Formulas cannot read other formulas — reference the fields it's built from |
+| `person.fullName` | Formulas can't read other formulas. Use the fields it's built from |
 | `a.b.c.d.e` | More than three hops |
 
-The rule against reading another formula is what makes cycles impossible: two
-objects can't end up waiting on each other's calculations. It's a deliberate
-restriction and may loosen later.
+Because a formula can't read another formula, two objects can never end up
+waiting on each other's calculations. We set that limit on purpose.
 
 ### Permissions still apply
 
-A related value is only read if the person viewing the record is allowed to see
-it. If their profile can't read the related object, or hides the field being
-read, or the related record is private and owned by someone else, the formula
-gets a blank for that value instead — the same as if the lookup were empty.
+A formula reads a related value only if the person viewing the record is
+allowed to see it. If their profile can't read the related object, or hides the
+field being read, or the related record is private and owned by someone else,
+the formula gets a blank for that value instead. That's the same as if the
+lookup were empty.
 
-This means two people can legitimately see different values in the same formula
-field, and it means a formula can never be used to reach around permissions.
+So two people can rightly see different values in the same formula field, and
+nobody can use a formula to get around permissions.
 Write formulas so a blank reads sensibly: `BLANKVALUE(group.name, "—")` rather
 than `"Given by " & group.name`.
 
 ### What it costs
 
-Values are fetched in batches: for a page of records, one query per referenced
-object per hop, not one query per record. A page of 100 transactions carrying a
-two-hop formula costs the same handful of queries as a page of 10.
+Mission Flow fetches values in batches. For a page of records, it makes one
+database lookup per related object per hop, not one per record. So a page of
+100 transactions with a two-hop formula costs the same handful of lookups as a
+page of 10.
 
 ---
 
