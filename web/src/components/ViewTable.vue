@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import CheckedOnlyNote from './CheckedOnlyNote.vue'
 import FieldValue from './FieldValue.vue'
 import { groupLabel } from '../groups'
 import { nextSort, sortShown } from '../columnSort'
@@ -94,12 +95,12 @@ function groupHeading(group: ViewGroup): string {
   return groupLabel(group.keys, definition.value.summarizeBy, props.schema, props.result.labels)
 }
 
-/// What the database can order by: not a formula, not an encrypted field,
-/// and not a column from a related record. Those sort in the page instead.
+/// What the server can order the whole view by: not an encrypted field, and
+/// not a column from a related record. Those sort in the page instead.
 function sortsInDatabase(column: FieldDef): boolean {
   // A form's entries are sorted whole on the server, row fields included.
   if (isForm.value) return column.type !== 'repeat'
-  return !column.apiName.includes('.') && column.type !== 'formula' && !column.encrypted
+  return !column.apiName.includes('.') && !column.encrypted
 }
 
 /// A column the database cannot order, sorted here over the rows on screen.
@@ -168,6 +169,7 @@ function recordLink(id: string): string {
 </script>
 
 <template>
+  <CheckedOnlyNote v-if="result.page.checkedOnly" :checked="result.page.checkedOnly" />
   <!-- One row per group: no records read, so nothing to expand. -->
   <div v-if="groupsOnly" class="table-wrap">
     <table class="table table-hover align-middle">

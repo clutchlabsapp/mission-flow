@@ -150,11 +150,14 @@ export interface RecordPage {
   total: number
   page: number
   pageSize: number
+  /** Set when more records matched than were read to work out calculated fields. */
+  checkedOnly?: number
 }
 
 export type FilterOperator =
   | 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte'
   | 'contains' | 'startsWith' | 'includes' | 'isNull' | 'notNull'
+  | 'today' | 'lastDays' | 'nextDays' | 'thisWeek' | 'thisMonth' | 'thisYear' | 'beforeToday' | 'afterToday'
 
 export interface ViewFilter {
   field: string

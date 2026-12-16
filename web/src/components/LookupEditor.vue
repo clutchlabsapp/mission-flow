@@ -35,7 +35,7 @@ function setPicked(key: 'show' | 'expose', names: string[]) {
 const objectLabel = (object?: string) => session.objects.find((o) => o.apiName === object)?.label ?? 'record'
 
 // How a rule may compare a field of each kind; the server allows the same.
-const opWords: Record<FilterOperator, string> = {
+const opWords: Partial<Record<FilterOperator, string>> = {
   eq: 'equals', ne: 'does not equal', lt: 'is less than', lte: 'is at most', gt: 'is more than', gte: 'is at least',
   contains: 'contains', startsWith: 'starts with', includes: 'includes', isNull: 'is blank', notNull: 'is not blank',
 }
