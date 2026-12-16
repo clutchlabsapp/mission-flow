@@ -93,7 +93,7 @@ From [Choose your words carefully](https://github.com/GSA/plainlanguage.gov/tree
 | Use | Don't use | Why |
 | --- | --- | --- |
 | Group | (for anything else) | Group is a record type. Nothing else may be called a group. |
-| Access Group | user group, team | This is how users are grouped for access. |
+| profile | access group, user group, team | Users who share the same access share a profile. "Group" is kept for the record type. |
 | Summarize by | Group by | A view buckets rows with Summarize by. "Group by" would clash with Group. |
 | Object, field, record | entity, attribute, row | These are the words the app shows. |
 | Setup › Branding | the branding settings | Give the path the reader will click. |
