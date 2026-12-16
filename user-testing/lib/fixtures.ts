@@ -40,7 +40,9 @@ export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Runn
   }, { auto: true }],
 
   rand: async ({}, use, info) => {
-    const seed = hash(RUN_SEED, ...info.titlePath)
+    // Each project and each --repeat-each run gets its own stream, so a
+    // phone run or a repeat acts out a different case, the same each time.
+    const seed = hash(RUN_SEED, info.project.name, info.repeatEachIndex, ...info.titlePath)
     await info.attach('seed', { body: `SEED=${RUN_SEED} (this test: ${seed})` })
     await use(new Rand(seed))
   },
