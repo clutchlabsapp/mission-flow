@@ -184,7 +184,15 @@ func Users(ctx context.Context, d *db.DB) ([]User, error) {
 // ErrEmailTaken is a second user with an email already in use.
 var ErrEmailTaken = errors.New("a user with that email already exists")
 
+// adminFromProfile is a user's is_admin, worked out from the profile id in
+// the given parameter: administrators are exactly the people on the Admin
+// profile.
+func adminFromProfile(param string) string {
+	return `COALESCE((SELECT builtin = '` + BuiltinAdmin + `' FROM profiles WHERE id = ` + param + `), FALSE)`
+}
+
 // CreateUser stores a new user, email lowercased, and gives it its id.
+// IsAdmin follows the profile: the Admin profile makes an administrator.
 func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	u.Email = strings.ToLower(strings.TrimSpace(u.Email))
 	existing, err := UserByEmail(ctx, d, u.Email)
@@ -198,16 +206,17 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	now := d.Time(time.Now())
 	u.Kind = UserKindPerson
 	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsAdmin, u.IsActive, u.Kind, idArg(d, u.ProfileID), now)
+		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8)`,
+		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, idArg(d, u.ProfileID), now)
 	return err
 }
 
-// UpdateUser saves a user's name, password hash, flags and profile.
+// UpdateUser saves a user's name, password hash, active flag and profile.
+// IsAdmin follows the profile, as for CreateUser.
 func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
-	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,
-		profile_id = $5, updated_at = $6 WHERE id = $7`,
-		u.Name, u.PasswordHash, u.IsAdmin, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID))
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = `+adminFromProfile("$4")+`,
+		is_active = $3, profile_id = $4, updated_at = $5 WHERE id = $6`,
+		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID))
 	return err
 }
 

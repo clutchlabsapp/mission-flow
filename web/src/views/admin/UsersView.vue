@@ -16,7 +16,7 @@ const users = ref<UserPublic[]>([])
 const profiles = ref<ProfileDTO[]>([])
 const error = ref('')
 const creating = ref(false)
-const draft = ref({ email: '', name: '', password: '', isAdmin: false, profileId: '' })
+const draft = ref({ email: '', name: '', password: '', profileId: '' })
 
 async function load() {
   users.value = await api.get<UserPublic[]>('/admin/users')
@@ -30,11 +30,10 @@ async function create() {
       email: draft.value.email,
       name: draft.value.name,
       password: draft.value.password,
-      isAdmin: draft.value.isAdmin,
       profileId: draft.value.profileId || null,
     })
     creating.value = false
-    draft.value = { email: '', name: '', password: '', isAdmin: false, profileId: '' }
+    draft.value = { email: '', name: '', password: '', profileId: '' }
     await load()
   } catch (e) {
     error.value = (e as Error).message
@@ -97,7 +96,6 @@ onMounted(() => {
           <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </select>
       </div>
-      <div class="field"><label>Administrator</label><input class="form-check-input" v-model="draft.isAdmin" type="checkbox" /></div>
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" @click="create">Create user</button>
@@ -115,15 +113,8 @@ onMounted(() => {
             <th>
               Profile
               <HelpTip
-                text="The bundle of permissions this person carries. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+                text="The bundle of permissions this person carries. **Admin** makes them an administrator: they skip every permission and see Setup, so keep it rare. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
                 label="Help for Profile"
-              />
-            </th>
-            <th>
-              Admin
-              <HelpTip
-                text="Administrators bypass every permission and see Setup. Nothing can be hidden from them, so keep this rare. You cannot remove your own administrator flag."
-                label="Help for Admin"
               />
             </th>
             <th>
@@ -156,9 +147,6 @@ onMounted(() => {
                 <option value="">None</option>
                 <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
               </select>
-            </td>
-            <td>
-              <input class="form-check-input" type="checkbox" :checked="user.isAdmin" @change="update(user, { isAdmin: ($event.target as HTMLInputElement).checked })" />
             </td>
             <td>
               <input class="form-check-input" type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />

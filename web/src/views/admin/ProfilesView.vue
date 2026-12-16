@@ -13,6 +13,8 @@ interface ProfileDTO {
   description?: string | null
   permissions: PermissionSet
   requireMfa: boolean
+  /** 'admin' for the built-in Admin profile, which cannot be deleted. */
+  builtin?: string
   userCount: number
 }
 
@@ -116,11 +118,14 @@ onMounted(load)
         <thead><tr><th>Name</th><th>Description</th><th>Users</th><th>Two-step sign-in</th><th></th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
-            <td>{{ profile.name }}</td>
+            <td>
+              {{ profile.name }}
+              <span v-if="profile.builtin" class="badge rounded-pill bg-body-secondary text-body-secondary">Built in</span>
+            </td>
             <td class="muted">{{ profile.description }}</td>
             <td>{{ profile.userCount }}</td>
             <td>{{ profile.requireMfa ? 'Required' : 'Optional' }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">Edit permissions</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? 'Edit' : 'Edit permissions' }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -151,7 +156,15 @@ onMounted(load)
       </p>
     </div></div>
 
-    <div v-for="object in session.objects" :key="object.apiName" class="card"><div class="card-body">
+    <div v-if="selected.builtin === 'admin'" class="card"><div class="card-body">
+      <div class="section-title">Permissions</div>
+      <p class="muted">
+        People on the Admin profile are administrators: they can see and change everything, and they see Setup.
+        There are no permissions to set. This profile is built in, so it can't be renamed or deleted.
+      </p>
+    </div></div>
+
+    <div v-for="object in selected.builtin === 'admin' ? [] : session.objects" :key="object.apiName" class="card"><div class="card-body">
       <div class="section-title">
         {{ object.labelPlural }}
         <HelpTip

@@ -59,11 +59,11 @@ func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
 	layouts, _ := store.Layouts(ctx, d)
 	profiles, _ := store.Profiles(ctx, d)
 	users, _ := store.Users(ctx, d)
-	if len(schemas) != 8 || len(layouts) != 8 || len(profiles) != 2 || len(users) != 1 {
+	if len(schemas) != 8 || len(layouts) != 8 || len(profiles) != 3 || len(users) != 1 {
 		t.Fatalf("%d objects, %d layouts, %d profiles, %d users", len(schemas), len(layouts), len(profiles), len(users))
 	}
 	boss := users[0]
-	if boss.Email != "boss@example.org" || !boss.IsAdmin || !boss.IsActive || boss.ProfileName == nil || *boss.ProfileName != StandardProfile ||
+	if boss.Email != "boss@example.org" || !boss.IsAdmin || !boss.IsActive || boss.ProfileName == nil || *boss.ProfileName != "Admin" ||
 		bcrypt.CompareHashAndPassword([]byte(boss.PasswordHash), []byte("a long password")) != nil {
 		t.Errorf("admin = %+v", boss)
 	}

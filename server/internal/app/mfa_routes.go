@@ -44,16 +44,21 @@ func (a *App) mfaChallenge(user *store.User) (*mfaChallengeResponse, error) {
 	switch {
 	case user.MFAEnabled:
 		purpose = mfa.PurposeCode
-	case user.MFARequired:
+		// Fail closed: without the key no code can be checked. (Startup
+		// refuses to run without it while secrets are stored, so this is a
+		// key removed while the server runs.)
+		if !mfa.Available(a.Cipher) {
+			return nil, api.Fail(http.StatusServiceUnavailable,
+				"Two-step sign-in is not working: the server's ENCRYPTION_KEY is not set. Ask an administrator")
+		}
+	case user.MFARequired && mfa.Available(a.Cipher):
 		purpose = mfa.PurposeEnroll
 	default:
+		// Not required; or required, but it cannot be set up without the
+		// key. The Admin profile requires it from the start, and refusing
+		// here would lock every administrator of a server without the key
+		// out of the Setup screens that explain it. Setup warns instead.
 		return nil, nil
-	}
-	if !mfa.Available(a.Cipher) {
-		// Fail closed: without the key no code can be checked, and a
-		// required setup cannot happen.
-		return nil, api.Fail(http.StatusServiceUnavailable,
-			"Two-step sign-in is not working: the server's ENCRYPTION_KEY is not set. Ask an administrator")
 	}
 	ticket, err := mfa.Ticket{Purpose: purpose, UserID: user.ID, Expires: time.Now().Add(mfa.TicketLifetime),
 		Password: mfa.PasswordFingerprint(user.PasswordHash)}.Sign(a.Cipher)

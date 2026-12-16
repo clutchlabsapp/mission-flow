@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 )
@@ -10,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile}
 }
 
 func timestamps() []Column {
@@ -683,4 +684,28 @@ var mfaSchema = Migration{Name: "0013_mfa", Prepare: func(ctx context.Context, t
 		// Unused recovery codes' SHA-256 hashes, one per line.
 		AddColumnSQL("users", Column{Name: "mfa_recovery", Type: Text}, f),
 		AddColumnSQL("profiles", Column{Name: "require_mfa", Type: Bool, Required: true, Default: "FALSE"}, f))
+}}
+
+// adminProfile makes administrators a built-in profile, Admin, that cannot be
+// deleted, and requires two-step sign-in by default. Being on it is what
+// makes someone an administrator; users.is_admin follows it. Everyone who
+// was an administrator moves onto it. A profile someone had already named
+// Admin keeps its people and permissions, under another name.
+var adminProfile = Migration{Name: "0014_admin_profile", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	if err := tx.Exec(ctx,
+		// What a built-in profile is for: 'admin', or NULL for the rest.
+		AddColumnSQL("profiles", Column{Name: "builtin", Type: Text}, f),
+		"UPDATE profiles SET name = name || ' (before the built-in Admin)' WHERE name = 'Admin'"); err != nil {
+		return err
+	}
+	id := tx.DB.ID(db.NewID())
+	now := tx.DB.Time(time.Now())
+	if _, err := tx.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, require_mfa, builtin, created_at, updated_at)
+		VALUES ($1, 'Admin', 'Administrators: they can see and change everything, including Setup', '{"objects":{},"fields":{}}', TRUE, 'admin', $2, $2)`,
+		id, now); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE users SET profile_id = $1 WHERE is_admin = TRUE AND kind = 'person'`, id)
+	return err
 }}

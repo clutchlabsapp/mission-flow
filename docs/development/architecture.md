@@ -107,6 +107,13 @@ step is stored per user, and an update conditioned on it is what stops a code
 working twice, even under concurrent requests. API tokens never meet any of
 this: a token is already a secret only one program holds.
 
+Administrators are the people on the built-in Admin profile (`profiles.builtin
+= 'admin'`). `users.is_admin` is kept, because the middleware and every
+`auth.Context` read it, but the store writes it only from the profile, so the
+two can't disagree. The Admin profile requires two-step sign-in, except on a
+server without `ENCRYPTION_KEY`, where it can't be set up. There the password
+step lets administrators in rather than locking every one of them out.
+
 ## The three logs
 
 Every write goes through `records.Service`, which is the single choke point where

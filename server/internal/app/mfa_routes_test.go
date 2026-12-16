@@ -303,3 +303,26 @@ func TestAnAPITokenCannotSetUpTwoStepSignIn(t *testing.T) {
 		t.Errorf("by token = %d %s", w.Code, w.Body)
 	}
 }
+
+// Administrators are the built-in Admin profile's people, and it requires
+// two-step sign-in from the start. A server without the key cannot set it
+// up, so there they sign in with the password alone rather than not at all.
+func TestAdministratorsSetUpTwoStepSignIn(t *testing.T) {
+	a, handler := mfaApp(t)
+	admin := &auth.Context{UserID: "00000000-0000-0000-0000-000000000001", IsAdmin: true}
+	if w := callAs(t, a, admin, "PATCH", "/api/admin/users/"+adaID, `{"isAdmin":true}`, nil); w.Code != http.StatusOK {
+		t.Fatalf("promote = %d %s", w.Code, w.Body)
+	}
+	if _, challenge := signIn(t, handler); challenge["mfa"] != "enroll" {
+		t.Errorf("an administrator's sign-in = %v", challenge)
+	}
+	a.Cipher = &cipher.Cipher{}
+	cookie, challenge := signIn(t, handler)
+	if challenge["mfa"] != "" || cookie == nil {
+		t.Errorf("without the key = %v", challenge)
+	}
+	w := send(handler, "GET", "/api/auth/me", "", cookie)
+	if !strings.Contains(w.Body.String(), `"mfa":{"available":false,"enabled":false,"required":true`) {
+		t.Errorf("me = %s", w.Body)
+	}
+}

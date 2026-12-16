@@ -60,8 +60,30 @@ func TestUserAndProfileRoutes(t *testing.T) {
 	if session, _ := store.SessionByToken(t.Context(), a.DB, "bob-session"); session != nil {
 		t.Error("a password reset left the session signed in")
 	}
+	// Administrators are the Admin profile's people: isAdmin moves Ada onto
+	// it, and she cannot then take herself off it.
+	var promoted store.PublicUser
+	callAs(t, a, admin, "PATCH", "/api/admin/users/"+adaID, `{"isAdmin":true}`, &promoted)
+	if !promoted.IsAdmin || promoted.ProfileName == nil || *promoted.ProfileName != "Admin" || !promoted.MFARequired {
+		t.Fatalf("promoted = %+v", promoted)
+	}
 	if w := callAs(t, a, admin, "PATCH", "/api/admin/users/"+adaID, `{"isAdmin":false}`, nil); w.Code != http.StatusBadRequest {
 		t.Errorf("demote self = %d", w.Code)
+	}
+	if w := callAs(t, a, admin, "PATCH", "/api/admin/users/"+adaID, `{"profileId":"`+profileID+`"}`, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("move self off Admin = %d", w.Code)
+	}
+	adminProfile := *promoted.ProfileID
+	if w := callAs(t, a, admin, "DELETE", "/api/admin/profiles/"+adminProfile, "", nil); w.Code != http.StatusConflict {
+		t.Errorf("delete Admin = %d", w.Code)
+	}
+	if w := callAs(t, a, admin, "PUT", "/api/admin/profiles/"+adminProfile, `{"name":"Bosses","permissions":{"objects":{},"fields":{}},"requireMfa":true}`, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("rename Admin = %d", w.Code)
+	}
+	// Its requirement can be turned off.
+	var unrequired store.Profile
+	if w := callAs(t, a, admin, "PUT", "/api/admin/profiles/"+adminProfile, `{"name":"Admin","permissions":{"objects":{},"fields":{}},"requireMfa":false}`, &unrequired); w.Code != http.StatusOK || unrequired.RequireMFA {
+		t.Errorf("Admin not requiring = %d %+v", w.Code, unrequired)
 	}
 	if w := callAs(t, a, admin, "PATCH", "/api/admin/users/"+adaID, `{"isActive":false}`, nil); w.Code != http.StatusBadRequest {
 		t.Errorf("deactivate self = %d", w.Code)
@@ -81,11 +103,11 @@ func TestUserAndProfileRoutes(t *testing.T) {
 	callAs(t, a, admin, "GET", "/api/admin/profiles", "", &profiles)
 	var users []store.PublicUser
 	callAs(t, a, admin, "GET", "/api/admin/users", "", &users)
-	if len(profiles) != 1 || len(users) != 2 {
+	if len(profiles) != 2 || len(users) != 2 {
 		t.Errorf("profiles = %+v, users = %+v", profiles, users)
 	}
 	var detail string
-	a.DB.Read.QueryRow(`SELECT detail FROM audit_log WHERE action = 'profile.updated'`).Scan(&detail)
+	a.DB.Read.QueryRow(`SELECT detail FROM audit_log WHERE action = 'profile.updated' ORDER BY id DESC LIMIT 1`).Scan(&detail)
 	var got, want any
 	json.Unmarshal([]byte(detail), &got)
 	json.Unmarshal([]byte(`{"name":"Sales Team","permissions":{"fields":{"deal.amount":"read"},"objects":{}},"requireMfa":false}`), &want)
