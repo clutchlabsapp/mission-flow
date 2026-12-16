@@ -17,7 +17,7 @@ async function lookUp(page: Page, input: Locator, find: string, pick = find) {
   await input.fill('')
   await input.pressSequentially(find, { delay: 20 })
   const match = input.locator('xpath=ancestor::div[contains(@class,"lookup")][1]')
-    .locator('.lookup-results > div:not(.muted)', { hasText: new RegExp(escape(pick)) }).first()
+    .locator('.lookup-results > div:not(.muted)', { hasText: new RegExp(`^\\s*${escape(pick)}(\\s·|\\s*$)`) }).first()
   await match.click()
   await expect(input).toHaveValue(new RegExp(escape(pick)))
   await input.blur()

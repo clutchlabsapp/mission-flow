@@ -36,7 +36,7 @@ test('building and filling a term', async ({ page, browser, baseURL, rand }) => 
     for (const c of courses) {
       const artist = ARTISTS[c.artist]
       await newRecord(page, 'course', {
-        'Course title': c.title, Term: { find: season }, 'Teaching artist': { find: artist.last, pick: `${artist.first} ${artist.last}` },
+        'Course title': c.title, Term: { find: season, pick: term }, 'Teaching artist': { find: artist.last, pick: `${artist.first} ${artist.last}` },
         Room: c.room, 'Day and time': c.dayAndTime, Sessions: c.sessions, Capacity: c.capacity, Fee: c.fee, 'Age range': c.ageRange,
       })
     }
