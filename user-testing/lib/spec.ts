@@ -21,6 +21,16 @@ export interface FieldSpec {
   helpText?: string
 }
 
+/** A rule that blocks a save when its condition is true. */
+export interface RuleSpec {
+  apiName: string
+  label: string
+  condition: string
+  message: string
+  /** The field the message shows on, by label; else the whole record. */
+  field?: string
+}
+
 export interface ObjectSpec {
   apiName: string
   label: string
@@ -31,6 +41,9 @@ export interface ObjectSpec {
   fields: FieldSpec[]
   /** Fields to add to an object that already exists, such as Person. */
   existing?: boolean
+  /** Who sees records someone else owns; public read/write when left out. */
+  sharing?: 'private' | 'publicRead' | 'publicReadWrite'
+  rules?: RuleSpec[]
 }
 
 /** c, r, e, d for create, read, edit, delete; V and M for view all and

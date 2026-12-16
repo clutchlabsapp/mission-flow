@@ -2,7 +2,7 @@
 // picklist values, lookups and formulas, then each page's layout.
 import { type Page, expect } from '@playwright/test'
 import { apiNameFrom, box, card, escapeRegex, landed, open, tick } from '../ui/basics.ts'
-import type { FieldSpec, ObjectSpec, RelatedListSpec } from '../spec.ts'
+import type { FieldSpec, ObjectSpec, RelatedListSpec, RuleSpec } from '../spec.ts'
 
 export async function createObject(page: Page, object: ObjectSpec) {
   if (!object.existing) {
@@ -22,7 +22,13 @@ export async function createObject(page: Page, object: ObjectSpec) {
   if (object.name?.label) await relabel(page, 'name', object.name.label)
   for (const field of object.fields) await addField(page, field)
   if (object.name?.field) await box(card(page, 'Properties'), 'Name field').selectOption(object.name.field)
+  if (object.sharing) await box(page, 'Sharing model').selectOption(object.sharing)
   await saveObject(page)
+  // Check syntax only knows saved fields, so rules come after a save.
+  if (object.rules?.length) {
+    for (const rule of object.rules) await addRule(page, rule)
+    await saveObject(page)
+  }
 }
 
 export async function saveObject(page: Page) {
@@ -36,6 +42,21 @@ async function relabel(page: Page, apiName: string, label: string) {
   const editor = page.locator('#field-editor')
   await box(editor, 'Label').fill(label)
   await editor.getByRole('button', { name: 'Apply' }).click()
+}
+
+/** Adds a validation rule, checking its syntax before applying it. */
+export async function addRule(page: Page, rule: RuleSpec) {
+  await page.getByRole('button', { name: 'Add rule' }).click()
+  const editor = card(page, 'New rule')
+  await box(editor, 'API name').fill(rule.apiName)
+  await box(editor, 'Label').fill(rule.label)
+  await box(editor, 'Condition').fill(rule.condition)
+  await box(editor, 'Error message').fill(rule.message)
+  if (rule.field) await box(editor, 'Show error on field').selectOption({ label: rule.field })
+  await editor.getByRole('button', { name: 'Check syntax' }).click()
+  await expect(editor.getByText('Expression is valid')).toBeVisible()
+  await editor.getByRole('button', { name: 'Apply' }).click()
+  await expect(editor).toHaveCount(0)
 }
 
 export async function addField(page: Page, field: FieldSpec) {
