@@ -282,8 +282,8 @@ for (const [values, status] of [
   [{ name: 'Daniel Reyes', email: 'daniel@example.org', guests: [{ guest: 'Daniel Reyes', meal: 'Fish' }, { guest: 'Lucia Reyes', meal: 'Vegetarian' }] }, 'New'],
 ]) {
   await post('/forms/gala/submit', { values })
-  const [latest] = (await get(`/admin/forms/${ids.galaForm}/entries`)).entries
-  if (status !== 'New') await patch(`/admin/forms/${ids.galaForm}/entries/${latest.id}`, { status })
+  const [latest] = (await get(`/entry-forms/${ids.galaForm}/entries`)).entries
+  if (status !== 'New') await patch(`/entry-forms/${ids.galaForm}/entries/${latest.id}`, { status })
 }
 ids.mealsView = (await view('Gala meals', 'A line per guest, counted by meal', {
   objectApiName: '', form: { id: ids.galaForm, rows: 'guests' },
@@ -451,7 +451,7 @@ shot('people-list', async () => {
 })
 
 shot('page-sort', async () => {
-  // Full Name is a formula: it sorts the loaded page only, and says so.
+  // Full Name is a formula: the server works it out to sort the whole list.
   const page = await open({ height: 620 })
   await visit(page, '/o/person')
   await page.locator('thead th', { hasText: 'Full Name' }).click()
@@ -579,7 +579,7 @@ shot('form-pages', async () => {
   await save('forms-list', page)
   await visit(page, `/admin/forms/${ids.galaForm}`)
   await save('form-builder', page)
-  await visit(page, `/admin/forms/${ids.galaForm}/entries`)
+  await visit(page, `/entries/${ids.galaForm}`)
   await save('form-entries', page)
   await visit(page, `/views/${ids.mealsView}`)
   await save('form-entry-report', page, { fullPage: true })
