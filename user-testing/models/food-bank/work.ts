@@ -1,0 +1,104 @@
+// The food bank's everyday work as its people do it on screen, shared by the
+// process tests and the generator: households registering and getting
+// food, volunteers taking shifts, and food coming in.
+import type { Browser, Page } from '@playwright/test'
+import { someone } from '../../lib/people.ts'
+import type { Rand } from '../../lib/random.ts'
+import { escapeRegex, isoDate } from '../../lib/ui/basics.ts'
+import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
+import { newRecord, sendForm } from '../../lib/ui/records.ts'
+import { openFromSearch, search } from '../../lib/ui/search.ts'
+import { visitor } from '../../lib/ui/visitor.ts'
+
+export const INTAKE = 'grace@food.example.org'
+export const VOLUNTEER = 'luis@food.example.org'
+export const COORDINATOR = 'dana@food.example.org'
+export const WAREHOUSE = 'marcus@food.example.org'
+export const DIRECTOR = 'helen@food.example.org'
+export const DEVELOPMENT = 'priyanka@food.example.org'
+
+const DIETS = ['Vegetarian', 'Halal', 'Kosher', 'Diabetic', 'Gluten-free', 'No pork']
+const BANDS = ['Very low', 'Low', 'Moderate']
+const ZIPS = ['60612', '60623', '60624', '60644', '60651']
+
+export interface Household {
+  first: string; last: string; full: string; email: string; phone: string
+  /** Everyone else in the household. */
+  others: { name: string; age: number }[]
+  adults: number; children: number; seniors: number
+  zip: string; income: string; diet: string[]
+  /** The household's record name. */
+  name: string
+}
+
+/** A household as it would walk in: a contact and 0 to 6 others. */
+export function aHousehold(rand: Rand): Household {
+  const p = someone(rand)
+  const contactAge = rand.chance(0.2) ? rand.int(65, 88) : rand.int(19, 64)
+  const ageOf = { child: [1, 17], adult: [18, 64], senior: [65, 90] } as const
+  const others = Array.from({ length: Number(rand.weighted({ 0: 2, 1: 2, 2: 3, 3: 3, 4: 2, 6: 1 })) }, () => ({
+    name: someone(rand, p.last).first,
+    age: ((r) => rand.int(r[0], r[1]))(ageOf[rand.weighted({ child: 3, adult: 2, senior: 1 })]),
+  }))
+  const ages = [contactAge, ...others.map((o) => o.age)]
+  return {
+    first: p.first, last: p.last, full: p.full, email: p.email, phone: p.phone, others,
+    adults: ages.filter((a) => a >= 18 && a < 65).length,
+    children: ages.filter((a) => a < 18).length,
+    seniors: ages.filter((a) => a >= 65).length,
+    zip: rand.pick(ZIPS), income: rand.pick(BANDS),
+    diet: rand.chance(0.3) ? rand.some(DIETS, 1, 2) : [],
+    name: `${p.full} household`,
+  }
+}
+
+export const size = (h: Household) => 1 + h.others.length
+
+/** The household fills in /f/register on their own phone before coming. */
+export async function preRegister(browser: Browser, baseURL: string | undefined, rand: Rand, h: Household) {
+  const device = await visitor(browser, baseURL, rand)
+  await sendForm(await device.newPage(), 'register', {
+    'Your first name': h.first, 'Your last name': h.last, ...(h.phone ? { Phone: h.phone } : {}),
+    'Others in your household': h.others.map((o) => ({ Name: o.name, Age: o.age })),
+    'Zip code': h.zip, 'Dietary needs': h.diet, 'Household income': h.income,
+  })
+  await device.close()
+}
+
+/** Intake: looks the person up first, adds them only if they are new, then
+ *  registers the household as eligible from `date`, and closes their
+ *  pre-registration entry if they sent one. Returns the household's id. */
+export async function registerHousehold(page: Page, h: Household, date: Date, preRegistered: boolean): Promise<string> {
+  const people = await search(page, h.full, 'People')
+  const already = people.filter({ hasText: new RegExp(`^\\s*${escapeRegex(h.full)}(\\s|$)`) })
+  if (!(await already.count())) {
+    await newRecord(page, 'person', {
+      'First Name': h.first, 'Last Name': h.last, ...(h.email ? { Email: h.email } : {}), ...(h.phone ? { Phone: h.phone } : {}),
+      Type: 'Program Participant',
+    })
+  }
+  const id = await newRecord(page, 'household', {
+    'Household name': h.name, 'Primary contact': { find: h.full, pick: h.full },
+    Adults: h.adults, Children: h.children, Seniors: h.seniors,
+    ...(h.others.length ? { Members: h.others.map((o) => `${o.name} (${o.age})`).join(', ') } : {}),
+    'Zip code': h.zip, 'Income band': h.income, 'Eligibility date': isoDate(date), 'Dietary needs': h.diet,
+  })
+  if (preRegistered) {
+    await openEntries(page, 'Household pre-registration')
+    await moveEntry(entry(page, h.first, h.last), 'Registered')
+  }
+  return id
+}
+
+/** A pantry volunteer finds the household by name and records what they
+ *  took home. */
+export async function giveFood(page: Page, h: Household, site: string, date: Date, pounds: number, items: number) {
+  await openFromSearch(page, h.full, 'Households', h.name)
+  await newRecord(page, 'distribution', {
+    Visit: `${h.name} ${isoDate(date)}`, 'Visit date': isoDate(date), Household: { find: h.full, pick: h.name },
+    Site: { find: site }, Pounds: pounds, Items: items,
+  })
+}
+
+/** About 30 lb a visit plus 8 for each extra person, as pantries plan it. */
+export const poundsFor = (rand: Rand, h: Household) => 22 + 8 * size(h) + rand.int(-4, 6)
