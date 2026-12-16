@@ -1,7 +1,7 @@
 // Views and Dashboards, built the way an admin builds them: pick the
 // columns, filters, groupings and totals, then share with profiles.
 import { type Locator, type Page, expect } from '@playwright/test'
-import { box, card, landed, open } from '../ui/basics.ts'
+import { box, card, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { DashboardSpec, ViewSpec } from '../spec.ts'
 
 async function shareWith(page: Page, scope: Locator, profiles: string[] | undefined) {
@@ -9,7 +9,7 @@ async function shareWith(page: Page, scope: Locator, profiles: string[] | undefi
   await box(scope, 'Who can see it').selectOption('profiles')
   const list = scope.locator('.field', { has: page.locator('xpath=./label[normalize-space()="Profiles"]') })
   for (const profile of profiles) {
-    await list.locator('label', { hasText: new RegExp(`^\\s*${profile}\\s*$`) }).locator('input').check()
+    await list.locator('label', { hasText: new RegExp(`^\\s*${escapeRegex(profile)}\\s*$`) }).locator('input').check()
   }
 }
 
@@ -32,7 +32,7 @@ export async function createView(page: Page, view: ViewSpec): Promise<string> {
   for (const column of view.columns) {
     const search = columns.locator('input[type=search]')
     await search.fill(column)
-    await columns.locator('.lookup-results > div', { hasText: new RegExp(`^\\s*${column}\\s*$`) }).first().click()
+    await columns.locator('.lookup-results > div', { hasText: new RegExp(`^\\s*${escapeRegex(column)}\\s*$`) }).first().click()
   }
   await columns.locator('input[type=search]').blur()
 

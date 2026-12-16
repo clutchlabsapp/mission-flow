@@ -1,7 +1,7 @@
 // Reading views the way staff do: open one by name from the Views list,
 // then read its groups' counts and totals.
 import { type Locator, type Page, expect } from '@playwright/test'
-import { open } from './basics.ts'
+import { escapeRegex, open } from './basics.ts'
 
 /** Opens a view by its name from the Views screen. */
 export async function openView(page: Page, name: string) {
@@ -15,7 +15,7 @@ export async function openView(page: Page, name: string) {
 /** The group headed `heading` in a summarized view showing its records. */
 export function group(page: Page, heading: string): Locator {
   return page.locator('.view-group').filter({
-    has: page.locator('.view-group-header > strong', { hasText: new RegExp(`^${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }),
+    has: page.locator('.view-group-header > strong', { hasText: new RegExp(`^${escapeRegex(heading)}$`) }),
   })
 }
 

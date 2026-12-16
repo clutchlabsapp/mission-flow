@@ -1,25 +1,25 @@
 // Filling in and saving records the way staff do: the New and Edit screens,
 // record lookups, repeating rows, and public forms (which use the same boxes).
 import { type Locator, type Page, expect } from '@playwright/test'
-import { fieldBlock, landed, open } from './basics.ts'
+import { escapeRegex, fieldBlock, landed, open } from './basics.ts'
 
-/** What goes in one box: text, a number, a tick, a choice's label, a record
- *  to find by typing, or rows for a repeating question. */
+/** What goes in one box: text, a number, a tick, a choice's label, the
+ *  labels to tick in a pick-several list, a record to find by typing, or
+ *  rows for a repeating question. */
 export type Value =
   | string | number | boolean
+  | string[]
   | { find: string; pick?: string }
   | Record<string, Value>[]
-
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** Types `find` into a lookup and picks the match that reads `pick`. */
 async function lookUp(page: Page, input: Locator, find: string, pick = find) {
   await input.fill('')
   await input.pressSequentially(find, { delay: 20 })
   const match = input.locator('xpath=ancestor::div[contains(@class,"lookup")][1]')
-    .locator('.lookup-results > div:not(.muted)', { hasText: new RegExp(`^\\s*${escape(pick)}(\\s·|\\s*$)`) }).first()
+    .locator('.lookup-results > div:not(.muted)', { hasText: new RegExp(`^\\s*${escapeRegex(pick)}(\\s·|\\s*$)`) }).first()
   await match.click()
-  await expect(input).toHaveValue(new RegExp(escape(pick)))
+  await expect(input).toHaveValue(new RegExp(escapeRegex(pick)))
   await input.blur()
 }
 
@@ -29,9 +29,13 @@ export async function fill(page: Page, scope: Locator, values: Record<string, Va
   for (const [label, value] of Object.entries(values)) {
     const block = fieldBlock(scope, label).first()
     await expect(block, `no box labelled "${label}"`).toBeVisible()
+    if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
+      for (const label of value as string[]) await block.getByLabel(label, { exact: true }).check()
+      continue
+    }
     if (Array.isArray(value)) {
       const rows = block.locator('.repeat-row')
-      for (const [i, row] of value.entries()) {
+      for (const [i, row] of (value as Record<string, Value>[]).entries()) {
         if ((await rows.count()) <= i) await block.getByRole('button', { name: /^Add (a row|another)$/ }).click()
         await fill(page, rows.nth(i), row)
       }

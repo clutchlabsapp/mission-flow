@@ -73,6 +73,9 @@ export async function saveWith(page: Page, button: string | RegExp, done: string
 }
 
 /** A value's name made from its label, as the app does for API names. */
+/** Text as a pattern that matches only itself, brackets and all. */
+export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
 export function apiNameFrom(label: string): string {
   const words = label.normalize('NFKD').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/)
   return words.map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase())).join('')

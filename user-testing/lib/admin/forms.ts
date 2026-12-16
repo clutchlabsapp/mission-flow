@@ -1,7 +1,7 @@
 // Setup › Forms: a public form's questions, record lookups, calculations
 // and rules, its statuses, and the profiles that process its entries.
 import { type Locator, type Page, expect } from '@playwright/test'
-import { card, landed, open } from '../ui/basics.ts'
+import { card, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { FieldType, FormSpec, QuestionSpec } from '../spec.ts'
 
 /** The form builder's words for each kind of answer. */
@@ -37,7 +37,7 @@ async function fillQuestion(page: Page, block: Locator, q: QuestionSpec) {
     const list = block.locator('.field', { has: page.locator('.label', { hasText: heading }) }).first()
     // Each choice reads "<label> <apiName>", so match the label's own text.
     for (const label of labels ?? []) {
-      await list.locator('label.check', { has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) }).locator('input').check()
+      await list.locator('label.check', { has: page.locator('span', { hasText: new RegExp(`^${escapeRegex(label)}$`) }) }).locator('input').check()
     }
   }
   const rules = block.locator('.question-rules').first()

@@ -1,7 +1,7 @@
 // Setup › Home pages and Setup › Sidebars: what each profile sees first,
 // and the links down the left.
 import { type Page, expect } from '@playwright/test'
-import { landed, open } from '../ui/basics.ts'
+import { escapeRegex, landed, open } from '../ui/basics.ts'
 import type { HomePageSpec, SidebarSpec } from '../spec.ts'
 
 export async function createHomePage(page: Page, home: HomePageSpec) {
@@ -18,7 +18,7 @@ export async function createHomePage(page: Page, home: HomePageSpec) {
         : ['New record', item.newRecord]
       await page.getByLabel('What to add').selectOption({ label: type })
       const which = page.getByLabel(`Which ${type.toLowerCase()}`)
-      const option = which.locator('option', { hasText: new RegExp(`^\\s*${ref}(\\s|\\(|$)`) }).first()
+      const option = which.locator('option', { hasText: new RegExp(`^\\s*${escapeRegex(ref)}(\\s|\\(|$)`) }).first()
       await which.selectOption(await option.getAttribute('value') ?? '')
       await page.getByRole('button', { name: 'Add', exact: true }).click()
     }

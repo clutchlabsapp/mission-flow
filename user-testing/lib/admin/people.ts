@@ -1,7 +1,7 @@
 // Setup › Profiles and Setup › Users: what each kind of person may do, and
 // the staff who sign in.
 import { type Page, expect } from '@playwright/test'
-import { box, landed, open } from '../ui/basics.ts'
+import { box, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { ProfileSpec, UserSpec } from '../spec.ts'
 
 const KEYS: Record<string, string> = { c: 'create', r: 'read', e: 'edit', d: 'delete', V: 'viewAll', M: 'modifyAll' }
@@ -19,10 +19,10 @@ export async function createProfile(page: Page, profile: ProfileSpec) {
 /** Ticks exactly the permissions the spec gives on each object it names. */
 export async function setAccess(page: Page, profile: ProfileSpec) {
   for (const [plural, access] of Object.entries(profile.objects)) {
-    const object = page.locator('.card').filter({ has: page.locator('.section-title', { hasText: new RegExp(`^\\s*${plural}\\s*(\\?|$)`) }) })
-    await expect(object, `the ${plural} card on ${profile.name}`).toHaveCount(1)
+    const object = page.locator('.card').filter({ has: page.locator('.section-title', { hasText: new RegExp(`^\\s*${escapeRegex(plural)}\\s*(\\?|$)`) }) })
+    await expect(object, `the ${escapeRegex(plural)} card on ${profile.name}`).toHaveCount(1)
     for (const [letter, key] of Object.entries(KEYS)) {
-      await object.locator('label', { hasText: new RegExp(`^\\s*${key}\\s*$`) }).locator('input').setChecked(access.includes(letter))
+      await object.locator('label', { hasText: new RegExp(`^\\s*${escapeRegex(key)}\\s*$`) }).locator('input').setChecked(access.includes(letter))
     }
   }
   await page.getByRole('button', { name: 'Save profile' }).click()
