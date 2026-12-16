@@ -227,3 +227,32 @@ export async function reportOnline(browser: Browser, baseURL: string | undefined
   })
   await device.close()
 }
+
+export type Timepoint = 'Start' | '6 months' | '12 months'
+export interface Scores { selfEsteem: number; school: number; trustedAdult: number }
+
+/** A specialist enters a youth's outcome survey, scored 1 to 5. */
+export async function recordSurvey(page: Page, match: string, timepoint: Timepoint, s: Scores) {
+  await newRecord(page, 'outcomeSurvey', {
+    Survey: `${match} – ${timepoint}`, Match: { find: match.slice(0, 12), pick: match }, Timepoint: timepoint,
+    'Self-esteem': s.selfEsteem, 'School engagement': s.school, 'Trusted adult': s.trustedAdult,
+  })
+}
+
+export const CLOSE_REASONS = ['Moved away', 'Lost contact', 'Mentor withdrew', 'Youth withdrew', 'Completed'] as const
+
+/** The program manager closes a match, with a reason, and the youth's
+ *  profile with it. */
+export async function closeMatch(page: Page, matchId: string, youthId: string, reason: string) {
+  await editRecord(page, 'match', matchId, { Status: 'Closed', 'Close reason': reason })
+  await editRecord(page, 'youthProfile', youthId, { Status: 'Closed' })
+}
+
+/** After a safety concern, the program manager puts the match on hold and
+ *  sets herself a follow-up task. */
+export async function holdForConcern(page: Page, matchId: string, match: string, concern: string, on: Date) {
+  await editRecord(page, 'match', matchId, { Status: 'On hold' })
+  await newRecord(page, 'task', {
+    Subject: `Safety follow-up: ${match}`, Status: 'Open', Priority: 'High', 'Due Date': isoDate(day(2, on)), Notes: concern,
+  })
+}

@@ -9,14 +9,14 @@
 // other specialist's match, which Mission Flow must refuse.
 import { expect, test } from '../../../lib/fixtures.ts'
 import { ADMIN } from '../../../lib/server.ts'
-import { isoDate, open, signIn, signOut } from '../../../lib/ui/basics.ts'
+import { open, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../../lib/ui/entries.ts'
-import { editRecord, newRecord, shown } from '../../../lib/ui/records.ts'
+import { shown } from '../../../lib/ui/records.ts'
 import { openFromSearch } from '../../../lib/ui/search.ts'
 import { openView } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
 import { MATCHES, MENTORS, YOUTH } from '../starter.ts'
-import { type CheckIn, MANAGER, SPECIALISTS, checkIn, matchName, reportOnline } from '../work.ts'
+import { type CheckIn, MANAGER, SPECIALISTS, checkIn, holdForConcern, matchName, reportOnline } from '../work.ts'
 
 const CONCERNS = [
   'Youth mentioned being left alone at home for several days',
@@ -114,11 +114,8 @@ test('a month of check-ins with a safety flag', async ({ page, browser, baseURL,
     await expect(page.locator('tbody tr', { hasText: concern }).first()).toBeVisible()
     await openFromSearch(page, flagged, 'Matches', flagged)
     const matchId = page.url().split('/').pop()!
-    await editRecord(page, 'match', matchId, { Status: 'On hold' })
+    await holdForConcern(page, matchId, flagged, concern, new Date())
+    await open(page, `/o/match/${matchId}`)
     expect(await shown(page, 'Status')).toBe('On hold')
-    await newRecord(page, 'task', {
-      Subject: `Safety follow-up: ${flagged}`, Status: 'Open', Priority: 'High', 'Due Date': isoDate(new Date(Date.now() + 2 * 86_400_000)),
-      Notes: concern,
-    })
   })
 })
