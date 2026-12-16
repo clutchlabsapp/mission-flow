@@ -1,34 +1,38 @@
 # Integrations
 
-Mission Flow does not push to a webhook per automation. It keeps an **event
-log** — an append-only feed of every record change — and integrations read it
-with a cursor.
+Mission Flow doesn't send a webhook (a message to another system's web
+address) for each automation. It keeps an **event log**, a feed of every record
+change where new events are only ever added at the end. Integrations read it
+with a cursor, a marker that says how far they've read.
 
-That means one connection per integration, not one per automation. Windmill,
-n8n, Power Automate, Zapier and a hand-written script all consume the same feed
-the same way, and adding an automation on their side needs no configuration
+That means one connection for each integration, not one for each automation.
+Windmill, n8n, Power Automate, Zapier, and a hand-written script all read the
+same feed the same way, and adding an automation on their side needs no setup
 here.
 
 | | |
 | --- | --- |
-| [The event feed](events.md) | Polling by cursor, filters, payload shape |
-| [API tokens](api-tokens.md) | Issuing and revoking integration credentials |
+| [The event feed](events.md) | Checking for changes by cursor, filters, and what each event holds |
+| [API tokens](api-tokens.md) | Issuing and revoking passwords for integrations |
 
 ## Why a log and not webhooks
 
-A webhook has to be registered, retried, and monitored per destination, and a
-destination that is down loses events unless the sender keeps a queue anyway. A
-log inverts it: the queue *is* the interface. If a consumer is offline for an
-hour it resumes from the cursor it last stored and catches up. Nothing needs to
-be retried, and nothing needs to know how many automations are on the other end.
+Each webhook has to be registered, sent again when it fails, and watched. A
+system that's down loses events unless the sender keeps a queue anyway. A log
+turns this around, because the queue *is* the way in. If an integration is
+offline for an hour, it picks up from the cursor it last stored and catches up.
+Nothing needs to be sent again, and nothing needs to know how many automations
+are on the other end.
 
-The cost is latency — a consumer sees a change on its next poll rather than
-immediately. For CRM automation, seconds do not matter.
+The cost is a short delay. An integration sees a change the next time it checks
+rather than at once. For CRM automation, a few seconds don't matter.
 
-## What the log is not
+## What the log isn't
 
-The event log is **pruned** (seven days by default). It is a delivery queue.
+Mission Flow **deletes old events** from the log (after 7 days, unless you
+change it). It's a delivery queue, not a history.
 
-Permanent history is a separate thing, kept in separate tables so retention,
-indexing and access can differ. See the administrator guide for field history
-and the audit log.
+Permanent history is separate, kept in its own tables so how long it's kept,
+how it's indexed, and who can see it can differ. See
+[Field history](../admin/field-history.md) and the
+[Audit log](../admin/audit-log.md).
