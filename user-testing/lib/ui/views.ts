@@ -6,7 +6,8 @@ import { open } from './basics.ts'
 /** Opens a view by its name from the Views screen. */
 export async function openView(page: Page, name: string) {
   await open(page, '/views')
-  await page.getByRole('link', { name, exact: true }).click()
+  // The list itself, not the sidebar, which may link to the view too.
+  await page.getByRole('main').getByRole('link', { name, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   await page.waitForLoadState('networkidle')
 }
@@ -23,4 +24,20 @@ export async function groupCount(page: Page, heading: string): Promise<number> {
   const header = group(page, heading).locator('.view-group-header .muted').first()
   if (!(await header.count())) return 0
   return Number((await header.innerText()).match(/\d+/)![0])
+}
+
+/** How many records the open view matched, from the count under its name. */
+export async function viewTotal(page: Page): Promise<number> {
+  const text = await page.getByText(/^\s*\d+ record\(s\)\s*$/).first().innerText()
+  return Number(text.match(/\d+/)![0])
+}
+
+/** A group's total: at the foot of its table when the totalled field is a
+ *  column, else in a badge by its heading ("Sum Amount: $1,234.50"). Null
+ *  when the view has no such group. */
+export async function groupSum(page: Page, heading: string): Promise<number | null> {
+  const badge = group(page, heading).locator('tfoot.view-foot strong, .view-group-header .badge').first()
+  if (!(await badge.count())) return null
+  const text = (await badge.innerText()).split(':').pop()!
+  return Number(text.replace(/[^0-9.-]/g, ''))
 }
