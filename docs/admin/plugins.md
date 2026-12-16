@@ -4,13 +4,14 @@
 
 A plugin is something someone else has built and published, such as Funders and
 Grants for tracking grant money. You install it by pasting the address of its
-git repository. There is no central store: anyone can publish a plugin on
-GitHub, GitLab, Codeberg or their own git server, and you choose whose to trust.
+git repository. There's no central store. Anyone can publish a plugin on
+GitHub, GitLab, Codeberg, or their own git server, and you choose whose to
+trust.
 
 A plugin can add three things:
 
 - **Objects**, like Funders and Grants.
-- **Logic**: code that checks records before they are saved, reacts when
+- **Logic**: code that checks records before they're saved, reacts when
   records change, or runs every hour or day.
 - **Screens**: pages of its own, listed under **Plugins** in the side menu.
 
@@ -18,7 +19,7 @@ Its code runs on the server in a locked box and can only do what you approved
 when installing it. None of it runs in anyone's browser.
 
 The sample plugin in Mission Flow's own repository, in the folder
-`examples/plugins/grants`, uses all three. It is the best place to start
+`examples/plugins/grants`, uses all three. It's the best place to start
 writing one.
 
 **Setup › Plugins** installs and removes them.
@@ -29,54 +30,54 @@ writing one.
 
 1. Paste the repository address, such as `github.com/owner/repository`. Only
    `https` addresses work.
-2. For a private repository, add an **access token** that can read it. The
-   token is used for this install and is not saved.
+2. For a private repository, add an **access token** that can read it. Mission
+   Flow uses the token for this install and doesn't save it.
 3. Select **Find releases** and pick a release. A release is a tag such as
-   `v1.2.0`; the newest is selected.
+   `v1.2.0`. The newest is selected for you.
 4. Select **Check what it adds**. You see the plugin's name, author, the exact
-   commit, every object it would add, when its code runs, what it asks to do,
-   and the code itself.
+   commit (the saved version of its code), every object it would add, when its
+   code runs, what it asks to do, and the code itself.
 5. Select **Install**.
 
 Nothing changes until step 5. Mission Flow checks the whole release first. If
 any object is wrong, or its name is already taken, nothing is installed.
 
 The new objects appear in the navigation and the **Object Manager**, like your
-own. You can add fields, change layouts and set permissions on them.
+own. You can add fields, change layouts, and set permissions on them.
 
-### Pinned to one commit
+### Why an install sticks to one commit
 
-A tag can be moved to different code after you looked at it. So Mission Flow
-records the exact commit you were shown, and installs only that commit. If the
-tag moved in between, the install stops and asks you to check again.
+Someone can move a tag to different code after you looked at it. So Mission
+Flow records the exact commit you were shown, and installs only that commit. If
+the tag moved in between, the install stops and asks you to check again.
 
 Later changes in the repository never reach you on their own. You get them only
 by installing again.
 
-### Names
+### How plugin objects are named
 
-Every object a plugin adds starts with the plugin's id and two underscores, such
-as `grants__grant`. Two plugins, or a plugin and your own objects, can never
-claim the same name. For the same reason, your own objects cannot have two
+Every object a plugin adds starts with the plugin's ID and two underscores, such
+as `grants__grant`. So two plugins, or a plugin and your own objects, can never
+claim the same name. For the same reason, your own objects can't have two
 underscores together in their API names.
 
 ## Removing a plugin
 
 **Remove** asks how:
 
-- **Hide it.** The plugin's objects are hidden and their records kept, just as
-  when you [delete an object](objects.md) in the Object Manager. **Install
-  again** brings the objects back with their records. Only the repository the
-  plugin first came from can install it again.
-- **Delete it.** The plugin's objects and every record in them are deleted for
-  good, with their files, comments, history and the list views and dashboard
-  tiles built on them. Mission Flow forgets the plugin, so any repository can
-  install it fresh. You type the plugin's id to confirm. This cannot be undone.
+- **Hide it.** Mission Flow hides the plugin's objects and keeps their records,
+  just as when you [delete an object](objects.md) in the Object Manager.
+  **Install again** brings the objects back with their records. Only the
+  repository the plugin first came from can install it again.
+- **Delete it.** Mission Flow deletes the plugin's objects and every record in
+  them for good, with their files, comments, history, and the list views and
+  dashboard tiles built on them. It forgets the plugin, so any repository can
+  install it fresh. You type the plugin's ID to confirm. You can't undo this.
 
-A hidden plugin can be deleted later with **Delete**.
+You can delete a hidden plugin later with **Delete**.
 
-If one of your own objects looks up a plugin's object, the plugin cannot be
-removed or deleted. Remove that lookup field first.
+If one of your own objects looks up a plugin's object, you can't remove or
+delete the plugin. Remove that lookup field first.
 
 ## Trust
 
@@ -85,9 +86,10 @@ before installing it.
 
 A plugin's code runs inside Mission Flow, in a locked box:
 
-- It has no files, no network and no settings of its own. Each run starts fresh
-  and is stopped if it takes too long or uses too much memory.
-- It acts as a user of its own, named after the plugin, who cannot sign in. The
+- It has no files, no network, and no settings of its own. Each run starts
+  fresh, and Mission Flow stops it if it takes too long or uses too much
+  memory.
+- It acts as a user of its own, named after the plugin, who can't sign in. The
   records it creates or changes show that user in their history.
 - It can use its own objects fully. For anything else it needs a permission,
   which you see before installing:
@@ -95,23 +97,23 @@ A plugin's code runs inside Mission Flow, in a locked box:
 | Permission | What it lets the plugin do |
 | --- | --- |
 | `records.read:person` | Read People records (any object's API name can follow the colon) |
-| `records.write:person` | Read, create and change People records. It can never delete them |
+| `records.write:person` | Read, create, and change People records. It can never delete them |
 | `email.send` | Send email from your [email accounts](email.md) |
 | `http:api.example.com` | Make web requests to that one address, over https. It can never reach addresses inside your own network |
 
-A plugin that checks records before they are saved can stop a save. If its code
-fails or runs out of time, the save is stopped with a message naming the
-plugin, so a broken check never lets bad data through. Remove the plugin to
+A plugin that checks records before they're saved can stop a save. If its code
+fails or runs out of time, Mission Flow stops the save with a message naming
+the plugin, so a broken check never lets bad data through. Remove the plugin to
 stop it.
 
-### Code and log
+### Reading a plugin's code and log
 
 For a plugin with logic, **Code** shows its files as installed, and **Log**
 shows the latest lines its code logged and any failures, newest first. Each
 plugin keeps its last 500 lines.
 
-Only administrators can install, remove and delete plugins. Each is written to the
-[audit log](audit-log.md), with the repository and commit.
+Only administrators can install, remove, and delete plugins. The
+[audit log](audit-log.md) records each one, with the repository and commit.
 
 ## Writing a plugin
 
@@ -136,7 +138,7 @@ top level:
 | Key | What it is |
 | --- | --- |
 | `format` | Always `1` for now |
-| `id` | 2–20 lowercase letters and numbers, starting with a letter. It starts the name of every object, and cannot change later |
+| `id` | 2 to 20 lowercase letters and numbers, starting with a letter. It starts the name of every object, and can't change later |
 | `name` | What administrators see, up to 80 characters |
 | `version` | Like `1.2.0`. It must match the release's tag |
 | `description`, `author`, `homepage` | Optional, shown before installing |
@@ -163,10 +165,10 @@ saves:
 }
 ```
 
-- Every `apiName` must start with the plugin's id and `__`.
+- Every `apiName` must start with the plugin's ID and `__`.
 - An object can look up the plugin's other objects, listed in any order. It can
-  also look up objects most installs have, such as `person`; where one is
-  missing, the install stops and says so. It cannot look up another plugin's
+  also look up objects most installs have, such as `person`. Where one is
+  missing, the install stops and says so. It can't look up another plugin's
   objects.
 - The [fields](fields.md) page lists every field type.
 
@@ -203,9 +205,10 @@ Each object in `beforeSave` must be the plugin's own, or have a
 `records.write` permission. Each in `events` must be its own, or have
 `records.read` or `records.write`.
 
-Mission Flow builds the code when you check a release, so code that cannot
-build is refused then. It can import only its own files and the
-`mission-flow` kit; any other import, such as an npm package, is refused.
+Mission Flow builds the code when you check a release, so it refuses code that
+can't build at that point. The code can import only its own files and the
+`mission-flow` kit. Mission Flow refuses any other import, such as an npm
+package.
 
 ```ts
 import { records, store, ValidationError } from "mission-flow"
@@ -238,18 +241,19 @@ export const schedules = {
 - `record.object`, `record.id` (null for a new record), `record.isNew`
 - `record.data`: the values about to be saved
 - `record.previous`: the values before, or null for a new record
-- `context.user`: who is saving, with `id`, `name` and `email`
+- `context.user`: who is saving, with `id`, `name`, and `email`
 
 It returns `{ changes: {...} }` to change values, `{ errors: [{ field, message }] }`
 to stop the save with a message on a field, or nothing. Throwing a
-`ValidationError` does the same as returning errors. Changes are checked like
-anything a person types. While a save is under way, the code may read records
-but not create, change, email or reach the web: do that in `onEvent`.
+`ValidationError` does the same as returning errors. Mission Flow checks
+changes like anything a person types. While a save is under way, the code may
+read records but not create, change, email, or reach the web. Do that in
+`onEvent`.
 
 **`onEvent(event)`** receives one change, as the
 [event feed](../integrations/events.md) shows it: `id`, `object`, `type` (`created`,
-`updated` or `deleted`), `recordId`, `data`, and `prior` for the old values of
-what changed. A plugin is not told about the changes its own code made.
+`updated`, or `deleted`), `recordId`, `data`, and `prior` for the old values of
+what changed. A plugin isn't told about the changes its own code made.
 
 **`schedules`** functions take nothing. A new schedule first runs one hour or
 one day after the plugin is installed.
@@ -258,24 +262,24 @@ The kit gives the code these, each one only if its permissions allow:
 
 | Function | What it does |
 | --- | --- |
-| `records.find(object, query)` | A page of records: `{ records, total }`. The query can have `filters` (each `{ field, op, value }`), `search`, `sortField`, `sortDirection`, `page` and `pageSize` (up to 200) |
+| `records.find(object, query)` | A page of records: `{ records, total }`. The query can have `filters` (each `{ field, op, value }`), `search`, `sortField`, `sortDirection`, `page`, and `pageSize` (up to 200) |
 | `records.get(object, id)` | One record |
 | `records.create(object, data)` | Creates a record and returns it |
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
-| `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address; without it, the first account set up to send is used. `object` and `recordId` list it on that record |
+| `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record |
 | `http.fetch(url, { method, headers, body })` | Makes a web request to an allowed host. Returns `{ status, ok, headers, body, json() }` |
 | `store.get(key)`, `store.set(key, value)` | Keeps small values between runs, up to 64 KB each and 1,000 keys. On a screen, these are the viewer's own values (see [Screens](#screens)) |
 | `store.getShared(key)` | Reads a value the plugin's background code kept. Lets a screen read what `onEvent` or a schedule saved |
 | `console.log`, `warn`, `error` | Write to the plugin's log |
 
-Each function waits for its answer; there is no need for `await`, though
+Each function waits for its answer, so there's no need for `await`, though
 `async` functions work too.
 
 ### Screens
 
 A screen is a page the plugin adds. Its code runs on the server, like logic,
 and returns a description of the page: headings, figures, a table, dropdowns,
-boxes to type in and buttons. Mission Flow draws that with its own pieces, so
+boxes to type in, and buttons. Mission Flow draws that with its own pieces, so
 a screen looks like the rest of the app and can't run code in the browser.
 
 ![The sample plugin's screen, narrowed to one funder and a search](../images/plugins-screen.png)
@@ -291,9 +295,10 @@ there:
 
 - `admins` (the default): only administrators.
 - `everyone`: every signed-in person. An administrator can narrow this to
-  chosen profiles under **Admin › Plugins › Screens**.
+  chosen profiles with **Screens** on the plugin's row under
+  **Setup › Plugins**.
 
-A screen that needs the web adds `"fetch": true`; the plugin must also have
+A screen that needs the web adds `"fetch": true`, and the plugin must also have
 an `http` permission. Other screens can't make web requests.
 
 The logic's entry file exports `screens`, with one object per screen id. Each
@@ -325,17 +330,17 @@ How it works:
 1. Opening the screen runs `render(null, context)`.
 2. A control with `onChange` or `onClick` names a function. When the control
    changes, the browser sends the change in the background: at once for a
-   dropdown, tick box or date, and once typing pauses for a third of a
+   dropdown, tick box, or date, and once typing pauses for a third of a
    second for a text box.
 3. That function gets `(state, event, context)` and returns the new
-   **state**: any small JSON value the screen keeps while it is open, such
+   **state**: any small JSON value the screen keeps while it's open, such
    as which funder is picked. Returning nothing keeps the state as it was.
-4. `render(state, context)` runs again, and only what changed is redrawn.
-   What the person is typing stays put.
+4. `render(state, context)` runs again, and Mission Flow redraws only what
+   changed. What the person is typing stays put.
 
 `event` has the control's `name` and `value`, and `values`, every named
 control's value. `context.user` is the person viewing, with `id`, `name`,
-`email` and `isAdmin`.
+`email`, and `isAdmin`.
 
 The browser holds the state, but Mission Flow signs it, so a viewer can't
 change it to fool the plugin.
@@ -346,14 +351,14 @@ A screen acts **as the viewer**, never as the plugin:
   plugin's permissions and the viewer's profile allow. A person who can't see
   grants gets an error, not the plugin's view of them. Changes are the
   viewer's, marked "via the plugin" in the record's history.
-- **Email:** it sends only from accounts the viewer's profile may use, and the
-  message is recorded as sent by the viewer. `object` and `recordId` must name
+- **Email:** it sends only from accounts the viewer's profile may use, and
+  Mission Flow records the message as sent by the viewer. `object` and `recordId` must name
   a record the viewer can read.
 - **Stored values:** `store.get` and `store.set` keep each viewer's values
   apart, up to 100 per person. `store.getShared` reads the plugin's shared
-  values; a screen can't change them.
+  values, and a screen can't change them.
 - **Web requests:** only with `"fetch": true`, up to 30 every 10 minutes per
-  person. Each one is written to the plugin's log with who made it.
+  person. The plugin's log records each one with who made it.
 
 The pieces a screen can use:
 
@@ -361,7 +366,7 @@ The pieces a screen can use:
 | --- | --- | --- |
 | `heading` | A heading | `text`, `level` (1 to 3) |
 | `text` | A paragraph | `text`, `tone` |
-| `alert` | A coloured box | `title`, `text`, `tone` |
+| `alert` | A colored box | `title`, `text`, `tone` |
 | `stats` | Big figures in boxes | `items`: each `{ label, value }` |
 | `table` | A table | `columns`: each `{ key, label, link }`; `rows`; `object`; `empty` |
 | `select` | A dropdown | `name`, `label`, `value`, `options`: each `{ value, label }`; `onChange` |
@@ -371,7 +376,7 @@ The pieces a screen can use:
 | `row` | Pieces side by side | `children` |
 | `card` | A box around pieces | `title`, `children` |
 
-`tone` is `muted`, `info`, `success`, `warning` or `danger`, and `primary`
+`tone` is `muted`, `info`, `success`, `warning`, or `danger`, and `primary`
 for a button. `select` and `input` can also be `disabled`. In a `table` with
 an `object`, a column marked `link` links each row to its record, using the
 row's `id`.
@@ -383,13 +388,13 @@ message naming the plugin, so mistakes show up while writing it.
 
 - Each file can be up to 256 KB, and a release can list up to 200 files. A
   logic folder can hold up to 200 code files and 2 MB.
-- Fetching a release has 60 seconds, and a release can download up to
-  20 MB.
+- Fetching a release can take up to 60 seconds, and a release can download up
+  to 20 MB.
 - Plugins reach only public internet addresses, both when Mission Flow
-  downloads them and when their code makes web requests. Private, shared
-  (such as `100.64.0.0/10`), loopback, link-local, test and reserved
-  addresses are refused, checked on the address actually connected to, so a
-  host name pointed inside the network is refused too. The install screen
+  downloads them and when their code makes web requests. Mission Flow refuses
+  private, shared (such as `100.64.0.0/10`), loopback, link-local, test, and
+  reserved addresses. It checks the address it actually connects to, so it
+  also refuses a host name that points inside the network. The install screen
   shows these limits beside the permissions.
 - Mission Flow downloads only the tagged commit, not the history.
 - Each run has a memory limit of 64 MB, and a time limit: 2 seconds for
