@@ -326,3 +326,36 @@ func TestAdministratorsSetUpTwoStepSignIn(t *testing.T) {
 		t.Errorf("me = %s", w.Body)
 	}
 }
+
+// People change their own name on My account, and nothing else about
+// themselves: not their email, which is how they sign in, nor their profile.
+func TestPeopleCanChangeTheirOwnName(t *testing.T) {
+	a, handler := mfaApp(t)
+	cookie, _ := signIn(t, handler)
+	for body, want := range map[string]int{
+		`{"name":"A"}`:         http.StatusBadRequest,
+		`{"name":"A 1 2 3 !"}`: http.StatusBadRequest,
+		`{"name":"  "}`:        http.StatusBadRequest,
+		`{"name":"` + strings.Repeat("a", 101) + `"}`: http.StatusBadRequest,
+		`{}`: http.StatusBadRequest,
+	} {
+		if w := send(handler, "PATCH", "/api/auth/me", body, cookie); w.Code != want {
+			t.Errorf("%.40s = %d %s", body, w.Code, w.Body)
+		}
+	}
+	w := send(handler, "PATCH", "/api/auth/me", `{"name":"  Jo   Ng ","email":"mallory@example.com","profileId":null,"isAdmin":true}`, cookie)
+	changed := decode[store.PublicUser](t, w.Body.String())
+	if w.Code != http.StatusOK || changed.Name != "Jo Ng" {
+		t.Fatalf("rename = %d %s", w.Code, w.Body)
+	}
+	user, _ := store.UserByID(t.Context(), a.DB, adaID)
+	if user.Name != "Jo Ng" || user.Email != "ada@example.com" || user.IsAdmin || user.ProfileID == nil || *user.ProfileID != profileID {
+		t.Errorf("stored = %+v", user)
+	}
+	if w := send(handler, "PATCH", "/api/auth/me", `{"name":"Él"}`, cookie); w.Code != http.StatusOK {
+		t.Errorf("two letters, any alphabet = %d", w.Code)
+	}
+	if w := send(handler, "PATCH", "/api/auth/me", `{"name":"Jo"}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("signed out = %d", w.Code)
+	}
+}

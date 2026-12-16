@@ -4,7 +4,39 @@ import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
 import { refreshMe, session } from '../session'
-import type { MfaConfirmed } from '../types'
+import type { MfaConfirmed, UserPublic } from '../types'
+
+/** The person's own name: the one thing about themselves they can change.
+ *  Their email is how they sign in, so only an administrator changes it. */
+const name = ref(session.user?.name ?? '')
+const nameError = ref('')
+const nameSaved = ref(false)
+const savingName = ref(false)
+
+/** Letters in the name, in any alphabet; the server checks the same. */
+function letters(text: string) {
+  return [...text].filter((c) => /\p{L}/u.test(c)).length
+}
+
+async function saveName() {
+  nameError.value = ''
+  nameSaved.value = false
+  if (letters(name.value) < 2) {
+    nameError.value = 'A name needs at least two letters.'
+    return
+  }
+  savingName.value = true
+  try {
+    const user = await api.patch<UserPublic>('/auth/me', { name: name.value })
+    session.user = user
+    name.value = user.name
+    nameSaved.value = true
+  } catch (e) {
+    nameError.value = (e as Error).message
+  } finally {
+    savingName.value = false
+  }
+}
 
 /** What the person is doing to their two-step sign-in. Each change asks
  *  for their password first, so a computer left signed in cannot. */
@@ -75,11 +107,33 @@ async function setupDone() {
   <div class="page-header">
     <div>
       <h1>My account</h1>
-      <div class="sub">{{ session.user?.name }} · {{ session.user?.email }}</div>
     </div>
   </div>
 
   <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">Your details</div>
+    <form class="details" @submit.prevent="saveName">
+      <div class="field" :class="{ invalid: nameError }">
+        <label for="account-name">Name</label>
+        <input
+          id="account-name" v-model="name" class="form-control" autocomplete="name" maxlength="100" required
+          @input="nameSaved = false"
+        />
+        <div v-if="nameError" class="error">{{ nameError }}</div>
+        <div v-else-if="nameSaved" class="muted">Saved.</div>
+      </div>
+      <div class="field">
+        <label for="account-email">Email</label>
+        <input id="account-email" class="form-control" :value="session.user?.email" readonly disabled />
+        <div class="muted">This is how you sign in. Ask an administrator to change it.</div>
+      </div>
+      <button class="btn btn-primary" :disabled="savingName || name.trim() === session.user?.name">
+        {{ savingName ? 'Saving…' : 'Save name' }}
+      </button>
+    </form>
+  </div></div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">Two-step sign-in</div>
@@ -151,5 +205,5 @@ async function setupDone() {
 </template>
 
 <style scoped>
-.password-step { max-width: 360px; }
+.password-step, .details { max-width: 360px; }
 </style>

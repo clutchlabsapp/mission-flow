@@ -21,6 +21,14 @@ your phone after your password.
 
 ![The Mission Flow sign-in page with email and password fields](../images/signin.png)
 
+## Change your name
+
+Select your name at the top right to open **My account**, change **Name**, and
+select **Save name**. A name needs at least two letters.
+
+You can't change your email there. It's how you sign in, so ask an
+administrator to change it.
+
 ## Two-step sign-in
 
 Two-step sign-in means that after your password, you also type a 6-digit code

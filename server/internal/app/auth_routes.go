@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -19,6 +21,7 @@ func (a *App) authRoutes(router *api.Router) {
 	router.HandleWriter("POST /api/auth/login", a.login)
 	router.HandleWriter("POST /api/auth/logout", a.logout)
 	router.Handle("GET /api/auth/me", a.me)
+	router.Handle("PATCH /api/auth/me", a.updateMe)
 }
 
 // login checks an email and password and starts a session. A wrong email
@@ -180,4 +183,57 @@ func (a *App) me(r *http.Request) (any, error) {
 		return nil, err
 	}
 	return meResponse{User: user.Public(), Permissions: caller.Permissions, MFA: status}, nil
+}
+
+// MinNameLetters is the fewest letters a name may have.
+const MinNameLetters = 2
+
+// MaxNameLength is the longest name, in characters.
+const MaxNameLength = 100
+
+// checkName is a name tidied up, or why it cannot be used.
+func checkName(name string) (string, error) {
+	name = strings.Join(strings.Fields(name), " ")
+	letters := 0
+	for _, r := range name {
+		if unicode.IsLetter(r) {
+			letters++
+		}
+	}
+	switch {
+	case letters < MinNameLetters:
+		return "", api.Fail(http.StatusBadRequest, "A name needs at least two letters")
+	case utf8.RuneCountInString(name) > MaxNameLength:
+		return "", api.Fail(http.StatusBadRequest, "A name can be up to 100 characters")
+	}
+	return name, nil
+}
+
+// updateMe changes the signed-in person's own name. Only the name: their
+// email is how they sign in, so only an administrator changes it, and
+// their profile is what they may do.
+func (a *App) updateMe(r *http.Request) (any, error) {
+	user, _, err := a.mfaSubject(r, "")
+	if err != nil {
+		return nil, err
+	}
+	var input struct {
+		Name string `json:"name"`
+	}
+	if err := api.DecodeRequired(r, &input, "name"); err != nil {
+		return nil, err
+	}
+	name, err := checkName(input.Name)
+	if err != nil {
+		return nil, err
+	}
+	if name != user.Name {
+		user.Name = name
+		if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
+			return nil, err
+		}
+		a.Audit(r, store.AuditUserUpdated, AuditOptions{Target: "user", TargetID: user.ID,
+			Detail: map[string]any{"name": name, "email": user.Email, "by": "themselves"}})
+	}
+	return user.Public(), nil
 }
