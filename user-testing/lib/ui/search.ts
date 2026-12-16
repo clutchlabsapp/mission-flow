@@ -7,11 +7,20 @@ import { escapeRegex } from './basics.ts'
  *  is done. */
 export async function search(page: Page, term: string, section: string): Promise<Locator> {
   const box = page.getByRole('combobox', { name: 'Search or jump to' })
+  // Picking a result closes the box 150 ms later. A test can be back in
+  // the box sooner than that, and be closed on; a person never is.
+  await page.waitForTimeout(250)
+  await box.click()
+  await expect(box).toHaveAttribute('aria-expanded', 'true')
+  // The box waits a moment after typing before it searches, so wait for
+  // that search to answer, not just for the page to go quiet.
+  const searched = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/search'
+    && new URL(r.url()).searchParams.get('q') === term.trim())
   await box.fill(term)
+  expect((await searched).ok()).toBe(true)
   const results = page.locator('#global-search-results')
   await expect(results).toBeVisible()
   await expect(results.getByText('Searching records…')).toHaveCount(0)
-  await page.waitForLoadState('networkidle')
   return results.locator('.global-search-group')
     .filter({ has: page.locator('.global-search-heading', { hasText: new RegExp(`^\\s*${escapeRegex(section)}\\s*$`) }) })
     .getByRole('option')
