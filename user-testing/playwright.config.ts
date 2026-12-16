@@ -4,7 +4,7 @@ import type { ModelMeta } from './lib/fixtures.ts'
 /** The models, built in this order. Each has a setup project, which an
  *  admin runs through the screens on an empty database and saves as a
  *  snapshot, then its process tests and its generator, which start from it. */
-const MODELS = ['arts-center', 'food-bank']
+const MODELS = ['arts-center', 'food-bank', 'youth-mentoring']
 
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } }
 
