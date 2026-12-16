@@ -2,11 +2,11 @@
 // process tests and the generator: households registering and getting
 // food, volunteers taking shifts, and food coming in.
 import type { Browser, Page } from '@playwright/test'
-import { someone } from '../../lib/people.ts'
+import { type Someone, someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
 import { escapeRegex, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
-import { newRecord, sendForm } from '../../lib/ui/records.ts'
+import { editRecord, newRecord, related, sendForm } from '../../lib/ui/records.ts'
 import { openFromSearch, search } from '../../lib/ui/search.ts'
 import { visitor } from '../../lib/ui/visitor.ts'
 
@@ -102,3 +102,53 @@ export async function giveFood(page: Page, h: Household, site: string, date: Dat
 
 /** About 30 lb a visit plus 8 for each extra person, as pantries plan it. */
 export const poundsFor = (rand: Rand, h: Household) => 22 + 8 * size(h) + rand.int(-4, 6)
+
+/** A volunteer as they sign up: someone with an email address. */
+export function aVolunteer(rand: Rand): Someone {
+  const p = someone(rand)
+  return { ...p, email: p.email || `${p.first}.${p.last}`.normalize('NFKD').replace(/[^A-Za-z.]/g, '').toLowerCase() + '@example.com' }
+}
+
+/** The shift as the volunteer form lists it. */
+export interface ShiftRef { name: string; hours: number }
+
+/** A volunteer signs up for a shift at /f/volunteer on their own device,
+ *  typing the start of its name. */
+export async function volunteerOnline(browser: Browser, baseURL: string | undefined, rand: Rand, v: Someone, shift: ShiftRef, first: boolean) {
+  const device = await visitor(browser, baseURL, rand)
+  await sendForm(await device.newPage(), 'volunteer', {
+    'First name': v.first, 'Last name': v.last, Email: v.email, ...(v.phone ? { Phone: v.phone } : {}),
+    Shift: { find: shift.name.slice(0, 6), pick: shift.name }, 'This is my first time': first, 'I agree to the safety rules': true,
+  })
+  await device.close()
+}
+
+/** The volunteer coordinator signs someone up for a shift, adding them if
+ *  they are new. Returns the signup's id, or null when they are already on
+ *  that shift (a second sign-up for it). */
+export async function signUp(page: Page, v: Someone, shift: ShiftRef): Promise<string | null> {
+  await openFromSearch(page, shift.name, 'Shifts', shift.name)
+  if (await (await related(page, 'Shift Signups')).filter({ hasText: v.full }).count()) return null
+  const people = await search(page, v.full, 'People')
+  if (!(await people.filter({ hasText: new RegExp(`^\\s*${escapeRegex(v.full)}(\\s|$)`) }).count())) {
+    await newRecord(page, 'person', {
+      'First Name': v.first, 'Last Name': v.last, Email: v.email, ...(v.phone ? { Phone: v.phone } : {}), Type: 'Volunteer',
+    })
+  }
+  return newRecord(page, 'shiftSignup', {
+    Signup: `${v.full} – ${shift.name}`, Shift: { find: shift.name }, Volunteer: { find: v.full, pick: v.full }, Status: 'Signed up',
+  })
+}
+
+/** Turns a volunteer form entry into a signup and moves the entry on. */
+export async function takeSignupEntry(page: Page, v: Someone, shift: ShiftRef): Promise<string | null> {
+  const id = await signUp(page, v, shift)
+  await openEntries(page, 'Volunteer sign-up', 'New')
+  await moveEntry(entry(page, v.first, v.last).first(), id ? 'Signed up' : 'Done')
+  return id
+}
+
+/** After the shift: attended with its hours, or a no-show. */
+export async function markAttendance(page: Page, signupId: string, came: boolean, hours: number) {
+  await editRecord(page, 'shiftSignup', signupId, came ? { Status: 'Attended', Hours: hours } : { Status: 'No-show' })
+}
