@@ -62,6 +62,17 @@ Mission Flow doesn't add new objects to existing profiles by itself. After
 creating an object, open each profile that should see it and grant access.
 Otherwise nobody but administrators knows it exists.
 
+### Pronouns
+
+People choose their own pronouns, and write how to say their name, on
+**My account**. Administrators see both on the **Users** page.
+
+The pronoun choices are the ones on the **Person** object's **Pronouns** field.
+To add one, open **Object Manager → Person → Pronouns** and add a choice. A
+choice you make inactive is no longer offered, but people who already chose it
+keep it. The field's default is what new users start with: they/them unless you
+change it.
+
 ### A profile's sidebar
 
 Each profile can have its own arrangement of the sidebar, which several

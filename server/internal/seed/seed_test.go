@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -125,5 +126,62 @@ func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
 	}
 	if session, _ := store.SessionByToken(ctx, d, "token"); session != nil {
 		t.Error("the administrator stayed signed in")
+	}
+}
+
+// An install seeded before a starter field existed gets it once, on its
+// layout too; one an admin then deletes stays deleted.
+func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
+	d := dbtest.Empty(t)
+	ctx := context.Background()
+	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
+		t.Fatal(err)
+	}
+	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
+		t.Fatal(err)
+	}
+	// Make it look like an install from before pronouns.
+	admin := objects.Admin{DB: d, Log: s.Log}
+	without := func() {
+		schema, _ := store.Schema(ctx, d, "person")
+		schema.Fields = slices.DeleteFunc(schema.Fields, func(f meta.FieldDef) bool {
+			return f.APIName == "pronouns" || f.APIName == "namePronunciation"
+		})
+		if _, err := admin.Update(ctx, *schema); err != nil {
+			t.Fatal(err)
+		}
+	}
+	without()
+	layout, _ := store.DefaultLayout(ctx, d, "person")
+	layout.Sections[0].Fields = slices.DeleteFunc(layout.Sections[0].Fields, func(f meta.LayoutFieldRef) bool {
+		return f.FieldAPIName == "pronouns" || f.FieldAPIName == "namePronunciation"
+	})
+	store.SaveLayout(ctx, d, "person", "person Layout", *layout)
+
+	if err := s.Upgrade(ctx); err != nil {
+		t.Fatal(err)
+	}
+	schema, _ := store.Schema(ctx, d, "person")
+	pronouns, ok := schema.Field("pronouns")
+	if _, has := schema.Field("namePronunciation"); !ok || !has || pronouns.DefaultValue != "they/them" || len(pronouns.PicklistValues) != 5 {
+		t.Fatalf("fields = %+v", schema.Fields)
+	}
+	layout, _ = store.DefaultLayout(ctx, d, "person")
+	var names []string
+	for _, f := range layout.Sections[0].Fields {
+		names = append(names, f.FieldAPIName)
+	}
+	if got := strings.Join(names, ","); !strings.Contains(got, "lastName,pronouns,namePronunciation") {
+		t.Errorf("layout = %s", got)
+	}
+
+	without()
+	if err := s.Upgrade(ctx); err != nil {
+		t.Fatal(err)
+	}
+	schema, _ = store.Schema(ctx, d, "person")
+	if _, has := schema.Field("pronouns"); has {
+		t.Error("a deleted starter field came back")
 	}
 }

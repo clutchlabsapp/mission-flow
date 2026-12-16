@@ -336,8 +336,9 @@ func TestPeopleCanChangeTheirOwnName(t *testing.T) {
 		`{"name":"A"}`:         http.StatusBadRequest,
 		`{"name":"A 1 2 3 !"}`: http.StatusBadRequest,
 		`{"name":"  "}`:        http.StatusBadRequest,
-		`{"name":"` + strings.Repeat("a", 101) + `"}`: http.StatusBadRequest,
-		`{}`: http.StatusBadRequest,
+		`{"name":"` + strings.Repeat("a", 101) + `"}`:              http.StatusBadRequest,
+		`{"pronouns":"xe/xem"}`:                                    http.StatusBadRequest,
+		`{"namePronunciation":"` + strings.Repeat("a", 201) + `"}`: http.StatusBadRequest,
 	} {
 		if w := send(handler, "PATCH", "/api/auth/me", body, cookie); w.Code != want {
 			t.Errorf("%.40s = %d %s", body, w.Code, w.Body)
@@ -354,6 +355,20 @@ func TestPeopleCanChangeTheirOwnName(t *testing.T) {
 	}
 	if w := send(handler, "PATCH", "/api/auth/me", `{"name":"Él"}`, cookie); w.Code != http.StatusOK {
 		t.Errorf("two letters, any alphabet = %d", w.Code)
+	}
+	// Pronouns are one of the Person pronouns choices, or blank.
+	w = send(handler, "PATCH", "/api/auth/me", `{"pronouns":"she/they","namePronunciation":"  JOH  ung "}`, cookie)
+	if changed := decode[store.PublicUser](t, w.Body.String()); w.Code != http.StatusOK ||
+		changed.Pronouns != "she/they" || changed.NamePronunciation != "JOH ung" || changed.Name != "Él" {
+		t.Fatalf("pronouns = %d %s", w.Code, w.Body)
+	}
+	if w := send(handler, "PATCH", "/api/auth/me", `{"pronouns":""}`, cookie); w.Code != http.StatusOK ||
+		decode[store.PublicUser](t, w.Body.String()).Pronouns != "" {
+		t.Errorf("clear pronouns = %d %s", w.Code, w.Body)
+	}
+	if w := send(handler, "GET", "/api/auth/pronouns", "", cookie); w.Code != http.StatusOK ||
+		w.Body.String() != `{"choices":["they/them","she/her","he/him","she/they","he/they"]}` {
+		t.Errorf("choices = %d %s", w.Code, w.Body)
 	}
 	if w := send(handler, "PATCH", "/api/auth/me", `{"name":"Jo"}`); w.Code != http.StatusUnauthorized {
 		t.Errorf("signed out = %d", w.Code)

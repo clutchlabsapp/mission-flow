@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns}
 }
 
 func timestamps() []Column {
@@ -708,4 +708,14 @@ var adminProfile = Migration{Name: "0014_admin_profile", Prepare: func(ctx conte
 	}
 	_, err := tx.ExecContext(ctx, `UPDATE users SET profile_id = $1 WHERE is_admin = TRUE AND kind = 'person'`, id)
 	return err
+}}
+
+// userPronouns lets each person say their pronouns and how to say their
+// name. Pronouns come from the Person object's pronouns choices; NULL is
+// not said.
+var userPronouns = Migration{Name: "0015_user_pronouns", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		AddColumnSQL("users", Column{Name: "pronouns", Type: Text}, f),
+		AddColumnSQL("users", Column{Name: "name_pronunciation", Type: Text}, f))
 }}

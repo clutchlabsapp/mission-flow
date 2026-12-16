@@ -115,6 +115,9 @@ func run(args []string, log *slog.Logger) error {
 	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).RetireBannedPasswords(ctx); err != nil {
 		return err
 	}
+	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).Upgrade(ctx); err != nil {
+		return err
+	}
 	syncHelp(ctx, database, help.Docs(), log)
 
 	handler := app.New(cfg, database, fields, log)

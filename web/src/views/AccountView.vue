@@ -1,14 +1,34 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
 import { refreshMe, session } from '../session'
 import type { MfaConfirmed, UserPublic } from '../types'
 
-/** The person's own name: the one thing about themselves they can change.
- *  Their email is how they sign in, so only an administrator changes it. */
+/** What the person says about themselves: their name, pronouns and how to
+ *  say their name. Their email is how they sign in, so only an
+ *  administrator changes it. */
 const name = ref(session.user?.name ?? '')
+const pronouns = ref(session.user?.pronouns ?? '')
+const pronunciation = ref(session.user?.namePronunciation ?? '')
+/** The pronouns to choose from: the Person object's pronouns choices. */
+const pronounChoices = ref<string[]>([])
+onMounted(async () => {
+  pronounChoices.value = (await api.get<{ choices: string[] }>('/auth/pronouns')).choices
+})
+/** Their current pronouns stay choosable after an admin retires them. */
+const pronounOptions = computed(() =>
+  pronouns.value && !pronounChoices.value.includes(pronouns.value)
+    ? [...pronounChoices.value, pronouns.value]
+    : pronounChoices.value,
+)
+const unchanged = computed(
+  () =>
+    name.value.trim() === session.user?.name &&
+    pronouns.value === (session.user?.pronouns ?? '') &&
+    pronunciation.value.trim() === (session.user?.namePronunciation ?? ''),
+)
 const nameError = ref('')
 const nameSaved = ref(false)
 const savingName = ref(false)
@@ -27,9 +47,15 @@ async function saveName() {
   }
   savingName.value = true
   try {
-    const user = await api.patch<UserPublic>('/auth/me', { name: name.value })
+    const user = await api.patch<UserPublic>('/auth/me', {
+      name: name.value,
+      pronouns: pronouns.value,
+      namePronunciation: pronunciation.value,
+    })
     session.user = user
     name.value = user.name
+    pronouns.value = user.pronouns ?? ''
+    pronunciation.value = user.namePronunciation ?? ''
     nameSaved.value = true
   } catch (e) {
     nameError.value = (e as Error).message
@@ -122,16 +148,33 @@ async function setupDone() {
           @input="nameSaved = false"
         />
         <div v-if="nameError" class="error">{{ nameError }}</div>
-        <div v-else-if="nameSaved" class="muted">Saved.</div>
+      </div>
+      <div class="field">
+        <label for="account-pronouns">Pronouns</label>
+        <select id="account-pronouns" v-model="pronouns" class="form-select" @change="nameSaved = false">
+          <option value="">Prefer not to say</option>
+          <option v-for="choice in pronounOptions" :key="choice" :value="choice">{{ choice }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="account-pronunciation">Name pronunciation</label>
+        <input
+          id="account-pronunciation" v-model="pronunciation" class="form-control" maxlength="200"
+          placeholder="Such as AY-duh LUV-lis" @input="nameSaved = false"
+        />
+        <div class="muted">How to say your name, so others get it right.</div>
       </div>
       <div class="field">
         <label for="account-email">Email</label>
         <input id="account-email" class="form-control" :value="session.user?.email" readonly disabled />
         <div class="muted">This is how you sign in. Ask an administrator to change it.</div>
       </div>
-      <button class="btn btn-primary" :disabled="savingName || name.trim() === session.user?.name">
-        {{ savingName ? 'Saving…' : 'Save name' }}
-      </button>
+      <div>
+        <button class="btn btn-primary" :disabled="savingName || unchanged">
+          {{ savingName ? 'Saving…' : 'Save details' }}
+        </button>
+        <span v-if="nameSaved" class="muted"> Saved.</span>
+      </div>
     </form>
   </div></div>
 

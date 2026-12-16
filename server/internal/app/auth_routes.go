@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ func (a *App) authRoutes(router *api.Router) {
 	router.HandleWriter("POST /api/auth/logout", a.logout)
 	router.Handle("GET /api/auth/me", a.me)
 	router.Handle("PATCH /api/auth/me", a.updateMe)
+	router.Handle("GET /api/auth/pronouns", a.pronouns)
 }
 
 // login checks an email and password and starts a session. A wrong email
@@ -209,31 +211,74 @@ func checkName(name string) (string, error) {
 	return name, nil
 }
 
-// updateMe changes the signed-in person's own name. Only the name: their
-// email is how they sign in, so only an administrator changes it, and
-// their profile is what they may do.
+// MaxPronunciationLength is the longest name pronunciation, in characters.
+const MaxPronunciationLength = 200
+
+// updateMe changes what the signed-in person says about themselves: their
+// name, pronouns and how to say their name. Each is optional; only what is
+// sent changes. Not their email: it is how they sign in, so only an
+// administrator changes it. Nor their profile, which is what they may do.
 func (a *App) updateMe(r *http.Request) (any, error) {
 	user, _, err := a.mfaSubject(r, "")
 	if err != nil {
 		return nil, err
 	}
 	var input struct {
-		Name string `json:"name"`
+		Name              *string `json:"name"`
+		Pronouns          *string `json:"pronouns"`
+		NamePronunciation *string `json:"namePronunciation"`
 	}
-	if err := api.DecodeRequired(r, &input, "name"); err != nil {
+	if err := api.Decode(r, &input); err != nil {
 		return nil, err
 	}
-	name, err := checkName(input.Name)
-	if err != nil {
-		return nil, err
+	changed := map[string]any{}
+	if input.Name != nil {
+		name, err := checkName(*input.Name)
+		if err != nil {
+			return nil, err
+		}
+		if name != user.Name {
+			user.Name, changed["name"] = name, name
+		}
 	}
-	if name != user.Name {
-		user.Name = name
+	if input.Pronouns != nil && *input.Pronouns != user.Pronouns {
+		choices, _, err := store.Pronouns(r.Context(), a.DB)
+		if err != nil {
+			return nil, err
+		}
+		// Blank is not saying; anything else is one of the choices.
+		if *input.Pronouns != "" && !slices.Contains(choices, *input.Pronouns) {
+			return nil, api.Fail(http.StatusBadRequest, "Choose pronouns from the list")
+		}
+		user.Pronouns, changed["pronouns"] = *input.Pronouns, *input.Pronouns
+	}
+	if input.NamePronunciation != nil {
+		said := strings.Join(strings.Fields(*input.NamePronunciation), " ")
+		if utf8.RuneCountInString(said) > MaxPronunciationLength {
+			return nil, api.Fail(http.StatusBadRequest, "A name pronunciation can be up to 200 characters")
+		}
+		if said != user.NamePronunciation {
+			user.NamePronunciation, changed["namePronunciation"] = said, said
+		}
+	}
+	if len(changed) > 0 {
 		if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
 			return nil, err
 		}
-		a.Audit(r, store.AuditUserUpdated, AuditOptions{Target: "user", TargetID: user.ID,
-			Detail: map[string]any{"name": name, "email": user.Email, "by": "themselves"}})
+		changed["email"], changed["by"] = user.Email, "themselves"
+		a.Audit(r, store.AuditUserUpdated, AuditOptions{Target: "user", TargetID: user.ID, Detail: changed})
 	}
 	return user.Public(), nil
+}
+
+// pronouns are the pronouns people can choose for themselves.
+func (a *App) pronouns(r *http.Request) (any, error) {
+	if _, err := auth.Require(r); err != nil {
+		return nil, err
+	}
+	choices, _, err := store.Pronouns(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"choices": choices}, nil
 }

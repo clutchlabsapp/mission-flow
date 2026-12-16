@@ -256,6 +256,8 @@ export interface UserPublic {
   /** Two-step sign-in is set up; the profile requires it. */
   mfaEnabled?: boolean
   mfaRequired?: boolean
+  pronouns?: string
+  namePronunciation?: string
 }
 
 /** The signed-in person's two-step sign-in. */

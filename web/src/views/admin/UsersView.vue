@@ -136,7 +136,11 @@ onMounted(() => {
         </thead>
         <tbody>
           <tr v-for="user in users" :id="`user-${user.id}`" :key="user.id" :class="{ 'table-active': route.hash === `#user-${user.id}` }">
-            <td>{{ user.name }}</td>
+            <td>
+              {{ user.name }}
+              <span v-if="user.pronouns" class="muted">({{ user.pronouns }})</span>
+              <div v-if="user.namePronunciation" class="muted small">Says it: {{ user.namePronunciation }}</div>
+            </td>
             <td class="muted">{{ user.email }}</td>
             <td>
               <select

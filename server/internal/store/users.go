@@ -32,28 +32,35 @@ type User struct {
 	// asking for it.
 	MFAEnabled  bool
 	MFARequired bool
+	// Pronouns and NamePronunciation are what the person says about
+	// themselves; empty is not said.
+	Pronouns          string
+	NamePronunciation string
 }
 
 // PublicUser is a user as the API shows one: never the password hash.
 type PublicUser struct {
-	ID          string  `json:"id"`
-	Email       string  `json:"email"`
-	Name        string  `json:"name"`
-	IsAdmin     bool    `json:"isAdmin"`
-	IsActive    bool    `json:"isActive"`
-	ProfileID   *string `json:"profileID,omitempty"`
-	ProfileName *string `json:"profileName,omitempty"`
-	MFAEnabled  bool    `json:"mfaEnabled"`
-	MFARequired bool    `json:"mfaRequired"`
+	ID                string  `json:"id"`
+	Email             string  `json:"email"`
+	Name              string  `json:"name"`
+	IsAdmin           bool    `json:"isAdmin"`
+	IsActive          bool    `json:"isActive"`
+	ProfileID         *string `json:"profileID,omitempty"`
+	ProfileName       *string `json:"profileName,omitempty"`
+	MFAEnabled        bool    `json:"mfaEnabled"`
+	MFARequired       bool    `json:"mfaRequired"`
+	Pronouns          string  `json:"pronouns"`
+	NamePronunciation string  `json:"namePronunciation"`
 }
 
 func (u *User) Public() PublicUser {
 	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, IsActive: u.IsActive,
-		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired}
+		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired,
+		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation}
 }
 
 const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
-	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE)
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, '')
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -75,7 +82,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var profileName sql.NullString
 	var permissions []byte
 	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
-		&u.MFAEnabled, &u.MFARequired)
+		&u.MFAEnabled, &u.MFARequired, &u.Pronouns, &u.NamePronunciation)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -193,6 +200,7 @@ func adminFromProfile(param string) string {
 
 // CreateUser stores a new user, email lowercased, and gives it its id.
 // IsAdmin follows the profile: the Admin profile makes an administrator.
+// Pronouns start as the Person pronouns field's default unless given.
 func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	u.Email = strings.ToLower(strings.TrimSpace(u.Email))
 	existing, err := UserByEmail(ctx, d, u.Email)
@@ -202,21 +210,30 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	if existing != nil {
 		return ErrEmailTaken
 	}
+	if u.Pronouns == "" {
+		if _, u.Pronouns, err = Pronouns(ctx, d); err != nil {
+			return err
+		}
+	}
 	u.ID = db.NewID()
 	now := d.Time(time.Now())
 	u.Kind = UserKindPerson
-	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8)`,
-		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, idArg(d, u.ProfileID), now)
+	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at,
+		pronouns, name_pronunciation)
+		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8, $9, $10)`,
+		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, idArg(d, u.ProfileID), now,
+		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
 	return err
 }
 
-// UpdateUser saves a user's name, password hash, active flag and profile.
+// UpdateUser saves a user's name, pronouns, name pronunciation, password
+// hash, active flag and profile.
 // IsAdmin follows the profile, as for CreateUser.
 func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = `+adminFromProfile("$4")+`,
-		is_active = $3, profile_id = $4, updated_at = $5 WHERE id = $6`,
-		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID))
+		is_active = $3, profile_id = $4, updated_at = $5, pronouns = $7, name_pronunciation = $8 WHERE id = $6`,
+		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
+		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
 	return err
 }
 
@@ -224,6 +241,13 @@ func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 func DeleteUserSessions(ctx context.Context, d *db.DB, userID string) error {
 	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1`, d.ID(userID))
 	return err
+}
+
+func nullIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
 }
 
 func idArg(d *db.DB, id *string) any {

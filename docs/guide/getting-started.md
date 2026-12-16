@@ -21,10 +21,16 @@ your phone after your password.
 
 ![The Mission Flow sign-in page with email and password fields](../images/signin.png)
 
-## Change your name
+## Change your name, pronouns and pronunciation
 
-Select your name at the top right to open **My account**, change **Name**, and
-select **Save name**. A name needs at least two letters.
+Select your name at the top right to open **My account**. There you can change:
+
+- **Name**: it needs at least two letters.
+- **Pronouns**: choose from the list, or **Prefer not to say**. New accounts
+  start as they/them.
+- **Name pronunciation**: how to say your name, such as "AY-duh LUV-lis".
+
+Then select **Save details**.
 
 You can't change your email there. It's how you sign in, so ask an
 administrator to change it.
