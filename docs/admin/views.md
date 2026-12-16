@@ -49,6 +49,14 @@ values. See [Encrypted fields](fields.md#encrypted-fields).
 | `contains`, `starts with` | Text match, ignoring capitals |
 | `includes` | Any of the given values, for multi-select picklists |
 | `is blank`, `is not blank` | Empty or not |
+| `is today`, `is this week`, `is this month`, `is this year` | Dates in that day, week (Monday to Sunday), month, or year |
+| `is in the last … days`, `is in the next … days` | Dates from that many days ago up to today, or from today up to that many days ahead, today included |
+| `is before today`, `is after today` | Dates before or after today |
+
+The date filters count from today, so a view like **Grant reports due in the
+next 60 days** keeps up by itself. They're offered for date and date-and-time
+fields, and for formulas that give a date. "Today" is the date in UTC, the
+same day a formula's `TODAY()` gives.
 
 Filters combine with AND unless you write **filter logic**, which names filters
 by their number:
@@ -58,10 +66,23 @@ by their number:
 ```
 
 The search box on a list screen narrows whichever view is open without changing
-it, and so does clicking a column header to sort. The database can't sort some
-columns: formulas, encrypted fields, and fields from a related record. Those
-sort only the records on the current page, and their arrow carries an asterisk
-to say so.
+it, and so does clicking a column header to sort. Some columns can't sort the
+whole view: encrypted fields and fields from a related record. Those sort only
+the records on the current page, and their arrow carries an asterisk to say so.
+
+### Calculated fields
+
+You can filter, sort, summarize by, and total formula fields like any other.
+Their values aren't stored: Mission Flow works each one out when a record is
+read. So when a view uses one, the database first narrows the records by
+everything else, and Mission Flow then works out the formulas for up to
+**20,000** of the records that are left and finishes the view from those. A
+view that doesn't use a formula runs fully in the database, as before.
+
+If more than 20,000 records match the view's other filters, the view shows a
+warning that its results are incomplete: only the first 20,000 in the view's
+order were checked. Add a filter on a regular field, such as a date range, to
+bring it under the limit.
 
 ## Summarizing
 
@@ -104,11 +125,9 @@ records on screen under each group** decides what the view looks like:
 
 The database works out summaries and totals over every matching record, not
 just the page you can see, so the totals are right even when the row limit cuts
-off the list. Two things follow from that:
+off the list. A summary of a calculated field is worked out over up to 20,000
+records instead; see [Calculated fields](#calculated-fields). Also:
 
-- **You can't summarize by or total a calculated field.** Mission Flow works
-  out a formula for each record after reading the records, so there's nothing
-  stored to summarize by.
 - **Hidden fields.** Mission Flow refuses to summarize by a field your profile
   can't see, because the headings would show its values. It leaves out a total
   of a hidden field for you, like its column. A dashboard tile drawing it says
