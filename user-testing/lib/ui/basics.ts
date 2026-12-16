@@ -2,15 +2,14 @@
 // box on a screen, and waiting for a save to land.
 import { type Locator, type Page, expect } from '@playwright/test'
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-/** The `.field` block whose own label starts with `label`. Setup screens
- *  put a label and its box side by side in one of these. */
-export function fieldBlock(scope: Page | Locator, label: string): Locator {
+/** The `.field` block whose own label starts with `label`, or with
+ *  `exact` is just `label` (with its * and ? marks), so "Mentor" is not
+ *  "Mentor application". Setup screens put a label and its box side by
+ *  side in one of these, as record pages do. */
+export function fieldBlock(scope: Page | Locator, label: string, exact = false): Locator {
   const page = 'page' in scope ? scope.page() : scope
-  return scope.locator('.field').filter({
-    has: page.locator('xpath=./label').filter({ hasText: new RegExp(`^\\s*${escape(label)}(\\s|\\*|$)`) }),
-  })
+  const pattern = exact ? `^\\s*${escapeRegex(label)}(\\s*[*?])*\\s*$` : `^\\s*${escapeRegex(label)}(\\s|\\*|$)`
+  return scope.locator('.field').filter({ has: page.locator('xpath=./label').filter({ hasText: new RegExp(pattern) }) })
 }
 
 /** The text box, list or paragraph box in a labelled `.field`. */

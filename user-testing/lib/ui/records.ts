@@ -27,7 +27,7 @@ async function lookUp(page: Page, input: Locator, find: string, pick = find) {
  *  row of a repeating question). Labels are the ones on screen. */
 export async function fill(page: Page, scope: Locator, values: Record<string, Value>) {
   for (const [label, value] of Object.entries(values)) {
-    const block = fieldBlock(scope, label).first()
+    const block = fieldBlock(scope, label, true).first()
     await expect(block, `no box labelled "${label}"`).toBeVisible()
     if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
       for (const label of value as string[]) await block.getByLabel(label, { exact: true }).check()
@@ -74,7 +74,7 @@ export async function editRecord(page: Page, object: string, id: string, values:
 
 /** What a record's page shows for a field, as text. */
 export async function shown(page: Page, label: string): Promise<string> {
-  return (await fieldBlock(page, label).first().locator('xpath=./div').innerText()).trim()
+  return (await fieldBlock(page, label, true).first().locator('xpath=./div').innerText()).trim()
 }
 
 /** A member of the public fills in a form at /f/<slug> and sends it. */
