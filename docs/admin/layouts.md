@@ -22,7 +22,11 @@ A related list needs three things: the child object, the lookup field on that
 child pointing back here, and the columns to show. Person's layout uses
 Membership through `person`, Transaction through `person`, and so on. Choosing
 the child object fills in its label, its lookup back here, and its name column.
-The lookup menu only offers fields that point at this object. Add columns by
+The lookup menu only offers fields that point at this object, and marks a
+lookup another list already uses as *already listed*: one child through one
+lookup can only be listed once, and a layout that lists it twice won't save.
+The same child through a different lookup, such as a Match's mentor and its
+youth, is a separate list. Add columns by
 searching for them. They show on the record page in the order of their tokens,
 which you can drag or move with ‹ ›.
 
