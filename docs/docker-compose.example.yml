@@ -17,6 +17,7 @@
 #   docker compose run --rm mission-flow seed       # add back starter objects you deleted
 #   docker compose run --rm mission-flow reindex    # rebuild the search and field indexes
 #   docker compose run --rm mission-flow rekey      # re-encrypt with a new ENCRYPTION_KEY
+#   docker compose run --rm mission-flow reset-mfa --email someone@example.org  # for a lost phone
 #   docker compose run --rm mission-flow --help     # everything the binary can do
 
 services:

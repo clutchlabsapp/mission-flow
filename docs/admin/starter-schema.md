@@ -38,6 +38,13 @@ list view rather than a filter on a mixed pile of records.
 purpose. List views and page headers show it, so common screens don't have to
 look up Memberships. Membership stays the full picture.
 
+**Person's `pronouns` and `namePronunciation`.** Pronouns is a picklist that
+starts as they/them, with she/her, he/him, she/they and he/they. Add choices in
+Object Manager; the same list is what users choose from for themselves on
+**My account**. Installs from before these fields existed get them once, at the
+next start, placed after Last Name on the page layout. Existing people are left
+blank. If you delete either field, it stays deleted.
+
 ---
 
 Next: [Objects](objects.md)

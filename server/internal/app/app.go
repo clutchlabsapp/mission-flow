@@ -37,6 +37,9 @@ type App struct {
 	// one account nor spreading guesses over many addresses goes unchecked.
 	SignInAddressLimiter *ratelimit.Limiter
 	SignInEmailLimiter   *ratelimit.Limiter
+	// MFALimiter caps two-step sign-in codes, and passwords typed again to
+	// change it, per user: a 6-digit code is guessable without a cap.
+	MFALimiter *ratelimit.Limiter
 	// SearchLimiter caps app-wide searches per user.
 	SearchLimiter *ratelimit.Limiter
 	// Email sends what is queued in the outbox, and SignIns holds Office 365
@@ -64,6 +67,9 @@ const (
 	SignInAddressLimit = 30
 	SignInEmailLimit   = 10
 	SignInWindow       = 10 * time.Minute
+	// Each code tried checks three, so ten tries a window is 30 in a
+	// million: years of guessing on average.
+	MFALimit = 10
 	// Search-as-you-type sends a search per pause in typing; this allows a
 	// busy minute of that, not a script reading every record.
 	SearchLimit   = 60
@@ -83,6 +89,7 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		LookupLimiter:        &ratelimit.Limiter{Limit: LookupSearchLimit, Window: FormSubmissionWindow},
 		SignInAddressLimiter: &ratelimit.Limiter{Limit: SignInAddressLimit, Window: SignInWindow},
 		SignInEmailLimiter:   &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
+		MFALimiter:           &ratelimit.Limiter{Limit: MFALimit, Window: SignInWindow},
 		SearchLimiter:        &ratelimit.Limiter{Limit: SearchLimit, Window: SearchWindow},
 		HelpDocs:             help.Docs(),
 		PluginSource:         plugins.Git{},

@@ -16,7 +16,74 @@ right.
 Forgotten your password? There's no way to reset it yourself. Ask an
 administrator to set a new one.
 
+If you use [two-step sign-in](#two-step-sign-in), the app asks for a code from
+your phone after your password.
+
 ![The Mission Flow sign-in page with email and password fields](../images/signin.png)
+
+## Change your name, pronouns and pronunciation
+
+Select your name at the top right to open **My account**. There you can change:
+
+- **Name**: it needs at least two letters.
+- **Pronouns**: choose from the list, or **Prefer not to say**. New accounts
+  start as they/them.
+- **Name pronunciation**: how to say your name, such as "AY-duh LUV-lis".
+
+Then select **Save details**.
+
+You can't change your email there. It's how you sign in, so ask an
+administrator to change it.
+
+## Two-step sign-in
+
+Two-step sign-in means that after your password, you also type a 6-digit code
+from an app on your phone. Someone who learns your password still can't sign in
+as you without your phone.
+
+You need an authenticator app, such as Google Authenticator, Microsoft
+Authenticator, 1Password, or Authy.
+
+### Set it up
+
+1. Select your name at the top right to open **My account**.
+2. Under **Two-step sign-in**, select **Set up**, then enter your password.
+3. In your authenticator app, scan the QR code. If you can't scan it, type the
+   key shown below it into the app instead.
+4. Type the 6-digit code the app shows, and select **Turn on**.
+5. Save your 10 recovery codes somewhere safe, such as a password manager.
+   **Copy** and **Download** help. The app doesn't show them again.
+
+Turning it on signs you out everywhere else.
+
+If your profile requires two-step sign-in, the app sets it up the first time
+you sign in after your administrator turns it on. The steps are the same.
+
+### Sign in with it
+
+After your email and password, type the code your app shows. Codes change every
+30 seconds, and each one works once.
+
+### If you lose your phone
+
+Type one of your recovery codes instead of a code from the app. Each recovery
+code works once. Then open **My account** and select **Move to a new phone** to
+set up your new phone.
+
+No phone and no recovery codes? Ask an administrator to reset your two-step
+sign-in.
+
+### Change it
+
+On **My account**:
+
+| Action | What it does |
+| --- | --- |
+| Move to a new phone | Sets up a new phone. Your old one keeps working until you finish |
+| New recovery codes | Makes 10 new codes. The old ones stop working |
+| Turn off | Turns two-step sign-in off, unless your profile requires it |
+
+Each asks for your password first.
 
 ## Get help inside the app
 

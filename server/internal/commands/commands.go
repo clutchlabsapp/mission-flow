@@ -1,5 +1,6 @@
-// Package commands holds the maintenance commands: migrate, seed, reindex
-// and rekey. Each opens the database as serve does, does one job, and exits.
+// Package commands holds the maintenance commands: migrate, seed, reindex,
+// rekey and reset-mfa. Each opens the database as serve does, does one job,
+// and exits.
 package commands
 
 import (
@@ -10,15 +11,18 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/serve"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // Names are the commands this package answers, with what each does.
@@ -27,6 +31,8 @@ var Names = map[string]string{
 	"seed":    "Adds the starter schema, profiles and an administrator, where missing",
 	"reindex": "Rebuilds per-field indexes and the search index",
 	"rekey":   "Re-encrypts every encrypted field with the current ENCRYPTION_KEY",
+	"reset-mfa": "Turns off one person's two-step sign-in, for someone locked out: " +
+		"reset-mfa --email someone@example.org",
 }
 
 // Run carries out one command and returns the process exit code.
@@ -54,6 +60,10 @@ func run(ctx context.Context, name string, args []string, getenv func(string) st
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	admin := seed.AdminFromEnvironment(getenv)
 	var ifUnseeded bool
+	var mfaEmail string
+	if name == "reset-mfa" {
+		flags.StringVar(&mfaEmail, "email", "", "the email of the person to reset")
+	}
 	if name == "seed" {
 		flags.StringVar(&admin.Email, "email", admin.Email, "administrator email")
 		flags.StringVar(&admin.Password, "password", admin.Password, "administrator password")
@@ -82,6 +92,8 @@ func run(ctx context.Context, name string, args []string, getenv func(string) st
 		return reindex(ctx, prepared, log)
 	case "rekey":
 		return rekey(ctx, prepared, log)
+	case "reset-mfa":
+		return resetMFA(ctx, prepared, mfaEmail, log)
 	}
 	return fmt.Errorf("unknown command %q", name)
 }
@@ -129,6 +141,11 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 		return err
 	}
 	changed += accounts
+	secrets, err := mfa.Rekey(ctx, tx, p.DB, p.Cipher)
+	if err != nil {
+		return err
+	}
+	changed += secrets
 	if err := tx.Commit(); err != nil {
 		return err
 	}
@@ -140,3 +157,35 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 	log.Warn(fmt.Sprintf("re-encrypted %d stored row(s) with the current key; ENCRYPTION_KEY_PREVIOUS can now be removed", changed))
 	return nil
 }
+
+// resetMFA turns off one person's two-step sign-in and signs them out: the
+// way back in for someone who lost their phone and recovery codes, when no
+// other administrator can reset it in the app. Their profile, if it requires
+// two-step sign-in, has them set it up again when they next sign in.
+func resetMFA(ctx context.Context, p *serve.Prepared, email string, log *slog.Logger) error {
+	if strings.TrimSpace(email) == "" {
+		return startup.Error("Name the person: reset-mfa --email someone@example.org")
+	}
+	user, err := store.UserByEmail(ctx, p.DB, strings.TrimSpace(email))
+	if err != nil {
+		return err
+	}
+	if user == nil || user.IsPluginUser() {
+		return startup.Error("No one signs in as " + email)
+	}
+	if err := store.ResetMFA(ctx, p.DB, user.ID); err != nil {
+		return err
+	}
+	if err := store.DeleteUserSessions(ctx, p.DB, user.ID); err != nil {
+		return err
+	}
+	entry := store.AuditEntry{Action: store.AuditMFAReset, TargetType: ptr("user"), TargetID: &user.ID,
+		Detail: map[string]any{"email": user.Email, "from": "command line"}}
+	if err := store.WriteAudit(ctx, p.DB, entry); err != nil {
+		log.Warn("could not write the audit log", "error", err)
+	}
+	log.Info("two-step sign-in turned off; they are signed out", "email", user.Email)
+	return nil
+}
+
+func ptr(s string) *string { return &s }
