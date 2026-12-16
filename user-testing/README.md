@@ -44,6 +44,34 @@ For each model, in order:
    once play out a month (or a year) of the organization's work, then check
    that every report has rows and that its totals match what was entered.
 
+## The generator
+
+`models/<model>/generate.spec.ts` plays out the organization's weeks. Each
+staff member works in their own signed-in browser, and public visitors each
+get a fresh device with an address of their own, all at the same time. Each
+week is planned first from the seed (who joins, who signs up, who pays), and
+a ledger keeps count of what should come of it. Then:
+
+1. *Morning:* visitors fill in public forms while staff do their own work
+   (door sales, gifts, grants).
+2. *Afternoon:* the front desk works through the new form entries.
+
+At the end an admin opens every report and checks it has rows, and that its
+counts and totals match the ledger. The database is saved as
+`.snapshots/<model>-small.sqlite` (or `-full`) for demos and screenshots.
+
+| Size | Weeks | Browsers | Records | Time |
+| --- | --- | --- | --- | --- |
+| `small` (default) | 4 | 4 | about 300 | about 5 minutes |
+| `full` | 52 | 8 | about 3,000 | a few hours |
+
+## Known failures
+
+Some tests fail because of bugs in Mission Flow that they found. Each is
+logged in the *Bugs found by user testing* doc with how to see it and
+which test catches it. A failing test is fixed by fixing the app, not by
+changing the test.
+
 ## Layout
 
 | Path | What it holds |
@@ -51,6 +79,8 @@ For each model, in order:
 | `lib/server.ts` | Starts the built app on its own database |
 | `lib/random.ts` | The seeded random source and fake-data library |
 | `lib/fixtures.ts` | The running app and random stream each test gets |
+| `lib/generate.ts` | Run sizes, browsers working side by side, the ledger |
+| `lib/people.ts` | Made-up people with messy real-world details |
 | `lib/ui/` | Steps people take in the app: signing in, filling record pages |
 | `lib/admin/` | Setup screens an admin uses: objects, profiles, forms… |
 | `models/<model>/` | One organization: its spec, setup, processes, generator |
