@@ -14,8 +14,7 @@ people and processes.
 
 ```sh
 # once: build the app, then install this folder's tools
-(cd ../web && npm ci && npm run build)
-(cd ../server && go build -o ../bin/mission-flow .)
+npm run build:app
 npm ci
 
 npm test                  # every model: setup, processes, the small generator
@@ -28,6 +27,20 @@ Every run prints its `SEED`. The same seed makes the same people, choices
 and mistakes, so a failure can be repeated exactly. A failed test keeps a
 Playwright trace in `test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.
+
+## In GitHub Actions
+
+`.github/workflows/user-testing.yml` runs each model in its own job, at
+the same time:
+
+- **Nightly** at the small size.
+- **By hand** from the Actions tab (*User testing › Run workflow*), at
+  either size, with an optional seed to repeat an earlier run.
+
+Each job keeps its Playwright report and traces for 14 days, and the
+database its generator made for 30 days, under the run's *Artifacts*. It
+doesn't run on pull requests while some tests fail on the known app bugs
+below.
 
 ## How a run works
 

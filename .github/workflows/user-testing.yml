@@ -1,0 +1,90 @@
+# Browser tests that use Mission Flow only through its screens, as real
+# people do: each model's admin setup, its processes on desktop and phone,
+# and its generator. See user-testing/README.md.
+#
+# Runs nightly at the small size, and by hand at either size. Not on pull
+# requests: some tests fail on known app bugs until those are fixed (see the
+# README's "Known failures").
+name: User testing
+
+on:
+  schedule:
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+    inputs:
+      size:
+        description: 'Run size: small (a month, under an hour) or full (a year, a few hours)'
+        type: choice
+        options: [small, full]
+        default: small
+      seed:
+        description: 'Seed of an earlier run to repeat it exactly (blank for a new one)'
+        required: false
+
+jobs:
+  model:
+    name: ${{ matrix.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.size == 'full' && 350 || 60 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [arts-center, food-bank, youth-mentoring]
+    env:
+      RUN_SIZE: ${{ inputs.size || 'small' }}
+      SEED: ${{ inputs.seed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            user-testing/package-lock.json
+
+      - name: Build the app
+        run: |
+          (cd server && go build -o ../bin/mission-flow .)
+          (cd web && npm ci && npm run build)
+
+      - name: Install the test tools
+        working-directory: user-testing
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run typecheck
+
+      - name: Run ${{ matrix.model }}
+        working-directory: user-testing
+        run: >
+          npx playwright test
+          --project ${{ matrix.model }}:setup
+          --project ${{ matrix.model }}
+          --project ${{ matrix.model }}:phone
+          --project ${{ matrix.model }}:generate
+
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.model }}
+          path: |
+            user-testing/playwright-report/
+            user-testing/test-results/
+          retention-days: 14
+
+      - name: Keep the generated database
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-${{ matrix.model }}-${{ env.RUN_SIZE }}
+          path: user-testing/.snapshots/${{ matrix.model }}-${{ env.RUN_SIZE }}.sqlite
+          if-no-files-found: ignore
+          retention-days: 30
