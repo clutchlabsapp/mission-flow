@@ -253,6 +253,41 @@ export interface UserPublic {
   isActive: boolean
   profileID?: string | null
   profileName?: string | null
+  /** Two-step sign-in is set up; the profile requires it. */
+  mfaEnabled?: boolean
+  mfaRequired?: boolean
+}
+
+/** The signed-in person's two-step sign-in. */
+export interface MfaStatus {
+  /** False on a server without ENCRYPTION_KEY: it cannot be set up. */
+  available: boolean
+  enabled: boolean
+  required: boolean
+  recoveryCodesLeft: number
+}
+
+/** The password step's answer when a code is needed next: type a code, or
+ *  set two-step sign-in up because the profile requires it. */
+export interface MfaChallenge {
+  mfa: 'code' | 'enroll'
+  ticket: string
+}
+
+/** A new secret being set up: a QR code to scan, and the same secret as
+ *  text to type in by hand. */
+export interface MfaSetupInfo {
+  secret: string
+  url: string
+  qr: string
+  issuer: string
+  account: string
+}
+
+/** Recovery codes, shown once; and the person, when setup signed them in. */
+export interface MfaConfirmed {
+  recoveryCodes: string[]
+  user?: UserPublic
 }
 
 export interface PermissionSet {

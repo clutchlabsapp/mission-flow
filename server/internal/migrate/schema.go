@@ -10,7 +10,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema}
 }
 
 func timestamps() []Column {
@@ -665,4 +665,22 @@ var settingsTables = []Table{
 // form's entries: the profiles, by id, each form names.
 var entryProfiles = Migration{Name: "0012_entry_profiles", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("forms", Column{Name: "entry_profiles", Type: JSON, Required: true, Default: "'[]'"}, tx.DB.Flavor))
+}}
+
+// mfaSchema adds two-step sign-in: a code from an authenticator app after
+// the password. Each person's secret is stored encrypted, like an encrypted
+// field; recovery codes only as hashes. A profile can require it.
+var mfaSchema = Migration{Name: "0013_mfa", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		// The secret in use, sealed; NULL while two-step sign-in is off.
+		AddColumnSQL("users", Column{Name: "mfa_secret", Type: Text}, f),
+		// A secret being set up, sealed, until a code from it is confirmed.
+		AddColumnSQL("users", Column{Name: "mfa_pending", Type: Text}, f),
+		AddColumnSQL("users", Column{Name: "mfa_enabled_at", Type: DateTime}, f),
+		// The 30-second step of the last code accepted, so no code works twice.
+		AddColumnSQL("users", Column{Name: "mfa_last_step", Type: Int}, f),
+		// Unused recovery codes' SHA-256 hashes, one per line.
+		AddColumnSQL("users", Column{Name: "mfa_recovery", Type: Text}, f),
+		AddColumnSQL("profiles", Column{Name: "require_mfa", Type: Bool, Required: true, Default: "FALSE"}, f))
 }}

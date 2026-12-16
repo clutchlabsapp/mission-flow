@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -170,6 +171,15 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		}
 		user.ProfileID = input.ProfileID.Value
 		changed["profile"] = name
+		if !user.MFAEnabled && input.ProfileID.Value != nil {
+			profile, err := store.ProfileByID(r.Context(), a.DB, *input.ProfileID.Value)
+			if err != nil {
+				return nil, err
+			}
+			// Onto a profile requiring two-step sign-in without it: signed out,
+			// to set it up when they sign in again.
+			signOut = signOut || profile.RequireMFA
+		}
 	}
 	// An administrator cannot lock themselves out.
 	if input.IsAdmin != nil {
@@ -231,6 +241,7 @@ type profileInput struct {
 	Name        string             `json:"name"`
 	Description *string            `json:"description"`
 	Permissions meta.PermissionSet `json:"permissions"`
+	RequireMFA  bool               `json:"requireMfa"`
 }
 
 func readProfile(r *http.Request, into *store.Profile) error {
@@ -242,6 +253,7 @@ func readProfile(r *http.Request, into *store.Profile) error {
 		return api.Fail(http.StatusBadRequest, "A profile needs a name")
 	}
 	into.Name, into.Description, into.Permissions = strings.TrimSpace(input.Name), input.Description, input.Permissions
+	into.RequireMFA = input.RequireMFA
 	return nil
 }
 
@@ -261,6 +273,9 @@ func (a *App) createProfile(r *http.Request) (any, error) {
 	if err := readProfile(r, &profile); err != nil {
 		return nil, err
 	}
+	if err := a.checkRequireMFA(false, profile.RequireMFA); err != nil {
+		return nil, err
+	}
 	if err := a.saveProfile(r, &profile); err != nil {
 		return nil, err
 	}
@@ -276,15 +291,38 @@ func (a *App) updateProfile(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	wasRequired := profile.RequireMFA
 	if err := readProfile(r, profile); err != nil {
+		return nil, err
+	}
+	if err := a.checkRequireMFA(wasRequired, profile.RequireMFA); err != nil {
 		return nil, err
 	}
 	if err := a.saveProfile(r, profile); err != nil {
 		return nil, err
 	}
+	// Once required, the profile's people without it are signed out, and set
+	// it up when they sign in again.
+	if profile.RequireMFA && !wasRequired {
+		if err := store.DeleteSessionsWithoutMFA(r.Context(), a.DB, profile.ID); err != nil {
+			return nil, err
+		}
+	}
 	a.Audit(r, store.AuditProfileUpdated, AuditOptions{Target: "profile", TargetID: profile.ID,
-		Detail: map[string]any{"name": profile.Name, "permissions": permissionDetail(profile.Permissions)}})
+		Detail: map[string]any{"name": profile.Name, "permissions": permissionDetail(profile.Permissions),
+			"requireMfa": profile.RequireMFA}})
 	return profile, nil
+}
+
+// checkRequireMFA refuses to start requiring two-step sign-in on a server
+// that cannot do it: everyone on the profile would be locked out. A profile
+// that already requires it may be saved as it is.
+func (a *App) checkRequireMFA(was, now bool) error {
+	if now && !was && !mfa.Available(a.Cipher) {
+		return api.Fail(http.StatusBadRequest,
+			"Two-step sign-in needs the server's ENCRYPTION_KEY to be set before a profile can require it")
+	}
+	return nil
 }
 
 func (a *App) deleteProfile(r *http.Request) (any, error) {

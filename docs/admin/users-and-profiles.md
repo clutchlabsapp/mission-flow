@@ -18,6 +18,27 @@ install:
 Editing a profile takes effect the next time each of its users loads a page.
 You can't delete a profile that users have. Move them to another profile first.
 
+### Require two-step sign-in
+
+With [two-step sign-in](../guide/getting-started.md#two-step-sign-in), people
+type a code from an authenticator app after their password. Anyone can turn it
+on for themselves on **My account**. To make it required, open the profile, tick
+**Require two-step sign-in**, and select **Save profile**.
+
+When you save:
+
+- Everyone on the profile who hasn't set it up is signed out.
+- The next time they sign in, the app has them set it up before they can go
+  on.
+- They can't turn it off while the profile requires it.
+
+Moving someone onto a profile that requires it works the same way. Two-step
+sign-in needs the server's `ENCRYPTION_KEY`, so the box can't be ticked until
+it's [set](../install/configuration.md).
+
+The setting is per profile. An administrator with no profile can't be required
+to use it, but can still turn it on for themselves.
+
 Mission Flow doesn't add new objects to existing profiles by itself. After
 creating an object, open each profile that should see it and grant access.
 Otherwise nobody but administrators knows it exists.
@@ -38,6 +59,8 @@ profiles can share. See [Sidebars](sidebars.md).
 | Administrator | Skips all permissions |
 | Active | Unchecking signs the user out and blocks sign-in |
 | Reset password | Sets a new one and signs the user out of every session |
+| Two-step | **On**, **Off**, or **Not set up** (their profile requires it, and they haven't set it up yet) |
+| Reset two-step | Turns their two-step sign-in off and signs them out. For a lost phone. If their profile requires it, they set it up again at their next sign-in |
 
 You set who owns a record on the record, not here. Administrators get an
 **Owner** picker at the top of any record's edit form. On Tasks, the owner is
@@ -47,6 +70,15 @@ You can't remove your own administrator access or deactivate yourself. That
 stops an organization from locking itself out of its own Setup.
 
 People stay signed in for 14 days unless you change `SESSION_TTL_DAYS`.
+
+If the only administrator is locked out of two-step sign-in, someone with access
+to the server can turn it off from the command line:
+
+```bash
+docker compose run --rm mission-flow reset-mfa --email someone@example.org
+```
+
+It signs them out and writes the reset to the [audit log](audit-log.md).
 
 ### Users for integrations
 

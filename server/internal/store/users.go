@@ -28,6 +28,10 @@ type User struct {
 	ProfileID   *string
 	ProfileName *string
 	Permissions meta.PermissionSet
+	// MFAEnabled is two-step sign-in set up; MFARequired is the profile
+	// asking for it.
+	MFAEnabled  bool
+	MFARequired bool
 }
 
 // PublicUser is a user as the API shows one: never the password hash.
@@ -39,14 +43,17 @@ type PublicUser struct {
 	IsActive    bool    `json:"isActive"`
 	ProfileID   *string `json:"profileID,omitempty"`
 	ProfileName *string `json:"profileName,omitempty"`
+	MFAEnabled  bool    `json:"mfaEnabled"`
+	MFARequired bool    `json:"mfaRequired"`
 }
 
 func (u *User) Public() PublicUser {
 	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, IsActive: u.IsActive,
-		ProfileID: u.ProfileID, ProfileName: u.ProfileName}
+		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired}
 }
 
-const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions
+const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE)
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -67,7 +74,8 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var id, profileID db.NullID
 	var profileName sql.NullString
 	var permissions []byte
-	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions)
+	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
+		&u.MFAEnabled, &u.MFARequired)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

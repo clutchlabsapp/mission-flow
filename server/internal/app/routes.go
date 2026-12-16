@@ -39,6 +39,7 @@ func (a *App) router() *api.Router {
 		return map[string]string{"status": "ok", "version": version.Number}, nil
 	})
 	a.authRoutes(router)
+	a.mfaRoutes(router)
 	a.metadataRoutes(router)
 	a.recordRoutes(router)
 	a.attachmentRoutes(router)

@@ -52,6 +52,19 @@ async function update(user: UserPublic, patch: Record<string, unknown>) {
   }
 }
 
+/** For a lost phone: their two-step sign-in is turned off and they are
+ *  signed out. A profile that requires it has them set it up again. */
+async function resetMfa(user: UserPublic) {
+  if (!confirm(`Turn off two-step sign-in for ${user.email}? They will be signed out.`)) return
+  error.value = ''
+  try {
+    await api.post(`/admin/users/${user.id}/reset-mfa`)
+    await load()
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
 async function resetPassword(user: UserPublic) {
   const password = prompt(`New password for ${user.email} (min 10 characters)`)
   if (password) await update(user, { password })
@@ -120,6 +133,13 @@ onMounted(() => {
                 label="Help for Active"
               />
             </th>
+            <th>
+              Two-step
+              <HelpTip
+                text="Whether the person types a code from an authenticator app after their password. **Reset** turns it off, for a lost phone; if their profile requires it, they set it up again when they next sign in."
+                label="Help for two-step sign-in"
+              />
+            </th>
             <th></th>
           </tr>
         </thead>
@@ -143,7 +163,18 @@ onMounted(() => {
             <td>
               <input class="form-check-input" type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
             </td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button></td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="user.mfaEnabled ? 'text-bg-success' : user.mfaRequired ? 'text-bg-warning' : 'bg-body-secondary text-body-secondary'"
+              >{{ user.mfaEnabled ? 'On' : user.mfaRequired ? 'Not set up' : 'Off' }}</span>
+            </td>
+            <td class="right">
+              <div class="btn-row" style="justify-content: flex-end; flex-wrap: nowrap">
+                <button v-if="user.mfaEnabled" class="btn btn-outline-secondary" @click="resetMfa(user)">Reset two-step</button>
+                <button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button>
+              </div>
+            </td>
           </tr>
         </tbody>
       </table>

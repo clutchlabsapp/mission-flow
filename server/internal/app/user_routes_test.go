@@ -1,8 +1,9 @@
 package app
 
 import (
+	"encoding/json"
 	"net/http"
-	"strings"
+	"reflect"
 	"testing"
 	"time"
 
@@ -85,7 +86,10 @@ func TestUserAndProfileRoutes(t *testing.T) {
 	}
 	var detail string
 	a.DB.Read.QueryRow(`SELECT detail FROM audit_log WHERE action = 'profile.updated'`).Scan(&detail)
-	if strings.ReplaceAll(detail, " ", "") != `{"name":"SalesTeam","permissions":{"fields":{"deal.amount":"read"},"objects":{}}}` {
+	var got, want any
+	json.Unmarshal([]byte(detail), &got)
+	json.Unmarshal([]byte(`{"name":"Sales Team","permissions":{"fields":{"deal.amount":"read"},"objects":{}},"requireMfa":false}`), &want)
+	if !reflect.DeepEqual(got, want) {
 		t.Errorf("audit detail = %s", detail)
 	}
 }

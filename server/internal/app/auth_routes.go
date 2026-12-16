@@ -24,15 +24,47 @@ func (a *App) authRoutes(router *api.Router) {
 // login checks an email and password and starts a session. A wrong email
 // and a wrong password look the same to the caller, but are logged: a run of
 // failures against one address is what an administrator needs to see.
+//
+// Someone with two-step sign-in, or whose profile requires it, gets no
+// session yet: they get a ticket, and finish with a code (or by setting it
+// up) at the MFA routes.
 func (a *App) login(w http.ResponseWriter, r *http.Request) (any, error) {
-	user, token, expires, err := a.signIn(r)
+	user, err := a.checkPassword(r)
 	if err != nil {
-		var abort api.Abort
-		if errors.As(err, &abort) && abort.Status == http.StatusTooManyRequests {
-			w.Header().Set("Retry-After", strconv.Itoa(int(SignInWindow.Seconds())))
-		}
+		retryAfter(w, err)
 		return nil, err
 	}
+	if challenge, err := a.mfaChallenge(user); challenge != nil || err != nil {
+		return challenge, err
+	}
+	if _, err := a.startSession(w, r, user); err != nil {
+		return nil, err
+	}
+	return user.Public(), nil
+}
+
+// retryAfter tells a client that was rate limited when to try again.
+func retryAfter(w http.ResponseWriter, err error) {
+	var abort api.Abort
+	if errors.As(err, &abort) && abort.Status == http.StatusTooManyRequests {
+		w.Header().Set("Retry-After", strconv.Itoa(int(SignInWindow.Seconds())))
+	}
+}
+
+// startSession signs a user in: a new session, its cookie, and the audit
+// entry. It returns the session's token.
+func (a *App) startSession(w http.ResponseWriter, r *http.Request, user *store.User) (string, error) {
+	ctx := r.Context()
+	if err := store.DeleteExpiredSessions(ctx, a.DB); err != nil {
+		a.Log.Warn("could not remove expired sessions", "error", err)
+	}
+	token := auth.NewSessionToken()
+	expires := time.Now().Add(time.Duration(a.Config.SessionTTLDays) * 24 * time.Hour)
+	if err := store.CreateSession(ctx, a.DB, token, user.ID, expires); err != nil {
+		return "", err
+	}
+	// No target: the actor already names who signed in.
+	a.Audit(r, store.AuditSignIn, AuditOptions{ActorEmail: user.Email})
 	http.SetCookie(w, &http.Cookie{
 		Name:     auth.CookieName,
 		Value:    token,
@@ -42,7 +74,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) (any, error) {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	return user.Public(), nil
+	return token, nil
 }
 
 // unknownUserHash is a hash of nothing anyone can type, at the cost real
@@ -55,13 +87,15 @@ var unknownUserHash = func() []byte {
 	return hash
 }()
 
-func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
+// checkPassword is the first step of signing in: the user whose email and
+// password were sent, or why not.
+func (a *App) checkPassword(r *http.Request) (*store.User, error) {
 	var input struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
 	if err := api.DecodeRequired(r, &input, "email", "password"); err != nil {
-		return nil, "", time.Time{}, err
+		return nil, err
 	}
 	ctx := r.Context()
 	email := strings.ToLower(strings.TrimSpace(input.Email))
@@ -71,12 +105,11 @@ func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
 	emailOK := a.SignInEmailLimiter == nil || a.SignInEmailLimiter.Allow(email)
 	if !addressOK || !emailOK {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
-		return nil, "", time.Time{}, api.Fail(http.StatusTooManyRequests,
-			"Too many sign-in attempts. Please wait a few minutes and try again.")
+		return nil, tooManyAttempts()
 	}
 	user, err := store.UserByEmail(ctx, a.DB, email)
 	if err != nil {
-		return nil, "", time.Time{}, err
+		return nil, err
 	}
 	// With no such user, compare against a stand-in hash anyway, so a wrong
 	// email takes as long as a wrong password and does not reveal who has an
@@ -88,27 +121,20 @@ func (a *App) signIn(r *http.Request) (*store.User, string, time.Time, error) {
 	matched := bcrypt.CompareHashAndPassword(hash, []byte(input.Password)) == nil
 	if user == nil || !user.IsActive || user.IsPluginUser() || !matched {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
-		return nil, "", time.Time{}, api.Fail(http.StatusUnauthorized, "Invalid email or password")
+		return nil, api.Fail(http.StatusUnauthorized, "Invalid email or password")
 	}
 	// A password set before it was banned still matches; it is refused all
 	// the same.
 	if auth.IsBannedPassword(input.Password) {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
-		return nil, "", time.Time{}, api.Fail(http.StatusForbidden,
+		return nil, api.Fail(http.StatusForbidden,
 			"This password is no longer allowed. Ask an administrator to set you a new one")
 	}
+	return user, nil
+}
 
-	if err := store.DeleteExpiredSessions(ctx, a.DB); err != nil {
-		a.Log.Warn("could not remove expired sessions", "error", err)
-	}
-	token := auth.NewSessionToken()
-	expires := time.Now().Add(time.Duration(a.Config.SessionTTLDays) * 24 * time.Hour)
-	if err := store.CreateSession(ctx, a.DB, token, user.ID, expires); err != nil {
-		return nil, "", time.Time{}, err
-	}
-	// No target: the actor already names who signed in.
-	a.Audit(r, store.AuditSignIn, AuditOptions{ActorEmail: user.Email})
-	return user, token, expires, nil
+func tooManyAttempts() error {
+	return api.Fail(http.StatusTooManyRequests, "Too many sign-in attempts. Please wait a few minutes and try again.")
 }
 
 // logout ends the session and clears the cookie.
@@ -133,6 +159,7 @@ func (a *App) logout(w http.ResponseWriter, r *http.Request) (any, error) {
 type meResponse struct {
 	User        store.PublicUser   `json:"user"`
 	Permissions meta.PermissionSet `json:"permissions"`
+	MFA         mfaStatus          `json:"mfa"`
 }
 
 // me is the signed-in user and their permissions.
@@ -148,5 +175,9 @@ func (a *App) me(r *http.Request) (any, error) {
 	if user == nil {
 		return nil, api.Fail(http.StatusUnauthorized, "Unauthorized")
 	}
-	return meResponse{User: user.Public(), Permissions: caller.Permissions}, nil
+	status, err := a.mfaStatus(r, user)
+	if err != nil {
+		return nil, err
+	}
+	return meResponse{User: user.Public(), Permissions: caller.Permissions, MFA: status}, nil
 }

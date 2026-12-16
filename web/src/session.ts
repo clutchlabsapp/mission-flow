@@ -3,7 +3,7 @@ import { api } from './api'
 import type { NavGroupOut, NavItem, NavLink } from './nav'
 import { forgetRecents } from './navigator/recent'
 import type { ScreenLink } from './pluginScreens'
-import type { ObjectSummary, PermissionSet, UserPublic } from './types'
+import type { MfaChallenge, MfaStatus, ObjectSummary, PermissionSet, UserPublic } from './types'
 
 interface SessionState {
   user: UserPublic | null
@@ -17,6 +17,8 @@ interface SessionState {
   /** The sidebar's groups, for this person's profile, and their pins. */
   nav: NavGroupOut[]
   pins: NavLink[]
+  /** The person's two-step sign-in. */
+  mfa: MfaStatus | null
 }
 
 export const session = reactive<SessionState>({
@@ -28,7 +30,10 @@ export const session = reactive<SessionState>({
   version: '',
   nav: [],
   pins: [],
+  mfa: null,
 })
+
+interface Me { user: UserPublic; permissions: PermissionSet; mfa: MfaStatus }
 
 /** Reads the server's release number, which the navigation shows. */
 async function loadVersion() {
@@ -42,10 +47,11 @@ async function loadVersion() {
 
 export async function loadSession() {
   try {
-    const me = await api.get<{ user: UserPublic; permissions: PermissionSet }>('/auth/me')
+    const me = await api.get<Me>('/auth/me')
     session.user = me.user
     loadVersion()
     session.permissions = me.permissions
+    session.mfa = me.mfa
     await refreshObjects()
   } catch {
     session.user = null
@@ -54,6 +60,7 @@ export async function loadSession() {
     session.screens = []
     session.nav = []
     session.pins = []
+    session.mfa = null
   } finally {
     session.loaded = true
   }
@@ -89,12 +96,33 @@ export async function savePins(pins: NavItem[]) {
   session.pins = await api.put<NavLink[]>('/nav/pins', { pins })
 }
 
-export async function login(email: string, password: string) {
-  session.user = await api.post<UserPublic>('/auth/login', { email, password })
+/** The password step of signing in. With two-step sign-in it answers with
+ *  what to do next, and the person is not signed in until that is done. */
+export async function login(email: string, password: string): Promise<MfaChallenge | null> {
+  const answer = await api.post<UserPublic | MfaChallenge>('/auth/login', { email, password })
+  if ('mfa' in answer) return answer
+  await signedIn(answer)
+  return null
+}
+
+/** The code step of signing in: a code from the app, or a recovery code. */
+export async function verifyCode(ticket: string, code: string) {
+  await signedIn(await api.post<UserPublic>('/auth/mfa/verify', { ticket, code }))
+}
+
+/** Loads what a newly signed-in person sees. */
+export async function signedIn(user: UserPublic) {
+  session.user = user
   loadVersion()
-  await refreshObjects()
-  const me = await api.get<{ permissions: PermissionSet }>('/auth/me')
+  await Promise.all([refreshObjects(), refreshMe()])
+}
+
+/** Rereads the person's permissions and two-step sign-in. */
+export async function refreshMe() {
+  const me = await api.get<Me>('/auth/me')
+  session.user = me.user
   session.permissions = me.permissions
+  session.mfa = me.mfa
 }
 
 export async function logout() {
@@ -112,4 +140,5 @@ export async function logout() {
   session.nav = []
   session.pins = []
   session.version = ''
+  session.mfa = null
 }
