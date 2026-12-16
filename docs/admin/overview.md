@@ -1,0 +1,62 @@
+---
+layout: "doc"
+title: "Setup overview"
+source: "docs/admin/overview.md"
+---
+
+[Documentation](../) › [Administrator guide](./) › Setup overview
+
+# Setup overview
+
+**Setup › Overview** is the first page of Setup. It shows what the system
+holds, what takes up the database's space, and the last few changes to how
+it's set up.
+
+![The Setup overview with shortcuts, counts, space by table and by record type, and recent changes](../images/admin-overview.png)
+
+## Shortcuts
+
+The buttons at the top start the things administrators make most:
+**New object**, **New user**, **New home page**, **New sidebar**, and
+**New form**. Each opens the usual screen, ready to fill in.
+
+## Counts
+
+- **Users:** people who can sign in, how many are active, and how many are
+  administrators. Plugins' own users aren't counted.
+- **Records:** records outside the [recycle bin](recycle-bin.html), and how
+  many record types there are.
+- **Files:** files uploaded to records and help pages, and their total size.
+  Mission Flow stores and counts a file uploaded more than once only once.
+- **Database size:** the whole database, and how much of it is files.
+- **Plugins:** plugins installed, and how many are switched on.
+
+## Space by table
+
+How much of the database each table takes, its indexes included. Mission Flow
+stores files inside the database, in the `files` table, so that table is
+usually the largest. The overview lists the 7 largest tables and adds up the
+rest in one row.
+
+On SQLite, deleting data doesn't shrink the database file: the space is kept
+for new data to reuse. The overview says how much of the size is that unused
+space.
+
+## Space by record type
+
+Each record type's records, the space their own data takes, and the files on
+them. A file on several records counts once, against the record it was put on
+first. Records in the recycle bin don't count. A type marked *(hidden)* belongs
+to an object that's no longer in use, such as one from a removed plugin, whose
+records Mission Flow has kept.
+
+## Recent setup changes
+
+The last 5 changes to how the app is set up: objects, layouts, users,
+profiles, forms, home pages, sidebars, help pages, API tokens, email accounts,
+and plugins. Sign-ins and record changes aren't included. **Audit log** opens
+the [whole log](audit-log.html).
+
+---
+
+Next: [The starter schema](starter-schema.html)

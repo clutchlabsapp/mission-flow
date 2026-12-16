@@ -1,0 +1,84 @@
+---
+layout: "doc"
+title: "Audit log"
+source: "docs/admin/audit-log.md"
+---
+
+[Documentation](../) › [Administrator guide](./)
+
+# Audit log
+
+**Setup › Audit Log** records what administrators and the system did, as opposed
+to what changed inside records. Mission Flow keeps it forever.
+
+![The audit log listing a CSV export, API tokens issued, and users and profiles created](../images/admin-audit-log.png)
+
+*Filter by a kind of action such as **user**, or search for a person's email or
+a record ID.*
+
+An audit rarely asks "who edited this donation?" That's what
+[field history](field-history.html) is for. The questions are usually:
+
+- Who granted this person access to Transactions?
+- Who removed the validation rule that was enforcing this?
+- Who exported the donor list, and when?
+- Who has been failing to sign in?
+
+## What gets recorded
+
+| Action | Recorded with |
+| --- | --- |
+| Signed in, signed out | The account, and the address it came from |
+| Sign-in failed | The email that was tried, never the password |
+| Object created, changed, or deleted | Which fields and rules were added, removed, or changed |
+| Layout saved | The object |
+| User created or changed | What changed: profile, administrator, active, or password reset |
+| Profile created, changed, or deleted | The full set of permissions after the change |
+| API token issued, changed, or revoked | The token's name and the user it acts as |
+| View exported | The view, its object, and how many rows went into the file |
+
+A schema change records a summary, such as `fieldsRemoved: amount`, rather than
+two copies of the schema. A profile change records the whole permission set,
+because "what could this profile do afterwards?" is the question a permissions
+audit actually asks, and profile edits are rare.
+
+The log never records passwords, in any form. For a reset, it records only that
+one happened.
+
+## Logging exports, not every view
+
+A [view](views.html) runs every object's list screen, so views run all the time.
+Opening People runs one, and so does each page of it. Logging those would bury
+the entries that matter under ordinary browsing.
+
+So the log records the **export**: someone pressing Export CSV, with the view,
+its object, and the number of rows that went into the file.
+
+The browser builds the file from rows the view already returned, so the browser
+reports the export when it hands over the download. That makes it a record of
+what people took out of the system through the app, which is the question an
+auditor asks. It isn't a tamper-proof record of every read. Someone with an
+[API token](../integrations/api-tokens.html) reads records through the API, and
+the token's profile, not this log, controls what they can reach.
+
+## Actions taken with an API token
+
+The log credits an action taken with an
+[API token](../integrations/api-tokens.html) to the user the token acts as. The
+entry also carries `viaApiToken` with the token's ID. You revoke the user and
+the token separately, so the log has to name both.
+
+## Where the address column comes from
+
+The address the request came from. Mission Flow takes it from the
+`X-Forwarded-For` header when there is one, and otherwise from the connection
+itself. Behind a reverse proxy (a server that passes requests on to Mission
+Flow), make sure the proxy sets that header. Otherwise every entry shows the
+proxy's own address.
+
+## When an entry can't be written
+
+Writing an audit entry never makes the action it describes fail. In practice
+both go to the same database, so a failure to record means the action failed
+too. Either way, Mission Flow writes a warning to the server log, because a
+silently missing entry would be worse than a noisy log.

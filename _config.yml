@@ -1,0 +1,22 @@
+title: Mission Flow
+description: A free, open-source CRM for nonprofits that your own staff can change.
+url: https://getmissionflow.org
+baseurl: ""
+repo_url: https://github.com/clutchlabsapp/mission-flow
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter_opts:
+    disable: true
+
+plugins:
+  - jekyll-sitemap
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - _tools
+  - vendor

@@ -1,0 +1,103 @@
+---
+layout: default
+title: Mission Flow
+body_class: home
+---
+{% assign img = '/docs/images/' | relative_url %}
+<div class="wrap hero">
+  <div>
+    <h1>A CRM for nonprofits that your own staff can change</h1>
+    <p>Mission Flow keeps track of the people, groups, and money your organization works with.</p>
+    <p>When you need a new field or a new kind of record, your admin adds it in the browser, and the next page load uses it. You don't need a programmer, a restart, or a database expert.</p>
+    <p>It's free to use, with no charge per user, and you run it on your own server.</p>
+    <p class="includes"><b>Comes with:</b> people, families and organizations, gifts and pledges, events and appeals, calls and emails, tasks, and forms anyone can fill in.</p>
+    <a class="btn p" href="{{ '/get-started/' | relative_url }}">Get started</a><a class="btn s" href="#tour">See the screens</a>
+  </div>
+  <figure class="stage">
+    <div class="desk">
+      <img class="light-only" src="{{ img }}dashboard.png" alt="A fundraising dashboard showing giving by stage">
+      <img class="dark-only" src="{{ img }}dashboard-dark.png" alt="The same dashboard in dark mode">
+    </div>
+    <div class="phone"><img src="{{ img }}phone-list.png" alt="The people list on a phone"></div>
+  </figure>
+</div>
+
+<section class="roles" id="tour">
+  <div class="wrap">
+    <h2>What each person sees</h2>
+    <p class="sub">Choose who you are.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-staff" aria-controls="staff" aria-selected="true">Staff</button>
+      <button role="tab" id="tab-admin" aria-controls="admin" aria-selected="false">Administrators</button>
+      <button role="tab" id="tab-community" aria-controls="community" aria-selected="false">Your community</button>
+    </div>
+
+    <div class="panel" id="staff" role="tabpanel" aria-labelledby="tab-staff">
+      <div class="steps">
+        <button class="step" aria-pressed="true" data-img="{{ img }}person-detail.png" data-alt="Mei Chen's page, with her details, notes, and groups"><b>See a person on one page</b><span>Mei Chen's page shows her family, her gifts, the events she went to, and every call and email.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}view-summary.png" data-alt="A view of gifts summarized by stage, with totals"><b>Find and total what you need</b><span>Save a view of this year's gifts, summarize it by stage, and export it as a spreadsheet.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}home-page.png" data-alt="A staff home page with a task form, a dashboard, and the tasks due next"><b>Start the day with what's due</b><span>Your home page shows your tasks and the numbers you track. Your admin chooses what's on it for each role.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}record-history.png" data-alt="A record's history, showing each field change"><b>Fix a mistake</b><span>Every change to a field is kept, with who made it and when. A deleted record goes to the recycle bin first.</span></button>
+      </div>
+      <div class="big"><img src="{{ img }}person-detail.png" alt="Mei Chen's page, with her details, notes, and groups"></div>
+    </div>
+
+    <div class="panel" id="admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
+      <div class="steps">
+        <button class="step" aria-pressed="true" data-img="{{ img }}admin-object-builder.png" data-alt="The object manager, showing the fields and validation rules of Transactions"><b>Add an object or a field</b><span>Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}admin-layout-builder.png" data-alt="The page layout builder for Person"><b>Arrange the pages</b><span>Choose which fields show on each page, in what order, and in which section.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}admin-profile-permissions.png" data-alt="A profile's access to each field"><b>Decide who sees what</b><span>Set access by object, by field, and by who owns the record. Any text field can be encrypted in the database.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}admin-audit-log.png" data-alt="The audit log"><b>Check what changed</b><span>The audit log keeps every change to objects and permissions, every sign-in, and every export.</span></button>
+      </div>
+      <div class="big"><img src="{{ img }}admin-object-builder.png" alt="The object manager, showing the fields and validation rules of Transactions" loading="lazy"></div>
+    </div>
+
+    <div class="panel" id="community" role="tabpanel" aria-labelledby="tab-community" hidden>
+      <div class="steps">
+        <button class="step" aria-pressed="true" data-img="{{ img }}form-public.png" data-alt="A Spring Gala registration form filled in for two guests"><b>Sign up without an account</b><span>A volunteer fills in a form from a link you send. There's no account to make and no password to forget.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}form-embed.png" data-alt="The same form on a venue's website"><b>Register on a website they already use</b><span>Put a form on your own site or a partner's, such as the venue for the Spring Gala.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}form-entries.png" data-alt="A form's entries, each with its status"><b>Hear back from you</b><span>Each person can get a confirmation email from your organization's own email account. Staff work through the entries from New to Done.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}record-emails.png" data-alt="The emails saved on a person's page"><b>Talk to someone who knows their history</b><span>Emails written from a person's page are saved there, so whoever helps them next can see what was said.</span></button>
+      </div>
+      <div class="big"><img src="{{ img }}form-public.png" alt="A Spring Gala registration form filled in for two guests" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section class="more">
+  <div class="wrap">
+    <div class="head"><h2>Also included</h2><a href="{{ '/docs/admin/' | relative_url }}">Read the administrator guide</a></div>
+    <div class="cards">
+      <div class="card"><div class="img"><img src="{{ img }}dashboard-builder.png" alt="" loading="lazy"></div><div class="t"><h3>Dashboards</h3><p>Charts, totals, and gauges, each built from a saved view.</p></div></div>
+      <div class="card"><div class="img"><img src="{{ img }}admin-import.png" alt="" loading="lazy"></div><div class="t"><h3>Importing</h3><p>Load a spreadsheet saved as CSV, from your old system or from a list you've kept by hand.</p></div></div>
+      <div class="card"><div class="img"><img src="{{ img }}plugins-screen.png" alt="" loading="lazy"></div><div class="t"><h3>Plugins</h3><p>Add objects someone else has built, such as Funders and Grants, by pasting the address of their git repository.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="theme">
+  <div class="wrap">
+    <div>
+      <h2>Use your own name, logo, and colors</h2>
+      <p>Set them once in Setup › Branding, for both light and dark mode. Each person then picks light or dark from the top bar.</p>
+      <p>Every screen also works on a phone, including Setup.</p>
+      <a href="{{ '/docs/admin/branding.html' | relative_url }}">Read the branding guide</a>
+    </div>
+    <figure class="split"><img src="{{ img }}theme-light.png" alt="The people list in light mode" loading="lazy"><img class="d" src="{{ img }}theme-dark.png" alt="The same list in dark mode" loading="lazy"></figure>
+  </div>
+</section>
+
+<section class="wrap install" id="install">
+  <div>
+    <h2>Install it on your own server</h2>
+    <p>Mission Flow is one program with the web app built in. It runs on Windows, Mac, and Linux.</p>
+    <p>It stores everything in one SQLite file unless you point it at a Postgres database. On its first start it creates the tables, the starter objects, and an admin account.</p>
+    <a href="{{ '/get-started/' | relative_url }}">Get started</a>
+  </div>
+  <div>
+<pre><span class="c"># With Docker, in an empty folder:</span>
+curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
+docker compose up -d
+<span class="c"># Then open http://localhost</span></pre>
+  </div>
+</section>

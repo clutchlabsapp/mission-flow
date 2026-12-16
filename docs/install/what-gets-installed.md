@@ -1,0 +1,55 @@
+---
+layout: "doc"
+title: "What gets installed"
+source: "docs/install/what-gets-installed.md"
+---
+
+[Documentation](../) › [Installation](./)
+
+# What gets installed
+
+The pieces that end up running, and the tables behind them.
+
+| Piece | Where | Notes |
+| --- | --- | --- |
+| SQLite (default) or Postgres 16 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
+| App | localhost:8080 | One Go program, serving the API and the built web app |
+| Caddy | localhost:80 and :443 | Containers only. Handles HTTPS and passes requests on to the app |
+
+While you work on the web app, the Vite development server runs on
+localhost:5173 instead, passing `/api` requests on to port 8080. See the
+[Quickstart](quickstart.html).
+
+Mission Flow creates 28 tables, and adding fields and objects later never adds
+more.
+
+| Table | Holds |
+| --- | --- |
+| `users`, `user_sessions`, `profiles` | Accounts, sign-ins, permission sets |
+| `api_tokens` | Bearer credentials for [integrations](../integrations/api-tokens.html) |
+| `object_definitions`, `page_layouts` | The metadata that defines every object and screen |
+| `views`, `dashboards` | Saved [views](../admin/views.html) and the dashboards drawn from them |
+| `forms`, `form_entries` | [Forms](../admin/forms.html) anyone can fill in, and the entries they collect |
+| `pages` | [Home pages](../admin/home-pages.html) and [sidebars](../admin/sidebars.html). Each profile points at its own |
+| `settings` | App-wide settings by name: the branding (name and colors), the logo, and one value encrypted with `ENCRYPTION_KEY` so startup can tell the right key from a wrong one. See [Encrypted fields](../admin/fields.html#encrypted-fields) |
+| `help_pages` | The in-app [help pages](../admin/help-pages.html) |
+| `email_accounts`, `email_messages` | [Email](../admin/email.html) sending accounts, and the outbox and send log |
+| `plugins`, `plugin_state`, `plugin_logs` | Installed [plugins](../admin/plugins.html) and their code, the data they keep, and their logs |
+| `records` | Every CRM record of every object, as JSON |
+| `record_counters` | Record counts for each object, kept current rather than counted when asked |
+| `record_comments`, `comment_mentions` | [Comments](../guide/activity.html#comment-on-a-record) on records, and the records each one mentions |
+| `files`, `file_links` | Uploaded [files](../guide/files.html) and help pictures, and where each is used: on which record, or under which picture name |
+| `events` | The [change feed](../integrations/events.html) integrations check for changes. Old events are deleted after a set time |
+| `field_history` | Permanent [record change history](../admin/field-history.html) |
+| `audit_log` | Permanent [administrative and security events](../admin/audit-log.html) |
+| `schema_migrations` | Bookkeeping for the migration runner |
+
+On Postgres, Mission Flow adds a search index for each object. On SQLite there's
+one full-text search (FTS5) table. You don't manage either by hand.
+
+`events` is the only table Mission Flow ever trims. It keeps the two history
+tables forever, which is why they're separate from it.
+
+---
+
+Next: [Configuration](configuration.html)

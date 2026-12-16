@@ -1,0 +1,9 @@
+---
+layout: default
+body_class: page
+---
+<article class="wrap prose page-body">
+  <h1>{{ page.title }}</h1>
+  {{ content }}
+  {% if page.source %}<p class="edit"><a href="{{ site.repo_url }}/blob/main/{{ page.source }}">Edit this page on GitHub</a></p>{% endif %}
+</article>

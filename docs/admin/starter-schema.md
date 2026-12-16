@@ -1,0 +1,49 @@
+---
+layout: "doc"
+title: "The starter schema"
+source: "docs/admin/starter-schema.md"
+---
+
+[Documentation](../) › [Administrator guide](./)
+
+# The starter schema
+
+What a new install ships with, and why it's shaped this way.
+
+A new install ships with 8 objects. They're a starting point, and you can
+change them. Rename their labels, add fields, or ignore the ones you don't need.
+
+| Object | API name | Holds | Sharing |
+| --- | --- | --- | --- |
+| Person | `person` | An individual | Public read/write |
+| Group | `group` | Families, households, companies, foundations, and agencies | Public read/write |
+| Membership | `membership` | Person ↔ Group: role, dates, and primary flag | Public read/write |
+| Initiative | `initiative` | An appeal, event, drive, or grant cycle | Public read |
+| Participation | `participation` | Person ↔ Initiative: invited, attended, or declined | Public read/write |
+| Transaction | `transaction` | Money in or out, from pledge to received | Public read |
+| Interaction | `interaction` | A call, email, meeting, or note that happened | Public read/write |
+| Task | `task` | Something that still needs doing | Public read |
+
+**Why one Group object for both families and companies.** They behave the same
+way: people belong to them, money comes from them, and they have relationships.
+Splitting them would mean every lookup, every report, and every rollup existed
+twice. The `type` field tells them apart.
+
+**Why Membership and Participation exist.** A person's *role* in a group, and
+whether they *attended* an initiative, are facts about the pair. They belong to
+neither record alone. Someone can be a board member at one foundation and an
+employee at another, with different dates. These two objects are hidden from
+the nav bar (`showInNavigation` is off) because they're reached through related
+lists on the records they connect.
+
+**Why Interaction and Task are separate.** Interaction is past tense, and Task
+is future tense. Keeping them apart means "what do I owe someone today" is a
+list view rather than a filter on a mixed pile of records.
+
+**Why Person also has `primaryGroup`.** It repeats what Membership stores, on
+purpose. List views and page headers show it, so common screens don't have to
+look up Memberships. Membership stays the full picture.
+
+---
+
+Next: [Objects](objects.html)

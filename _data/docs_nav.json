@@ -1,0 +1,199 @@
+[
+  {
+    "title": "Installation",
+    "url": "/docs/install/",
+    "pages": [
+      {
+        "title": "Prerequisites",
+        "url": "/docs/install/prerequisites.html"
+      },
+      {
+        "title": "Quickstart",
+        "url": "/docs/install/quickstart.html"
+      },
+      {
+        "title": "Running in containers",
+        "url": "/docs/install/containers.html"
+      },
+      {
+        "title": "What gets installed",
+        "url": "/docs/install/what-gets-installed.html"
+      },
+      {
+        "title": "Configuration",
+        "url": "/docs/install/configuration.html"
+      },
+      {
+        "title": "Going to production",
+        "url": "/docs/install/production.html"
+      },
+      {
+        "title": "Troubleshooting",
+        "url": "/docs/install/troubleshooting.html"
+      }
+    ]
+  },
+  {
+    "title": "User guide",
+    "url": "/docs/guide/",
+    "pages": [
+      {
+        "title": "Getting started",
+        "url": "/docs/guide/getting-started.html"
+      },
+      {
+        "title": "People and groups",
+        "url": "/docs/guide/people-and-groups.html"
+      },
+      {
+        "title": "Money",
+        "url": "/docs/guide/money.html"
+      },
+      {
+        "title": "Activity",
+        "url": "/docs/guide/activity.html"
+      },
+      {
+        "title": "Initiatives",
+        "url": "/docs/guide/initiatives.html"
+      },
+      {
+        "title": "Finding and summarizing",
+        "url": "/docs/guide/finding-and-summarizing.html"
+      },
+      {
+        "title": "Files on a record",
+        "url": "/docs/guide/files.html"
+      },
+      {
+        "title": "Dashboards",
+        "url": "/docs/guide/dashboards.html"
+      },
+      {
+        "title": "When something goes wrong",
+        "url": "/docs/guide/when-something-goes-wrong.html"
+      }
+    ]
+  },
+  {
+    "title": "Administrator guide",
+    "url": "/docs/admin/",
+    "pages": [
+      {
+        "title": "The starter schema",
+        "url": "/docs/admin/starter-schema.html"
+      },
+      {
+        "title": "Objects",
+        "url": "/docs/admin/objects.html"
+      },
+      {
+        "title": "Fields",
+        "url": "/docs/admin/fields.html"
+      },
+      {
+        "title": "Relationships",
+        "url": "/docs/admin/relationships.html"
+      },
+      {
+        "title": "Formulas",
+        "url": "/docs/admin/formulas.html"
+      },
+      {
+        "title": "Validation rules",
+        "url": "/docs/admin/validation-rules.html"
+      },
+      {
+        "title": "Page layouts",
+        "url": "/docs/admin/layouts.html"
+      },
+      {
+        "title": "Permissions",
+        "url": "/docs/admin/permissions.html"
+      },
+      {
+        "title": "Field history",
+        "url": "/docs/admin/field-history.html"
+      },
+      {
+        "title": "Audit log",
+        "url": "/docs/admin/audit-log.html"
+      },
+      {
+        "title": "Users and profiles",
+        "url": "/docs/admin/users-and-profiles.html"
+      },
+      {
+        "title": "Views",
+        "url": "/docs/admin/views.html"
+      },
+      {
+        "title": "Forms",
+        "url": "/docs/admin/forms.html"
+      },
+      {
+        "title": "Email",
+        "url": "/docs/admin/email.html"
+      },
+      {
+        "title": "Plugins",
+        "url": "/docs/admin/plugins.html"
+      },
+      {
+        "title": "Help pages",
+        "url": "/docs/admin/help-pages.html"
+      },
+      {
+        "title": "Changing a live schema",
+        "url": "/docs/admin/changing-a-live-schema.html"
+      },
+      {
+        "title": "Branding",
+        "url": "/docs/admin/branding.html"
+      },
+      {
+        "title": "Naming rules",
+        "url": "/docs/admin/naming.html"
+      },
+      {
+        "title": "Setup overview",
+        "url": "/docs/admin/overview.html"
+      },
+      {
+        "title": "Home pages",
+        "url": "/docs/admin/home-pages.html"
+      },
+      {
+        "title": "Sidebars",
+        "url": "/docs/admin/sidebars.html"
+      },
+      {
+        "title": "Importing records",
+        "url": "/docs/admin/importing.html"
+      },
+      {
+        "title": "Recycle bin",
+        "url": "/docs/admin/recycle-bin.html"
+      }
+    ]
+  },
+  {
+    "title": "Integrations",
+    "url": "/docs/integrations/",
+    "pages": [
+      {
+        "title": "The event feed",
+        "url": "/docs/integrations/events.html"
+      },
+      {
+        "title": "API tokens",
+        "url": "/docs/integrations/api-tokens.html"
+      }
+    ]
+  },
+  {
+    "title": "Development",
+    "url": "/docs/development/architecture.html",
+    "pages": []
+  }
+]
