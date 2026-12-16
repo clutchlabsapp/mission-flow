@@ -90,6 +90,14 @@ export const foodBank: ModelSpec = {
 
   layouts: [],
 
+  relatedLists: {
+    site: [{ child: 'Shifts', columns: ['Shift date', 'Role'] }, { child: 'Distributions', columns: ['Visit date', 'Pounds'] }],
+    household: [{ child: 'Distributions', columns: ['Visit date', 'Site', 'Pounds'] }],
+    shift: [{ child: 'Shift Signups', columns: ['Volunteer', 'Status', 'Hours'] }],
+    person: [{ child: 'Shift Signups', via: 'Volunteer', columns: ['Shift', 'Status', 'Hours'] }],
+    initiative: [{ child: 'Food Donations', via: 'Drive', columns: ['Received', 'Weight (lb)'] }],
+  },
+
   profiles: [
     {
       name: 'Pantry Staff',
