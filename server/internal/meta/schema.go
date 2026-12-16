@@ -144,6 +144,15 @@ func (f *FieldDef) UnmarshalJSON(data []byte) error {
 // never stored.
 func (f FieldDef) IsComputed() bool { return f.Type == TypeFormula }
 
+// ValueType is the kind of value the field holds: a formula's says what it
+// gives, or stays formula when it does not say.
+func (f FieldDef) ValueType() FieldType {
+	if f.IsComputed() && f.FormulaReturnType != nil {
+		return *f.FormulaReturnType
+	}
+	return f.Type
+}
+
 // Incomparable says why a field's stored values cannot be filtered, sorted,
 // grouped or matched on, or "" when they can. An encrypted value is sealed
 // afresh each time, and a repeating section is a list of rows.
