@@ -280,8 +280,8 @@ func samePointer(a, b *string) bool {
 }
 
 // ValidateLayout checks a layout against its object: every field it places
-// exists, and every related list follows a lookup back to the object and
-// shows columns its child has.
+// exists, and every related list follows a lookup back to the object,
+// shows columns its child has, and isn't shown twice.
 func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map[string]meta.ObjectSchema) error {
 	for _, section := range layout.Sections {
 		for _, ref := range section.Fields {
@@ -295,7 +295,13 @@ func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map
 			return fail("List column '%s': %s", column, reason(err))
 		}
 	}
+	shown := map[[2]string]string{}
 	for _, list := range layout.RelatedLists {
+		pair := [2]string{list.ChildObject, list.ViaField}
+		if first, ok := shown[pair]; ok {
+			return fail("Related lists '%s' and '%s' show the same records; remove one", first, list.Label)
+		}
+		shown[pair] = list.Label
 		child, ok := schemas[list.ChildObject]
 		if !ok {
 			return fail("Related list '%s' shows unknown object '%s'", list.Label, list.ChildObject)
