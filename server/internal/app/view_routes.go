@@ -288,8 +288,8 @@ type viewResult struct {
 	// Fields is every field a view of a form's entries can use, which has
 	// no object to look them up on.
 	Fields []meta.FieldDef `json:"fields,omitempty"`
-	// Labels names the records a form view's lookup answers point at, by
-	// id, for its group headings.
+	// Labels names the records that lookup groups point at, by group key,
+	// for the group headings.
 	Labels  map[string]string `json:"labels,omitempty"`
 	Page    records.Page      `json:"page"`
 	Summary *records.Summary  `json:"summary,omitempty"`
@@ -356,8 +356,12 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 	if err != nil {
 		return nil, err
 	}
+	labels, err := service.GroupLabels(r.Context(), schema, definition.SummarizeBy, summary)
+	if err != nil {
+		return nil, err
+	}
 	return viewResult{Definition: definition, Columns: records.ColumnFields(definition.Columns, schema, schemas, caller),
-		Page: result, Summary: summary}, nil
+		Labels: labels, Page: result, Summary: summary}, nil
 }
 
 // viewExported records that someone took a view's rows away as a file.

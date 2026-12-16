@@ -8,6 +8,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
 func TestViewsCanBeSavedRunAndShared(t *testing.T) {
@@ -116,4 +117,63 @@ func TestViewDefinitionsAreChecked(t *testing.T) {
 	if w := callAs(t, a, other, "GET", "/api/views/"+mine.ID, "", nil); w.Code != http.StatusOK {
 		t.Errorf("a profile's view was hidden from it: %d", w.Code)
 	}
+}
+
+func TestLookupGroupsAreHeadedByName(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	pet := `{"apiName":"pet","label":"Pet","labelPlural":"Pets","nameField":"name","fields":[
+		{"apiName":"name","label":"Name","type":"text"},
+		{"apiName":"keeper","label":"Keeper","type":"reference","referenceTo":"person"}]}`
+	if w := callAs(t, a, admin, "POST", "/api/admin/objects", pet, nil); w.Code != http.StatusOK {
+		t.Fatalf("create pet: %d %s", w.Code, w.Body)
+	}
+	ids := map[string]string{}
+	for _, name := range []string{"Ann", "Bo"} {
+		var made records.Record
+		callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"`+name+`"}}`, &made)
+		ids[name] = made.ID
+	}
+	for _, body := range []string{
+		`{"data":{"name":"Rex","keeper":"` + ids["Ann"] + `"}}`,
+		`{"data":{"name":"Tib","keeper":"` + ids["Ann"] + `"}}`,
+		`{"data":{"name":"Pip","keeper":"` + ids["Bo"] + `"}}`,
+		`{"data":{"name":"Stray"}}`,
+	} {
+		if w := callAs(t, a, admin, "POST", "/api/records/pet", body, nil); w.Code != http.StatusOK {
+			t.Fatalf("create pet record: %d %s", w.Code, w.Body)
+		}
+	}
+	named := func(what string, labels map[string]string, summary *records.Summary) {
+		t.Helper()
+		if summary == nil || len(summary.Groups) != 3 {
+			t.Fatalf("%s: groups = %+v", what, summary)
+		}
+		for _, g := range summary.Groups {
+			if g.Keys[0] == nil {
+				continue
+			}
+			if want := map[string]string{ids["Ann"]: "Ann", ids["Bo"]: "Bo"}[strings.ToUpper(*g.Keys[0])]; labels[*g.Keys[0]] != want {
+				t.Errorf("%s: group %s is headed %q, want %q", what, *g.Keys[0], labels[*g.Keys[0]], want)
+			}
+		}
+	}
+
+	definition := `{"objectApiName":"pet","columns":["name"],"summarizeBy":["keeper"]}`
+	var preview viewResult
+	callAs(t, a, admin, "POST", "/api/views/preview", definition, &preview)
+	named("view", preview.Labels, preview.Summary)
+
+	var saved viewSummary
+	callAs(t, a, admin, "POST", "/api/views", `{"name":"By keeper","visibility":"shared","definition":`+definition+`}`, &saved)
+	var board dashboardSummary
+	callAs(t, a, admin, "POST", "/api/dashboards", `{"name":"Pets","tiles":[{"viewId":"`+saved.ID+`","kind":"pie"}]}`, &board)
+	var tiles []tileResult
+	callAs(t, a, admin, "GET", "/api/dashboards/"+board.ID+"/run", "", &tiles)
+	if len(tiles) != 1 {
+		t.Fatalf("tiles = %+v", tiles)
+	}
+	named("tile", tiles[0].Labels, tiles[0].Summary)
 }
