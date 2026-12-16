@@ -57,11 +57,14 @@ test('a month of check-ins with a safety flag', async ({ page, browser, baseURL,
   let flagged = ''
   await test.step(`${specialist.name} works through their matches`, async () => {
     await signIn(page, specialist.email, PASSWORD)
-    // The report of matches due a call is empty while formula filters
-    // don't work (bug 2), so the specialist goes from their active matches.
+    // A match is due once 30 days pass since its last check-in, or since it
+    // started when it has none yet. The specialist calls every match all the
+    // same, so they go from their active matches below.
     await openView(page, 'Matches with no check-in this month')
     for (const m of mine) {
-      await expect.soft(page.locator('tbody tr', { hasText: matchName(MENTORS[m.mentor], YOUTH[m.youth]) }), 'due a check-in').toBeVisible()
+      const row = page.locator('tbody tr', { hasText: matchName(MENTORS[m.mentor], YOUTH[m.youth]) })
+      if (m.startedDaysAgo >= 30) await expect.soft(row, 'due a check-in').toBeVisible()
+      else await expect.soft(row, 'not due a check-in yet').toHaveCount(0)
     }
     await openView(page, 'Active matches')
     const rows = page.locator('tbody tr')
