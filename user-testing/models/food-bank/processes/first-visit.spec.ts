@@ -14,7 +14,7 @@ import { newRecord } from '../../../lib/ui/records.ts'
 import { search } from '../../../lib/ui/search.ts'
 import { openView } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
-import { INTAKE, VOLUNTEER, aHousehold, giveFood, poundsFor, preRegister, registerHousehold, size } from '../work.ts'
+import { INTAKE, VOLUNTEER, aHousehold, contact, giveFood, poundsFor, preRegister, registerHousehold, size } from '../work.ts'
 
 test('a new household gets food on their first visit', async ({ page, browser, baseURL, rand }) => {
   const h = aHousehold(rand)
@@ -28,7 +28,7 @@ test('a new household gets food on their first visit', async ({ page, browser, b
   if (known) {
     await test.step('the contact is already in Mission Flow from a holiday drive last year', async () => {
       await signIn(page, INTAKE, PASSWORD)
-      await newRecord(page, 'person', { 'First Name': h.first, 'Last Name': h.last, Type: 'Supporter' })
+      await newRecord(page, 'person', { ...contact(h), Type: 'Supporter' })
       await signOut(page)
     })
   }

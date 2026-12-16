@@ -54,6 +54,16 @@ export function aHousehold(rand: Rand): Household {
 
 export const size = (h: Household) => 1 + h.others.length
 
+/** A person's name and whatever way to reach them they gave. With none,
+ *  staff tick Do Not Contact, as Mission Flow asks. */
+export function contact(p: Pick<Someone, 'first' | 'last' | 'email' | 'phone'>) {
+  return {
+    'First Name': p.first, 'Last Name': p.last,
+    ...(p.email ? { Email: p.email } : {}), ...(p.phone ? { Phone: p.phone } : {}),
+    ...(p.email || p.phone ? {} : { 'Do Not Contact': true }),
+  }
+}
+
 /** The household fills in /f/register on their own phone before coming. */
 export async function preRegister(browser: Browser, baseURL: string | undefined, rand: Rand, h: Household) {
   const device = await visitor(browser, baseURL, rand)
@@ -72,10 +82,7 @@ export async function registerHousehold(page: Page, h: Household, date: Date, pr
   const people = await search(page, h.full, 'People')
   const already = people.filter({ hasText: new RegExp(`^\\s*${escapeRegex(h.full)}(\\s|$)`) })
   if (!(await already.count())) {
-    await newRecord(page, 'person', {
-      'First Name': h.first, 'Last Name': h.last, ...(h.email ? { Email: h.email } : {}), ...(h.phone ? { Phone: h.phone } : {}),
-      Type: 'Program Participant',
-    })
+    await newRecord(page, 'person', { ...contact(h), Type: 'Program Participant' })
   }
   const id = await newRecord(page, 'household', {
     'Household name': h.name, 'Primary contact': { find: h.full, pick: h.full },
@@ -152,3 +159,51 @@ export async function takeSignupEntry(page: Page, v: Someone, shift: ShiftRef): 
 export async function markAttendance(page: Page, signupId: string, came: boolean, hours: number) {
   await editRecord(page, 'shiftSignup', signupId, came ? { Status: 'Attended', Hours: hours } : { Status: 'No-show' })
 }
+
+/** Someone who gives food: a person, or an organization such as a grocer
+ *  or a school. */
+export type Donor =
+  | { kind: 'person'; who: Someone }
+  | { kind: 'group'; name: string; type: 'Company' | 'School' | 'Congregation' }
+
+export const donorName = (d: Donor) => (d.kind === 'person' ? d.who.full : d.name)
+
+export function aDonor(rand: Rand): Donor {
+  const kind = rand.weighted({ person: 5, company: 3, school: 2 })
+  if (kind === 'person') return { kind, who: aVolunteer(rand) }
+  if (kind === 'school') return { kind: 'group', type: 'School', name: `${rand.faker.location.street()} ${rand.pick(['Elementary', 'Middle School', 'High School'])}` }
+  return { kind: 'group', type: 'Company', name: `${rand.faker.company.name()} ${rand.pick(['Market', 'Foods', 'Grocers', ''])}`.trim() }
+}
+
+/** Finds the donor by search, adding them if they are new. */
+export async function findOrAddDonor(page: Page, d: Donor) {
+  const name = donorName(d)
+  const section = d.kind === 'person' ? 'People' : 'Groups'
+  const rows = await search(page, name, section)
+  if (await rows.filter({ hasText: new RegExp(`^\\s*${escapeRegex(name)}(\\s|$)`) }).count()) return
+  if (d.kind === 'person') {
+    await newRecord(page, 'person', { 'First Name': d.who.first, 'Last Name': d.who.last, Email: d.who.email, Type: 'Supporter' })
+  } else {
+    await newRecord(page, 'group', { Name: d.name, Type: d.type })
+  }
+}
+
+export interface Load {
+  name: string; date: Date; donor: Donor; category: string; pounds: number; value: number
+  source: 'Food drive' | 'Grocery rescue' | 'Purchase' | 'Individual'
+  drive: string
+}
+
+/** The warehouse lead weighs a load in and logs it. Returns its id. */
+export async function logLoad(page: Page, load: Load): Promise<string> {
+  await findOrAddDonor(page, load.donor)
+  const name = donorName(load.donor)
+  return newRecord(page, 'foodDonation', {
+    Load: load.name, Received: isoDate(load.date),
+    ...(load.donor.kind === 'person' ? { Donor: { find: name, pick: name } } : { 'Donor organization': { find: name, pick: name } }),
+    Category: load.category, 'Weight (lb)': load.pounds, 'Estimated value': load.value, Source: load.source,
+    Drive: { find: load.drive, pick: load.drive },
+  })
+}
+
+export const CATEGORIES = ['Produce', 'Canned goods', 'Dairy', 'Meat', 'Bakery', 'Dry goods', 'Mixed']
