@@ -1,17 +1,17 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Home pages
+[Documentation](../README.md) › [Administrator guide](README.md) › Home pages
 
 # Home pages
 
 The home page is the first screen people see after signing in. You can build
 different home pages for different profiles. For example, staff might see a form
-to add a task, the fundraising dashboard and the tasks due next, while
+to add a task, the fundraising dashboard, and the tasks due next, while
 volunteers see only their own list.
 
-**Setup → Home pages** builds them.
+**Setup › Home pages** builds them.
 
 ![A staff home page with a new-task form, a dashboard, and two lists](../images/home-page.png)
 
-## Building a page
+## Building a home page
 
 1. Click **New home page** and give it a name.
 2. Pick a layout. This sets how many columns the page has and how wide each
@@ -24,7 +24,7 @@ volunteers see only their own list.
 
 ![Building the staff home page](../images/home-page-builder.png)
 
-### Layouts
+### Choosing a layout
 
 | Layout | Column widths |
 | --- | --- |
@@ -52,7 +52,7 @@ forms and dashboard tiles in a single column so they fit.
 | --- | --- |
 | View | The first rows of a [view](views.md), with a link to open the whole view. You choose how many rows, from 1 to 50 (10 if you don't). |
 | Dashboard | A whole [dashboard](../guide/dashboards.md), with all its tiles. |
-| Form | A [form](forms.md) from **Setup → Forms**, ready to fill in. Entries are saved the same way as entries from the form's own link. It uses the form's own title. |
+| Form | A [form](forms.md) from **Setup › Forms**, ready to fill in. Mission Flow saves its entries the same way as entries from the form's own link. It uses the form's own title. |
 | New record | A blank record for an object, such as Task, laid out like that object's edit page. Saving it creates the record, then clears the form for the next one. |
 
 Every item except a form can have its own title. Leave it blank to use the
@@ -61,44 +61,44 @@ item's own name.
 ## Who sees which page
 
 Each profile gets at most one home page. Ticking a profile that already has a
-page moves it to this one; the builder says so next to the profile's name.
+page moves it to this one, and the builder says so next to the profile's name.
 
 The **default** page is for everyone whose profile has no page of its own.
-Only one page can be the default. If there is no default, people without a
-page see the plain list of objects that Mission Flow shows out of the box.
+Only one page can be the default. If there's no default, people without a
+page see the plain list of objects that a new install shows.
 
-## What each person sees
+## What each person sees on a page
 
-A home page never shows anyone something they couldn't open elsewhere. Each
-item is checked for each person, each time the page loads:
+A home page never shows anyone something they couldn't open elsewhere. Mission
+Flow checks each item for each person, each time the page loads:
 
 - **A view** shows only if the person can see that view and read its object.
   The rows also follow their record access, just as when they open the view.
-- **A dashboard** shows only if it is shared with them.
+- **A dashboard** shows only if it's shared with them.
 - **A form** shows only while it is open. A closed form disappears from every
   home page.
 - **A new record** item shows only if their profile can create that kind of
   record.
 
-Items the person can't see are left out and the rest of the page moves up. If
-nothing is left, the page says "Nothing here for you yet."
+Mission Flow leaves out the items the person can't see, and the rest of the
+page moves up. If nothing is left, the page says "Nothing here for you yet."
 
 The builder warns you when an item is private to its owner, or shared with only
 some profiles, so you can spot this before saving.
 
 **Preview shows the page as you see it**, as an administrator. To check what
-someone else will see, sign in as a user with that profile.
+someone else sees, sign in as a user with that profile.
 
 ## Deleting things a page uses
 
-If a view, dashboard or form on a home page is deleted, the page simply leaves
+If someone deletes a view, dashboard, or form on a home page, the page leaves
 it out. The builder shows it as "Missing: it was deleted" so you can remove it.
 
 Deleting a profile removes it from its home page. Deleting a home page sends
 its profiles to the default page.
 
-Creating, changing and deleting home pages are recorded in the
-[audit log](audit-log.md).
+The [audit log](audit-log.md) records creating, changing, and deleting home
+pages.
 
 ---
 

@@ -8,11 +8,11 @@ What has to be on the machine before you start.
 | --- | --- | --- |
 | Go | 1.26 or later | `go version` |
 | Node.js | 20 or later | `node --version` |
-| Docker | any current version; only for containers or Postgres | `docker compose version` |
+| Docker | any current version, only for containers or Postgres | `docker compose version` |
 | Make | any | `make --version` |
 
-Install Go from [go.dev/dl](https://go.dev/dl/); it is one download for
-Windows, macOS and Linux. An older Go, from 1.21 on, downloads the version the
+Install Go from [go.dev/dl](https://go.dev/dl/). It's one download for
+Windows, macOS, and Linux. An older Go, from 1.21 on, downloads the version the
 server asks for by itself the first time it builds.
 
 The default database is SQLite, which needs nothing installed. To use a

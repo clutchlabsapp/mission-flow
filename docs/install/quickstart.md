@@ -2,7 +2,8 @@
 
 # Quickstart
 
-Six steps from a clean checkout to a working system. Each one ends with a check — if a check fails, stop there and see [Troubleshooting](troubleshooting.md).
+6 steps from a clean checkout to a working system. Each one ends with a check.
+If a check fails, stop there and see [Troubleshooting](troubleshooting.md).
 
 ## 1. Get the code
 
@@ -26,11 +27,11 @@ make db
 export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
 ```
 
-That Postgres listens on **port 5433** so it cannot collide with one you
-already run on 5432. See [Choosing a database](configuration.md#choosing-a-database).
+That Postgres listens on **port 5433** so it can't clash with one you already
+run on 5432. See [Choosing a database](configuration.md#choosing-a-database).
 
 **Check:** for SQLite, nothing. For Postgres, `docker ps` lists
-`mission-flow-db` as `Up`; give it a few seconds to accept connections.
+`mission-flow-db` as `Up`. Give it a few seconds to accept connections.
 
 ## 3. Create the tables
 
@@ -59,11 +60,11 @@ level=INFO msg=migrated migration=0001_initial
 make seed
 ```
 
-This creates the eight starter objects (Person, Group, Membership, Initiative,
-Participation, Transaction, Interaction, Task), their page layouts, two
-profiles (Standard User and Read Only), and one administrator.
+This creates the 8 starter objects (Person, Group, Membership, Initiative,
+Participation, Transaction, Interaction, and Task), their page layouts, 2
+profiles (Standard User and Read Only), and 1 administrator.
 
-**Check:** you see eleven `seeded ...` lines, ending with:
+**Check:** you see 11 `seeded ...` lines, ending with:
 
 ```
 level=INFO msg="seeded administrator" email=admin@missionflow.local
@@ -72,15 +73,15 @@ level=WARN msg="ADMIN_PASSWORD was not set, so the administrator was given this 
 
 Copy that password: it isn't shown again.
 
-To choose your own credentials instead, run it with arguments — do this before
-anyone else can reach the server:
+To choose your own email and password instead, run it with arguments. Do this
+before anyone else can reach the server:
 
 ```bash
 cd server && go run . seed --email you@example.org --password "a-long-passphrase"
 ```
 
-Passwords must be at least 10 characters. `make seed` is safe to re-run: it
-skips anything that already exists.
+Passwords must be at least 10 characters. `make seed` is safe to run again,
+because it skips anything that already exists.
 
 ## 5. Start the API
 
@@ -104,30 +105,31 @@ Returns `{"status":"ok"}`.
 make web
 ```
 
-**Check:** open <http://localhost:5173>, sign in with the credentials from step
-5, and you land on a home page listing six objects — People, Groups,
-Initiatives, Transactions, Interactions, Tasks.
+**Check:** open <http://localhost:5173>, sign in with the email and password
+from step 4, and you land on a home page listing 6 objects: People, Groups,
+Initiatives, Transactions, Interactions, and Tasks.
 
-That's a working install. Read the [User Guide](../guide/README.md) next, or the
-[Administrator Guide](../admin/README.md) if you're the one setting it up for
+That's a working install. Read the [User guide](../guide/README.md) next, or the
+[Administrator guide](../admin/README.md) if you're the one setting it up for
 others.
 
 ## Steps 5 and 6 in one
 
-The two servers above are the working setup: Vite reloads the browser as you
-edit, and proxies `/api` to the Go server behind it.
+The two servers above are the setup for working on the code. Vite (the web
+app's development server) reloads the browser as you edit, and passes `/api`
+requests on to the Go server behind it.
 
-For anything other than front-end work, one command does both:
+For anything other than work on the web app, one command does both:
 
 ```bash
 make serve-all
 ```
 
-That builds the web app and hands it to the API process to serve, which is
-exactly what the container does — one port, no proxy, and open
-<http://localhost:8080>. It is the quicker way to try the thing, and the honest
-way to check something works the way it will in production. The cost is that
-front-end changes need the build re-running, which is why `make web` exists.
+That builds the web app and hands it to the API to serve, which is exactly
+what the container does: one port, no proxy. Open <http://localhost:8080>. It's
+the quicker way to try Mission Flow, and the true way to check something works
+as it will in production. The cost is that changes to the web app need the
+build run again, which is why `make web` exists.
 
 ![The Mission Flow sign-in page](../images/signin.png)
 
@@ -135,7 +137,7 @@ front-end changes need the build re-running, which is why `make web` exists.
 
 ![The home page after signing in, listing People, Groups, Initiatives, Transactions, Interactions and Tasks](../images/home.png)
 
-*A working install: six objects in the left nav, and Setup below them because you signed in as an administrator.*
+*A working install: 6 objects in the left nav, and Setup below them because you signed in as an administrator.*
 
 ---
 

@@ -1,7 +1,7 @@
 # The event feed
 
-Every record change — create, update, delete — appends one row to an event log.
-Integrations read that log by cursor.
+Every record change (create, update, or delete) adds one row to the end of an
+event log. Integrations read that log by cursor.
 
 ```
 GET /api/events?after=0&limit=100
@@ -27,29 +27,29 @@ Authorization: Bearer mf_...
 }
 ```
 
-Store `cursor` and pass it back as `after` on the next poll. That is the whole
-protocol.
+Store `cursor` and pass it back as `after` the next time you ask. That's all
+there is to it.
 
-## The payload
+## What each event holds
 
 | Field | Meaning |
 | --- | --- |
-| `id` | Position in the log. Increases, but not by one — use it as a cursor, not a count. |
-| `type` | `created`, `updated` or `deleted` |
+| `id` | Position in the log. It goes up, but not always by one, so use it as a cursor, not a count. |
+| `type` | `created`, `updated`, or `deleted` |
 | `data` | The record **after** the change. For a delete, its final state. |
 | `prior` | Previous values of **only the fields that changed**. Present on updates only. |
 | `actorId` | The user who made the change. Null for changes with no signed-in actor. |
 
-`data` includes formula fields, computed the same way a record read computes
-them, so the payload matches what `GET /api/records/:object/:id` would return.
+`data` includes formula fields, worked out the same way as when you read a
+record, so it matches what `GET /api/records/:object/:id` would return.
 [Encrypted fields](../admin/fields.md#encrypted-fields) arrive decrypted, the
-same as a record read; they are stored encrypted in the feed's table.
+same as when you read a record. They're stored encrypted in the feed's table.
 
-An update that changes nothing emits no event.
+An update that changes nothing adds no event.
 
 ## Form entries
 
-New [form](../admin/forms.md) entries, status changes and deleted entries are
+New [form](../admin/forms.md) entries, status changes, and deleted entries are
 in the same feed, under the object name `formEntry`, so an integration can act
 on a sign-up the moment it arrives. Ask for only these with `object=formEntry`.
 
@@ -76,83 +76,85 @@ on a sign-up the moment it arrives. Ask for only these with `object=formEntry`.
 | Field | Meaning |
 | --- | --- |
 | `type` | `created` when the form is sent, `updated` when the status moves, `deleted` when an administrator deletes the entry |
-| `recordId` | The entry's id |
+| `recordId` | The entry's ID |
 | `actorKind` | `guest` for a new entry, `user` for a status move or delete |
-| `data.form` | The form's link name; `data.formId` stays the same if the link changes |
+| `data.form` | The form's link name. `data.formId` stays the same if the link changes |
 | `data.answers` | Keyed by each question's name, as shown in the form builder |
 | `prior` | On a status move, the old status |
 
-Only a token belonging to an administrator receives these events, even
-though [chosen profiles](../admin/forms.md#who-sees-entries) can see a
-form's entries in the app.
+Only a token belonging to an administrator gets these events, even though
+[chosen profiles](../admin/forms.md#who-sees-entries) can see a form's entries
+in the app.
 
-## Filtering
+## Filtering the feed
 
 | Parameter | Effect |
 | --- | --- |
-| `after` | Return events after this id. Omit or `0` to start from the beginning of the retained window. |
-| `limit` | 1–1000, default 100 |
+| `after` | Return events after this ID. Leave it out, or use `0`, to start from the oldest event still kept. |
+| `limit` | 1 to 1000, default 100 |
 | `object` | Comma-separated API names: `object=Transaction,Person`, or `formEntry` |
 | `type` | Comma-separated: `type=created,updated` |
 
-`GET /api/events/cursor` returns the newest readable id, for a consumer that
-wants to start from *now* rather than replay the retained window.
+`GET /api/events/cursor` returns the newest ID you can read, for an integration
+that wants to start from *now* rather than read every event still kept.
 
-## Permissions
+## What a token sees in the feed
 
-A token sees exactly what its user would see. Events are dropped from the feed
-when the token's profile cannot read the object, when the record is on a
-`private` object and the token's user does not own it, and hidden fields are
-stripped from both `data` and `prior`.
+A token sees exactly what its user would see. Mission Flow leaves an event out
+of the feed when the token's profile can't read the object, or when the record
+is on a `private` object and the token's user doesn't own it. It also removes
+hidden fields from both `data` and `prior`.
 
-The cursor still advances past dropped events, so a filtered-out event never
-stalls the feed.
+The cursor still moves past events left out, so a filtered-out event never
+holds up the feed.
 
 ## Two things to know
 
-**Events become readable after a short delay.** The log's ids come from a
-database sequence, which hands them out in request order — but transactions
-commit out of order, so id 101 can land before id 100. An event is therefore
-withheld until it is a few seconds old, by which time anything with a lower id
-has settled. Without this a consumer could step over an event and never see it
-again. The window is `EVENT_LAG_SECONDS`, default 5.
+**Events become readable after a short delay.** The log's IDs come from a
+database counter, which hands them out in the order requests arrive. But saves
+can finish out of order, so ID 101 can land before ID 100. So Mission Flow holds
+back an event until it's a few seconds old, by which time anything with a lower
+ID has settled. Without this, an integration could step over an event and never
+see it again. The delay is `EVENT_LAG_SECONDS`, default 5.
 
-The window is a promise about writes, so it has to be bigger than the slowest
-one. A save that takes longer than the window between recording its change and
-committing — a delete cascading through thousands of children is the realistic
-case — can still be stepped over by a consumer that polled while it ran, and
-that event is then never delivered. The server measures every write and logs a
-warning naming the save when one outruns the window, so the answer is to watch
-the log and raise `EVENT_LAG_SECONDS` above the slowest write you see. Raising
-it costs only delivery latency.
+The delay is a promise about saves, so it has to be longer than the slowest
+one. Sometimes a save takes longer than the delay between recording its change
+and finishing, usually a delete that takes thousands of other records with it.
+An integration that checked the feed while that save ran can step over its
+event, and that event is then never delivered. The server times every save and
+logs a warning naming the save when one takes longer than the delay. So watch
+the log and raise `EVENT_LAG_SECONDS` above the slowest save you see. Raising
+it only makes events arrive later.
 
-If you cannot afford to miss an event at all, treat the feed as a prompt rather
-than the record: re-read the records it names through the API, and reconcile
-periodically against the object itself.
+If you can't afford to miss an event at all, treat the feed as a nudge rather
+than the record. Read the records it names again through the API, and check
+your copy against the object itself from time to time.
 
-**The log is pruned.** `EVENT_RETENTION_DAYS`, default 7. A consumer offline
-longer than that has to resync from the record API rather than catch up. The
-log is a delivery queue — for permanent history, see field history and the
-audit log.
+**The log deletes old events.** It keeps them for `EVENT_RETENTION_DAYS`,
+default 7. An integration offline longer than that has to copy everything again
+from the record API rather than catch up. The log is a delivery queue. For
+permanent history, see [Field history](../admin/field-history.md) and the
+[Audit log](../admin/audit-log.md).
 
-## Cascades
+## Deletes that take other records with them
 
-Deleting a record that others reference emits an event for every record the
-cascade touched, not just the one deleted: `deleted` for each cascaded child,
-`updated` for each child whose lookup was cleared. An integration mirroring
-Mission Flow elsewhere will not silently orphan the children.
+Deleting a record that others point to adds an event for every record the
+delete touched, not just the one deleted: `deleted` for each record deleted
+with it, and `updated` for each record whose lookup was cleared. So an
+integration keeping a copy of Mission Flow elsewhere never ends up with records
+pointing at nothing.
 
-## Polling from an automation platform
+## Checking the feed from an automation platform
 
 Every platform has the same three pieces: a schedule, a stored cursor, and an
-HTTP call.
+HTTP request.
 
 | Platform | Schedule | Where the cursor lives |
 | --- | --- | --- |
 | Windmill | Scheduled script | `getState` / `setState` |
 | n8n | Schedule Trigger | Workflow static data |
 | Power Automate | Recurrence | Connector or variable state |
-| Cron + script | `cron` | A file or a row |
+| Cron and a script | `cron` | A file or a database row |
 
-Poll every minute or two. There is no rate limit, but there is also nothing to
-gain from polling faster than the lag window.
+Check every minute or two. There's no limit on how often, but there's nothing
+to gain from checking more often than the delay.

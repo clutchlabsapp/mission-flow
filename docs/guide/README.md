@@ -1,9 +1,9 @@
-[Documentation](../README.md) › User Guide
+[Documentation](../README.md) › User guide
 
-# User Guide
+# User guide
 
-Each page is a cluster of related tasks, and each task stands on its own — jump
-to whichever matches what you're doing.
+Each page holds related tasks, and each task stands on its own. Jump to the one
+that matches what you're doing.
 
 | Page | Tasks |
 | --- | --- |
@@ -19,15 +19,15 @@ to whichever matches what you're doing.
 
 ## The short version
 
-**People** are individuals. **Groups** are families, households and
-organizations — anything people belong to. **Transactions** are money, from
+**People** are individuals. **Groups** are families, households, and
+organizations: anything people belong to. **Transactions** are money, from
 pledge through to received. **Interactions** are things that already happened;
 **Tasks** are things that haven't. **Initiatives** are what you attribute
 results to: an appeal, an event, a grant cycle.
 
-Anything connecting two records — a person's role in a group, or their place on
-an event list — is created from the related list at the bottom of either
-record's page.
+You create anything that connects two records, such as a person's role in a
+group or their place on an event list, from the related list at the bottom of
+either record's page.
 
 ---
 

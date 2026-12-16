@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Users and profiles
 
@@ -6,20 +6,21 @@ Creating people who can sign in, and the permission bundles they carry.
 
 ### Profiles
 
-**Setup → Profiles.** A profile is a named bundle of the permissions above,
-assigned to users. Two ship by default:
+**Setup › Profiles.** A profile is a named set of
+[permissions](permissions.md) that you give to users. Two come with a new
+install:
 
 | Profile | Grants |
 | --- | --- |
-| Standard User | Create, read, edit, delete on all eight objects |
-| Read Only | Read and View All, no writes |
+| Standard User | Create, Read, Edit, and Delete on all 8 objects |
+| Read Only | Read and View All, with no changes allowed |
 
-Editing a profile takes effect on the affected users' next request. A profile
-with users assigned cannot be deleted — reassign them first.
+Editing a profile takes effect the next time each of its users loads a page.
+You can't delete a profile that users have. Move them to another profile first.
 
-New objects are not automatically added to existing profiles. After creating an
-object, open each profile that should see it and grant access, or nobody but
-administrators will know it exists.
+Mission Flow doesn't add new objects to existing profiles by itself. After
+creating an object, open each profile that should see it and grant access.
+Otherwise nobody but administrators knows it exists.
 
 ### A profile's sidebar
 
@@ -28,43 +29,43 @@ profiles can share. See [Sidebars](sidebars.md).
 
 ### Users
 
-**Setup → Users.**
+**Setup › Users.**
 
 | Action | Notes |
 | --- | --- |
-| New User | Email, name, password (10 characters minimum), profile, admin flag |
-| Change profile | Takes effect immediately |
-| Administrator | Bypasses all permissions |
+| New User | Email, name, password (at least 10 characters), profile, and whether they're an admin |
+| Change profile | Takes effect right away |
+| Administrator | Skips all permissions |
 | Active | Unchecking signs the user out and blocks sign-in |
 | Reset password | Sets a new one and signs the user out of every session |
 
-Record ownership is set on the record, not here: administrators get an
+You set who owns a record on the record, not here. Administrators get an
 **Owner** picker at the top of any record's edit form. On Tasks, the owner is
-the assignee.
+the person it's assigned to.
 
-You cannot remove your own administrator flag or deactivate yourself. That
-guard exists so an org can't lock itself out of its own Setup.
+You can't remove your own administrator access or deactivate yourself. That
+stops an organization from locking itself out of its own Setup.
 
-Sessions last 14 days by default (`SESSION_TTL_DAYS`).
+People stay signed in for 14 days unless you change `SESSION_TTL_DAYS`.
 
 ### Users for integrations
 
 An [API token](../integrations/api-tokens.md) acts as a user and inherits that
-user's profile. So an integration that needs to read the change feed gets a
-user of its own, with a profile granting only the objects it needs — not an
+user's profile. So give an integration that reads the change feed a user of its
+own, with a profile granting only the objects it needs. Don't give it an
 administrator's token.
 
-Kept that way, an integration's access is visible in the same two screens as
-everybody else's, and deactivating the user stops every token it holds.
+That way, you see an integration's access in the same two screens as everybody
+else's, and deactivating the user stops every token it holds.
 
-Sign-ins, failed sign-ins, user changes and profile changes are all recorded in
-the [audit log](audit-log.md).
+The [audit log](audit-log.md) records sign-ins, failed sign-ins, user changes,
+and profile changes.
 
 ![The Profiles list showing four profiles with descriptions and user counts](../images/admin-profiles.png)
 
 ![The Users list with inline profile, admin and active controls, and a reset password button](../images/admin-users.png)
 
-*Profile, administrator and active state are edited inline; changes save immediately.*
+*You edit profile, administrator, and active right in the list. Changes save at once.*
 
 ---
 

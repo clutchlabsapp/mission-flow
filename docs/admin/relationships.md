@@ -1,41 +1,45 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Relationships
 
-Lookups between objects, and what happens to the children when a parent is deleted.
+Lookups between objects, and what happens to the records below a record when
+someone deletes it.
 
-`reference` is a lookup to another object — the equivalent of a foreign key.
+A `reference` field is a lookup: a field that points to a record of another
+object. If you know databases, it's a foreign key.
 
 | Setting | What it does |
 | --- | --- |
 | References | Which object this points at. Permanent once set |
-| Relationship name | Names the reverse direction, e.g. `transactions` on Person |
+| Relationship name | Names the reverse direction, such as `transactions` on Person |
 | On parent delete | What happens to this record when the referenced record is deleted |
 
-The delete constraint is the important one:
+**On parent delete** matters most, because it decides what a delete takes with
+it:
 
-| Constraint | Behavior | Use it for |
+| Setting | What it does | Use it for |
 | --- | --- | --- |
-| `setNull` | Clears the lookup, keeps the record | Optional context, e.g. Task → Initiative |
-| `cascade` | Deletes this record too | Junctions and children with no independent meaning, e.g. Membership |
-| `restrict` | Blocks the delete and says why | Records that must not be silently orphaned, e.g. Transaction → Person |
+| `setNull` | Clears the lookup, keeps the record | Optional context, such as Task → Initiative |
+| `cascade` | Deletes this record too | Records that mean nothing alone, such as Membership |
+| `restrict` | Blocks the delete and says why | Records that must never be left pointing at nothing, such as Transaction → Person |
 
-Deleting a record evaluates every child object's constraint in one database
-transaction. If a `restrict` anywhere in the tree fires, the whole delete is
-rolled back — nothing is half-deleted.
+When you delete a record, Mission Flow checks the setting on every record below
+it, all in one step. If a `restrict` anywhere below blocks the delete, Mission
+Flow undoes the whole delete, so nothing is left half-deleted.
 
 A lookup can point at its own object (Initiative → Parent Initiative).
 
 ![The field editor showing a reference field with References, On parent delete and Relationship name](../images/admin-field-editor.png)
 
-*Choosing the reference type reveals the three settings that define the relationship.*
+*Choosing the reference type shows the three settings that define the relationship.*
 
 ## Reading values through a lookup
 
-A lookup isn't only a link — [formula fields](formulas.md#reading-through-lookups)
-can read values through it with a dot, up to three hops:
-`person.primaryGroup.city`. Permissions are re-checked at every hop, so a
-related value the viewer can't see comes back blank rather than leaking.
+A lookup isn't only a link. [Formula fields](formulas.md#reading-through-lookups)
+can read values through it with a dot, up to three lookups deep:
+`person.primaryGroup.city`. Mission Flow checks permissions again at every
+step, so a related value the viewer can't see comes back blank rather than
+leaking.
 
 ---
 

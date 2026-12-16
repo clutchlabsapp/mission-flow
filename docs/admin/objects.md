@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Objects
 
@@ -6,20 +6,20 @@ Creating objects, and the properties that control how each one behaves.
 
 ![The Object Manager listing eight objects with their field and record counts](../images/admin-object-manager.png)
 
-*Setup → Object Manager. Field and record counts tell you what is actually in use.*
+*Setup › Object Manager. Field and record counts tell you what's actually in use.*
 
-**Setup → Object Manager** lists every object with its field count and record
+**Setup › Object Manager** lists every object with its field count and record
 count.
 
-### Creating one
+### Creating an object
 
 **New Object** asks for three things:
 
 | Field | Rules |
 | --- | --- |
-| API name | Permanent. Letters, numbers and underscores; must start with a letter; 60 characters max |
-| Label | The singular name users see. Editable later |
-| Plural label | Used in nav and list views. Editable later |
+| API name | The name formulas, imports, and integrations use. Permanent. Letters, numbers, and underscores only. Must start with a letter. At most 60 characters |
+| Label | The singular name users see. You can change it later |
+| Plural label | Used in the nav and list views. You can change it later |
 
 The new object starts with a single required `name` text field. Add the rest on
 the object's page.
@@ -28,36 +28,37 @@ the object's page.
 
 | Property | What it does |
 | --- | --- |
-| Label / Plural label | Display names. Change these freely |
-| Name field | Which field titles a record in lists, lookups and page headers. Cannot be a multi-select picklist |
-| Sharing model | Who can see and edit records other people own — see [Permissions](permissions.md) |
-| Show in navigation | Off for junction objects reached through related lists |
+| Label and Plural label | Display names. Change these freely |
+| Name field | Which field titles a record in lists, lookups, and page headers. It can't be a multi-select picklist |
+| Sharing model | Who can see and edit records other people own. See [Permissions](permissions.md) |
+| Show in navigation | Turn it off for objects that only connect two others, such as Membership, which people reach through related lists |
 | Navigation order | Lower sorts first; blank sorts last, alphabetically |
 | Description | Internal note for other admins |
 
-### Saving
+### Saving an object
 
 The object page is a draft until you press **Save object**. Adding a field with
-**Apply** changes the draft only. If you navigate away first, nothing is saved.
+**Apply** changes only the draft. If you leave the page first, nothing is saved.
 
-### Deleting
+### Deleting an object
 
-Deleting deactivates an object rather than dropping it: records stay in the
-database, the object disappears from the app. If another object has a lookup
-pointing at it, the delete is refused until that lookup is removed.
+Deleting turns an object off rather than removing it. Its records stay in the
+database, and the object disappears from the app. If another object has a
+lookup (a field that points to another record) pointing at it, Mission Flow
+refuses the delete until you remove that lookup.
 
 ## Help where it's needed
 
 Setup screens carry **?** icons next to the settings that most often trip people
-up — sharing model, name field, field type, delete behavior, validation
-conditions, filter logic. Hover or focus one for a sentence or two and, where
-there's more to say, a link into these guides.
+up: sharing model, name field, field type, delete behavior, validation
+conditions, and filter logic. Hover over or tab to one for a sentence or two
+and, where there's more to say, a link into these guides.
 
 ![The object properties panel with the sharing model tooltip open](../images/help-tooltip-admin.png)
 
 ## The object page
 
-![The Transaction object page showing properties, fourteen fields and two validation rules](../images/admin-object-builder.png)
+![The Transaction object page showing properties, 14 fields and two validation rules](../images/admin-object-builder.png)
 
 *An object page: properties at the top, then fields, then validation rules.*
 
