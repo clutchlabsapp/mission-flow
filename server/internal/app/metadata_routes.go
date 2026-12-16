@@ -156,7 +156,10 @@ func (a *App) layout(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	generated := meta.GeneratedLayout(*schema)
+	generated, err := a.generatedLayout(r.Context(), *schema)
+	if err != nil {
+		return nil, err
+	}
 	if stored == nil {
 		stored = &generated
 	}

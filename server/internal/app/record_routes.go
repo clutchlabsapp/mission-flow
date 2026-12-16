@@ -165,7 +165,10 @@ func (a *App) relatedRecords(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if layout == nil {
-		generated := meta.GeneratedLayout(schema)
+		generated, err := a.generatedLayout(ctx, schema)
+		if err != nil {
+			return nil, err
+		}
 		layout = &generated
 	}
 	schemas, err := service.Schemas(ctx)
