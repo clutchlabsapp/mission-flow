@@ -40,22 +40,41 @@ function answers(entry: FormEntry): { field: FieldDef; value: unknown }[] {
 
 const when = (iso: string) => new Date(iso).toLocaleString()
 
+/// Loading a form or its entries can fail, and signing out ends the page
+/// mid-load: the route's id goes as the app moves to the sign-in page.
+/// Either way the page says what went wrong rather than leaving it in the
+/// browser console.
 async function loadForm() {
-  form.value = await api.get<FormSummary>(`/entry-forms/${route.params.id}`)
+  const id = route.params.id
+  if (!id) return
+  error.value = ''
+  try {
+    form.value = await api.get<FormSummary>(`/entry-forms/${id}`)
+  } catch (e) {
+    form.value = null
+    error.value = (e as Error).message
+    return
+  }
   page.value = 1
   status.value = ''
   await loadEntries()
 }
 
 async function loadEntries() {
+  const id = route.params.id
+  if (!id) return
   error.value = ''
   const query = new URLSearchParams({ page: String(page.value), pageSize: String(pageSize) })
   if (status.value) query.set('status', status.value)
-  const result = await api.get<{ entries: FormEntry[]; total: number; labels: Record<string, string> }>(`/entry-forms/${route.params.id}/entries?${query}`)
-  entries.value = result.entries
-  labels.value = result.labels ?? {}
-  total.value = result.total
-  if (open.value) open.value = result.entries.find((e) => e.id === open.value!.id) ?? null
+  try {
+    const result = await api.get<{ entries: FormEntry[]; total: number; labels: Record<string, string> }>(`/entry-forms/${id}/entries?${query}`)
+    entries.value = result.entries
+    labels.value = result.labels ?? {}
+    total.value = result.total
+    if (open.value) open.value = result.entries.find((e) => e.id === open.value!.id) ?? null
+  } catch (e) {
+    error.value = (e as Error).message
+  }
 }
 
 async function move(entry: FormEntry, next: string) {
@@ -96,6 +115,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
 </script>
 
 <template>
+  <div v-if="!form && error" class="alert alert-danger">{{ error }}</div>
   <template v-if="form">
     <div class="page-header">
       <div>
