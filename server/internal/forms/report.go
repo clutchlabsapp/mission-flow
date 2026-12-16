@@ -157,8 +157,14 @@ func CheckReport(view meta.ViewDef, schema meta.ObjectSchema) error {
 		}
 	}
 	for _, filter := range view.Filters {
-		if _, err := comparable(filter.Field, "filter"); err != nil {
+		field, err := comparable(filter.Field, "filter")
+		if err != nil {
 			return err
+		}
+		if filter.Op.IsRelativeDate() {
+			if err := records.CheckDateFilter(filter, field, false); err != nil {
+				return err
+			}
 		}
 	}
 	for _, sort := range view.Sorts {

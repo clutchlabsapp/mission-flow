@@ -24,6 +24,14 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 	text := meta.DisplayString(filter.Value)
 	list, isList := value.([]any)
 	blank := meta.IsBlank(value) || (isList && len(list) == 0)
+	if filter.Op.IsRelativeDate() {
+		from, to, err := filter.DateRange(time.Now())
+		if err != nil {
+			return false, api.Fail(http.StatusBadRequest, err.Error())
+		}
+		have := meta.DisplayString(value)
+		return !blank && (from == "" || have >= from) && (to == "" || have < to), nil
+	}
 	switch filter.Op {
 	case meta.OpIsNull:
 		return blank, nil

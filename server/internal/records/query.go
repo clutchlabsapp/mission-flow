@@ -3,6 +3,7 @@ package records
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -44,6 +45,15 @@ func IsSystemField(name string) bool {
 type Query struct {
 	Schema  meta.ObjectSchema
 	Dialect Dialect
+	// Now is the moment date filters count from; zero means the real time.
+	Now time.Time
+}
+
+func (q Query) now() time.Time {
+	if q.Now.IsZero() {
+		return time.Now()
+	}
+	return q.Now
 }
 
 func (q Query) unknownField(name string) error {
@@ -95,6 +105,9 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 	if why := field.Incomparable(); isField && why != "" {
 		return sqlq.Frag{}, api.Fail(http.StatusBadRequest,
 			fmt.Sprintf("'%s' is %s, so it cannot be filtered on", field.Label, why))
+	}
+	if filter.Op.IsRelativeDate() {
+		return q.dateRange(filter)
 	}
 	multi := isField && field.Type == meta.TypeMultipicklist
 	text := meta.DisplayString(filter.Value)
@@ -182,6 +195,55 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 	}
 	rhs, err := q.typedArg(filter.Field, filter.Value)
 	return sqlq.Q("(", lhs, ") "+op+" ", rhs), err
+}
+
+// dateRange is a filter that compares with today, as a range of days. Dates
+// and moments are stored as ISO text, so a day compares with either as
+// text: a moment on the last day sorts before the day after it.
+func (q Query) dateRange(filter meta.ViewFilter) (sqlq.Frag, error) {
+	field, _ := q.Schema.Field(filter.Field)
+	if err := CheckDateFilter(filter, field, IsSystemField(filter.Field)); err != nil {
+		return sqlq.Frag{}, err
+	}
+	from, to, _ := filter.DateRange(q.now())
+	if system, ok := systemColumns[filter.Field]; ok {
+		parts := []sqlq.Frag{}
+		for _, bound := range []struct{ day, op string }{{from, " >= "}, {to, " < "}} {
+			if bound.day != "" {
+				t, _ := meta.ParseDate(bound.day)
+				parts = append(parts, sqlq.Q(system.column+bound.op, sqlq.Arg(q.Dialect.Flavor.Time(t))))
+			}
+		}
+		return sqlq.Join(" AND ", parts), nil
+	}
+	lhs, err := q.textExpression(filter.Field)
+	if err != nil {
+		return lhs, err
+	}
+	parts := []sqlq.Frag{sqlq.Q("(", lhs, ") IS NOT NULL"), sqlq.Q("(", lhs, ") <> ''")}
+	if from != "" {
+		parts = append(parts, sqlq.Q("(", lhs, ") >= ", sqlq.Arg(from)))
+	}
+	if to != "" {
+		parts = append(parts, sqlq.Q("(", lhs, ") < ", sqlq.Arg(to)))
+	}
+	return sqlq.Join(" AND ", parts), nil
+}
+
+// CheckDateFilter refuses a filter that compares with today on a field
+// that holds no date, or with a number of days that is not one.
+func CheckDateFilter(filter meta.ViewFilter, field meta.FieldDef, system bool) error {
+	if system {
+		if systemColumns[filter.Field].kind != systemTime {
+			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date, so it cannot be compared with today", filter.Field))
+		}
+	} else if t := field.ValueType(); t != meta.TypeDate && t != meta.TypeDatetime {
+		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date, so it cannot be compared with today", field.Label))
+	}
+	if _, _, err := filter.DateRange(time.Now()); err != nil {
+		return api.Fail(http.StatusBadRequest, err.Error())
+	}
+	return nil
 }
 
 // typedArg binds the value to match the cast in Expression.
