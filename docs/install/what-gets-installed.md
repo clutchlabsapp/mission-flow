@@ -8,7 +8,7 @@ The pieces that end up running, and the tables behind them.
 | --- | --- | --- |
 | SQLite (default) or Postgres 16 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
 | App | localhost:8080 | One Go program, serving the API and the built web app |
-| Caddy | localhost:80 and :443 | Containers only. Handles HTTPS and passes requests on to the app |
+| Reverse proxy (yours) | :443 | Not included. Caddy, nginx or Traefik handles HTTPS and passes requests on to the app. See [Putting a reverse proxy in front](containers.md#putting-a-reverse-proxy-in-front) |
 
 While you work on the web app, the Vite development server runs on
 localhost:5173 instead, passing `/api` requests on to port 8080. See the

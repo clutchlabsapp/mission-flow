@@ -12,20 +12,17 @@ installation:
    the log has it.
 2. **Run with `--env production`.** MissionFlow only marks session cookies
    `Secure` in production, so without this they can travel over plain HTTP.
-3. **Set `DOMAIN`** to the hostname people will use. The compose file runs
-   Caddy in front, which gets and renews a Let's Encrypt certificate (what
-   makes HTTPS work) on its own. There's no certificate client to install and
-   no renewal to schedule. Ports 80 and 443 must be reachable from the internet
-   for Let's Encrypt to check the domain.
-4. **Keep `TRUSTED_PROXY=true`**, the compose default. Caddy handles HTTPS and
-   passes requests on over plain HTTP, so the app reads the `X-Forwarded-Proto`
-   header Caddy adds to know the browser is on HTTPS, and marks the session
-   cookie `Secure`. Trusting that header is only safe because Caddy sets it and
-   nothing else can reach the app.
-5. **Back up the database and the `caddy_data` volume.** The database is the
-   `data` folder beside the compose file, or Postgres. It holds every object
-   definition, layout, view, and record. `caddy_data` holds the certificates
-   and the Let's Encrypt account key.
+3. **Use a reverse proxy to handle HTTPS.** The app speaks plain HTTP, so put
+   a web server such as Caddy, nginx or Traefik in front of it to hold the
+   certificate and pass requests on. See
+   [Putting a reverse proxy in front](containers.md#putting-a-reverse-proxy-in-front).
+4. **Keep `TRUSTED_PROXY=true`**, the compose default. The proxy passes
+   requests on over plain HTTP, so the app reads the `X-Forwarded-Proto`
+   header the proxy adds to know the browser is on HTTPS, and marks the session
+   cookie `Secure`. Trusting that header is only safe while nothing but the
+   proxy can reach the app.
+5. **Back up the database.** It's the `data` folder beside the compose file,
+   or Postgres. It holds every object definition, layout, view, and record.
 6. **On Postgres, set a strong password** in `DATABASE_URL` and
    `POSTGRES_PASSWORD` rather than the `missionflow` default.
 7. **If you plan to encrypt fields, set `ENCRYPTION_KEY` and keep a copy off
