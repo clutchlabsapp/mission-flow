@@ -72,6 +72,20 @@ func (d *DB) Close() error {
 // once; foreign keys are on so references are enforced.
 var sqlitePragmas = []string{"journal_mode(WAL)", "busy_timeout(5000)", "foreign_keys(1)", "synchronous(NORMAL)"}
 
+// SQLiteURI is the file: URI SQLite opens a path by. An absolute path is
+// escaped, so a folder with a space, or a Windows drive letter, opens:
+// C:\Users\Jane Doe\x.sqlite is file:///C:/Users/Jane%20Doe/x.sqlite.
+func SQLiteURI(path string) string {
+	if !filepath.IsAbs(path) {
+		return "file:" + path
+	}
+	slashed := filepath.ToSlash(path)
+	if !strings.HasPrefix(slashed, "/") {
+		slashed = "/" + slashed
+	}
+	return (&url.URL{Scheme: "file", Path: slashed}).String()
+}
+
 func openSQLite(ctx context.Context, path string) (*DB, error) {
 	if err := requireWritableFolder(path); err != nil {
 		return nil, err
@@ -80,7 +94,7 @@ func openSQLite(ctx context.Context, path string) (*DB, error) {
 	for _, pragma := range sqlitePragmas {
 		query.Add("_pragma", pragma)
 	}
-	dsn := "file:" + path + "?" + query.Encode()
+	dsn := SQLiteURI(path) + "?" + query.Encode()
 
 	write, err := sql.Open("sqlite", dsn+"&_txlock=immediate")
 	if err != nil {

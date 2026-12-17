@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -53,5 +54,27 @@ func TestAnUnwritableFolderIsExplained(t *testing.T) {
 	_, err := Open(context.Background(), "sqlite://"+filepath.Join(folder, "db.sqlite"))
 	if err == nil || !strings.Contains(err.Error(), "Cannot write to") {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestSQLiteURIEscapesAbsolutePaths(t *testing.T) {
+	if got := SQLiteURI("mission-flow.sqlite"); got != "file:mission-flow.sqlite" {
+		t.Errorf("relative: %s", got)
+	}
+	if runtime.GOOS != "windows" {
+		if got := SQLiteURI("/home/Jane Doe/data #1.sqlite"); got != "file:///home/Jane%20Doe/data%20%231.sqlite" {
+			t.Errorf("absolute: %s", got)
+		}
+	}
+	// A path with a space opens.
+	path := filepath.Join(t.TempDir(), "a folder", "x.sqlite")
+	os.MkdirAll(filepath.Dir(path), 0o700)
+	d, err := Open(context.Background(), "sqlite://"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Close()
+	if _, err := os.Stat(path); err != nil {
+		t.Errorf("not created at %s: %v", path, err)
 	}
 }
