@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>.b{fill:#63b8a0}.m{fill:#3e7f6e}.f{fill:#17312c}@media (prefers-color-scheme: dark){.f{fill:#e8f3f0}}</style><path class="b" d="M14,23C14,17 17,14 23,14L40,14L40,86L4,86C11,86 14,82 14,70L14,23Z"/><path class="m" d="M28,23C28,17 31,14 37,14L53,14L53,86L18,86C25,86 28,82 28,70L28,23Z"/><path class="m" d="M50,34L72,34C82,34 88,30.5 88,27C89,46.6 82,52 70,52L50,52L50,34Z"/><path class="f" d="M42,23C42,17 45,14 51,14L62,14L62,77C62,83 59,86 53,86L32,86C39,86 42,82 42,70L42,23Z"/><path class="f" d="M58,14L82,14C92,14 98,9.5 98,5C99,28 92,34 80,34L58,34L58,14Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+	<style>path{fill-rule:nonzero}.b{fill:rgb(99,184,160)}.m{fill:rgb(62,127,110)}.f{fill:rgb(23,49,44)}@media (prefers-color-scheme: dark){.b{fill:rgb(23,49,44)}.f{fill:rgb(99,184,160)}}</style>
+	<path class="b" d="M14,23C14,17 17,14 23,14L40,14L40,86L4,86C11,86 14,82 14,70L14,23Z"/>
+	<path class="m" d="M28,23C28,17 31,14 37,14L53,14L53,86L18,86C25,86 28,82 28,70L28,23Z"/>
+	<path class="m" d="M50,34L72,34C82,34 88,30.5 88,27C89,46.6 82,52 70,52L50,52L50,34Z"/>
+	<path class="f" d="M42,23C42,17 45,14 51,14L62,14L62,77C62,83 59,86 53,86L32,86C39,86 42,82 42,70L42,23Z"/>
+	<path class="f" d="M58,14L82,14C92,14 98,9.5 98,5C99,28 92,34 80,34L58,34L58,14Z"/>
+</svg>
