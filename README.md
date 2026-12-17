@@ -11,7 +11,9 @@ GitHub Pages builds it with Jekyll from this branch's top folder.
 | `get-started.md`, `license.md` | The two pages written only for the site |
 | `docs/`, `changelog.md`, `_data/docs_nav.json` | Copied from `main`. Don't edit them here |
 | `_layouts/` | The page frames: `default` (top bar and footer), `page`, and `doc` (with the docs sidebar) |
-| `assets/` | The site's CSS and JavaScript |
+| `assets/` | The site's CSS, JavaScript, and WEBP icons |
+| `logo.svg` | The logo. The other logo files are made from it (see below) |
+| `_includes/logo.svg`, `favicon.svg` | Copies of the logo for the top bar and the browser tab. Their darkest part turns light in dark mode |
 | `_tools/sync_docs.py` | The script that copies the docs from `main` |
 | `CNAME` | The domain name, for GitHub Pages |
 
@@ -30,6 +32,14 @@ To copy the docs by hand, with `main` checked out in `../mission-flow`:
 ```bash
 python3 _tools/sync_docs.py ../mission-flow .
 ```
+
+## Changing the logo
+
+`logo.svg` is the source. If it changes, these need to change with it:
+
+- `_includes/logo.svg`: the same shapes, with each color written as `var(--logo-back)`, `var(--logo-mid)`, or `var(--logo-front)`. The colors are set at the top of `assets/css/site.css`.
+- `favicon.svg`: the same shapes, with the colors in its `<style>` block.
+- `assets/img/*.webp`: the icon at 32 and 192 pixels, and a 180 pixel version on white for phone home screens.
 
 ## Previewing the site
 

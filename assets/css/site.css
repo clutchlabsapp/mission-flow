@@ -6,6 +6,7 @@
   --page: #fff; --soft: #e7f5f1; --card: #fff; --shade: #f4f6f9;
   --code-bg: #0c1f1b; --code: #d6efe8; --inline-code: #eef2f6;
   --nav-bg: rgba(255, 255, 255, .92);
+  --logo-back: #63b8a0; --logo-mid: #3e7f6e; --logo-front: #17312c;
 }
 [data-theme="dark"] {
   --brand: #3dbb9e; --on-brand: #06231d;
@@ -13,6 +14,8 @@
   --page: #0f1716; --soft: #13251f; --card: #15201e; --shade: #15201e;
   --code-bg: #08110f; --inline-code: #1c2a28;
   --nav-bg: rgba(15, 23, 22, .92);
+  /* The logo's darkest part would vanish on a dark page, so it turns light. */
+  --logo-front: #e8f3f0;
 }
 
 * { box-sizing: border-box; }
@@ -29,7 +32,8 @@ img { max-width: 100%; }
 /* Top bar */
 .site-nav { position: sticky; top: 0; z-index: 5; background: var(--nav-bg); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
 .site-nav .wrap { display: flex; align-items: center; gap: 20px; min-height: 68px; flex-wrap: wrap; }
-.site-nav .logo { font-weight: 800; font-size: 18px; color: var(--heading); margin-right: auto; }
+.site-nav .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--heading); margin-right: auto; }
+.logo-mark { width: 30px; height: 30px; flex: none; }
 .site-nav .links { display: flex; gap: 22px; flex-wrap: wrap; }
 .site-nav .links a { color: var(--muted); font-size: 15px; }
 .site-nav .links a[aria-current] { color: var(--heading); font-weight: 600; }
