@@ -9,6 +9,8 @@
 set -euo pipefail
 
 version="$1"
+# Windows wants plain numbers: 1.3.0-rc.1 is 1.3.0 there.
+number="${version%%-*}"
 out="$(mkdir -p "$2" && cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
@@ -19,7 +21,7 @@ pkg=github.com/clutchlabsapp/mission-flow/server/internal/version
 (cd server/cmd/desktop && go run github.com/tc-hib/go-winres@v0.3.3 simply \
   --arch amd64 --manifest gui --icon build/icon.png \
   --product-name MissionFlow --file-description MissionFlow \
-  --product-version "$version" --file-version "$version" \
+  --product-version "$number" --file-version "$number" \
   --original-filename MissionFlow.exe --copyright "Clutch Labs" --out rsrc)
 
 (cd server && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
@@ -28,7 +30,7 @@ pkg=github.com/clutchlabsapp/mission-flow/server/internal/version
   -o "$work/MissionFlow.exe" ./cmd/desktop)
 rm server/cmd/desktop/rsrc_windows_amd64.syso
 
-(cd "$here" && makensis -V2 -DVERSION="$version" -DAPP="$work/MissionFlow.exe" \
+(cd "$here" && makensis -V2 -DVERSION="$version" -DNUMBER="$number" -DAPP="$work/MissionFlow.exe" \
   -DOUTFILE="$out/MissionFlow-$version-windows-x64-setup.exe" installer.nsi)
 
 rm -rf "$work"

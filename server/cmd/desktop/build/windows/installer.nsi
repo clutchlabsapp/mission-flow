@@ -1,6 +1,6 @@
 ; The MissionFlow installer for Windows. The release workflow builds it with:
 ;
-;   makensis -DVERSION=0.1.0 -DAPP=MissionFlow.exe -DOUTFILE=setup.exe installer.nsi
+;   makensis -DVERSION=0.1.0 -DNUMBER=0.1.0 -DAPP=MissionFlow.exe -DOUTFILE=setup.exe installer.nsi
 ;
 ; It installs for the person running it only (no administrator needed), into
 ; their own Programs folder, so the app can update itself without a prompt.
@@ -16,6 +16,9 @@ RequestExecutionLevel user
 
 !ifndef VERSION
   !error "Pass -DVERSION=1.2.3"
+!endif
+!ifndef NUMBER
+  !define NUMBER "${VERSION}"
 !endif
 !ifndef APP
   !error "Pass -DAPP=path\to\MissionFlow.exe"
@@ -37,10 +40,10 @@ InstallDir "$LOCALAPPDATA\Programs\MissionFlow"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 BrandingText "${NAME} ${VERSION}"
 
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${NUMBER}.0"
 VIAddVersionKey "ProductName" "${NAME}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "FileVersion" "${NUMBER}"
 VIAddVersionKey "FileDescription" "${NAME} installer"
 VIAddVersionKey "LegalCopyright" "Clutch Labs"
 

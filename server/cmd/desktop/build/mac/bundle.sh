@@ -10,6 +10,8 @@
 set -euo pipefail
 
 version="$1"
+# The Finder wants plain numbers: 1.3.0-rc.1 is 1.3.0 there.
+number="${version%%-*}"
 out="$(mkdir -p "$2" && cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
@@ -31,7 +33,7 @@ done
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create -output "$app/Contents/MacOS/MissionFlow" "$work/MissionFlow-arm64" "$work/MissionFlow-amd64"
-sed "s/VERSION/$version/g" "$here/Info.plist" > "$app/Contents/Info.plist"
+sed "s/VERSION/$number/g" "$here/Info.plist" > "$app/Contents/Info.plist"
 
 # The icon, at every size the Finder and Dock ask for.
 iconset="$work/MissionFlow.iconset"
