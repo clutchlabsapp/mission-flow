@@ -34,8 +34,8 @@ body_class: home
 
     <div class="panel" id="staff" role="tabpanel" aria-labelledby="tab-staff">
       <div class="steps">
-        <button class="step" aria-pressed="true" data-img="{{ img }}person-detail.png" data-alt="Mei Chen's page, with her details, notes, and groups"><b>See a person on one page</b><span>Mei Chen's page shows her family, her gifts, the events she went to, and every call and email.</span></button>
-        <button class="step" aria-pressed="false" data-img="{{ img }}view-summary.png" data-alt="A view of gifts summarized by stage, with totals"><b>Find and total what you need</b><span>Save a view of this year's gifts, summarize it by stage, and export it as a spreadsheet.</span></button>
+        <button class="step" aria-pressed="true" data-img="{{ img }}person-detail.png" data-alt="Mei Chen's page, with her details, notes, and groups"><b>See a person on one page</b><span>Mei Chen's page shows her pronouns and how to say her name, her family, her gifts, the events she went to, and every call and email.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}view-summary.png" data-alt="A view of gifts summarized by stage, with totals"><b>Find and total what you need</b><span>Save a view of gifts from the last 30 days, summarize it by stage, and export it as a spreadsheet. The view counts from today, so it stays current by itself.</span></button>
         <button class="step" aria-pressed="false" data-img="{{ img }}home-page.png" data-alt="A staff home page with a task form, a dashboard, and the tasks due next"><b>Start the day with what's due</b><span>Your home page shows your tasks and the numbers you track. Your admin chooses what's on it for each role.</span></button>
         <button class="step" aria-pressed="false" data-img="{{ img }}record-history.png" data-alt="A record's history, showing each field change"><b>Fix a mistake</b><span>Every change to a field is kept, with who made it and when. A deleted record goes to the recycle bin first.</span></button>
       </div>
@@ -44,9 +44,9 @@ body_class: home
 
     <div class="panel" id="admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
       <div class="steps">
-        <button class="step" aria-pressed="true" data-img="{{ img }}admin-object-builder.png" data-alt="The object manager, showing the fields and validation rules of Transactions"><b>Add an object or a field</b><span>Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load.</span></button>
+        <button class="step" aria-pressed="true" data-img="{{ img }}admin-object-builder.png" data-alt="The object manager, showing the fields and validation rules of Transactions"><b>Add an object or a field</b><span>Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load, and each person's page lists their shifts.</span></button>
         <button class="step" aria-pressed="false" data-img="{{ img }}admin-layout-builder.png" data-alt="The page layout builder for Person"><b>Arrange the pages</b><span>Choose which fields show on each page, in what order, and in which section.</span></button>
-        <button class="step" aria-pressed="false" data-img="{{ img }}admin-profile-permissions.png" data-alt="A profile's access to each field"><b>Decide who sees what</b><span>Set access by object, by field, and by who owns the record. Any text field can be encrypted in the database.</span></button>
+        <button class="step" aria-pressed="false" data-img="{{ img }}admin-profile-permissions.png" data-alt="A profile's access to each field"><b>Decide who sees what</b><span>Set access by object, by field, and by who owns the record. Require two-step sign-in for a profile, so a stolen password isn't enough.</span></button>
         <button class="step" aria-pressed="false" data-img="{{ img }}admin-audit-log.png" data-alt="The audit log"><b>Check what changed</b><span>The audit log keeps every change to objects and permissions, every sign-in, and every export.</span></button>
       </div>
       <div class="big"><img src="{{ img }}admin-object-builder.png" alt="The object manager, showing the fields and validation rules of Transactions" loading="lazy"></div>

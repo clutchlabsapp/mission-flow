@@ -21,16 +21,25 @@ Mission Flow is one program that you run on your own computer or server. The qui
    curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
    ```
 
-2. Choose the first administrator's email and password. Make a file called `.env` in the same folder:
+2. Make an encryption key. Mission Flow uses it for two-step sign-in and for any fields you choose to encrypt:
 
    ```bash
+   docker compose run --rm mission-flow generate-key
+   ```
+
+   The key is the last line it prints. Keep a copy somewhere off the server, such as a password manager. Without it, a backup's encrypted values can't be read.
+
+3. Make a file called `.env` in the same folder. Put in the key, and the first administrator's email and password:
+
+   ```bash
+   ENCRYPTION_KEY=the-key-from-step-2
    ADMIN_EMAIL=you@example.org
    ADMIN_PASSWORD=a-long-passphrase
    ```
 
-   If you skip this, the administrator is `admin@missionflow.local`, and the password is printed once in the log. Run `docker compose logs mission-flow` to see it.
+   If you leave out the email and password, the administrator is `admin@missionflow.local`, and the password is printed once in the log. Run `docker compose logs mission-flow` to see it.
 
-3. Start it:
+4. Start it:
 
    ```bash
    docker compose up -d
@@ -38,7 +47,7 @@ Mission Flow is one program that you run on your own computer or server. The qui
 
    On its first start, Mission Flow creates its database in a `data` folder next to `docker-compose.yml`. It adds the starter objects (Person, Group, Transaction, and the rest) and the administrator.
 
-4. Check that it's running:
+5. Check that it's running:
 
    ```bash
    docker compose ps
@@ -46,7 +55,7 @@ Mission Flow is one program that you run on your own computer or server. The qui
 
    `mission-flow` and `caddy` should both show `running`, and `mission-flow` should show `(healthy)`. If not, `docker compose logs mission-flow` says why.
 
-5. Open <http://localhost> and sign in.
+6. Open <http://localhost> and sign in. Administrators must use [two-step sign-in](/docs/guide/getting-started.html#two-step-sign-in), so the app sets it up the first time you sign in. You need an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator, 1Password, or Authy.
 
 ## Put it on the internet
 
@@ -69,6 +78,8 @@ docker compose stop mission-flow
 cp -a data data-backup-$(date +%F)
 docker compose start mission-flow
 ```
+
+The encryption key isn't in the `data` folder, so a copy of the folder doesn't include it. Keep your copy of the key somewhere else.
 
 ## Use Postgres instead
 
