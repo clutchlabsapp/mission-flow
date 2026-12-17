@@ -106,11 +106,33 @@ export async function addRelatedLists(page: Page, apiName: string, lists: Relate
   await open(page, `/admin/objects/${apiName}/layout`)
   await expect(page.getByRole('button', { name: 'Save layout' })).toBeVisible()
   for (const list of lists) {
-    await page.getByRole('button', { name: 'Add related list' }).click()
-    const editor = page.locator('.related-list-editor').last()
-    await editor.locator('select').first().selectOption({ label: list.child })
-    if (list.via) await editor.locator('select').nth(1).selectOption({ label: list.via })
-    for (const column of list.columns ?? []) {
+    // Adding a lookup already gave the parent a list of its children, so
+    // the admin changes that one's columns instead of adding a second.
+    const editors = page.locator('.related-list-editor')
+    let editor = editors.last()
+    let found = false
+    for (let i = 0; i < await editors.count(); i++) {
+      const it = editors.nth(i)
+      const selects = it.locator('select')
+      const child = await selects.first().locator('option:checked').innerText()
+      const via = await selects.nth(1).locator('option:checked').innerText()
+      if (child.trim() === list.child && (!list.via || via.trim() === list.via)) {
+        editor = it
+        found = true
+        break
+      }
+    }
+    if (found) {
+      const extra = editor.locator('.field-token').nth(1).getByRole('button', { name: '×' })
+      while (await editor.locator('.field-token').count() > 1) await extra.click()
+    } else {
+      await page.getByRole('button', { name: 'Add related list' }).click()
+      editor = editors.last()
+      await editor.locator('select').first().selectOption({ label: list.child })
+      if (list.via) await editor.locator('select').nth(1).selectOption({ label: list.via })
+    }
+    const kept = (await editor.locator('.field-token').allInnerTexts()).map((t) => t.replace(/^\s*\d+\s*/, '').replace(/[‹›×]/g, '').trim())
+    for (const column of (list.columns ?? []).filter((c) => !kept.includes(c))) {
       await editor.locator('input[type=search]').fill(column)
       await editor.locator('.lookup-results > div', { hasText: new RegExp(`^\\s*${escapeRegex(column)}\\s*$`) }).first().click()
     }
