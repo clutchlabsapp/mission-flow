@@ -14,6 +14,7 @@
 // — or set CHROMIUM_PATH to use a Chromium you already have.
 
 import { execFileSync, spawn } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -100,7 +101,28 @@ function upload(path, file, type) {
   return call('POST', path, null, { form })
 }
 
-await post('/auth/login', ADMIN)
+/** The 6-digit code an authenticator app would show for a base32 secret, for
+ *  the 30-second step `step` ahead of now. */
+function totp(secret, step = 0) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = ''
+  for (const ch of secret.replace(/[\s=]/g, '').toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0')
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + step))
+  const hash = createHmac('sha1', key).update(counter).digest()
+  const at = hash[hash.length - 1] & 0xf
+  return String((hash.readUInt32BE(at) & 0x7fffffff) % 1e6).padStart(6, '0')
+}
+
+// The Admin profile requires two-step sign-in, so the first sign-in sets it
+// up, as a new administrator would, with the secret the app hands out.
+const signIn = await post('/auth/login', ADMIN)
+if (signIn?.mfa === 'enroll') {
+  const setup = await post('/auth/mfa/setup', { ticket: signIn.ticket })
+  ADMIN.secret = setup.secret
+  await post('/auth/mfa/confirm', { ticket: signIn.ticket, code: totp(setup.secret) })
+}
 
 // --- the sample organisation --------------------------------------------------
 
@@ -129,16 +151,16 @@ for (const [key, data] of [
 ]) ids[key] = await create('group', data)
 
 // Mei starts out a little different, so her History has changes to show.
-ids.mei = await create('person', { firstName: 'Mei', lastName: 'Chen', email: 'mei@chenfamily.example.org', phone: '512-555-0100', primaryGroup: ids.chens, personType: 'volunteer' })
-for (const [key, first, last, phone, group, type] of [
-  ['wei', 'Wei', 'Chen', '0101', 'chens', 'supporter'],
-  ['ada', 'Ada', 'Okafor', '0102', 'okafors', 'board'],
-  ['tomas', 'Tomas', 'Reyes', '0103', 'riverside', 'volunteer'],
-  ['grace', 'Grace', 'Lin', '0104', 'brightFutures', 'staff'],
-  ['daniel', 'Daniel', 'Osei', '0105', 'northside', 'supporter'],
+ids.mei = await create('person', { firstName: 'Mei', lastName: 'Chen', pronouns: 'she/her', namePronunciation: 'MAY chen', email: 'mei@chenfamily.example.org', phone: '512-555-0100', primaryGroup: ids.chens, personType: 'volunteer' })
+for (const [key, first, last, phone, group, type, pronouns] of [
+  ['wei', 'Wei', 'Chen', '0101', 'chens', 'supporter', 'he/him'],
+  ['ada', 'Ada', 'Okafor', '0102', 'okafors', 'board', 'she/her'],
+  ['tomas', 'Tomas', 'Reyes', '0103', 'riverside', 'volunteer', 'they/them'],
+  ['grace', 'Grace', 'Lin', '0104', 'brightFutures', 'staff', 'she/they'],
+  ['daniel', 'Daniel', 'Osei', '0105', 'northside', 'supporter', 'he/him'],
 ]) {
   ids[key] = await create('person', {
-    firstName: first, lastName: last, email: `${first}.${last}@example.org`.toLowerCase(),
+    firstName: first, lastName: last, pronouns, email: `${first}.${last}@example.org`.toLowerCase(),
     phone: `512-555-${phone}`, primaryGroup: ids[group], personType: type,
   })
 }
@@ -433,6 +455,24 @@ shot('signin', async () => {
   const page = await open({ signedIn: false })
   await visit(page, '/login')
   await save('signin', page)
+})
+
+shot('signin-code', async () => {
+  // After the password, an administrator is asked for the code from their app.
+  const page = await open({ signedIn: false })
+  await visit(page, '/login')
+  await page.locator('input[type=email]').fill(ADMIN.email)
+  await page.locator('input[type=password]').fill(ADMIN.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('Code from your authenticator app').waitFor()
+  await settle(page)
+  await save('signin-code', page)
+})
+
+shot('account', async () => {
+  const page = await open()
+  await visit(page, '/account')
+  await save('my-account', page, { fullPage: true })
 })
 
 shot('home', async () => {
