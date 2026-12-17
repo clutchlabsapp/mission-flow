@@ -25,7 +25,7 @@ MissionFlow keeps track of the people, groups, and money your organization works
 
 When you need a new field or a new kind of record, your admin adds it in the browser, and the next page load uses it. You don't need a programmer, a restart, or a database expert.
 
-It's free to use, with no charge per user, and you run it on your own server.
+It's free and open source, with no charge per user, and you run it on your own server.
 
 **Comes with:** people, families and organizations, gifts and pledges, events and appeals, calls and emails, tasks, and forms anyone can fill in.
 
@@ -56,7 +56,7 @@ Choose who you are.
 ### Administrators
 
 - **Add an object or a field**
-  Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load, and each person's page lists their shifts.
+  Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load, and each person's page lists their shifts. If a change would break records you already have, MissionFlow refuses it and says why.
   ![The object manager, showing the fields and validation rules of Transactions](/docs/images/admin-object-builder.png)
 - **Arrange the pages**
   Choose which fields show on each page, in what order, and in which section.
@@ -83,6 +83,22 @@ Choose who you are.
   Emails written from a person's page are saved there, so whoever helps them next can see what was said.
   ![The emails saved on a person's page](/docs/images/record-emails.png)
 
+## Connect your automations
+
+Windmill, n8n, Power Automate, Zapier, or a script of your own can follow every change to your records through one connection.
+
+Each save adds an event to a feed. An automation asks for everything since the last event it read, so one that was offline for an hour catches up by itself.
+
+With an API token, the same automation can also write back, such as updating a record or creating a task. A token has the same access as the user it acts for, and no more.
+
+[Read the integrations guide](/docs/integrations/)
+
+```sh
+# Everything that changed since the last event you read:
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://crm.example.org/api/events?after=$CURSOR&limit=100"
+```
+
 ## Also included
 
 [Read the administrator guide](/docs/admin/)
@@ -104,6 +120,42 @@ Load a spreadsheet saved as CSV, from your old system or from a list you've kept
 ![](/docs/images/plugins-screen.png)
 
 Add objects someone else has built, such as Funders and Grants, by pasting the address of their git repository.
+
+### Files
+
+![](/docs/images/record-files.png)
+
+Attach files to any record, such as a signed agreement on a gift or a photo on a person, and open them in the browser.
+
+### Formulas and validation rules
+
+![](/docs/images/formula-editor.png)
+
+Formula fields work out a value from other fields, like a spreadsheet cell. Validation rules use the same language to stop a bad record from being saved.
+
+### Email from your own accounts
+
+![](/docs/images/email-setup.png)
+
+Send through Office 365, Gmail or Google Workspace, Amazon SES, or any SMTP server your organization already uses.
+
+### Encrypted fields
+
+![](/docs/images/admin-field-encrypted.png)
+
+Store any text field scrambled in the database and its backups. People using the app see it as usual, if they're allowed to.
+
+### Two-step sign-in
+
+![](/docs/images/my-account.png)
+
+Anyone can turn on two-step sign-in with an authenticator app. Administrators always use it.
+
+### Help inside the app
+
+![](/docs/images/help-tooltip.png)
+
+These guides come with the app. Your admins can correct them, add your own procedures, and hide what your people don't need.
 
 ## Use your own name, logo, and colors
 
