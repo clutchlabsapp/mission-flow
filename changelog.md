@@ -27,3 +27,14 @@ The first numbered release.
 - Importing, the audit log, encryption of chosen fields, API tokens, and the
   event feed.
 - In-app help built from these docs.
+- Two-step sign-in with an authenticator app, with recovery codes for a lost
+  phone. Anyone can turn it on for themselves, and a profile can require it.
+- A built-in Admin profile. Being on it is what makes someone an
+  administrator, and it requires two-step sign-in once the server has an
+  encryption key.
+- Pronouns and name pronunciation, on people and on users. Each user sets
+  their own on My account, along with their name.
+- Date filters that count from today: today, this week, month or year, the
+  last or next so many days, and before or after today.
+- Filters, sorts, Summarize by, and totals on formula fields.
+- Adding a lookup puts a related list for it on the parent's page.
