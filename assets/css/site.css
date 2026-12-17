@@ -15,7 +15,7 @@
   --code-bg: #08110f; --inline-code: #1c2a28;
   --nav-bg: rgba(15, 23, 22, .92);
   /* The logo's darkest part would vanish on a dark page, so it turns light. */
-  --logo-mid: #63b8a0; --logo-back: #3e7f6e; --logo-front: #e8f3f0;
+  --logo-front: #e8f3f0; --logo-mid: #3dbb9e; --logo-back: #3e7f6e;
 }
 
 * { box-sizing: border-box; }
