@@ -144,6 +144,8 @@ func environment(p Paths, key string) func(string) string {
 		"ENCRYPTION_KEY": key,
 		// Only this computer reaches the app, over 127.0.0.1.
 		"SESSION_COOKIE_SECURE": "false",
+		// Nobody outside can reach a form, so forms are for people signed in.
+		"FORMS_NEED_SIGN_IN": "true",
 	}
 	return func(name string) string { return values[name] }
 }

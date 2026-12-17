@@ -206,8 +206,12 @@ func (a *App) deleteForm(r *http.Request) (any, error) {
 	return nil, nil
 }
 
-// openForm is a form taking entries.
+// openForm is a form taking entries. Where forms are for people signed in
+// only, as in the desktop app, nobody else can see or fill one in.
 func (a *App) openForm(r *http.Request) (*forms.Form, error) {
+	if a.Config.FormsNeedSignIn && auth.From(r) == nil {
+		return nil, api.Fail(http.StatusUnauthorized, "Sign in to fill in this form")
+	}
 	f, err := forms.BySlug(r.Context(), a.DB, r.PathValue("slug"))
 	if err != nil {
 		return nil, err

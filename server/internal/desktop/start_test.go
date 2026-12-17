@@ -112,6 +112,14 @@ func TestTheAppOnOneComputer(t *testing.T) {
 		t.Errorf("status after: %d %v", code, body)
 	}
 
+	// Forms are for people signed in.
+	if code, _ := call(t, stranger, "GET", r.origin+"/api/forms/sign-up", ""); code != http.StatusUnauthorized {
+		t.Errorf("a form for a stranger: %d", code)
+	}
+	if code, _ := call(t, window, "GET", r.origin+"/api/forms/sign-up", ""); code != http.StatusNotFound {
+		t.Errorf("a missing form when signed in: %d", code)
+	}
+
 	// The window saves files and opens links through the shell.
 	resp, err := window.Post(r.origin+"/api/desktop/save?name=../people.csv", "text/csv", strings.NewReader("a,b\n"))
 	if err != nil || resp.StatusCode != 200 || string(shell.saved["people.csv"]) != "a,b\n" {
