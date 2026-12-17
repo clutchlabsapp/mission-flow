@@ -6,6 +6,7 @@ import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, rmSync } from
 import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { phoneFile } from './phone.ts'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const HERE = join(ROOT, 'user-testing')
@@ -53,10 +54,12 @@ export interface Running {
 export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?: string }): Promise<Running> {
   checkBuilt()
   mkdirSync(dirname(dbFile), { recursive: true })
-  for (const suffix of ['', '-wal', '-shm']) rmSync(dbFile + suffix, { force: true })
+  for (const suffix of ['', '-wal', '-shm', '.phone.json']) rmSync(dbFile + suffix, { force: true })
   if (from) {
     if (!existsSync(from)) throw new Error(`No snapshot at ${from}: run the model's setup first.`)
     copyFileSync(from, dbFile)
+    // The two-step sign-in keys people set up on this database.
+    if (existsSync(`${from}.phone.json`)) copyFileSync(`${from}.phone.json`, `${dbFile}.phone.json`)
   }
   const port = await freePort()
   const env = {
@@ -77,6 +80,7 @@ export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
   const baseURL = `http://127.0.0.1:${port}`
+  phoneFile(baseURL, `${dbFile}.phone.json`)
 
   let server: ChildProcess
   const start = async () => {
@@ -105,6 +109,8 @@ export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?
       await halt()
       mkdirSync(dirname(to), { recursive: true })
       copyFileSync(dbFile, to)
+      rmSync(`${to}.phone.json`, { force: true })
+      if (existsSync(`${dbFile}.phone.json`)) copyFileSync(`${dbFile}.phone.json`, `${to}.phone.json`)
       await start()
     },
     stop: halt,

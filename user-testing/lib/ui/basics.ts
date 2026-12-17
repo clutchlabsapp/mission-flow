@@ -1,6 +1,7 @@
 // Small steps every person takes: signing in and out, finding a labelled
 // box on a screen, and waiting for a save to land.
 import { type Locator, type Page, expect } from '@playwright/test'
+import { code, saveKey } from '../phone.ts'
 
 /** The `.field` block whose own label starts with `label`, or with
  *  `exact` is just `label` (with its * and ? marks), so "Mentor" is not
@@ -27,11 +28,29 @@ export function card(page: Page, title: string | RegExp): Locator {
   return page.locator('.card').filter({ has: page.locator('.section-title', { hasText: title }) })
 }
 
+/** Signs in. A profile that requires two-step sign-in asks for a code
+ *  from the person's phone, or, the first time, to set the phone up: they
+ *  type the setup key into it, then the code it shows, and save their
+ *  recovery codes. */
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login')
   await page.locator('input[type=email]').fill(email)
   await page.locator('input[type=password]').fill(password)
   await page.locator('form button').click()
+  const origin = new URL(page.url()).origin
+  const setUp = page.getByRole('heading', { name: 'Set up two-step sign-in' })
+  const askCode = page.getByLabel('Code from your authenticator app')
+  await expect(setUp.or(askCode).or(page.locator('main.content'))).toBeVisible()
+  if (await setUp.isVisible()) {
+    saveKey(origin, email, (await page.getByLabel('Your setup key').innerText()).trim())
+    await page.getByLabel(/Type the 6-digit code/).fill(await code(origin, email))
+    await page.getByRole('button', { name: 'Turn on' }).click()
+    await page.getByLabel('I have saved my recovery codes').check()
+    await page.getByRole('button', { name: 'Done' }).click()
+  } else if (await askCode.isVisible()) {
+    await askCode.fill(await code(origin, email))
+    await page.getByRole('button', { name: 'Sign in' }).click()
+  }
   await page.waitForURL((url) => url.pathname === '/')
 }
 
