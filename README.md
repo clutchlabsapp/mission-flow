@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+  <img src="logo.svg" alt="Mission Flow logo" width="96">
+</picture>
+
 # Mission Flow
 
 Keep track of the people, groups, and money your organization works with. Mission Flow is a free, open-source CRM (customer relationship management system) for nonprofits, foundations, and social enterprises.
