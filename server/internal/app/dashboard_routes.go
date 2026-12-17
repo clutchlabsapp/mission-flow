@@ -210,7 +210,7 @@ func (a *App) runTile(r *http.Request, caller *auth.Context, tile store.Tile) (t
 	if err != nil {
 		return tileResult{}, err
 	}
-	if v == nil || !viewVisible(*v, caller) || !viewReadable(v.Definition, caller) {
+	if v == nil || !viewVisible(*v, caller) || !a.viewReadable(r.Context(), v.Definition, caller) {
 		return tileResult{}, api.Fail(http.StatusNotFound, "This tile's view is gone, or is not shared with you")
 	}
 	if v.Definition.Form != nil {
@@ -241,8 +241,12 @@ func (a *App) runTile(r *http.Request, caller *auth.Context, tile store.Tile) (t
 	if err != nil {
 		return tileResult{}, err
 	}
+	labels, err := service.GroupLabels(r.Context(), schema, definition.SummarizeBy, summary)
+	if err != nil {
+		return tileResult{}, err
+	}
 	return tileResult{TileID: tile.ID, ViewName: &v.Name, ObjectAPIName: &v.ObjectAPIName, Definition: &definition,
-		Columns: records.ColumnFields(definition.Columns, schema, schemas, caller), Page: &page, Summary: summary}, nil
+		Columns: records.ColumnFields(definition.Columns, schema, schemas, caller), Labels: labels, Page: &page, Summary: summary}, nil
 }
 
 // measures is true when the view works out what the tile draws.

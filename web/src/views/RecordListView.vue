@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TYPING_PAUSE } from '../typing'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -35,7 +36,8 @@ const remember = (object: string, id: string) => {
 async function load() {
   error.value = ''
   page.value = 1
-  search.value = ''
+  // App-wide search's "see all" arrives with its term already filled in.
+  search.value = typeof route.query.search === 'string' ? route.query.search : ''
   sort.value = null
   try {
     detail.value = await api.get<ObjectDetail>(`/metadata/objects/${objectApiName.value}`)
@@ -82,10 +84,10 @@ function turnPage(delta: number) {
 let searchTimer: number | undefined
 function onSearch() {
   window.clearTimeout(searchTimer)
-  searchTimer = window.setTimeout(() => { page.value = 1; run() }, 200)
+  searchTimer = window.setTimeout(() => { page.value = 1; run() }, TYPING_PAUSE)
 }
 
-watch(() => route.params.object, load, { immediate: true })
+watch(() => [route.params.object, route.query.search], load, { immediate: true })
 </script>
 
 <template>

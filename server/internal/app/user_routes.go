@@ -5,13 +5,13 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -54,8 +54,8 @@ func (o *optionalID) UnmarshalJSON(data []byte) error {
 }
 
 func passwordHash(password string) (string, error) {
-	if utf8.RuneCountInString(password) < auth.MinPasswordLength {
-		return "", api.Fail(http.StatusBadRequest, "Password must be at least 10 characters")
+	if err := auth.CheckPassword(password); err != nil {
+		return "", api.Fail(http.StatusBadRequest, err.Error())
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	return string(hash), err
@@ -94,6 +94,10 @@ func (a *App) createUser(r *http.Request) (any, error) {
 	if local, domain, found := strings.Cut(email, "@"); !found || local == "" || domain == "" || strings.Contains(domain, "@") {
 		return nil, api.Fail(http.StatusBadRequest, "That is not an email address")
 	}
+	// Plugins' users have these addresses; a person's account may not.
+	if strings.HasSuffix(strings.ToLower(email), store.PluginUserDomain) {
+		return nil, api.Fail(http.StatusBadRequest, "Addresses ending "+store.PluginUserDomain+" are kept for plugins")
+	}
 	if strings.TrimSpace(input.Name) == "" {
 		return nil, api.Fail(http.StatusBadRequest, "A user needs a name")
 	}
@@ -101,23 +105,32 @@ func (a *App) createUser(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// isAdmin, from before administrators were a profile, means the Admin
+	// profile.
+	if input.IsAdmin && input.ProfileID == nil {
+		adminID, err := store.AdminProfileID(r.Context(), a.DB)
+		if err != nil {
+			return nil, err
+		}
+		input.ProfileID = &adminID
+	}
 	profile, err := a.profileName(r, input.ProfileID)
 	if err != nil {
 		return nil, err
 	}
 	user := store.User{Email: email, Name: strings.TrimSpace(input.Name), PasswordHash: hash,
-		IsAdmin: input.IsAdmin, IsActive: true, ProfileID: input.ProfileID}
+		IsActive: true, ProfileID: input.ProfileID}
 	if err := store.CreateUser(r.Context(), a.DB, &user); errors.Is(err, store.ErrEmailTaken) {
 		return nil, api.Fail(http.StatusConflict, "A user with that email already exists")
 	} else if err != nil {
 		return nil, err
 	}
-	a.Audit(r, store.AuditUserCreated, AuditOptions{Target: "user", TargetID: user.ID,
-		Detail: map[string]any{"email": user.Email, "isAdmin": user.IsAdmin, "profile": profile}})
 	created, err := store.UserByID(r.Context(), a.DB, user.ID)
 	if err != nil {
 		return nil, err
 	}
+	a.Audit(r, store.AuditUserCreated, AuditOptions{Target: "user", TargetID: user.ID,
+		Detail: map[string]any{"email": user.Email, "isAdmin": created.IsAdmin, "profile": profile}})
 	return created.Public(), nil
 }
 
@@ -160,6 +173,18 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		// The fact of a reset is audited; the password never is.
 		changed["passwordReset"], signOut = true, true
 	}
+	adminID, err := store.AdminProfileID(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	// isAdmin, from before administrators were a profile: true moves them onto
+	// the Admin profile, false off it to none, unless a profile is named too.
+	if input.IsAdmin != nil && !input.ProfileID.Set && *input.IsAdmin != user.IsAdmin {
+		input.ProfileID.Set, input.ProfileID.Value = true, nil
+		if *input.IsAdmin {
+			input.ProfileID.Value = &adminID
+		}
+	}
 	if input.ProfileID.Set {
 		name, err := a.profileName(r, input.ProfileID.Value)
 		if err != nil {
@@ -167,15 +192,25 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		}
 		user.ProfileID = input.ProfileID.Value
 		changed["profile"] = name
+		if !user.MFAEnabled && input.ProfileID.Value != nil {
+			profile, err := store.ProfileByID(r.Context(), a.DB, *input.ProfileID.Value)
+			if err != nil {
+				return nil, err
+			}
+			// Onto a profile requiring two-step sign-in without it: signed out,
+			// to set it up when they sign in again.
+			signOut = signOut || profile.RequireMFA
+		}
 	}
 	// An administrator cannot lock themselves out.
-	if input.IsAdmin != nil {
-		if self && !*input.IsAdmin {
-			return nil, api.Fail(http.StatusBadRequest, "You cannot remove your own admin access")
-		}
-		user.IsAdmin = *input.IsAdmin
-		changed["isAdmin"] = user.IsAdmin
+	nowAdmin := user.ProfileID != nil && *user.ProfileID == adminID
+	if self && user.IsAdmin && !nowAdmin {
+		return nil, api.Fail(http.StatusBadRequest, "You cannot remove your own admin access")
 	}
+	if nowAdmin != user.IsAdmin {
+		changed["isAdmin"] = nowAdmin
+	}
+	user.IsAdmin = nowAdmin
 	if input.IsActive != nil {
 		if self && !*input.IsActive {
 			return nil, api.Fail(http.StatusBadRequest, "You cannot deactivate yourself")
@@ -228,6 +263,7 @@ type profileInput struct {
 	Name        string             `json:"name"`
 	Description *string            `json:"description"`
 	Permissions meta.PermissionSet `json:"permissions"`
+	RequireMFA  bool               `json:"requireMfa"`
 }
 
 func readProfile(r *http.Request, into *store.Profile) error {
@@ -239,6 +275,7 @@ func readProfile(r *http.Request, into *store.Profile) error {
 		return api.Fail(http.StatusBadRequest, "A profile needs a name")
 	}
 	into.Name, into.Description, into.Permissions = strings.TrimSpace(input.Name), input.Description, input.Permissions
+	into.RequireMFA = input.RequireMFA
 	return nil
 }
 
@@ -258,6 +295,9 @@ func (a *App) createProfile(r *http.Request) (any, error) {
 	if err := readProfile(r, &profile); err != nil {
 		return nil, err
 	}
+	if err := a.checkRequireMFA(false, profile.RequireMFA); err != nil {
+		return nil, err
+	}
 	if err := a.saveProfile(r, &profile); err != nil {
 		return nil, err
 	}
@@ -273,21 +313,55 @@ func (a *App) updateProfile(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	wasRequired, name := profile.RequireMFA, profile.Name
 	if err := readProfile(r, profile); err != nil {
+		return nil, err
+	}
+	// The Admin profile keeps its name; its permissions mean nothing, since
+	// administrators skip them, so none are kept.
+	if profile.IsAdmin() {
+		if profile.Name != name {
+			return nil, api.Fail(http.StatusBadRequest, "The Admin profile is built in, so it cannot be renamed")
+		}
+		profile.Permissions = meta.PermissionSet{Objects: map[string]meta.ObjectPermission{}, Fields: map[string]meta.FieldAccess{}}
+	}
+	if err := a.checkRequireMFA(wasRequired, profile.RequireMFA); err != nil {
 		return nil, err
 	}
 	if err := a.saveProfile(r, profile); err != nil {
 		return nil, err
 	}
+	// Once required, the profile's people without it are signed out, and set
+	// it up when they sign in again.
+	if profile.RequireMFA && !wasRequired {
+		if err := store.DeleteSessionsWithoutMFA(r.Context(), a.DB, profile.ID); err != nil {
+			return nil, err
+		}
+	}
 	a.Audit(r, store.AuditProfileUpdated, AuditOptions{Target: "profile", TargetID: profile.ID,
-		Detail: map[string]any{"name": profile.Name, "permissions": permissionDetail(profile.Permissions)}})
+		Detail: map[string]any{"name": profile.Name, "permissions": permissionDetail(profile.Permissions),
+			"requireMfa": profile.RequireMFA}})
 	return profile, nil
+}
+
+// checkRequireMFA refuses to start requiring two-step sign-in on a server
+// that cannot do it: everyone on the profile would be locked out. A profile
+// that already requires it may be saved as it is.
+func (a *App) checkRequireMFA(was, now bool) error {
+	if now && !was && !mfa.Available(a.Cipher) {
+		return api.Fail(http.StatusBadRequest,
+			"Two-step sign-in needs the server's ENCRYPTION_KEY to be set before a profile can require it")
+	}
+	return nil
 }
 
 func (a *App) deleteProfile(r *http.Request) (any, error) {
 	profile, err := a.findProfile(r)
 	if err != nil {
 		return nil, err
+	}
+	if profile.IsAdmin() {
+		return nil, api.Fail(http.StatusConflict, "The Admin profile is built in, so it cannot be deleted")
 	}
 	if profile.UserCount > 0 {
 		return nil, api.Fail(http.StatusConflict, "Reassign this profile's users before deleting it")

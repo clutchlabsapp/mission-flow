@@ -13,33 +13,37 @@ import (
 )
 
 // A view can read a form's entries instead of an object's records; see
-// forms.Report. Entries are for administrators only, so views of them are
-// too, whoever else they are shared with.
+// forms.Report. Only those who may see the form's entries (administrators
+// and the profiles it names) may run one, whoever else it is shared with.
 
 func (a *App) formViewRoutes(router *api.Router) {
 	router.Handle("GET /api/views/form-fields", a.formViewFields)
 }
 
 // viewReadable is whether the caller may run a view's definition: read its
-// object, or, for a form's entries, be an administrator.
-func viewReadable(definition meta.ViewDef, caller *auth.Context) bool {
-	if definition.Form != nil {
-		return caller.IsAdmin
+// object, or see its form's entries.
+func (a *App) viewReadable(ctx context.Context, definition meta.ViewDef, caller *auth.Context) bool {
+	if definition.Form == nil {
+		return caller.Object(definition.ObjectAPIName).Read
 	}
-	return caller.Object(definition.ObjectAPIName).Read
+	if caller.IsAdmin {
+		return true
+	}
+	f, err := forms.ByID(ctx, a.DB, definition.Form.ID)
+	return err == nil && f != nil && f.EntriesOpenTo(caller)
 }
 
 // viewForm is the form a view reads, and every field its view can use.
 func (a *App) viewForm(ctx context.Context, caller *auth.Context, source meta.ViewForm) (*forms.Form, []meta.FieldDef, error) {
-	if !caller.IsAdmin {
-		return nil, nil, api.Fail(http.StatusForbidden, "Only administrators can report on form entries")
-	}
 	f, err := forms.ByID(ctx, a.DB, source.ID)
 	if err != nil {
 		return nil, nil, err
 	}
 	if f == nil {
 		return nil, nil, api.Fail(http.StatusNotFound, "This view's form is gone")
+	}
+	if !f.EntriesOpenTo(caller) {
+		return nil, nil, api.Fail(http.StatusForbidden, "You can't see this form's entries")
 	}
 	fields, err := f.Definition.ReportFields(source.Rows)
 	return f, fields, err
@@ -48,7 +52,7 @@ func (a *App) viewForm(ctx context.Context, caller *auth.Context, source meta.Vi
 // formViewFields is the fields a view of ?form= can use, with ?rows= a
 // repeating question to have a line per row of.
 func (a *App) formViewFields(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.Require(r)
 	if err != nil {
 		return nil, err
 	}

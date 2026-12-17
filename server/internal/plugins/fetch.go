@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"net/url"
 	"path"
 	"slices"
@@ -15,9 +16,12 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/transport"
+	"github.com/go-git/go-git/v5/plumbing/transport/client"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"golang.org/x/mod/semver"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 )
 
 // Limits on what a release may hold, so a plugin cannot fill the server.
@@ -26,7 +30,18 @@ const (
 	maxFiles     = 200
 	maxCodeSize  = 2 << 20
 	fetchTimeout = 60 * time.Second
+	// MaxDownload is the most a repository may send for one release.
+	MaxDownload = 20 << 20
 )
+
+// Repositories are reached only at public addresses, and no answer is read
+// past MaxDownload, however the repository's name resolves or redirects.
+func init() {
+	client.InstallProtocol("https", githttp.NewClient(&http.Client{
+		Transport: netguard.Capped(netguard.Transport(), MaxDownload),
+		Timeout:   fetchTimeout,
+	}))
+}
 
 // Release is one tagged release of a plugin, read from its repository.
 type Release struct {
@@ -250,6 +265,10 @@ func unreachable(err error) error {
 		return fail("The repository has no such release")
 	case errors.Is(err, context.DeadlineExceeded):
 		return fail("The repository took too long to answer")
+	case errors.Is(err, netguard.ErrNotPublic):
+		return fail("The repository is not on the public internet, so plugins can't be installed from it")
+	case errors.Is(err, netguard.ErrTooLarge):
+		return fail("The release is larger than %d MB, which is the most a plugin may download", MaxDownload>>20)
 	}
 	return fail("The repository could not be read: %v", err)
 }

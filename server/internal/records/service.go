@@ -47,6 +47,9 @@ type Page struct {
 	Total    int      `json:"total"`
 	Page     int      `json:"page"`
 	PageSize int      `json:"pageSize"`
+	// CheckedOnly, when set, is how many records were read to work out
+	// formula fields: more matched, so the answer leaves some out.
+	CheckedOnly int `json:"checkedOnly,omitempty"`
 }
 
 // ListQuery narrows, sorts and pages a list.
@@ -60,6 +63,9 @@ type ListQuery struct {
 	Sorts       []meta.ViewSort   `json:"sorts,omitempty"`
 	Filters     []meta.ViewFilter `json:"filters,omitempty"`
 	FilterLogic string            `json:"filterLogic,omitempty"`
+	// SearchFields, when set, limits the search to these fields, for a
+	// caller who may only see some of them, such as a public form's lookup.
+	SearchFields []string `json:"-"`
 }
 
 // MaxPageSize is the most records one page returns.
@@ -121,6 +127,45 @@ func (s *Service) sharing(schema meta.ObjectSchema) sqlq.Frag {
 	return sqlq.Text("owner_id = ?", s.DB.Flavor.ID(s.Caller.UserID))
 }
 
+// requireVisible refuses a field hidden from the caller. Leaving its column
+// out is not enough: filtering or sorting on it would still tell them its
+// values, through how many rows match and in what order they come back.
+func (s *Service) requireVisible(schema meta.ObjectSchema, name, verb string) error {
+	if IsSystemField(name) || s.Caller.FieldAccess(schema.APIName, name) != meta.FieldHidden {
+		return nil
+	}
+	label := name
+	if field, ok := schema.Field(name); ok {
+		label = field.Label
+	}
+	return api.Fail(http.StatusForbidden, "You cannot "+verb+" '"+label+"'")
+}
+
+// searchable is what the caller's search may match: the object's searchable
+// fields they can see, narrowed to only (when given), or nil when that is
+// every searchable field, so the search index can still be used.
+func (s *Service) searchable(schema meta.ObjectSchema, only []string) []meta.FieldDef {
+	candidates := schema.SearchableFields()
+	if only != nil {
+		candidates = []meta.FieldDef{}
+		for _, name := range only {
+			if field, ok := schema.Field(name); ok && field.Searchable() {
+				candidates = append(candidates, field)
+			}
+		}
+	}
+	visible := make([]meta.FieldDef, 0, len(candidates))
+	for _, field := range candidates {
+		if s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
+			visible = append(visible, field)
+		}
+	}
+	if only == nil && len(visible) == len(candidates) {
+		return nil
+	}
+	return visible
+}
+
 // Where is everything that narrows a list: the object, the recycle bin,
 // sharing, the filters and the search. Rows and summaries share it.
 func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, error) {
@@ -131,6 +176,9 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 	}
 	clauses := make([]sqlq.Frag, len(query.Filters))
 	for i, filter := range query.Filters {
+		if err := s.requireVisible(schema, filter.Field, "filter on"); err != nil {
+			return sqlq.Frag{}, err
+		}
 		clause, err := q.Clause(filter)
 		if err != nil {
 			return sqlq.Frag{}, err
@@ -145,7 +193,7 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 		conditions = append(conditions, combined)
 	}
 	if query.Search != "" {
-		conditions = append(conditions, q.Search(query.Search))
+		conditions = append(conditions, q.SearchIn(query.Search, s.searchable(schema, query.SearchFields)))
 	}
 	for i, c := range conditions {
 		conditions[i] = sqlq.Q("(", c, ")")
@@ -155,29 +203,23 @@ func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, e
 
 // List is one page of the object's records the caller may see.
 func (s *Service) List(ctx context.Context, schema meta.ObjectSchema, query ListQuery) (Page, error) {
+	if NeedsWorkingOut(schema, query, meta.ViewDef{}) {
+		page, _, err := s.workedOut(ctx, schema, query, meta.ViewDef{}, true)
+		return page, err
+	}
 	if err := s.requireRead(schema); err != nil {
 		return Page{}, err
 	}
-	page := max(query.Page, 1)
-	size := query.PageSize
-	if size == 0 {
-		size = 50
-	}
-	size = min(max(size, 1), MaxPageSize)
+	page, size := max(query.Page, 1), pageSize(query.PageSize)
 	where, err := s.Where(schema, query)
 	if err != nil {
 		return Page{}, err
 	}
-	sorts := []meta.ViewSort{{Field: "updatedAt", Direction: meta.Desc}}
-	if len(query.Sorts) > 0 {
-		sorts = query.Sorts
-	}
-	if query.SortField != "" {
-		direction := query.SortDirection
-		if direction == "" {
-			direction = meta.Asc
+	sorts := query.sorts()
+	for _, sort := range sorts {
+		if err := s.requireVisible(schema, sort.Field, "sort by"); err != nil {
+			return Page{}, err
 		}
-		sorts = []meta.ViewSort{{Field: query.SortField, Direction: direction}}
 	}
 	order, err := Query{Schema: schema, Dialect: s.dialect()}.OrderBy(sorts)
 	if err != nil {
@@ -203,8 +245,37 @@ func (s *Service) List(ctx context.Context, schema meta.ObjectSchema, query List
 	return Page{Records: records, Total: total, Page: page, PageSize: size}, nil
 }
 
+// pageSize is the page size asked for, 50 by default, within bounds.
+func pageSize(size int) int {
+	if size == 0 {
+		size = 50
+	}
+	return min(max(size, 1), MaxPageSize)
+}
+
+// sorts is the order the query asks for, newest change first by default.
+// A clicked column, SortField, wins over the view's own sorts.
+func (query ListQuery) sorts() []meta.ViewSort {
+	sorts := []meta.ViewSort{{Field: "updatedAt", Direction: meta.Desc}}
+	if len(query.Sorts) > 0 {
+		sorts = query.Sorts
+	}
+	if query.SortField != "" {
+		direction := query.SortDirection
+		if direction == "" {
+			direction = meta.Asc
+		}
+		sorts = []meta.ViewSort{{Field: query.SortField, Direction: direction}}
+	}
+	return sorts
+}
+
 // Count is how many records match, without reading them.
 func (s *Service) Count(ctx context.Context, schema meta.ObjectSchema, query ListQuery) (int, error) {
+	if NeedsWorkingOut(schema, query, meta.ViewDef{}) {
+		page, _, err := s.workedOut(ctx, schema, query, meta.ViewDef{}, false)
+		return page.Total, err
+	}
 	if err := s.requireRead(schema); err != nil {
 		return 0, err
 	}
@@ -371,40 +442,9 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 			}
 		}
 	}
-	schemas, err := s.Schemas(ctx)
+	labels, err := s.namesByID(ctx, wanted)
 	if err != nil {
 		return err
-	}
-	labels := map[string]string{}
-	for object, idSet := range wanted {
-		target, ok := schemas[object]
-		if !ok || !s.Caller.Object(object).Read {
-			continue
-		}
-		ids := make([]string, 0, len(idSet))
-		for id := range idSet {
-			ids = append(ids, id)
-		}
-		sort.Strings(ids)
-		rows, err := liveByIDs(ctx, s.DB.Read, s.DB.Flavor, object, ids)
-		if err != nil {
-			return err
-		}
-		var visible []Stored
-		for _, row := range rows {
-			if Visible(s.Caller, target, row.OwnerID) {
-				visible = append(visible, row)
-			}
-		}
-		computed, err := s.computed(ctx, target, visible)
-		if err != nil {
-			return err
-		}
-		for i, row := range visible {
-			if s.Caller.FieldAccess(object, target.NameField) != meta.FieldHidden {
-				labels[row.ID] = meta.DisplayString(computed[i][target.NameField])
-			}
-		}
 	}
 	for i, r := range records {
 		for _, field := range lookups {
@@ -421,6 +461,90 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 		}
 	}
 	return nil
+}
+
+// namesByID names records by id, given the ids wanted of each object: one
+// query per object. A record that is gone, or that the caller may not see,
+// is left out.
+func (s *Service) namesByID(ctx context.Context, wanted map[string]map[string]bool) (map[string]string, error) {
+	schemas, err := s.Schemas(ctx)
+	if err != nil {
+		return nil, err
+	}
+	labels := map[string]string{}
+	for object, idSet := range wanted {
+		target, ok := schemas[object]
+		if !ok || !s.Caller.Object(object).Read {
+			continue
+		}
+		ids := make([]string, 0, len(idSet))
+		for id := range idSet {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		rows, err := liveByIDs(ctx, s.DB.Read, s.DB.Flavor, object, ids)
+		if err != nil {
+			return nil, err
+		}
+		var visible []Stored
+		for _, row := range rows {
+			if Visible(s.Caller, target, row.OwnerID) {
+				visible = append(visible, row)
+			}
+		}
+		computed, err := s.computed(ctx, target, visible)
+		if err != nil {
+			return nil, err
+		}
+		for i, row := range visible {
+			if s.Caller.FieldAccess(object, target.NameField) != meta.FieldHidden {
+				labels[row.ID] = meta.DisplayString(computed[i][target.NameField])
+			}
+		}
+	}
+	return labels, nil
+}
+
+// GroupLabels names the records a summary's lookup groups point at, by
+// group key, for the group headings. As in a lookup column, a record the
+// caller may not see is left out, so its heading shows its id.
+func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, groupedBy []string, summary *Summary) (map[string]string, error) {
+	if summary == nil {
+		return nil, nil
+	}
+	wanted := map[string]map[string]bool{}
+	var keys []string
+	for level, name := range groupedBy {
+		field, ok := schema.Field(name)
+		if !ok || field.Type != meta.TypeReference || field.ReferenceTo == nil ||
+			s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
+			continue
+		}
+		for _, g := range summary.Groups {
+			if level >= len(g.Keys) || g.Keys[level] == nil || !validID(*g.Keys[level]) {
+				continue
+			}
+			if wanted[*field.ReferenceTo] == nil {
+				wanted[*field.ReferenceTo] = map[string]bool{}
+			}
+			wanted[*field.ReferenceTo][strings.ToUpper(*g.Keys[level])] = true
+			keys = append(keys, *g.Keys[level])
+		}
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	names, err := s.namesByID(ctx, wanted)
+	if err != nil {
+		return nil, err
+	}
+	labels := map[string]string{}
+	for _, key := range keys {
+		if name, ok := names[strings.ToUpper(key)]; ok {
+			labels[key] = name
+		}
+	}
+	return labels, nil
 }
 
 // validID is true for text that is a record id, in its usual 36-character

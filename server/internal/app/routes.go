@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
@@ -14,7 +15,10 @@ func (a *App) Handler() http.Handler {
 	router := a.router()
 	authenticated := a.Authenticate(router)
 	return api.CORS(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		a.securityHeaders(w, r)
+		// /health is authenticated too, only to decide whether to show the
+		// version: a check with no credentials touches no database.
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/health" {
 			authenticated.ServeHTTP(w, r)
 			return
 		}
@@ -25,10 +29,17 @@ func (a *App) Handler() http.Handler {
 // router is every route, without authentication or CORS around it.
 func (a *App) router() *api.Router {
 	router := api.NewRouter(a.API)
-	router.Handle("GET /health", func(*http.Request) (any, error) {
+	// Anyone may ask whether the server is up; only people signed in learn
+	// its version, which would otherwise tell an attacker which known bugs
+	// to try.
+	router.Handle("GET /health", func(r *http.Request) (any, error) {
+		if auth.From(r) == nil {
+			return map[string]string{"status": "ok"}, nil
+		}
 		return map[string]string{"status": "ok", "version": version.Number}, nil
 	})
 	a.authRoutes(router)
+	a.mfaRoutes(router)
 	a.metadataRoutes(router)
 	a.recordRoutes(router)
 	a.attachmentRoutes(router)
@@ -39,6 +50,7 @@ func (a *App) router() *api.Router {
 	a.userRoutes(router)
 	a.tokenRoutes(router)
 	a.auditRoutes(router)
+	a.overviewRoutes(router)
 	a.brandingRoutes(router)
 	a.importRoutes(router)
 	a.formRoutes(router)
@@ -47,9 +59,33 @@ func (a *App) router() *api.Router {
 	a.viewRoutes(router)
 	a.formViewRoutes(router)
 	a.dashboardRoutes(router)
+	a.homeRoutes(router)
+	a.navRoutes(router)
 	a.eventRoutes(router)
 	a.emailRoutes(router)
 	a.pluginRoutes(router)
 	a.recordEmailRoutes(router)
+	a.navigationRoutes(router)
 	return router
+}
+
+// securityHeaders are set on every response before a handler runs, so a
+// handler that serves stored content can tighten them (attachments add a
+// sandbox policy) but none starts without them.
+//
+//   - nosniff: a browser takes the declared type and never guesses HTML.
+//   - frame-ancestors and X-Frame-Options: only the app may frame itself, so
+//     another site cannot overlay the signed-in app to trick clicks.
+//   - Referrer-Policy: record ids in the app's URLs stay off other sites.
+//   - Strict-Transport-Security, on HTTPS only: the browser refuses to come
+//     back over plain HTTP.
+func (a *App) securityHeaders(w http.ResponseWriter, r *http.Request) {
+	headers := w.Header()
+	headers.Set("X-Content-Type-Options", "nosniff")
+	headers.Set("Content-Security-Policy", "frame-ancestors 'self'")
+	headers.Set("X-Frame-Options", "SAMEORIGIN")
+	headers.Set("Referrer-Policy", "same-origin")
+	if a.BrowserIsOnHTTPS(r) {
+		headers.Set("Strict-Transport-Security", "max-age=31536000")
+	}
 }

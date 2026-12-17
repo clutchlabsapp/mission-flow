@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -37,7 +38,19 @@ func (a *App) adminLayout(r *http.Request) (any, error) {
 	if err != nil || layout != nil {
 		return layout, err
 	}
-	return meta.GeneratedLayout(*schema), nil
+	return a.generatedLayout(r.Context(), *schema)
+}
+
+// generatedLayout is the layout an object has until one is saved: every
+// field, and a related list for each lookup that points at it.
+func (a *App) generatedLayout(ctx context.Context, schema meta.ObjectSchema) (meta.LayoutDef, error) {
+	layout := meta.GeneratedLayout(schema)
+	all, err := store.Schemas(ctx, a.DB)
+	if err != nil {
+		return layout, err
+	}
+	layout.RelatedLists = meta.RelatedListsTo(schema.APIName, all)
+	return layout, nil
 }
 
 func (a *App) saveLayout(r *http.Request) (any, error) {

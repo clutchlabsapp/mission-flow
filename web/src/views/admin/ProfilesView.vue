@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
+import { useUnsavedGuard } from '../../unsaved'
 import type { FieldAccess, ObjectDetail, ObjectPermission, PermissionSet } from '../../types'
 
 interface ProfileDTO {
@@ -10,6 +12,9 @@ interface ProfileDTO {
   name: string
   description?: string | null
   permissions: PermissionSet
+  requireMfa: boolean
+  /** 'admin' for the built-in Admin profile, which cannot be deleted. */
+  builtin?: string
   userCount: number
 }
 
@@ -21,11 +26,29 @@ const notice = ref('')
 
 const permissionKeys: (keyof ObjectPermission)[] = ['create', 'read', 'edit', 'delete', 'viewAll', 'modifyAll']
 
+const route = useRoute()
+// Ticked boxes are a draft until Save profile.
+const { dirty, markSaved, confirmLeave } = useUnsavedGuard(() => selected.value)
+
 async function load() {
   profiles.value = await api.get<ProfileDTO[]>('/admin/profiles')
+  await openFromLink()
 }
 
+/** A link with ?profile=<id>, such as from the search box, opens that profile. */
+async function openFromLink() {
+  const wanted = route.query.profile
+  const profile = profiles.value.find((p) => p.id === wanted)
+  if (!profile || selected.value?.id === profile.id) return
+  await select(profile)
+  await nextTick()
+  document.getElementById('profile-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+watch(() => route.query.profile, openFromLink)
+
 async function select(profile: ProfileDTO) {
+  // Opening another profile replaces the one on screen, changes and all.
+  if (selected.value && selected.value.id !== profile.id && dirty.value && !confirmLeave()) return
   notice.value = ''
   // Fill in every object before rendering: a profile stores only the objects
   // it was given, and the checkboxes bind straight to this map.
@@ -41,6 +64,7 @@ async function select(profile: ProfileDTO) {
     }
   }
   selected.value = draft
+  markSaved()
 }
 
 function fieldAccess(objectApiName: string, fieldApiName: string): FieldAccess {
@@ -59,8 +83,10 @@ async function save() {
       name: selected.value!.name,
       description: selected.value!.description,
       permissions: selected.value!.permissions,
+      requireMfa: selected.value!.requireMfa,
     })
     notice.value = 'Profile saved.'
+    markSaved()
     await load()
   } catch (e) {
     error.value = (e as Error).message
@@ -89,13 +115,17 @@ onMounted(load)
   <div class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>Name</th><th>Description</th><th>Users</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Description</th><th>Users</th><th>Two-step sign-in</th><th></th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
-            <td>{{ profile.name }}</td>
+            <td>
+              {{ profile.name }}
+              <span v-if="profile.builtin" class="badge rounded-pill bg-body-secondary text-body-secondary">Built in</span>
+            </td>
             <td class="muted">{{ profile.description }}</td>
             <td>{{ profile.userCount }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">Edit permissions</button></td>
+            <td>{{ profile.requireMfa ? 'Required' : 'Optional' }}</td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? 'Edit' : 'Edit permissions' }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -103,12 +133,38 @@ onMounted(load)
   </div></div>
 
   <template v-if="selected">
-    <div class="page-header">
+    <div id="profile-editor" class="page-header">
       <h1>{{ selected.name }}</h1>
       <button class="btn btn-primary" @click="save">Save profile</button>
     </div>
 
-    <div v-for="object in session.objects" :key="object.apiName" class="card"><div class="card-body">
+    <div class="card"><div class="card-body">
+      <div class="section-title">Sign-in</div>
+      <label class="require-mfa">
+        <input
+          v-model="selected.requireMfa" class="form-check-input" type="checkbox"
+          :disabled="!session.mfa?.available && !selected.requireMfa"
+        />
+        Require two-step sign-in
+      </label>
+      <p class="muted">
+        People on this profile type a code from an authenticator app after their password. Anyone who has not set
+        it up is signed out when you save, and sets it up when they next sign in.
+      </p>
+      <p v-if="!session.mfa?.available" class="muted">
+        Not available until the server's encryption key (ENCRYPTION_KEY) is set.
+      </p>
+    </div></div>
+
+    <div v-if="selected.builtin === 'admin'" class="card"><div class="card-body">
+      <div class="section-title">Permissions</div>
+      <p class="muted">
+        People on the Admin profile are administrators: they can see and change everything, and they see Setup.
+        There are no permissions to set. This profile is built in, so it can't be renamed or deleted.
+      </p>
+    </div></div>
+
+    <div v-for="object in selected.builtin === 'admin' ? [] : session.objects" :key="object.apiName" class="card"><div class="card-body">
       <div class="section-title">
         {{ object.labelPlural }}
         <HelpTip
@@ -158,3 +214,7 @@ onMounted(load)
     </div></div>
   </template>
 </template>
+
+<style scoped>
+.require-mfa { display: flex; gap: 8px; align-items: center; color: var(--text); margin-bottom: 6px; }
+</style>

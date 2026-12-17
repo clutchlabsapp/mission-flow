@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -104,6 +105,28 @@ func TestDetachDeletesTheLastCopy(t *testing.T) {
 	}
 	if n := countRows(t, f, `SELECT COUNT(*) FROM events WHERE type = 'fileDetached'`); n != 2 {
 		t.Errorf("detach events = %d", n)
+	}
+}
+
+// A help picture with the same bytes as a record's file shares the stored
+// file, so taking the file off the record must keep it.
+func TestDetachKeepsAFileHelpShows(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	s := f.as(meID, nil)
+	one, err := s.Attach(ctx, f.schemas["account"], f.mine, pdf("x"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.d.Write.ExecContext(ctx, `INSERT INTO file_links (id, file_id, role, name) VALUES ($1, $2, 'help', 'x.png')`,
+		f.d.ID(db.NewID()), f.d.ID(one.Attachment.FileID)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Detach(ctx, f.schemas["account"], f.mine, one.Attachment.ID); err != nil {
+		t.Fatal(err)
+	}
+	if n := countRows(t, f, `SELECT COUNT(*) FROM files`); n != 1 {
+		t.Error("the help picture's file was deleted")
 	}
 }
 

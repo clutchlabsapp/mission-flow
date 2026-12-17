@@ -1,0 +1,95 @@
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
+
+/** What a sidebar link opens. */
+export type NavItemType = 'page' | 'object' | 'view' | 'dashboard' | 'form' | 'screen' | 'help' | 'link' | 'record'
+
+/** A sidebar link as it is saved. */
+export interface NavItem {
+  type: NavItemType
+  ref: string
+  title?: string
+}
+
+/** A sidebar link as the server resolved it for the person looking: `to` is
+ *  a path in the app, `href` an address opened in a new tab. */
+export interface NavLink {
+  type: NavItemType
+  ref: string
+  title: string
+  to?: string
+  href?: string
+}
+
+export interface NavGroup {
+  title: string
+  items: NavItem[]
+}
+
+export interface NavGroupOut {
+  title: string
+  items: NavLink[]
+}
+
+export const navTypeLabels: Record<NavItemType, string> = {
+  page: 'App page',
+  object: 'Object',
+  view: 'View',
+  dashboard: 'Dashboard',
+  form: 'Form',
+  screen: 'Plugin screen',
+  help: 'Help page',
+  link: 'Web link',
+  record: 'Record',
+}
+
+/** The pin for the page a route shows, or null for a page that can't be
+ *  pinned (editors and setup screens). A help page is pinned by its id,
+ *  which the route doesn't hold; `helpSlug` says which page to look up. */
+export function pinFor(route: RouteLocationNormalizedLoaded): { item?: NavItem; helpSlug?: string } | null {
+  const p = route.params as Record<string, string | string[] | undefined>
+  const one = (key: string) => (Array.isArray(p[key]) ? (p[key] as string[]).join('/') : (p[key] as string | undefined)) ?? ''
+  switch (route.name) {
+    case 'home': return { item: { type: 'page', ref: 'home' } }
+    case 'views': return { item: { type: 'page', ref: 'views' } }
+    case 'dashboards': return { item: { type: 'page', ref: 'dashboards' } }
+    case 'entries': return { item: { type: 'page', ref: 'entries' } }
+    case 'help': return one('slug') ? { helpSlug: one('slug') } : { item: { type: 'page', ref: 'help' } }
+    case 'object-list': return { item: { type: 'object', ref: one('object') } }
+    case 'record-detail': return { item: { type: 'record', ref: `${one('object')}/${one('id')}` } }
+    case 'view-run': return { item: { type: 'view', ref: one('id') } }
+    case 'dashboard': return { item: { type: 'dashboard', ref: one('id') } }
+    case 'plugin-screen': return { item: { type: 'screen', ref: `${one('plugin')}/${one('screen')}` } }
+    default: return null
+  }
+}
+
+/** Whether two links name the same thing. Ids are compared without case,
+ *  since the server writes them in capitals. */
+export function sameItem(a: { type: string; ref: string }, b: { type: string; ref: string }): boolean {
+  return a.type === b.type && a.ref.toLowerCase() === b.ref.toLowerCase()
+}
+
+/** Moves an entry of a list from one place to another, returning a new list. */
+export function moved<T>(list: T[], from: number, to: number): T[] {
+  const out = list.slice()
+  if (from < 0 || from >= out.length || to < 0 || to >= out.length) return out
+  const [item] = out.splice(from, 1)
+  out.splice(to, 0, item)
+  return out
+}
+
+/** A saved sidebar, shared by the profiles it lists. */
+export interface SidebarDef {
+  id: string
+  name: string
+  description?: string
+  groups: NavGroup[]
+  isDefault: boolean
+  profiles: string[]
+  updatedAt?: string
+}
+
+/** Something a sidebar can link to, with the profiles that can open it. */
+export interface SidebarOption extends NavLink {
+  profiles: string[]
+}

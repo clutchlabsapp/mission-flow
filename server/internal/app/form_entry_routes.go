@@ -10,12 +10,68 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// Entries are seen and moved between statuses by administrators only.
+// Entries are seen and moved between statuses by administrators and by
+// the people whose profile a form names (forms.Form.EntriesOpenTo). Only
+// administrators delete them.
 func (a *App) formEntryRoutes(router *api.Router) {
-	router.Handle("GET /api/admin/forms/{id}/entries", a.formEntries)
-	router.Handle("GET /api/admin/forms/{id}/entries/{entry}", a.formEntry)
-	router.Handle("PATCH /api/admin/forms/{id}/entries/{entry}", a.updateFormEntry)
-	router.Handle("DELETE /api/admin/forms/{id}/entries/{entry}", a.deleteFormEntry)
+	router.Handle("GET /api/entry-forms", a.entryForms)
+	router.Handle("GET /api/entry-forms/{id}", a.entryForm)
+	router.Handle("GET /api/entry-forms/{id}/entries", a.formEntries)
+	router.Handle("GET /api/entry-forms/{id}/entries/{entry}", a.formEntry)
+	router.Handle("PATCH /api/entry-forms/{id}/entries/{entry}", a.updateFormEntry)
+	router.Handle("DELETE /api/entry-forms/{id}/entries/{entry}", a.deleteFormEntry)
+}
+
+// entryForms are the forms whose entries the caller may see, by name.
+func (a *App) entryForms(r *http.Request) (any, error) {
+	caller, err := auth.Require(r)
+	if err != nil {
+		return nil, err
+	}
+	all, err := forms.List(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := forms.EntryCounts(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	out := []formSummary{}
+	for _, f := range all {
+		if f.EntriesOpenTo(caller) {
+			out = append(out, summarizeForm(f, counts[f.ID]))
+		}
+	}
+	return out, nil
+}
+
+// findEntryForm is the form at {id}, when the caller may see its entries.
+func (a *App) findEntryForm(r *http.Request) (*forms.Form, *auth.Context, error) {
+	caller, err := auth.Require(r)
+	if err != nil {
+		return nil, nil, err
+	}
+	f, err := forms.ByID(r.Context(), a.DB, r.PathValue("id"))
+	if err != nil {
+		return nil, nil, err
+	}
+	if f == nil {
+		return nil, nil, api.Fail(http.StatusNotFound, "Form not found")
+	}
+	if !f.EntriesOpenTo(caller) {
+		return nil, nil, api.Fail(http.StatusForbidden, "You can't see this form's entries")
+	}
+	return f, caller, nil
+}
+
+// entryForm is a form as its entries page needs it.
+func (a *App) entryForm(r *http.Request) (any, error) {
+	f, _, err := a.findEntryForm(r)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := forms.EntryCounts(r.Context(), a.DB)
+	return summarizeForm(*f, counts[f.ID]), err
 }
 
 type entryBody struct {
@@ -24,7 +80,7 @@ type entryBody struct {
 	UpdatedAt   *api.Time `json:"updatedAt,omitempty"`
 }
 
-// entryJSON is the entry as an administrator reads it, its encrypted
+// entryJSON is the entry as those who may see it read it, its encrypted
 // answers opened.
 func (a *App) entryJSON(f forms.Form, e forms.Entry) entryBody {
 	e.Data = forms.OpenAnswers(a.Cipher, f, e.Data)
@@ -42,7 +98,7 @@ type entryPage struct {
 
 // formEntries takes status, page and pageSize (default 50), newest first.
 func (a *App) formEntries(r *http.Request) (any, error) {
-	f, caller, err := a.findForm(r)
+	f, caller, err := a.findEntryForm(r)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +122,7 @@ func (a *App) formEntries(r *http.Request) (any, error) {
 }
 
 func (a *App) findEntry(r *http.Request) (*forms.Form, *forms.Entry, *auth.Context, error) {
-	f, caller, err := a.findForm(r)
+	f, caller, err := a.findEntryForm(r)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -106,11 +162,15 @@ func (a *App) updateFormEntry(r *http.Request) (any, error) {
 	return a.entryJSON(*f, *e), nil
 }
 
-// deleteFormEntry erases an entry; nothing can bring it back.
+// deleteFormEntry erases an entry; nothing can bring it back. Only an
+// administrator may.
 func (a *App) deleteFormEntry(r *http.Request) (any, error) {
 	f, e, caller, err := a.findEntry(r)
 	if err != nil {
 		return nil, err
+	}
+	if !caller.IsAdmin {
+		return nil, api.Fail(http.StatusForbidden, "Only administrators can delete entries")
 	}
 	if err := forms.DeleteEntry(r.Context(), a.DB, *f, *e, caller.Actor()); err != nil {
 		return nil, err

@@ -15,7 +15,8 @@ import (
 )
 
 // Forms are built by administrators and filled in by anyone with the link.
-// Entries are kept apart from records, and only administrators see them.
+// Entries are kept apart from records. Administrators see them, and so do
+// the profiles each form names; see form_entry_routes.go.
 func (a *App) formRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/forms", a.adminForms)
 	router.Handle("POST /api/admin/forms", a.createForm)
@@ -84,6 +85,8 @@ type formInput struct {
 	Slug       string           `json:"slug"`
 	Definition forms.Definition `json:"definition"`
 	IsActive   *bool            `json:"isActive"`
+	// EntryProfiles, when sent, replaces the profiles that see entries.
+	EntryProfiles *[]string `json:"entryProfiles"`
 }
 
 // applyForm checks the input and copies it onto the form.
@@ -95,6 +98,13 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 	forms.Normalize(&f.Definition)
 	if err := forms.Validate(*f); err != nil {
 		return err
+	}
+	if input.EntryProfiles != nil {
+		profiles, err := a.knownProfiles(ctx, *input.EntryProfiles)
+		if err != nil {
+			return err
+		}
+		f.EntryProfiles = profiles
 	}
 	schemas, err := a.newRecordService(&auth.Context{IsAdmin: true}).Schemas(ctx)
 	if err != nil {
@@ -296,4 +306,31 @@ func (a *App) confirmEntry(ctx context.Context, f forms.Form, entry forms.Entry,
 	if err := a.queueEmail(ctx, &m); err != nil {
 		a.Log.Error("form confirmation not queued", "form", f.Slug, "error", err)
 	}
+}
+
+// knownProfiles is ids as their profiles have them, each once, refusing one
+// that names no profile.
+func (a *App) knownProfiles(ctx context.Context, ids []string) ([]string, error) {
+	all, err := store.Profiles(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		found := ""
+		for _, p := range all {
+			if strings.EqualFold(p.ID, id) {
+				found = p.ID
+			}
+		}
+		if found == "" {
+			return nil, api.Fail(http.StatusBadRequest, "No profile has the id '"+id+"'")
+		}
+		if !seen[found] {
+			seen[found] = true
+			out = append(out, found)
+		}
+	}
+	return out, nil
 }

@@ -17,6 +17,7 @@
 #   docker compose run --rm mission-flow seed       # add back starter objects you deleted
 #   docker compose run --rm mission-flow reindex    # rebuild the search and field indexes
 #   docker compose run --rm mission-flow rekey      # re-encrypt with a new ENCRYPTION_KEY
+#   docker compose run --rm mission-flow reset-mfa --email someone@example.org  # for a lost phone
 #   docker compose run --rm mission-flow --help     # everything the binary can do
 
 services:
@@ -42,7 +43,7 @@ services:
       # records the real client address rather than Caddy's.
       TRUSTED_PROXY: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-changeme123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
       EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
       # The key for encrypted fields: at least 32 characters. Make one with

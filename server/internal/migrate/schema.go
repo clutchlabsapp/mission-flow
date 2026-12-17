@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 )
@@ -10,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns}
 }
 
 func timestamps() []Column {
@@ -369,7 +370,8 @@ var tables = []Table{
 		{Name: "ip", Type: Text},
 	}},
 
-	// Files are stored once by hash; attachments link them to records.
+	// Files are stored once by hash; attachments link them to records (and
+	// become file_links in 0011_fewer_tables).
 	{Name: "files", Unique: [][]string{{"sha256"}}, Columns: []Column{
 		IDColumn,
 		{Name: "sha256", Type: Text, Required: true},
@@ -474,3 +476,246 @@ func createSearchIndex(ctx context.Context, tx *Tx) error {
 	}
 	return tx.Exec(ctx, "RELEASE SAVEPOINT pg_trgm")
 }
+
+// hashedSessions signs everyone out once: sessions are now stored by the
+// hash of their token, so the plain tokens stored before can never match
+// again and are only a risk while they sit in the database.
+var hashedSessions = Migration{Name: "0007_hashed_sessions", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, "DELETE FROM user_sessions")
+}}
+
+// userKinds marks the users plugins act as by a column of their own, not by
+// their email address, which a person's account could also be given. A
+// plugin user is one the installer made (its unusable password) or one a
+// plugin's code names. Each is locked: inactive, not an admin, no password,
+// no sessions and no tokens.
+var userKinds = Migration{Name: "0008_user_kinds", Prepare: func(ctx context.Context, tx *Tx) error {
+	const plugins = "(SELECT id FROM users WHERE password_hash = '!plugin' " +
+		"UNION SELECT user_id FROM plugin_code WHERE user_id IS NOT NULL)"
+	return tx.Exec(ctx,
+		AddColumnSQL("users", Column{Name: "kind", Type: Text, Required: true, Default: "'person'"}, tx.DB.Flavor),
+		"UPDATE users SET kind = 'plugin', is_active = FALSE, is_admin = FALSE, password_hash = '!plugin' WHERE id IN "+plugins,
+		"DELETE FROM user_sessions WHERE user_id IN "+plugins,
+		"UPDATE api_tokens SET is_active = FALSE WHERE user_id IN "+plugins)
+}}
+
+// viaPlugin marks a change a person made through a plugin's screen with the
+// plugin, in the event feed and the field history.
+var viaPlugin = Migration{Name: "0009_via_plugin", Prepare: func(ctx context.Context, tx *Tx) error {
+	column := Column{Name: "via_plugin", Type: Text}
+	return tx.Exec(ctx, AddColumnSQL("events", column, tx.DB.Flavor), AddColumnSQL("field_history", column, tx.DB.Flavor))
+}}
+
+// pagesSchema adds pages: home pages and sidebars. Each is built once and
+// shared by the profiles that point at it; a profile pointing at none gets
+// the default page of that kind. It also gives each person their pins.
+var pagesSchema = Migration{Name: "0010_pages", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, pageTables...); err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	if err := tx.Exec(ctx,
+		AddColumnSQL("profiles", Column{Name: "home_page_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
+		AddColumnSQL("profiles", Column{Name: "sidebar_id", Type: UUID, References: "pages", OnDelete: "SET NULL"}, f),
+		// The pages a person pinned to the top of their sidebar, in order.
+		AddColumnSQL("users", Column{Name: "pins", Type: JSON}, f),
+		// At most one default page of each kind.
+		"CREATE UNIQUE INDEX pages_one_default ON pages (kind) WHERE is_default",
+	); err != nil {
+		return err
+	}
+	return tx.Exec(ctx, pageKindChecks(f)...)
+}}
+
+// pageKindChecks make the database itself refuse a profile whose home page
+// is a sidebar, or whose sidebar is a home page, and a page changing kind.
+// A foreign key can only say the page exists.
+func pageKindChecks(f db.Flavor) []string {
+	const wrongKind = "A profile can only use a home page as its home page and a sidebar as its sidebar"
+	const kindFixed = "A page cannot change kind"
+	if f == db.Postgres {
+		return []string{
+			`CREATE FUNCTION profile_page_kinds() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF (NEW.home_page_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.home_page_id) IS DISTINCT FROM 'home')
+					OR (NEW.sidebar_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.sidebar_id) IS DISTINCT FROM 'sidebar') THEN
+					RAISE EXCEPTION '` + wrongKind + `';
+				END IF;
+				RETURN NEW;
+			END $$`,
+			`CREATE TRIGGER profiles_page_kinds BEFORE INSERT OR UPDATE OF home_page_id, sidebar_id ON profiles
+				FOR EACH ROW EXECUTE PROCEDURE profile_page_kinds()`,
+			`CREATE FUNCTION page_kind_fixed() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN
+				IF NEW.kind <> OLD.kind THEN
+					RAISE EXCEPTION '` + kindFixed + `';
+				END IF;
+				RETURN NEW;
+			END $$`,
+			`CREATE TRIGGER pages_kind_fixed BEFORE UPDATE OF kind ON pages
+				FOR EACH ROW EXECUTE PROCEDURE page_kind_fixed()`,
+		}
+	}
+	when := `WHEN (NEW.home_page_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.home_page_id) IS NOT 'home')
+		OR (NEW.sidebar_id IS NOT NULL AND (SELECT kind FROM pages WHERE id = NEW.sidebar_id) IS NOT 'sidebar')
+		BEGIN SELECT RAISE(ABORT, '` + wrongKind + `'); END`
+	return []string{
+		`CREATE TRIGGER profiles_page_kinds_insert BEFORE INSERT ON profiles ` + when,
+		`CREATE TRIGGER profiles_page_kinds_update BEFORE UPDATE OF home_page_id, sidebar_id ON profiles ` + when,
+		`CREATE TRIGGER pages_kind_fixed BEFORE UPDATE OF kind ON pages WHEN NEW.kind <> OLD.kind
+			BEGIN SELECT RAISE(ABORT, '` + kindFixed + `'); END`,
+	}
+}
+
+var pageTables = []Table{
+	{Name: "pages", Columns: columns([]Column{
+		IDColumn,
+		// kind is home or sidebar.
+		{Name: "kind", Type: Text, Required: true},
+		{Name: "name", Type: Text, Required: true},
+		{Name: "description", Type: Text},
+		// layout is a home page's columns; a sidebar has none.
+		{Name: "layout", Type: Text},
+		// content is a home page's columns of items, or a sidebar's groups.
+		{Name: "content", Type: JSON, Required: true},
+		{Name: "is_default", Type: Bool, Required: true, Default: "FALSE"},
+		{Name: "created_by", Type: UUID},
+	}, timestamps())},
+}
+
+// fewerTables folds three small tables into others: a plugin's code into its
+// row in plugins, and the branding and the encryption key check, each a
+// single row, into settings; the logo becomes a setting of its own.
+var fewerTables = Migration{Name: "0011_fewer_tables", Prepare: func(ctx context.Context, tx *Tx) error {
+	if err := tx.Create(ctx, append(settingsTables, fileLinkTables...)...); err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	code := func(column string) string {
+		return "(SELECT c." + column + " FROM plugin_code c WHERE c.plugin_id = plugins.plugin_id)"
+	}
+	branding := `json_object('appName', app_name, 'defaultMode', default_mode, 'light', json(light), 'dark', json(dark))`
+	logo := `json_object('type', logo_type)`
+	check := `json_quote(value)`
+	if f == db.Postgres {
+		branding = `jsonb_build_object('appName', app_name, 'defaultMode', default_mode, 'light', light, 'dark', dark)`
+		logo = `jsonb_build_object('type', logo_type)`
+		check = `to_jsonb(value)`
+	}
+	return tx.Exec(ctx,
+		AddColumnSQL("plugins", Column{Name: "logic", Type: Text}, f),
+		AddColumnSQL("plugins", Column{Name: "sources", Type: JSON}, f),
+		// user_id is who the plugin's code acts as: a user of its own that
+		// cannot sign in, so its changes show as the plugin's.
+		AddColumnSQL("plugins", Column{Name: "user_id", Type: UUID, References: "users", OnDelete: "SET NULL"}, f),
+		`UPDATE plugins SET logic = `+code("logic")+`, sources = `+code("sources")+`, user_id = `+code("user_id"),
+		`INSERT INTO settings (name, value, updated_at) SELECT 'branding', `+branding+`, updated_at FROM branding`,
+		`INSERT INTO settings (name, value, data, updated_at) SELECT 'logo', `+logo+`, logo, updated_at FROM branding
+			WHERE logo IS NOT NULL AND logo_type IS NOT NULL`,
+		`INSERT INTO settings (name, value, updated_at) SELECT 'encryptionCheck', `+check+`, created_at FROM encryption_check LIMIT 1`,
+		`DROP TABLE plugin_code`,
+		`DROP TABLE branding`,
+		`DROP TABLE encryption_check`,
+		`INSERT INTO file_links (id, file_id, object_api_name, record_id, role, position, created_by, created_at)
+			SELECT id, file_id, object_api_name, record_id, role, position, attached_by, created_at FROM attachments`,
+		`INSERT INTO file_links (id, file_id, name, role, position, created_by, created_at)
+			SELECT id, file_id, name, 'help', 0, uploaded_by, created_at FROM help_images`,
+		`DROP TABLE attachments`,
+		`DROP TABLE help_images`,
+		"CREATE INDEX file_links_record_idx ON file_links (object_api_name, record_id)",
+		"CREATE INDEX file_links_file_idx ON file_links (file_id)",
+	)
+}}
+
+// droppedTables are made by earlier migrations and gone after fewerTables.
+var droppedTables = []string{"plugin_code", "branding", "encryption_check", "attachments", "help_images"}
+
+var fileLinkTables = []Table{
+	// Where each stored file is used: on a record (listed with it, or shown
+	// inside its text), or as a picture help pages show by name. A file
+	// nothing links to is deleted.
+	{Name: "file_links", Unique: [][]string{{"file_id", "record_id"}, {"name"}}, Columns: []Column{
+		IDColumn,
+		{Name: "file_id", Type: UUID, Required: true, References: "files", OnDelete: "CASCADE"},
+		// role is attachment or inline for a record's file, help for a
+		// help picture.
+		{Name: "role", Type: Text, Required: true},
+		// A record's file: the record, and its place among the record's files.
+		{Name: "object_api_name", Type: Text},
+		{Name: "record_id", Type: UUID},
+		{Name: "position", Type: Int, Required: true, Default: "0"},
+		// A help picture: the name pages show it by.
+		{Name: "name", Type: Text},
+		{Name: "created_by", Type: UUID},
+		{Name: "created_at", Type: DateTime},
+	}},
+}
+
+var settingsTables = []Table{
+	// One row per setting the whole app has, such as the branding. data
+	// holds a setting's file, such as the logo.
+	{Name: "settings", Unique: [][]string{{"name"}}, Columns: []Column{
+		{Name: "name", Type: Text, Required: true},
+		{Name: "value", Type: JSON, Required: true},
+		{Name: "data", Type: Bytes},
+		{Name: "updated_at", Type: DateTime},
+	}},
+}
+
+// entryProfiles lets profiles besides administrators see and process a
+// form's entries: the profiles, by id, each form names.
+var entryProfiles = Migration{Name: "0012_entry_profiles", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, AddColumnSQL("forms", Column{Name: "entry_profiles", Type: JSON, Required: true, Default: "'[]'"}, tx.DB.Flavor))
+}}
+
+// mfaSchema adds two-step sign-in: a code from an authenticator app after
+// the password. Each person's secret is stored encrypted, like an encrypted
+// field; recovery codes only as hashes. A profile can require it.
+var mfaSchema = Migration{Name: "0013_mfa", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		// The secret in use, sealed; NULL while two-step sign-in is off.
+		AddColumnSQL("users", Column{Name: "mfa_secret", Type: Text}, f),
+		// A secret being set up, sealed, until a code from it is confirmed.
+		AddColumnSQL("users", Column{Name: "mfa_pending", Type: Text}, f),
+		AddColumnSQL("users", Column{Name: "mfa_enabled_at", Type: DateTime}, f),
+		// The 30-second step of the last code accepted, so no code works twice.
+		AddColumnSQL("users", Column{Name: "mfa_last_step", Type: Int}, f),
+		// Unused recovery codes' SHA-256 hashes, one per line.
+		AddColumnSQL("users", Column{Name: "mfa_recovery", Type: Text}, f),
+		AddColumnSQL("profiles", Column{Name: "require_mfa", Type: Bool, Required: true, Default: "FALSE"}, f))
+}}
+
+// adminProfile makes administrators a built-in profile, Admin, that cannot be
+// deleted, and requires two-step sign-in by default. Being on it is what
+// makes someone an administrator; users.is_admin follows it. Everyone who
+// was an administrator moves onto it. A profile someone had already named
+// Admin keeps its people and permissions, under another name.
+var adminProfile = Migration{Name: "0014_admin_profile", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	if err := tx.Exec(ctx,
+		// What a built-in profile is for: 'admin', or NULL for the rest.
+		AddColumnSQL("profiles", Column{Name: "builtin", Type: Text}, f),
+		"UPDATE profiles SET name = name || ' (before the built-in Admin)' WHERE name = 'Admin'"); err != nil {
+		return err
+	}
+	id := tx.DB.ID(db.NewID())
+	now := tx.DB.Time(time.Now())
+	if _, err := tx.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, require_mfa, builtin, created_at, updated_at)
+		VALUES ($1, 'Admin', 'Administrators: they can see and change everything, including Setup', '{"objects":{},"fields":{}}', TRUE, 'admin', $2, $2)`,
+		id, now); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE users SET profile_id = $1 WHERE is_admin = TRUE AND kind = 'person'`, id)
+	return err
+}}
+
+// userPronouns lets each person say their pronouns and how to say their
+// name. Pronouns come from the Person object's pronouns choices; NULL is
+// not said.
+var userPronouns = Migration{Name: "0015_user_pronouns", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		AddColumnSQL("users", Column{Name: "pronouns", Type: Text}, f),
+		AddColumnSQL("users", Column{Name: "name_pronunciation", Type: Text}, f))
+}}

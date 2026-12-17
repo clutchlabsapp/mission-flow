@@ -2,8 +2,10 @@
 //
 // Until 1.0.0, a minor release (0.2.0) may change how things work, and a
 // patch release (0.1.1) only fixes them. From 1.0.0 on, only a major release
-// may break what worked before. Raise Number for each release, and add the
-// release to CHANGELOG.md.
+// may break what worked before. A release's number comes from its git tag:
+// the build sets Number from the tag (v1.2.3 gives 1.2.3), so the image tag
+// and the number the app reports always agree. Add each release to
+// CHANGELOG.md.
 package version
 
 import (
@@ -11,8 +13,10 @@ import (
 	"strings"
 )
 
-// Number is this release.
-const Number = "0.1.0"
+// Number is this release, set at build time with
+// -ldflags "-X .../version.Number=1.2.3". A build without it, such as go run
+// or the tests, reports the number below.
+var Number = "0.1.0"
 
 // Commit is the git commit the binary was built from, set at build time with
 // -ldflags "-X .../version.Commit=abc1234". Empty in a development build.

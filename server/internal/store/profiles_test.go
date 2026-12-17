@@ -27,13 +27,32 @@ func TestUsersAndProfiles(t *testing.T) {
 	if err := CreateUser(ctx, d, &again); err != ErrEmailTaken {
 		t.Errorf("same email: %v", err)
 	}
+	// IsAdmin follows the profile, whatever the caller sets.
 	ada.Name, ada.IsAdmin = "Ada L", true
 	if err := UpdateUser(ctx, d, &ada); err != nil {
 		t.Fatal(err)
 	}
 	users, err := Users(ctx, d)
-	if err != nil || len(users) != 1 || users[0].Name != "Ada L" || !users[0].IsAdmin || *users[0].ProfileName != "Sales" {
+	if err != nil || len(users) != 1 || users[0].Name != "Ada L" || users[0].IsAdmin || *users[0].ProfileName != "Sales" {
 		t.Errorf("users = %+v, %v", users, err)
+	}
+	adminID, err := AdminProfileID(ctx, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ada.ProfileID = &adminID
+	if err := UpdateUser(ctx, d, &ada); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := UserByID(ctx, d, ada.ID); !u.IsAdmin || !u.MFARequired || *u.ProfileName != "Admin" {
+		t.Errorf("on the Admin profile = %+v", u)
+	}
+	ada.ProfileID = &sales.ID
+	if err := UpdateUser(ctx, d, &ada); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := UserByID(ctx, d, ada.ID); u.IsAdmin {
+		t.Error("still an administrator off the Admin profile")
 	}
 	found, err := ProfileByID(ctx, d, sales.ID)
 	if err != nil || found.UserCount != 1 || !found.Permissions.Objects["deal"].Read {
@@ -49,10 +68,17 @@ func TestUsersAndProfiles(t *testing.T) {
 	if err := SaveProfile(ctx, d, &sales); err != nil {
 		t.Fatal(err)
 	}
+	ada.ProfileID = nil
+	if err := UpdateUser(ctx, d, &ada); err != nil {
+		t.Fatal(err)
+	}
 	if err := DeleteProfile(ctx, d, sales.ID); err != nil {
 		t.Fatal(err)
 	}
-	if list, _ := Profiles(ctx, d); len(list) != 0 {
-		t.Errorf("profiles = %+v", list)
+	if err := DeleteProfile(ctx, d, adminID); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := Profiles(ctx, d); len(list) != 1 || !list[0].IsAdmin() {
+		t.Errorf("only the built-in Admin profile is left: %+v", list)
 	}
 }

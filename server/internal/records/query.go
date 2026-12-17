@@ -3,6 +3,7 @@ package records
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -44,6 +45,15 @@ func IsSystemField(name string) bool {
 type Query struct {
 	Schema  meta.ObjectSchema
 	Dialect Dialect
+	// Now is the moment date filters count from; zero means the real time.
+	Now time.Time
+}
+
+func (q Query) now() time.Time {
+	if q.Now.IsZero() {
+		return time.Now()
+	}
+	return q.Now
 }
 
 func (q Query) unknownField(name string) error {
@@ -96,6 +106,9 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 		return sqlq.Frag{}, api.Fail(http.StatusBadRequest,
 			fmt.Sprintf("'%s' is %s, so it cannot be filtered on", field.Label, why))
 	}
+	if filter.Op.IsRelativeDate() {
+		return q.dateRange(filter)
+	}
 	multi := isField && field.Type == meta.TypeMultipicklist
 	text := meta.DisplayString(filter.Value)
 
@@ -127,11 +140,11 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 		if err != nil {
 			return lhs, err
 		}
-		pattern := text + "%"
+		pattern := EscapeLike(text) + "%"
 		if filter.Op == meta.OpContains {
 			pattern = "%" + pattern
 		}
-		return sqlq.Q("(", lhs, ") "+q.Dialect.Like()+" ", sqlq.Arg(pattern)), nil
+		return q.Dialect.Like(lhs, pattern), nil
 
 	case meta.OpIncludes:
 		values := []string{text}
@@ -184,6 +197,55 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 	return sqlq.Q("(", lhs, ") "+op+" ", rhs), err
 }
 
+// dateRange is a filter that compares with today, as a range of days. Dates
+// and moments are stored as ISO text, so a day compares with either as
+// text: a moment on the last day sorts before the day after it.
+func (q Query) dateRange(filter meta.ViewFilter) (sqlq.Frag, error) {
+	field, _ := q.Schema.Field(filter.Field)
+	if err := CheckDateFilter(filter, field, IsSystemField(filter.Field)); err != nil {
+		return sqlq.Frag{}, err
+	}
+	from, to, _ := filter.DateRange(q.now())
+	if system, ok := systemColumns[filter.Field]; ok {
+		parts := []sqlq.Frag{}
+		for _, bound := range []struct{ day, op string }{{from, " >= "}, {to, " < "}} {
+			if bound.day != "" {
+				t, _ := meta.ParseDate(bound.day)
+				parts = append(parts, sqlq.Q(system.column+bound.op, sqlq.Arg(q.Dialect.Flavor.Time(t))))
+			}
+		}
+		return sqlq.Join(" AND ", parts), nil
+	}
+	lhs, err := q.textExpression(filter.Field)
+	if err != nil {
+		return lhs, err
+	}
+	parts := []sqlq.Frag{sqlq.Q("(", lhs, ") IS NOT NULL"), sqlq.Q("(", lhs, ") <> ''")}
+	if from != "" {
+		parts = append(parts, sqlq.Q("(", lhs, ") >= ", sqlq.Arg(from)))
+	}
+	if to != "" {
+		parts = append(parts, sqlq.Q("(", lhs, ") < ", sqlq.Arg(to)))
+	}
+	return sqlq.Join(" AND ", parts), nil
+}
+
+// CheckDateFilter refuses a filter that compares with today on a field
+// that holds no date, or with a number of days that is not one.
+func CheckDateFilter(filter meta.ViewFilter, field meta.FieldDef, system bool) error {
+	if system {
+		if systemColumns[filter.Field].kind != systemTime {
+			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date, so it cannot be compared with today", filter.Field))
+		}
+	} else if t := field.ValueType(); t != meta.TypeDate && t != meta.TypeDatetime {
+		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date, so it cannot be compared with today", field.Label))
+	}
+	if _, _, err := filter.DateRange(time.Now()); err != nil {
+		return api.Fail(http.StatusBadRequest, err.Error())
+	}
+	return nil
+}
+
 // typedArg binds the value to match the cast in Expression.
 func (q Query) typedArg(name string, value any) (sqlq.Frag, error) {
 	if IsSystemField(name) {
@@ -227,11 +289,23 @@ func (q Query) systemArg(name string, value any) (sqlq.Frag, error) {
 // goes through its FTS5 table; Postgres uses ILIKE, served by trigram
 // indexes. Terms too short for trigrams scan on both.
 func (q Query) Search(term string) sqlq.Frag {
-	searchable := q.Schema.SearchableFields()
-	if len(searchable) == 0 {
-		return sqlq.Text("TRUE")
+	return q.SearchIn(term, nil)
+}
+
+// SearchIn is Search over only the fields given, for a caller who cannot see
+// every searchable field: matching a hidden one would reveal its contents.
+// Nil means all of them. A subset cannot use the search index, which holds
+// every searchable field run together, so it scans.
+func (q Query) SearchIn(term string, fields []meta.FieldDef) sqlq.Frag {
+	searchable := fields
+	if fields == nil {
+		searchable = q.Schema.SearchableFields()
 	}
-	if q.Dialect.Flavor == db.SQLite && CanUseIndex(term) {
+	// Nothing to look in matches nothing: a search is never ignored.
+	if len(searchable) == 0 {
+		return sqlq.Text("FALSE")
+	}
+	if fields == nil && q.Dialect.Flavor == db.SQLite && CanUseIndex(term) {
 		return sqlq.Text("id IN (SELECT record_id FROM "+SearchTable+
 			" WHERE object_api_name = ? AND body MATCH ?)", q.Schema.APIName, MatchExpression(term))
 	}
@@ -241,14 +315,15 @@ func (q Query) Search(term string) sqlq.Frag {
 		if err != nil {
 			continue
 		}
-		parts = append(parts, sqlq.Q("(", lhs, ") "+q.Dialect.Like()+" ", sqlq.Arg("%"+term+"%")))
+		parts = append(parts, q.Dialect.Like(lhs, "%"+EscapeLike(term)+"%"))
 	}
 	return sqlq.Join(" OR ", parts)
 }
 
 // OrderBy sorts by each field in turn, blanks last. Formula fields have no
-// column and encrypted ones no order, so they are skipped rather than
-// failing the list. Nothing sortable gives an empty fragment.
+// column, so a list sorted by one is sorted after reading, see workedOut;
+// encrypted ones have no order, so they are skipped rather than failing
+// the list. Nothing sortable gives an empty fragment.
 func (q Query) OrderBy(sorts []meta.ViewSort) (sqlq.Frag, error) {
 	var parts []sqlq.Frag
 	for _, sort := range sorts {

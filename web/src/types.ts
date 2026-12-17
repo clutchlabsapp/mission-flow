@@ -150,11 +150,14 @@ export interface RecordPage {
   total: number
   page: number
   pageSize: number
+  /** Set when more records matched than were read to work out calculated fields. */
+  checkedOnly?: number
 }
 
 export type FilterOperator =
   | 'eq' | 'ne' | 'lt' | 'lte' | 'gt' | 'gte'
   | 'contains' | 'startsWith' | 'includes' | 'isNull' | 'notNull'
+  | 'today' | 'lastDays' | 'nextDays' | 'thisWeek' | 'thisMonth' | 'thisYear' | 'beforeToday' | 'afterToday'
 
 export interface ViewFilter {
   field: string
@@ -253,6 +256,43 @@ export interface UserPublic {
   isActive: boolean
   profileID?: string | null
   profileName?: string | null
+  /** Two-step sign-in is set up; the profile requires it. */
+  mfaEnabled?: boolean
+  mfaRequired?: boolean
+  pronouns?: string
+  namePronunciation?: string
+}
+
+/** The signed-in person's two-step sign-in. */
+export interface MfaStatus {
+  /** False on a server without ENCRYPTION_KEY: it cannot be set up. */
+  available: boolean
+  enabled: boolean
+  required: boolean
+  recoveryCodesLeft: number
+}
+
+/** The password step's answer when a code is needed next: type a code, or
+ *  set two-step sign-in up because the profile requires it. */
+export interface MfaChallenge {
+  mfa: 'code' | 'enroll'
+  ticket: string
+}
+
+/** A new secret being set up: a QR code to scan, and the same secret as
+ *  text to type in by hand. */
+export interface MfaSetupInfo {
+  secret: string
+  url: string
+  qr: string
+  issuer: string
+  account: string
+}
+
+/** Recovery codes, shown once; and the person, when setup signed them in. */
+export interface MfaConfirmed {
+  recoveryCodes: string[]
+  user?: UserPublic
 }
 
 export interface PermissionSet {
@@ -445,6 +485,8 @@ export interface FormSummary {
   definition: FormDefinition
   isActive: boolean
   entries: number
+  /** Profiles, by id, whose people see and process the entries. */
+  entryProfiles: string[]
   updatedAt?: string
 }
 
@@ -500,4 +542,42 @@ export function formDetail(fields: FieldDef[], label = 'Entries'): ObjectDetail 
     permission: { create: false, read: true, edit: false, delete: false, viewAll: true, modifyAll: false },
     fieldAccess: {},
   }
+}
+
+export type HomeItemType = 'view' | 'dashboard' | 'form' | 'newRecord'
+
+/** One piece of a home page, as an administrator sets it. */
+export interface HomeItem {
+  type: HomeItemType
+  /** A view, dashboard or form's id, or for a new record the object's API name. */
+  ref: string
+  title?: string | null
+  /** How many of a view's rows show. */
+  rows?: number
+}
+
+/** A home page, as the builder edits it. */
+export interface HomePageDef {
+  id: string
+  name: string
+  layout: string
+  regions: HomeItem[][]
+  isDefault: boolean
+  profiles: string[]
+  updatedAt?: string
+}
+
+/** One piece of a home page as the person opening it sees it. */
+export interface HomeBlock extends HomeItem {
+  name: string
+  object?: string
+  slug?: string
+}
+
+/** The caller's home page, holding only what they may see. */
+export interface HomeOut {
+  id: string
+  name: string
+  layout: string
+  regions: HomeBlock[][]
 }

@@ -2,9 +2,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
-	"errors"
 	"strconv"
 	"time"
 
@@ -58,46 +55,55 @@ func (b *Branding) Public() PublicBranding {
 	return p
 }
 
-// brandingID is the one row's id, so reads never have to guess.
-const brandingID = "00000000-0000-0000-0000-0000000000B1"
-
 // DefaultBranding is a fresh install's look.
 func DefaultBranding() Branding {
 	return Branding{AppName: "Mission Flow", DefaultMode: ThemeSystem,
 		Light: Palette{Accent: "#1b7f6b", Sidebar: "#08312a"}, Dark: Palette{Accent: "#3dbb9e", Sidebar: "#101c1a"}}
 }
 
-// CurrentBranding reads the branding, or the defaults before any is saved.
-func CurrentBranding(ctx context.Context, d *db.DB) (Branding, error) {
-	b := DefaultBranding()
-	var light, dark []byte
-	var updated db.NullTime
-	var logoType sql.NullString
-	err := d.Read.QueryRowContext(ctx, `SELECT app_name, default_mode, light, dark, logo, logo_type, updated_at FROM branding WHERE id = $1`,
-		d.ID(brandingID)).Scan(&b.AppName, &b.DefaultMode, &light, &dark, &b.Logo, &logoType, &updated)
-	if errors.Is(err, sql.ErrNoRows) {
-		return DefaultBranding(), nil
-	}
-	if err != nil {
-		return b, err
-	}
-	b.LogoType, b.UpdatedAt = text(logoType), updated.Time
-	if err := json.Unmarshal(light, &b.Light); err != nil {
-		return b, err
-	}
-	return b, json.Unmarshal(dark, &b.Dark)
+// brandingSetting is the look as its setting keeps it. The logo is a
+// setting of its own, so saving one never undoes the other.
+type brandingSetting struct {
+	AppName     string    `json:"appName"`
+	DefaultMode ThemeMode `json:"defaultMode"`
+	Light       Palette   `json:"light"`
+	Dark        Palette   `json:"dark"`
 }
 
-// SaveBranding writes the one branding row.
+// logoSetting is the logo's type; its bytes are the setting's file.
+type logoSetting struct {
+	Type string `json:"type"`
+}
+
+// CurrentBranding reads the branding, or the defaults before any is saved.
+// UpdatedAt is when the logo last changed.
+func CurrentBranding(ctx context.Context, d *db.DB) (Branding, error) {
+	b := DefaultBranding()
+	saved := brandingSetting{AppName: b.AppName, DefaultMode: b.DefaultMode, Light: b.Light, Dark: b.Dark}
+	if _, _, _, err := Setting(ctx, d, "branding", &saved); err != nil {
+		return b, err
+	}
+	b.AppName, b.DefaultMode, b.Light, b.Dark = saved.AppName, saved.DefaultMode, saved.Light, saved.Dark
+	var logo logoSetting
+	data, updated, found, err := Setting(ctx, d, "logo", &logo)
+	if err != nil || !found || data == nil || logo.Type == "" {
+		return b, err
+	}
+	b.Logo, b.LogoType, b.UpdatedAt = data, &logo.Type, updated
+	return b, nil
+}
+
+// SaveBranding writes the name, mode and colours. It leaves the logo alone.
 func SaveBranding(ctx context.Context, d *db.DB, b *Branding) error {
-	light, _ := json.Marshal(b.Light)
-	dark, _ := json.Marshal(b.Dark)
-	b.UpdatedAt = time.Now()
-	_, err := d.Write.ExecContext(ctx, `INSERT INTO branding (id, app_name, default_mode, light, dark, logo, logo_type, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (id) DO UPDATE SET app_name = excluded.app_name, default_mode = excluded.default_mode,
-			light = excluded.light, dark = excluded.dark, logo = excluded.logo, logo_type = excluded.logo_type,
-			updated_at = excluded.updated_at`,
-		d.ID(brandingID), b.AppName, string(b.DefaultMode), string(light), string(dark), b.Logo, b.LogoType, d.Time(b.UpdatedAt))
-	return err
+	return SaveSetting(ctx, d.Write, d, "branding",
+		brandingSetting{AppName: b.AppName, DefaultMode: b.DefaultMode, Light: b.Light, Dark: b.Dark}, nil, time.Now())
+}
+
+// SaveLogo writes the logo, or removes it when logo is nil.
+func SaveLogo(ctx context.Context, d *db.DB, logo []byte, contentType string) error {
+	if logo == nil {
+		_, err := d.Write.ExecContext(ctx, `DELETE FROM settings WHERE name = $1`, "logo")
+		return err
+	}
+	return SaveSetting(ctx, d.Write, d, "logo", logoSetting{Type: contentType}, logo, time.Now())
 }

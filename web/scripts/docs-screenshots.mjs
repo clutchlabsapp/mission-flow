@@ -14,6 +14,7 @@
 // — or set CHROMIUM_PATH to use a Chromium you already have.
 
 import { execFileSync, spawn } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -28,7 +29,7 @@ const APP = process.env.APP_BIN ?? join(ROOT, 'bin/mission-flow')
 const WEB_ROOT = join(ROOT, 'web/dist')
 const PORT = Number(process.env.DOCS_PORT ?? 8189)
 const BASE = `http://127.0.0.1:${PORT}`
-const ADMIN = { email: 'admin@missionflow.local', password: 'changeme123' }
+const ADMIN = { email: 'admin@missionflow.local', password: 'docs-screenshots-only' }
 const only = new Set(process.argv.slice(2))
 
 for (const [path, hint] of [[APP, 'cd server && go build -o ../bin/mission-flow .'], [join(WEB_ROOT, 'index.html'), 'cd web && npm run build']]) {
@@ -100,7 +101,28 @@ function upload(path, file, type) {
   return call('POST', path, null, { form })
 }
 
-await post('/auth/login', ADMIN)
+/** The 6-digit code an authenticator app would show for a base32 secret, for
+ *  the 30-second step `step` ahead of now. */
+function totp(secret, step = 0) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+  let bits = ''
+  for (const ch of secret.replace(/[\s=]/g, '').toUpperCase()) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0')
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + step))
+  const hash = createHmac('sha1', key).update(counter).digest()
+  const at = hash[hash.length - 1] & 0xf
+  return String((hash.readUInt32BE(at) & 0x7fffffff) % 1e6).padStart(6, '0')
+}
+
+// The Admin profile requires two-step sign-in, so the first sign-in sets it
+// up, as a new administrator would, with the secret the app hands out.
+const signIn = await post('/auth/login', ADMIN)
+if (signIn?.mfa === 'enroll') {
+  const setup = await post('/auth/mfa/setup', { ticket: signIn.ticket })
+  ADMIN.secret = setup.secret
+  await post('/auth/mfa/confirm', { ticket: signIn.ticket, code: totp(setup.secret) })
+}
 
 // --- the sample organisation --------------------------------------------------
 
@@ -129,16 +151,16 @@ for (const [key, data] of [
 ]) ids[key] = await create('group', data)
 
 // Mei starts out a little different, so her History has changes to show.
-ids.mei = await create('person', { firstName: 'Mei', lastName: 'Chen', email: 'mei@chenfamily.example.org', phone: '512-555-0100', primaryGroup: ids.chens, personType: 'volunteer' })
-for (const [key, first, last, phone, group, type] of [
-  ['wei', 'Wei', 'Chen', '0101', 'chens', 'supporter'],
-  ['ada', 'Ada', 'Okafor', '0102', 'okafors', 'board'],
-  ['tomas', 'Tomas', 'Reyes', '0103', 'riverside', 'volunteer'],
-  ['grace', 'Grace', 'Lin', '0104', 'brightFutures', 'staff'],
-  ['daniel', 'Daniel', 'Osei', '0105', 'northside', 'supporter'],
+ids.mei = await create('person', { firstName: 'Mei', lastName: 'Chen', pronouns: 'she/her', namePronunciation: 'MAY chen', email: 'mei@chenfamily.example.org', phone: '512-555-0100', primaryGroup: ids.chens, personType: 'volunteer' })
+for (const [key, first, last, phone, group, type, pronouns] of [
+  ['wei', 'Wei', 'Chen', '0101', 'chens', 'supporter', 'he/him'],
+  ['ada', 'Ada', 'Okafor', '0102', 'okafors', 'board', 'she/her'],
+  ['tomas', 'Tomas', 'Reyes', '0103', 'riverside', 'volunteer', 'they/them'],
+  ['grace', 'Grace', 'Lin', '0104', 'brightFutures', 'staff', 'she/they'],
+  ['daniel', 'Daniel', 'Osei', '0105', 'northside', 'supporter', 'he/him'],
 ]) {
   ids[key] = await create('person', {
-    firstName: first, lastName: last, email: `${first}.${last}@example.org`.toLowerCase(),
+    firstName: first, lastName: last, pronouns, email: `${first}.${last}@example.org`.toLowerCase(),
     phone: `512-555-${phone}`, primaryGroup: ids[group], personType: type,
   })
 }
@@ -282,8 +304,8 @@ for (const [values, status] of [
   [{ name: 'Daniel Reyes', email: 'daniel@example.org', guests: [{ guest: 'Daniel Reyes', meal: 'Fish' }, { guest: 'Lucia Reyes', meal: 'Vegetarian' }] }, 'New'],
 ]) {
   await post('/forms/gala/submit', { values })
-  const [latest] = (await get(`/admin/forms/${ids.galaForm}/entries`)).entries
-  if (status !== 'New') await patch(`/admin/forms/${ids.galaForm}/entries/${latest.id}`, { status })
+  const [latest] = (await get(`/entry-forms/${ids.galaForm}/entries`)).entries
+  if (status !== 'New') await patch(`/entry-forms/${ids.galaForm}/entries/${latest.id}`, { status })
 }
 ids.mealsView = (await view('Gala meals', 'A line per guest, counted by meal', {
   objectApiName: '', form: { id: ids.galaForm, rows: 'guests' },
@@ -329,6 +351,31 @@ for (const [name, email, profile] of [
 }
 await post('/admin/tokens', { name: 'n8n — nightly sync', userId: users['Integration Service'], expiresAt: '2027-01-31T00:00:00Z' })
 await post('/admin/tokens', { name: 'Windmill', userId: users['Integration Service'] })
+
+// A sidebar the coordinators share, and a few pins for the admin, so the
+// nav shot shows a Pinned group.
+const navItem = (type, ref, title) => ({ type, ref, ...(title ? { title } : {}) })
+ids.sidebar = (await post('/admin/sidebars', {
+  name: 'Volunteer team', profiles: [profiles['Volunteer Coordinator']],
+  groups: [
+    { title: '', items: [navItem('page', 'home')] },
+    { title: 'Volunteers', items: [navItem('object', 'person'), navItem('object', 'task'), navItem('object', 'interaction')] },
+    { title: 'Events', items: [navItem('object', 'initiative'), navItem('form', ids.galaForm, 'Gala sign-up')] },
+    { title: 'Help', items: [navItem('page', 'help'), navItem('link', 'https://hopewell.example.org/handbook', 'Volunteer handbook')] },
+  ],
+})).id
+await put('/nav/pins', { pins: [navItem('record', `person/${ids.mei}`), navItem('record', `initiative/${ids.gala}`), navItem('view', ids.byStage)] })
+
+// A home page for staff. It is not the default, so the admin's home (the
+// 'home' shot) keeps the plain object cards.
+ids.homePage = (await post('/admin/home-pages', {
+  name: 'Staff home', layout: '25-50-25', isDefault: false, profiles: [profiles['Standard User']],
+  regions: [
+    [{ type: 'newRecord', ref: 'task', title: 'Add a task' }],
+    [{ type: 'dashboard', ref: ids.dashboard }],
+    [{ type: 'view', ref: allTasks.id, title: 'Due next', rows: 5 }, { type: 'view', ref: allPeople.id, title: 'People', rows: 5 }],
+  ],
+})).id
 
 await post(`/views/${ids.byStage}/exported`, { rows: 4 })
 
@@ -410,6 +457,24 @@ shot('signin', async () => {
   await save('signin', page)
 })
 
+shot('signin-code', async () => {
+  // After the password, an administrator is asked for the code from their app.
+  const page = await open({ signedIn: false })
+  await visit(page, '/login')
+  await page.locator('input[type=email]').fill(ADMIN.email)
+  await page.locator('input[type=password]').fill(ADMIN.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('Code from your authenticator app').waitFor()
+  await settle(page)
+  await save('signin-code', page)
+})
+
+shot('account', async () => {
+  const page = await open()
+  await visit(page, '/account')
+  await save('my-account', page, { fullPage: true })
+})
+
 shot('home', async () => {
   const page = await open()
   await visit(page, '/')
@@ -426,7 +491,7 @@ shot('people-list', async () => {
 })
 
 shot('page-sort', async () => {
-  // Full Name is a formula: it sorts the loaded page only, and says so.
+  // Full Name is a formula: the server works it out to sort the whole list.
   const page = await open({ height: 620 })
   await visit(page, '/o/person')
   await page.locator('thead th', { hasText: 'Full Name' }).click()
@@ -554,7 +619,7 @@ shot('form-pages', async () => {
   await save('forms-list', page)
   await visit(page, `/admin/forms/${ids.galaForm}`)
   await save('form-builder', page)
-  await visit(page, `/admin/forms/${ids.galaForm}/entries`)
+  await visit(page, `/entries/${ids.galaForm}`)
   await save('form-entries', page)
   await visit(page, `/views/${ids.mealsView}`)
   await save('form-entry-report', page, { fullPage: true })
@@ -612,9 +677,16 @@ shot('dashboards', async () => {
   await save('dashboard-builder', page, { fullPage: true })
 })
 
+shot('admin-overview', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, '/admin')
+  await page.waitForSelector('.overview-tile')
+  await save('admin-overview', page, { fullPage: true })
+})
+
 shot('objects', async () => {
   const page = await open()
-  await visit(page, '/admin')
+  await visit(page, '/admin/objects')
   await save('admin-object-manager', page)
   await visit(page, '/admin/objects/transaction')
   await save('admin-object-builder', page, { fullPage: true })
@@ -704,6 +776,23 @@ shot('email', async () => {
   await visit(mei, `/o/person/${ids.mei}`)
   await card(mei, 'Emails').locator('.email-row').first().click()
   await save('record-emails', card(mei, 'Emails'))
+})
+
+shot('home-pages', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, `/admin/home-pages/${ids.homePage}`)
+  await save('home-page-builder', page, { fullPage: true })
+  // Preview as an admin; the note saying it is a preview is not the point.
+  await visit(page, `/?page=${ids.homePage}`)
+  await page.addStyleTag({ content: '.alert-info { display: none }' })
+  await page.waitForTimeout(500)
+  await save('home-page', page, { fullPage: true })
+})
+
+shot('sidebar-builder', async () => {
+  const page = await open({ height: 900 })
+  await visit(page, `/admin/sidebars/${ids.sidebar}`)
+  await save('sidebar-builder', page, { fullPage: true })
 })
 
 shot('branding', async () => {

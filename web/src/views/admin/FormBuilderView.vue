@@ -24,6 +24,10 @@ const slug = ref('')
 const slugTouched = ref(false)
 const isActive = ref(true)
 const entries = ref(0)
+/** Profiles, by id, whose people see and process the entries. */
+const entryProfiles = ref<string[]>([])
+const profiles = ref<{ id: string; name: string }[]>([])
+api.get<{ id: string; name: string }[]>('/admin/profiles').then((list) => { profiles.value = list })
 const definition = ref<FormDefinition>(blankDefinition())
 const error = ref('')
 const saved = ref(false)
@@ -63,6 +67,7 @@ async function copyEmbed() {
 
 const { markSaved } = useUnsavedGuard(() => ({
   name: name.value, slug: slug.value, isActive: isActive.value, definition: definition.value,
+  entryProfiles: entryProfiles.value,
 }))
 
 const namesOf = (d: FormDefinition) =>
@@ -148,6 +153,7 @@ async function load() {
   error.value = ''
   if (isNew.value) {
     definition.value = blankDefinition()
+    entryProfiles.value = []
     savedNames.value = new Set()
   } else {
     const form = await api.get<FormSummary>(`/admin/forms/${route.params.id}`)
@@ -156,6 +162,7 @@ async function load() {
     slugTouched.value = true
     isActive.value = form.isActive
     entries.value = form.entries
+    entryProfiles.value = [...(form.entryProfiles ?? [])]
     definition.value = JSON.parse(JSON.stringify(form.definition))
     savedNames.value = namesOf(form.definition)
   }
@@ -288,7 +295,7 @@ async function save() {
   error.value = ''
   saved.value = false
   try {
-    const body = { name: name.value, slug: slug.value, isActive: isActive.value, definition: cleaned() }
+    const body = { name: name.value, slug: slug.value, isActive: isActive.value, entryProfiles: entryProfiles.value, definition: cleaned() }
     const form = isNew.value
       ? await api.post<FormSummary>('/admin/forms', body)
       : await api.put<FormSummary>(`/admin/forms/${route.params.id}`, body)
@@ -318,7 +325,7 @@ watch(() => route.params.id, () => {
       <h1>{{ isNew ? 'New Form' : name || 'Edit Form' }}</h1>
       <div v-if="!isNew" class="sub btn-row">
         <a :href="`/f/${slug}`" target="_blank" rel="noopener">Open the form</a>
-        <router-link :to="`/admin/forms/${route.params.id}/entries`">{{ entries }} {{ entries === 1 ? 'entry' : 'entries' }}</router-link>
+        <router-link :to="`/entries/${route.params.id}`">{{ entries }} {{ entries === 1 ? 'entry' : 'entries' }}</router-link>
       </div>
     </div>
     <div class="btn-row">
@@ -524,6 +531,18 @@ watch(() => route.params.id, () => {
       <button class="btn btn-outline-danger" :disabled="definition.statuses.length === 1" @click="definition.statuses.splice(i, 1)">Remove</button>
     </div>
     <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">Add a status</button>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">
+      Who sees entries
+      <HelpTip text="Administrators always see every form's entries. People in the profiles ticked here also see this form's entries under Form entries, change their status and report on them. Only administrators delete entries. Answers to encrypted questions are shown to them too." label="Help for who sees entries" />
+    </div>
+    <div v-if="!profiles.length" class="muted">There are no profiles yet. Add one in <router-link to="/admin/profiles">Setup › Profiles</router-link>.</div>
+    <label v-for="p in profiles" :key="p.id" class="form-check">
+      <input class="form-check-input" type="checkbox" :value="p.id" v-model="entryProfiles" />
+      {{ p.name }}
+    </label>
   </div></div>
 
   <div class="card"><div class="card-body">

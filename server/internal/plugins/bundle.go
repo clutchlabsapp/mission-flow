@@ -39,6 +39,7 @@ export const http = Object.freeze({
 export const store = Object.freeze({
   get: (key) => call("store.get", key),
   set: (key, value) => call("store.set", key, value === undefined ? null : value),
+  getShared: (key) => call("store.getShared", key),
 });
 export class ValidationError extends Error {
   constructor(errors) {

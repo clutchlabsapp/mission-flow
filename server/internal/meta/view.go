@@ -1,5 +1,11 @@
 package meta
 
+import (
+	"fmt"
+	"math"
+	"time"
+)
+
 // FilterOperator is how a filter compares a field with its value.
 type FilterOperator string
 
@@ -16,11 +22,78 @@ const (
 	OpIncludes FilterOperator = "includes"
 	OpIsNull   FilterOperator = "isNull"
 	OpNotNull  FilterOperator = "notNull"
+
+	// Date operators compare with today, so a view keeps up by itself.
+	// lastDays and nextDays take a number of days as their value.
+	OpToday       FilterOperator = "today"
+	OpLastDays    FilterOperator = "lastDays"
+	OpNextDays    FilterOperator = "nextDays"
+	OpThisWeek    FilterOperator = "thisWeek"
+	OpThisMonth   FilterOperator = "thisMonth"
+	OpThisYear    FilterOperator = "thisYear"
+	OpBeforeToday FilterOperator = "beforeToday"
+	OpAfterToday  FilterOperator = "afterToday"
 )
+
+// MaximumRelativeDays is the most days lastDays and nextDays reach: ten
+// years.
+const MaximumRelativeDays = 3660
 
 func (o *FilterOperator) UnmarshalJSON(data []byte) error {
 	return decodeEnum(data, o, OpEq, OpNe, OpLt, OpLte, OpGt, OpGte,
-		OpContains, OpStartsWith, OpIncludes, OpIsNull, OpNotNull)
+		OpContains, OpStartsWith, OpIncludes, OpIsNull, OpNotNull,
+		OpToday, OpLastDays, OpNextDays, OpThisWeek, OpThisMonth, OpThisYear, OpBeforeToday, OpAfterToday)
+}
+
+// IsRelativeDate is true for the operators that compare with today.
+func (o FilterOperator) IsRelativeDate() bool {
+	switch o {
+	case OpToday, OpLastDays, OpNextDays, OpThisWeek, OpThisMonth, OpThisYear, OpBeforeToday, OpAfterToday:
+		return true
+	}
+	return false
+}
+
+// DateRange is the days a relative date filter matches, as now's UTC date
+// sees them, the same today a formula's TODAY() gives: From is the first
+// day and To the day after the last, either blank when the range is open
+// on that side. Both are YYYY-MM-DD, so a date or a moment compares with
+// them as text. The week starts on Monday. Last and next N days both
+// include today.
+func (f ViewFilter) DateRange(now time.Time) (from, to string, err error) {
+	today := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
+	day := func(t time.Time) string { return t.Format(DateLayout) }
+	days := func() (int, error) {
+		n, ok := DoubleValue(f.Value)
+		if !ok || n != math.Trunc(n) || n < 0 || n > MaximumRelativeDays {
+			return 0, fmt.Errorf("'%s' needs a whole number of days from 0 to %d", f.Op, MaximumRelativeDays)
+		}
+		return int(n), nil
+	}
+	switch f.Op {
+	case OpToday:
+		return day(today), day(today.AddDate(0, 0, 1)), nil
+	case OpLastDays:
+		n, err := days()
+		return day(today.AddDate(0, 0, -n)), day(today.AddDate(0, 0, 1)), err
+	case OpNextDays:
+		n, err := days()
+		return day(today), day(today.AddDate(0, 0, n+1)), err
+	case OpThisWeek:
+		monday := today.AddDate(0, 0, -((int(today.Weekday()) + 6) % 7))
+		return day(monday), day(monday.AddDate(0, 0, 7)), nil
+	case OpThisMonth:
+		first := today.AddDate(0, 0, 1-today.Day())
+		return day(first), day(first.AddDate(0, 1, 0)), nil
+	case OpThisYear:
+		first := time.Date(today.Year(), 1, 1, 0, 0, 0, 0, time.UTC)
+		return day(first), day(first.AddDate(1, 0, 0)), nil
+	case OpBeforeToday:
+		return "", day(today), nil
+	case OpAfterToday:
+		return day(today.AddDate(0, 0, 1)), "", nil
+	}
+	return "", "", fmt.Errorf("'%s' does not compare with today", f.Op)
 }
 
 // ViewFilter narrows a view to records whose field passes the comparison.

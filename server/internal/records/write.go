@@ -246,7 +246,7 @@ func (s *Service) requireUser(ctx context.Context, q sqlq.Querier, id string) er
 // validator checks writes to schema inside tx. It loads the other objects
 // only when a rule reads through a lookup.
 func (s *Service) validator(ctx context.Context, tx sqlq.Querier, schema meta.ObjectSchema) (Validator, error) {
-	v := Validator{Schema: schema, Dialect: s.dialect(), DB: tx, Cipher: s.Cipher}
+	v := Validator{Schema: schema, Dialect: s.dialect(), DB: tx, Cipher: s.Cipher, Caller: s.Caller}
 	for _, rule := range schema.ValidationRules {
 		if rule.Active && len(formula.SourceRelationshipPaths(rule.Condition)) > 0 {
 			schemas, err := s.Schemas(ctx)

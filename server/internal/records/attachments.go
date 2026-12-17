@@ -131,7 +131,7 @@ func (s *Service) Detach(ctx context.Context, schema meta.ObjectSchema, recordID
 			return errAttachmentNotFound
 		}
 		var fileID db.NullID
-		err := tx.QueryRowContext(ctx, `SELECT file_id FROM attachments WHERE id = $1 AND object_api_name = $2 AND record_id = $3`,
+		err := tx.QueryRowContext(ctx, `SELECT file_id FROM file_links WHERE id = $1 AND object_api_name = $2 AND record_id = $3`,
 			s.DB.Flavor.ID(attachmentID), schema.APIName, s.DB.Flavor.ID(recordID)).Scan(&fileID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errAttachmentNotFound
@@ -146,7 +146,7 @@ func (s *Service) Detach(ctx context.Context, schema meta.ObjectSchema, recordID
 		if file, err = s.fileByID(ctx, tx, fileID.ID, false); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM attachments WHERE id = $1`, s.DB.Flavor.ID(attachmentID)); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM file_links WHERE id = $1`, s.DB.Flavor.ID(attachmentID)); err != nil {
 			return err
 		}
 		if err := deleteUnusedFiles(ctx, tx, s.DB.Flavor, []string{fileID.ID}); err != nil {
@@ -172,9 +172,9 @@ func (s *Service) Attachments(ctx context.Context, schema meta.ObjectSchema, rec
 	if !Visible(s.Caller, schema, row.OwnerID) {
 		return nil, errNotFound
 	}
-	rows, err := s.DB.Read.QueryContext(ctx, `SELECT a.id, a.file_id, f.filename, f.content_type, f.size, a.role, a.attached_by, a.created_at,
-		(SELECT COUNT(*) FROM attachments o WHERE o.file_id = a.file_id) - 1
-		FROM attachments a JOIN files f ON f.id = a.file_id
+	rows, err := s.DB.Read.QueryContext(ctx, `SELECT a.id, a.file_id, f.filename, f.content_type, f.size, a.role, a.created_by, a.created_at,
+		(SELECT COUNT(*) FROM file_links o WHERE o.file_id = a.file_id AND o.record_id IS NOT NULL) - 1
+		FROM file_links a JOIN files f ON f.id = a.file_id
 		WHERE a.object_api_name = $1 AND a.record_id = $2
 		ORDER BY a.position, a.created_at`, schema.APIName, s.DB.Flavor.ID(row.ID))
 	if err != nil {
@@ -242,7 +242,7 @@ func (s *Service) fileReadable(ctx context.Context, fileID string) (bool, error)
 		return false, err
 	}
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT a.object_api_name, r.owner_id
-		FROM attachments a JOIN records r ON r.id = a.record_id AND r.object_api_name = a.object_api_name
+		FROM file_links a JOIN records r ON r.id = a.record_id AND r.object_api_name = a.object_api_name
 		WHERE a.file_id = $1 AND r.deleted_at IS NULL`, s.DB.Flavor.ID(fileID))
 	if err != nil {
 		return false, err
@@ -325,12 +325,12 @@ func (s *Service) storeFile(ctx context.Context, tx *sql.Tx, upload Upload) (Sto
 func (s *Service) link(ctx context.Context, tx *sql.Tx, schema meta.ObjectSchema, recordID, fileID string, role AttachmentRole) (bool, error) {
 	var count, existing int
 	err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(CASE WHEN file_id = $3 THEN 1 END)
-		FROM attachments WHERE object_api_name = $1 AND record_id = $2`,
+		FROM file_links WHERE object_api_name = $1 AND record_id = $2`,
 		schema.APIName, s.DB.Flavor.ID(recordID), s.DB.Flavor.ID(fileID)).Scan(&count, &existing)
 	if err != nil || existing > 0 {
 		return false, err
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO attachments (id, file_id, object_api_name, record_id, role, position, attached_by, created_at)
+	_, err = tx.ExecContext(ctx, `INSERT INTO file_links (id, file_id, object_api_name, record_id, role, position, created_by, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		s.DB.Flavor.ID(db.NewID()), s.DB.Flavor.ID(fileID), schema.APIName, s.DB.Flavor.ID(recordID),
 		string(role), count, s.DB.Flavor.ID(s.Caller.UserID), s.DB.Flavor.Time(time.Now()))
@@ -356,10 +356,10 @@ func (s *Service) fileEvent(ctx context.Context, tx *sql.Tx, kind string, schema
 		ownerID = s.DB.Flavor.ID(*row.OwnerID)
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO events
-		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, via_plugin)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 		s.DB.Flavor.Time(time.Now()), schema.APIName, kind, s.DB.Flavor.ID(row.ID),
-		string(actor.Kind), actorID, ownerID, string(data))
+		string(actor.Kind), actorID, ownerID, string(data), actor.Via)
 	return err
 }
 
@@ -373,6 +373,6 @@ func deleteUnusedFiles(ctx context.Context, q sqlq.Querier, flavor db.Flavor, id
 		args[i] = sqlq.Arg(flavor.ID(id))
 	}
 	_, err := sqlq.Q("DELETE FROM files WHERE id IN (", sqlq.Join(", ", args),
-		") AND NOT EXISTS (SELECT 1 FROM attachments WHERE attachments.file_id = files.id)").Exec(ctx, q)
+		") AND NOT EXISTS (SELECT 1 FROM file_links WHERE file_links.file_id = files.id)").Exec(ctx, q)
 	return err
 }

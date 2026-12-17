@@ -6,6 +6,7 @@ import { session } from '../session'
 import FieldPicker, { type FieldOption } from '../components/FieldPicker.vue'
 import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
+import { DATE_OPERATORS, isDateField, needsDays, takesValue } from '../dateFilters'
 import { useUnsavedGuard } from '../unsaved'
 import { blankView, formDetail } from '../types'
 import type {
@@ -72,17 +73,18 @@ const { markSaved } = useUnsavedGuard(() => ({
   visibleToProfiles: visibleToProfiles.value,
   isDefault: isDefault.value,
 }))
-/// Grouping and totals happen in the database, so a calculated field — worked
-/// out per record after the read — cannot be used for either.
-/// A repeating section has no one value; a view of a form shows a line per
-/// row of one instead.
-const storedFields = computed(() => availableFields.value.filter((f) => f.type !== 'formula' && !f.encrypted && f.type !== 'repeat'))
-/// An encrypted value is stored differently every time, so the database has
-/// nothing to compare or order by: such fields can be columns, nothing more.
-const filterableFields = computed(() => availableFields.value.filter((f) => !f.encrypted && f.type !== 'repeat'))
+/// What a view can filter, sort, group and total by. A calculated field
+/// counts: the server works it out for each record when a view uses it. An
+/// encrypted value is stored differently every time, so there is nothing to
+/// compare or order by: such fields can be columns, nothing more. A repeating
+/// section has no one value; a view of a form shows a line per row instead.
+const comparableFields = computed(() => availableFields.value.filter((f) => !f.encrypted && f.type !== 'repeat'))
 const encryptedLabels = computed(() => availableFields.value.filter((f) => f.encrypted).map((f) => f.label))
+const NUMBER_TYPES = ['number', 'currency', 'percent']
+/// A calculated field that does not say what it gives may give numbers.
 const numberFields = computed(() =>
-  storedFields.value.filter((f) => ['number', 'currency', 'percent'].includes(f.type)))
+  comparableFields.value.filter((f) =>
+    NUMBER_TYPES.includes(f.type) || (f.type === 'formula' && (!f.formulaReturnType || NUMBER_TYPES.includes(f.formulaReturnType)))))
 const canAddGrouping = computed(() => definition.value.summarizeBy.length < 2)
 
 /// Own fields, then each lookup's fields under the lookup's name. A related
@@ -128,7 +130,7 @@ async function loadForm(id: string, rows?: string) {
 
 async function load() {
   profiles.value = session.user?.isAdmin ? await api.get('/admin/profiles') : []
-  forms.value = session.user?.isAdmin ? await api.get<FormSummary[]>('/admin/forms') : []
+  forms.value = await api.get<FormSummary[]>('/entry-forms')
   if (isNew.value) {
     const fromForm = route.query.form as string | undefined
     if (fromForm) {
@@ -191,7 +193,7 @@ async function changeObject(apiName: string) {
 }
 
 function addGrouping() {
-  definition.value.summarizeBy.push(storedFields.value[0]?.apiName ?? '')
+  definition.value.summarizeBy.push(comparableFields.value[0]?.apiName ?? '')
 }
 
 /** A new total starts on the first number column shown, which it sits under. */
@@ -203,7 +205,7 @@ function addAggregate() {
 /** Count works on any field; the rest need a number to work on. */
 function onAggregateFunction(index: number) {
   const aggregate = definition.value.aggregates[index]
-  const fields = aggregate.function === 'count' ? storedFields.value : numberFields.value
+  const fields = aggregate.function === 'count' ? comparableFields.value : numberFields.value
   if (!aggregate.field || !fields.some((f) => f.apiName === aggregate.field)) {
     aggregate.field = fields[0]?.apiName ?? null
   }
@@ -215,12 +217,32 @@ function toggleProfile(id: string, checked: boolean) {
   visibleToProfiles.value = [...set]
 }
 
+/** The operators a filter on this field may use: dates can also compare with today. */
+function operatorsFor(name: string) {
+  const field = availableFields.value.find((f) => f.apiName === name)
+  return isDateField(field) ? [...operators, ...DATE_OPERATORS] : operators
+}
+
+/** A new field keeps the operator only if it still offers it. */
+function onFilterField(index: number) {
+  const filter = definition.value.filters[index]
+  if (!operatorsFor(filter.field).some((o) => o.value === filter.op)) filter.op = 'eq'
+}
+
+/** Days start at 30; the other date operators have no value. */
+function onFilterOp(index: number) {
+  const filter = definition.value.filters[index]
+  if (needsDays(filter.op)) filter.value = typeof filter.value === 'number' ? filter.value : 30
+  else if (!takesValue(filter.op)) filter.value = undefined
+  else if (typeof filter.value === 'number') filter.value = ''
+}
+
 function addFilter() {
-  definition.value.filters.push({ field: filterableFields.value[0]?.apiName ?? '', op: 'eq', value: '' })
+  definition.value.filters.push({ field: comparableFields.value[0]?.apiName ?? '', op: 'eq', value: '' })
 }
 
 function addSort() {
-  definition.value.sorts.push({ field: filterableFields.value[0]?.apiName ?? '', direction: 'asc' })
+  definition.value.sorts.push({ field: comparableFields.value[0]?.apiName ?? '', direction: 'asc' })
 }
 
 async function runPreview() {
@@ -380,21 +402,34 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Filters
       <HelpTip
-        text="Filters combine with AND unless you write filter logic below, which refers to each filter by its number: `1 AND (2 OR 3)`. A view only ever shows records the person running it is allowed to see. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md)"
+        text="Filters combine with AND unless you write filter logic below, which refers to each filter by its number: `1 AND (2 OR 3)`. Date fields can also compare with today, such as *is in the next 30 days*, so the view keeps up by itself. A view only ever shows records the person running it is allowed to see. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md)"
         label="Help for Filters"
       />
     </div>
     <div v-for="(filter, index) in definition.filters" :key="index" class="toolbar">
       <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index + 1 }}</span>
-      <select class="form-select" v-model="filter.field" style="max-width: 200px">
-        <option v-for="field in filterableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+      <select class="form-select" v-model="filter.field" style="max-width: 200px" @change="onFilterField(index)">
+        <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <select class="form-select" v-model="filter.op" style="max-width: 160px">
-        <option v-for="op in operators" :key="op.value" :value="op.value">{{ op.label }}</option>
+      <select class="form-select" v-model="filter.op" style="max-width: 190px" @change="onFilterOp(index)">
+        <option v-for="op in operatorsFor(filter.field)" :key="op.value" :value="op.value">{{ op.label }}</option>
       </select>
+      <template v-if="needsDays(filter.op)">
+        <input
+          class="form-control"
+          v-model.number="filter.value as number"
+          type="number"
+          min="0"
+          max="3660"
+          step="1"
+          aria-label="Number of days"
+          style="max-width: 100px"
+        />
+        <span class="muted">days</span>
+      </template>
       <input
         class="form-control"
-        v-if="filter.op !== 'isNull' && filter.op !== 'notNull'"
+        v-else-if="takesValue(filter.op)"
         v-model="filter.value as string"
         type="text"
         style="max-width: 220px"
@@ -422,14 +457,14 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Summarize
       <HelpTip
-        text="**Add total** works out a sum, average, smallest or largest value of a number field, over the whole table and, once grouped, for each group. A total of a column on screen shows under that column. **Add grouping** groups the records by up to two fields. Calculated fields are worked out per record after the read, so they cannot be grouped or totalled. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md#summarizing)"
+        text="**Add total** works out a sum, average, smallest or largest value of a number field, over the whole table and, once grouped, for each group. A total of a column on screen shows under that column. **Add grouping** groups the records by up to two fields. Calculated fields can be grouped and totalled too; the server works them out over up to 20,000 matching records, and the view warns when more matched. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md#summarizing)"
         label="Help for Summarize"
       />
     </div>
     <div v-for="(_, index) in definition.summarizeBy" :key="index" class="toolbar">
       <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index === 0 ? 'Summarize by' : 'then by' }}</span>
       <select class="form-select" v-model="definition.summarizeBy[index]" style="max-width: 220px">
-        <option v-for="field in storedFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+        <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
       <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">Remove</button>
     </div>
@@ -440,7 +475,7 @@ watch(() => route.params.id, load, { immediate: true })
       </select>
       <select class="form-select" v-model="aggregate.field as string" style="max-width: 220px">
         <option
-          v-for="field in (aggregate.function === 'count' ? storedFields : numberFields)"
+          v-for="field in (aggregate.function === 'count' ? comparableFields : numberFields)"
           :key="field.apiName"
           :value="field.apiName"
         >
@@ -464,13 +499,13 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="section-title">
       Sort &amp; limit
       <HelpTip
-        text="Row limit caps how many rows the view returns per page, and Export CSV exports the rows shown — so raise it before exporting everything. Formula fields cannot be sorted, because there is no stored column behind them."
+        text="Row limit caps how many rows the view returns per page, and Export CSV exports the rows shown — so raise it before exporting everything. Sorting by a calculated field works it out over up to 20,000 matching records."
         label="Help for Sort and limit"
       />
     </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
       <select class="form-select" v-model="sort.field" style="max-width: 200px">
-        <option v-for="field in filterableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+        <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
       <select class="form-select" v-model="sort.direction" style="max-width: 140px">
         <option value="asc">Ascending</option>

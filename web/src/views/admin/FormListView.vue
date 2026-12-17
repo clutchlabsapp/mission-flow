@@ -45,7 +45,7 @@ onMounted(load)
       <div class="sub">
         Pages anyone with the link can fill in
         <HelpTip
-          text="Nobody needs to sign in to fill a form in. Each entry is kept with its form and moves through the form's own statuses, such as New, In review and Done. Only administrators see entries."
+          text="Nobody needs to sign in to fill a form in. Each entry is kept with its form and moves through the form's own statuses, such as New, In review and Done. Administrators see entries, and so do the profiles each form names."
           label="Help for forms"
         />
       </div>
@@ -64,7 +64,7 @@ onMounted(load)
         <tbody>
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/admin/forms/${form.id}`">{{ form.name }}</router-link></td>
-            <td data-label="Entries"><router-link :to="`/admin/forms/${form.id}/entries`">{{ form.entries }}</router-link></td>
+            <td data-label="Entries"><router-link :to="`/entries/${form.id}`">{{ form.entries }}</router-link></td>
             <td data-label="Link"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
             <td data-label="Status">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">

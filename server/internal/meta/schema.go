@@ -144,6 +144,15 @@ func (f *FieldDef) UnmarshalJSON(data []byte) error {
 // never stored.
 func (f FieldDef) IsComputed() bool { return f.Type == TypeFormula }
 
+// ValueType is the kind of value the field holds: a formula's says what it
+// gives, or stays formula when it does not say.
+func (f FieldDef) ValueType() FieldType {
+	if f.IsComputed() && f.FormulaReturnType != nil {
+		return *f.FormulaReturnType
+	}
+	return f.Type
+}
+
 // Incomparable says why a field's stored values cannot be filtered, sorted,
 // grouped or matched on, or "" when they can. An encrypted value is sealed
 // afresh each time, and a repeating section is a list of rows.
@@ -279,15 +288,20 @@ func (o ObjectSchema) SearchableFields() []FieldDef {
 	if name, ok := o.Field(o.NameField); ok && !name.IsComputed() && !name.Encrypted {
 		return []FieldDef{name}
 	}
-	// An encrypted value is different every time it is stored, so there is
-	// nothing in the database to match a search term against.
-	searchable := map[FieldType]bool{
-		TypeText: true, TypeTextarea: true, TypeEmail: true, TypePhone: true,
-		TypeURL: true, TypePicklist: true, TypeAutoNumber: true,
-	}
-	return o.fieldsWhere(func(f FieldDef) bool {
-		return !f.IsComputed() && !f.Encrypted && searchable[f.Type]
-	})
+	return o.fieldsWhere(FieldDef.Searchable)
+}
+
+// searchableTypes are the types stored as text a search term can match.
+var searchableTypes = map[FieldType]bool{
+	TypeText: true, TypeTextarea: true, TypeEmail: true, TypePhone: true,
+	TypeURL: true, TypePicklist: true, TypeAutoNumber: true,
+}
+
+// Searchable is whether a search term can be matched against the field as
+// stored. An encrypted value is different every time it is stored, so there
+// is nothing in the database to match.
+func (f FieldDef) Searchable() bool {
+	return !f.IsComputed() && !f.Encrypted && searchableTypes[f.Type]
 }
 
 func (o ObjectSchema) fieldsWhere(keep func(FieldDef) bool) []FieldDef {

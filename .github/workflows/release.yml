@@ -1,0 +1,78 @@
+# Builds the Mission Flow image when a GitHub release is published, and pushes
+# it to Docker Hub tagged with the release's version. The version comes from
+# the release's tag (v1.2.3 gives 1.2.3) and is built into the app, so the
+# image tag and the version the app reports always agree.
+#
+# Needs, in the repository's Settings → Secrets and variables → Actions:
+#   secrets.DOCKERHUB_USERNAME  the Docker Hub account that pushes
+#   secrets.DOCKERHUB_TOKEN     a Docker Hub access token with Read & Write
+#   vars.DOCKERHUB_IMAGE        the image name, such as clutchlabsapp/mission-flow
+name: Release image
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tag must be a version: v1.2.3, or a pre-release such as v1.3.0-rc.1.
+      - name: Read the version from the release tag
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a version like v1.2.3"
+            exit 1
+          fi
+          echo "number=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # v1.2.3 is pushed as 1.2.3, 1.2, 1 and latest. A pre-release is pushed
+      # only under its own number, so nobody on latest gets it by surprise.
+      - name: Work out the image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: docker.io/${{ vars.DOCKERHUB_IMAGE }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ github.event.release.tag_name }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name }}
+            type=semver,pattern={{major}},value=${{ github.event.release.tag_name }},enable=${{ !startsWith(github.event.release.tag_name, 'v0.') }}
+          flavor: |
+            latest=${{ !github.event.release.prerelease }}
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            VERSION=${{ steps.version.outputs.number }}
+            COMMIT=${{ steps.version.outputs.commit }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Records what went into the image, so it can be checked later.
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,161 @@
+<script setup lang="ts">
+// The fields of one record, laid out by its object's page layout, to fill in
+// and save. The edit page uses it, and so does a home page's new-record form.
+import { computed, ref, watch } from 'vue'
+import { api, type ApiError } from '../api'
+import FieldInput from './FieldInput.vue'
+import HelpTip from './HelpTip.vue'
+import { session } from '../session'
+import { useUnsavedGuard } from '../unsaved'
+import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
+
+const props = withDefaults(defineProps<{
+  object: string
+  /** The record to edit; none for a new one. */
+  recordId?: string
+  /** Values a new record starts with, such as a related list's parent. */
+  defaults?: Record<string, unknown>
+  /** On its own page: asks before leaving with unsaved changes, and lets
+   *  administrators pick the owner. */
+  page?: boolean
+}>(), { recordId: undefined, defaults: () => ({}), page: false })
+const emit = defineEmits<{ saved: [record: RecordDTO]; loaded: [detail: ObjectDetail] }>()
+
+const detail = ref<ObjectDetail | null>(null)
+const layout = ref<LayoutDef | null>(null)
+const values = ref<Record<string, unknown>>({})
+const fieldErrors = ref<Record<string, string>>({})
+const error = ref('')
+const busy = ref(false)
+// Ownership decides who may edit a record, and on Tasks it is the assignee.
+// Only administrators can hand a record to someone else.
+const owners = ref<UserPublic[]>([])
+const ownerId = ref<string | null>(null)
+const choosesOwner = computed(() => props.page && !!session.user?.isAdmin)
+
+const isNew = computed(() => !props.recordId)
+const state = () => ({ values: values.value, ownerId: ownerId.value })
+const guard = props.page ? useUnsavedGuard(state) : null
+const markSaved = () => guard?.markSaved()
+
+function fieldDef(apiName: string) {
+  return detail.value?.schema.fields.find((f) => f.apiName === apiName)
+}
+
+function editable(apiName: string) {
+  return detail.value?.fieldAccess[apiName] === 'edit'
+}
+
+function startValues() {
+  const start: Record<string, unknown> = {}
+  for (const field of detail.value!.schema.fields) {
+    // Auto-numbers keep their format string in defaultValue, and formulas are
+    // computed — neither is a value to prefill.
+    if (field.type === 'autoNumber' || field.type === 'formula') continue
+    if (field.defaultValue !== undefined && field.defaultValue !== null) start[field.apiName] = field.defaultValue
+    const given = props.defaults[field.apiName]
+    if (given !== undefined && given !== null && given !== '') start[field.apiName] = given
+  }
+  return start
+}
+
+async function load() {
+  error.value = ''
+  detail.value = await api.get<ObjectDetail>(`/metadata/objects/${props.object}`)
+  layout.value = await api.get<LayoutDef>(`/metadata/objects/${props.object}/layout`)
+  emit('loaded', detail.value)
+  if (choosesOwner.value && !owners.value.length) {
+    owners.value = (await api.get<UserPublic[]>('/admin/users')).filter((u) => u.isActive)
+  }
+  if (isNew.value) {
+    values.value = startValues()
+  } else {
+    const record = await api.get<RecordDTO>(`/records/${props.object}/${props.recordId}`)
+    values.value = { ...record.data }
+    ownerId.value = record.ownerId ?? null
+  }
+  markSaved()
+}
+
+/** Saves the record. Resolves to it, or to null when the save was refused. */
+async function save(): Promise<RecordDTO | null> {
+  busy.value = true
+  error.value = ''
+  fieldErrors.value = {}
+  const payload: Record<string, unknown> = {}
+  for (const field of detail.value!.schema.fields) {
+    if (editable(field.apiName)) payload[field.apiName] = values.value[field.apiName] ?? null
+  }
+  try {
+    const body = { data: payload, ownerId: choosesOwner.value ? ownerId.value : undefined }
+    const saved = isNew.value
+      ? await api.post<RecordDTO>(`/records/${props.object}`, body)
+      : await api.patch<RecordDTO>(`/records/${props.object}/${props.recordId}`, body)
+    markSaved()
+    emit('saved', saved)
+    return saved
+  } catch (e) {
+    const apiError = e as ApiError
+    error.value = apiError.message
+    for (const item of apiError.fieldErrors ?? []) {
+      if (item.field) fieldErrors.value[item.field] = item.message
+    }
+    return null
+  } finally {
+    busy.value = false
+  }
+}
+
+/** Starts a new record again, after one was saved. */
+function reset() {
+  if (!detail.value) return
+  values.value = startValues()
+  fieldErrors.value = {}
+  error.value = ''
+  markSaved()
+}
+
+watch(() => [props.object, props.recordId], load, { immediate: true })
+defineExpose({ save, reset, busy, detail })
+</script>
+
+<template>
+  <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
+  <form v-if="detail && layout" class="record-form" @submit.prevent="save">
+    <div v-if="choosesOwner" style="margin-bottom: 22px">
+      <div class="section-title">Ownership</div>
+      <div class="grid cols-2">
+        <div class="field">
+          <label>
+            Owner
+            <HelpTip
+              text="The owner can always edit and delete this record, whatever the object's sharing model says. On a Task, the owner is the person the task is assigned to. Only administrators can change it. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+              label="Help for Owner"
+            />
+          </label>
+          <select class="form-select" v-model="ownerId">
+            <option :value="null">{{ isNew ? 'Me' : 'Unchanged' }}</option>
+            <option v-for="user in owners" :key="user.id" :value="user.id">{{ user.name }}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div v-for="section in layout.sections" :key="section.label" style="margin-bottom: 22px">
+      <div class="section-title">{{ section.label }}</div>
+      <div class="grid" :class="`cols-${section.columns}`">
+        <template v-for="item in section.fields" :key="item.fieldApiName">
+          <FieldInput
+            v-if="fieldDef(item.fieldApiName)"
+            v-model="values[item.fieldApiName]"
+            :field="fieldDef(item.fieldApiName)!"
+            :required="item.required"
+            :disabled="item.readOnly || !editable(item.fieldApiName)"
+            :error="fieldErrors[item.fieldApiName]"
+          />
+        </template>
+      </div>
+    </div>
+    <slot :busy="busy" />
+  </form>
+</template>

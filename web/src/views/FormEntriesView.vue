@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api } from '../../api'
-import FieldValue from '../../components/FieldValue.vue'
-import type { FieldDef, FormEntry, FormSummary } from '../../types'
+import { api } from '../api'
+import FieldValue from '../components/FieldValue.vue'
+import { session } from '../session'
+import type { FieldDef, FormEntry, FormSummary } from '../types'
 
 const route = useRoute()
 const form = ref<FormSummary | null>(null)
@@ -39,28 +40,47 @@ function answers(entry: FormEntry): { field: FieldDef; value: unknown }[] {
 
 const when = (iso: string) => new Date(iso).toLocaleString()
 
+/// Loading a form or its entries can fail, and signing out ends the page
+/// mid-load: the route's id goes as the app moves to the sign-in page.
+/// Either way the page says what went wrong rather than leaving it in the
+/// browser console.
 async function loadForm() {
-  form.value = await api.get<FormSummary>(`/admin/forms/${route.params.id}`)
+  const id = route.params.id
+  if (!id) return
+  error.value = ''
+  try {
+    form.value = await api.get<FormSummary>(`/entry-forms/${id}`)
+  } catch (e) {
+    form.value = null
+    error.value = (e as Error).message
+    return
+  }
   page.value = 1
   status.value = ''
   await loadEntries()
 }
 
 async function loadEntries() {
+  const id = route.params.id
+  if (!id) return
   error.value = ''
   const query = new URLSearchParams({ page: String(page.value), pageSize: String(pageSize) })
   if (status.value) query.set('status', status.value)
-  const result = await api.get<{ entries: FormEntry[]; total: number; labels: Record<string, string> }>(`/admin/forms/${route.params.id}/entries?${query}`)
-  entries.value = result.entries
-  labels.value = result.labels ?? {}
-  total.value = result.total
-  if (open.value) open.value = result.entries.find((e) => e.id === open.value!.id) ?? null
+  try {
+    const result = await api.get<{ entries: FormEntry[]; total: number; labels: Record<string, string> }>(`/entry-forms/${id}/entries?${query}`)
+    entries.value = result.entries
+    labels.value = result.labels ?? {}
+    total.value = result.total
+    if (open.value) open.value = result.entries.find((e) => e.id === open.value!.id) ?? null
+  } catch (e) {
+    error.value = (e as Error).message
+  }
 }
 
 async function move(entry: FormEntry, next: string) {
   error.value = ''
   try {
-    const saved = await api.patch<FormEntry>(`/admin/forms/${route.params.id}/entries/${entry.id}`, { status: next })
+    const saved = await api.patch<FormEntry>(`/entry-forms/${route.params.id}/entries/${entry.id}`, { status: next })
     Object.assign(entry, saved)
   } catch (e) {
     error.value = (e as Error).message
@@ -72,7 +92,7 @@ async function remove(entry: FormEntry) {
   if (!confirm('Delete this entry for good? Nothing keeps a copy.')) return
   error.value = ''
   try {
-    await api.del(`/admin/forms/${route.params.id}/entries/${entry.id}`)
+    await api.del(`/entry-forms/${route.params.id}/entries/${entry.id}`)
     open.value = null
     await loadEntries()
   } catch (e) {
@@ -95,16 +115,17 @@ watch(() => route.params.id, loadForm, { immediate: true })
 </script>
 
 <template>
+  <div v-if="!form && error" class="alert alert-danger">{{ error }}</div>
   <template v-if="form">
     <div class="page-header">
       <div>
-        <div class="sub"><router-link to="/admin/forms">Forms</router-link></div>
+        <div class="sub"><router-link to="/entries">Form entries</router-link></div>
         <h1>{{ form.name }}</h1>
         <div class="sub">{{ total }} {{ total === 1 ? 'entry' : 'entries' }}{{ status ? ` with status ${status}` : '' }}</div>
       </div>
       <div class="btn-row">
         <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">Open the form</a>
-        <router-link class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit form</router-link>
+        <router-link v-if="session.user?.isAdmin" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit form</router-link>
         <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">Report on entries</router-link>
       </div>
     </div>
@@ -171,7 +192,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
       </dl>
       <div class="btn-row">
         <span class="muted">Status: {{ open.status }}<template v-if="open.updatedAt">, changed {{ when(open.updatedAt) }}</template></span>
-        <button class="btn btn-outline-danger" @click="remove(open)">Delete entry</button>
+        <button v-if="session.user?.isAdmin" class="btn btn-outline-danger" @click="remove(open)">Delete entry</button>
       </div>
     </div></div>
   </template>

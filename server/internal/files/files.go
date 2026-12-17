@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"mime"
 	"path"
 	"strings"
 	"unicode"
@@ -48,10 +49,24 @@ func ContentType(content []byte, filename, declared string) string {
 	if bytes.Contains(bytes.ToLower(head), []byte("<svg")) {
 		return "image/svg+xml"
 	}
-	if strings.HasPrefix(declared, "text/") {
-		return declared
+	return textType(declared)
+}
+
+// textTypes are the text types kept as the browser declared them. Any other
+// text type, such as text/html, is stored as text/plain: the declared type
+// is the browser's word, not the bytes', and markup must never be stored as
+// markup, whatever route serves it later.
+var textTypes = map[string]bool{"text/plain": true, "text/csv": true, "text/tab-separated-values": true}
+
+func textType(declared string) string {
+	mediaType, _, err := mime.ParseMediaType(declared)
+	if err != nil || !strings.HasPrefix(mediaType, "text/") {
+		return "application/octet-stream"
 	}
-	return "application/octet-stream"
+	if textTypes[mediaType] {
+		return mediaType
+	}
+	return "text/plain"
 }
 
 func zipType(filename string) string {

@@ -18,21 +18,26 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
-const columnList = `id, name, slug, definition, is_active, created_by, created_at, updated_at`
+const columnList = `id, name, slug, definition, is_active, created_by, created_at, updated_at, entry_profiles`
 
 func scan(row func(...any) error) (Form, error) {
 	var (
 		f                Form
 		id, createdBy    db.NullID
 		definition       []byte
+		profiles         []byte
 		created, updated db.NullTime
 	)
-	if err := row(&id, &f.Name, &f.Slug, &definition, &f.IsActive, &createdBy, &created, &updated); err != nil {
+	if err := row(&id, &f.Name, &f.Slug, &definition, &f.IsActive, &createdBy, &created, &updated, &profiles); err != nil {
 		return f, err
 	}
 	f.ID, f.CreatedBy = id.ID, createdBy.Ptr()
 	f.CreatedAt, f.UpdatedAt = created.Ptr(), updated.Ptr()
 	if err := json.Unmarshal(definition, &f.Definition); err != nil {
+		return f, err
+	}
+	f.EntryProfiles = []string{}
+	if err := json.Unmarshal(profiles, &f.EntryProfiles); err != nil {
 		return f, err
 	}
 	Normalize(&f.Definition)
@@ -96,6 +101,13 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) e
 	if err != nil {
 		return err
 	}
+	if f.EntryProfiles == nil {
+		f.EntryProfiles = []string{}
+	}
+	profiles, err := json.Marshal(f.EntryProfiles)
+	if err != nil {
+		return err
+	}
 	now := time.Now()
 	inserting := f.ID == ""
 	var createdBy any
@@ -109,12 +121,12 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) e
 		var err error
 		if inserting {
 			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
-				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now))
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)`,
+				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now), string(profiles))
 		} else {
 			_, err = tx.ExecContext(ctx, `UPDATE forms SET name = $1, slug = $2, definition = $3,
-				is_active = $4, updated_at = $5 WHERE id = $6`,
-				f.Name, f.Slug, string(definition), f.IsActive, d.Time(now), d.ID(f.ID))
+				is_active = $4, updated_at = $5, entry_profiles = $7 WHERE id = $6`,
+				f.Name, f.Slug, string(definition), f.IsActive, d.Time(now), d.ID(f.ID), string(profiles))
 		}
 		for _, step := range also {
 			if err == nil {

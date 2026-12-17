@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TYPING_PAUSE } from '../typing'
 import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
 import { session } from '../session'
@@ -47,7 +48,7 @@ function onInput() {
   mentionStart.value = before.length - match[2].length - 1
   mentionQuery.value = match[2]
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(searchRecords, 200)
+  searchTimer = setTimeout(searchRecords, TYPING_PAUSE)
 }
 
 /// Every object this user can read, a few matches each.

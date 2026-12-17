@@ -18,6 +18,13 @@ const (
 	AuditSignIn       = "auth.signIn"
 	AuditSignInFailed = "auth.signInFailed"
 	AuditSignOut      = "auth.signOut"
+	// Two-step sign-in.
+	AuditMFAFailed          = "auth.mfaFailed"
+	AuditMFAEnabled         = "auth.mfaEnabled"
+	AuditMFADisabled        = "auth.mfaDisabled"
+	AuditRecoveryCodeUsed   = "auth.recoveryCodeUsed"
+	AuditRecoveryCodesReset = "auth.recoveryCodesRenewed"
+	AuditMFAReset           = "user.mfaReset"
 
 	AuditObjectCreated = "object.created"
 	AuditObjectUpdated = "object.updated"
@@ -37,6 +44,13 @@ const (
 	AuditFormDeleted = "form.deleted"
 	// AuditFormEntryDeleted is an entry erased; nothing keeps a copy.
 	AuditFormEntryDeleted = "form.entryDeleted"
+
+	AuditHomePageCreated = "homePage.created"
+	AuditHomePageUpdated = "homePage.updated"
+	AuditHomePageDeleted = "homePage.deleted"
+	AuditSidebarCreated  = "sidebar.created"
+	AuditSidebarUpdated  = "sidebar.updated"
+	AuditSidebarDeleted  = "sidebar.deleted"
 
 	AuditHelpCreated  = "help.created"
 	AuditHelpUpdated  = "help.updated"
@@ -66,6 +80,8 @@ const (
 	// AuditPluginErased is a plugin removed with its objects and records
 	// deleted for good.
 	AuditPluginErased = "plugin.erased"
+	// AuditPluginScreenAccess is a change to who may open a plugin's screen.
+	AuditPluginScreenAccess = "plugin.screen_access"
 
 	// AuditViewExported is the deliberate act of taking a view's rows away
 	// as a file; running a view is ordinary browsing and is not recorded.
@@ -109,7 +125,10 @@ type AuditQuery struct {
 	Action  string
 	ActorID string
 	// Search matches part of the actor's email, or the target id exactly.
-	Search   string
+	Search string
+	// Families keeps only actions of these families, such as "object" for
+	// object.created and object.updated.
+	Families []string
 	Page     int
 	PageSize int
 }
@@ -149,6 +168,13 @@ func ReadAudit(ctx context.Context, d *db.DB, q AuditQuery) (AuditPage, error) {
 		where = append(where, sqlq.Text("a.action = ?", q.Action))
 	default:
 		where = append(where, sqlq.Text("a.action LIKE ? ESCAPE '\\'", escapeLike(q.Action)+".%"))
+	}
+	if len(q.Families) > 0 {
+		ors := make([]sqlq.Frag, len(q.Families))
+		for i, family := range q.Families {
+			ors[i] = sqlq.Text("a.action LIKE ? ESCAPE '\\'", escapeLike(family)+".%")
+		}
+		where = append(where, sqlq.Q("(", sqlq.Join(" OR ", ors), ")"))
 	}
 	if q.ActorID != "" {
 		if !db.ValidID(q.ActorID) {

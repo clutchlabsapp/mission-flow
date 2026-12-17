@@ -62,7 +62,25 @@ type Manifest struct {
 type Screen struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
+	// Audience is who may open the screen: admins, the default, or
+	// everyone signed in. An administrator can narrow everyone to chosen
+	// profiles.
+	Audience string `json:"audience,omitempty"`
+	// Fetch lets the screen's code make web requests to the hosts the
+	// plugin's http permissions name. Without it, only logic that runs in
+	// the background can.
+	Fetch bool `json:"fetch,omitempty"`
 }
+
+// Who may open a screen.
+const (
+	AudienceAdmins   = "admins"
+	AudienceEveryone = "everyone"
+)
+
+// ForEveryone is true when people other than administrators may open the
+// screen.
+func (s Screen) ForEveryone() bool { return s.Audience == AudienceEveryone }
 
 // Logic is a plugin's code: an entry file, inside a folder of the
 // repository, and the moments Mission Flow calls what it exports.
@@ -165,6 +183,10 @@ func (m Manifest) Check() error {
 			return fail("The screen '%s' is listed twice", screen.ID)
 		case strings.TrimSpace(screen.Title) == "" || len(screen.Title) > 60:
 			return fail("The screen '%s' needs a title of up to 60 characters", screen.ID)
+		case screen.Audience != "" && screen.Audience != AudienceAdmins && screen.Audience != AudienceEveryone:
+			return fail("The screen '%s' has audience '%s': use admins or everyone", screen.ID, screen.Audience)
+		case screen.Fetch && !slices.ContainsFunc(m.Permissions, func(p string) bool { return strings.HasPrefix(p, "http:") }):
+			return fail("The screen '%s' makes web requests, which needs an http permission", screen.ID)
 		}
 		seen[screen.ID] = true
 	}

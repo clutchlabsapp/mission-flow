@@ -1,17 +1,17 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Audit log
 
-**Setup → Audit Log** records what administrators and the system did, as opposed
-to what changed inside records. It is kept permanently.
+**Setup › Audit Log** records what administrators and the system did, as opposed
+to what changed inside records. Mission Flow keeps it forever.
 
 ![The audit log listing a CSV export, API tokens issued, and users and profiles created](../images/admin-audit-log.png)
 
-*Filter by an action family such as **user**, or search for a person's email or
-a record id.*
+*Filter by a kind of action such as **user**, or search for a person's email or
+a record ID.*
 
-The questions asked of a CRM in an audit are rarely "who edited this donation" —
-that is [field history](field-history.md). They are usually:
+An audit rarely asks "who edited this donation?" That's what
+[field history](field-history.md) is for. The questions are usually:
 
 - Who granted this person access to Transactions?
 - Who removed the validation rule that was enforcing this?
@@ -22,56 +22,60 @@ that is [field history](field-history.md). They are usually:
 
 | Action | Recorded with |
 | --- | --- |
-| Signed in / Signed out | The account, and the address it came from |
-| Sign-in failed | The email that was tried — never the password |
-| Object created / changed / deleted | Which fields and rules were added, removed or changed |
+| Signed in, signed out | The account, and the address it came from |
+| Sign-in failed | The email that was tried, never the password |
+| Two-step code wrong | The account. A run of these means someone has the password |
+| Two-step sign-in on or off, recovery code used, recovery codes renewed | The account. A recovery code records how many are left |
+| Two-step sign-in reset | Who reset it, and for whom: an administrator, or the command line |
+| Object created, changed, or deleted | Which fields and rules were added, removed, or changed |
 | Layout saved | The object |
-| User created / changed | What changed: profile, administrator, active, password reset |
-| Profile created / changed / deleted | The full set of permissions after the change |
-| API token issued / changed / revoked | The token's name and the user it acts as |
+| User created or changed | What changed: profile, administrator, active, or password reset |
+| Profile created, changed, or deleted | The full set of permissions after the change |
+| API token issued, changed, or revoked | The token's name and the user it acts as |
 | View exported | The view, its object, and how many rows went into the file |
 
-A schema change records a summary — `fieldsRemoved: amount` — rather than two
-copies of the schema. A profile change records the whole permission set, because
-"what could this profile do afterwards" is the question a permissions audit
-actually asks, and profile edits are rare.
+A schema change records a summary, such as `fieldsRemoved: amount`, rather than
+two copies of the schema. A profile change records the whole permission set,
+because "what could this profile do afterwards?" is the question a permissions
+audit actually asks, and profile edits are rare.
 
-Passwords are never recorded, in any form. A reset is recorded as the fact that
-one happened.
+The log never records passwords, codes, or secrets, in any form. For a reset,
+it records only that one happened.
 
-## Exports, not view runs
+## Logging exports, not every view
 
-A [view](views.md) backs every object's list screen, so views run constantly —
-opening People runs one, and so does each page of it. Recording those would bury
+A [view](views.md) runs every object's list screen, so views run all the time.
+Opening People runs one, and so does each page of it. Logging those would bury
 the entries that matter under ordinary browsing.
 
-What gets recorded is the **export**: someone pressing Export CSV, with the view,
-its object and the number of rows that went into the file.
+So the log records the **export**: someone pressing Export CSV, with the view,
+its object, and the number of rows that went into the file.
 
-The file itself is assembled in the browser from rows the view already returned,
-so the export is reported by the browser when it hands over the download. That
-makes it a record of what people took out of the system through the app, which
-is the question an auditor asks. It is not a tamper-proof record of every read —
-someone with an [API token](../integrations/api-tokens.md) reads records through
-the API, and what they can reach is governed by the token's profile rather than
-by this log.
+The browser builds the file from rows the view already returned, so the browser
+reports the export when it hands over the download. That makes it a record of
+what people took out of the system through the app, which is the question an
+auditor asks. It isn't a tamper-proof record of every read. Someone with an
+[API token](../integrations/api-tokens.md) reads records through the API, and
+the token's profile, not this log, controls what they can reach.
 
 ## Actions taken with an API token
 
-An action performed with an [API token](../integrations/api-tokens.md) is
-attributed to the user the token acts as, and the entry also carries
-`viaApiToken` with the token's id. The two are revoked separately, so the log
-has to name both.
+The log credits an action taken with an
+[API token](../integrations/api-tokens.md) to the user the token acts as. The
+entry also carries `viaApiToken` with the token's ID. You revoke the user and
+the token separately, so the log has to name both.
 
-## The address column
+## Where the address column comes from
 
-The client address, taken from `X-Forwarded-For` when present and otherwise from
-the connection itself. Behind a reverse proxy, make sure the proxy sets that
-header — otherwise every entry will show the proxy's own address.
+The address the request came from. Mission Flow takes it from the
+`X-Forwarded-For` header when there is one, and otherwise from the connection
+itself. Behind a reverse proxy (a server that passes requests on to Mission
+Flow), make sure the proxy sets that header. Otherwise every entry shows the
+proxy's own address.
 
-## Reliability
+## When an entry can't be written
 
-Writing an audit entry never fails the action it describes. In practice both go
-to the same database, so a failure to record means the action failed too, but a
-warning is written to the server log either way. A silently missing entry would
-be worse than a noisy log.
+Writing an audit entry never makes the action it describes fail. In practice
+both go to the same database, so a failure to record means the action failed
+too. Either way, Mission Flow writes a warning to the server log, because a
+silently missing entry would be worse than a noisy log.

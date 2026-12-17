@@ -113,7 +113,28 @@ func (a *App) object(r *http.Request) (any, error) {
 	}
 	filtered := *schema
 	filtered.Fields = visible
+	if !caller.IsAdmin {
+		// Formula sources and rule conditions name other objects and their
+		// fields, and say exactly what blocks a save: the design of the
+		// database, not anything a reader needs to read or edit a record.
+		filtered.Fields = withoutFormulas(visible)
+		filtered.ValidationRules = []meta.ValidationRule{}
+	}
 	return objectDetail{Schema: filtered, Permission: permission, FieldAccess: access}, nil
+}
+
+// withoutFormulas is the fields with each formula's source left out, in
+// repeating sections too. The type it works out to stays, for display.
+func withoutFormulas(fields []meta.FieldDef) []meta.FieldDef {
+	stripped := make([]meta.FieldDef, len(fields))
+	for i, field := range fields {
+		field.Formula = nil
+		if field.Fields != nil {
+			field.Fields = withoutFormulas(field.Fields)
+		}
+		stripped[i] = field
+	}
+	return stripped
 }
 
 // layout is the object's layout without hidden fields, sections left empty,
@@ -135,7 +156,10 @@ func (a *App) layout(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	generated := meta.GeneratedLayout(*schema)
+	generated, err := a.generatedLayout(r.Context(), *schema)
+	if err != nil {
+		return nil, err
+	}
 	if stored == nil {
 		stored = &generated
 	}

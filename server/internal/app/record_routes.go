@@ -1,7 +1,9 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -24,6 +26,7 @@ func (a *App) recordRoutes(router *api.Router) {
 	router.Handle("DELETE /api/records/{object}/{id}", a.deleteRecord)
 	router.Handle("GET /api/records/{object}/{id}/related", a.relatedRecords)
 	router.Handle("GET /api/lookup/{object}", a.lookup)
+	router.Handle("GET /api/search", a.searchAll)
 }
 
 // recordService is the record service acting as the caller, for the
@@ -93,7 +96,7 @@ func listQuery(values url.Values) (records.ListQuery, error) {
 	}
 	if text := values.Get("filters"); text != "" {
 		if err := json.Unmarshal([]byte(text), &query.Filters); err != nil {
-			return query, api.Fail(http.StatusBadRequest, "'filters' must be a JSON list of filters: "+err.Error())
+			return query, api.Fail(http.StatusBadRequest, "'filters' must be a JSON list of filters, each {field, op, value}")
 		}
 	}
 	return query, nil
@@ -162,7 +165,10 @@ func (a *App) relatedRecords(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if layout == nil {
-		generated := meta.GeneratedLayout(schema)
+		generated, err := a.generatedLayout(ctx, schema)
+		if err != nil {
+			return nil, err
+		}
 		layout = &generated
 	}
 	schemas, err := service.Schemas(ctx)
@@ -224,4 +230,23 @@ func (a *App) lookup(r *http.Request) (any, error) {
 		results[i] = label(record)
 	}
 	return results, nil
+}
+
+// searchAll is app-wide search: ?q= across every object the caller may
+// read, a few best matches per object.
+func (a *App) searchAll(r *http.Request) (any, error) {
+	caller, err := auth.Require(r)
+	if err != nil {
+		return nil, err
+	}
+	if a.SearchLimiter != nil && !a.SearchLimiter.Allow(caller.UserID) {
+		return nil, api.Fail(http.StatusTooManyRequests, "Too many searches. Please wait a minute and try again.")
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), SearchTimeout)
+	defer cancel()
+	results, err := a.newRecordService(caller).SearchAll(ctx, r.URL.Query().Get("q"))
+	if errors.Is(err, context.DeadlineExceeded) {
+		return nil, api.Fail(http.StatusServiceUnavailable, "The search took too long. Try more specific words.")
+	}
+	return results, err
 }

@@ -18,6 +18,7 @@ interface HistoryEntry {
   newLabel: string | null
   actorId: string | null
   actorName: string | null
+  viaPlugin?: string | null
 }
 
 const entries = ref<HistoryEntry[]>([])
@@ -108,7 +109,10 @@ watch(page, load)
             <td data-label="What">{{ describe(entry) }}</td>
             <td data-label="From" class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
             <td data-label="To">{{ entry.newLabel ?? display(entry.newValue) }}</td>
-            <td data-label="By" class="muted">{{ entry.actorName ?? '—' }}</td>
+            <td data-label="By" class="muted">
+              {{ entry.actorName ?? '—' }}
+              <div v-if="entry.viaPlugin" class="small">via the {{ entry.viaPlugin }} plugin</div>
+            </td>
           </tr>
         </tbody>
       </table>

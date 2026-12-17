@@ -17,11 +17,30 @@ type Profile struct {
 	Name        string             `json:"name"`
 	Description *string            `json:"description,omitempty"`
 	Permissions meta.PermissionSet `json:"permissions"`
-	UserCount   int                `json:"userCount"`
+	// RequireMFA makes the profile's people use two-step sign-in.
+	RequireMFA bool `json:"requireMfa"`
+	// Builtin is BuiltinAdmin for the Admin profile, which cannot be deleted
+	// or renamed; "" for the rest.
+	Builtin   string `json:"builtin,omitempty"`
+	UserCount int    `json:"userCount"`
 }
 
-const profileQuery = `SELECT p.id, p.name, p.description, p.permissions,
+const profileQuery = `SELECT p.id, p.name, p.description, p.permissions, p.require_mfa, COALESCE(p.builtin, ''),
 	(SELECT COUNT(*) FROM users u WHERE u.profile_id = p.id) FROM profiles p `
+
+// BuiltinAdmin marks the Admin profile. Being on it is what makes someone an
+// administrator.
+const BuiltinAdmin = "admin"
+
+// IsAdmin is the Admin profile.
+func (p *Profile) IsAdmin() bool { return p.Builtin == BuiltinAdmin }
+
+// AdminProfileID is the Admin profile's id.
+func AdminProfileID(ctx context.Context, d *db.DB) (string, error) {
+	var id db.NullID
+	err := d.Read.QueryRowContext(ctx, `SELECT id FROM profiles WHERE builtin = $1`, BuiltinAdmin).Scan(&id)
+	return id.ID, err
+}
 
 // Profiles is every profile, by name, with how many users have each.
 func Profiles(ctx context.Context, d *db.DB) ([]Profile, error) {
@@ -58,7 +77,7 @@ func scanProfile(row interface{ Scan(...any) error }) (*Profile, error) {
 	var id db.NullID
 	var description sql.NullString
 	var permissions []byte
-	if err := row.Scan(&id, &p.Name, &description, &permissions, &p.UserCount); err != nil {
+	if err := row.Scan(&id, &p.Name, &description, &permissions, &p.RequireMFA, &p.Builtin, &p.UserCount); err != nil {
 		return nil, err
 	}
 	p.ID = id.ID
@@ -88,18 +107,19 @@ func SaveProfile(ctx context.Context, d *db.DB, p *Profile) error {
 	now := d.Time(time.Now())
 	if p.ID == "" {
 		p.ID = db.NewID()
-		_, err = d.Write.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $5)`, d.ID(p.ID), p.Name, p.Description, string(encoded), now)
+		_, err = d.Write.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, require_mfa, created_at, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $6)`, d.ID(p.ID), p.Name, p.Description, string(encoded), p.RequireMFA, now)
 		return err
 	}
-	_, err = d.Write.ExecContext(ctx, `UPDATE profiles SET name = $1, description = $2, permissions = $3, updated_at = $4
-		WHERE id = $5`, p.Name, p.Description, string(encoded), now, d.ID(p.ID))
+	_, err = d.Write.ExecContext(ctx, `UPDATE profiles SET name = $1, description = $2, permissions = $3, require_mfa = $4, updated_at = $5
+		WHERE id = $6`, p.Name, p.Description, string(encoded), p.RequireMFA, now, d.ID(p.ID))
 	return err
 }
 
-// DeleteProfile removes a profile no user has.
+// DeleteProfile removes a profile no user has. The Admin profile is never
+// removed.
 func DeleteProfile(ctx context.Context, d *db.DB, id string) error {
-	_, err := d.Write.ExecContext(ctx, `DELETE FROM profiles WHERE id = $1`, d.ID(id))
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM profiles WHERE id = $1 AND builtin IS NULL`, d.ID(id))
 	return err
 }
 

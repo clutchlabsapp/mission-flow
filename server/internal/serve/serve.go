@@ -26,6 +26,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
@@ -110,6 +111,12 @@ func run(args []string, log *slog.Logger) error {
 	}
 	if seeded {
 		log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
+	}
+	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).RetireBannedPasswords(ctx); err != nil {
+		return err
+	}
+	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).Upgrade(ctx); err != nil {
+		return err
 	}
 	syncHelp(ctx, database, help.Docs(), log)
 
@@ -197,8 +204,13 @@ func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
 	if err == nil {
 		sealedEmail, err = email.KeySchemas(ctx, database)
 	}
+	// And two-step sign-in's secrets.
+	var sealedMFA []meta.ObjectSchema
 	if err == nil {
-		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail))
+		sealedMFA, err = mfa.KeySchemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail, sealedMFA))
 	}
 	if err != nil {
 		database.Close()

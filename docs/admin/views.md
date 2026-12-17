@@ -1,15 +1,14 @@
-[Documentation](../README.md) › [Administrator Guide](README.md) › Views
+[Documentation](../README.md) › [Administrator guide](README.md) › Views
 
 # Views
 
 A **view** is one saved question about one object, or about one form's
-entries: which records, which columns, in what order, and — when you summarize
-it — what the groups and totals are.
+entries: which records, which columns, in what order, and, when you summarize
+it, what the subtotals and totals are.
 
-There is only one of these concepts. The screen you get when you select an
-object in the left nav is a view. What used to be called a report is a view
-that summarizes. They are built in the same place and share the same filters,
-so there is nothing to learn twice.
+The screen you get when you select an object in the left nav is a view. What
+other systems call a report is a view that summarizes. You build both in the
+same place, with the same filters, so there's nothing to learn twice.
 
 ![The Transactions list with a view picker, search and Edit view](../images/view-list-picker.png)
 
@@ -18,106 +17,128 @@ so there is nothing to learn twice.
 ## Which view an object opens on
 
 Every object has a **default view**, created with the object and named "All
-People", "All Groups" and so on. An administrator can make any shared view the
-default from the view's own editor. One view per object can be the default, and
-a private view cannot be one — nobody else could open it.
+People", "All Groups", and so on. An administrator can make any shared view the
+default from the view's own editor. One view per object can be the default. A
+private view can't be one, because nobody else could open it.
 
-After that, whichever view a person last used on an object is the one they get
-next time, remembered in their browser.
+After that, each person gets whichever view they last used on an object. Their
+browser remembers it.
 
 ## Columns
 
 Search for a field to add it as a column. The columns show in the order of their
-tokens: drag a token, or use its ‹ › arrows, to move it.
+tokens. Drag a token, or use its ‹ › arrows, to move it.
 
-**Fields from a related record.** Each lookup's fields are offered under the
-lookup's name, so a Transaction view can show **Person › Email** next to its own
-fields. These columns are for display only: a value that lives on another record
-can't be filtered, sorted, grouped or totalled. Formula fields and further
-lookups on the related record aren't offered. A related record or field the
-person running the view can't see shows as blank.
+**Fields from a related record.** The view builder offers each lookup's fields
+under the lookup's name, so a Transaction view can show **Person › Email** next
+to its own fields. These columns are for display only. You can't filter, sort,
+summarize by, or total a value that lives on another record. The builder
+doesn't offer formula fields or further lookups on the related record. A
+related record or field the person running the view can't see shows as blank.
 
-**Encrypted fields** can be columns but are not offered for filters, sorts,
-grouping or totals, because the database cannot compare their values. See
-[Encrypted fields](fields.md#encrypted-fields).
+**Encrypted fields** can be columns, but the builder doesn't offer them for
+filters, sorts, summaries, or totals, because the database can't compare their
+values. See [Encrypted fields](fields.md#encrypted-fields).
 
 ## Filters
 
 | Operator | Meaning |
 | --- | --- |
-| `equals` / `not equal to` | Exact match |
-| `less than` / `at most` / `greater than` / `at least` | Ordered comparison; works on numbers and dates |
-| `contains` / `starts with` | Text match, case-insensitive |
+| `equals`, `not equal to` | Exact match |
+| `less than`, `at most`, `greater than`, `at least` | Compares numbers or dates |
+| `contains`, `starts with` | Text match, ignoring capitals |
 | `includes` | Any of the given values, for multi-select picklists |
-| `is blank` / `is not blank` | Empty or not |
+| `is blank`, `is not blank` | Empty or not |
+| `is today`, `is this week`, `is this month`, `is this year` | Dates in that day, week (Monday to Sunday), month, or year |
+| `is in the last … days`, `is in the next … days` | Dates from that many days ago up to today, or from today up to that many days ahead, today included |
+| `is before today`, `is after today` | Dates before or after today |
 
-Filters combine with AND unless you write **filter logic**, which references
-filters by their number:
+The date filters count from today, so a view like **Grant reports due in the
+next 60 days** keeps up by itself. They're offered for date and date-and-time
+fields, and for formulas that give a date. "Today" is the date in UTC, the
+same day a formula's `TODAY()` gives.
+
+Filters combine with AND unless you write **filter logic**, which names filters
+by their number:
 
 ```
 1 AND (2 OR 3)
 ```
 
 The search box on a list screen narrows whichever view is open without changing
-it, and so does clicking a column header to sort. Columns the database can't
-sort — formulas, encrypted fields, fields from a related record — sort only the
-records on the current page, and their arrow carries an asterisk to say so.
+it, and so does clicking a column header to sort. Some columns can't sort the
+whole view: encrypted fields and fields from a related record. Those sort only
+the records on the current page, and their arrow carries an asterisk to say so.
+
+### Calculated fields
+
+You can filter, sort, summarize by, and total formula fields like any other.
+Their values aren't stored: Mission Flow works each one out when a record is
+read. So when a view uses one, the database first narrows the records by
+everything else, and Mission Flow then works out the formulas for up to
+**20,000** of the records that are left and finishes the view from those. A
+view that doesn't use a formula runs fully in the database, as before.
+
+If more than 20,000 records match the view's other filters, the view shows a
+warning that its results are incomplete: only the first 20,000 in the view's
+order were checked. Add a filter on a regular field, such as a date range, to
+bring it under the limit.
 
 ## Summarizing
 
-**Add total** works out a figure from a field: over the whole view, and for
-each group once you group it. **Add grouping** groups the records by a field.
-Either works without the other.
+**Add total** works out a figure from a field, over the whole view and, once
+you summarize it, for each value of the field you summarize by. **Add grouping**
+adds a **Summarize by** field, which gathers the records under one heading for
+each of its values. Either works without the other.
 
 | Total | What it gives you |
 | --- | --- |
-| Sum | Added up, for numbers, money and percentages |
+| Sum | Added up, for numbers, money, and percentages |
 | Average | The mean |
-| Smallest / Largest | The lowest and highest value |
+| Smallest, Largest | The lowest and highest value |
 | Count with a value | How many records have that field filled in |
 
-Every group already shows how many records it holds, so there is no plain
+Every heading already shows how many records it holds, so there's no plain
 "count" total to add.
 
 **Where totals show.** A total of a column on screen sits under that column: a
-row of sums, a row of averages and so on, at the foot of the table and of
-each group. A total of a field that isn't a column shows as a badge beside
-the group's name, or below the table. On a phone each total is labelled with
-its column.
+row of sums, a row of averages, and so on, at the foot of the table and under
+each heading. A total of a field that isn't a column shows as a badge beside
+the heading, or below the table. On a phone, each total is labeled with its
+column.
 
 ![A list of gala gifts with the sum and average of Amount under the Amount column](../images/view-totals.png)
 
-*Totals with no grouping: a row of each kind of total, under its column.*
+*Totals with no Summarize by: a row of each kind of total, under its column.*
 
-![The same totals on a phone, each labelled with its column](../images/view-totals-phone.png)
+![The same totals on a phone, each labeled with its column](../images/view-totals-phone.png)
 
-You can group by up to two fields — stage, then month, say. **Keep the records
-on screen under each group** decides what the view looks like:
+You can summarize by up to two fields, such as stage, then month. **Keep the
+records on screen under each group** decides what the view looks like:
 
-- **Ticked**: group headings with their totals, and the records underneath. Good
-  for working through the records themselves.
-- **Unticked**: one row per group and nothing else. Good for the numbers alone,
-  and the shape a [dashboard](../guide/dashboards.md) chart reads.
+- **Ticked**: headings with their totals, and the records underneath. Good for
+  working through the records themselves.
+- **Unticked**: one row per heading and nothing else. Good for the numbers
+  alone, and the shape a [dashboard](../guide/dashboards.md) chart reads.
 
-![A view summarized by stage, one row per group with totals](../images/view-summary.png)
+![A view summarized by stage, one row per stage with totals](../images/view-summary.png)
 
-Grouping and totals are worked out by the database over every matching record,
-not just the page you can see, so the totals are right even when the rows are
-capped by the row limit. Two things follow from that:
+The database works out summaries and totals over every matching record, not
+just the page you can see, so the totals are right even when the row limit cuts
+off the list. A summary of a calculated field is worked out over up to 20,000
+records instead; see [Calculated fields](#calculated-fields). Also:
 
-- **Calculated fields cannot be grouped or totalled.** A formula is worked out
-  per record after the records are read, so there is nothing stored to group by.
-- **Hidden fields.** Grouping by a field your profile cannot see is refused,
-  since the group names would show its values. A total of a hidden field is
-  left out for you, like its column; a dashboard tile drawing it says it
-  totals a field you cannot see.
+- **Hidden fields.** Mission Flow refuses to summarize by a field your profile
+  can't see, because the headings would show its values. It leaves out a total
+  of a hidden field for you, like its column. A dashboard tile drawing it says
+  it totals a field you can't see.
 
 ## Views over form entries
 
 Pick a form under **Form entries** in **Reads** to report on its entries. The
 **Report on entries** button on a form's entries screen starts one too. The
-columns, filters and groupings are the form's questions, plus **Status** and
-**Submitted**.
+columns, filters, and Summarize by fields are the form's questions, plus
+**Status** and **Submitted**.
 
 **One line per** decides what a line is:
 
@@ -127,21 +148,22 @@ columns, filters and groupings are the form's questions, plus **Status** and
 | Row of *a repeating section* | One row of that section. The entry's other answers repeat beside each row, so an order with three items gives three lines. An entry with no rows still gives one line |
 
 Row questions are named after their section, like *Items › Product*. A view
-reads one repeating section at a time; to see a section's answers with
-**Entry**, switch to a line per row of it.
+reads one repeating section at a time. To see a section's answers, switch
+**One line per** from **Entry** to a line per row of it.
 
-![A view with a line per guest, grouped by meal, with the ticket total under each group](../images/form-entry-report.png)
+![A view with a line per guest, summarized by meal, with the ticket total under each meal](../images/form-entry-report.png)
 
 *A line per guest across every registration: the entry's answers repeat
 beside each guest.*
 
-Record lookups show the picked record's name, and grouping by one names each
-group after its record. Calculated answers are plain columns here: filter,
-group and total them like any other.
+Record lookups show the picked record's name, and summarizing by one names each
+heading after its record. Calculated answers are plain columns here. Filter,
+summarize, and total them like any other.
 
-Only administrators can open a view over form entries, whoever it is shared
-with, and it cannot be an object's default. A form with more than 50,000
-entries is too big to report on.
+Only administrators and the
+[profiles that see the form's entries](forms.md#who-sees-entries) can open a
+view over form entries, whoever it's shared with, and it can't be an object's
+default. A form with more than 50,000 entries is too big to report on.
 
 ## Who can see a view
 
@@ -152,20 +174,21 @@ entries is too big to report on.
 | Chosen profiles | Anyone who can read the object and carries one of the profiles you tick |
 
 Administrators can see and edit every view. Otherwise only the person who made
-a view can change or delete it — sharing a view does not hand it over.
+a view can change or delete it. Sharing a view doesn't hand it over.
 
 A view never widens access to records. It shows only records the person running
 it is allowed to see, and never a field hidden from their profile, so two people
-opening the same view can honestly see different row counts.
+opening the same view can rightly see different row counts.
 
-## Saving and limits
+## Saving a view, and its row limit
 
-Columns and filters are checked against the object when the view is saved, so a
-view naming a field that no longer exists is refused rather than failing later.
+Saving a view checks its columns and filters against the object. So Mission
+Flow refuses a view naming a field that no longer exists, rather than letting
+it fail later.
 
-**Row limit** is how many records a page of the view holds; **Preview** runs the
-definition without saving it; **Export CSV** on a view exports the rows shown,
-so raise the limit before exporting everything.
+**Row limit** is how many records a page of the view holds. **Preview** runs
+the view without saving it. **Export CSV** on a view exports the rows shown, so
+raise the limit before exporting everything.
 
 ![The view builder: columns, filters, summarize, and a live preview beside them](../images/view-builder.png)
 
@@ -173,4 +196,4 @@ so raise the limit before exporting everything.
 
 ---
 
-Next: [Changing a live schema](changing-a-live-schema.md)
+Next: [Home pages](home-pages.md)

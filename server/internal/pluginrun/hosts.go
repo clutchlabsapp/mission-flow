@@ -1,6 +1,7 @@
 package pluginrun
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -18,6 +19,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
+	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -26,8 +28,19 @@ import (
 const (
 	maxFind       = 200
 	maxStateKeys  = 1000
+	maxViewerKeys = 100
 	maxStateValue = 64 << 10
 	maxKeyLength  = 200
+	// sharedPrefix starts the keys the plugin's background code keeps;
+	// viewerPrefix those a screen keeps for each person.
+	sharedPrefix = "kv."
+	viewerPrefix = "viewer."
+)
+
+// A screen's web requests, per person and plugin.
+const (
+	screenFetchLimit  = 30
+	screenFetchWindow = 10 * time.Minute
 )
 
 // readOnly hosts are for code that runs while a record is being saved: it
@@ -40,10 +53,25 @@ const (
 	readWrite
 )
 
+// onScreen is a person using one of a plugin's screens. What the code does
+// there it does for them: email goes only from accounts they may use and
+// is sent as them, values it keeps are theirs alone, and it reaches the
+// web only if the screen asks to, a limited number of times.
+type onScreen struct {
+	viewer *auth.Context
+	screen *plugins.Screen
+}
+
 // hosts are the functions a plugin's code may call, acting as caller. Only
 // what its permissions allow is there; the record service checks again.
-func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode) map[string]jsvm.Host {
+// With a screen, caller is the viewer through the plugin.
+func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onScreen) map[string]jsvm.Host {
 	service := r.Service(caller)
+	// A screen's own keys are each viewer's; the shared ones it only reads.
+	ownKeys, ownLimit := sharedPrefix, maxStateKeys
+	if on != nil {
+		ownKeys, ownLimit = viewerPrefix+on.viewer.UserID+".", maxViewerKeys
+	}
 	h := map[string]jsvm.Host{
 		"records.find": func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var object string
@@ -73,15 +101,10 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode) map[stri
 			return service.Get(ctx, schema, id)
 		},
 		"store.get": func(ctx context.Context, raw json.RawMessage) (any, error) {
-			var key string
-			if err := args(raw, &key); err != nil {
-				return nil, err
-			}
-			value, err := r.state(ctx, l.Manifest.ID, "kv."+key)
-			if value == nil || err != nil {
-				return nil, err
-			}
-			return value, nil
+			return r.getState(ctx, l, ownKeys, raw)
+		},
+		"store.getShared": func(ctx context.Context, raw json.RawMessage) (any, error) {
+			return r.getState(ctx, l, sharedPrefix, raw)
 		},
 	}
 	if m == readOnly {
@@ -123,7 +146,7 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode) map[stri
 		if len(value) > maxStateValue {
 			return nil, fmt.Errorf("a stored value may be at most %d KB", maxStateValue>>10)
 		}
-		return nil, r.setState(ctx, l.Manifest.ID, "kv."+key, value, maxStateKeys)
+		return nil, r.setState(ctx, l.Manifest.ID, ownKeys+key, value, ownKeys, ownLimit)
 	}
 	if slices.Contains(l.Manifest.Permissions, "email.send") && r.QueueEmail != nil {
 		h["email.send"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
@@ -138,20 +161,63 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode) map[stri
 			if err := args(raw, &message); err != nil {
 				return nil, err
 			}
-			return r.sendEmail(ctx, l, message.From, message.To, message.Subject, message.Body, message.Object, message.RecordID)
+			if message.Object != "" && message.RecordID != "" {
+				// A message listed on a record needs that record to be
+				// one the code may read.
+				schema, err := r.schema(ctx, caller, message.Object)
+				if err != nil {
+					return nil, err
+				}
+				if _, err := service.Get(ctx, schema, message.RecordID); err != nil {
+					return nil, err
+				}
+			}
+			return r.sendEmail(ctx, l, on, message.From, message.To, message.Subject, message.Body, message.Object, message.RecordID)
 		}
 	}
-	if hosts := webHosts(l.Manifest); len(hosts) > 0 {
+	if hosts := webHosts(l.Manifest); len(hosts) > 0 && (on == nil || on.screen.Fetch) {
 		h["http.fetch"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var url string
 			var options fetchOptions
 			if err := args(raw, &url, &options); err != nil {
 				return nil, err
 			}
+			if on != nil {
+				if !r.screenFetches().Allow(l.Manifest.ID + "\x00" + on.viewer.UserID) {
+					return nil, fmt.Errorf("this screen made more than %d web requests in %d minutes; try again later",
+						screenFetchLimit, int(screenFetchWindow.Minutes()))
+				}
+				method := cmp.Or(strings.ToUpper(options.Method), http.MethodGet)
+				r.queueLogs(logBatch{pluginID: l.Manifest.ID, hook: "screens." + on.screen.ID, logs: []jsvm.Log{{Level: "info",
+					Message: fmt.Sprintf("Web request for %s (%s): %s %s", on.viewer.Name, on.viewer.UserID, method, url)}}})
+			}
 			return r.fetch(ctx, hosts, url, options)
 		}
 	}
 	return h
+}
+
+// screenFetches counts screens' web requests.
+func (r *Runner) screenFetches() *ratelimit.Limiter {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.fetchLimit == nil {
+		r.fetchLimit = &ratelimit.Limiter{Limit: screenFetchLimit, Window: screenFetchWindow}
+	}
+	return r.fetchLimit
+}
+
+// getState reads a kept value under prefix.
+func (r *Runner) getState(ctx context.Context, l *plugins.Loaded, prefix string, raw json.RawMessage) (any, error) {
+	var key string
+	if err := args(raw, &key); err != nil {
+		return nil, err
+	}
+	value, err := r.state(ctx, l.Manifest.ID, prefix+key)
+	if value == nil || err != nil {
+		return nil, err
+	}
+	return value, nil
 }
 
 // args reads a call's arguments, in order, into targets. Missing ones stay
@@ -185,8 +251,9 @@ func (r *Runner) schema(ctx context.Context, caller *auth.Context, object string
 }
 
 // sendEmail queues a message from an active account: the one with the
-// from address given, or else the first by name.
-func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, from, to, subject, body, object, recordID string) (any, error) {
+// from address given, or else the first by name. From a screen, only the
+// accounts the viewer may send from count, and the message is theirs.
+func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, on *onScreen, from, to, subject, body, object, recordID string) (any, error) {
 	if err := email.CheckMessage(to, subject, body); err != nil {
 		return nil, err
 	}
@@ -196,6 +263,9 @@ func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, from, to, sub
 	}
 	var chosen *email.Account
 	for i, a := range accounts {
+		if on != nil && !a.MayUse(on.viewer.IsAdmin, on.viewer.ProfileID) {
+			continue
+		}
 		if a.IsActive && a.IsReady() && (from == "" || strings.EqualFold(a.FromAddress, from)) {
 			chosen = &accounts[i]
 			break
@@ -207,8 +277,12 @@ func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, from, to, sub
 		}
 		return nil, errors.New("no email account is set up to send")
 	}
+	sender := l.UserID
+	if on != nil {
+		sender = on.viewer.UserID
+	}
 	m := &email.Message{AccountID: &chosen.ID, FromAddress: chosen.FromAddress, ToAddress: to, Subject: subject,
-		Body: body, CreatedBy: &l.UserID}
+		Body: body, CreatedBy: &sender}
 	if object != "" && recordID != "" {
 		m.ObjectAPIName, m.RecordID = &object, &recordID
 	}
@@ -229,8 +303,9 @@ func (r *Runner) state(ctx context.Context, pluginID, key string) (json.RawMessa
 	return value, err
 }
 
-// setState saves a value, refusing a new key past limit keys (0: none).
-func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.RawMessage, limit int) error {
+// setState saves a value, refusing a new key past limit keys starting with
+// prefix (limit 0: no limit).
+func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.RawMessage, prefix string, limit int) error {
 	if len(value) == 0 {
 		value = json.RawMessage("null")
 	}
@@ -245,12 +320,15 @@ func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.
 	}
 	if limit > 0 {
 		var count int
-		if err := r.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state WHERE plugin_id = $1`, pluginID).
-			Scan(&count); err != nil {
+		if err := r.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state
+			WHERE plugin_id = $1 AND SUBSTR(key, 1, $2) = $3`, pluginID, len(prefix), prefix).Scan(&count); err != nil {
 			return err
 		}
 		if count >= limit {
-			return fmt.Errorf("a plugin may keep at most %d values", limit)
+			if prefix == sharedPrefix {
+				return fmt.Errorf("a plugin may keep at most %d values", limit)
+			}
+			return fmt.Errorf("a screen may keep at most %d values for each person", limit)
 		}
 	}
 	_, err = r.DB.Write.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
@@ -262,7 +340,7 @@ func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.
 // servers never both run the same schedule or event.
 func (r *Runner) claimState(ctx context.Context, pluginID, key string, old, new json.RawMessage) (bool, error) {
 	if old == nil {
-		if err := r.setState(ctx, pluginID, key, new, 0); err != nil {
+		if err := r.setState(ctx, pluginID, key, new, "", 0); err != nil {
 			return false, nil // another server made it first
 		}
 		return true, nil

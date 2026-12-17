@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { labelFromApiName, pluralize } from '../../labels'
 
@@ -59,7 +60,12 @@ async function create() {
   }
 }
 
-onMounted(load)
+// The Setup overview's New object button opens the form straight away.
+const route = useRoute()
+onMounted(() => {
+  if (route.query.new) startCreating()
+  load()
+})
 </script>
 
 <template>

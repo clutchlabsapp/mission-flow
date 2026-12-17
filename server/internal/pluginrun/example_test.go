@@ -110,7 +110,7 @@ func TestTheExamplePluginWorks(t *testing.T) {
 	}
 
 	// The screen: drawn, then narrowed to a funder in the background.
-	links, err := runner.ScreenLinks(ctx)
+	links, err := runner.ScreenLinks(ctx, viewer)
 	if err != nil || len(links) != 1 || links[0].Title != "Grants by funder" {
 		t.Fatalf("links = %+v, %v", links, err)
 	}

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -22,28 +23,44 @@ type User struct {
 	Name         string
 	IsAdmin      bool
 	IsActive     bool
-	ProfileID    *string
-	ProfileName  *string
-	Permissions  meta.PermissionSet
+	// Kind is UserKindPerson, or UserKindPlugin for the user a plugin acts as.
+	Kind        string
+	ProfileID   *string
+	ProfileName *string
+	Permissions meta.PermissionSet
+	// MFAEnabled is two-step sign-in set up; MFARequired is the profile
+	// asking for it.
+	MFAEnabled  bool
+	MFARequired bool
+	// Pronouns and NamePronunciation are what the person says about
+	// themselves; empty is not said.
+	Pronouns          string
+	NamePronunciation string
 }
 
 // PublicUser is a user as the API shows one: never the password hash.
 type PublicUser struct {
-	ID          string  `json:"id"`
-	Email       string  `json:"email"`
-	Name        string  `json:"name"`
-	IsAdmin     bool    `json:"isAdmin"`
-	IsActive    bool    `json:"isActive"`
-	ProfileID   *string `json:"profileID,omitempty"`
-	ProfileName *string `json:"profileName,omitempty"`
+	ID                string  `json:"id"`
+	Email             string  `json:"email"`
+	Name              string  `json:"name"`
+	IsAdmin           bool    `json:"isAdmin"`
+	IsActive          bool    `json:"isActive"`
+	ProfileID         *string `json:"profileID,omitempty"`
+	ProfileName       *string `json:"profileName,omitempty"`
+	MFAEnabled        bool    `json:"mfaEnabled"`
+	MFARequired       bool    `json:"mfaRequired"`
+	Pronouns          string  `json:"pronouns"`
+	NamePronunciation string  `json:"namePronunciation"`
 }
 
 func (u *User) Public() PublicUser {
 	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, IsActive: u.IsActive,
-		ProfileID: u.ProfileID, ProfileName: u.ProfileName}
+		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired,
+		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation}
 }
 
-const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.profile_id, p.name, p.permissions
+const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, '')
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -64,7 +81,8 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var id, profileID db.NullID
 	var profileName sql.NullString
 	var permissions []byte
-	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &profileID, &profileName, &permissions)
+	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
+		&u.MFAEnabled, &u.MFARequired, &u.Pronouns, &u.NamePronunciation)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -92,11 +110,16 @@ type Session struct {
 	ExpiresAt time.Time
 }
 
+// sessionKey is what is stored for a session's cookie token: its SHA-256,
+// as for API tokens, so a copy of the database holds no session anyone can
+// sign in with.
+func sessionKey(token string) string { return auth.HashAPIToken(token) }
+
 // CreateSession stores a new session for a user.
 func CreateSession(ctx context.Context, d *db.DB, token, userID string, expires time.Time) error {
 	_, err := d.Write.ExecContext(ctx,
 		`INSERT INTO user_sessions (id, token, user_id, expires_at, created_at) VALUES ($1, $2, $3, $4, $5)`,
-		db.NewID(), token, d.ID(userID), d.Time(expires), d.Time(time.Now()))
+		db.NewID(), sessionKey(token), d.ID(userID), d.Time(expires), d.Time(time.Now()))
 	return err
 }
 
@@ -105,7 +128,7 @@ func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, erro
 	var s Session
 	var id, userID db.NullID
 	var expires db.NullTime
-	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, token).
+	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, sessionKey(token)).
 		Scan(&id, &userID, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -119,7 +142,7 @@ func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, erro
 
 // DeleteSession signs a session out.
 func DeleteSession(ctx context.Context, d *db.DB, token string) error {
-	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, token)
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE token = $1`, sessionKey(token))
 	return err
 }
 
@@ -130,17 +153,26 @@ func DeleteExpiredSessions(ctx context.Context, d *db.DB) error {
 	return err
 }
 
-// PluginUserDomain ends the address of each user a plugin acts as. Those
-// users cannot sign in, and are left out of the user list.
+// The kinds of user. A plugin's user exists only so its changes have an
+// author: only the plugin installer makes one, and it can never sign in,
+// hold a session or token, or be edited as a person.
+const (
+	UserKindPerson = "person"
+	UserKindPlugin = "plugin"
+)
+
+// PluginUserDomain ends the address of each user a plugin acts as. It is
+// reserved, so no person's address can take a plugin's, but it is not what
+// marks a plugin user: Kind is.
 const PluginUserDomain = "@plugins.mission-flow.invalid"
 
 // IsPluginUser is a user a plugin acts as.
-func (u *User) IsPluginUser() bool { return strings.HasSuffix(u.Email, PluginUserDomain) }
+func (u *User) IsPluginUser() bool { return u.Kind == UserKindPlugin }
 
 // Users is every user who can sign in or be made able to, by email: not the
 // users plugins act as.
 func Users(ctx context.Context, d *db.DB) ([]User, error) {
-	rows, err := d.Read.QueryContext(ctx, userQuery+`WHERE u.email NOT LIKE $1 ORDER BY u.email`, "%"+PluginUserDomain)
+	rows, err := d.Read.QueryContext(ctx, userQuery+`WHERE u.kind = $1 ORDER BY u.email`, UserKindPerson)
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +191,16 @@ func Users(ctx context.Context, d *db.DB) ([]User, error) {
 // ErrEmailTaken is a second user with an email already in use.
 var ErrEmailTaken = errors.New("a user with that email already exists")
 
+// adminFromProfile is a user's is_admin, worked out from the profile id in
+// the given parameter: administrators are exactly the people on the Admin
+// profile.
+func adminFromProfile(param string) string {
+	return `COALESCE((SELECT builtin = '` + BuiltinAdmin + `' FROM profiles WHERE id = ` + param + `), FALSE)`
+}
+
 // CreateUser stores a new user, email lowercased, and gives it its id.
+// IsAdmin follows the profile: the Admin profile makes an administrator.
+// Pronouns start as the Person pronouns field's default unless given.
 func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	u.Email = strings.ToLower(strings.TrimSpace(u.Email))
 	existing, err := UserByEmail(ctx, d, u.Email)
@@ -169,19 +210,30 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	if existing != nil {
 		return ErrEmailTaken
 	}
+	if u.Pronouns == "" {
+		if _, u.Pronouns, err = Pronouns(ctx, d); err != nil {
+			return err
+		}
+	}
 	u.ID = db.NewID()
 	now := d.Time(time.Now())
-	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, profile_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsAdmin, u.IsActive, idArg(d, u.ProfileID), now)
+	u.Kind = UserKindPerson
+	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at,
+		pronouns, name_pronunciation)
+		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8, $9, $10)`,
+		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, idArg(d, u.ProfileID), now,
+		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
 	return err
 }
 
-// UpdateUser saves a user's name, password hash, flags and profile.
+// UpdateUser saves a user's name, pronouns, name pronunciation, password
+// hash, active flag and profile.
+// IsAdmin follows the profile, as for CreateUser.
 func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
-	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,
-		profile_id = $5, updated_at = $6 WHERE id = $7`,
-		u.Name, u.PasswordHash, u.IsAdmin, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID))
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = `+adminFromProfile("$4")+`,
+		is_active = $3, profile_id = $4, updated_at = $5, pronouns = $7, name_pronunciation = $8 WHERE id = $6`,
+		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
+		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
 	return err
 }
 
@@ -189,6 +241,13 @@ func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 func DeleteUserSessions(ctx context.Context, d *db.DB, userID string) error {
 	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1`, d.ID(userID))
 	return err
+}
+
+func nullIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
 }
 
 func idArg(d *db.DB, id *string) any {

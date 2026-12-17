@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [User Guide](README.md)
+[Documentation](../README.md) › [User guide](README.md)
 
 # Getting started
 
@@ -13,15 +13,89 @@ Signing in, and what everything in the left nav is for.
 You stay signed in for two weeks unless you sign out. **Sign out** is at the top
 right.
 
-Forgotten your password? There's no self-service reset — ask an administrator to
-set a new one.
+Forgotten your password? There's no way to reset it yourself. Ask an
+administrator to set a new one.
+
+If you use [two-step sign-in](#two-step-sign-in), the app asks for a code from
+your phone after your password.
 
 ![The Mission Flow sign-in page with email and password fields](../images/signin.png)
 
-## Getting help inside the app
+## Change your name, pronouns and pronunciation
 
-A **?** beside a field or a setting opens a short explanation — hover it, tab to
-it, or tap it on a touchscreen. Some of them link back into these guides for the
+Select your name at the top right to open **My account**. There you can change:
+
+- **Name**: it needs at least two letters.
+- **Pronouns**: choose from the list, or **Prefer not to say**. New accounts
+  start as they/them.
+- **Name pronunciation**: how to say your name, such as "AY-duh LUV-lis".
+
+Then select **Save details**.
+
+You can't change your email there. It's how you sign in, so ask an
+administrator to change it.
+
+![My account, with name, pronouns, name pronunciation, and email, and two-step sign-in turned on](../images/my-account.png)
+
+*My account. The email can't be changed here, and two-step sign-in is on
+because this person's profile requires it.*
+
+## Two-step sign-in
+
+Two-step sign-in means that after your password, you also type a 6-digit code
+from an app on your phone. Someone who learns your password still can't sign in
+as you without your phone.
+
+You need an authenticator app, such as Google Authenticator, Microsoft
+Authenticator, 1Password, or Authy.
+
+### Set it up
+
+1. Select your name at the top right to open **My account**.
+2. Under **Two-step sign-in**, select **Set up**, then enter your password.
+3. In your authenticator app, scan the QR code. If you can't scan it, type the
+   key shown below it into the app instead.
+4. Type the 6-digit code the app shows, and select **Turn on**.
+5. Save your 10 recovery codes somewhere safe, such as a password manager.
+   **Copy** and **Download** help. The app doesn't show them again.
+
+Turning it on signs you out everywhere else.
+
+If your profile requires two-step sign-in, the app sets it up the first time
+you sign in after your administrator turns it on. The steps are the same.
+
+### Sign in with it
+
+After your email and password, type the code your app shows. Codes change every
+30 seconds, and each one works once.
+
+![The sign-in page asking for the code from an authenticator app](../images/signin-code.png)
+
+### If you lose your phone
+
+Type one of your recovery codes instead of a code from the app. Each recovery
+code works once. Then open **My account** and select **Move to a new phone** to
+set up your new phone.
+
+No phone and no recovery codes? Ask an administrator to reset your two-step
+sign-in.
+
+### Change it
+
+On **My account**:
+
+| Action | What it does |
+| --- | --- |
+| Move to a new phone | Sets up a new phone. Your old one keeps working until you finish |
+| New recovery codes | Makes 10 new codes. The old ones stop working |
+| Turn off | Turns two-step sign-in off, unless your profile requires it |
+
+Each asks for your password first.
+
+## Get help inside the app
+
+A **?** beside a field or a setting opens a short explanation. Hover over it,
+tab to it, or tap it on a touchscreen. Some of them link back into these guides for the
 longer version.
 
 Your administrator can add help to any field, so the ones you see may be
@@ -32,29 +106,49 @@ Your administrators may have added pages about how your organization works.
 
 ## What's in the left nav
 
-**Objects** — the records you work with:
+**Objects** are the kinds of record you work with:
 
 | | |
 | --- | --- |
 | **People** | Individuals |
-| **Groups** | Families, households, companies, foundations, agencies |
-| **Initiatives** | Appeals, events, drives, grant cycles |
+| **Groups** | Families, households, companies, foundations, and agencies |
+| **Initiatives** | Appeals, events, drives, and grant cycles |
 | **Transactions** | Money in and out, from pledge to received |
-| **Interactions** | Calls, emails, meetings and notes that already happened |
+| **Interactions** | Calls, emails, meetings, and notes that already happened |
 | **Tasks** | Things that still need doing |
 
-**Views** — every saved list you can see, across all the objects. A view is
+**Views** lists every saved list you can see, across all the objects. A view is
 what the list screens run, and what you summarize when you want figures rather
 than records.
 
-**Dashboards** — pages of figures built from those views: totals, charts and
+**Dashboards** are pages of figures built from those views: totals, charts, and
 progress bars. See [Dashboards](dashboards.md).
 
 **Setup** appears only if you're an administrator.
 
 You won't find Memberships or Participations in the nav. They connect two
-records together, so you create them from the record they belong to — see
+records together, so you create them from the record they belong to. See
 [Connect a person to a group](people-and-groups.md#connect-a-person-to-a-group).
+
+Your administrator can arrange the nav differently for your profile, so yours
+may have other sections, or links to particular views, forms, or websites. Links
+marked **↗** open in a new tab.
+
+### Pin the pages you use most
+
+Click the **☆** in the top bar to pin the page you're on to the top of the
+left nav, under **Pinned**. You can pin a record, an object's list, a view, a
+dashboard, a plugin screen, or a help page. Only you see your pins.
+
+- To unpin a page, click its **★**, or the **✕** next to it in the nav.
+- To reorder pins, drag one onto another. With the keyboard, move to a pin and
+  press **Alt** with the up or down arrow.
+
+### Hide the nav
+
+On a computer, click **☰** in the top bar to hide the left nav and give the page
+more room. Click it again to bring the nav back. Your browser remembers which
+you chose.
 
 ![The home page after signing in, listing the six objects as cards](../images/home.png)
 
@@ -64,18 +158,17 @@ records together, so you create them from the record they belong to — see
 
 Every screen works at phone width, including Setup. Two things move:
 
-- The left nav becomes a drawer. Tap **☰** in the top bar to open it; it closes
+- The left nav becomes a drawer. Tap **☰** in the top bar to open it. It closes
   again as soon as you pick something.
-- Lists stop being a wide table. Each record becomes a labelled block with its
+- Lists stop being a wide table. Each record becomes a labeled block with its
   name on top, so you read down the page instead of sideways.
 
 | The nav drawer | A list on a phone |
 | --- | --- |
 | ![The navigation drawer open over the page](../images/phone-nav.png) | ![A people list as stacked blocks](../images/phone-list.png) |
 
-The sun or moon in the top bar switches between the light and dark themes. Your
-choice is remembered in that browser, so a phone and a laptop are set
-separately.
+The sun or moon in the top bar switches between the light and dark themes. Each
+browser remembers your choice, so you set a phone and a laptop separately.
 
 ---
 

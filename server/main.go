@@ -1,7 +1,7 @@
 // Mission Flow's server: the JSON API and the built web app, in one process.
 //
 // The first argument names a command: serve, migrate, seed, reindex, rekey,
-// health, generate-key or version. No argument means serve.
+// reset-mfa, health, generate-key or version. No argument means serve.
 package main
 
 import (
@@ -32,7 +32,7 @@ func run(command string, args []string) int {
 		return health.Run(health.ParseOptions(args, os.Getenv), os.Stderr)
 	case "serve":
 		return serve.Run(args)
-	case "migrate", "seed", "reindex", "rekey":
+	case "migrate", "seed", "reindex", "rekey", "reset-mfa":
 		return commands.Run(command, args)
 	case "generate-key":
 		// Nothing but the key on stdout, so KEY=$(App generate-key) works.

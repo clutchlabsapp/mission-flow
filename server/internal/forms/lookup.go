@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -131,6 +132,39 @@ func (p Picker) Shown(schema meta.ObjectSchema) []string {
 		return p.Lookup.Show
 	}
 	return []string{schema.NameField}
+}
+
+// Searched is the fields a visitor's search for a choice may match: those
+// the choices show, and for a shown formula the fields it reads. Matching
+// any other field would let an anonymous visitor probe values the form never
+// shows them.
+func (p Picker) Searched(schema meta.ObjectSchema) []string {
+	searched := []string{}
+	seen := map[string]bool{}
+	add := func(name string) {
+		if field, ok := schema.Field(name); ok && field.Searchable() && !seen[name] {
+			seen[name] = true
+			searched = append(searched, name)
+		}
+	}
+	for _, name := range p.Shown(schema) {
+		field, ok := schema.Field(name)
+		if !ok {
+			continue
+		}
+		if !field.IsComputed() || field.Formula == nil {
+			add(name)
+			continue
+		}
+		expr, err := formula.Parse(*field.Formula)
+		if err != nil {
+			continue
+		}
+		for read := range formula.Identifiers(expr) {
+			add(read) // a path such as group.name is no field here, so is skipped
+		}
+	}
+	return searched
 }
 
 // Query is the lookup's filters with each answer filled in, given the

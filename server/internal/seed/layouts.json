@@ -134,6 +134,14 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "pronouns",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "namePronunciation",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "email",
       "readOnly": false
      },

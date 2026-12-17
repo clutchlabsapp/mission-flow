@@ -25,14 +25,22 @@ const EventCursorKey = "events.cursor"
 const noPassword = "!plugin"
 
 // pluginUser is the id of the user the plugin acts as, made the first time.
-// The user is inactive: it cannot sign in, hold a token or own records
-// people assign, and the plugin's access comes from its manifest alone.
+// It is of the plugin kind and locked: inactive, not an admin, with no
+// password, so it cannot sign in, hold a token or own records people
+// assign, and the plugin's access comes from its manifest alone. A person's
+// account that happens to have the plugin's address is never taken over.
 func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (string, error) {
 	var id db.NullID
-	err := q.QueryRowContext(ctx, `SELECT id FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id)
+	var kind string
+	err := q.QueryRowContext(ctx, `SELECT id, kind FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id, &kind)
 	if err == nil {
-		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, updated_at = $2 WHERE id = $3`,
-			m.Name+" (plugin)", d.Time(time.Now()), d.ID(id.ID))
+		if kind != store.UserKindPlugin {
+			return "", fail("A person's account already uses %s, so this plugin cannot have its user. "+
+				"Deactivate that account or change its address first", UserEmail(m.ID))
+		}
+		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,
+			profile_id = NULL, updated_at = $5 WHERE id = $6`,
+			m.Name+" (plugin)", noPassword, false, false, d.Time(time.Now()), d.ID(id.ID))
 		return id.ID, err
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -40,9 +48,9 @@ func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (stri
 	}
 	created := db.NewID()
 	now := d.Time(time.Now())
-	_, err = q.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`,
-		d.ID(created), UserEmail(m.ID), noPassword, m.Name+" (plugin)", false, false, now)
+	_, err = q.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
+		d.ID(created), UserEmail(m.ID), noPassword, m.Name+" (plugin)", false, false, store.UserKindPlugin, now)
 	return created, err
 }
 
@@ -54,7 +62,7 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_code WHERE plugin_id = $1`, m.ID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = NULL, sources = NULL, user_id = NULL WHERE plugin_id = $1`, m.ID); err != nil {
 		return err
 	}
 	if m.Logic != nil {
@@ -64,9 +72,8 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		}
 		sources, _ := json.Marshal(code.Sources)
 		now := i.DB.Time(time.Now())
-		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_code (id, plugin_id, logic, sources, user_id, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $6)`,
-			i.DB.ID(db.NewID()), m.ID, code.Logic, string(sources), i.DB.ID(userID), now); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
+			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
 			return err
 		} // Events reach the plugin from the moment it is installed: not
 		// every change kept before, nor those while it was hidden.
@@ -85,10 +92,11 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 	return tx.Commit()
 }
 
-// forget drops what a plugin's logic kept: its code, logs and saved state.
-// Its user stays, so changes it made still name it.
+// forget drops what a plugin's logic kept: its logs and saved state. Its
+// code goes with its row in plugins. Its user stays, so changes it made
+// still name it.
 func (i Installer) forget(ctx context.Context, pluginID string) error {
-	for _, table := range []string{"plugin_code", "plugin_logs", "plugin_state"} {
+	for _, table := range []string{"plugin_logs", "plugin_state"} {
 		if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM `+table+` WHERE plugin_id = $1`, pluginID); err != nil {
 			return err
 		}
@@ -106,8 +114,9 @@ type Loaded struct {
 	UserID string
 }
 
-const loadQuery = `SELECT p.manifest, p.objects, c.logic, c.user_id FROM plugins p
-	JOIN plugin_code c ON c.plugin_id = p.plugin_id WHERE p.is_active = $1`
+// loadQuery reads the active plugins that have code.
+const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id FROM plugins p
+	WHERE p.logic IS NOT NULL AND p.is_active = $1`
 
 func scanLoaded(scan func(...any) error) (*Loaded, error) {
 	var (
@@ -163,8 +172,8 @@ func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
 // Sources are the files an installed plugin's code was built from.
 func (i Installer) Sources(ctx context.Context, pluginID string) (map[string]string, error) {
 	var raw []byte
-	err := i.DB.Read.QueryRowContext(ctx, `SELECT sources FROM plugin_code WHERE plugin_id = $1`, pluginID).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
+	err := i.DB.Read.QueryRowContext(ctx, `SELECT sources FROM plugins WHERE plugin_id = $1`, pluginID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && raw == nil) {
 		return map[string]string{}, nil
 	}
 	if err != nil {

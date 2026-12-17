@@ -35,7 +35,7 @@ COPY web/ ./
 RUN npm run build
 
 # ---------------------------------------------------------- server build stage
-FROM golang:1.26-alpine AS build
+FROM golang:1.27-alpine AS build
 
 WORKDIR /build
 
@@ -51,10 +51,14 @@ COPY docs/ ./internal/help/shipped/
 
 # Pure Go (the SQLite driver included), so the binary is static and the
 # runtime image needs no compiler libraries. -s -w drops debug symbols.
+# VERSION is the release number (1.2.3, from the release's tag); left empty,
+# the binary reports the number in its version package.
 ARG COMMIT=""
-RUN CGO_ENABLED=0 go build -trimpath \
-      -ldflags="-s -w -X github.com/clutchlabsapp/mission-flow/server/internal/version.Commit=${COMMIT}" \
-      -o /staging/App .
+ARG VERSION=""
+RUN pkg=github.com/clutchlabsapp/mission-flow/server/internal/version; \
+    flags="-s -w -X $pkg.Commit=${COMMIT}"; \
+    if [ -n "${VERSION}" ]; then flags="$flags -X $pkg.Number=${VERSION}"; fi; \
+    CGO_ENABLED=0 go build -trimpath -ldflags="$flags" -o /staging/App .
 
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
