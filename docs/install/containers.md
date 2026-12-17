@@ -34,6 +34,13 @@ Otherwise the administrator is `admin@missionflow.local`, with a password
 printed once in the log. Changing these values later doesn't change the
 administrator already created. Change the password in the app instead.
 
+**Set `ENCRYPTION_KEY` in `.env` too.** Without it, nobody can use
+[two-step sign-in](../admin/users-and-profiles.html#require-two-step-sign-in),
+so administrators sign in with their password alone. To make a key, run
+`docker compose run --rm mission-flow generate-key`. The key is the last line
+it prints. Keep a copy somewhere off the server: without the key, a backup's
+encrypted values can't be read.
+
 **Check:**
 
 ```bash
@@ -196,7 +203,7 @@ default, so an empty file, or none, is fine to start with.
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `EVENT_RETENTION_DAYS`, `EVENT_LAG_SECONDS` | `7`, `5` | The [event feed](../integrations/events.html) |
 | `EMAIL_DELIVERY` | unset | `log` to log [email](../admin/email.html) instead of sending it |
-| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.html#encrypted-fields), at least 32 characters. Keep a copy off the server |
+| `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.html#encrypted-fields), saved email passwords, and [two-step sign-in](../admin/users-and-profiles.html#require-two-step-sign-in), at least 32 characters. Keep a copy off the server |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.html#changing-the-key) |
 
 `TRUSTED_PROXY` is set to `true` in the compose file itself, because Caddy sets
