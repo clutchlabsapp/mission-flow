@@ -1,0 +1,160 @@
+[Documentation](../README.md) › [Installation](README.md)
+
+# The desktop app
+
+The desktop app is MissionFlow for one office on one computer. It installs
+like any other program, opens in its own window, and keeps everything on that
+computer. Nothing reaches it over the network, not even from other computers
+in the same office.
+
+Need several computers, or people outside the office filling in forms? Run a
+server instead: see [Running in containers](containers.md).
+
+## How it differs from a server
+
+| | Desktop app | Server |
+| --- | --- | --- |
+| Who can use it | People signed in on that one computer | Anyone who can reach the server |
+| Database | SQLite, in the computer's app data folder | SQLite or Postgres |
+| Forms | Filled in by signed-in people only. Public links and [embedded forms](../admin/forms.md) don't work | Open to the public |
+| Encryption key | Made at the first start and kept in a hidden file | You set `ENCRYPTION_KEY` |
+| Two-step sign-in | Off for the Admin profile at first; an admin can [turn it on](../admin/users-and-profiles.md#require-two-step-sign-in) | Required for Admin when there's a key |
+| Backups | Every day, to a folder you choose | Up to you |
+| Updates | The app offers them | You pull a new image |
+
+Everything else, such as objects, views, dashboards, plugins and email, works
+the same.
+
+## Installing
+
+Download the installer for your computer from the
+[latest release](https://github.com/clutchlabsapp/mission-flow/releases/latest).
+
+The installers aren't signed by Microsoft or Apple yet, so each system warns
+you the first time. The steps below get past the warning.
+
+### Windows 10 and 11
+
+1. Download `MissionFlow-<version>-windows-x64-setup.exe` and open it.
+2. Windows shows **Windows protected your PC**. Click **More info**, then
+   **Run anyway**.
+3. Click through the installer. It installs for you only, so it doesn't ask
+   for an administrator's password.
+
+MissionFlow is now in the Start menu and on the desktop. It needs Microsoft
+WebView2, which Windows 11 and an up-to-date Windows 10 already have. If yours
+doesn't, the installer offers to download it.
+
+### Mac (macOS 11 or later)
+
+1. Download `MissionFlow-<version>-mac.dmg` and open it.
+2. Drag **MissionFlow** onto **Applications**.
+3. Open MissionFlow from Applications. The Mac says it can't check it for
+   malicious software. Click **Done**.
+4. Open **System Settings › Privacy & Security**, scroll down to the message
+   about MissionFlow, and click **Open Anyway**. Enter your Mac password if
+   asked.
+
+From then on it opens normally. The same app runs on Apple silicon and Intel
+Macs.
+
+## The first start
+
+The first time MissionFlow opens, it:
+
+1. Makes an encryption key and saves it in a hidden file in your home folder.
+2. Creates the database.
+3. Asks you to make your account. You're the administrator, and you can add
+   accounts for anyone else who uses this computer in **Setup › Users**.
+4. Asks you to **save a copy of your key** and **choose where backups go**.
+   Do both now. You can change them later in **Setup › This computer**.
+
+## Where things are kept
+
+| What | Windows | Mac |
+| --- | --- | --- |
+| The program | `C:\Users\<you>\AppData\Local\Programs\MissionFlow` | `/Applications/MissionFlow.app` |
+| The database and settings | `C:\Users\<you>\AppData\Roaming\MissionFlow` | `~/Library/Application Support/MissionFlow` |
+| The encryption key | `C:\Users\<you>\.missionflow-key` | `~/.missionflow-key` |
+| The log, for troubleshooting | `MissionFlow.log` in the data folder | the same |
+
+The data belongs to the person who installed MissionFlow. Someone else who
+signs in to the computer with their own Windows or Mac account gets an empty
+MissionFlow of their own.
+
+## Backups
+
+Once a day, while MissionFlow is open, it saves a copy of the database to the
+folder you chose and keeps the newest 30. A USB drive, or a OneDrive, Dropbox or
+iCloud Drive folder, keeps the copies safe if the computer fails.
+
+In **Setup › This computer** an admin can:
+
+- **Change folder**: send backups somewhere else.
+- **Back up now**: take one straight away.
+- **Restore a backup**: go back to an earlier copy. MissionFlow restarts with
+  the backup, and keeps the data it replaced in a `before-restore-<date>`
+  folder inside the data folder. If the backup can't be opened with this
+  computer's key, MissionFlow puts the old data back and says so.
+
+## The encryption key
+
+The key locks [encrypted fields](../admin/fields.md#encrypted-fields), saved
+email passwords and two-step sign-in. **Backups don't contain the key.** That
+way a lost backup alone can't reveal encrypted fields, but a backup without its
+key can't be fully read either.
+
+**Setup › This computer › Save a copy of the key** saves it as a text file.
+Keep it somewhere other than your backups, such as a password manager.
+
+If the key file is deleted, MissionFlow won't open and says where to put it
+back. Never make a new one for an existing database.
+
+## Moving to a new computer
+
+1. Install MissionFlow on the new computer, but **don't open it yet**.
+2. In your home folder, make a file named `.missionflow-key` holding only the
+   key, the line from the key file you saved. In Notepad, type the name in
+   quotes, `".missionflow-key"`, so it doesn't add `.txt`.
+3. Open MissionFlow and make a temporary account.
+4. In **Setup › This computer**, click **Restore a backup** and pick your
+   newest backup. When MissionFlow restarts, sign in with your usual account.
+
+## Updates
+
+Once a day MissionFlow checks for a new version. When there is one, admins see
+**Update** beside **This computer** in the sidebar. **Update to <version>** in
+**Setup › This computer** takes a backup first, then downloads the new
+version, checks it against the release's checksums, installs it, and reopens
+MissionFlow.
+
+Updating never touches the data folder or the key.
+
+## Uninstalling
+
+- **Windows:** Settings › Apps › Installed apps › MissionFlow › Uninstall.
+- **Mac:** drag MissionFlow from Applications to the Trash.
+
+Uninstalling removes the program only. The data folder, the key and your
+backups stay, so reinstalling picks up where you left off. To remove
+everything, also delete the data folder and the key file listed in
+[Where things are kept](#where-things-are-kept).
+
+## Building the installers
+
+Publishing a GitHub release builds both installers and attaches them to the
+release (see `.github/workflows/release.yml`). To build one yourself, from the
+repository root:
+
+```bash
+make build-web build-docs
+server/cmd/desktop/build/windows/build.sh 0.1.0 dist   # on Linux or a Mac, with NSIS's makensis
+server/cmd/desktop/build/mac/bundle.sh 0.1.0 dist      # on a Mac, with Xcode's command line tools
+```
+
+The app's code is in `server/cmd/desktop` (the window) and
+`server/internal/desktop` (the data folder, key, backups and updates).
+
+---
+
+Next: [What gets installed](what-gets-installed.md)
