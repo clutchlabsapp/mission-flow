@@ -10,7 +10,7 @@ source: "docs/admin/naming.md"
 
 Words the product reserves, and the reasoning behind them.
 
-Mission Flow reserves some words, so one word never means two things on the
+MissionFlow reserves some words, so one word never means two things on the
 same screen. Keep to them when you name objects, fields, and views.
 
 - **Group** is the record type holding families and organizations. Don't reuse

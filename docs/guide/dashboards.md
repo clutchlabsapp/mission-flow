@@ -40,7 +40,7 @@ Use ↑ and ↓ to reorder tiles, and **Save** when you're done.
 ## Which tiles need a summarized view
 
 A chart draws one mark for each row of a summary, so a chart tile needs a view
-with a **Summarize by** on it. If a view isn't summarized, Mission Flow offers
+with a **Summarize by** on it. If a view isn't summarized, MissionFlow offers
 only the tiles that don't need one:
 
 | Tile | Needs a summarized view |
@@ -81,7 +81,7 @@ Point its `data` at your own source in place of the rows it came with.
 
 ## Keep the figures current
 
-Mission Flow works out the tiles when the page loads. **Refresh** runs them all
+MissionFlow works out the tiles when the page loads. **Refresh** runs them all
 again without reloading the page.
 
 Dashboards follow the app's light and dark themes, and work at phone width,

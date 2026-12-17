@@ -12,7 +12,7 @@ Messages that stop a save, and why a record or field might be missing.
 
 ## The app won't let me save
 
-Mission Flow checks each record as you save it. The message says what to fix,
+MissionFlow checks each record as you save it. The message says what to fix,
 and it highlights the field the message is about.
 
 | Message | What it means |
@@ -23,7 +23,7 @@ and it highlights the field the message is about.
 | *End date cannot be before the start date* | Check the two dates |
 | *Email must be unique* | Someone already has that address. Search for them first |
 | *[Field] is required* | A required field is empty |
-| *Cannot delete: N Transactions still reference this record* | Mission Flow protects financial history. Delete or reassign those transactions first |
+| *Cannot delete: N Transactions still reference this record* | MissionFlow protects financial history. Delete or reassign those transactions first |
 
 Your organization's administrator can add rules of their own, so you may see
 messages that aren't in this table. Someone at your organization wrote them,

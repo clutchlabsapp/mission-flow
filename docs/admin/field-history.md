@@ -9,7 +9,7 @@ source: "docs/admin/field-history.md"
 # Field history
 
 Every record carries a **History** list showing what changed, what it changed
-from, who changed it, and when. Mission Flow keeps it forever and never trims
+from, who changed it, and when. MissionFlow keeps it forever and never trims
 it.
 
 ![A record's History list showing a created entry and three field changes](../images/record-history.png)
@@ -18,7 +18,7 @@ it.
 
 ## What gets recorded
 
-| Change | What Mission Flow stores |
+| Change | What MissionFlow stores |
 | --- | --- |
 | A record is created | One entry with the values it was created with |
 | A tracked field changes | One entry per field: old value and new value |
@@ -48,7 +48,7 @@ asks about means you can't answer.
 Turn tracking off for fields that change constantly and that nobody will ever
 audit, such as a "last synced" time or a scratch note field.
 
-**Formula fields are never tracked**, whatever the checkbox says. Mission Flow
+**Formula fields are never tracked**, whatever the checkbox says. MissionFlow
 works them out when a record is read and never stores them, so there's no
 stored value to change. If you need history for a calculated result, store it
 in a real field.
@@ -71,5 +71,5 @@ They look similar, and we kept them separate on purpose.
 | Controlled by | Tracking on each field | Nothing. Every change goes in the feed |
 
 Turning tracking off for a field does **not** hide it from the event feed. The
-feed is how integrations stay in step with Mission Flow, so it needs every
+feed is how integrations stay in step with MissionFlow, so it needs every
 change. Tracking decides what the audit trail keeps.

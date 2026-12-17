@@ -22,12 +22,12 @@ navigation bar whenever there's no logo. It can be up to 60 characters.
 
 **Logo** replaces the name in the navigation bar. It can be a PNG, JPEG, GIF,
 WebP, or SVG image, up to 512 KB (kilobytes). It sits on the navigation color,
-so a wide image with a see-through background usually works best. Mission Flow
+so a wide image with a see-through background usually works best. MissionFlow
 shrinks it to fit 40 pixels tall. The same image appears above the sign-in
 form, on the page background, so check it in both places before you settle on
 one.
 
-Mission Flow stores the image in the database rather than on disk, so it
+MissionFlow stores the image in the database rather than on disk, so it
 travels with your backups and needs no shared folder when the app runs on more
 than one server.
 
@@ -47,7 +47,7 @@ change it here: page background, cards, borders, body text, and error red.
 That's on purpose, so no combination you pick can produce gray text on a gray
 card.
 
-Mission Flow works out two things for you. It sets text on top of the accent to
+MissionFlow works out two things for you. It sets text on top of the accent to
 black or white, whichever is readable, so a pale yellow accent gets dark text
 without you thinking about it. The navigation bar's text does the same against
 whatever color you give it.

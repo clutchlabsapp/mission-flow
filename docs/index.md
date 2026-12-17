@@ -1,10 +1,10 @@
 ---
 layout: "doc"
-title: "Mission Flow documentation"
+title: "MissionFlow documentation"
 source: "docs/README.md"
 ---
 
-# Mission Flow documentation
+# MissionFlow documentation
 
 ## [Installation](install/)
 
@@ -64,7 +64,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 
 ## [Integrations](integrations/)
 
-Connecting Mission Flow to other systems.
+Connecting MissionFlow to other systems.
 
 | | |
 | --- | --- |
@@ -113,7 +113,7 @@ labels, but the steps are the same.
 
 ---
 
-Mission Flow is free software under the [GNU Affero General Public License,
+MissionFlow is free software under the [GNU Affero General Public License,
 version 3](/license/). You may use, modify and redistribute it, including
 commercially; if you run a modified version as a service, its users are
 entitled to your source.

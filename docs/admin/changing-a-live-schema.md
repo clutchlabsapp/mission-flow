@@ -8,10 +8,10 @@ source: "docs/admin/changing-a-live-schema.md"
 
 # Changing a live schema
 
-What you can change on an object that already holds records, what Mission Flow
+What you can change on an object that already holds records, what MissionFlow
 refuses, and why.
 
-Mission Flow refuses these changes, with a message saying why. Each one
+MissionFlow refuses these changes, with a message saying why. Each one
 protects data that already exists.
 
 | Change | Why it's blocked | What to do instead |
@@ -28,7 +28,7 @@ protects data that already exists.
 | Encrypting a field that is unique, indexed, the name field, or not text-like | Those need values the database can compare | Untick that setting, or encrypt a different field. See [Encrypted fields](fields.html#encrypted-fields) |
 | Encrypting any field while the server has no `ENCRYPTION_KEY` | There's no key to encrypt with | Set the key and restart |
 
-Mission Flow allows these changes, but each has a side effect worth knowing.
+MissionFlow allows these changes, but each has a side effect worth knowing.
 
 **Removing a field** stops showing it and stops writing it. The values stay in
 the database, and restoring the field with the same API name and type brings

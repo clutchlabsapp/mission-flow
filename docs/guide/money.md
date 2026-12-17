@@ -27,7 +27,7 @@ up in your forecast, then update it when the money arrives.
    Restricted, Capital, or Endowment.
 9. Select **Save**.
 
-Mission Flow gives each transaction a number (TXN-1, TXN-2…) by itself.
+MissionFlow gives each transaction a number (TXN-1, TXN-2…) by itself.
 
 **The stages, in order:** Pledged → Committed → Received. *Pledged* is a verbal
 promise; *Committed* is signed or otherwise firm; *Received* is money in hand.

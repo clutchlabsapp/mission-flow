@@ -19,7 +19,7 @@ photo on a person, or a grant report on an initiative. They live in the
 Select **Choose Files**, or drag files onto the box. You can add several at
 once.
 
-Each file can be up to **10 MB** (megabytes). Mission Flow refuses anything
+Each file can be up to **10 MB** (megabytes). MissionFlow refuses anything
 larger before sending it, with a message naming the file.
 
 You need permission to edit the record to add or remove files. Anyone who can
@@ -56,7 +56,7 @@ you can scan a page of photographs by eye.
 **Remove** takes the file off this record. What happens to the file itself
 depends on whether anything else uses it:
 
-- If it's attached nowhere else, Mission Flow deletes the file.
+- If it's attached nowhere else, MissionFlow deletes the file.
 - If it's attached elsewhere, the file stays, and only this record's link to it
   goes.
 
@@ -65,7 +65,7 @@ more than one place carries a note saying so.
 
 ## Attach the same file in two places
 
-Attach the same document to 20 records and Mission Flow stores it **once**. It
+Attach the same document to 20 records and MissionFlow stores it **once**. It
 recognizes files by their content, not their name, so uploading the same file
 again takes no extra space, even if someone renamed it in between.
 
@@ -75,7 +75,7 @@ it widely visible.
 
 ## Where your files are stored
 
-Mission Flow keeps files inside the database, alongside your records, not in a
+MissionFlow keeps files inside the database, alongside your records, not in a
 folder on a server somewhere. Your backups include them, and there's no second
 thing to install or set up. Deleting a record takes its files with it, unless
 another record shares them.

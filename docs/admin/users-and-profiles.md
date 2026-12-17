@@ -64,7 +64,7 @@ it's [set](../install/configuration.html).
 The setting is per profile. An administrator with no profile can't be required
 to use it, but can still turn it on for themselves.
 
-Mission Flow doesn't add new objects to existing profiles by itself. After
+MissionFlow doesn't add new objects to existing profiles by itself. After
 creating an object, open each profile that should see it and grant access.
 Otherwise nobody but administrators knows it exists.
 

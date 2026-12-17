@@ -24,7 +24,7 @@ A plugin can add three things:
 Its code runs on the server in a locked box and can only do what you approved
 when installing it. None of it runs in anyone's browser.
 
-The sample plugin in Mission Flow's own repository, in the folder
+The sample plugin in MissionFlow's own repository, in the folder
 `examples/plugins/grants`, uses all three. It's the best place to start
 writing one.
 
@@ -45,7 +45,7 @@ writing one.
    code runs, what it asks to do, and the code itself.
 5. Select **Install**.
 
-Nothing changes until step 5. Mission Flow checks the whole release first. If
+Nothing changes until step 5. MissionFlow checks the whole release first. If
 any object is wrong, or its name is already taken, nothing is installed.
 
 The new objects appear in the navigation and the **Object Manager**, like your
@@ -71,11 +71,11 @@ underscores together in their API names.
 
 **Remove** asks how:
 
-- **Hide it.** Mission Flow hides the plugin's objects and keeps their records,
+- **Hide it.** MissionFlow hides the plugin's objects and keeps their records,
   just as when you [delete an object](objects.html) in the Object Manager.
   **Install again** brings the objects back with their records. Only the
   repository the plugin first came from can install it again.
-- **Delete it.** Mission Flow deletes the plugin's objects and every record in
+- **Delete it.** MissionFlow deletes the plugin's objects and every record in
   them for good, with their files, comments, history, and the list views and
   dashboard tiles built on them. It forgets the plugin, so any repository can
   install it fresh. You type the plugin's ID to confirm. You can't undo this.
@@ -90,10 +90,10 @@ delete the plugin. Remove that lookup field first.
 Install plugins only from people you trust, and read what a plugin asks to do
 before installing it.
 
-A plugin's code runs inside Mission Flow, in a locked box:
+A plugin's code runs inside MissionFlow, in a locked box:
 
 - It has no files, no network, and no settings of its own. Each run starts
-  fresh, and Mission Flow stops it if it takes too long or uses too much
+  fresh, and MissionFlow stops it if it takes too long or uses too much
   memory.
 - It acts as a user of its own, named after the plugin, who can't sign in. The
   records it creates or changes show that user in their history.
@@ -108,7 +108,7 @@ A plugin's code runs inside Mission Flow, in a locked box:
 | `http:api.example.com` | Make web requests to that one address, over https. It can never reach addresses inside your own network |
 
 A plugin that checks records before they're saved can stop a save. If its code
-fails or runs out of time, Mission Flow stops the save with a message naming
+fails or runs out of time, MissionFlow stops the save with a message naming
 the plugin, so a broken check never lets bad data through. Remove the plugin to
 stop it.
 
@@ -148,7 +148,7 @@ top level:
 | `name` | What administrators see, up to 80 characters |
 | `version` | Like `1.2.0`. It must match the release's tag |
 | `description`, `author`, `homepage` | Optional, shown before installing |
-| `minMissionFlowVersion` | Optional: the oldest Mission Flow it works with, such as `0.1.0`. An older Mission Flow refuses to install it |
+| `minMissionFlowVersion` | Optional: the oldest MissionFlow it works with, such as `0.1.0`. An older MissionFlow refuses to install it |
 | `permissions` | Optional: what its logic may do beyond its own objects. See [Trust](#trust) |
 | `setup.objects` | The object files, as paths in the repository |
 | `logic` | Optional: its code. See [Logic](#logic) |
@@ -211,9 +211,9 @@ Each object in `beforeSave` must be the plugin's own, or have a
 `records.write` permission. Each in `events` must be its own, or have
 `records.read` or `records.write`.
 
-Mission Flow builds the code when you check a release, so it refuses code that
+MissionFlow builds the code when you check a release, so it refuses code that
 can't build at that point. The code can import only its own files and the
-`mission-flow` kit. Mission Flow refuses any other import, such as an npm
+`mission-flow` kit. MissionFlow refuses any other import, such as an npm
 package.
 
 ```ts
@@ -251,7 +251,7 @@ export const schedules = {
 
 It returns `{ changes: {...} }` to change values, `{ errors: [{ field, message }] }`
 to stop the save with a message on a field, or nothing. Throwing a
-`ValidationError` does the same as returning errors. Mission Flow checks
+`ValidationError` does the same as returning errors. MissionFlow checks
 changes like anything a person types. While a save is under way, the code may
 read records but not create, change, email, or reach the web. Do that in
 `onEvent`.
@@ -285,7 +285,7 @@ Each function waits for its answer, so there's no need for `await`, though
 
 A screen is a page the plugin adds. Its code runs on the server, like logic,
 and returns a description of the page: headings, figures, a table, dropdowns,
-boxes to type in, and buttons. Mission Flow draws that with its own pieces, so
+boxes to type in, and buttons. MissionFlow draws that with its own pieces, so
 a screen looks like the rest of the app and can't run code in the browser.
 
 ![The sample plugin's screen, narrowed to one funder and a search](../images/plugins-screen.png)
@@ -341,14 +341,14 @@ How it works:
 3. That function gets `(state, event, context)` and returns the new
    **state**: any small JSON value the screen keeps while it's open, such
    as which funder is picked. Returning nothing keeps the state as it was.
-4. `render(state, context)` runs again, and Mission Flow redraws only what
+4. `render(state, context)` runs again, and MissionFlow redraws only what
    changed. What the person is typing stays put.
 
 `event` has the control's `name` and `value`, and `values`, every named
 control's value. `context.user` is the person viewing, with `id`, `name`,
 `email`, and `isAdmin`.
 
-The browser holds the state, but Mission Flow signs it, so a viewer can't
+The browser holds the state, but MissionFlow signs it, so a viewer can't
 change it to fool the plugin.
 
 A screen acts **as the viewer**, never as the plugin:
@@ -358,7 +358,7 @@ A screen acts **as the viewer**, never as the plugin:
   grants gets an error, not the plugin's view of them. Changes are the
   viewer's, marked "via the plugin" in the record's history.
 - **Email:** it sends only from accounts the viewer's profile may use, and
-  Mission Flow records the message as sent by the viewer. `object` and `recordId` must name
+  MissionFlow records the message as sent by the viewer. `object` and `recordId` must name
   a record the viewer can read.
 - **Stored values:** `store.get` and `store.set` keep each viewer's values
   apart, up to 100 per person. `store.getShared` reads the plugin's shared
@@ -396,13 +396,13 @@ message naming the plugin, so mistakes show up while writing it.
   logic folder can hold up to 200 code files and 2 MB.
 - Fetching a release can take up to 60 seconds, and a release can download up
   to 20 MB.
-- Plugins reach only public internet addresses, both when Mission Flow
-  downloads them and when their code makes web requests. Mission Flow refuses
+- Plugins reach only public internet addresses, both when MissionFlow
+  downloads them and when their code makes web requests. MissionFlow refuses
   private, shared (such as `100.64.0.0/10`), loopback, link-local, test, and
   reserved addresses. It checks the address it actually connects to, so it
   also refuses a host name that points inside the network. The install screen
   shows these limits beside the permissions.
-- Mission Flow downloads only the tagged commit, not the history.
+- MissionFlow downloads only the tagged commit, not the history.
 - Each run has a memory limit of 64 MB, and a time limit: 2 seconds for
   `beforeSave`, 10 for `onEvent` and for each step of a screen, and 30 for a
   schedule.

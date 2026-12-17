@@ -36,7 +36,7 @@ youth, is a separate list. Add columns by
 searching for them. They show on the record page in the order of their tokens,
 which you can drag or move with ‹ ›.
 
-Mission Flow takes the fields a profile can't see out of the layout before it
+MissionFlow takes the fields a profile can't see out of the layout before it
 reaches that user, so hiding a field in a profile doesn't leave a gap in the
 form.
 

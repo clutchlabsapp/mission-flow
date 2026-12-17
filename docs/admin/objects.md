@@ -50,7 +50,7 @@ The object page is a draft until you press **Save object**. Adding a field with
 
 Deleting turns an object off rather than removing it. Its records stay in the
 database, and the object disappears from the app. If another object has a
-lookup (a field that points to another record) pointing at it, Mission Flow
+lookup (a field that points to another record) pointing at it, MissionFlow
 refuses the delete until you remove that lookup.
 
 ## Help where it's needed

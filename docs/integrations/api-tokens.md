@@ -37,7 +37,7 @@ same way you would a person's.
 > including changing the schema. Point tokens at a limited user unless you have
 > a specific reason not to.
 
-**The full token is shown once.** Mission Flow stores only a scrambled form of
+**The full token is shown once.** MissionFlow stores only a scrambled form of
 it that can't be turned back, so you can't recover a lost token. Issue a new
 one and revoke the old.
 

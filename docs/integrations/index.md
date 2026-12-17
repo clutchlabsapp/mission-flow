@@ -6,7 +6,7 @@ source: "docs/integrations/README.md"
 
 # Integrations
 
-Mission Flow doesn't send a webhook (a message to another system's web
+MissionFlow doesn't send a webhook (a message to another system's web
 address) for each automation. It keeps an **event log**, a feed of every record
 change where new events are only ever added at the end. Integrations read it
 with a cursor, a marker that says how far they've read.
@@ -35,7 +35,7 @@ rather than at once. For CRM automation, a few seconds don't matter.
 
 ## What the log isn't
 
-Mission Flow **deletes old events** from the log (after 7 days, unless you
+MissionFlow **deletes old events** from the log (after 7 days, unless you
 change it). It's a delivery queue, not a history.
 
 Permanent history is separate, kept in its own tables so how long it's kept,

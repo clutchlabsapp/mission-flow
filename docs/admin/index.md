@@ -49,12 +49,12 @@ If you're setting up for the first time, read
 [Users and profiles](users-and-profiles.html) so people can sign in with the right
 access. Extend the schema after that.
 
-Mission Flow keeps two permanent records that are worth knowing about before an
+MissionFlow keeps two permanent records that are worth knowing about before an
 auditor asks: [field history](field-history.html) for changes to record data, and
 the [audit log](audit-log.html) for everything administrators do.
 
 Before changing an object that already holds records, read
-[Changing a live schema](changing-a-live-schema.html). Mission Flow refuses a few
+[Changing a live schema](changing-a-live-schema.html). MissionFlow refuses a few
 changes outright to protect data, and knowing which ones saves a wasted
 afternoon.
 

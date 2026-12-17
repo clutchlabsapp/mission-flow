@@ -133,11 +133,11 @@ make serve-all
 
 That builds the web app and hands it to the API to serve, which is exactly
 what the container does: one port, no proxy. Open <http://localhost:8080>. It's
-the quicker way to try Mission Flow, and the true way to check something works
+the quicker way to try MissionFlow, and the true way to check something works
 as it will in production. The cost is that changes to the web app need the
 build run again, which is why `make web` exists.
 
-![The Mission Flow sign-in page](../images/signin.png)
+![The MissionFlow sign-in page](../images/signin.png)
 
 *Step 6: the sign-in page, served by the Vite dev server on port 5173.*
 

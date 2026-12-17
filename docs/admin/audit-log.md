@@ -9,7 +9,7 @@ source: "docs/admin/audit-log.md"
 # Audit log
 
 **Setup › Audit Log** records what administrators and the system did, as opposed
-to what changed inside records. Mission Flow keeps it forever.
+to what changed inside records. MissionFlow keeps it forever.
 
 ![The audit log listing a CSV export, API tokens issued, and users and profiles created](../images/admin-audit-log.png)
 
@@ -73,7 +73,7 @@ the token separately, so the log has to name both.
 
 ## Where the address column comes from
 
-The address the request came from. Mission Flow takes it from the
+The address the request came from. MissionFlow takes it from the
 `X-Forwarded-For` header when there is one, and otherwise from the connection
 itself. Behind a reverse proxy (a server that passes requests on to Mission
 Flow), make sure the proxy sets that header. Otherwise every entry shows the
@@ -83,5 +83,5 @@ proxy's own address.
 
 Writing an audit entry never makes the action it describes fail. In practice
 both go to the same database, so a failure to record means the action failed
-too. Either way, Mission Flow writes a warning to the server log, because a
+too. Either way, MissionFlow writes a warning to the server log, because a
 silently missing entry would be worse than a noisy log.

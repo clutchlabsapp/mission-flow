@@ -475,7 +475,7 @@ These work in formula fields and validation rules. Form formulas have no
 
 ## Formula fields
 
-Mission Flow works out a formula field every time it reads a record, and never
+MissionFlow works out a formula field every time it reads a record, and never
 stores it. Person's `fullName` is one:
 
 ```
@@ -484,7 +484,7 @@ TRIM(firstName & " " & lastName)
 
 Limits worth knowing:
 
-- **Not required, not unique.** Mission Flow refuses both, because the value
+- **Not required, not unique.** MissionFlow refuses both, because the value
   isn't the user's to control.
 - **Worked out for views.** There's no stored value, so a view that filters,
   sorts, summarizes by, or totals a formula works it out over up to 20,000
@@ -543,7 +543,7 @@ than `"Given by " & group.name`.
 
 ### What it costs
 
-Mission Flow fetches values in batches. For a page of records, it makes one
+MissionFlow fetches values in batches. For a page of records, it makes one
 database lookup per related object per hop, not one per record. So a page of
 100 transactions with a two-hop formula costs the same handful of lookups as a
 page of 10.

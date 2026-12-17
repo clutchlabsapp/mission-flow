@@ -39,7 +39,7 @@ save. Use it. Saving the object refuses a rule with a misspelled field anyway,
 but the message is easier to read here.
 
 Rules run when a record is created and when it's edited, whether in the app or
-through the API. Mission Flow leaves alone existing records that break a new
+through the API. MissionFlow leaves alone existing records that break a new
 rule, until someone edits them. Then the save is blocked. So adding a strict
 rule to an object with messy data brings that data up one edit at a time.
 
@@ -72,14 +72,14 @@ blank reads every field through it as blank.
 
 Sometimes a rule reads data the person saving can't see: a field hidden from
 them, an object they can't open, or a linked record they can't see, such as
-someone else's private record. Then Mission Flow doesn't show them the rule's
+someone else's private record. Then MissionFlow doesn't show them the rule's
 error message, because it could tell them about that data. They see *This
 record cannot be saved because of a validation rule that reads data you cannot
 see. Ask an administrator.* instead. People who aren't admins never see a
 rule's condition or message in the app. The save is still blocked, so they
 learn only that some rule stopped it, never which one or why.
 
-A rule can't use a **formula field**, here or on a related record. Mission Flow
+A rule can't use a **formula field**, here or on a related record. MissionFlow
 works out formula values when it reads them and never stores them, so there's
 nothing to test at save time. Test the fields the formula is built from
 instead.
