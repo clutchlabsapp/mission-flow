@@ -68,7 +68,7 @@ People choose their own pronouns, and write how to say their name, on
 **My account**. Administrators see both on the **Users** page.
 
 The pronoun choices are the ones on the **Person** object's **Pronouns** field.
-To add one, open **Object Manager → Person → Pronouns** and add a choice. A
+To add one, open **Object Manager › Person › Pronouns** and add a choice. A
 choice you make inactive is no longer offered, but people who already chose it
 keep it. The field's default is what new users start with: they/them unless you
 change it.

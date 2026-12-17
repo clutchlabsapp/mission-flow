@@ -35,6 +35,11 @@ Then select **Save details**.
 You can't change your email there. It's how you sign in, so ask an
 administrator to change it.
 
+![My account, with name, pronouns, name pronunciation, and email, and two-step sign-in turned on](../images/my-account.png)
+
+*My account. The email can't be changed here, and two-step sign-in is on
+because this person's profile requires it.*
+
 ## Two-step sign-in
 
 Two-step sign-in means that after your password, you also type a 6-digit code
@@ -63,6 +68,8 @@ you sign in after your administrator turns it on. The steps are the same.
 
 After your email and password, type the code your app shows. Codes change every
 30 seconds, and each one works once.
+
+![The sign-in page asking for the code from an authenticator app](../images/signin-code.png)
 
 ### If you lose your phone
 
