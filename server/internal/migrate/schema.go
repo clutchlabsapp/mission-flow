@@ -107,7 +107,7 @@ var helpTables = []Table{
 	}},
 }
 
-// emailSchema adds the accounts Mission Flow sends email through, and the
+// emailSchema adds the accounts MissionFlow sends email through, and the
 // outbox: every message waits there until the sender hands it to the
 // account's provider, and stays as the record of what went to whom.
 var emailSchema = Migration{Name: "0004_email", Prepare: func(ctx context.Context, tx *Tx) error {

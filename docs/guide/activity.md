@@ -80,18 +80,18 @@ an email account to send from.
 4. Write a **Subject** and **Message**. Email is plain text.
 5. Select **Send**.
 
-Mission Flow sends the message within a few seconds and lists it in the box
+MissionFlow sends the message within a few seconds and lists it in the box
 with its status: **waiting**, **sent**, or **failed**. Select one to read it
 again.
 
 ![An email listed on a person's page, opened to show its text](../images/record-emails.png)
 
 Everyone who can see the record sees what was sent about it. Once the email is
-sent, Mission Flow also saves it as an Email
+sent, MissionFlow also saves it as an Email
 [interaction](#log-a-call-email-or-meeting) on the person, so it shows in their
 history with your calls and meetings.
 
-Replies go to the account's own mailbox, not into Mission Flow, so log anything
+Replies go to the account's own mailbox, not into MissionFlow, so log anything
 that matters in them as an interaction yourself.
 
 If a message failed, ask an administrator: the send log on **Setup › Email**

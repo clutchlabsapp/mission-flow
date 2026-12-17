@@ -17,7 +17,7 @@ shell or set them wherever you start the server.
 | `ADMIN_PASSWORD` | made up, shown once in the log | That administrator's password, used the same way. At least 10 characters. `changeme123` is never allowed |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before deleting them |
 | `EVENT_LAG_SECONDS` | `5` | How long the feed holds back an event, so saves that finish out of order settle first. Must be longer than your slowest save. The server warns when a save takes longer |
-| `EMAIL_DELIVERY` | unset | `log` writes [email](../admin/email.md) to the server log and marks it sent, without delivering it. For trying Mission Flow out |
+| `EMAIL_DELIVERY` | unset | `log` writes [email](../admin/email.md) to the server log and marks it sent, without delivering it. For trying MissionFlow out |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), saved [email](../admin/email.md) passwords and sign-ins, and [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in), which can't be used without it. At least 32 characters. `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 | `WEB_ROOT` | unset | A folder of built web app files to serve instead of the ones built into the server. Unset, the server serves its own; with neither, it serves the API alone |
@@ -31,7 +31,7 @@ cd server && go run . serve --hostname 0.0.0.0 --port 9000
 
 ## Choosing a database
 
-Mission Flow runs on **SQLite** (the default) or **Postgres**, and
+MissionFlow runs on **SQLite** (the default) or **Postgres**, and
 `DATABASE_URL` alone decides which. We support both, and the same tests run
 against both on every change.
 

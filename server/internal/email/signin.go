@@ -16,7 +16,7 @@ import (
 
 // Office 365 and Gmail accounts send with a sign-in rather than a password.
 // An administrator registers an app with Microsoft or Google, enters its
-// client ID and secret, and signs in once as the mailbox. Mission Flow keeps
+// client ID and secret, and signs in once as the mailbox. MissionFlow keeps
 // the refresh token that sign-in gives, and trades it for a short-lived
 // access token whenever it sends.
 

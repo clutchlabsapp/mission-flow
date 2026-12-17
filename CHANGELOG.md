@@ -1,6 +1,6 @@
 # Changelog
 
-Mission Flow's releases, newest first. Versions are major.minor.patch. Until
+MissionFlow's releases, newest first. Versions are major.minor.patch. Until
 1.0.0, a minor release (0.2.0) may change how things work, and a patch release
 (0.1.1) only fixes them. Read the notes before you upgrade to a new minor
 release.

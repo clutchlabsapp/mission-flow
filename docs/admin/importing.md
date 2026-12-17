@@ -17,7 +17,7 @@ one holds column names rather than a record. It starts ticked, because almost
 every export has one.
 
 Files exported from Excel, Google Sheets, and LibreOffice all work. Quoted
-fields keep their commas, quotes, and line breaks. Mission Flow also handles
+fields keep their commas, quotes, and line breaks. MissionFlow also handles
 Windows line endings, the hidden mark some programs put at the start of a file,
 and files from European versions of Excel that use semicolons instead of
 commas. You can import up to 5,000 rows and 10 MB in one go.
@@ -26,7 +26,7 @@ commas. You can import up to 5,000 rows and 10 MB in one go.
 
 ![Mapping columns to fields](../images/admin-import.png)
 
-Every column goes to one field, or to **Ignore this column**. Mission Flow
+Every column goes to one field, or to **Ignore this column**. MissionFlow
 matches headings to fields by name first, so *First Name*, *first_name*, and
 *firstname* all find `firstName`. Most files arrive with most columns already
 mapped. An asterisk marks required fields.
@@ -62,7 +62,7 @@ database can't compare its values, so it isn't offered.
 lookups, and then throws the results away. It reports exactly what the real
 run would do, because it *is* the real run, undone. Nothing is saved.
 
-**Import** does the same and keeps it. Mission Flow handles rows one at a time.
+**Import** does the same and keeps it. MissionFlow handles rows one at a time.
 For a row that fails, it reports the line number your spreadsheet shows and the
 reason, and the rest still go in. It skips and counts blank lines.
 

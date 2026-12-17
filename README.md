@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
-  <img src="logo.svg" alt="Mission Flow logo" width="96">
+  <img src="logo.svg" alt="MissionFlow logo" width="96">
 </picture>
 
-# Mission Flow
+# MissionFlow
 
-Keep track of the people, groups, and money your organization works with. Mission Flow is a free, open-source CRM (customer relationship management system) for nonprofits, foundations, and social enterprises.
+Keep track of the people, groups, and money your organization works with. MissionFlow is a free, open-source CRM (customer relationship management system) for nonprofits, foundations, and social enterprises.
 
 Your admin adds objects, fields, relationships, and validation rules from the browser. The next page load uses them, with no programmer, no restart, and no deploy.
 
@@ -107,7 +107,7 @@ built-in Admin profile, which requires two-step sign-in once the server has
 an `ENCRYPTION_KEY`.
 
 **For integrations:** a change feed that every save adds to, read by cursor, so
-an automation platform watches Mission Flow with one connection instead of a
+an automation platform watches MissionFlow with one connection instead of a
 webhook for each automation. You issue API tokens in Setup.
 
 ## Words we keep for one thing
@@ -151,7 +151,7 @@ n8n, Power Automate, and a cron script all read it the same way, and adding an
 automation on their side needs no setup here. See
 [The event feed](docs/integrations/events.md).
 
-Mission Flow also keeps record changes forever as
+MissionFlow also keeps record changes forever as
 [field history](docs/admin/field-history.md), and administrative actions in an
 [audit log](docs/admin/audit-log.md). Those are separate from the feed on
 purpose, because the feed deletes old events and they don't.
@@ -167,7 +167,7 @@ the same tests there too.
 
 ## License
 
-Mission Flow is free software under the **GNU Affero General Public License,
+MissionFlow is free software under the **GNU Affero General Public License,
 version 3** (AGPL). See [LICENSE](LICENSE).
 
 Copyright © 2026 Clutch Labs.
@@ -188,5 +188,5 @@ In practice, for the people this is built for:
 
 If the AGPL doesn't suit your situation, ask. Other arrangements are possible.
 
-**Mission Flow** is the name of this project. The license covers the code, not
+**MissionFlow** is the name of this project. The license covers the code, not
 the name. Forks are welcome and should carry a name of their own.

@@ -100,7 +100,7 @@ that wants to start from *now* rather than read every event still kept.
 
 ## What a token sees in the feed
 
-A token sees exactly what its user would see. Mission Flow leaves an event out
+A token sees exactly what its user would see. MissionFlow leaves an event out
 of the feed when the token's profile can't read the object, or when the record
 is on a `private` object and the token's user doesn't own it. It also removes
 hidden fields from both `data` and `prior`.
@@ -112,7 +112,7 @@ holds up the feed.
 
 **Events become readable after a short delay.** The log's IDs come from a
 database counter, which hands them out in the order requests arrive. But saves
-can finish out of order, so ID 101 can land before ID 100. So Mission Flow holds
+can finish out of order, so ID 101 can land before ID 100. So MissionFlow holds
 back an event until it's a few seconds old, by which time anything with a lower
 ID has settled. Without this, an integration could step over an event and never
 see it again. The delay is `EVENT_LAG_SECONDS`, default 5.
@@ -141,7 +141,7 @@ permanent history, see [Field history](../admin/field-history.md) and the
 Deleting a record that others point to adds an event for every record the
 delete touched, not just the one deleted: `deleted` for each record deleted
 with it, and `updated` for each record whose lookup was cleared. So an
-integration keeping a copy of Mission Flow elsewhere never ends up with records
+integration keeping a copy of MissionFlow elsewhere never ends up with records
 pointing at nothing.
 
 ## Checking the feed from an automation platform

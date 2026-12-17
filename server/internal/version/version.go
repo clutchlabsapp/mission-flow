@@ -1,4 +1,4 @@
-// Package version is Mission Flow's own version: major.minor.patch.
+// Package version is MissionFlow's own version: major.minor.patch.
 //
 // Until 1.0.0, a minor release (0.2.0) may change how things work, and a
 // patch release (0.1.1) only fixes them. From 1.0.0 on, only a major release

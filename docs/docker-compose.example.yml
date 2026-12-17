@@ -1,4 +1,4 @@
-# Mission Flow on a server: the published image behind Caddy, with Postgres as
+# MissionFlow on a server: the published image behind Caddy, with Postgres as
 # an option. This file is all you need — no copy of the repository:
 #
 #   mkdir mission-flow && cd mission-flow

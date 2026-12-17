@@ -1,4 +1,4 @@
-// Mission Flow's server: the JSON API and the built web app, in one process.
+// MissionFlow's server: the JSON API and the built web app, in one process.
 //
 // The first argument names a command: serve, migrate, seed, reindex, rekey,
 // reset-mfa, health, generate-key or version. No argument means serve.

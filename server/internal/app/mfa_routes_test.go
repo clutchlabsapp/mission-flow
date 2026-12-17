@@ -91,7 +91,7 @@ func TestSettingUpAndSigningInWithTwoStepSignIn(t *testing.T) {
 	setup := decode[map[string]string](t, w.Body.String())
 	// Both the QR code and the secret as text are shown, and nothing else.
 	if !strings.HasPrefix(setup["qr"], "data:image/png;base64,") || len(strings.ReplaceAll(setup["secret"], " ", "")) != 32 ||
-		setup["issuer"] != "Mission Flow" || setup["account"] != "ada@example.com" || setup["Sealed"] != "" {
+		setup["issuer"] != "MissionFlow" || setup["account"] != "ada@example.com" || setup["Sealed"] != "" {
 		t.Fatalf("setup = %v", setup)
 	}
 	var stored string

@@ -73,9 +73,9 @@ the records on the current page, and their arrow carries an asterisk to say so.
 ### Calculated fields
 
 You can filter, sort, summarize by, and total formula fields like any other.
-Their values aren't stored: Mission Flow works each one out when a record is
+Their values aren't stored: MissionFlow works each one out when a record is
 read. So when a view uses one, the database first narrows the records by
-everything else, and Mission Flow then works out the formulas for up to
+everything else, and MissionFlow then works out the formulas for up to
 **20,000** of the records that are left and finishes the view from those. A
 view that doesn't use a formula runs fully in the database, as before.
 
@@ -128,7 +128,7 @@ just the page you can see, so the totals are right even when the row limit cuts
 off the list. A summary of a calculated field is worked out over up to 20,000
 records instead; see [Calculated fields](#calculated-fields). Also:
 
-- **Hidden fields.** Mission Flow refuses to summarize by a field your profile
+- **Hidden fields.** MissionFlow refuses to summarize by a field your profile
   can't see, because the headings would show its values. It leaves out a total
   of a hidden field for you, like its column. A dashboard tile drawing it says
   it totals a field you can't see.

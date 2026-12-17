@@ -19,7 +19,7 @@ administrator to set a new one.
 If you use [two-step sign-in](#two-step-sign-in), the app asks for a code from
 your phone after your password.
 
-![The Mission Flow sign-in page with email and password fields](../images/signin.png)
+![The MissionFlow sign-in page with email and password fields](../images/signin.png)
 
 ## Change your name, pronouns and pronunciation
 

@@ -299,7 +299,7 @@ func (a *App) resetHelpPage(r *http.Request) (any, error) {
 	}
 	shipped, came := a.shippedHelp()[p.Source]
 	if p.Source == "" || !came {
-		return nil, api.Fail(http.StatusBadRequest, "'"+p.Title+"' did not come with Mission Flow, so it has no original to go back to")
+		return nil, api.Fail(http.StatusBadRequest, "'"+p.Title+"' did not come with MissionFlow, so it has no original to go back to")
 	}
 	if err := help.Reset(r.Context(), a.DB, p, shipped, &caller.UserID); err != nil {
 		return nil, err

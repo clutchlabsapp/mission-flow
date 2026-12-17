@@ -9,7 +9,7 @@ func TestBranding(t *testing.T) {
 	ctx := context.Background()
 	d := testDB(t)
 	b, err := CurrentBranding(ctx, d)
-	if err != nil || b.AppName != "Mission Flow" || b.Public().HasLogo {
+	if err != nil || b.AppName != "MissionFlow" || b.Public().HasLogo {
 		t.Fatal(b, err)
 	}
 	// The colours and the logo are saved apart, so saving the colours from

@@ -5,7 +5,7 @@ import type { Branding, Palette, ThemeMode } from './types'
 const STORAGE_KEY = 'mission-flow-theme'
 
 export const branding = reactive<Branding>({
-  appName: 'Mission Flow',
+  appName: 'MissionFlow',
   defaultMode: 'system',
   light: { accent: '#1b7f6b', sidebar: '#08312a' },
   dark: { accent: '#3dbb9e', sidebar: '#101c1a' },

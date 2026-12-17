@@ -46,7 +46,7 @@ Each question has:
 | Default | None, Value, or Calculation: what the question starts with. See [Defaults](#defaults) |
 | Width, Start a new row | Where it sits on the page. See [Layout](#layout) |
 
-Mission Flow checks answers the way it checks [fields](fields.md): an email
+MissionFlow checks answers the way it checks [fields](fields.md): an email
 must look like one, a number must be a number, and a choice must be on the
 list. Each problem shows beside its question right away.
 
@@ -57,7 +57,7 @@ Once a form has entries, a saved question's kind of answer can't change.
 A *repeating rows* question collects a list, such as each child's name and
 age. Choose what each row asks, and the most rows allowed (200 at most). Each
 row field has a label and a name, like a question. The name is what formulas
-call it, and it's fixed once saved. Mission Flow drops a row left blank. The
+call it, and it's fixed once saved. MissionFlow drops a row left blank. The
 answers are kept inside the entry, as one list.
 
 ### Calculated
@@ -115,7 +115,7 @@ answer. On a *Children* row, `NOT(attending)` hides a field until that child's
 **What a hidden question saves.** Only its default, or its calculation, never
 anything typed into it. So a hidden question with a default tags every entry,
 such as *Source: website*, and a hidden calculation still saves its result.
-If someone types into a question that's then hidden, Mission Flow drops what
+If someone types into a question that's then hidden, MissionFlow drops what
 they typed. Hiding a question can hide the questions whose formulas read it.
 
 ### Defaults
@@ -279,11 +279,11 @@ copy the code. Paste it into the page where the form should appear:
 
 The form is drawn into the page itself, not in a frame, so it's as wide as
 the space you give it, and it grows as people add rows. Entries arrive in
-Mission Flow as they do from the form's link.
+MissionFlow as they do from the form's link.
 
 There are two looks:
 
-- **Mission Flow's look** keeps the styling the form has at its own link,
+- **MissionFlow's look** keeps the styling the form has at its own link,
   with your accent color from Branding. It's sealed off from the page, so
   the page's styles don't change it, and it doesn't change the page.
 - **The site's own look** (`data-style="page"`) brings no fonts, colors, or
@@ -295,14 +295,14 @@ There are two looks:
   no extra work. Any other site can style those classes, or the whole form
   through `.mf-embed`.
 
-![The same form on a venue's website, in Mission Flow's look and in the site's own look](../images/form-embed.png)
+![The same form on a venue's website, in MissionFlow's look and in the site's own look](../images/form-embed.png)
 
 A few more settings go on the `div`:
 
 | Setting | What it does |
 | --- | --- |
 | `data-prefill` | Fills the form in, with the same JSON as a [prefill link](#prefill-links). |
-| `data-theme="dark"` | Draws Mission Flow's look in its dark colors. |
+| `data-theme="dark"` | Draws MissionFlow's look in its dark colors. |
 
 An `?entry=` on the page's own address fills the form in too, so prefill
 links work on your site as well. The script can go anywhere on the page, once
@@ -379,7 +379,7 @@ trust with them. Unticking a profile takes its access away at once.
 ## What people filling in a form can do
 
 They can only answer the questions, and open the form from a
-[prefill link](#prefill-links). Mission Flow ignores anything else sent with an
+[prefill link](#prefill-links). MissionFlow ignores anything else sent with an
 entry. It accepts up to 20 entries from one address in 10 minutes, to slow down
 scripts that send entries automatically.
 

@@ -30,17 +30,17 @@ Open a page and choose:
 | **Edit** | Changes the title, the address, where the page goes, who sees it, and its words |
 | **New page under this** | Starts a page beneath this one. **New top-level page** starts one at the top |
 | **↑ ↓** | Moves the page up or down among the pages beside it |
-| **Reset to original** | Puts a page that came with Mission Flow back to its original words |
+| **Reset to original** | Puts a page that came with MissionFlow back to its original words |
 | **Delete** | Removes the page. You must move or delete the pages under it first |
 
 You write pages in Markdown, a way of marking up plain text, and the editor
 shows how the page will look beside it: `**bold**`, `*italic*`, `## headings`,
 `- lists`, tables, and links. Link to another help page by its address, such as
-`[Forms](/help/admin/forms)`. Mission Flow leaves out anything that could run in
+`[Forms](/help/admin/forms)`. MissionFlow leaves out anything that could run in
 the browser, such as a script.
 
 **Add picture** uploads a PNG, JPEG, GIF, or WebP picture, up to 10 MB, and puts
-it where the cursor is. Mission Flow stores pictures in the database, like files
+it where the cursor is. MissionFlow stores pictures in the database, like files
 on a record.
 
 The **address** is what links use: `/help/` and then the address. Changing it
@@ -48,7 +48,7 @@ breaks links already written to the old one.
 
 The [audit log](audit-log.md) records every change.
 
-## When Mission Flow is updated
+## When MissionFlow is updated
 
 Each time the server starts, it brings in the guides it came with:
 

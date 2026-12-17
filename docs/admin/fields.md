@@ -4,7 +4,7 @@
 
 The 17 field types, what each accepts, and the settings that matter.
 
-Mission Flow stores every value as JSON (a standard text format for data), so a
+MissionFlow stores every value as JSON (a standard text format for data), so a
 field costs nothing to add, and adding one never locks a table.
 
 ![The field editor with API name, label, type, required, unique, help text and track history settings](../images/admin-field-editor.png)
@@ -61,7 +61,7 @@ Ticking **Indexed** on a field creates an index for it. Saving the object
 builds the index right away, which takes a few seconds on a large object.
 Unticking it removes the index. You don't have to run anything by hand.
 
-Mission Flow indexes three kinds of field by itself, because it looks them up
+MissionFlow indexes three kinds of field by itself, because it looks them up
 all the time:
 
 | Field | Why |
@@ -79,7 +79,7 @@ their values are lists rather than single values. Filtering them with
 *includes* uses it, and the other operators don't.
 
 **Search has its own index.** List-view search uses a "contains" match, which a
-normal index can't serve. So Mission Flow builds its own search index over each
+normal index can't serve. So MissionFlow builds its own search index over each
 object's name field or, where the name is a formula, over its text fields. You
 don't tick anything to get it, and it keeps itself current as records change.
 Terms shorter than 3 characters can't use it and fall back to a slower scan.
@@ -105,7 +105,7 @@ See [Field history](field-history.md) for what the History list shows.
 
 ## Encrypted fields
 
-Tick **Encrypted** on a field and Mission Flow stores its values scrambled with
+Tick **Encrypted** on a field and MissionFlow stores its values scrambled with
 a secret key: in the record, in its field history, and in the event feed, on
 both SQLite and Postgres. Anyone who copies the database file or reads a backup sees scrambled
 text. People using the app see the plain value as usual, under the normal
@@ -209,7 +209,7 @@ start rather than run without them.
 | `picklist` | One value from a list | Each entry has a stored value, a label, and an active flag |
 | `multipicklist` | Several values | Stored as a JSON array |
 
-Picklists are **restricted by default**, so Mission Flow refuses a value that
+Picklists are **restricted by default**, so MissionFlow refuses a value that
 isn't on the list. Set `restrictedPicklist` to false to let people type their
 own.
 
@@ -234,7 +234,7 @@ currency, percent, checkbox, date, date and time, picklist, or multi-select.
 | Fields in each row | Each one is checked like a field of its own: required, limits, picklist values. An error names the row, as in *Children row 2: Age must be at least 0* |
 | Maximum rows | 1 to 200. 200 if left empty |
 
-Mission Flow drops a row left entirely blank rather than saving it. On the
+MissionFlow drops a row left entirely blank rather than saving it. On the
 detail page the rows show as a table. In list columns the field shows how many
 rows there are.
 
@@ -254,7 +254,7 @@ a field can't. See [Changing a live schema](changing-a-live-schema.md).
 | `autoNumber` | Set the format in Default Value, using `{0}` for the number. `TXN-{0}` produces `TXN-1`, `TXN-2`. Numbering continues from the highest number ever given, so deleting records never reuses a number |
 | `formula` | Worked out each time the record is read, from other fields on the same record. See [Formulas](formulas.md) |
 
-Users can't edit either type, and Mission Flow ignores any attempt to write to
+Users can't edit either type, and MissionFlow ignores any attempt to write to
 them through the API.
 
 Lookups have a page of their own: [Relationships](relationships.md).

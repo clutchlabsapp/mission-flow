@@ -650,7 +650,7 @@ shot('form-pages', async () => {
   }
 })
 
-// A venue's own page with the gala form twice: in Mission Flow's look, and
+// A venue's own page with the gala form twice: in MissionFlow's look, and
 // in the site's look, where the site's fonts, colours and buttons apply.
 const embedHost = `<!doctype html><html><head><meta charset="utf-8"><title>Riverside Hall</title><style>
 body{font-family:Georgia,serif;background:#fbf6ee;color:#3b2a1a;margin:0;padding:28px}
@@ -661,7 +661,7 @@ h2{color:#8a3b12;font-size:15px;text-transform:uppercase;letter-spacing:.08em;bo
 .site label{font-weight:bold;margin-bottom:2px}
 .site button{background:#8a3b12;color:#fff;border:0;padding:8px 20px;border-radius:999px;font:inherit}
 </style></head><body><div class="wrap">
-<section><h2>Mission Flow's look</h2><div data-mission-flow-form="gala"></div></section>
+<section><h2>MissionFlow's look</h2><div data-mission-flow-form="gala"></div></section>
 <section class="site"><h2>The site's own look</h2><div data-mission-flow-form="gala" data-style="page"></div></section>
 </div><script src="${BASE}/embed/form.js"></script></body></html>`
 

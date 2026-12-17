@@ -35,7 +35,7 @@ by hand.
 
 ## Deleting for good
 
-**Delete for good** is the only action in Mission Flow that erases anything. It
+**Delete for good** is the only action in MissionFlow that erases anything. It
 removes the records, their search entries, and any files attached to them and
 to no other record. Nothing brings them back afterwards, so it asks first. The
 [audit log](audit-log.md) records that it happened and how many records it

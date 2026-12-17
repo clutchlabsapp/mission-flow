@@ -10,7 +10,7 @@ installation:
 1. **Change the administrator's password.** Unless you set `ADMIN_PASSWORD`,
    the first password was printed in the server's log, so anyone who can read
    the log has it.
-2. **Run with `--env production`.** Mission Flow only marks session cookies
+2. **Run with `--env production`.** MissionFlow only marks session cookies
    `Secure` in production, so without this they can travel over plain HTTP.
 3. **Set `DOMAIN`** to the hostname people will use. The compose file runs
    Caddy in front, which gets and renews a Let's Encrypt certificate (what

@@ -21,13 +21,13 @@ The buttons at the top start the things administrators make most:
 - **Records:** records outside the [recycle bin](recycle-bin.md), and how
   many record types there are.
 - **Files:** files uploaded to records and help pages, and their total size.
-  Mission Flow stores and counts a file uploaded more than once only once.
+  MissionFlow stores and counts a file uploaded more than once only once.
 - **Database size:** the whole database, and how much of it is files.
 - **Plugins:** plugins installed, and how many are switched on.
 
 ## Space by table
 
-How much of the database each table takes, its indexes included. Mission Flow
+How much of the database each table takes, its indexes included. MissionFlow
 stores files inside the database, in the `files` table, so that table is
 usually the largest. The overview lists the 7 largest tables and adds up the
 rest in one row.
@@ -42,7 +42,7 @@ Each record type's records, the space their own data takes, and the files on
 them. A file on several records counts once, against the record it was put on
 first. Records in the recycle bin don't count. A type marked *(hidden)* belongs
 to an object that's no longer in use, such as one from a removed plugin, whose
-records Mission Flow has kept.
+records MissionFlow has kept.
 
 ## Recent setup changes
 

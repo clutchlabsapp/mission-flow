@@ -14,7 +14,7 @@ While you work on the web app, the Vite development server runs on
 localhost:5173 instead, passing `/api` requests on to port 8080. See the
 [Quickstart](quickstart.md).
 
-Mission Flow creates 28 tables, and adding fields and objects later never adds
+MissionFlow creates 28 tables, and adding fields and objects later never adds
 more.
 
 | Table | Holds |
@@ -38,10 +38,10 @@ more.
 | `audit_log` | Permanent [administrative and security events](../admin/audit-log.md) |
 | `schema_migrations` | Bookkeeping for the migration runner |
 
-On Postgres, Mission Flow adds a search index for each object. On SQLite there's
+On Postgres, MissionFlow adds a search index for each object. On SQLite there's
 one full-text search (FTS5) table. You don't manage either by hand.
 
-`events` is the only table Mission Flow ever trims. It keeps the two history
+`events` is the only table MissionFlow ever trims. It keeps the two history
 tables forever, which is why they're separate from it.
 
 ---

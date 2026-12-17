@@ -1,4 +1,4 @@
-# Grant Tracking: a sample Mission Flow plugin
+# Grant Tracking: a sample MissionFlow plugin
 
 A small plugin that shows the three things a plugin can hold. Copy it to start
 your own.

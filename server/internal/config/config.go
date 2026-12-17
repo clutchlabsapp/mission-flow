@@ -29,7 +29,7 @@ type Config struct {
 	EventRetentionDays int
 	EventLagSeconds    float64
 	// EmailLogOnly is EMAIL_DELIVERY=log: email is logged, marked sent, and
-	// never handed to a provider, for trying Mission Flow out.
+	// never handed to a provider, for trying MissionFlow out.
 	EmailLogOnly bool
 }
 

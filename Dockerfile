@@ -1,4 +1,4 @@
-# The Mission Flow image: the API and the web app it serves, in one process.
+# The MissionFlow image: the API and the web app it serves, in one process.
 #
 #   docker build -t yourname/mission-flow:1.0 .
 #   docker push yourname/mission-flow:1.0
@@ -63,8 +63,8 @@ RUN pkg=github.com/clutchlabsapp/mission-flow/server/internal/version; \
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
 
-LABEL org.opencontainers.image.title="Mission Flow" \
-      org.opencontainers.image.description="Mission Flow API and web app" \
+LABEL org.opencontainers.image.title="MissionFlow" \
+      org.opencontainers.image.description="MissionFlow API and web app" \
       org.opencontainers.image.source="https://github.com/clutchlabsapp/mission-flow" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 

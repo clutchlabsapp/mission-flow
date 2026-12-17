@@ -94,7 +94,7 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 var refusedOutright = map[mail.SendErrReason]bool{mail.ErrSMTPMailFrom: true, mail.ErrSMTPRcptTo: true, mail.ErrSMTPData: true}
 
 // LogSender sends nothing: it logs each message and reports it sent. It is
-// for trying Mission Flow out, set with EMAIL_DELIVERY=log.
+// for trying MissionFlow out, set with EMAIL_DELIVERY=log.
 type LogSender struct{ Log *slog.Logger }
 
 func (s LogSender) Send(_ context.Context, account Account, m Message) error {

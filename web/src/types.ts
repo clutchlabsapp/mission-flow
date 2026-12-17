@@ -509,7 +509,7 @@ export interface HelpEntry {
   parentId: string | null
   position: number
   adminOnly: boolean
-  /** Came with Mission Flow, so it can be reset. */
+  /** Came with MissionFlow, so it can be reset. */
   shipped: boolean
   /** Differs from the version it came as. */
   edited: boolean

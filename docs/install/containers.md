@@ -2,7 +2,7 @@
 
 # Running in containers
 
-Mission Flow is published as one image on Docker Hub,
+MissionFlow is published as one image on Docker Hub,
 [`clutchlabsapp/mission-flow`](https://hub.docker.com/r/clutchlabsapp/mission-flow).
 Running it needs Docker and one compose file, not a copy of this repository.
 This is the way to run a server. The [Quickstart](quickstart.md) is for working

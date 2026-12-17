@@ -21,7 +21,7 @@ Adding the people and organizations you work with, and connecting them.
 into it.
 
 Emails must be unique, so two people can't share one. If someone already has
-that address, Mission Flow refuses the save. Search People for the address
+that address, MissionFlow refuses the save. Search People for the address
 first, because you're probably about to create a duplicate.
 
 ![The new person form with first name, last name, email, phone, primary group and type](../images/person-new.png)
@@ -57,7 +57,7 @@ record their role and dates. A **Membership** is the link between the two.
 7. Add a **Start Date** and **End Date** if you know them.
 8. Select **Save**.
 
-Mission Flow gives each membership a number (MEM-1, MEM-2…) by itself.
+MissionFlow gives each membership a number (MEM-1, MEM-2…) by itself.
 
 To end a membership, open it from the related list with **View** and set an
 **End Date**. Don't delete it, because a former board member is history worth
@@ -82,10 +82,10 @@ keeping.
 1. Open the record.
 2. Select **Edit**, change what you need, and select **Save**.
 
-To delete, open the record and select **Delete**. Mission Flow asks you to
+To delete, open the record and select **Delete**. MissionFlow asks you to
 confirm.
 
-Mission Flow refuses some deletes on purpose, to protect financial history.
+MissionFlow refuses some deletes on purpose, to protect financial history.
 Deleting a person who has transactions gives you *"Cannot delete: 1
 Transactions still reference this record"*. If you really want to delete them,
 delete or reassign those transactions first.

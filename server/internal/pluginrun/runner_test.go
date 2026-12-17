@@ -81,7 +81,7 @@ func setup(t *testing.T) *fixture {
 }
 
 // setupWith installs a plugin with the manifest and code, beside a person
-// and a secret object of Mission Flow's own.
+// and a secret object of MissionFlow's own.
 func setupWith(t *testing.T, manifest plugins.Manifest, logic string) *fixture {
 	t.Helper()
 	ctx := context.Background()

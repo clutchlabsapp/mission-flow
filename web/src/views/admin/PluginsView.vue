@@ -279,7 +279,7 @@ onMounted(load)
       </div>
 
       <div class="alert alert-warning small">
-        Install plugins only from people you trust. Mission Flow pins this exact commit, so later changes to the
+        Install plugins only from people you trust. MissionFlow pins this exact commit, so later changes to the
         repository reach you only when you install again. It downloads releases only from public addresses, up to
         {{ preview.limits.downloadMB }} MB.
       </div>

@@ -13,7 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// The email accounts Mission Flow sends from, and the log of what it sent,
+// The email accounts MissionFlow sends from, and the log of what it sent,
 // for administrators.
 func (a *App) emailRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/email/accounts", a.adminEmailAccounts)
@@ -242,8 +242,8 @@ func (a *App) testEmailAccount(r *http.Request) (any, error) {
 		return nil, api.Fail(http.StatusBadRequest, "Finish setting up the account first: it needs its password, key or sign-in")
 	}
 	m := email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: to,
-		Subject: "Test email from Mission Flow",
-		Body: "This is a test from the email account \"" + account.Name + "\" in Mission Flow.\n\n" +
+		Subject: "Test email from MissionFlow",
+		Body: "This is a test from the email account \"" + account.Name + "\" in MissionFlow.\n\n" +
 			"If you are reading it, the account can send.",
 		CreatedBy: &caller.UserID}
 	if err := email.CheckMessage(m.ToAddress, m.Subject, m.Body); err != nil {
@@ -285,7 +285,7 @@ func (a *App) finishEmailSignIn(w http.ResponseWriter, r *http.Request) (any, er
 	failed := func(reason string) (any, error) { return back(url.Values{"signInError": {reason}}) }
 	caller, err := auth.RequireAdmin(r)
 	if err != nil {
-		return failed("Sign in to Mission Flow as an administrator, then try again.")
+		return failed("Sign in to MissionFlow as an administrator, then try again.")
 	}
 	params := r.URL.Query()
 	if a.SignIns == nil {
@@ -308,7 +308,7 @@ func (a *App) finishEmailSignIn(w http.ResponseWriter, r *http.Request) (any, er
 		return failed("Microsoft or Google refused the sign-in: " + err.Error())
 	}
 	if token.RefreshToken == "" {
-		return failed("The sign-in did not allow offline access, so Mission Flow could not keep it. Try again and accept every permission.")
+		return failed("The sign-in did not allow offline access, so MissionFlow could not keep it. Try again and accept every permission.")
 	}
 	connectedAs := email.SignedInAs(token)
 	if err := a.emailStore().SaveSignIn(r.Context(), account.ID, token.RefreshToken, connectedAs); err != nil {

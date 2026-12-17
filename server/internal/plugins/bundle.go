@@ -9,12 +9,12 @@ import (
 	"github.com/evanw/esbuild/pkg/api"
 )
 
-// KitModule is the import name of Mission Flow's plugin kit, the one module
+// KitModule is the import name of MissionFlow's plugin kit, the one module
 // a plugin may import besides its own files.
 const KitModule = "mission-flow"
 
 // approvedPackages are npm packages a plugin may import, shipped inside
-// Mission Flow so nothing is downloaded at install. None yet.
+// MissionFlow so nothing is downloaded at install. None yet.
 var approvedPackages = map[string]string{}
 
 // kit is the plugin kit's code. Each function calls a host function by

@@ -1,4 +1,4 @@
-# Builds the Mission Flow image when a GitHub release is published, and pushes
+# Builds the MissionFlow image when a GitHub release is published, and pushes
 # it to Docker Hub tagged with the release's version. The version comes from
 # the release's tag (v1.2.3 gives 1.2.3) and is built into the app, so the
 # image tag and the version the app reports always agree.

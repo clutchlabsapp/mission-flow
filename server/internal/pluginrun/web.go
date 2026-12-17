@@ -86,7 +86,7 @@ func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options 
 		req.Header.Set(name, value)
 	}
 	if req.Header.Get("User-Agent") == "" {
-		req.Header.Set("User-Agent", "Mission Flow plugin")
+		req.Header.Set("User-Agent", "MissionFlow plugin")
 	}
 	guarded := *client
 	guarded.CheckRedirect = func(next *http.Request, via []*http.Request) error {

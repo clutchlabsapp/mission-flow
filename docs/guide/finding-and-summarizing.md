@@ -128,7 +128,7 @@ To turn that list into a subtotal for each stage:
 
 Totals cover every record that matches, not just the ones on screen, so they
 stay right when a long list is split into pages. You can summarize by and total
-calculated fields too. Mission Flow works those out over up to 20,000 matching
+calculated fields too. MissionFlow works those out over up to 20,000 matching
 records, and the view warns you when more matched; see
 [Calculated fields](../admin/views.md#calculated-fields).
 

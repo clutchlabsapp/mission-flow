@@ -2,13 +2,13 @@
 
 # Email
 
-Mission Flow sends email through the accounts your organization already has. It
+MissionFlow sends email through the accounts your organization already has. It
 sends two kinds of email today:
 
 - A **confirmation** to each person who fills in a [form](forms.md#confirmation-email).
 - An **email written from a record**, by anyone whose profile you allow.
 
-Everything is plain text and goes to one person at a time. Mission Flow
+Everything is plain text and goes to one person at a time. MissionFlow
 doesn't send newsletters or other bulk email.
 
 **Setup › Email** holds the accounts and the **send log** of every message.
@@ -34,7 +34,7 @@ through, so in that rare case the person may get the email twice.
 
 ## Adding an account
 
-An account is one address Mission Flow sends from, such as
+An account is one address MissionFlow sends from, such as
 `hello@yourorg.org`. You can add as many as you like. Each one has:
 
 | Setting | What it does |
@@ -45,7 +45,7 @@ An account is one address Mission Flow sends from, such as
 | **Profiles that may send from it** | People with these profiles can choose it when they email from a record. Administrators always can |
 | **On** | Untick to stop all sending from it without deleting it |
 
-Mission Flow encrypts passwords, keys, and sign-ins with the server's
+MissionFlow encrypts passwords, keys, and sign-ins with the server's
 `ENCRYPTION_KEY`, the same key as [encrypted fields](fields.md#encrypted-fields),
 and never shows them again once saved. The server must have that key set before
 you can save one. Leaving the password box blank when you change an account
@@ -65,7 +65,7 @@ check it works. Watch the send log for the result.
 | **Twilio SendGrid** | An API key that can send mail |
 
 All five deliver over SMTP (Simple Mail Transfer Protocol), the standard way
-mail servers talk. Mission Flow only ever sends a password over an encrypted
+mail servers talk. MissionFlow only ever sends a password over an encrypted
 connection.
 
 ### SMTP server
@@ -77,13 +77,13 @@ encryption, and is only for a relay on your own network that needs no password.
 
 ### Office 365
 
-Microsoft is ending password sign-in for sending mail, so Mission Flow signs in
+Microsoft is ending password sign-in for sending mail, so MissionFlow signs in
 the way Microsoft asks apps to. You do this once:
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), go to
-   **App registrations › New registration**. Name it "Mission Flow".
+   **App registrations › New registration**. Name it "MissionFlow".
 2. Under **Redirect URI**, choose **Web** and paste the redirect address shown
-   on the new account in Mission Flow. It ends in
+   on the new account in MissionFlow. It ends in
    `/api/admin/email/sign-in/callback`.
 3. On the app's **Overview**, copy the **Application (client) ID** and the
    **Directory (tenant) ID**.
@@ -97,12 +97,12 @@ the way Microsoft asks apps to. You do this once:
    open the user, then **Mail › Manage email apps**, and tick **Authenticated
    SMTP**.
 
-Then, in Mission Flow, add the account with that client ID, tenant ID, and
+Then, in MissionFlow, add the account with that client ID, tenant ID, and
 secret, save it, and press **Sign in**. Sign in as the mailbox it should send
 from and accept the permissions. You come back to the email screen, and the
 account shows **Ready**.
 
-If the person who signed in isn't the from address, Mission Flow sends as the
+If the person who signed in isn't the from address, MissionFlow sends as the
 person who signed in, and shows "signed in as" beside the account. To send as
 a shared mailbox, give that person **Send As** permission on it in Exchange.
 
@@ -114,10 +114,10 @@ a shared mailbox, give that person **Send As** permission on it in Exchange.
    sign in.
 2. Under **Credentials › Create credentials › OAuth client ID**, choose
    **Web application**. Under **Authorized redirect URIs**, paste the redirect
-   address shown in Mission Flow.
+   address shown in MissionFlow.
 3. Copy the **Client ID** and **Client secret**.
 
-Add the account in Mission Flow, save it, and press **Sign in**. Sign in as the
+Add the account in MissionFlow, save it, and press **Sign in**. Sign in as the
 mailbox it should send from and allow access. Google asks for full access to
 Gmail because that's the only permission that allows sending by SMTP. Mission
 Flow uses it only to send.
@@ -142,12 +142,12 @@ credentials.
 1. Verify your sender or domain under **Settings › Sender Authentication**.
 2. Under **Settings › API Keys**, make a key with **Mail Send** access.
 
-Add the account with that key. Mission Flow fills in the rest.
+Add the account with that key. MissionFlow fills in the rest.
 
 ## Getting mail delivered
 
 Sending is the easy part. Landing in the inbox rather than the spam folder is
-the hard part, and it depends on your domain's settings, not on Mission Flow.
+the hard part, and it depends on your domain's settings, not on MissionFlow.
 Whoever manages your domain's DNS (Domain Name System) settings should check
 these three records for each domain you send from:
 
@@ -168,13 +168,13 @@ DKIM, and DMARC should each say **PASS**.
   which can delay them by hours.
 - **Bounces.** When an address doesn't exist, the provider sometimes accepts
   the message first and reports the bounce later by email to the from address.
-  Mission Flow doesn't read those reports, so a message marked **sent** has
+  MissionFlow doesn't read those reports, so a message marked **sent** has
   reached the provider, not necessarily the person. Keep an eye on the from
   address's inbox.
-- **Replies.** Replies go to the from address's mailbox, not into Mission Flow.
+- **Replies.** Replies go to the from address's mailbox, not into MissionFlow.
 - **Bulk email law.** Newsletters and appeals need an unsubscribe link and a
   record of consent (under the CAN-SPAM Act in the US, and the General Data
-  Protection Regulation in Europe). Mission Flow's email is for one-to-one
+  Protection Regulation in Europe). MissionFlow's email is for one-to-one
   messages and confirmations only. Use a separate service for bulk mail.
 
 ## The send log
@@ -193,15 +193,15 @@ Open a message to read it, see the error if it failed, and follow a link to the
 record or form it came from. Each record also lists the emails sent about it.
 See [Activity](../guide/activity.md#email-someone-from-a-record).
 
-## Trying Mission Flow without sending
+## Trying MissionFlow without sending
 
-Set `EMAIL_DELIVERY=log` on the server, and Mission Flow writes email to the
+Set `EMAIL_DELIVERY=log` on the server, and MissionFlow writes email to the
 server's log and marks it sent, but never delivers it. The email screen shows a
 warning while this is on. See [Configuration](../install/configuration.md).
 
-## What Mission Flow records
+## What MissionFlow records
 
-Mission Flow saves every email that goes out as an **Interaction** of type
+MissionFlow saves every email that goes out as an **Interaction** of type
 Email, on the person it went to. Its subject is the email's subject, and its
 summary holds the address and the text.
 
@@ -214,7 +214,7 @@ summary holds the address and the text.
 - An email with no person and no record to link, such as a test to your own
   address, isn't saved as an Interaction.
 
-Mission Flow saves the Interaction once the email is sent, and doesn't save one
+MissionFlow saves the Interaction once the email is sent, and doesn't save one
 for a failed email. It belongs to whoever sent the email. A form confirmation
 belongs to whoever made the form. Email "sent" with `EMAIL_DELIVERY=log` is
 saved too.

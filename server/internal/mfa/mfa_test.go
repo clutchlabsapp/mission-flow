@@ -43,7 +43,7 @@ func TestCodesAreCheckedWithinOneStep(t *testing.T) {
 }
 
 func TestSetupShowsTheSecretAsAQRCodeAndAsText(t *testing.T) {
-	setup, err := NewSetup(testCipher, "Mission Flow", "ada@example.com")
+	setup, err := NewSetup(testCipher, "MissionFlow", "ada@example.com")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestSetupShowsTheSecretAsAQRCodeAndAsText(t *testing.T) {
 	if _, ok := Open(other, setup.Sealed); ok {
 		t.Error("opened with the wrong key")
 	}
-	if _, err := NewSetup(&cipher.Cipher{}, "Mission Flow", "ada@example.com"); err != ErrNoKey {
+	if _, err := NewSetup(&cipher.Cipher{}, "MissionFlow", "ada@example.com"); err != ErrNoKey {
 		t.Errorf("without a key = %v", err)
 	}
 }

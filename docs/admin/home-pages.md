@@ -52,7 +52,7 @@ forms and dashboard tiles in a single column so they fit.
 | --- | --- |
 | View | The first rows of a [view](views.md), with a link to open the whole view. You choose how many rows, from 1 to 50 (10 if you don't). |
 | Dashboard | A whole [dashboard](../guide/dashboards.md), with all its tiles. |
-| Form | A [form](forms.md) from **Setup › Forms**, ready to fill in. Mission Flow saves its entries the same way as entries from the form's own link. It uses the form's own title. |
+| Form | A [form](forms.md) from **Setup › Forms**, ready to fill in. MissionFlow saves its entries the same way as entries from the form's own link. It uses the form's own title. |
 | New record | A blank record for an object, such as Task, laid out like that object's edit page. Saving it creates the record, then clears the form for the next one. |
 
 Every item except a form can have its own title. Leave it blank to use the
@@ -80,7 +80,7 @@ Flow checks each item for each person, each time the page loads:
 - **A new record** item shows only if their profile can create that kind of
   record.
 
-Mission Flow leaves out the items the person can't see, and the rest of the
+MissionFlow leaves out the items the person can't see, and the rest of the
 page moves up. If nothing is left, the page says "Nothing here for you yet."
 
 The builder warns you when an item is private to its owner, or shared with only

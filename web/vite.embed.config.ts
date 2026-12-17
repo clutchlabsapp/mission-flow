@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import { precompress } from './precompress-plugin.mjs'
 
 // The script other sites load to embed a form: one file with Vue in it,
-// and the stylesheet for the Mission Flow look beside it. It runs after the
+// and the stylesheet for the MissionFlow look beside it. It runs after the
 // app's build, into dist/embed, so the server hands both out at
 // /embed/form.js and /embed/form.css.
 export default defineConfig({

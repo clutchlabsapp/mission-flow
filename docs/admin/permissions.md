@@ -27,7 +27,7 @@ You set these for each profile, on each object.
 For each profile, on each field: **Edit**, **Read only**, or **Hidden**. A field
 you haven't set is Edit.
 
-Hidden means hidden. Mission Flow leaves the field out of every API response
+Hidden means hidden. MissionFlow leaves the field out of every API response
 and ignores it when saving. A user can't see a hidden field in a report, an
 export, or by calling the API directly. It's also missing from that record's
 [history](field-history.md) and from the

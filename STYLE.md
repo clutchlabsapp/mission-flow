@@ -1,6 +1,6 @@
-# Writing guide for Mission Flow
+# Writing guide for MissionFlow
 
-This guide is for anyone writing for Mission Flow, people and AI tools alike: the website, the docs, the README, screen text, and release notes.
+This guide is for anyone writing for MissionFlow, people and AI tools alike: the website, the docs, the README, screen text, and release notes.
 
 It draws on three sources:
 
@@ -24,9 +24,9 @@ There are three kinds of reader. Write to one at a time ([address separate audie
 
 Most organizations pick a CRM for what it does for the people they serve, not for the people at the desk. So when we describe a feature, say what it lets someone outside the organization do, then what staff do with it.
 
-> A family signs up for the after-school program on a form on your website. Their entry lands in Mission Flow, where staff move it from *New* to *In review* to *Done*.
+> A family signs up for the after-school program on a form on your website. Their entry lands in MissionFlow, where staff move it from *New* to *In review* to *Done*.
 
-What Mission Flow does for the community today:
+What MissionFlow does for the community today:
 
 - **Forms anyone can fill in, with no account:** volunteer sign-ups, event registrations, and applications.
 - **Forms on another website:** the organization's own site, or a partner's, such as a venue's.
@@ -40,7 +40,7 @@ Be just as clear about what it doesn't do. For example, there are no newsletters
 Some text is read by the community directly: form titles and questions, the message after sending, the closed-form message, and confirmation emails. That text represents the organization, not us. When we write examples or defaults for it:
 
 - Write as the organization, to one person: "Thanks, Sam. We've saved your seat for the Spring Gala."
-- Don't mention Mission Flow, records, entries, or any other word from inside the app.
+- Don't mention MissionFlow, records, entries, or any other word from inside the app.
 - Assume the reader may be on a phone, in a hurry, or reading in a second language.
 
 ## How we sound
@@ -71,7 +71,7 @@ From [Be concise](https://github.com/GSA/plainlanguage.gov/tree/main/_pages/guid
 
 - **One idea per sentence.** If a sentence has two "and"s and a "which", split it.
 - **One topic per paragraph.** Start with a sentence that says what the paragraph is about. Keep paragraphs under about 150 words. A one-sentence paragraph is fine now and then.
-- **Use the active voice.** Say who does what: "Mission Flow saves a copy of every change", not "A copy of every change is saved".
+- **Use the active voice.** Say who does what: "MissionFlow saves a copy of every change", not "A copy of every change is saved".
 - **Use the present tense.** "The app shows an error", not "The app will show an error".
 - **Put the main point first,** then the exceptions and conditions.
 - **Say "must" for something required.** Don't use "shall".
@@ -88,10 +88,11 @@ From [Choose your words carefully](https://github.com/GSA/plainlanguage.gov/tree
 - **Avoid noun strings.** "Record-level access control settings page" becomes "the page where you choose who can see each record".
 - **Avoid slashes.** "Families or households", not "families/households".
 
-### Mission Flow words
+### MissionFlow words
 
 | Use | Don't use | Why |
 | --- | --- | --- |
+| MissionFlow | Mission Flow, Missionflow, MISSIONFLOW | The product name is one word with a capital F. Code names such as `mission-flow` keep their own form. |
 | Group | (for anything else) | Group is a record type. Nothing else may be called a group. |
 | profile | access group, user group, team | Users who share the same access share a profile. "Group" is kept for the record type. |
 | Summarize by | Group by | A view buckets rows with Summarize by. "Group by" would clash with Group. |
@@ -147,7 +148,7 @@ One rule covers all of them: **a pattern is fine only when it names something sp
 | Promises we can't check | "before lunch", "in minutes", "effortless" | Give a measured fact, or the steps. |
 | Inventing features | "Volunteers" listed when there's no Volunteer object | Only describe what ships. Check the app. |
 | Bold, emoji, and icons everywhere | 🚀 **Fast** ✨ | Plain text. Use bold only for terms. |
-| Title Case Everywhere | "Getting Started With Mission Flow" | Sentence case. |
+| Title Case Everywhere | "Getting Started With MissionFlow" | Sentence case. |
 | Too many dashes | three dashes in a paragraph | A full stop. |
 | Words AI overuses | delve, leverage, harness, foster, empower, elevate, unlock, journey, landscape, realm, tapestry, ever-evolving, navigate (meaning "deal with") | The plain word, or nothing. |
 

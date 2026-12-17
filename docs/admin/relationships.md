@@ -23,7 +23,7 @@ it:
 | `cascade` | Deletes this record too | Records that mean nothing alone, such as Membership |
 | `restrict` | Blocks the delete and says why | Records that must never be left pointing at nothing, such as Transaction → Person |
 
-When you delete a record, Mission Flow checks the setting on every record below
+When you delete a record, MissionFlow checks the setting on every record below
 it, all in one step. If a `restrict` anywhere below blocks the delete, Mission
 Flow undoes the whole delete, so nothing is left half-deleted.
 
@@ -37,7 +37,7 @@ A lookup can point at its own object (Initiative → Parent Initiative).
 
 A lookup isn't only a link. [Formula fields](formulas.md#reading-through-lookups)
 can read values through it with a dot, up to three lookups deep:
-`person.primaryGroup.city`. Mission Flow checks permissions again at every
+`person.primaryGroup.city`. MissionFlow checks permissions again at every
 step, so a related value the viewer can't see comes back blank rather than
 leaking.
 

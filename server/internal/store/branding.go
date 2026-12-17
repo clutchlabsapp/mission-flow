@@ -57,7 +57,7 @@ func (b *Branding) Public() PublicBranding {
 
 // DefaultBranding is a fresh install's look.
 func DefaultBranding() Branding {
-	return Branding{AppName: "Mission Flow", DefaultMode: ThemeSystem,
+	return Branding{AppName: "MissionFlow", DefaultMode: ThemeSystem,
 		Light: Palette{Accent: "#1b7f6b", Sidebar: "#08312a"}, Dark: Palette{Accent: "#3dbb9e", Sidebar: "#101c1a"}}
 }
 
