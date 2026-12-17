@@ -14,7 +14,7 @@ import { someone } from '../../lib/people.ts'
 import { join } from 'node:path'
 import { ADMIN, SNAPSHOTS } from '../../lib/server.ts'
 import { signIn } from '../../lib/ui/basics.ts'
-import { group, groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
+import { groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
 import { PASSWORD, artsCenter as model } from './spec.ts'
 import { COURSES, PLANS } from './starter.ts'
 import {
@@ -50,11 +50,13 @@ test(`the arts center's ${SIZE} run`, async ({ browser, baseURL, page, rand, org
     const back = SIZE === 'full' ? 40 : 12
     rosa.add('adding the door sales group', addDoorSales)
     for (let i = 0; i < back; i++) {
-      // Most joined in the last year; some are about to end; some lapsed long ago.
-      const kind = rand.weighted({ recent: 6, endingSoon: 2, lapsed: 2 })
-      const monthsAgo = kind === 'recent' ? rand.int(1, 9) : kind === 'endingSoon' ? 11 : rand.int(16, 24)
-      const start = monthsAfter(new Date(), -monthsAgo)
-      const j = joiner(start, kind === 'lapsed' ? 'Lapsed' : 'Active')
+      // Most joined in the last year; some end within the month, the first
+      // always; some lapsed long ago.
+      const kind = i === 0 ? 'endingSoon' : rand.weighted({ recent: 6, endingSoon: 2, lapsed: 2 })
+      const monthsAgo = kind === 'recent' ? rand.int(1, 9) : rand.int(16, 24)
+      const j = joiner(monthsAfter(new Date(), -monthsAgo), kind === 'lapsed' ? 'Lapsed' : 'Active')
+      // Ending soon: joined a plan's length ago, give or take, so it ends in 5 to 25 days.
+      if (kind === 'endingSoon') j.start = new Date(monthsAfter(new Date(), -j.plan.months).getTime() + rand.int(5, 25) * 86_400_000)
       countJoiner(ledger, j)
       deskLanes[i % 2].add(`back-entering ${memberName(j)}`, (p) => signUpMember(p, j, false))
     }
@@ -81,6 +83,16 @@ test(`the arts center's ${SIZE} run`, async ({ browser, baseURL, page, rand, org
         places.set(course.title, left - 1)
         return { student, course: course.title, fee: course.fee, member: rand.chance(0.3), status: left > 0 ? 'Enrolled' : 'Waitlist', twice: rand.chance(0.03), date: dayOf(w, rand.int(0, 6)) }
       })
+      // The week before term, late sign-ups for the smallest course run past
+      // its places, so someone is always waiting when term starts.
+      const smallest = COURSES.reduce((a, b) => (b.capacity < a.capacity ? b : a))
+      while (w === 0 && !regs.some((r) => r.status === 'Waitlist') && !ledger.under('waitlist:').size) {
+        const left = places.get(smallest.title)!
+        places.set(smallest.title, left - 1)
+        const student = { ...someone(rand), age: rand.int(13, 17) }
+        if (!student.email) student.email = `student${rand.int(1, 99999)}@example.com`
+        regs.push({ student, course: smallest.title, fee: smallest.fee, member: false, status: left > 0 ? 'Enrolled' : 'Waitlist', twice: false, date: dayOf(w, rand.int(0, 6)) })
+      }
       joins.forEach((j) => countJoiner(ledger, j))
       regs.forEach((r) => countRegistration(ledger, r))
 
@@ -109,10 +121,13 @@ test(`the arts center's ${SIZE} run`, async ({ browser, baseURL, page, rand, org
       if (week % 2 === 1) {
         const funder = `${rand.faker.person.lastName()} ${rand.pick(['Foundation', 'Arts Fund', 'Community Trust'])} ${rand.int(10, 999)}`
         const declined = rand.chance(1 / 3)
+        // The run's last grant is awarded if none was yet, so a report falls due.
+        const mustAward = week >= RUN.weeks - 1 && !ledger.get('grants:Awarded')
         const g: GrantPlan = {
           name: `${rand.pick(['Youth ceramics', 'Teaching artists', 'Free family days', 'Gallery lights', 'Scholarships'])} – ${funder}`,
           funder, asked: rand.skewed(5, 80) * 1000,
-          stages: rand.weighted({ prospect: 1, applied: 2, decided: 4 }) === 'decided' ? ['Applied', declined ? 'Declined' : 'Awarded'] : rand.chance(0.5) ? ['Applied'] : [],
+          stages: mustAward ? ['Applied', 'Awarded']
+            : rand.weighted({ prospect: 1, applied: 2, decided: 4 }) === 'decided' ? ['Applied', declined ? 'Declined' : 'Awarded'] : rand.chance(0.5) ? ['Applied'] : [],
           awarded: 0, reportIn: rand.int(10, 55),
         }
         g.awarded = Math.round(g.asked * rand.pick([1, 0.8, 0.5]))
@@ -145,8 +160,10 @@ test(`the arts center's ${SIZE} run`, async ({ browser, baseURL, page, rand, org
 
     await openView(page, 'Members by plan and status')
     expect.soft(await viewTotal(page), 'every member').toBe(ledger.get('members'))
-    for (const plan of PLANS) {
-      await expect.soft(group(page, plan.name).first(), `a group for the ${plan.name} plan`).toBeVisible()
+    // One group per plan and status, headed "Family · Active".
+    for (const [key, count] of ledger.under('members:')) {
+      const [plan, status] = key.split(':')
+      if (status) expect.soft(await groupCount(page, `${plan} · ${status}`), `${plan} members, ${status}`).toBe(count)
     }
 
     await openView(page, 'Enrollments by course')
