@@ -41,8 +41,8 @@ Choose who you are.
 ### Staff
 
 - **See a person on one page**
-  Mei Chen's page shows her pronouns and how to say her name, her family, her gifts, the events she went to, and every call and email.
-  ![Mei Chen's page, with her details, notes, and groups](/docs/images/person-detail.png)
+  A person page shows their pronouns and how to say their name, their family, their gifts, the events they went to, and every call and email.
+  ![A person's page, with their details, notes, and groups](/docs/images/person-detail.png)
 - **Find and total what you need**
   Save a view of gifts from the last 30 days, summarize it by stage, and export it as a spreadsheet. The view counts from today, so it stays current by itself.
   ![A view of gifts summarized by stage, with totals](/docs/images/view-summary.png)
