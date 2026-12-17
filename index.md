@@ -1,0 +1,132 @@
+---
+layout: home
+title: MissionFlow
+body_class: home
+# How this page works: write plain markdown. The home layout turns it into
+# the page's sections, by what each part holds.
+#
+# - Above the first "##" heading: the top of the page. The first picture is
+#   the desktop screenshot, and its "-dark" copy shows in dark mode. The
+#   second picture shows as a phone. A paragraph that starts with bold text
+#   is shown smaller. The links in the last paragraph show as buttons.
+# - A "##" section with "###" headings and lists: the tour. Each "###" is a
+#   tab, and each list item is one step: bold title, text, then a picture.
+# - A "##" section with "###" headings and no lists: cards. Each card is a
+#   "###" heading, a picture, and text.
+# - A "##" section with a code block: text beside the code.
+# - A "##" section with pictures: text beside the pictures. With two
+#   pictures, the second is shown over the right half of the first.
+# - Any other "##" section: plain text.
+---
+
+# A CRM for nonprofits that your own staff can change
+
+MissionFlow keeps track of the people, groups, and money your organization works with.
+
+When you need a new field or a new kind of record, your admin adds it in the browser, and the next page load uses it. You don't need a programmer, a restart, or a database expert.
+
+It's free to use, with no charge per user, and you run it on your own server.
+
+**Comes with:** people, families and organizations, gifts and pledges, events and appeals, calls and emails, tasks, and forms anyone can fill in.
+
+[Get started](/get-started/) [See the screens](#tour)
+
+![A fundraising dashboard showing giving by stage](/docs/images/dashboard.png)
+![The people list on a phone](/docs/images/phone-list.png)
+
+## What each person sees
+
+Choose who you are.
+
+### Staff
+
+- **See a person on one page**
+  Mei Chen's page shows her pronouns and how to say her name, her family, her gifts, the events she went to, and every call and email.
+  ![Mei Chen's page, with her details, notes, and groups](/docs/images/person-detail.png)
+- **Find and total what you need**
+  Save a view of gifts from the last 30 days, summarize it by stage, and export it as a spreadsheet. The view counts from today, so it stays current by itself.
+  ![A view of gifts summarized by stage, with totals](/docs/images/view-summary.png)
+- **Start the day with what's due**
+  Your home page shows your tasks and the numbers you track. Your admin chooses what's on it for each role.
+  ![A staff home page with a task form, a dashboard, and the tasks due next](/docs/images/home-page.png)
+- **Fix a mistake**
+  Every change to a field is kept, with who made it and when. A deleted record goes to the recycle bin first.
+  ![A record's history, showing each field change](/docs/images/record-history.png)
+
+### Administrators
+
+- **Add an object or a field**
+  Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load, and each person's page lists their shifts.
+  ![The object manager, showing the fields and validation rules of Transactions](/docs/images/admin-object-builder.png)
+- **Arrange the pages**
+  Choose which fields show on each page, in what order, and in which section.
+  ![The page layout builder for Person](/docs/images/admin-layout-builder.png)
+- **Decide who sees what**
+  Set access by object, by field, and by who owns the record. Require two-step sign-in for a profile, so a stolen password isn't enough.
+  ![A profile's access to each field](/docs/images/admin-profile-permissions.png)
+- **Check what changed**
+  The audit log keeps every change to objects and permissions, every sign-in, and every export.
+  ![The audit log](/docs/images/admin-audit-log.png)
+
+### Your community
+
+- **Sign up without an account**
+  A volunteer fills in a form from a link you send. There's no account to make and no password to forget.
+  ![A Spring Gala registration form filled in for two guests](/docs/images/form-public.png)
+- **Register on a website they already use**
+  Put a form on your own site or a partner's, such as the venue for the Spring Gala.
+  ![The same form on a venue's website](/docs/images/form-embed.png)
+- **Hear back from you**
+  Each person can get a confirmation email from your organization's own email account. Staff work through the entries from New to Done.
+  ![A form's entries, each with its status](/docs/images/form-entries.png)
+- **Talk to someone who knows their history**
+  Emails written from a person's page are saved there, so whoever helps them next can see what was said.
+  ![The emails saved on a person's page](/docs/images/record-emails.png)
+
+## Also included
+
+[Read the administrator guide](/docs/admin/)
+
+### Dashboards
+
+![](/docs/images/dashboard-builder.png)
+
+Charts, totals, and gauges, each built from a saved view.
+
+### Importing
+
+![](/docs/images/admin-import.png)
+
+Load a spreadsheet saved as CSV, from your old system or from a list you've kept by hand.
+
+### Plugins
+
+![](/docs/images/plugins-screen.png)
+
+Add objects someone else has built, such as Funders and Grants, by pasting the address of their git repository.
+
+## Use your own name, logo, and colors
+
+Set them once in Setup › Branding, for both light and dark mode. Each person then picks light or dark from the top bar.
+
+Every screen also works on a phone, including Setup.
+
+[Read the branding guide](/docs/admin/branding.html)
+
+![The people list in light mode](/docs/images/theme-light.png)
+![The same list in dark mode](/docs/images/theme-dark.png)
+
+## Install it on your own server
+
+MissionFlow is one program with the web app built in. It runs on Windows, Mac, and Linux.
+
+It stores everything in one SQLite file unless you point it at a Postgres database. On its first start it creates the tables, the starter objects, and an admin account.
+
+[Get started](/get-started/)
+
+```sh
+# With Docker, in an empty folder:
+curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
+docker compose up -d
+# Then open http://localhost
+```

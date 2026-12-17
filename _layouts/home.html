@@ -1,0 +1,136 @@
+---
+layout: default
+---
+{%- comment -%}
+  The home page. index.md is plain markdown; this turns the HTML that
+  markdown makes into the page's sections. index.md's front matter says
+  which markdown makes which kind of section.
+{%- endcomment -%}
+{%- capture nl %}
+{% endcapture -%}
+{%- assign parts = content | split: '<h2' -%}
+
+{%- comment -%} The top of the page: text, then the pictures. {%- endcomment -%}
+{%- assign top = parts[0] -%}
+{%- assign text = top | split: '<p><img' | first -%}
+{%- assign pics = top | remove_first: text | split: '<img' -%}
+{%- assign desk = pics[1] -%}
+{%- assign phone = pics[2] -%}
+{%- assign desk_src = desk | split: 'src="' | last | split: '"' | first -%}
+{%- assign desk_alt = desk | split: 'alt="' | last | split: '"' | first -%}
+{%- assign last_p = text | split: '<p>' | last -%}
+{%- assign text = text | remove: last_p | strip -%}
+{%- assign keep = text.size | minus: 3 -%}
+{%- assign text = text | slice: 0, keep | replace: '<p><strong>', '<p class="includes"><strong>' -%}
+{%- assign buttons = last_p | remove: '</p>' | replace_first: '<a ', '<a class="btn p" ' | replace: '<a href', '<a class="btn s" href' -%}
+<div class="wrap hero">
+  <div>
+    {{ text }}
+    {{ buttons | strip }}
+  </div>
+  <figure class="stage">
+    <div class="desk">
+      <img class="light-only" src="{{ desk_src }}" alt="{{ desk_alt }}">
+      <img class="dark-only" src="{{ desk_src | replace: '.png', '-dark.png' }}" alt="{{ desk_alt }}">
+    </div>
+    {%- if phone %}
+    <div class="phone"><img{{ phone | split: '/>' | first }}></div>
+    {%- endif %}
+  </figure>
+</div>
+
+{%- for part in parts offset: 1 %}
+{%- assign section = part | prepend: '<h2' -%}
+{%- assign heading = section | split: '</h2>' | first | append: '</h2>' -%}
+{%- assign body = section | remove_first: heading -%}
+
+{%- if body contains '<h3' and body contains '<li>' %}
+{%- comment -%} The tour: a tab for each ### heading, a step for each list item. {%- endcomment -%}
+{%- assign tabs = body | split: '<h3' -%}
+<section class="roles" id="tour">
+  <div class="wrap">
+    {{ heading }}
+    {{ tabs[0] | strip | replace: '<p>', '<p class="sub">' }}
+    <div class="tabs" role="tablist">
+      {%- for tab in tabs offset: 1 %}
+      {%- assign bits = tab | split: '"' %}
+      <button role="tab" id="tab-{{ bits[1] }}" aria-controls="{{ bits[1] }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ tab | split: '</h3>' | first | split: '>' | last }}</button>
+      {%- endfor %}
+    </div>
+    {%- for tab in tabs offset: 1 %}
+    {%- assign bits = tab | split: '"' %}
+    {%- assign items = tab | split: '<li>' %}
+    <div class="panel" id="{{ bits[1] }}" role="tabpanel" aria-labelledby="tab-{{ bits[1] }}"{% unless forloop.first %} hidden{% endunless %}>
+      <div class="steps">
+        {%- for item in items offset: 1 %}
+        {%- assign item = item | split: '</li>' | first | remove: '<p>' | remove: '</p>' %}
+        {%- assign title = item | split: '</strong>' | first %}
+        {%- assign rest = item | remove_first: title | remove_first: '</strong>' %}
+        {%- assign img = rest | split: '<img' | last %}
+        {%- assign src = img | split: 'src="' | last | split: '"' | first %}
+        {%- assign alt = img | split: 'alt="' | last | split: '"' | first %}
+        {%- if forloop.first %}{% assign first_src = src %}{% assign first_alt = alt %}{% endif %}
+        <button class="step" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" data-img="{{ src }}" data-alt="{{ alt }}"><b>{{ title | remove: '<strong>' | strip }}</b><span>{{ rest | split: '<img' | first | strip }}</span></button>
+        {%- endfor %}
+      </div>
+      <div class="big"><img src="{{ first_src }}" alt="{{ first_alt }}"{% unless forloop.first %} loading="lazy"{% endunless %}></div>
+    </div>
+    {%- endfor %}
+  </div>
+</section>
+
+{%- elsif body contains '<h3' %}
+{%- comment -%} Cards: a ### heading, a picture, and text for each. {%- endcomment -%}
+{%- assign cards = body | split: '<h3' -%}
+<section class="more">
+  <div class="wrap">
+    <div class="head">{{ heading }}{{ cards[0] | strip }}</div>
+    <div class="cards">
+      {%- for card in cards offset: 1 %}
+      {%- assign title = card | split: '</h3>' | first | prepend: '<h3' | append: '</h3>' %}
+      {%- assign img = card | split: '<img' | last | split: '/>' | first %}
+      {%- assign pic = card | split: '<p><img' | last | split: '</p>' | first | prepend: '<p><img' | append: '</p>' %}
+      {%- assign words = card | split: '</h3>' | last | remove_first: pic | strip %}
+      <div class="card"><div class="img"><img{{ img }} loading="lazy"></div><div class="t">{{ title }}{{ words }}</div></div>
+      {%- endfor %}
+    </div>
+  </div>
+</section>
+
+{%- elsif body contains '<pre' %}
+{%- comment -%} Text beside a code block. Lines that start with "# " show as comments. {%- endcomment -%}
+{%- assign words = body | split: '<pre' | first -%}
+{%- assign end = nl | append: '</code>' -%}
+{%- assign code = body | remove_first: words | strip | replace: end, '</code>' | split: nl -%}
+<section class="wrap install">
+  <div>
+    {{ heading }}
+    {{ words | strip }}
+  </div>
+  <div>
+{% for line in code %}{% assign bare = line | remove: '</code></pre>' %}{% assign plain = bare | split: '>' | last %}{% assign start = plain | slice: 0, 2 %}{% if start == '# ' %}{{ bare | remove: plain }}<span class="c">{{ plain }}</span>{% if line contains '</code></pre>' %}</code></pre>{% endif %}{% else %}{{ line }}{% endif %}{% unless forloop.last %}{{ nl }}{% endunless %}{% endfor %}
+  </div>
+</section>
+
+{%- elsif body contains '<img' %}
+{%- comment -%} Text beside pictures. {%- endcomment -%}
+{%- assign words = body | split: '<p><img' | first -%}
+{%- assign pics = body | remove_first: words | split: '<img' -%}
+<section class="theme">
+  <div class="wrap">
+    <div>
+      {{ heading }}
+      {{ words | strip }}
+    </div>
+    <figure class="split">
+      {%- for pic in pics offset: 1 %}<img{% if forloop.index > 1 %} class="d"{% endif %}{{ pic | split: '/>' | first }} loading="lazy">{% endfor %}
+    </figure>
+  </div>
+</section>
+
+{%- else %}
+<section class="wrap prose">
+  {{ section }}
+</section>
+{%- endif %}
+{%- endfor %}
