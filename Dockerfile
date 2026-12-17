@@ -3,9 +3,9 @@
 #   docker build -t yourname/mission-flow:1.0 .
 #   docker push yourname/mission-flow:1.0
 #
-# It carries no proxy and no deployment settings: TLS (Caddy), credentials and
-# the rest come from docker-compose.yml or `docker run -e`, so one published
-# image serves every install. It runs on its own, too:
+# It carries no proxy and no deployment settings: TLS (your reverse proxy),
+# credentials and the rest come from docker-compose.yml or `docker run -e`, so
+# one published image serves every install. It runs on its own, too:
 #
 #   docker run -d -p 8080:8080 -v missionflow:/data yourname/mission-flow:1.0
 #

@@ -25,17 +25,16 @@ curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/missi
 docker compose up -d
 ```
 
-That runs the app behind Caddy, a web server that handles HTTPS. On its first
-start the app sets up its own database in `./data`: tables, the starter schema,
-and the admin user. Later starts only apply new database changes (migrations).
+On its first start the app sets up its own database in `./data`: tables, the
+starter schema, and the admin user. Later starts only apply new database changes (migrations).
 Other jobs are one-off commands, such as
 `docker compose run --rm mission-flow seed`. See
 [Running in containers](docs/install/containers.md). This repository's own
 `docker-compose.yml` is for building the image.
 
-Then open <http://localhost>. Set `DOMAIN` to a public hostname and Caddy gets
-and renews an HTTPS certificate on its own, with nothing to install and no
-renewal to schedule.
+Then open <http://localhost:8080> on that machine. For HTTPS, use a reverse
+proxy such as Caddy, nginx or Traefik in front of the app; see
+[Putting a reverse proxy in front](docs/install/containers.md#putting-a-reverse-proxy-in-front).
 
 Or run it locally:
 
@@ -57,8 +56,8 @@ reloads the page on :5173 as you edit.
 
 One server answers both the browser and the API. The app itself decides which
 addresses are the API, which are files, and which go to the web app, so nothing
-in front of it has to be told. Caddy's whole setup is a hostname and
-`reverse_proxy`.
+in front of it has to be told. A reverse proxy's whole setup is a hostname and
+the app's address.
 
 ## What's installed by default
 

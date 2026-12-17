@@ -1,7 +1,7 @@
 # Builds the app image from this repository — `docker compose build`, then
 # `docker compose push` to publish it — and can run it on its own, with no port
-# published. A server setup, with Caddy in front and Postgres as an option, is
-# docs/docker-compose.example.yml.
+# published. A server setup, with Postgres as an option and a port for your
+# reverse proxy, is docs/docker-compose.example.yml.
 #
 # The app container holds the API and the web app. On its first start against
 # an empty database it creates the
@@ -26,9 +26,9 @@ services:
       # so the two cannot be told different things.
       PORT: ${PORT:-8080}
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
-      # Caddy sets the forwarding headers, so the app can believe them: it marks
-      # the session cookie Secure when Caddy says the browser is on HTTPS, and
-      # records the real client address rather than Caddy's.
+      # A reverse proxy sets the forwarding headers, so the app can believe them:
+      # it marks the session cookie Secure when the proxy says the browser is on
+      # HTTPS, and records the real client address rather than the proxy's.
       TRUSTED_PROXY: "true"
       # Only needed to override that, for a proxy that forwards no X-Forwarded-Proto.
       # SESSION_COOKIE_SECURE: "true"
