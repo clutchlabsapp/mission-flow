@@ -229,6 +229,13 @@ The form shows only records the filter lets through, and only the fields
 ticked to label them. Nothing else about the records leaves the server.
 Encrypted fields can't label a choice.
 
+A lookup can't pick from a **private** object, one whose
+[sharing model](permissions.html#layer-3-record-ownership) lets only a record's
+owner see it. Its records belong to their owners, and someone filling in a
+public form owns nothing. The builder says so under **Records of**, and the
+form won't save. If an object is made private after a form already looks it
+up, the form offers none of its records and refuses one sent in anyway.
+
 The entry saves the record's ID, and the entries screen shows its name, linked
 to the record. When the entry is sent, the server checks the record again. If
 it's gone, or the filter no longer lets it through given the other answers,
