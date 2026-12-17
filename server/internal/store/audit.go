@@ -18,6 +18,13 @@ const (
 	AuditSignIn       = "auth.signIn"
 	AuditSignInFailed = "auth.signInFailed"
 	AuditSignOut      = "auth.signOut"
+	// Two-step sign-in.
+	AuditMFAFailed          = "auth.mfaFailed"
+	AuditMFAEnabled         = "auth.mfaEnabled"
+	AuditMFADisabled        = "auth.mfaDisabled"
+	AuditRecoveryCodeUsed   = "auth.recoveryCodeUsed"
+	AuditRecoveryCodesReset = "auth.recoveryCodesRenewed"
+	AuditMFAReset           = "user.mfaReset"
 
 	AuditObjectCreated = "object.created"
 	AuditObjectUpdated = "object.updated"

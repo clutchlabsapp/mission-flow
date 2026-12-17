@@ -141,19 +141,23 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 		}
 		s.Log.Info("seeded object", "object", schema.APIName)
 	}
-	standardID, err := s.profiles(ctx)
+	if err := s.profiles(ctx); err != nil {
+		return false, err
+	}
+	// The first administrator is on the built-in Admin profile, which a
+	// migration made.
+	adminID, err := store.AdminProfileID(ctx, s.DB)
 	if err != nil {
 		return false, err
 	}
-	return true, s.admin(ctx, admin, standardID, generated)
+	return true, s.admin(ctx, admin, &adminID, generated)
 }
 
-// profiles adds the starter profiles missing by name, and returns the
-// standard one's id.
-func (s Seeder) profiles(ctx context.Context) (*string, error) {
+// profiles adds the starter profiles missing by name.
+func (s Seeder) profiles(ctx context.Context) error {
 	existing, err := store.Profiles(ctx, s.DB)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	byName := map[string]string{}
 	for _, p := range existing {
@@ -164,15 +168,12 @@ func (s Seeder) profiles(ctx context.Context) (*string, error) {
 			continue
 		}
 		if err := store.SaveProfile(ctx, s.DB, &p); err != nil {
-			return nil, err
+			return err
 		}
 		byName[p.Name] = p.ID
 		s.Log.Info("seeded profile", "profile", p.Name)
 	}
-	if id, ok := byName[StandardProfile]; ok {
-		return &id, nil
-	}
-	return nil, nil
+	return nil
 }
 
 func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string, generated bool) error {

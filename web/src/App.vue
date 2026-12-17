@@ -161,7 +161,7 @@ async function signOut() {
           :aria-label="pinnedAt >= 0 ? 'Unpin this page' : 'Pin this page to the menu'" @click="togglePin"
         >{{ pinnedAt >= 0 ? '★' : '☆' }}</button>
         <GlobalSearch />
-        <strong class="hide-narrow">{{ session.user.name }}</strong>
+        <router-link to="/account" class="hide-narrow account-link" title="My account"><strong>{{ session.user.name }}</strong></router-link>
         <div class="btn-row">
           <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
           <button

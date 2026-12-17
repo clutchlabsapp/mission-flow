@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { auditLabel, auditSubject, type AuditEntry } from '../../audit'
 import HelpTip from '../../components/HelpTip.vue'
 import { fileSize } from '../../files'
+import { session } from '../../session'
 
 interface Overview {
   version: string
@@ -78,6 +79,11 @@ const who = (e: AuditEntry) => e.actorName ?? e.actorEmail ?? 'The system'
       <router-link class="btn btn-outline-secondary" to="/admin/sidebars/new">New sidebar</router-link>
       <router-link class="btn btn-outline-secondary" to="/admin/forms/new">New form</router-link>
     </div>
+  </div>
+  <div v-if="session.mfa && !session.mfa.available" class="alert alert-warning">
+    Two-step sign-in is off for everyone, administrators included, because the server's encryption key
+    (ENCRYPTION_KEY) isn't set.
+    <template v-if="session.mfa.required">Your profile requires it, so you'll set it up at your next sign-in once the key is set.</template>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <div v-else-if="!data" class="muted">Loading…</div>

@@ -159,6 +159,47 @@
     "formulaReturnType": "text"
    },
    {
+    "apiName": "pronouns",
+    "label": "Pronouns",
+    "type": "picklist",
+    "defaultValue": "they/them",
+    "helpText": "The pronouns to use for them. Add more choices here; people who sign in choose from the same list for themselves.",
+    "picklistValues": [
+     {
+      "value": "they/them",
+      "label": "they/them",
+      "active": true
+     },
+     {
+      "value": "she/her",
+      "label": "she/her",
+      "active": true
+     },
+     {
+      "value": "he/him",
+      "label": "he/him",
+      "active": true
+     },
+     {
+      "value": "she/they",
+      "label": "she/they",
+      "active": true
+     },
+     {
+      "value": "he/they",
+      "label": "he/they",
+      "active": true
+     }
+    ]
+   },
+   {
+    "apiName": "namePronunciation",
+    "label": "Name Pronunciation",
+    "type": "text",
+    "maxLength": 200,
+    "helpText": "How to say their name, such as \"AY-duh LUV-lis\"."
+   },
+   {
     "apiName": "email",
     "label": "Email",
     "type": "email",

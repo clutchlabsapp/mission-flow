@@ -195,3 +195,54 @@ func TestSmallTablesFoldWithTheirData(t *testing.T) {
 		}
 	}
 }
+
+// Upgrading makes the built-in Admin profile and moves every administrator
+// onto it; a profile someone had already named Admin keeps its people under
+// another name.
+func TestAdministratorsMoveOntoTheBuiltInAdminProfile(t *testing.T) {
+	ctx := context.Background()
+	d := dbtest.Empty(t)
+	all := All()
+	before := slices.IndexFunc(all, func(m Migration) bool { return m.Name == "0014_admin_profile" })
+	if _, err := Run(ctx, d, all[:before]); err != nil {
+		t.Fatal(err)
+	}
+	const theirs, boss, staff = "11111111-1111-1111-1111-111111111111",
+		"22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"
+	if _, err := d.Write.Exec(`INSERT INTO profiles (id, name, permissions) VALUES ($1, 'Admin', '{"objects":{},"fields":{}}')`, d.ID(theirs)); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []struct {
+		id    string
+		admin bool
+	}{{boss, true}, {staff, false}} {
+		if _, err := d.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active, profile_id) VALUES ($1, $2, 'h', 'U', $3, TRUE, $4)`,
+			d.ID(u.id), u.id+"@example.org", u.admin, d.ID(theirs)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := Run(ctx, d, all); err != nil {
+		t.Fatal(err)
+	}
+	var adminID db.NullID
+	var name string
+	var required bool
+	if err := d.Read.QueryRow(`SELECT id, name, require_mfa FROM profiles WHERE builtin = 'admin'`).Scan(&adminID, &name, &required); err != nil {
+		t.Fatal(err)
+	}
+	if name != "Admin" || !required {
+		t.Errorf("built-in profile %q, requires two-step sign-in %v", name, required)
+	}
+	var renamed string
+	d.Read.QueryRow(`SELECT name FROM profiles WHERE id = $1`, d.ID(theirs)).Scan(&renamed)
+	if renamed != "Admin (before the built-in Admin)" {
+		t.Errorf("their profile = %q", renamed)
+	}
+	for id, want := range map[string]string{boss: adminID.ID, staff: d.ID(theirs)} {
+		var profile db.NullID
+		d.Read.QueryRow(`SELECT profile_id FROM users WHERE id = $1`, d.ID(id)).Scan(&profile)
+		if !strings.EqualFold(profile.ID, want) {
+			t.Errorf("%s is on %s, not %s", id, profile.ID, want)
+		}
+	}
+}

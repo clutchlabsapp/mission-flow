@@ -84,16 +84,22 @@ or bulk email.
 
 **For staff:** lists with search, sort, and pages; record pages with related
 lists; create and edit forms laid out by your admin; saved views with filters,
-filter logic, Summarize by, totals, and CSV export; dashboards; and emails
-written from a record, each saved as an Interaction so the next person sees
-what was said.
+filter logic, Summarize by, totals, and CSV export; date filters that count
+from today, such as "in the next 60 days", so a view keeps up by itself;
+dashboards; and emails written from a record, each saved as an Interaction so
+the next person sees what was said. Each person sets their own name, pronouns,
+and how to say their name on **My account**, and can turn on two-step sign-in
+with an authenticator app.
 
 **For admins:** an object manager for creating objects, fields, and validation
 rules. There are 17 field types, including lookups, picklists, and formulas,
 and any text field can be encrypted in the database. Also a page layout
 builder; profiles with permissions for each object, each field, and each
-record's owner; user management; and a permanent audit log of schema changes,
-permission changes, sign-ins, and CSV exports.
+record's owner, and the choice to require two-step sign-in for a profile;
+user management; and a permanent audit log of schema changes, permission
+changes, sign-ins, and CSV exports. Administrators are the people on the
+built-in Admin profile, which requires two-step sign-in once the server has
+an `ENCRYPTION_KEY`.
 
 **For integrations:** a change feed that every save adds to, read by cursor, so
 an automation platform watches Mission Flow with one connection instead of a
