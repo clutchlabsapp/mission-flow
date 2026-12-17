@@ -1,0 +1,191 @@
+package desktop
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+)
+
+const (
+	// backupPrefix starts every backup's file name, so pruning never
+	// touches anything else in the folder.
+	backupPrefix = "MissionFlow-backup-"
+	backupSuffix = ".sqlite"
+	// KeepBackups is how many backups a folder keeps; older ones go.
+	KeepBackups = 30
+	// BackupEvery is how often a backup is due.
+	BackupEvery = 24 * time.Hour
+)
+
+// Backup is one backup file.
+type Backup struct {
+	Name  string    `json:"name"`
+	Path  string    `json:"path"`
+	Size  int64     `json:"size"`
+	Taken time.Time `json:"taken"`
+}
+
+// BackUp copies the database into folder as one consistent file, while the
+// app keeps running, then removes all but the newest KeepBackups. It
+// writes under a temporary name first, so a half-written backup never
+// looks like a real one.
+func BackUp(ctx context.Context, d *db.DB, folder string, now time.Time) (Backup, error) {
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		return Backup{}, err
+	}
+	name := backupPrefix + now.Format("2006-01-02-150405") + backupSuffix
+	path := filepath.Join(folder, name)
+	partial := path + ".partial"
+	os.Remove(partial)
+	if _, err := d.Write.ExecContext(ctx, "VACUUM INTO ?", partial); err != nil {
+		os.Remove(partial)
+		return Backup{}, fmt.Errorf("could not write the backup: %w", err)
+	}
+	if err := os.Rename(partial, path); err != nil {
+		return Backup{}, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return Backup{}, err
+	}
+	backups, err := Backups(folder)
+	if err == nil && len(backups) > KeepBackups {
+		for _, old := range backups[KeepBackups:] {
+			os.Remove(old.Path)
+		}
+	}
+	return Backup{Name: name, Path: path, Size: info.Size(), Taken: now}, nil
+}
+
+// Backups are the backups in folder, newest first.
+func Backups(folder string) ([]Backup, error) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return nil, err
+	}
+	var found []Backup
+	for _, entry := range entries {
+		name := entry.Name()
+		stamp, ok := strings.CutPrefix(name, backupPrefix)
+		if !ok || entry.IsDir() {
+			continue
+		}
+		stamp, ok = strings.CutSuffix(stamp, backupSuffix)
+		if !ok {
+			continue
+		}
+		taken, err := time.ParseInLocation("2006-01-02-150405", stamp, time.Local)
+		if err != nil {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		found = append(found, Backup{Name: name, Path: filepath.Join(folder, name), Size: info.Size(), Taken: taken})
+	}
+	slices.SortFunc(found, func(a, b Backup) int { return b.Taken.Compare(a.Taken) })
+	return found, nil
+}
+
+// CheckBackup makes sure a file is a whole MissionFlow database before it
+// replaces the one in use: SQLite's own check passes, and it has accounts.
+// It opens the file read-only, so checking changes nothing.
+func CheckBackup(ctx context.Context, path string) error {
+	if _, err := os.Stat(path); err != nil {
+		return fmt.Errorf("can't read %s", filepath.Base(path))
+	}
+	conn, err := sql.Open("sqlite", db.SQLiteURI(path)+"?mode=ro")
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	var check string
+	if err := conn.QueryRowContext(ctx, "PRAGMA quick_check").Scan(&check); err != nil || check != "ok" {
+		return fmt.Errorf("%s isn't a MissionFlow backup, or it is damaged", filepath.Base(path))
+	}
+	var users int
+	if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM users").Scan(&users); err != nil || users == 0 {
+		return fmt.Errorf("%s isn't a MissionFlow backup: it has no accounts", filepath.Base(path))
+	}
+	return nil
+}
+
+// ScheduleRestore copies a checked backup into the data folder, to replace
+// the database the next time the app starts. Copying now means the backup
+// can be on a drive that's gone by then.
+func ScheduleRestore(ctx context.Context, p Paths, backup string) error {
+	if err := CheckBackup(ctx, backup); err != nil {
+		return err
+	}
+	from, err := os.Open(backup)
+	if err != nil {
+		return err
+	}
+	defer from.Close()
+	partial := p.Restore + ".partial"
+	to, err := os.OpenFile(partial, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(to, from); err != nil {
+		to.Close()
+		os.Remove(partial)
+		return err
+	}
+	if err := to.Close(); err != nil {
+		return err
+	}
+	return os.Rename(partial, p.Restore)
+}
+
+// sqliteFiles are a database and the files SQLite keeps beside it.
+func sqliteFiles(path string) []string {
+	return []string{path, path + "-wal", path + "-shm"}
+}
+
+// applyRestore puts a scheduled backup in place of the database, before it
+// is opened. The database it replaces is kept as before-restore, which
+// undoRestore puts back if the backup won't open. It says whether there
+// was a restore to apply.
+func applyRestore(p Paths, now time.Time) (string, error) {
+	if !exists(p.Restore) {
+		return "", nil
+	}
+	aside := filepath.Join(p.Data, "before-restore-"+now.Format("2006-01-02-150405"))
+	if err := os.MkdirAll(aside, 0o700); err != nil {
+		return "", err
+	}
+	for _, file := range sqliteFiles(p.Database) {
+		if exists(file) {
+			if err := os.Rename(file, filepath.Join(aside, filepath.Base(file))); err != nil {
+				return "", err
+			}
+		}
+	}
+	return aside, os.Rename(p.Restore, p.Database)
+}
+
+// undoRestore puts back the database a restore set aside.
+func undoRestore(p Paths, aside string) error {
+	for _, file := range sqliteFiles(p.Database) {
+		os.Remove(file)
+	}
+	for _, file := range sqliteFiles(p.Database) {
+		kept := filepath.Join(aside, filepath.Base(file))
+		if exists(kept) {
+			if err := os.Rename(kept, file); err != nil {
+				return err
+			}
+		}
+	}
+	return os.Remove(aside)
+}
