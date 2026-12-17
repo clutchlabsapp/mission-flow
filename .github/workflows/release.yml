@@ -1,13 +1,15 @@
-# Builds the MissionFlow image when a GitHub release is published, and pushes
-# it to Docker Hub tagged with the release's version. The version comes from
-# the release's tag (v1.2.3 gives 1.2.3) and is built into the app, so the
-# image tag and the version the app reports always agree.
+# When a GitHub release is published: builds the MissionFlow image and pushes
+# it to Docker Hub tagged with the release's version, and builds the desktop
+# app's Windows and Mac installers and attaches them to the release. The
+# version comes from the release's tag (v1.2.3 gives 1.2.3) and is built into
+# the app, so the image tag, the installers and the version the app reports
+# always agree.
 #
 # Needs, in the repository's Settings → Secrets and variables → Actions:
 #   secrets.DOCKERHUB_USERNAME  the Docker Hub account that pushes
 #   secrets.DOCKERHUB_TOKEN     a Docker Hub access token with Read & Write
 #   vars.DOCKERHUB_IMAGE        the image name, such as clutchlabsapp/mission-flow
-name: Release image
+name: Release
 
 on:
   release:
@@ -76,3 +78,89 @@ jobs:
           sbom: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # The desktop app. The web app and docs are built into it the same way as
+  # the image.
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Build the installer
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a version like v1.2.3"
+            exit 1
+          fi
+          (cd web && npm ci)
+          make build-web build-docs
+          server/cmd/desktop/build/windows/build.sh "${TAG#v}" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/
+          if-no-files-found: error
+
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Build the app
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a version like v1.2.3"
+            exit 1
+          fi
+          (cd web && npm ci)
+          make build-web build-docs
+          server/cmd/desktop/build/mac/bundle.sh "${TAG#v}" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/
+          if-no-files-found: error
+
+  # Attaches the installers to the release, with SHA256SUMS: the desktop
+  # app's updater checks every download against it before installing.
+  desktop-assets:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd dist
+          sha256sum MissionFlow-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" MissionFlow-* SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
