@@ -1,4 +1,4 @@
-# The Mission Flow website
+# The MissionFlow website
 
 This branch holds the website at <https://getmissionflow.org> and nothing else.
 GitHub Pages builds it with Jekyll from this branch's top folder.

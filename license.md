@@ -2,10 +2,10 @@
 layout: page
 title: License
 permalink: /license/
-description: What the GNU Affero General Public License lets you do with Mission Flow.
+description: What the GNU Affero General Public License lets you do with MissionFlow.
 ---
 
-Mission Flow is free software under the GNU Affero General Public License, version 3, often shortened to AGPL. Copyright © 2026 Clutch Labs.
+MissionFlow is free software under the GNU Affero General Public License, version 3, often shortened to AGPL. Copyright © 2026 Clutch Labs.
 
 This page explains the license in plain words. If it and the [full license](https://github.com/clutchlabsapp/mission-flow/blob/main/LICENSE) disagree, the full license is the one that counts.
 
@@ -19,15 +19,15 @@ This page explains the license in plain words. If it and the [full license](http
 
 If you give someone a copy, changed or not, you must also give them the source code, under the same license.
 
-The AGPL adds one more case. If you change Mission Flow and let other people use your changed version over the internet, such as a copy you host for other organizations, you must offer those people the source code of your changed version.
+The AGPL adds one more case. If you change MissionFlow and let other people use your changed version over the internet, such as a copy you host for other organizations, you must offer those people the source code of your changed version.
 
 ## Why we chose the AGPL
 
-A CRM is software people host for others. Under the ordinary GPL, someone could host a changed copy and keep their changes to themselves, because they never hand anyone a copy of the program. The AGPL closes that gap. Anyone using a hosted copy of Mission Flow can get the code it runs.
+A CRM is software people host for others. Under the ordinary GPL, someone could host a changed copy and keep their changes to themselves, because they never hand anyone a copy of the program. The AGPL closes that gap. Anyone using a hosted copy of MissionFlow can get the code it runs.
 
 ## The name
 
-The license covers the code, not the name. You're welcome to fork Mission Flow, but give your fork a name of its own.
+The license covers the code, not the name. You're welcome to fork MissionFlow, but give your fork a name of its own.
 
 ## Other arrangements
 
