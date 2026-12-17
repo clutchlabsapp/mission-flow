@@ -22,7 +22,7 @@ curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/missi
 docker compose up -d
 ```
 
-That pulls the app and Caddy and starts them. On its first start the app sets
+That pulls the app and starts it. On its first start the app sets
 up a SQLite database in the `data` folder beside the compose file: the tables,
 the starter schema, and the first administrator. Later starts apply any new
 database changes (migrations) and nothing else. The starter data only goes into
@@ -47,15 +47,16 @@ encrypted values can't be read.
 docker compose ps
 ```
 
-`mission-flow` and `caddy` show `running`, with `mission-flow` `(healthy)`. Then
-open <http://localhost> and sign in. `caddy` doesn't start until `mission-flow`
-reports healthy, so `docker compose up` either comes up working or stops with
-the reason in `docker compose logs mission-flow`.
+`mission-flow` shows `running (healthy)`. Then open <http://localhost:8080> on
+the same machine and sign in. If it isn't healthy, the reason is in
+`docker compose logs mission-flow`.
+
+The app only answers on that machine, over plain HTTP. To let other people
+reach it, [put a reverse proxy in front](#putting-a-reverse-proxy-in-front).
 
 | Service | Image | What it does |
 | --- | --- | --- |
 | `mission-flow` | `clutchlabsapp/mission-flow` | The API **and** the web app, in one program |
-| `caddy` | `caddy:2-alpine` | Handles HTTPS and passes everything on to `mission-flow` |
 | `db` | `postgres:16-alpine` | Only with the `postgres` profile. See [Running on Postgres](#running-on-postgres) |
 
 ## One-off commands
@@ -122,53 +123,91 @@ The app serves its own web pages. A request for `/api/…` goes to the API, a
 request for a built file gets that file, and anything else gets the web app.
 The server decides all of that in one place, next to the routes it describes.
 
-That leaves Caddy with one job: HTTPS. Its whole configuration sits at the
-bottom of the compose file:
+That leaves a reverse proxy with one job: HTTPS. Nothing in its setup has to
+know the app's addresses, so nothing there can drift out of step with the app.
+
+## Putting a reverse proxy in front
+
+The app speaks plain HTTP. To serve it over HTTPS, run a reverse proxy in front
+of it: a web server that holds the certificate, talks HTTPS with browsers, and
+passes each request on to the app. Caddy, nginx and Traefik all work. Use the
+one you already have.
+
+The compose file publishes the app on `127.0.0.1:8080`, so only a proxy on the
+same machine can reach it. A proxy running in Docker can reach it as
+`mission-flow:8080` on the same Docker network instead.
+
+Whichever proxy you use, it must:
+
+- pass the original `Host` header on, so links in emails point at your address;
+- set `X-Forwarded-Proto` and `X-Forwarded-For`, so the app knows the browser is
+  on HTTPS and records the real client address;
+- accept request bodies of at least 11 MB, so 10 MB file uploads get through.
+
+Caddy and Traefik do all three without being told. nginx needs the lines below.
+
+**Caddy.** Caddy gets and renews a Let's Encrypt certificate on its own:
 
 ```
-${DOMAIN:-:80} {
+crm.example.org {
   encode zstd gzip
-  reverse_proxy mission-flow:8080
+  reverse_proxy 127.0.0.1:8080
 }
 ```
 
-Nothing in it can drift out of step with the app, which is why we set it up
-this way. `mission-flow` publishes no port of its own, so Caddy is the only way
-in.
+**nginx.** Get a certificate with a tool such as certbot, then:
 
-## Getting HTTPS without installing anything
+```nginx
+server {
+    listen 443 ssl;
+    server_name crm.example.org;
+    ssl_certificate     /etc/letsencrypt/live/crm.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/crm.example.org/privkey.pem;
 
-Set `DOMAIN` in `.env` to a public hostname that resolves to the machine:
+    client_max_body_size 11m;
 
-```bash
-DOMAIN=crm.example.org
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
 ```
 
-Caddy then gets a certificate from Let's Encrypt on first start and renews it
-before it expires, with nothing to install and no renewal to schedule. Ports 80
-and 443 must be reachable from the internet for Let's Encrypt to check the
-domain.
+**Traefik.** With Traefik already running in Docker, add labels to the
+`mission-flow` service and put it on Traefik's network. The names `traefik`,
+`websecure` and `letsencrypt` are whatever your Traefik setup calls its
+network, HTTPS entry point and certificate resolver:
 
-Leave `DOMAIN` unset and Caddy serves plain HTTP on port 80, which is what a
-trial on your own computer or an install on your office network wants. You
-can't get a public certificate for a hostname with no public DNS record anyway.
+```yaml
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.missionflow.rule=Host(`crm.example.org`)
+      - traefik.http.routers.missionflow.entrypoints=websecure
+      - traefik.http.routers.missionflow.tls.certresolver=letsencrypt
+      - traefik.http.services.missionflow.loadbalancer.server.port=8080
+    networks: [default, traefik]
+```
 
-> Keep the `caddy_data` volume. It holds the certificates and the Let's Encrypt
-> account key. Losing it means asking Let's Encrypt for everything again, and
-> they limit how often you can ask.
+and at the bottom of the compose file:
 
-Session cookies follow along on their own. Caddy handles HTTPS and passes
-requests on over plain HTTP, so the app can't tell from the connection whether
-the browser is on HTTPS. It reads Caddy's `X-Forwarded-Proto` header instead.
-Set `DOMAIN` and the cookie is marked `Secure`. Leave it unset and it isn't,
-which is what a plain-HTTP trial needs, because browsers refuse `Secure`
-cookies over HTTP except on localhost. `SESSION_COOKIE_SECURE` overrides this,
-for a proxy that doesn't send that header.
+```yaml
+networks:
+  traefik:
+    external: true
+```
 
-To get a certificate through your DNS provider instead, for a server that isn't
-reachable from the internet, you need a Caddy built with that provider's plugin.
-[`caddy/Dockerfile`](https://github.com/clutchlabsapp/mission-flow/blob/main/caddy/Dockerfile) in this repository builds one;
-publish it and put its name in the compose file's `caddy` service.
+Session cookies follow along on their own. The app can't tell from the
+connection whether the browser is on HTTPS, so it reads the proxy's
+`X-Forwarded-Proto` header and marks the cookie `Secure` when it says `https`.
+`SESSION_COOKIE_SECURE` overrides this, for a proxy that doesn't send that
+header.
+
+The app believes those headers because `TRUSTED_PROXY` is `true`. That's safe
+while only your proxy can reach the app. If you publish the port to other
+machines without a proxy, set `TRUSTED_PROXY=false`, because anyone can send
+those headers.
 
 ## Running on Postgres
 
@@ -194,8 +233,8 @@ default, so an empty file, or none, is fine to start with.
 | Variable | Default | What it controls |
 | --- | --- | --- |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin@missionflow.local`, and a password made up and shown once in the log | The first administrator, created on the first start |
-| `DOMAIN` | unset (`:80`) | The hostname people use. Set it for automatic HTTPS |
-| `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Ports on the host that Caddy listens on |
+| `HTTP_PORT` | `8080` | The port on `127.0.0.1` the app is published on, for your reverse proxy |
+| `TRUSTED_PROXY` | `true` | Believe the forwarding headers your reverse proxy sets. Set `false` if people can reach the app without the proxy |
 | `PUID`, `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
 | `DATABASE_URL` | `sqlite:///data/mission-flow.sqlite` | Which database the app uses |
 | `COMPOSE_PROFILES` | unset | `postgres` to run the `db` service |
@@ -205,10 +244,6 @@ default, so an empty file, or none, is fine to start with.
 | `EMAIL_DELIVERY` | unset | `log` to log [email](../admin/email.html) instead of sending it |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.html#encrypted-fields), saved email passwords, and [two-step sign-in](../admin/users-and-profiles.html#require-two-step-sign-in), at least 32 characters. Keep a copy off the server |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.html#changing-the-key) |
-
-`TRUSTED_PROXY` is set to `true` in the compose file itself, because Caddy sets
-the forwarding headers. Anyone can send those headers, so a server people can
-reach directly must not believe them. Leave it alone unless you remove Caddy.
 
 ## Everyday commands
 
@@ -319,11 +354,10 @@ to the source alone doesn't download Go modules or run `npm ci` again.
 | `mission-flow` exits saying fields are encrypted | `ENCRYPTION_KEY` is missing, too short, or not the key they were encrypted with | Set the original key in `.env`. See [Encrypted fields](../admin/fields.html#the-key) |
 | `mission-flow` exits as it starts and never turns healthy | Setting up the database failed | Run `docker compose logs mission-flow`. The error names the table or rule that failed |
 | The log says the web app has no `index.html`, and only the API answers | An image from before 17 October 2026, run as a user other than its own | `docker compose pull`; newer images are readable by any user |
-| Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or set `DOMAIN` so Caddy serves HTTPS |
-| Caddy logs an ACME failure (it couldn't get a certificate) | Ports 80 and 443 not reachable, or `DOMAIN` doesn't point at this machine | Check DNS and the firewall. Caddy tries again on its own once they're right |
-| A browser warns about the certificate | `DOMAIN` unset, so Caddy is serving plain HTTP | Set `DOMAIN` to a real hostname |
-| `502` from Caddy | The app isn't up | Run `docker compose ps`. `caddy` waits for a healthy `mission-flow`, so this means the app became unhealthy after starting |
-| Port already allocated | Something else uses 80 or 443 | Change `HTTP_PORT` or `HTTPS_PORT` in `.env` |
+| Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or serve the app over HTTPS through a [reverse proxy](#putting-a-reverse-proxy-in-front) |
+| `502` or `504` from your reverse proxy | The app isn't up, or the proxy can't reach it | Run `docker compose ps`. A proxy on the same machine uses `127.0.0.1:8080`; one in Docker needs to share a network with `mission-flow` |
+| File uploads fail through the proxy, but work at `localhost:8080` | The proxy limits request size (nginx allows 1 MB by default) | Allow at least 11 MB, such as `client_max_body_size 11m;` |
+| Port already allocated | Something else uses 8080 | Change `HTTP_PORT` in `.env` |
 | The first build takes a long time | npm and Go are downloading dependencies | This happens once. Later builds reuse the cached dependencies |
 
 ---
