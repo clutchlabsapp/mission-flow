@@ -62,3 +62,51 @@ func TestHistoryReadsAsTheCallerWouldSeeTheRecord(t *testing.T) {
 		t.Errorf("a record the caller cannot see: %v", err)
 	}
 }
+
+func TestHistoryNamesTheRecordsALookupPointsAt(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: meID, IsAdmin: true}}
+	accounts := f.schemas["account"]
+	first, err := admin.Create(ctx, accounts, meta.Data{"name": "Hooli"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := admin.Create(ctx, accounts, meta.Data{"name": "Pied Piper"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	child, err := admin.Create(ctx, accounts, meta.Data{"name": "Hooli East", "parent": first.ID}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Update(ctx, accounts, child.ID, meta.Data{"parent": second.ID}, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	history, err := admin.History(ctx, accounts, child.ID, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed, created := history.Entries[0], history.Entries[1]
+	if changed.OldLabel == nil || *changed.OldLabel != "Hooli" || changed.NewLabel == nil || *changed.NewLabel != "Pied Piper" {
+		t.Errorf("lookup change = %+v", changed)
+	}
+	if snapshot := created.NewValue.(map[string]any); snapshot["Parent"] != "Hooli" {
+		t.Errorf("created snapshot = %+v", snapshot)
+	}
+
+	// Someone who can't see the parent accounts sees their ids, as in a
+	// lookup column.
+	if _, err := admin.Update(ctx, accounts, child.ID, meta.Data{}, &[]string{otherID}[0]); err != nil {
+		t.Fatal(err)
+	}
+	limited, err := f.as(otherID, nil).History(ctx, accounts, child.ID, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed = limited.Entries[1]
+	if changed.NewLabel != nil || changed.NewValue != second.ID {
+		t.Errorf("a hidden record was named: %+v", changed)
+	}
+}

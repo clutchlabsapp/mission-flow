@@ -3,6 +3,7 @@ package records
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -75,6 +76,7 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 	defer rows.Close()
 
 	entries := []HistoryEntry{}
+	deltas := []map[string]any{}
 	people := map[string]bool{}
 	for rows.Next() {
 		var (
@@ -91,7 +93,6 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 		if err := json.Unmarshal(raw, &delta); err != nil {
 			return HistoryPage{}, err
 		}
-		e.OldValue, e.NewValue = s.readableHistory(schema, delta["old"], e.Field), s.readableHistory(schema, delta["new"], e.Field)
 		if e.Field != nil {
 			if field, ok := schema.Field(*e.Field); ok {
 				e.FieldLabel = &field.Label
@@ -108,9 +109,48 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 			}
 		}
 		entries = append(entries, e)
+		deltas = append(deltas, delta)
 	}
 	if err := rows.Err(); err != nil {
 		return HistoryPage{}, err
+	}
+
+	// Lookups are stored as record ids. Name them, so the history reads
+	// "The Chen Family" rather than an id.
+	wanted := map[string]map[string]bool{}
+	want := func(field string, value any) {
+		f, ok := schema.Field(field)
+		id, isText := value.(string)
+		if !ok || f.Type != meta.TypeReference || f.ReferenceTo == nil || !isText || !validID(id) {
+			return
+		}
+		if wanted[*f.ReferenceTo] == nil {
+			wanted[*f.ReferenceTo] = map[string]bool{}
+		}
+		wanted[*f.ReferenceTo][strings.ToUpper(id)] = true
+	}
+	for i, e := range entries {
+		for _, value := range []any{deltas[i]["old"], deltas[i]["new"]} {
+			if snapshot, ok := value.(map[string]any); ok {
+				for field, v := range snapshot {
+					want(field, v)
+				}
+			} else if e.Field != nil {
+				want(*e.Field, value)
+			}
+		}
+	}
+	records, err := s.namesByID(ctx, wanted)
+	if err != nil {
+		return HistoryPage{}, err
+	}
+	for i, e := range entries {
+		entries[i].OldValue = s.readableHistory(schema, deltas[i]["old"], e.Field, records)
+		entries[i].NewValue = s.readableHistory(schema, deltas[i]["new"], e.Field, records)
+		if e.Field != nil && e.ChangeType != "ownerChanged" {
+			entries[i].OldLabel = recordName(schema, *e.Field, deltas[i]["old"], records)
+			entries[i].NewLabel = recordName(schema, *e.Field, deltas[i]["new"], records)
+		}
 	}
 
 	names, err := s.userNames(ctx, people)
@@ -143,8 +183,10 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 
 // readableHistory opens an encrypted value. A snapshot, from a create or a
 // delete, loses its hidden fields and is keyed by label, since this is a
-// screen people read; a field since removed keeps its API name.
-func (s *Service) readableHistory(schema meta.ObjectSchema, value any, field *string) any {
+// screen people read; a field since removed keeps its API name. In a
+// snapshot, a lookup shows the name of the record it points at, when the
+// caller may see that record.
+func (s *Service) readableHistory(schema meta.ObjectSchema, value any, field *string, records map[string]string) any {
 	snapshot, ok := value.(map[string]any)
 	if !ok {
 		if field == nil {
@@ -161,9 +203,29 @@ func (s *Service) readableHistory(schema meta.ObjectSchema, value any, field *st
 		if f, ok := schema.Field(key); ok {
 			name = f.Label
 		}
+		if label := recordName(schema, key, v, records); label != nil {
+			out[name] = *label
+			continue
+		}
 		out[name] = s.Cipher.Open(v, schema.APIName, key)
 	}
 	return out
+}
+
+// recordName is the name of the record a lookup's value points at, or nil
+// when the field is not a lookup, or the record is gone or hidden from the
+// caller. Then the id shows, as in a lookup column.
+func recordName(schema meta.ObjectSchema, field string, value any, records map[string]string) *string {
+	f, ok := schema.Field(field)
+	id, isText := value.(string)
+	if !ok || f.Type != meta.TypeReference || !isText || !validID(id) {
+		return nil
+	}
+	name, found := records[strings.ToUpper(id)]
+	if !found {
+		return nil
+	}
+	return &name
 }
 
 // userNames names the users with these ids, in one query.
