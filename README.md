@@ -36,7 +36,10 @@ Then open <http://localhost:8080> on that machine. For HTTPS, use a reverse
 proxy such as Caddy, nginx or Traefik in front of the app; see
 [Putting a reverse proxy in front](docs/install/containers.md#putting-a-reverse-proxy-in-front).
 
-Or run it locally:
+For one office on one computer, install [the desktop app](docs/install/desktop.md)
+instead: it opens in its own window and backs itself up.
+
+Or run it from the code:
 
 ```bash
 make serve-all  # build the web app and serve everything on :8080

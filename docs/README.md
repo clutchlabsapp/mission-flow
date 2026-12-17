@@ -9,6 +9,7 @@ Getting a server running, from prerequisites to production hardening.
 | [Prerequisites](install/prerequisites.md) | What has to be on the machine first |
 | [Quickstart](install/quickstart.md) | 6 steps to a working system |
 | [Running in containers](install/containers.md) | Database, API and web app from one compose file |
+| [The desktop app](install/desktop.md) | One office on one computer, installed like any program |
 | [What gets installed](install/what-gets-installed.md) | The pieces, the ports, the tables |
 | [Configuration](install/configuration.md) | Environment variables, your own Postgres, tests |
 | [Going to production](install/production.md) | What to change before real users |
