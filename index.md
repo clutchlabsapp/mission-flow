@@ -25,7 +25,7 @@ MissionFlow keeps track of the people, groups, and money your organization works
 
 When you need a new field or a new kind of record, your admin adds it in the browser, and the next page load uses it. You don't need a programmer, a restart, or a database expert.
 
-It's free and open source, with no charge per user, and you run it on your own server.
+It's free and open source, with no charge per user. Run it on a server for your whole organization, or as a desktop app on one computer.
 
 **Comes with:** people, families and organizations, gifts and pledges, events and appeals, calls and emails, tasks, and forms anyone can fill in.
 
@@ -149,7 +149,7 @@ Store any text field scrambled in the database and its backups. People using the
 
 ![](/docs/images/my-account.png)
 
-Anyone can turn on two-step sign-in with an authenticator app. Administrators always use it.
+Anyone can turn on two-step sign-in with an authenticator app. On a server, administrators always use it.
 
 ### Help inside the app
 
@@ -168,11 +168,11 @@ Every screen also works on a phone, including Setup.
 ![The people list in light mode](/docs/images/theme-light.png)
 ![The same list in dark mode](/docs/images/theme-dark.png)
 
-## Install it on your own server
+## Install it on a server or one computer
 
-MissionFlow is one program with the web app built in. It runs on Windows, Mac, and Linux.
+On a server, MissionFlow is one program with the web app built in, run with Docker. It stores everything in one SQLite file unless you point it at a Postgres database.
 
-It stores everything in one SQLite file unless you point it at a Postgres database. On its first start it creates the tables, the starter objects, and an admin account.
+For one office on one computer, install the desktop app on Windows or a Mac instead. It opens in its own window, backs itself up every day, and offers new versions as they come out. Forms there work only for people signed in on that computer.
 
 [Get started](/get-started/)
 
@@ -180,5 +180,5 @@ It stores everything in one SQLite file unless you point it at a Postgres databa
 # With Docker, in an empty folder:
 curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
 docker compose up -d
-# Then open http://localhost
+# Then open http://localhost:8080 on that machine
 ```
