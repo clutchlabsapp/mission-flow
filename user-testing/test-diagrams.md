@@ -19,15 +19,17 @@
 ## the arts center's {SIZE} run
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["week 0: the front desk types in members from the paper files"]:::act
 subgraph T_2["↻ Repeat RUN.weeks times"]
@@ -47,28 +49,31 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
-style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4
+style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## building and filling a term
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the education director sets up the term and its courses"]:::act
 T_2["{number of regs} people register at /f/classes"]:::act
@@ -85,28 +90,31 @@ end
 subgraph T_r1[" "]
 direction LR
 T_5["the education director moves the first waitlisted student in and emails them"]:::act
-T_e((Pass))
+T_e((Pass)):::ends
 T_5 --> T_e
 end
 T_r0 ~~~ T_r1
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a grant from application to final report
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Sign in (DEVELOPMENT, PASSWORD)"]:::act
 T_1["the director adds the funder and the grant as a prospect"]:::act
 T_2["applies, then hears back"]:::act
@@ -130,31 +138,34 @@ direction LR
 T_5["adds a reminder 30 days before the report is due"]:::act
 T_6["sees the grant in reports due and finishes the report"]:::act
 T_7["Sign out"]:::act
-T_e((Pass))
+T_e((Pass)):::ends
 T_5 --> T_6
 T_6 --> T_7
 T_7 --> T_e
 end
 T_r0 ~~~ T_r1
 end
-style T_3 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
+style T_3 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a member signs up for a class at a discount
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 subgraph T_0["If joinedOnline"]
 direction LR
 T_0_0["the family joins online at /f/join"]:::act
@@ -183,33 +194,36 @@ T_5_0["front desk records the class payment"]:::act
 end
 T_6["Sign out"]:::act
 T_7["the education director sees the courses fill"]:::act
-T_e((Pass))
+T_e((Pass)):::ends
 T_5 --> T_6
 T_6 --> T_7
 T_7 --> T_e
 end
 T_r0 ~~~ T_r1
 end
-style T_0 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
-style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4
-style T_5 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
+style T_0 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_5 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## an admin sets up the arts center
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
 T_2["objects, fields and layouts"]:::act
@@ -241,28 +255,31 @@ T_10 --> T_turn1
 end
 subgraph T_r2[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## the food bank's {SIZE} run
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["week 0: households from the paper files, a drive, and the first shifts"]:::act
 subgraph T_2["↻ Repeat RUN.weeks times"]
@@ -282,28 +299,31 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
-style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4
+style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a new household gets food on their first visit
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 subgraph T_0["If known"]
 direction LR
 T_0_0["the contact is already in Mission Flow from a holiday drive last year"]:::act
@@ -325,29 +345,32 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
-style T_0 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
-style T_1 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
+style T_0 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_1 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a holiday food drive
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the director sets up the drive with a goal"]:::act
 T_2["the warehouse lead logs {number of loads} loads"]:::act
@@ -363,27 +386,30 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a volunteer shift from signup to hours
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the director notes the volunteer hours so far"]:::act
 T_2["the coordinator puts up next week’s shifts"]:::act
@@ -402,7 +428,7 @@ direction LR
 T_5["the coordinator calls volunteers to fill each short shift"]:::act
 T_6["after the shifts the coordinator marks who came"]:::act
 T_7["the director sees the hours"]:::act
-T_e((Pass))
+T_e((Pass)):::ends
 T_5 --> T_6
 T_6 --> T_7
 T_7 --> T_e
@@ -411,21 +437,24 @@ T_r0 ~~~ T_r1
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## an admin sets up the food bank
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
 T_2["objects, fields and layouts"]:::act
@@ -457,26 +486,29 @@ T_10 --> T_turn1
 end
 subgraph T_r2[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## the mentoring program's {SIZE} run
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 subgraph T_1["↻ Repeat RUN.weeks times"]
 direction LR
@@ -485,29 +517,32 @@ T_1_0 -->|"again"| T_1_0
 end
 T_2["the reports match what was entered {ledger}"]:::act
 T_3["Snapshot org"]:::act
-T_e((Pass))
+T_e((Pass)):::ends
 T_s --> T_0
 T_0 --> T_1_0
 T_1_0 --> T_2
 T_2 --> T_3
 T_3 --> T_e
 end
-style T_1 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T_1 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## the youth who has waited longest is matched
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the program manager matches the youth at the top of the waiting list"]:::act
 T_2["the admin hands it to {specialist.name} with a first check-in task"]:::act
@@ -523,27 +558,30 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a mentor applies and is approved
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["they apply at /f/mentor"]:::act
 T_2["recruitment takes the application, interviews them and asks for the checks"]:::act
@@ -571,31 +609,34 @@ end
 subgraph T_r1[" "]
 direction LR
 T_5["the program manager sees where they stand in the pipeline"]:::act
-T_e((Pass))
+T_e((Pass)):::ends
 T_5 --> T_e
 end
 T_r0 ~~~ T_r1
 end
-style T_3_y fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
-style T_3_n fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
+style T_3_y fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_3_n fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_3 fill:none,stroke:none
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## a month of check-ins with a safety flag
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["a mentor sends their report at /f/mentor-report"]:::act
 subgraph T_2["If peek"]
@@ -614,28 +655,31 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
-style T_2 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4
+style T_2 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
 
 ## an admin sets up the mentoring program
 
 ```mermaid
+%%{init: {"theme": "default"}}%%
 flowchart TB
 classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
 classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef turn font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
 subgraph T[" "]
 direction TB
 subgraph T_r0[" "]
 direction LR
-T_s((Start))
+T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
 T_2["objects, fields and layouts"]:::act
@@ -667,12 +711,13 @@ T_10 --> T_turn1
 end
 subgraph T_r2[" "]
 direction LR
-T_e((Pass))
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
 ```
