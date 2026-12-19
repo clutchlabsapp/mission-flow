@@ -14,7 +14,7 @@ import { someone } from '../../lib/people.ts'
 import { join } from 'node:path'
 import { ADMIN, SNAPSHOTS } from '../../lib/server.ts'
 import { signIn } from '../../lib/ui/basics.ts'
-import { groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
+import { cell, figure, groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
 import { PASSWORD, artsCenter as model } from './spec.ts'
 import { COURSES, PLANS } from './starter.ts'
 import {
@@ -173,6 +173,14 @@ test(`the arts center's ${SIZE} run`, async ({ browser, baseURL, page, rand, org
 
     await openView(page, 'Waitlisted students by course')
     expect.soft(await viewTotal(page), 'everyone waiting').toBe([...ledger.under('waitlist:').values()].reduce((a, b) => a + b, 0))
+
+    // Each course counts its own students as roll-ups, which must agree
+    // with the enrollments themselves.
+    await openView(page, 'Course fill')
+    for (const [course, count] of enrolled) expect.soft(figure(await cell(page, course, 'Enrolled')), `${course} enrolled`).toBe(count)
+    for (const [course, count] of ledger.under('waitlist:')) {
+      expect.soft(figure(await cell(page, course, 'Waitlisted')), `${course} waitlisted`).toBe(count)
+    }
 
     await openView(page, 'Revenue by source')
     for (const source of ['Dues', 'Class fees', 'Tickets', 'Gifts', 'Grants']) {
