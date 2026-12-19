@@ -8,7 +8,8 @@
 # Needs, in the repository's Settings → Secrets and variables → Actions:
 #   secrets.DOCKERHUB_USERNAME  the Docker Hub account that pushes
 #   secrets.DOCKERHUB_TOKEN     a Docker Hub access token with Read & Write
-#   vars.DOCKERHUB_IMAGE        the image name, such as clutchlabsapp/mission-flow
+#   vars.DOCKERHUB_IMAGE        optional: the image name, if not clutchlabsapp/mission-flow.
+#                               A variable, not a secret: secrets aren't read here
 name: Release
 
 on:
@@ -47,7 +48,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: docker.io/${{ vars.DOCKERHUB_IMAGE }}
+          images: docker.io/${{ vars.DOCKERHUB_IMAGE || 'clutchlabsapp/mission-flow' }}
           tags: |
             type=semver,pattern={{version}},value=${{ github.event.release.tag_name }}
             type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name }}
