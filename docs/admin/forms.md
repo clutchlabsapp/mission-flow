@@ -329,9 +329,10 @@ to the person who fills it in**, then choose:
 | **Send from** | The [email account](email.html) it comes from |
 | **Send to the answer to** | The form's Email question. It can be encrypted |
 | **Subject** and **Message** | The email itself, in plain text |
+| **Attach a PDF of their answers** | Adds a [PDF of the entry](#pdfs-of-entries) to the email |
 
 Everyone gets the same message, because the form doesn't put answers into it.
-A person who leaves the email question blank gets nothing. The confirmation
+To send people a copy of what they filled in, attach the PDF. A person who leaves the email question blank gets nothing. The confirmation
 appears in the [send log](email.html#the-send-log), linked to the form's entries.
 The entry is saved even if the email later fails.
 
@@ -358,6 +359,29 @@ entries, newest first.
   records it. Only administrators can delete entries.
 
 ![A form's entries with status buttons, a status per row, and Report on entries](../images/form-entries.png)
+
+## PDFs of entries
+
+Any entry can be printed as a PDF: your logo and organization name at the top,
+the form's title, when it was sent and its status, then every answer under its
+section. Repeating rows print as a table. Questions that were hidden and left
+blank are left out. Lookup answers show the record's name, and dates and
+amounts are written out in full.
+
+- **One entry.** Open it with **View**, then **Download PDF**.
+- **Several entries.** Tick them in the list, or tick the box in the header to
+  take the whole page, then **Download as one PDF**. Each entry starts on a new
+  page. The ticks stay as you move between pages, up to 200 entries at a time.
+- **Save to a record.** Open an entry, choose **Save PDF to a record**, pick
+  the type of record and the record, then **Save PDF**. The PDF goes into that
+  record's files, and the [audit log](audit-log.html) records who saved it. You
+  need to be able to edit that record.
+- **In the confirmation email.** Tick **Attach a PDF of their answers** under
+  [Confirmation email](#confirmation-email).
+
+PDFs use Letter-size pages and the fonts built into MissionFlow, so they look
+the same on every server and in the desktop app. Characters those fonts don't
+have, such as Chinese or emoji, print as **?**.
 
 **Report on entries** builds a [view](views.html#views-over-form-entries) over
 them. Pick the questions to show, filter and total them, with a line per
