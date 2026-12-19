@@ -92,7 +92,41 @@ export const foodBank: ModelSpec = {
     },
   ],
 
-  layouts: [{ object: 'initiative', fields: ['Goal (lb)'] }],
+  // Numbers each record keeps for itself from its related records: a
+  // household's visits this year, a shift's places still open, a drive's
+  // pounds in.
+  rollups: [
+    {
+      object: 'household',
+      fields: [
+        {
+          apiName: 'visitsThisYear', label: 'Visits this year', type: 'rollup',
+          rollup: { of: 'Distributions', fn: 'Count', filters: [{ field: 'Visit date', op: 'is this year' }] },
+        },
+        {
+          apiName: 'poundsThisYear', label: 'Pounds this year', type: 'rollup',
+          rollup: { of: 'Distributions', fn: 'Sum', field: 'Pounds', filters: [{ field: 'Visit date', op: 'is this year' }] },
+        },
+        { apiName: 'lastVisit', label: 'Last visit', type: 'rollup', rollup: { of: 'Distributions', fn: 'Largest', field: 'Visit date' } },
+      ],
+    },
+    {
+      object: 'shift',
+      fields: [
+        {
+          apiName: 'signedUp', label: 'Signed up', type: 'rollup',
+          rollup: { of: 'Shift Signups', fn: 'Count', filters: [{ field: 'Status', op: 'not equal to', value: 'noShow' }] },
+        },
+        { apiName: 'placesLeft', label: 'Places left', type: 'formula', formula: 'slotsNeeded - signedUp' },
+      ],
+    },
+    {
+      object: 'initiative',
+      fields: [{ apiName: 'poundsCollected', label: 'Pounds collected', type: 'rollup', rollup: { of: 'Food Donations', fn: 'Sum', field: 'Weight (lb)' } }],
+    },
+  ],
+
+  layouts: [{ object: 'initiative', fields: ['Goal (lb)', 'Pounds collected'] }],
 
   relatedLists: {
     site: [{ child: 'Shifts', columns: ['Shift date', 'Role'] }, { child: 'Distributions', columns: ['Visit date', 'Pounds'] }],
@@ -184,6 +218,20 @@ export const foodBank: ModelSpec = {
       sharedWith: ['Volunteer Manager', 'Leadership'],
     },
     {
+      name: 'Unfilled shifts', object: 'shift',
+      columns: ['Shift', 'Shift date', 'Role', 'Slots needed', 'Signed up', 'Places left'],
+      filters: [{ field: 'Days until', op: 'at least', value: '0' }, { field: 'Places left', op: 'greater than', value: '0' }],
+      sort: { field: 'Shift date', direction: 'asc' },
+      sharedWith: ['Volunteer Manager', 'Leadership'],
+    },
+    {
+      name: 'Households served this year', object: 'household',
+      columns: ['Household name', 'Visits this year', 'Pounds this year', 'Last visit'],
+      filters: [{ field: 'Visits this year', op: 'greater than', value: '0' }],
+      sort: { field: 'Pounds this year', direction: 'desc' },
+      sharedWith: ['Pantry Staff', 'Leadership'],
+    },
+    {
       name: 'Volunteer hours by status', object: 'shiftSignup',
       columns: ['Signup', 'Shift', 'Volunteer', 'Hours'],
       groupBy: ['Status'], totals: [{ fn: 'sum', field: 'Hours' }],
@@ -234,6 +282,11 @@ export const foodBank: ModelSpec = {
       ],
       statuses: ['New', 'Signed up', 'Done'],
       entryProfiles: ['Volunteer Manager'],
+      confirmation: {
+        account: 'Food bank', to: 'Email', subject: 'Thanks for volunteering',
+        message: 'We have your sign-up. A copy is attached, with the safety rules you agreed to. See you at your shift.',
+        attachPdf: true,
+      },
     },
     {
       name: 'Household pre-registration', slug: 'register', title: 'Register for food',
