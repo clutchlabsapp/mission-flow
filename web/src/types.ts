@@ -499,6 +499,8 @@ export interface ConfirmationEmail {
   toQuestion: string
   subject: string
   body: string
+  /** Attaches a PDF of the person's answers. */
+  attachPdf?: boolean
 }
 
 /** A form anyone with its link can fill in. */
