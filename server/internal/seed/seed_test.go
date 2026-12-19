@@ -185,3 +185,42 @@ func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
 		t.Error("a deleted starter field came back")
 	}
 }
+
+func TestUnclaimedLoadsTheSchemaWithoutAnAdministrator(t *testing.T) {
+	d := dbtest.Empty(t)
+	ctx := context.Background()
+	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
+		t.Fatal(err)
+	}
+	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	for range 2 {
+		if err := s.Unclaimed(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	schemas, _ := store.Schemas(ctx, d)
+	profiles, _ := store.Profiles(ctx, d)
+	users, _ := store.Users(ctx, d)
+	if len(schemas) != 8 || len(profiles) != 3 || len(users) != 0 {
+		t.Fatalf("%d objects, %d profiles, %d users", len(schemas), len(profiles), len(users))
+	}
+	for _, p := range profiles {
+		if p.RequireMFA {
+			t.Errorf("%s still requires two-step sign-in", p.Name)
+		}
+	}
+
+	// Once someone has signed up, an administrator's choice stays.
+	if _, err := s.Run(ctx, Admin{Email: "me@example.org", Password: "a long password"}, false); err != nil {
+		t.Fatal(err)
+	}
+	d.Write.Exec("UPDATE profiles SET require_mfa = TRUE WHERE builtin = 'admin'")
+	if err := s.Unclaimed(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var required bool
+	d.Read.QueryRow("SELECT require_mfa FROM profiles WHERE builtin = 'admin'").Scan(&required)
+	if !required {
+		t.Error("Unclaimed changed a claimed database")
+	}
+}

@@ -102,35 +102,18 @@ func run(args []string, log *slog.Logger) error {
 		return err
 	}
 	defer prepared.DB.Close()
-	cfg, database, fields := prepared.Config, prepared.DB, prepared.Cipher
-	cfg.Production = options.IsProduction()
+	prepared.Config.Production = options.IsProduction()
 	admin := seed.AdminFromEnvironment(os.Getenv)
-	seeded, err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).Run(ctx, admin, true)
+	handler, site, err := Boot(ctx, prepared, &admin, log)
 	if err != nil {
 		return err
 	}
-	if seeded {
-		log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
-	}
-	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).RetireBannedPasswords(ctx); err != nil {
-		return err
-	}
-	if err := (seed.Seeder{DB: database, Cipher: fields, Log: log}).Upgrade(ctx); err != nil {
-		return err
-	}
-	syncHelp(ctx, database, help.Docs(), log)
-
-	handler := app.New(cfg, database, fields, log)
-	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
-	handler.Email.OnSent = handler.LogEmailInteraction
 	server := &http.Server{
 		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
-		Handler:           withWebApp(cfg.WebRoot, handler.Handler(), log),
+		Handler:           site,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	go upkeep(ctx, database, cfg.EventRetentionDays, log, 10*time.Minute, time.Hour)
-	go handler.Email.Run(ctx, 30*time.Second)
-	handler.Plugins.Start(ctx, 5*time.Second)
+	Background(ctx, prepared, handler)
 	failed := make(chan error, 1)
 	go func() {
 		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env, "version", version.String())
@@ -149,6 +132,47 @@ func run(args []string, log *slog.Logger) error {
 
 // emailWorker is the outbox's sender: the providers' SMTP servers, or only
 // the log when EMAIL_DELIVERY=log.
+// Boot brings a prepared database up to date and builds the app around it:
+// the starter data on a new database, upgrades, the shipped help pages, and
+// the handler for the API and the web app. With admin nil, as on the
+// desktop, a new database gets the starter schema but no administrator: the
+// person who installed the app makes their own on the first-run screen.
+func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.Logger) (*app.App, http.Handler, error) {
+	cfg, database, fields := prepared.Config, prepared.DB, prepared.Cipher
+	seeder := seed.Seeder{DB: database, Cipher: fields, Log: log}
+	if admin != nil {
+		seeded, err := seeder.Run(ctx, *admin, true)
+		if err != nil {
+			return nil, nil, err
+		}
+		if seeded {
+			log.Warn("new database: loaded the starter schema and created the administrator", "email", admin.Email)
+		}
+	} else if err := seeder.Unclaimed(ctx); err != nil {
+		return nil, nil, err
+	}
+	if err := seeder.RetireBannedPasswords(ctx); err != nil {
+		return nil, nil, err
+	}
+	if err := seeder.Upgrade(ctx); err != nil {
+		return nil, nil, err
+	}
+	syncHelp(ctx, database, help.Docs(), log)
+
+	handler := app.New(cfg, database, fields, log)
+	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
+	handler.Email.OnSent = handler.LogEmailInteraction
+	return handler, withWebApp(cfg.WebRoot, handler.Handler(), log), nil
+}
+
+// Background starts the work that runs beside the requests until ctx ends:
+// clearing old events and sessions, sending email, and running plugins.
+func Background(ctx context.Context, prepared *Prepared, handler *app.App) {
+	go upkeep(ctx, prepared.DB, prepared.Config.EventRetentionDays, handler.Log, 10*time.Minute, time.Hour)
+	go handler.Email.Run(ctx, 30*time.Second)
+	handler.Plugins.Start(ctx, 5*time.Second)
+}
+
 func emailWorker(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) (*email.Worker, *email.SignIns) {
 	accounts := email.Store{DB: database, Cipher: fields}
 	signIns := &email.SignIns{Store: accounts}
@@ -173,9 +197,15 @@ type Prepared struct {
 // refuses a key that is not the one encrypted fields were written with.
 // The caller closes the database.
 func Prepare(ctx context.Context, log *slog.Logger) (*Prepared, error) {
-	cfg := config.FromEnvironment(os.Getenv)
+	return PrepareFrom(ctx, log, os.Getenv)
+}
+
+// PrepareFrom is Prepare with the settings read through getenv, so the
+// desktop app can hand over its own instead of the process environment.
+func PrepareFrom(ctx context.Context, log *slog.Logger, getenv func(string) string) (*Prepared, error) {
+	cfg := config.FromEnvironment(getenv)
 	// A key that is set but unusable stops the server whatever it would do.
-	fields, err := cipher.FromEnvironment(os.Getenv)
+	fields, err := cipher.FromEnvironment(getenv)
 	if err != nil {
 		return nil, err
 	}

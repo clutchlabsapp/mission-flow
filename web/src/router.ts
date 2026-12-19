@@ -1,8 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteLocationGeneric, RouteRecordRaw } from 'vue-router'
 import { loadSession, session } from './session'
+import { desktop } from './desktop'
 
 const routes: RouteRecordRaw[] = [
+  { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { public: true } },
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
   // A form anyone with the link can fill in, shown without the app around it.
   { path: '/f/:slug', name: 'public-form', component: () => import('./views/PublicFormView.vue'), meta: { public: true, bare: true } },
@@ -50,6 +52,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/forms/:id', name: 'admin-form', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue'), meta: { admin: true } },
   { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue'), meta: { admin: true } },
+  { path: '/admin/computer', name: 'admin-computer', component: () => import('./views/admin/ComputerView.vue'), meta: { admin: true } },
   { path: '/admin/audit', name: 'admin-audit', component: () => import('./views/admin/AuditLogView.vue'), meta: { admin: true } },
 ]
 
@@ -83,9 +86,13 @@ export const router = createRouter({
 
 router.beforeEach(async (to) => {
   // A public form is for strangers: nobody's session is looked up.
-  if (to.meta.bare) return true
+  // In the desktop app forms are for people signed in.
+  if (to.meta.bare && !desktop.on) return true
+  // The desktop app, before anyone has an account: they make the first.
+  if (desktop.firstRun) return to.name === 'welcome' ? true : { name: 'welcome' }
   if (!session.loaded) await loadSession()
-  if (to.meta.public) return true
+  if (to.name === 'welcome' && !desktop.on) return { name: 'login' }
+  if (to.meta.public && !(desktop.on && to.meta.bare)) return true
   if (!session.user) return { name: 'login', query: { redirect: to.fullPath } }
   if (to.meta.admin && !session.user.isAdmin) return { name: 'home' }
   return true
