@@ -2,6 +2,7 @@ package objects
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 
@@ -262,4 +263,20 @@ func RollupsCounting(object string, others []meta.ObjectSchema) []string {
 		}
 	}
 	return found
+}
+
+// ChangedRollups are the roll-ups new in schema, or set up differently from
+// previous (nil for a new object): each has to be worked out again for
+// every record.
+func ChangedRollups(previous *meta.ObjectSchema, schema meta.ObjectSchema) []string {
+	var changed []string
+	for _, field := range schema.RollupFields() {
+		if previous != nil {
+			if old, ok := previous.Field(field.APIName); ok && old.Rollup != nil && reflect.DeepEqual(*old.Rollup, *field.Rollup) {
+				continue
+			}
+		}
+		changed = append(changed, field.APIName)
+	}
+	return changed
 }

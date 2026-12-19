@@ -11,14 +11,14 @@ import (
 func gift() meta.ObjectSchema {
 	return meta.ObjectSchema{APIName: "gift", Label: "Gift", LabelPlural: "Gifts", NameField: "title",
 		SharingModel: meta.SharingPublicRead, Fields: []meta.FieldDef{
-		{APIName: "title", Label: "Title", Type: meta.TypeText},
-		{APIName: "account", Label: "Account", Type: meta.TypeReference, ReferenceTo: ptr("account")},
-		{APIName: "amount", Label: "Amount", Type: meta.TypeCurrency},
-		{APIName: "given", Label: "Given", Type: meta.TypeDate},
-		{APIName: "status", Label: "Status", Type: meta.TypePicklist, PicklistValues: []meta.PicklistValue{{Value: "paid", Active: true}}},
-		{APIName: "note", Label: "Note", Type: meta.TypeText},
-		{APIName: "double", Label: "Double", Type: meta.TypeFormula, Formula: ptr("amount * 2")},
-	}}
+			{APIName: "title", Label: "Title", Type: meta.TypeText},
+			{APIName: "account", Label: "Account", Type: meta.TypeReference, ReferenceTo: ptr("account")},
+			{APIName: "amount", Label: "Amount", Type: meta.TypeCurrency},
+			{APIName: "given", Label: "Given", Type: meta.TypeDate},
+			{APIName: "status", Label: "Status", Type: meta.TypePicklist, PicklistValues: []meta.PicklistValue{{Value: "paid", Active: true}}},
+			{APIName: "note", Label: "Note", Type: meta.TypeText},
+			{APIName: "double", Label: "Double", Type: meta.TypeFormula, Formula: ptr("amount * 2")},
+		}}
 }
 
 func rollupField(name string, def meta.RollupDef) meta.FieldDef {
@@ -61,14 +61,14 @@ func TestRollupsAreRefused(t *testing.T) {
 		field meta.FieldDef
 		want  string
 	}{
-		"unknown object": {rollupField("x", meta.RollupDef{Object: "nope", Via: "account", Function: meta.AggCount}), "unknown object"},
-		"not a lookup here": {rollupField("x", meta.RollupDef{Object: "gift", Via: "title", Function: meta.AggCount}), "not a lookup from Gifts to Accounts"},
-		"count with a field": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggCount, Field: ptr("amount")}), "takes no field"},
+		"unknown object":      {rollupField("x", meta.RollupDef{Object: "nope", Via: "account", Function: meta.AggCount}), "unknown object"},
+		"not a lookup here":   {rollupField("x", meta.RollupDef{Object: "gift", Via: "title", Function: meta.AggCount}), "not a lookup from Gifts to Accounts"},
+		"count with a field":  {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggCount, Field: ptr("amount")}), "takes no field"},
 		"sum without a field": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum}), "needs a field"},
-		"sum of text": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum, Field: ptr("note")}), "needs a number"},
-		"sum of a date": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggAvg, Field: ptr("given")}), "needs a number"},
-		"max of text": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggMax, Field: ptr("note")}), "date-time field"},
-		"sum of a formula": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum, Field: ptr("double")}), "formula"},
+		"sum of text":         {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum, Field: ptr("note")}), "needs a number"},
+		"sum of a date":       {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggAvg, Field: ptr("given")}), "needs a number"},
+		"max of text":         {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggMax, Field: ptr("note")}), "date-time field"},
+		"sum of a formula":    {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum, Field: ptr("double")}), "formula"},
 		"filter on a formula": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggCount,
 			Filters: []meta.ViewFilter{{Field: "double", Op: meta.OpGt, Value: 1}}}), "formula"},
 		"unknown filter field": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggCount,

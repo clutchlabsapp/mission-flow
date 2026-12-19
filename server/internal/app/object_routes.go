@@ -9,6 +9,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -21,6 +22,7 @@ func (a *App) objectRoutes(router *api.Router) {
 	router.Handle("DELETE /api/admin/objects/{object}", a.deactivateObject)
 	router.Handle("POST /api/admin/objects/validate-formula", a.validateFormula)
 	router.Handle("POST /api/admin/objects/{object}/reindex", a.reindexObject)
+	router.Handle("POST /api/admin/objects/{object}/fields/{field}/recount", a.recountRollup)
 	router.Handle("GET /api/admin/encryption", a.encryptionStatus)
 }
 
@@ -65,7 +67,9 @@ func (a *App) createObject(r *http.Request) (any, error) {
 	}
 	a.Audit(r, store.AuditObjectCreated, AuditOptions{Target: "object", TargetID: schema.APIName,
 		Detail: map[string]any{"label": schema.Label}})
-	return schema, nil
+	// As saved, with what the server filled in, such as roll-ups' types.
+	found, err := admin.Find(r.Context(), schema.APIName)
+	return found.Schema, err
 }
 
 func (a *App) updateObject(r *http.Request) (any, error) {
@@ -85,7 +89,8 @@ func (a *App) updateObject(r *http.Request) (any, error) {
 		return nil, err
 	}
 	a.Audit(r, store.AuditObjectUpdated, AuditOptions{Target: "object", TargetID: schema.APIName, Detail: detail})
-	return schema, nil
+	found, err := admin.Find(r.Context(), schema.APIName)
+	return found.Schema, err
 }
 
 func (a *App) deactivateObject(r *http.Request) (any, error) {
@@ -98,6 +103,29 @@ func (a *App) deactivateObject(r *http.Request) (any, error) {
 	}
 	a.Audit(r, store.AuditObjectDeleted, AuditOptions{Target: "object", TargetID: r.PathValue("object")})
 	return nil, nil
+}
+
+// recountRollup works a roll-up out again for every record, in the
+// background, as when it was first set up.
+func (a *App) recountRollup(r *http.Request) (any, error) {
+	admin, err := a.objectAdmin(r)
+	if err != nil {
+		return nil, err
+	}
+	found, err := admin.Find(r.Context(), r.PathValue("object"))
+	if err != nil {
+		return nil, err
+	}
+	field, ok := found.Schema.Field(r.PathValue("field"))
+	if !ok || field.Type != meta.TypeRollup {
+		return nil, api.Fail(http.StatusNotFound, "No roll-up named '"+r.PathValue("field")+"'")
+	}
+	if err := records.QueueRecount(r.Context(), a.DB, found.Schema.APIName, []string{field.APIName}); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditObjectUpdated, AuditOptions{Target: "object", TargetID: found.Schema.APIName,
+		Detail: map[string]any{"recalculated": field.APIName}})
+	return records.ReadRollupState(r.Context(), a.DB)
 }
 
 func (a *App) reindexObject(r *http.Request) (any, error) {

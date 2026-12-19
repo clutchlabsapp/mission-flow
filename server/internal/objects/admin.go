@@ -131,6 +131,9 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 	if err := a.listOnParents(ctx, nil, schema); err != nil {
 		return err
 	}
+	if err := records.QueueRecount(ctx, a.DB, schema.APIName, ChangedRollups(nil, schema)); err != nil {
+		return err
+	}
 	return a.afterSave(ctx, schema)
 }
 
@@ -203,6 +206,9 @@ func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string
 			"rows", decrypted+encrypted)
 	}
 	if err := a.listOnParents(ctx, &previous, schema); err != nil {
+		return nil, err
+	}
+	if err := records.QueueRecount(ctx, a.DB, schema.APIName, ChangedRollups(&previous, schema)); err != nil {
 		return nil, err
 	}
 	return Diff(previous, schema), a.afterSave(ctx, schema)
@@ -423,7 +429,8 @@ func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (map[strin
 		}
 		return nil, err
 	}
-	return detail, nil
+	// Its roll-ups missed whatever changed while it was out of use.
+	return detail, records.QueueRecount(ctx, a.DB, schema.APIName, ChangedRollups(nil, schema))
 }
 
 // Reindex rebuilds an object's indexes, after a restore or a failed build.
