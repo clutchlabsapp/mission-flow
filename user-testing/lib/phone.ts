@@ -30,20 +30,24 @@ export function hasKey(origin: string, email: string): boolean {
 }
 
 // The server takes each code once, so a second sign-in in the same
-// 30 seconds waits for the next one, as a person would.
-const used = new Map<string, number>()
+// 30 seconds waits for the next one, as a person would. The last code used
+// is kept in the phone's file too, so a test started from a snapshot just
+// after setup signed someone in doesn't reuse setup's code.
+const usedKey = (email: string) => `used ${email}`
 
 /** The code the app on `email`'s phone shows now. */
 export async function code(origin: string, email: string): Promise<string> {
-  const key = keys(origin).keys[email]
+  const held = keys(origin)
+  const key = held.keys[email]
   if (!key) throw new Error(`${email} has not set up two-step sign-in on ${origin}`)
   let step = Math.floor(Date.now() / 30_000)
-  const last = used.get(`${origin} ${email}`) ?? -1
+  const last = Number(held.keys[usedKey(email)] ?? -1)
   if (step <= last) {
     await new Promise((r) => setTimeout(r, (last + 1) * 30_000 - Date.now() + 200))
     step = last + 1
   }
-  used.set(`${origin} ${email}`, step)
+  held.keys[usedKey(email)] = String(step)
+  writeFileSync(held.file, JSON.stringify(held.keys, null, 2))
   return totp(key, step)
 }
 
