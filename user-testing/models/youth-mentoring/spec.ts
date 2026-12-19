@@ -113,6 +113,35 @@ export const youthMentoring: ModelSpec = {
     },
   ],
 
+  // A match counts its own check-ins and hours, and an application its
+  // cleared checks and when the first of them runs out.
+  rollups: [
+    {
+      object: 'mentorApplication',
+      fields: [
+        {
+          apiName: 'checksCleared', label: 'Checks cleared', type: 'rollup',
+          rollup: { of: 'Background Checks', fn: 'Count', filters: [{ field: 'Result', op: 'equals', value: 'clear' }] },
+        },
+        {
+          apiName: 'clearanceEnds', label: 'Clearance ends', type: 'rollup',
+          rollup: { of: 'Background Checks', fn: 'Smallest', field: 'Expires', filters: [{ field: 'Result', op: 'equals', value: 'clear' }] },
+        },
+      ],
+    },
+    {
+      object: 'match',
+      fields: [
+        { apiName: 'checkIns', label: 'Check-ins', type: 'rollup', rollup: { of: 'Match Check-ins', fn: 'Count' } },
+        { apiName: 'latestCheckIn', label: 'Latest check-in', type: 'rollup', rollup: { of: 'Match Check-ins', fn: 'Largest', field: 'Date' } },
+        {
+          apiName: 'hoursThisYear', label: 'Hours this year', type: 'rollup',
+          rollup: { of: 'Match Check-ins', fn: 'Sum', field: 'Hours', filters: [{ field: 'Date', op: 'is this year' }] },
+        },
+      ],
+    },
+  ],
+
   layouts: [],
 
   relatedLists: {
@@ -247,6 +276,11 @@ export const youthMentoring: ModelSpec = {
       ],
       statuses: ['New', 'Applied', 'Done'],
       entryProfiles: ['Recruitment'],
+      confirmation: {
+        account: 'Mentoring program', to: 'Email', subject: 'Thank you for applying to mentor',
+        message: 'We have your application; a copy is attached. We will call you to set up an interview.',
+        attachPdf: true,
+      },
     },
     {
       name: 'Youth referral', slug: 'refer', title: 'Refer a young person',
