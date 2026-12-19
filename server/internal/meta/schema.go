@@ -144,6 +144,10 @@ func (f *FieldDef) UnmarshalJSON(data []byte) error {
 // never stored.
 func (f FieldDef) IsComputed() bool { return f.Type == TypeFormula }
 
+// SetBySystem is true for fields that are stored but never taken from what
+// someone types: auto-numbers, given once when the record is created.
+func (f FieldDef) SetBySystem() bool { return f.Type == TypeAutoNumber }
+
 // ValueType is the kind of value the field holds: a formula's says what it
 // gives, or stays formula when it does not say.
 func (f FieldDef) ValueType() FieldType {
