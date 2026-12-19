@@ -176,7 +176,7 @@ func TestFormConfirmationsAreQueued(t *testing.T) {
 		return `{"name":"Sign up","slug":"sign-up","definition":{"title":"Join us","sections":[{"fields":[
 			{"apiName":"name","label":"Your name","type":"text"},
 			{"apiName":"email","label":"Email","type":"email","encrypted":true}]}],
-			"confirmationEmail":{"accountId":"` + accountID + `","toQuestion":"email","subject":"Thanks","body":"We got it."}}}`
+			"confirmationEmail":{"accountId":"` + accountID + `","toQuestion":"email","subject":"Thanks","body":"We got it.","attachPdf":true}}}`
 	}
 	if w := callAs(t, a, admin, "POST", "/api/admin/forms", form("0F8FAD5B-D9CB-469F-A165-70867728950E"), nil); w.Code != http.StatusBadRequest {
 		t.Errorf("an unknown account: %d %s", w.Code, w.Body)
@@ -199,5 +199,9 @@ func TestFormConfirmationsAreQueued(t *testing.T) {
 	m := queued[0]
 	if m.ToAddress != "bo@example.org" || m.Subject != "Thanks" || m.Body != "We got it." || *m.FormID != made.ID || m.EntryID == nil {
 		t.Errorf("queued %+v", m)
+	}
+	files, err := a.outbox().Attachments(t.Context(), m.ID)
+	if err != nil || len(files) != 1 || files[0].ContentType != "application/pdf" || !strings.HasPrefix(string(files[0].Data), "%PDF-") {
+		t.Errorf("the entry's PDF: %+v %v", files, err)
 	}
 }

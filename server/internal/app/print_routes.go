@@ -32,11 +32,16 @@ func (a *App) printOptions(ctx context.Context) (document.Options, error) {
 // entriesPDF prints entries, each on its own pages, as caller sees them:
 // lookups are named only where caller may read the record.
 func (a *App) entriesPDF(ctx context.Context, caller *auth.Context, f forms.Form, entries []forms.Entry) ([]byte, error) {
-	options, err := a.printOptions(ctx)
+	labels, err := a.lookupLabels(ctx, caller, f, entries)
 	if err != nil {
 		return nil, err
 	}
-	labels, err := a.lookupLabels(ctx, caller, f, entries)
+	return a.printEntries(ctx, f, entries, labels)
+}
+
+// printEntries prints entries with lookup answers named by labels, by id.
+func (a *App) printEntries(ctx context.Context, f forms.Form, entries []forms.Entry, labels map[string]string) ([]byte, error) {
+	options, err := a.printOptions(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -159,4 +164,26 @@ func (a *App) saveEntryPDF(r *http.Request) (any, error) {
 			"form": f.Slug, "entry": e.ID,
 		}})
 	return attached.Attachment, nil
+}
+
+// formLabels names lookup answers the way the form showed them to the
+// person filling it in, so a PDF sent to them tells them nothing new.
+func (a *App) formLabels(ctx context.Context, f forms.Form, e forms.Entry) map[string]string {
+	labels := map[string]string{}
+	reader := a.lookupReader()
+	for _, p := range f.Definition.Pickers() {
+		schema, err := a.lookupSchema(ctx, p)
+		if err != nil {
+			continue
+		}
+		for _, c := range picks(p, e.Data) {
+			if labels[c.id] != "" {
+				continue
+			}
+			if record, err := reader.Get(ctx, schema, c.id); err == nil {
+				labels[c.id] = choiceLabel(p, schema, record)
+			}
+		}
+	}
+	return labels
 }
