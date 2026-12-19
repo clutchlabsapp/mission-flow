@@ -49,9 +49,9 @@ function editable(apiName: string) {
 function startValues() {
   const start: Record<string, unknown> = {}
   for (const field of detail.value!.schema.fields) {
-    // Auto-numbers keep their format string in defaultValue, and formulas are
-    // computed — neither is a value to prefill.
-    if (field.type === 'autoNumber' || field.type === 'formula') continue
+    // Auto-numbers keep their format string in defaultValue, and formulas and
+    // roll-ups are worked out — none is a value to prefill.
+    if (field.type === 'autoNumber' || field.type === 'formula' || field.type === 'rollup') continue
     if (field.defaultValue !== undefined && field.defaultValue !== null) start[field.apiName] = field.defaultValue
     const given = props.defaults[field.apiName]
     if (given !== undefined && given !== null && given !== '') start[field.apiName] = given

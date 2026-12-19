@@ -109,6 +109,7 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 	if err != nil {
 		return err
 	}
+	schema = FillRollupTypes(schema, others)
 	if err := Validate(schema, nil, others); err != nil {
 		return err
 	}
@@ -130,6 +131,9 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 	if err := a.listOnParents(ctx, nil, schema); err != nil {
 		return err
 	}
+	if err := records.QueueRecount(ctx, a.DB, schema.APIName, ChangedRollups(nil, schema)); err != nil {
+		return err
+	}
 	return a.afterSave(ctx, schema)
 }
 
@@ -147,6 +151,7 @@ func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string
 	if err != nil {
 		return nil, err
 	}
+	schema = FillRollupTypes(schema, others)
 	if err := Validate(schema, &previous, others); err != nil {
 		return nil, err
 	}
@@ -201,6 +206,9 @@ func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string
 			"rows", decrypted+encrypted)
 	}
 	if err := a.listOnParents(ctx, &previous, schema); err != nil {
+		return nil, err
+	}
+	if err := records.QueueRecount(ctx, a.DB, schema.APIName, ChangedRollups(&previous, schema)); err != nil {
 		return nil, err
 	}
 	return Diff(previous, schema), a.afterSave(ctx, schema)
@@ -280,6 +288,9 @@ func (a Admin) Deactivate(ctx context.Context, apiName string) error {
 	if len(dependents) > 0 {
 		return api.Fail(http.StatusConflict, strings.Join(dependents, ", ")+" still reference this object")
 	}
+	if counting := RollupsCounting(apiName, others); len(counting) > 0 {
+		return api.Fail(http.StatusConflict, strings.Join(counting, ", ")+" still count these records")
+	}
 	if _, err := a.DB.Write.ExecContext(ctx, `UPDATE object_definitions SET is_active = $1, updated_at = $2 WHERE api_name = $3`,
 		false, a.DB.Time(time.Now()), apiName); err != nil {
 		return err
@@ -304,6 +315,7 @@ func (a Admin) Erase(ctx context.Context, apiName string) (int, error) {
 		return 0, err
 	}
 	var dependents []string
+	var others []meta.ObjectSchema
 	for rows.Next() {
 		var raw []byte
 		var other meta.ObjectSchema
@@ -315,6 +327,7 @@ func (a Admin) Erase(ctx context.Context, apiName string) (int, error) {
 			rows.Close()
 			return 0, err
 		}
+		others = append(others, other)
 		for _, field := range other.ReferenceFields() {
 			if field.ReferenceTo != nil && *field.ReferenceTo == apiName {
 				dependents = append(dependents, other.Label)
@@ -325,6 +338,9 @@ func (a Admin) Erase(ctx context.Context, apiName string) (int, error) {
 	rows.Close()
 	if len(dependents) > 0 {
 		return 0, api.Fail(http.StatusConflict, strings.Join(dependents, ", ")+" still reference this object")
+	}
+	if counting := RollupsCounting(apiName, others); len(counting) > 0 {
+		return 0, api.Fail(http.StatusConflict, strings.Join(counting, ", ")+" still count these records")
 	}
 	if _, err := SyncIndexes(ctx, a.DB, found.Schema, false, a.Log); err != nil {
 		return 0, err
@@ -413,7 +429,8 @@ func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (map[strin
 		}
 		return nil, err
 	}
-	return detail, nil
+	// Its roll-ups missed whatever changed while it was out of use.
+	return detail, records.QueueRecount(ctx, a.DB, schema.APIName, ChangedRollups(nil, schema))
 }
 
 // Reindex rebuilds an object's indexes, after a restore or a failed build.

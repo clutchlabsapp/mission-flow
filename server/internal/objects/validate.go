@@ -51,6 +51,11 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 		graph[other.APIName] = other
 	}
 	graph[schema.APIName] = schema
+	// Loops first: a roll-up working on itself would otherwise fail on its
+	// own unsettled type, which says less about what is wrong.
+	if err := checkRollupLoops(graph); err != nil {
+		return err
+	}
 	seen := map[string]bool{}
 	for _, field := range schema.Fields {
 		if err := checkAPIName(field.APIName, "Field"); err != nil {
@@ -67,12 +72,18 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 			return err
 		}
 	}
+	if err := checkRollupsOn(schema, graph); err != nil {
+		return err
+	}
 	name, ok := schema.Field(schema.NameField)
 	if !ok {
 		return fail("nameField '%s' is not a field on this object", schema.NameField)
 	}
 	if name.Type == meta.TypeMultipicklist {
 		return fail("The name field cannot be a multi-select picklist")
+	}
+	if name.Type == meta.TypeRollup {
+		return fail("The name field cannot be a roll-up")
 	}
 	rules := map[string]bool{}
 	for _, rule := range schema.ValidationRules {
@@ -136,6 +147,8 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		return err
 	}
 	switch field.Type {
+	case meta.TypeRollup:
+		return checkRollup(field, schema, graph)
 	case meta.TypeRepeat:
 		return checkRepeat(field, schema, graph)
 	case meta.TypePicklist, meta.TypeMultipicklist:
@@ -174,8 +187,8 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 // An auto-number keeps its format there instead, and a formula or a
 // repeating section has nothing to default.
 func checkDefault(field meta.FieldDef) error {
-	if field.Type == meta.TypeAutoNumber || meta.IsBlank(field.DefaultValue) {
-		return nil
+	if field.Type == meta.TypeAutoNumber || field.Type == meta.TypeRollup || meta.IsBlank(field.DefaultValue) {
+		return nil // a roll-up's checks refuse one
 	}
 	if field.Type == meta.TypeFormula || field.Type == meta.TypeRepeat {
 		return fail("'%s' cannot have a default value", field.Label)
@@ -203,7 +216,7 @@ func ValidateFields(fields []meta.FieldDef) error {
 		}
 		seen[field.APIName] = true
 		switch field.Type {
-		case meta.TypeReference, meta.TypeFormula, meta.TypeAutoNumber:
+		case meta.TypeReference, meta.TypeFormula, meta.TypeAutoNumber, meta.TypeRollup:
 			return fail("'%s' cannot be a %s field here", field.Label, field.Type)
 		}
 		if err := checkField(field, meta.ObjectSchema{Fields: fields}, nil); err != nil {

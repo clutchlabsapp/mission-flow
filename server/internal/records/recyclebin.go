@@ -160,12 +160,14 @@ func (s *Service) Restore(ctx context.Context, batch string) (int, error) {
 		if err != nil {
 			return err
 		}
-		for _, row := range rows {
+		restored := make([]meta.Data, len(rows))
+		for i, row := range rows {
 			schema, ok := schemas[row.Object]
 			if !ok {
 				continue
 			}
 			data := s.Cipher.OpenRecord(row.Data, schema)
+			restored[i] = data
 			validator := Validator{Schema: schema, Dialect: s.dialect(), DB: tx}
 			clashes, err := validator.checkUnique(ctx, data, row.ID)
 			if err != nil {
@@ -180,6 +182,20 @@ func (s *Service) Restore(ctx context.Context, batch string) (int, error) {
 			if err := (ChangeLog{DB: tx, Flavor: s.DB.Flavor, Cipher: s.Cipher, Schema: schema}).Record(ctx, &Change{
 				Kind: Created, Object: row.Object, RecordID: row.ID, Actor: s.Caller.Actor(), OwnerID: row.OwnerID, Data: data,
 			}); err != nil {
+				return err
+			}
+		}
+		// Once every record is back: the parents they count towards, and
+		// their own roll-ups, which missed whatever changed meanwhile.
+		for i, row := range rows {
+			schema, ok := schemas[row.Object]
+			if !ok {
+				continue
+			}
+			if err := s.childChanged(ctx, tx, schema, nil, restored[i]); err != nil {
+				return err
+			}
+			if err := s.Recount(ctx, tx, schema, row.ID); err != nil {
 				return err
 			}
 		}

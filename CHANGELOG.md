@@ -5,6 +5,13 @@ MissionFlow's releases, newest first. Versions are major.minor.patch. Until
 (0.1.1) only fixes them. Read the notes before you upgrade to a new minor
 release.
 
+## Unreleased
+
+- Roll-up fields: count, sum, average, smallest or largest of related
+  records, with filters. Saved on the record and recounted when a related
+  record changes, and every night for date filters like *this year*.
+- Fixed: editing a record no longer clears its auto-number.
+
 ## 0.1.0
 
 The first numbered release.

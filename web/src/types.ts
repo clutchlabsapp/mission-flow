@@ -4,6 +4,8 @@ export type FieldType =
   | 'checkbox' | 'date' | 'datetime'
   | 'picklist' | 'multipicklist'
   | 'reference' | 'autoNumber' | 'formula'
+  /** A count or total of related records, kept up to date by the server. */
+  | 'rollup'
   /** A repeating section: a list of rows kept inside the record. */
   | 'repeat'
 
@@ -45,9 +47,31 @@ export interface FieldDef {
   deleteConstraint?: 'cascade' | 'restrict' | 'setNull'
   formula?: string
   formulaReturnType?: FieldType
+  rollup?: RollupDef
   /** A repeating section's own fields: the columns of each row. */
   fields?: FieldDef[]
   maxRows?: number
+}
+
+/** What a roll-up counts or totals: the records of a child object whose
+ *  lookup (via) points at this record, narrowed by filters. */
+export interface RollupDef {
+  object: string
+  via: string
+  function: AggregateFunction
+  /** The child field totalled or compared; absent for a count. */
+  field?: string | null
+  filters?: ViewFilter[]
+  /** What the result is, set by the server: number for a count, otherwise
+   *  the type of field. */
+  resultType?: FieldType
+}
+
+/** The kind of value a field holds: a formula's or roll-up's by what it gives. */
+export function valueType(field?: FieldDef | null): FieldType | undefined {
+  if (field?.type === 'formula') return field.formulaReturnType
+  if (field?.type === 'rollup') return field.rollup?.resultType ?? 'number'
+  return field?.type
 }
 
 export interface ValidationRule {

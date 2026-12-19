@@ -84,7 +84,7 @@ func TestValidateUpdateLeavesUntouchedFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, meta.Data{"name": "Grace", "age": 41.0, "status": "done"}) {
+	if !reflect.DeepEqual(got, meta.Data{"name": "Grace", "age": 41.0, "status": "done", "number": "P-1"}) {
 		t.Errorf("values = %#v", got)
 	}
 	if existing["age"] != 40.0 {

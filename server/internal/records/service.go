@@ -84,6 +84,9 @@ type Service struct {
 	// BeforeSave, when set, sees each record about to be saved and may
 	// change its values or stop the save. It is how plugins check records.
 	BeforeSave BeforeSave
+	// Now is the time roll-ups with date filters count from; nil means the
+	// real time.
+	Now func() time.Time
 
 	schemas map[string]meta.ObjectSchema
 }

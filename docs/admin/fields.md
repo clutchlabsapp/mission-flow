@@ -2,7 +2,7 @@
 
 # Fields
 
-The 17 field types, what each accepts, and the settings that matter.
+The 18 field types, what each accepts, and the settings that matter.
 
 MissionFlow stores every value as JSON (a standard text format for data), so a
 field costs nothing to add, and adding one never locks a table.
@@ -99,7 +99,8 @@ changed, that change is lost.
 
 Turn it off for fields that change constantly and that nobody audits. Mission
 Flow never tracks formula fields, whatever the checkbox says, because they have
-no stored value to change.
+no stored value to change. A roll-up's changes are tracked like any other
+field's, shown as made by the system.
 
 See [Field history](field-history.md) for what the History list shows.
 
@@ -253,9 +254,65 @@ a field can't. See [Changing a live schema](changing-a-live-schema.md).
 | --- | --- |
 | `autoNumber` | Set the format in Default Value, using `{0}` for the number. `TXN-{0}` produces `TXN-1`, `TXN-2`. Numbering continues from the highest number ever given, so deleting records never reuses a number |
 | `formula` | Worked out each time the record is read, from other fields on the same record. See [Formulas](formulas.md) |
+| `rollup` | A count or total of related records, saved on the record and kept up to date. See [Roll-ups](#roll-ups) |
 
-Users can't edit either type, and MissionFlow ignores any attempt to write to
-them through the API.
+Users can't edit any of these types, and MissionFlow ignores any attempt to
+write to them through the API.
+
+## Roll-ups
+
+A roll-up counts or totals the related records that point at a record through
+a lookup: the confirmed signups on a shift, or the gifts a person gave this
+year. It needs a lookup on the related object first. See
+[Relationships](relationships.md).
+
+| Setting | What it does |
+| --- | --- |
+| Related records | The object whose records are counted. Only objects with a lookup to this one are listed |
+| Linked by | Which lookup, when the related object has more than one pointing here |
+| Work out | Count, Sum, Average, Smallest or Largest |
+| Of | The field to total. Sum and Average take numbers, currency and percentages. Smallest and Largest also take dates |
+| Only count related records where | Filters, the same as a [view's](views.md). All of them must match |
+
+Count and Sum show 0 when nothing matches. Average, Smallest and Largest show
+blank.
+
+### How it stays up to date
+
+MissionFlow saves the value on the record, so views can filter, sort, group and
+total by it like any other field. It recounts a record's roll-ups whenever a
+related record is added, changed, deleted, restored from the recycle bin, or
+moved to another record. A move recounts both records.
+
+Each recount is a full save of the record. Its validation rules run, plugins
+see the change, and its history shows the change as made by the system. A
+rule can therefore refuse a related record's save. With a rule "Signups must
+not be more than Slots", adding a signup to a full shift fails with that
+rule's message.
+
+A roll-up whose filters compare a date with today, such as *is this year*,
+is recounted every night, so the total is right on 1 January without any
+related record changing.
+
+### Adding or changing a roll-up
+
+After Save object, MissionFlow works the roll-up out for every existing record
+in the background. **Setup › Overview** shows its progress. If a record's
+rules refuse its new value, that record keeps its old value and the overview
+lists it. Fix the record or the rule, then press **Recalculate** in the
+field's editor to recount every record.
+
+### Limits
+
+- A roll-up counts every related record, including ones the person looking
+  can't see.
+- It can't be required, unique, encrypted or have a default.
+- It can't count by a [formula field](formulas.md), or filter on one, because
+  formulas are worked out when read and aren't saved.
+- A roll-up can total another object's roll-up, such as gifts to campaigns to
+  funds, but not in a loop.
+- A related object that a roll-up counts can't be deactivated until the
+  roll-up is removed.
 
 Lookups have a page of their own: [Relationships](relationships.md).
 

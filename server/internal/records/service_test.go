@@ -68,6 +68,19 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
+// define adds an object to the fixture.
+func (f *fixture) define(t *testing.T, raw string) meta.ObjectSchema {
+	t.Helper()
+	var schema meta.ObjectSchema
+	if err := json.Unmarshal([]byte(raw), &schema); err != nil {
+		t.Fatal(err)
+	}
+	f.schemas[schema.APIName] = schema
+	exec(t, f.d, `INSERT INTO object_definitions (id, api_name, schema, is_active) VALUES ($1, $2, $3, $4)`,
+		db.NewID(), schema.APIName, raw, true)
+	return schema
+}
+
 func (f *fixture) insert(t *testing.T, object, owner string, data meta.Data, minute int) string {
 	t.Helper()
 	sealed, err := testCipher.SealRecord(data, f.schemas[object])

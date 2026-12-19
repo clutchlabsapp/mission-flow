@@ -99,7 +99,7 @@ and how to say their name on **My account**, and can turn on two-step sign-in
 with an authenticator app.
 
 **For admins:** an object manager for creating objects, fields, and validation
-rules. There are 17 field types, including lookups, picklists, and formulas,
+rules. There are 18 field types, including lookups, picklists, formulas and roll-ups,
 and any text field can be encrypted in the database. Also a page layout
 builder; profiles with permissions for each object, each field, and each
 record's owner, and the choice to require two-step sign-in for a profile;
