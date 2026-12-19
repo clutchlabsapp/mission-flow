@@ -16,6 +16,10 @@
         "url": "/docs/install/containers.html"
       },
       {
+        "title": "The desktop app",
+        "url": "/docs/install/desktop.html"
+      },
+      {
         "title": "What gets installed",
         "url": "/docs/install/what-gets-installed.html"
       },

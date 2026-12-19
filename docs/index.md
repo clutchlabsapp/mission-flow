@@ -15,6 +15,7 @@ Getting a server running, from prerequisites to production hardening.
 | [Prerequisites](install/prerequisites.html) | What has to be on the machine first |
 | [Quickstart](install/quickstart.html) | 6 steps to a working system |
 | [Running in containers](install/containers.html) | Database, API and web app from one compose file |
+| [The desktop app](install/desktop.html) | One office on one computer, installed like any program |
 | [What gets installed](install/what-gets-installed.html) | The pieces, the ports, the tables |
 | [Configuration](install/configuration.html) | Environment variables, your own Postgres, tests |
 | [Going to production](install/production.html) | What to change before real users |
