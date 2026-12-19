@@ -47,6 +47,9 @@ can read values through it with a dot, up to three lookups deep:
 step, so a related value the viewer can't see comes back blank rather than
 leaking.
 
+To count or total the records that point at a record, such as the signups
+on a shift, add a [roll-up](fields.html#roll-ups) field to the record's object.
+
 ---
 
 Next: [Formulas](formulas.html)

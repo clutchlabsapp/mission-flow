@@ -20,7 +20,7 @@ saving it is all it takes.
 | [Setup overview](overview.html) | The first page of Setup: shortcuts, counts, and what takes up the database's space |
 | [The starter schema](starter-schema.html) | The eight objects a new install ships with, and the reasoning behind them |
 | [Objects](objects.html) | Creating objects: labels, name field, sharing model, and navigation |
-| [Fields](fields.html) | All 17 types, with what each accepts and enforces, and encrypting a field |
+| [Fields](fields.html) | All 18 types, with what each accepts and enforces, roll-ups, and encrypting a field |
 | [Relationships](relationships.html) | Lookups, and what a delete does to the records below it |
 | [Formulas](formulas.html) | Operators, every function with examples, context variables, and calculated fields |
 | [Validation rules](validation-rules.html) | Conditions that block a save, and how to write them |
