@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { FieldDef } from '../types'
+import { valueType, type FieldDef } from '../types'
 import FieldValue from './FieldValue.vue'
 
 const props = defineProps<{
@@ -32,8 +32,8 @@ const href = computed(() => {
   return !scheme || LINK_SCHEMES.has(scheme.toLowerCase()) ? text : null
 })
 
-/** A formula shows as the kind of answer it gives. */
-const kind = computed(() => (props.field.type === 'formula' ? (props.field.formulaReturnType ?? 'formula') : props.field.type))
+/** A formula or roll-up shows as the kind of answer it gives. */
+const kind = computed(() => (props.field.type === 'formula' ? (props.field.formulaReturnType ?? 'formula') : valueType(props.field)))
 
 const display = computed(() => {
   const v = props.value

@@ -36,7 +36,7 @@ const busy = ref('')
 /// Only fields a person can write: a formula computes itself and an
 /// auto-number is issued by the app.
 const writable = computed(() =>
-  fields.value.filter((f) => f.type !== 'formula' && f.type !== 'autoNumber'),
+  fields.value.filter((f) => f.type !== 'formula' && f.type !== 'autoNumber' && f.type !== 'rollup'),
 )
 
 /// A match field has to be mapped, or there is nothing to match on. Encrypted

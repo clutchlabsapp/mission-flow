@@ -6,11 +6,11 @@ import { session } from '../session'
 import FieldPicker, { type FieldOption } from '../components/FieldPicker.vue'
 import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
-import { DATE_OPERATORS, isDateField, needsDays, takesValue } from '../dateFilters'
+import FilterRows from '../components/FilterRows.vue'
 import { useUnsavedGuard } from '../unsaved'
-import { blankView, formDetail } from '../types'
+import { blankView, formDetail, valueType } from '../types'
 import type {
-  AggregateFunction, FieldDef, FilterOperator, FormSummary, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
+  AggregateFunction, FieldDef, FormSummary, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
 } from '../types'
 
 const route = useRoute()
@@ -42,20 +42,6 @@ const aggregateFunctions: { value: AggregateFunction; label: string }[] = [
   { value: 'max', label: 'Largest' },
 ]
 
-const operators: { value: FilterOperator; label: string }[] = [
-  { value: 'eq', label: 'equals' },
-  { value: 'ne', label: 'not equal to' },
-  { value: 'lt', label: 'less than' },
-  { value: 'lte', label: 'at most' },
-  { value: 'gt', label: 'greater than' },
-  { value: 'gte', label: 'at least' },
-  { value: 'contains', label: 'contains' },
-  { value: 'startsWith', label: 'starts with' },
-  { value: 'includes', label: 'includes' },
-  { value: 'isNull', label: 'is blank' },
-  { value: 'notNull', label: 'is not blank' },
-]
-
 const availableFields = computed(() => schema.value?.schema.fields ?? [])
 const isNew = computed(() => !route.params.id)
 /** The form whose entries the view reads, if it reads one. */
@@ -84,7 +70,7 @@ const NUMBER_TYPES = ['number', 'currency', 'percent']
 /// A calculated field that does not say what it gives may give numbers.
 const numberFields = computed(() =>
   comparableFields.value.filter((f) =>
-    NUMBER_TYPES.includes(f.type) || (f.type === 'formula' && (!f.formulaReturnType || NUMBER_TYPES.includes(f.formulaReturnType)))))
+    NUMBER_TYPES.includes(valueType(f) ?? 'number')))
 const canAddGrouping = computed(() => definition.value.summarizeBy.length < 2)
 
 /// Own fields, then each lookup's fields under the lookup's name. A related
@@ -215,26 +201,6 @@ function toggleProfile(id: string, checked: boolean) {
   const set = new Set(visibleToProfiles.value)
   checked ? set.add(id) : set.delete(id)
   visibleToProfiles.value = [...set]
-}
-
-/** The operators a filter on this field may use: dates can also compare with today. */
-function operatorsFor(name: string) {
-  const field = availableFields.value.find((f) => f.apiName === name)
-  return isDateField(field) ? [...operators, ...DATE_OPERATORS] : operators
-}
-
-/** A new field keeps the operator only if it still offers it. */
-function onFilterField(index: number) {
-  const filter = definition.value.filters[index]
-  if (!operatorsFor(filter.field).some((o) => o.value === filter.op)) filter.op = 'eq'
-}
-
-/** Days start at 30; the other date operators have no value. */
-function onFilterOp(index: number) {
-  const filter = definition.value.filters[index]
-  if (needsDays(filter.op)) filter.value = typeof filter.value === 'number' ? filter.value : 30
-  else if (!takesValue(filter.op)) filter.value = undefined
-  else if (typeof filter.value === 'number') filter.value = ''
 }
 
 function addFilter() {
@@ -406,36 +372,7 @@ watch(() => route.params.id, load, { immediate: true })
         label="Help for Filters"
       />
     </div>
-    <div v-for="(filter, index) in definition.filters" :key="index" class="toolbar">
-      <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index + 1 }}</span>
-      <select class="form-select" v-model="filter.field" style="max-width: 200px" @change="onFilterField(index)">
-        <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
-      </select>
-      <select class="form-select" v-model="filter.op" style="max-width: 190px" @change="onFilterOp(index)">
-        <option v-for="op in operatorsFor(filter.field)" :key="op.value" :value="op.value">{{ op.label }}</option>
-      </select>
-      <template v-if="needsDays(filter.op)">
-        <input
-          class="form-control"
-          v-model.number="filter.value as number"
-          type="number"
-          min="0"
-          max="3660"
-          step="1"
-          aria-label="Number of days"
-          style="max-width: 100px"
-        />
-        <span class="muted">days</span>
-      </template>
-      <input
-        class="form-control"
-        v-else-if="takesValue(filter.op)"
-        v-model="filter.value as string"
-        type="text"
-        style="max-width: 220px"
-      />
-      <button class="btn btn-outline-secondary" @click="definition.filters.splice(index, 1)">Remove</button>
-    </div>
+    <FilterRows v-model="definition.filters" :fields="comparableFields" />
     <p v-if="encryptedLabels.length" class="help muted">
       {{ encryptedLabels.join(', ') }} {{ encryptedLabels.length === 1 ? 'is' : 'are' }} encrypted, so
       {{ encryptedLabels.length === 1 ? 'it is' : 'they are' }} not listed here or under sorting and grouping:
