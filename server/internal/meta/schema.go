@@ -21,6 +21,10 @@ const (
 	TypeReference     FieldType = "reference"
 	TypeAutoNumber    FieldType = "autoNumber"
 	TypeFormula       FieldType = "formula"
+	// TypeRollup is stored like any value but set by the server: a count,
+	// total, average, lowest or highest over the records that look this one
+	// up, worked out again whenever one of them changes.
+	TypeRollup FieldType = "rollup"
 	// TypeRepeat is a repeating section: a list of rows kept inside the
 	// record, each with a value for each of the section's own fields.
 	TypeRepeat FieldType = "repeat"
@@ -41,7 +45,7 @@ const MaxRepeatRows = 200
 var FieldTypes = []FieldType{
 	TypeText, TypeTextarea, TypeEmail, TypePhone, TypeURL,
 	TypeNumber, TypeCurrency, TypePercent, TypeCheckbox, TypeDate, TypeDatetime,
-	TypePicklist, TypeMultipicklist, TypeReference, TypeAutoNumber, TypeFormula, TypeRepeat,
+	TypePicklist, TypeMultipicklist, TypeReference, TypeAutoNumber, TypeFormula, TypeRollup, TypeRepeat,
 }
 
 func (t *FieldType) UnmarshalJSON(data []byte) error {
@@ -124,6 +128,9 @@ type FieldDef struct {
 	Formula           *string    `json:"formula,omitempty"`
 	FormulaReturnType *FieldType `json:"formulaReturnType,omitempty"`
 
+	// rollup
+	Rollup *RollupDef `json:"rollup,omitempty"`
+
 	// Fields are a repeating section's own fields: the columns of each row.
 	Fields []FieldDef `json:"fields,omitempty"`
 	// MaxRows caps a repeating section's rows below MaxRepeatRows.
@@ -145,14 +152,18 @@ func (f *FieldDef) UnmarshalJSON(data []byte) error {
 func (f FieldDef) IsComputed() bool { return f.Type == TypeFormula }
 
 // SetBySystem is true for fields that are stored but never taken from what
-// someone types: auto-numbers, given once when the record is created.
-func (f FieldDef) SetBySystem() bool { return f.Type == TypeAutoNumber }
+// someone types: auto-numbers, given once when the record is created, and
+// roll-ups, worked out from the records that look this one up.
+func (f FieldDef) SetBySystem() bool { return f.Type == TypeAutoNumber || f.Type == TypeRollup }
 
 // ValueType is the kind of value the field holds: a formula's says what it
 // gives, or stays formula when it does not say.
 func (f FieldDef) ValueType() FieldType {
 	if f.IsComputed() && f.FormulaReturnType != nil {
 		return *f.FormulaReturnType
+	}
+	if f.Type == TypeRollup && f.Rollup != nil && f.Rollup.ResultType != "" {
+		return f.Rollup.ResultType
 	}
 	return f.Type
 }
@@ -191,6 +202,64 @@ func (f FieldDef) NeedsIndex() bool {
 // keep secret and to read, never something to count, total or sort by.
 var EncryptableTypes = map[FieldType]bool{
 	TypeText: true, TypeTextarea: true, TypeEmail: true, TypePhone: true, TypeURL: true,
+}
+
+// RollupDef is what a roll-up field works out: Function over the Object
+// records whose Via lookup points at this record, counting only those that
+// pass every filter.
+type RollupDef struct {
+	// Object is the child object, whose records are counted or totalled.
+	Object string `json:"object"`
+	// Via is the lookup on Object that points at this object.
+	Via      string            `json:"via"`
+	Function AggregateFunction `json:"function"`
+	// Field is the child field totalled, averaged or compared; absent for
+	// count.
+	Field   *string      `json:"field,omitempty"`
+	Filters []ViewFilter `json:"filters,omitempty"`
+	// ResultType is the kind of value worked out: number for a count, and
+	// otherwise the type of Field. The server sets it when the field is
+	// saved.
+	ResultType FieldType `json:"resultType,omitempty"`
+}
+
+func (r *RollupDef) UnmarshalJSON(data []byte) error {
+	type plain RollupDef
+	value := plain{}
+	if err := decodeWith(data, &value, "object", "via", "function"); err != nil {
+		return err
+	}
+	*r = RollupDef(value)
+	return nil
+}
+
+// Dated is true when a filter compares with today, so the value can change
+// overnight with no record changing.
+func (r RollupDef) Dated() bool {
+	for _, filter := range r.Filters {
+		if filter.Op.IsRelativeDate() {
+			return true
+		}
+	}
+	return false
+}
+
+// Reads is every child field the roll-up looks at: the one it works on and
+// the ones its filters compare.
+func (r RollupDef) Reads() []string {
+	names := []string{r.Via}
+	if r.Field != nil {
+		names = append(names, *r.Field)
+	}
+	for _, filter := range r.Filters {
+		names = append(names, filter.Field)
+	}
+	return names
+}
+
+// RollupFields are the object's roll-ups.
+func (o ObjectSchema) RollupFields() []FieldDef {
+	return o.fieldsWhere(func(f FieldDef) bool { return f.Type == TypeRollup && f.Rollup != nil })
 }
 
 // ValidationRule blocks a save when its condition is true.

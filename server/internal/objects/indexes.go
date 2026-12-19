@@ -57,7 +57,7 @@ func cut(value string, n int) string {
 // those fields go without.
 func expression(field meta.FieldDef, d records.Dialect) (sql, method string, ok bool) {
 	var err error
-	switch field.Type {
+	switch field.ValueType() {
 	case meta.TypeMultipicklist:
 		if d.Flavor != db.Postgres || records.ValidKey(field.APIName) != nil {
 			return "", "", false

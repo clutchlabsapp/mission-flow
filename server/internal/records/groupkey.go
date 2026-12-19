@@ -47,7 +47,7 @@ func groupKeyFromSQL(value any, field *meta.FieldDef, system bool) *string {
 		return nil
 	}
 	if field != nil {
-		switch field.Type {
+		switch field.ValueType() {
 		case meta.TypeCheckbox:
 			yes := map[string]bool{"true": true, "1": true, "t": true, "yes": true}[strings.ToLower(text)]
 			text = strconv.FormatBool(yes)

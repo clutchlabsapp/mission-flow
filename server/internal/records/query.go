@@ -71,7 +71,7 @@ func (q Query) Expression(name string) (sqlq.Frag, error) {
 	if !ok {
 		return sqlq.Frag{}, q.unknownField(name)
 	}
-	switch field.Type {
+	switch field.ValueType() {
 	case meta.TypeNumber, meta.TypeCurrency, meta.TypePercent:
 		return q.Dialect.Number(name)
 	case meta.TypeCheckbox:
@@ -252,7 +252,7 @@ func (q Query) typedArg(name string, value any) (sqlq.Frag, error) {
 		return q.systemArg(name, value)
 	}
 	field, _ := q.Schema.Field(name)
-	switch field.Type {
+	switch field.ValueType() {
 	case meta.TypeNumber, meta.TypeCurrency, meta.TypePercent:
 		n, _ := meta.DoubleValue(value)
 		return sqlq.Arg(n), nil
