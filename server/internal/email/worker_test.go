@@ -173,3 +173,43 @@ func TestCheckMessage(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// A message's files are kept with it and go out with it, in order; the
+// same bytes twice are stored once.
+func TestAttachmentsGoWithTheMessage(t *testing.T) {
+	sender := &fakeSender{}
+	w, account, _ := worker(t, sender)
+	ctx := context.Background()
+	m := Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: "ada@example.org", Subject: "Hi", Body: "x",
+		Attachments: []Attachment{
+			{Filename: "a.pdf", ContentType: "application/pdf", Data: []byte("%PDF one")},
+			{Filename: "b.txt", ContentType: "text/plain", Data: []byte("two")},
+		}}
+	if err := Queue(ctx, w.Outbox.DB.Write, w.Outbox.DB.Flavor, &m); err != nil {
+		t.Fatal(err)
+	}
+	again := Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: "bo@example.org", Subject: "Hi", Body: "x",
+		Attachments: []Attachment{{Filename: "a.pdf", ContentType: "application/pdf", Data: []byte("%PDF one")}}}
+	if err := Queue(ctx, w.Outbox.DB.Write, w.Outbox.DB.Flavor, &again); err != nil {
+		t.Fatal(err)
+	}
+	var stored int
+	w.Outbox.DB.Read.QueryRow(`SELECT COUNT(*) FROM files`).Scan(&stored)
+	if stored != 2 {
+		t.Errorf("files kept: %d", stored)
+	}
+	w.RunOnce(ctx)
+	if len(sender.sent) != 2 {
+		t.Fatalf("sent %d", len(sender.sent))
+	}
+	got := sender.sent[0].Attachments
+	if len(got) != 2 || got[0].Filename != "a.pdf" || string(got[1].Data) != "two" || got[1].Size != 3 {
+		t.Errorf("attachments: %+v", got)
+	}
+
+	big := Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: "cy@example.org", Subject: "Hi", Body: "x",
+		Attachments: []Attachment{{Filename: "big.bin", Data: make([]byte, MaxAttachmentBytes+1)}}}
+	if err := Queue(ctx, w.Outbox.DB.Write, w.Outbox.DB.Flavor, &big); err == nil {
+		t.Error("queued attachments over the limit")
+	}
+}

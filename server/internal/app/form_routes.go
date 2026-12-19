@@ -303,6 +303,14 @@ func (a *App) confirmEntry(ctx context.Context, f forms.Form, entry forms.Entry,
 	}
 	m := email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: to,
 		Subject: c.Subject, Body: c.Body, FormID: &f.ID, EntryID: &entry.ID}
+	if c.AttachPDF {
+		data, err := a.printEntries(ctx, f, []forms.Entry{entry}, a.formLabels(ctx, f, entry))
+		if err != nil {
+			a.Log.Error("form confirmation's PDF not made; sending it without", "form", f.Slug, "error", err)
+		} else {
+			m.Attachments = []email.Attachment{{Filename: entryFilename(f, entry), ContentType: "application/pdf", Data: data}}
+		}
+	}
 	if err := email.CheckMessage(m.ToAddress, m.Subject, m.Body); err != nil {
 		a.Log.Warn("form confirmation not sent", "form", f.Slug, "error", err)
 		return

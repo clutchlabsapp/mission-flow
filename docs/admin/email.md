@@ -28,6 +28,10 @@ refuses, an account that's switched off or deleted, or a Microsoft or Google
 sign-in that was withdrawn. **Send again** in the send log queues a failed
 message once more, after you fix the cause.
 
+A message can carry attachments, such as a [form entry's PDF](forms.md#pdfs-of-entries),
+up to 15 MB in all. They wait in the outbox with the message, so a retry sends
+the same file.
+
 If the server stops in the middle of a send, the sender tries the message again
 when the server next starts. There's no way to know whether the first try got
 through, so in that rare case the person may get the email twice.

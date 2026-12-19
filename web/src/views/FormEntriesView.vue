@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
 import FieldValue from '../components/FieldValue.vue'
+import LookupInput from '../components/LookupInput.vue'
 import { session } from '../session'
 import type { FieldDef, FormEntry, FormSummary } from '../types'
 
@@ -40,6 +41,58 @@ function answers(entry: FormEntry): { field: FieldDef; value: unknown }[] {
 
 const when = (iso: string) => new Date(iso).toLocaleString()
 
+/** Entries ticked for one PDF, by id, across pages. */
+const selected = ref(new Set<string>())
+const allTicked = computed(() => entries.value.length > 0 && entries.value.every((e) => selected.value.has(e.id)))
+function tick(id: string, on: boolean) {
+  const next = new Set(selected.value)
+  if (on) next.add(id)
+  else next.delete(id)
+  selected.value = next
+}
+function tickPage(on: boolean) {
+  const next = new Set(selected.value)
+  for (const e of entries.value) {
+    if (on) next.add(e.id)
+    else next.delete(e.id)
+  }
+  selected.value = next
+}
+const printing = ref(false)
+async function printSelected() {
+  error.value = ''
+  printing.value = true
+  try {
+    await api.download('POST', `/entry-forms/${route.params.id}/entries/pdf`, { ids: [...selected.value] }, 'entries.pdf')
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    printing.value = false
+  }
+}
+const pdfLink = (entry: FormEntry) => `/api/entry-forms/${route.params.id}/entries/${entry.id}/pdf`
+
+/** Saving an entry's PDF to a record: which object, which record. */
+const saveTo = ref<{ object: string; recordId: string | null } | null>(null)
+const saved = ref<{ object: string; recordId: string } | null>(null)
+function startSave() {
+  saved.value = null
+  saveTo.value = { object: session.objects[0]?.apiName ?? '', recordId: null }
+}
+async function savePDF(entry: FormEntry) {
+  const target = saveTo.value
+  if (!target?.recordId) return
+  error.value = ''
+  try {
+    await api.post(`/entry-forms/${route.params.id}/entries/${entry.id}/pdf/save`, { object: target.object, recordId: target.recordId })
+    saved.value = { object: target.object, recordId: target.recordId }
+    saveTo.value = null
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+watch(open, () => { saveTo.value = null; saved.value = null })
+
 /// Loading a form or its entries can fail, and signing out ends the page
 /// mid-load: the route's id goes as the app moves to the sign-in page.
 /// Either way the page says what went wrong rather than leaving it in the
@@ -57,6 +110,7 @@ async function loadForm() {
   }
   page.value = 1
   status.value = ''
+  selected.value = new Set()
   await loadEntries()
 }
 
@@ -142,10 +196,17 @@ watch(() => route.params.id, loadForm, { immediate: true })
     </div>
 
     <div v-if="entries.length" class="card"><div class="card-body">
+      <div v-if="selected.size" class="btn-row selection">
+        <span>{{ selected.size }} {{ selected.size === 1 ? 'entry' : 'entries' }} ticked</span>
+        <button class="btn btn-primary" :disabled="printing" @click="printSelected">{{ printing ? 'Making the PDF…' : 'Download as one PDF' }}</button>
+        <button class="btn btn-outline-secondary" @click="selected = new Set()">Clear</button>
+      </div>
       <div class="table-wrap">
         <table class="table table-hover align-middle stack">
           <thead>
             <tr>
+              <th class="tick"><input class="form-check-input" type="checkbox" :checked="allTicked" aria-label="Tick every entry on this page"
+                @change="tickPage(($event.target as HTMLInputElement).checked)" /></th>
               <th>Sent</th>
               <th v-for="c in columns" :key="c.apiName">{{ c.label }}</th>
               <th>Status</th>
@@ -154,6 +215,8 @@ watch(() => route.params.id, loadForm, { immediate: true })
           </thead>
           <tbody>
             <tr v-for="entry in entries" :key="entry.id" :class="{ 'table-active': open?.id === entry.id }">
+              <td class="tick"><input class="form-check-input" type="checkbox" :checked="selected.has(entry.id)"
+                :aria-label="`Tick the entry sent ${when(entry.submittedAt)}`" @change="tick(entry.id, ($event.target as HTMLInputElement).checked)" /></td>
               <td data-label="Sent" class="nowrap">{{ when(entry.submittedAt) }}</td>
               <td v-for="c in columns" :key="c.apiName" :data-label="c.label">
                 <FieldValue :field="c" :value="entry.data[c.apiName]" :reference="refFor(c, entry.data[c.apiName])" />
@@ -192,8 +255,29 @@ watch(() => route.params.id, loadForm, { immediate: true })
       </dl>
       <div class="btn-row">
         <span class="muted">Status: {{ open.status }}<template v-if="open.updatedAt">, changed {{ when(open.updatedAt) }}</template></span>
+        <a class="btn btn-outline-secondary" :href="pdfLink(open)" download>Download PDF</a>
+        <button v-if="!saveTo" class="btn btn-outline-secondary" @click="startSave">Save PDF to a record</button>
         <button v-if="session.user?.isAdmin" class="btn btn-outline-danger" @click="remove(open)">Delete entry</button>
       </div>
+      <div v-if="saveTo" class="save-to">
+        <div class="field">
+          <label for="save-object">Type of record</label>
+          <select id="save-object" class="form-select" v-model="saveTo.object" @change="saveTo.recordId = null">
+            <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="save-record">Record</label>
+          <LookupInput :key="saveTo.object" v-model="saveTo.recordId" :reference-to="saveTo.object" input-id="save-record" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" :disabled="!saveTo.recordId" @click="savePDF(open)">Save PDF</button>
+          <button class="btn btn-outline-secondary" @click="saveTo = null">Cancel</button>
+        </div>
+      </div>
+      <p v-if="saved" class="muted saved">
+        Saved to the record's files. <router-link :to="`/o/${saved.object}/${saved.recordId}`">Open the record</router-link>
+      </p>
     </div></div>
   </template>
 </template>
@@ -203,6 +287,10 @@ watch(() => route.params.id, loadForm, { immediate: true })
 .status { min-width: 140px; }
 .nowrap { white-space: nowrap; }
 .pager { justify-content: center; margin-top: 12px; }
+.selection { align-items: center; margin-bottom: 12px; }
+.tick { width: 36px; }
+.save-to { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; align-items: end; margin-top: 16px; }
+.saved { margin: 12px 0 0; }
 .answers { display: grid; grid-template-columns: minmax(140px, 1fr) 3fr; gap: 8px 20px; margin-bottom: 16px; }
 .answers dt { font-weight: 500; color: var(--muted); }
 .answers dd { margin: 0; }

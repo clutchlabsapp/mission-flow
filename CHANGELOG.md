@@ -10,6 +10,9 @@ release.
 - Roll-up fields: count, sum, average, smallest or largest of related
   records, with filters. Saved on the record and recounted when a related
   record changes, and every night for date filters like *this year*.
+- PDFs of form entries: download one, download several as one PDF, save one
+  to a record's files, or attach it to the form's confirmation email.
+- Email can carry attachments. This adds a database migration (0016).
 - Fixed: editing a record no longer clears its auto-number.
 
 ## 0.1.0
