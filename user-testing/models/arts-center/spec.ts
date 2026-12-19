@@ -95,6 +95,27 @@ export const artsCenter: ModelSpec = {
     },
   ],
 
+  // Each course keeps its own numbers: who is in it, who is waiting, what
+  // they paid, and the places left.
+  rollups: [{
+    object: 'course',
+    fields: [
+      {
+        apiName: 'enrolled', label: 'Enrolled', type: 'rollup',
+        rollup: { of: 'Enrollments', fn: 'Count', filters: [{ field: 'Status', op: 'equals', value: 'enrolled' }] },
+      },
+      {
+        apiName: 'waitlisted', label: 'Waitlisted', type: 'rollup',
+        rollup: { of: 'Enrollments', fn: 'Count', filters: [{ field: 'Status', op: 'equals', value: 'waitlist' }] },
+      },
+      {
+        apiName: 'feesCollected', label: 'Fees collected', type: 'rollup',
+        rollup: { of: 'Enrollments', fn: 'Sum', field: 'Paid amount', filters: [{ field: 'Status', op: 'equals', value: 'enrolled' }] },
+      },
+      { apiName: 'placesLeft', label: 'Places left', type: 'formula', formula: 'capacity - enrolled' },
+    ],
+  }],
+
   /** Fields added to objects that already have a page layout. */
   layouts: [{ object: 'transaction', fields: ['revenueSource'] }],
 
@@ -171,6 +192,12 @@ export const artsCenter: ModelSpec = {
       filters: [{ field: 'Status', op: 'equals', value: 'waitlist' }],
       groupBy: ['Course'],
       sharedWith: ['Front Desk', 'Education'],
+    },
+    {
+      name: 'Course fill', object: 'course',
+      columns: ['Course title', 'Capacity', 'Enrolled', 'Places left', 'Waitlisted', 'Fees collected'],
+      sort: { field: 'Enrolled', direction: 'desc' },
+      sharedWith: ['Education', 'Front Desk'],
     },
     {
       name: 'Revenue by source', object: 'transaction',
@@ -250,6 +277,11 @@ export const artsCenter: ModelSpec = {
       ],
       statuses: ['New', 'Member created', 'Done'],
       entryProfiles: ['Front Desk'],
+      confirmation: {
+        account: 'Arts center', to: 'Email', subject: 'Welcome to Riverside Arts Center',
+        message: 'Thank you for joining. A copy of what you sent us is attached; the front desk will be in touch about payment.',
+        attachPdf: true,
+      },
     },
     {
       name: 'Class registration', slug: 'classes', title: 'Sign up for a class',
