@@ -11,6 +11,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
@@ -107,6 +108,18 @@ func (s *Service) Recount(ctx context.Context, tx sqlq.Querier, schema meta.Obje
 
 // recount is Recount limited to the roll-ups only names, or all when nil.
 func (s *Service) recount(ctx context.Context, tx sqlq.Querier, schema meta.ObjectSchema, id string, only map[string]bool) error {
+	if !validID(id) {
+		return nil
+	}
+	// Two saves adding children to one parent at once would each count
+	// only their own, and the second would write a total one short. On
+	// Postgres the parent's row is locked first, so the second waits and
+	// counts both; SQLite already lets one transaction write at a time.
+	if s.DB.Flavor == db.Postgres {
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM records WHERE id = $1 FOR UPDATE`, s.DB.Flavor.ID(id)); err != nil {
+			return err
+		}
+	}
 	row, err := s.load(ctx, tx, schema, id)
 	if errors.Is(err, errNotFound) {
 		return nil
