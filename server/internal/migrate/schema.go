@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles}
 }
 
 func timestamps() []Column {
@@ -718,4 +718,13 @@ var userPronouns = Migration{Name: "0015_user_pronouns", Prepare: func(ctx conte
 	return tx.Exec(ctx,
 		AddColumnSQL("users", Column{Name: "pronouns", Type: Text}, f),
 		AddColumnSQL("users", Column{Name: "name_pronunciation", Type: Text}, f))
+}}
+
+// emailFiles lets a message carry files, such as a form entry's PDF on its
+// confirmation: a file link with role email names the message it goes with.
+var emailFiles = Migration{Name: "0016_email_files", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		AddColumnSQL("file_links", Column{Name: "email_message_id", Type: UUID, References: "email_messages", OnDelete: "CASCADE"}, f),
+		`CREATE INDEX file_links_email ON file_links (email_message_id)`)
 }}

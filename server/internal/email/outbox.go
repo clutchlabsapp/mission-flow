@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -51,7 +53,22 @@ type Message struct {
 	CreatedBy     *string    `json:"createdBy,omitempty"`
 	CreatedAt     time.Time  `json:"createdAt"`
 	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
+	// Attachments are the files sent with the message. Lists leave them
+	// out; the worker reads them just before sending.
+	Attachments []Attachment `json:"attachments,omitempty"`
 }
+
+// Attachment is a file sent with a message.
+type Attachment struct {
+	Filename    string `json:"filename"`
+	ContentType string `json:"contentType"`
+	Size        int    `json:"size"`
+	Data        []byte `json:"-"`
+}
+
+// MaxAttachmentBytes is how much one message's files may come to, under
+// what most mail servers accept.
+const MaxAttachmentBytes = 15 << 20
 
 // Limits on what one message may hold. Plain text, one recipient.
 const (
@@ -112,9 +129,36 @@ type Executor interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 }
 
+type beginner interface {
+	BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
+}
+
 // Queue puts a message in the outbox, due now, through exec: the database,
-// or a transaction that also saves what the message is about.
+// or a transaction that also saves what the message is about. Its
+// attachments are kept as files, once each however often they are sent.
 func Queue(ctx context.Context, exec Executor, flavor db.Flavor, m *Message) error {
+	total := 0
+	for _, a := range m.Attachments {
+		total += len(a.Data)
+	}
+	if total > MaxAttachmentBytes {
+		return fmt.Errorf("the attachments come to %d MB, over the %d MB a message may carry", total>>20, MaxAttachmentBytes>>20)
+	}
+	if b, ok := exec.(beginner); ok && len(m.Attachments) > 0 {
+		tx, err := b.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if err := insertMessage(ctx, tx, flavor, m); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	return insertMessage(ctx, exec, flavor, m)
+}
+
+func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Message) error {
 	now := time.Now()
 	m.ID, m.Status, m.Attempts, m.CreatedAt, m.NextAttemptAt = db.NewID(), Queued, 0, now, &now
 	id := func(value *string) any {
@@ -127,7 +171,45 @@ func Queue(ctx context.Context, exec Executor, flavor db.Flavor, m *Message) err
 		VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, NULL, NULL, $9, $10, $11, $12, $13, $8, $8)`,
 		flavor.ID(m.ID), id(m.AccountID), m.FromAddress, m.ToAddress, m.Subject, m.Body, string(Queued), flavor.Time(now),
 		m.ObjectAPIName, id(m.RecordID), id(m.FormID), id(m.EntryID), id(m.CreatedBy))
-	return err
+	if err != nil {
+		return err
+	}
+	for i, a := range m.Attachments {
+		digest := files.Digest(a.Data)
+		if _, err := exec.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (sha256) DO NOTHING`,
+			flavor.ID(db.NewID()), digest, a.Data, a.ContentType, len(a.Data), files.SafeName(a.Filename),
+			id(m.CreatedBy), flavor.Time(now)); err != nil {
+			return err
+		}
+		if _, err := exec.ExecContext(ctx, `INSERT INTO file_links (id, file_id, role, email_message_id, name, position, created_by, created_at)
+			SELECT $1, id, 'email', $2, NULL, $3, $4, $5 FROM files WHERE sha256 = $6`,
+			flavor.ID(db.NewID()), flavor.ID(m.ID), i, id(m.CreatedBy), flavor.Time(now), digest); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Attachments are a message's files, with their bytes, in order.
+func (o Outbox) Attachments(ctx context.Context, messageID string) ([]Attachment, error) {
+	rows, err := o.DB.Read.QueryContext(ctx, `SELECT f.filename, f.content_type, f.bytes FROM file_links l
+		JOIN files f ON f.id = l.file_id WHERE l.email_message_id = $1 AND l.role = 'email' ORDER BY l.position`,
+		o.DB.ID(messageID))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []Attachment
+	for rows.Next() {
+		var a Attachment
+		if err := rows.Scan(&a.Filename, &a.ContentType, &a.Data); err != nil {
+			return nil, err
+		}
+		a.Size = len(a.Data)
+		list = append(list, a)
+	}
+	return list, rows.Err()
 }
 
 // Outbox reads the messages and moves them through their statuses.
