@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { session } from '../../session'
 import FieldInput from '../../components/FieldInput.vue'
 import HelpTip from '../../components/HelpTip.vue'
+import RollupEditor from '../../components/RollupEditor.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
@@ -45,7 +46,7 @@ const fieldTypes: FieldType[] = [
   'text', 'textarea', 'email', 'phone', 'url',
   'number', 'currency', 'percent', 'checkbox',
   'date', 'datetime', 'picklist', 'multipicklist',
-  'reference', 'autoNumber', 'formula', 'repeat',
+  'reference', 'autoNumber', 'formula', 'rollup', 'repeat',
 ]
 
 /// The types a repeating section's own fields may have: plain values, with
@@ -176,13 +177,36 @@ function editField(index: number) {
 
 /** Fields a new record can start with a value in; an auto-number keeps its
  *  format in defaultValue, so it is left alone. */
-const hasDefault = computed(() => !!editingField.value && !['formula', 'repeat', 'autoNumber'].includes(editingField.value.type))
+const hasDefault = computed(() => !!editingField.value && !['formula', 'rollup', 'repeat', 'autoNumber'].includes(editingField.value.type))
 const isBlankDefault = (value: unknown) =>
   value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)
 /** A new field's default goes when its kind changes, as it would not fit. */
 watch(() => [editingField.value, editingField.value?.type] as const, ([field, type], [was, oldType]) => {
   if (field && field === was && type !== oldType) delete field.defaultValue
+  // A roll-up starts empty; its editor picks the first object it can count.
+  if (field && type === 'rollup' && !field.rollup) {
+    field.rollup = { object: '', via: '', function: 'count', filters: [] }
+    field.required = false
+    field.unique = false
+  }
 })
+
+/** A roll-up already saved can be recounted for every record. */
+const savedRollup = computed(() => {
+  const field = editingField.value
+  return editingIndex.value >= 0 && field?.type === 'rollup'
+    && saved.value?.fields.some((f) => f.apiName === field.apiName && f.type === 'rollup')
+})
+async function recalculate() {
+  const field = editingField.value!
+  error.value = ''
+  try {
+    await api.post(`/admin/objects/${route.params.object}/fields/${field.apiName}/recount`, {})
+    notice.value = `Recounting ${field.label} for every record in the background. Setup › Overview shows when it is done.`
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
 
 function applyField() {
   if (!editingField.value || !schema.value) return
@@ -190,6 +214,7 @@ function applyField() {
   // An emptied number box reads as '', which the server cannot take as a limit.
   if (typeof field.maxRows !== 'number' || field.type !== 'repeat') delete field.maxRows
   if (field.type !== 'repeat') delete field.fields
+  if (field.type !== 'rollup') delete field.rollup
   if (!hasDefault.value || isBlankDefault(field.defaultValue)) delete field.defaultValue
   if (editingIndex.value >= 0) {
     schema.value.fields[editingIndex.value] = editingField.value
@@ -348,6 +373,7 @@ watch(() => route.params.object, load, { immediate: true })
               <td>
                 {{ field.type }}
                 <span v-if="field.referenceTo" class="badge rounded-pill bg-body-secondary text-body-secondary">→ {{ field.referenceTo }}</span>
+                <span v-if="field.rollup" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ field.rollup.function }} of {{ field.rollup.object }}</span>
               </td>
               <td>{{ field.required ? 'Yes' : '' }}</td>
               <td>
@@ -393,7 +419,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
       </div>
       <div class="grid cols-3">
-        <div class="field">
+        <div v-if="editingField.type !== 'rollup'" class="field">
           <label>Required</label>
           <input class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
@@ -414,7 +440,7 @@ watch(() => route.params.object, load, { immediate: true })
           />
           <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
         </div>
-        <div v-if="editingField.type !== 'repeat'" class="field">
+        <div v-if="editingField.type !== 'repeat' && editingField.type !== 'rollup'" class="field">
           <label>
             Unique
             <HelpTip
@@ -536,6 +562,14 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="help">
           Fields on this record: {{ existingFieldNames.join(', ') }}.
           Read through a lookup with a dot, e.g. <code>{{ lookupExample }}</code>.
+        </div>
+      </div>
+
+      <div v-if="editingField.type === 'rollup' && editingField.rollup">
+        <RollupEditor v-model="editingField.rollup" :parent="schema" />
+        <div v-if="savedRollup" class="btn-row">
+          <button class="btn btn-outline-secondary" type="button" @click="recalculate">Recalculate</button>
+          <span class="help">Recounts this field for every record, in case a value looks wrong.</span>
         </div>
       </div>
 
