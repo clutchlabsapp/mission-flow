@@ -1,0 +1,265 @@
+package objects
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+)
+
+// rollupNumberTypes can be totalled and averaged; min and max also take
+// dates and moments.
+var rollupNumberTypes = map[meta.FieldType]bool{
+	meta.TypeNumber: true, meta.TypeCurrency: true, meta.TypePercent: true,
+}
+
+// RollupResultType is the kind of value a roll-up works out: a number for a
+// count, and otherwise the type of the field it works on. It is "" when the
+// roll-up names something that isn't there.
+func RollupResultType(rollup meta.RollupDef, graph map[string]meta.ObjectSchema) meta.FieldType {
+	if rollup.Function == meta.AggCount {
+		return meta.TypeNumber
+	}
+	child, ok := graph[rollup.Object]
+	if !ok || rollup.Field == nil {
+		return ""
+	}
+	field, ok := child.Field(*rollup.Field)
+	if !ok {
+		return ""
+	}
+	return field.ValueType()
+}
+
+// FillRollupTypes sets each roll-up's result type from the field it works
+// on, which the server decides rather than trusting what was sent.
+//
+// A roll-up on an object that looks itself up may work on another of the
+// object's own roll-ups, so the types are filled again until they settle.
+func FillRollupTypes(schema meta.ObjectSchema, others []meta.ObjectSchema) meta.ObjectSchema {
+	for range len(schema.Fields) + 1 {
+		graph := graphOf(schema, others)
+		fields := make([]meta.FieldDef, len(schema.Fields))
+		changed := false
+		for i, field := range schema.Fields {
+			if field.Type == meta.TypeRollup && field.Rollup != nil {
+				rollup := *field.Rollup
+				rollup.ResultType = RollupResultType(rollup, graph)
+				changed = changed || rollup.ResultType != field.Rollup.ResultType
+				field.Rollup = &rollup
+			}
+			fields[i] = field
+		}
+		schema.Fields = fields
+		if !changed {
+			break
+		}
+	}
+	return schema
+}
+
+func graphOf(schema meta.ObjectSchema, others []meta.ObjectSchema) map[string]meta.ObjectSchema {
+	graph := map[string]meta.ObjectSchema{}
+	for _, other := range others {
+		graph[other.APIName] = other
+	}
+	graph[schema.APIName] = schema
+	return graph
+}
+
+// checkRollup checks a roll-up names a lookup to this object, a function
+// that suits the field it works on, and filters that can be run.
+func checkRollup(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
+	rollup := field.Rollup
+	if rollup == nil {
+		return fail("Roll-up '%s' needs to say what it counts", field.Label)
+	}
+	if field.Required || field.Unique || field.Encrypted {
+		return fail("Roll-up '%s' cannot be required, unique or encrypted", field.Label)
+	}
+	if !meta.IsBlank(field.DefaultValue) {
+		return fail("Roll-up '%s' cannot have a default value", field.Label)
+	}
+	child, ok := graph[rollup.Object]
+	if !ok {
+		return fail("Roll-up '%s' counts unknown object '%s'", field.Label, rollup.Object)
+	}
+	via, ok := child.Field(rollup.Via)
+	if !ok || via.Type != meta.TypeReference || via.ReferenceTo == nil || *via.ReferenceTo != schema.APIName {
+		return fail("Roll-up '%s': '%s' is not a lookup from %s to %s", field.Label, rollup.Via, child.LabelPlural, schema.LabelPlural)
+	}
+	if err := checkRollupFunction(field.Label, *rollup, child); err != nil {
+		return err
+	}
+	query := records.Query{Schema: child, Dialect: records.Dialect{Flavor: db.SQLite}}
+	for _, filter := range rollup.Filters {
+		target, ok := child.Field(filter.Field)
+		if !ok && !records.IsSystemField(filter.Field) {
+			return fail("Roll-up '%s' filters on unknown field '%s'", field.Label, filter.Field)
+		}
+		if ok && target.IsComputed() {
+			return fail("Roll-up '%s' cannot filter on '%s': a formula is worked out when read, so it can't be counted on", field.Label, target.Label)
+		}
+		if _, err := query.Clause(filter); err != nil {
+			return fail("Roll-up '%s': %s", field.Label, reason(err))
+		}
+		if filter.Op.IsRelativeDate() {
+			if err := records.CheckDateFilter(filter, target, records.IsSystemField(filter.Field)); err != nil {
+				return fail("Roll-up '%s': %s", field.Label, reason(err))
+			}
+		}
+	}
+	if want := RollupResultType(*rollup, graph); rollup.ResultType != want {
+		return fail("Roll-up '%s' gives %s, not %s", field.Label, want, rollup.ResultType)
+	}
+	return nil
+}
+
+func checkRollupFunction(label string, rollup meta.RollupDef, child meta.ObjectSchema) error {
+	switch rollup.Function {
+	case meta.AggCount:
+		if rollup.Field != nil {
+			return fail("Roll-up '%s' counts records, so it takes no field", label)
+		}
+		return nil
+	case meta.AggSum, meta.AggAvg, meta.AggMin, meta.AggMax:
+	default:
+		return fail("Roll-up '%s' needs a function: count, sum, avg, min or max", label)
+	}
+	if rollup.Field == nil {
+		return fail("Roll-up '%s' needs a field to %s", label, rollup.Function)
+	}
+	target, ok := child.Field(*rollup.Field)
+	if !ok {
+		return fail("Roll-up '%s' works on unknown field '%s'", label, *rollup.Field)
+	}
+	if target.IsComputed() {
+		return fail("Roll-up '%s' cannot use '%s': a formula is worked out when read, so it can't be totalled", label, target.Label)
+	}
+	kind := target.ValueType()
+	if rollupNumberTypes[kind] {
+		return nil
+	}
+	if (rollup.Function == meta.AggMin || rollup.Function == meta.AggMax) && (kind == meta.TypeDate || kind == meta.TypeDatetime) {
+		return nil
+	}
+	if rollup.Function == meta.AggMin || rollup.Function == meta.AggMax {
+		return fail("Roll-up '%s' needs a number, currency, percent, date or date-time field, not %s", label, kind)
+	}
+	return fail("Roll-up '%s' needs a number, currency or percent field to %s, not %s", label, rollup.Function, kind)
+}
+
+// checkRollupsOn re-checks the roll-ups on other objects that count this
+// one's records, so removing a field one uses, or the lookup it follows,
+// is refused rather than leaving it counting nothing.
+func checkRollupsOn(schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
+	for _, name := range sortedNames(graph) {
+		parent := graph[name]
+		if parent.APIName == schema.APIName {
+			continue
+		}
+		for _, field := range parent.RollupFields() {
+			if field.Rollup.Object != schema.APIName {
+				continue
+			}
+			if err := checkRollup(field, parent, graph); err != nil {
+				return fail("'%s' on %s counts %s, so this change would break it: %s",
+					field.Label, parent.LabelPlural, schema.LabelPlural, reason(err))
+			}
+		}
+	}
+	return nil
+}
+
+// checkRollupLoops refuses a roll-up that, through other roll-ups, works on
+// itself: it could never settle.
+func checkRollupLoops(graph map[string]meta.ObjectSchema) error {
+	reads := map[string][]string{}
+	labels := map[string]string{}
+	for _, name := range sortedNames(graph) {
+		parent := graph[name]
+		for _, field := range parent.RollupFields() {
+			node := parent.APIName + "." + field.APIName
+			labels[node] = fmt.Sprintf("'%s' on %s", field.Label, parent.LabelPlural)
+			child := graph[field.Rollup.Object]
+			for _, read := range field.Rollup.Reads() {
+				if target, ok := child.Field(read); ok && target.Type == meta.TypeRollup {
+					reads[node] = append(reads[node], child.APIName+"."+read)
+				}
+			}
+		}
+	}
+	const (
+		unseen = iota
+		open
+		done
+	)
+	state := map[string]int{}
+	var path []string
+	var visit func(node string) error
+	visit = func(node string) error {
+		switch state[node] {
+		case open:
+			start := 0
+			for i, step := range path {
+				if step == node {
+					start = i
+				}
+			}
+			loop := make([]string, 0, len(path)-start+1)
+			for _, step := range append(path[start:], node) {
+				loop = append(loop, labels[step])
+			}
+			return fail("Roll-ups can't work on themselves: %s", strings.Join(loop, " uses "))
+		case done:
+			return nil
+		}
+		state[node] = open
+		path = append(path, node)
+		for _, next := range reads[node] {
+			if err := visit(next); err != nil {
+				return err
+			}
+		}
+		path = path[:len(path)-1]
+		state[node] = done
+		return nil
+	}
+	nodes := make([]string, 0, len(labels))
+	for node := range labels {
+		nodes = append(nodes, node)
+	}
+	sort.Strings(nodes)
+	for _, node := range nodes {
+		if err := visit(node); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func sortedNames(graph map[string]meta.ObjectSchema) []string {
+	names := make([]string, 0, len(graph))
+	for name := range graph {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// RollupsCounting lists the roll-ups on other objects that count records of
+// object, as "Label on Objects".
+func RollupsCounting(object string, others []meta.ObjectSchema) []string {
+	var found []string
+	for _, parent := range others {
+		for _, field := range parent.RollupFields() {
+			if field.Rollup.Object == object {
+				found = append(found, fmt.Sprintf("'%s' on %s", field.Label, parent.LabelPlural))
+			}
+		}
+	}
+	return found
+}
