@@ -2,10 +2,14 @@ package records
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -162,4 +166,79 @@ func TestRollupChangesAreTheSystems(t *testing.T) {
 	if _, all := count(); all != 1 {
 		t.Errorf("a rename updated the shift: %d updates", all)
 	}
+}
+
+func (r rollupFixture) worker(now time.Time) RollupWorker {
+	return RollupWorker{DB: r.d, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Batch: 2,
+		Now: func() time.Time { return now },
+		Service: func() *Service {
+			s := &Service{DB: r.d, Cipher: testCipher, Caller: &auth.Context{Name: "MissionFlow", IsAdmin: true}}
+			s.Now = func() time.Time { return now }
+			return s
+		}}
+}
+
+// A new roll-up is worked out for every record in the background, a few
+// at a time, and a record whose rule refuses its value is reported and
+// keeps the old one.
+func TestTheWorkerFillsInEveryRecord(t *testing.T) {
+	r := newRollupFixture(t)
+	ctx := context.Background()
+	var shifts []string
+	for i, slots := range []float64{5, 5, 0, 5, 5} {
+		id := r.insert(t, "shift", meID, meta.Data{"name": fmt.Sprintf("Shift %d", i), "slots": slots}, 10+i)
+		r.insert(t, "signup", otherID, meta.Data{"name": "Ann", "shift": id, "status": "confirmed", "on": "2026-05-01"}, 20+i)
+		shifts = append(shifts, id)
+	}
+	w := r.worker(time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC))
+	if err := QueueRecount(ctx, r.d, "shift", []string{"signups"}); err != nil {
+		t.Fatal(err)
+	}
+	// The first tick also queues the dated roll-up for tonight.
+	if err := w.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	state, err := ReadRollupState(ctx, r.d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(state.Pending) != 0 {
+		t.Fatalf("pending = %+v", state.Pending)
+	}
+	if len(state.Problems) != 1 || state.Problems[0].Name != "Shift 2" || !strings.Contains(state.Problems[0].Message, "The shift is full") {
+		t.Fatalf("problems = %+v", state.Problems)
+	}
+	for i, id := range shifts {
+		data := r.shiftData(t, id)
+		want := 1.0
+		if i == 2 {
+			if data["signups"] != nil {
+				t.Errorf("the full shift was saved anyway: %v", data)
+			}
+			continue
+		}
+		if data["signups"] != want || data["thisYear"] != want {
+			t.Errorf("shift %d = %v", i, data)
+		}
+	}
+
+	// Raising the slots and recalculating clears the problem.
+	exec(t, r.d, `UPDATE records SET data = $1 WHERE id = $2`, `{"name":"Shift 2","slots":3}`, shifts[2])
+	if err := QueueRecount(ctx, r.d, "shift", []string{"signups"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if state, _ := ReadRollupState(ctx, r.d); len(state.Problems) != 0 || len(state.Pending) != 0 {
+		t.Errorf("state = %+v", state)
+	}
+	r.wantShift(t, shifts[2], meta.Data{"signups": 1.0})
+
+	// Next year, the nightly recount takes this year's signups off.
+	next := r.worker(time.Date(2027, 1, 1, 0, 5, 0, 0, time.UTC))
+	if err := next.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	r.wantShift(t, shifts[0], meta.Data{"thisYear": 0.0, "signups": 1.0})
 }
