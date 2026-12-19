@@ -7,15 +7,14 @@
 // Varies each run: slots per shift, how many sign up, who doesn't show, a
 // volunteer who signs up twice for the same shift.
 //
-// The plan's "Unfilled shifts" report needs each shift's count of signups,
-// which Mission Flow cannot work out (no roll-up fields; see the bug log),
-// so the coordinator counts them on each shift's page instead.
+// Which shifts are short comes from the "Unfilled shifts" view: each
+// shift counts its own signups as a roll-up, and Places left is a formula
+// on that count.
 import { expect, test } from '../../../lib/fixtures.ts'
 import type { Someone } from '../../../lib/people.ts'
 import { signIn, signOut } from '../../../lib/ui/basics.ts'
-import { newRecord, related } from '../../../lib/ui/records.ts'
-import { openFromSearch } from '../../../lib/ui/search.ts'
-import { groupSum, openView } from '../../../lib/ui/views.ts'
+import { newRecord } from '../../../lib/ui/records.ts'
+import { cell, figure, groupSum, openView } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
 import { type Shift, addShifts } from '../starter.ts'
 import { COORDINATOR, DIRECTOR, type ShiftRef, aVolunteer, markAttendance, signUp, takeSignupEntry, volunteerOnline } from '../work.ts'
@@ -73,11 +72,22 @@ test('a volunteer shift from signup to hours', async ({ page, browser, baseURL, 
   })
 
   await test.step('the coordinator calls volunteers to fill each short shift', async () => {
+    await openView(page, 'Unfilled shifts')
+    const shortBy: number[] = []
+    for (const [i, ref] of refs.entries()) {
+      const want = shifts[i].slots - signups.filter((s) => s.shift === i).length
+      if (want === 0) {
+        await expect(page.locator('tbody tr', { hasText: ref.name }), `${ref.name} is full`).toHaveCount(0)
+        shortBy.push(0)
+        continue
+      }
+      expect(figure(await cell(page, ref.name, 'Signed up')), `${ref.name} signed up`).toBe(shifts[i].slots - want)
+      shortBy.push(figure(await cell(page, ref.name, 'Places left')))
+      expect(shortBy[i], `${ref.name} places left`).toBe(want)
+    }
     for (const [i, ref] of refs.entries()) {
       const asked = new Set<string>()
-      await openFromSearch(page, ref.name, 'Shifts', ref.name)
-      const short = shifts[i].slots - (await (await related(page, 'Shift Signups')).count())
-      expect(short).toBe(shifts[i].slots - signups.filter((s) => s.shift === i).length)
+      const short = shortBy[i]
       for (let n = 0; n < short; n++) {
         // Someone who volunteered before, or a name from the coordinator's list.
         const v = signups.find((s) => !asked.has(s.v.full) && !signups.some((t) => t.shift === i && t.v.full === s.v.full))?.v ?? aVolunteer(rand)
@@ -91,6 +101,15 @@ test('a volunteer shift from signup to hours', async ({ page, browser, baseURL, 
         const id = await signUp(page, v, ref)
         if (id) signups.push({ id, v, shift: i })
       }
+    }
+  })
+
+  await test.step('a full shift drops off the Unfilled shifts view', async () => {
+    await openView(page, 'Unfilled shifts')
+    for (const [i, ref] of refs.entries()) {
+      const left = shifts[i].slots - signups.filter((s) => s.shift === i).length
+      if (left === 0) await expect(page.locator('tbody tr', { hasText: ref.name }), `${ref.name} is full`).toHaveCount(0)
+      else expect(figure(await cell(page, ref.name, 'Places left')), `${ref.name} places left`).toBe(left)
     }
   })
 
