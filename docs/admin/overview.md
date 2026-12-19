@@ -25,6 +25,14 @@ The buttons at the top start the things administrators make most:
 - **Database size:** the whole database, and how much of it is files.
 - **Plugins:** plugins installed, and how many are switched on.
 
+## Roll-ups
+
+This card appears only while there's something to show. It lists
+[roll-ups](fields.md#roll-ups) being worked out for every record after one was
+added or changed, with how many records are done. It also lists records that
+kept their old value because their validation rules refused the new one, each
+linked to the record.
+
 ## Space by table
 
 How much of the database each table takes, its indexes included. MissionFlow
