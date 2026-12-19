@@ -28,6 +28,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -166,9 +167,11 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 }
 
 // Background starts the work that runs beside the requests until ctx ends:
-// clearing old events and sessions, sending email, and running plugins.
+// clearing old events and sessions, recounting roll-ups, sending email,
+// and running plugins.
 func Background(ctx context.Context, prepared *Prepared, handler *app.App) {
 	go upkeep(ctx, prepared.DB, prepared.Config.EventRetentionDays, handler.Log, 10*time.Minute, time.Hour)
+	go records.RollupWorker{DB: prepared.DB, Log: handler.Log, Service: handler.SystemRecordService}.Run(ctx, 15*time.Second)
 	go handler.Email.Run(ctx, 30*time.Second)
 	handler.Plugins.Start(ctx, 5*time.Second)
 }
