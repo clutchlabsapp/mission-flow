@@ -19,15 +19,22 @@ body_class: home
 # - Any other "##" section: plain text.
 ---
 
-# A CRM for nonprofits that your own staff can change
+# Help your mission, flow
 
-MissionFlow keeps track of the people, groups, and money your organization works with.
+MissionFlow keeps track of the details you need so that you can do the work you love. The open-source <abbr title="Constituent Relationship Manager">CRM</abbr>
+that is simple to run, easy to use, and gives you powerful results that take your work to the next level.
 
-When you need a new field or a new kind of record, your admin adds it in the browser, and the next page load uses it. You don't need a programmer, a restart, or a database expert.
+You won't need a programmer or a database expert. You can run it for free, for as many users as you want, and on a server for your whole organization or as a desktop app on one computer.
 
-It's free and open source, with no charge per user. Run it on a server for your whole organization, or as a desktop app on one computer.
+## Built-in features
 
-**Comes with:** people, families and organizations, gifts and pledges, events and appeals, calls and emails, tasks, and forms anyone can fill in.
+- record people, families, organizations, and relationships
+- track gifts and pledges
+- organize events and appeals
+- track calls, tasks, and emails
+- create public forms to gather data
+- view reports and dashboards, adding filters and charts
+- integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
 
 [Get started](/get-started/) [See the screens](#tour)
 
