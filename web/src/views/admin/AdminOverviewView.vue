@@ -20,6 +20,10 @@ interface Overview {
   storage: { bytes: number; unused: number; tables: { name: string; bytes: number }[] }
   byType: { object: string; label: string; hidden?: boolean; records: number; dataBytes: number; fileBytes: number }[]
   changes: AuditEntry[]
+  rollups: {
+    pending: { object: string; field: string; done: number; since: string }[]
+    problems: { object: string; field: string; recordId: string; name: string; message: string; at: string }[]
+  }
 }
 
 const data = ref<Overview | null>(null)
@@ -64,6 +68,7 @@ function ago(at: string): string {
   return new Date(at).toLocaleDateString()
 }
 const who = (e: AuditEntry) => e.actorName ?? e.actorEmail ?? 'The system'
+const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName === apiName)?.labelPlural ?? apiName
 </script>
 
 <template>
@@ -116,6 +121,29 @@ const who = (e: AuditEntry) => e.actorName ?? e.actorEmail ?? 'The system'
         <span class="muted">{{ data.counts.plugins ? `${number(data.counts.activePlugins)} running` : 'none installed' }}</span>
       </router-link>
     </div>
+
+    <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">
+      <h2 class="overview-heading">
+        Roll-ups
+        <HelpTip
+          text="A new or changed roll-up is worked out for every record in the background. A record whose validation rules refuse its new total keeps the old one and is listed here: fix the record or the rule, then use Recalculate on the field. [Roll-ups](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#roll-ups)"
+          label="Help for roll-ups"
+        />
+      </h2>
+      <ul class="overview-changes">
+        <li v-for="p in data.rollups.pending" :key="`${p.object}.${p.field}`">
+          <span>Working out <strong>{{ p.field }}</strong> on {{ objectLabel(p.object) }}</span>
+          <span class="muted">{{ plural(p.done, 'record', 'records') }} done</span>
+        </li>
+        <li v-for="p in data.rollups.problems" :key="`${p.object}.${p.field}.${p.recordId}`">
+          <span>
+            <router-link :to="`/o/${p.object}/${p.recordId}`">{{ p.name || p.recordId }}</router-link>
+            kept its old <strong>{{ p.field }}</strong>: {{ p.message }}
+          </span>
+          <time class="muted" :datetime="p.at" :title="new Date(p.at).toLocaleString()">{{ ago(p.at) }}</time>
+        </li>
+      </ul>
+    </div></section>
 
     <div class="overview-columns">
       <section class="card"><div class="card-body">
