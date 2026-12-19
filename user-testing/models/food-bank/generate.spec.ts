@@ -145,7 +145,9 @@ test(`the food bank's ${SIZE} run`, async ({ browser, baseURL, page, rand, org }
       }
       dana.add('marking who came', async (p) => {
         for (const t of taken) {
-          const came = rand.chance(0.8)
+          // Someone always misses their first shift, so the no-show
+          // report has a row to check in every run.
+          const came = ledger.get('signups:Attended') + ledger.get('signups:No-show') > 0 && rand.chance(0.8)
           ledger.add(came ? 'signups:Attended' : 'signups:No-show')
           if (came) ledger.add('hours', hoursOf(t.shift))
           await markAttendance(p, t.id, came, hoursOf(t.shift))
