@@ -33,11 +33,11 @@
       <a href="{{ '/#tour' | relative_url }}">Tour</a>
       <a href="{{ '/compare/' | relative_url }}"{% if page.url == '/compare/' %} aria-current="page"{% endif %}>Compare</a>
       <a href="{{ '/docs/' | relative_url }}"{% if page.url contains '/docs/' %} aria-current="page"{% endif %}>Documentation</a>
-      <a href="{{ '/license/' | relative_url }}"{% if page.url == '/license/' %} aria-current="page"{% endif %}>License</a>
-      <a href="{{ site.repo_url }}">Source code</a>
+      <a href="{{ '/ai-use/' | relative_url }}"{% if page.url == '/ai-use/' %} aria-current="page"{% endif %}>AI?</a>
     </div>
     <button class="theme-toggle" type="button" aria-label="Switch between light and dark">Dark</button>
     <a class="cta" href="{{ '/get-started/' | relative_url }}">Get started</a>
+    <a class="github-button" href="{{ site.repo_url }}"><img src="https://raw.githubusercontent.com/gilbarbara/logos/refs/heads/main/logos/github-icon.svg" alt="GitHub logo"/></a>
   </div>
 </nav>
 
