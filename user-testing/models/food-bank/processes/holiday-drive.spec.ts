@@ -2,7 +2,8 @@
 // up the drive with a goal in pounds, the warehouse lead logs every load
 // under it (moving one that went to the wrong program), development staff
 // email a thank-you to each large donor, and the director checks the total
-// against the goal.
+// against the goal. The drive counts its own pounds as a roll-up, which
+// must follow the load that moves to it.
 //
 // Varies each run: number of loads, the donor mix (people, businesses,
 // schools), which load is logged to the wrong program.
@@ -10,7 +11,7 @@ import { expect, test } from '../../../lib/fixtures.ts'
 import { isoDate, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { editRecord, emailFromRecord, newRecord, shown } from '../../../lib/ui/records.ts'
 import { openFromSearch, search } from '../../../lib/ui/search.ts'
-import { groupSum, openView } from '../../../lib/ui/views.ts'
+import { figure, groupSum, openView } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
 import { RESCUE } from '../starter.ts'
 import { CATEGORIES, DEVELOPMENT, DIRECTOR, type Load, WAREHOUSE, aDonor, donorName, logLoad } from '../work.ts'
@@ -50,10 +51,14 @@ test('a holiday food drive', async ({ page, rand }) => {
     await signIn(page, WAREHOUSE, PASSWORD)
     const ids: string[] = []
     for (const [i, load] of loads.entries()) ids.push(await logLoad(page, i === wrong ? { ...load, drive: RESCUE } : load))
-    // Spotted on the drive's page: one load is missing, so it is moved.
+    // Spotted on the drive's page: its Pounds collected (a roll-up) is
+    // short by one load, so that load is moved.
     await openFromSearch(page, drive, 'Initiatives', drive)
+    expect(figure(await shown(page, 'Pounds collected')), 'pounds before the move').toBe(total - loads[wrong].pounds)
     await editRecord(page, 'foodDonation', ids[wrong], { Drive: { find: drive, pick: drive } })
     expect(await shown(page, 'Drive')).toBe(drive)
+    await openFromSearch(page, drive, 'Initiatives', drive)
+    expect(figure(await shown(page, 'Pounds collected')), 'pounds after the move').toBe(total)
     await signOut(page)
   })
 
@@ -76,6 +81,7 @@ test('a holiday food drive', async ({ page, rand }) => {
     await signIn(page, DIRECTOR, PASSWORD)
     await openFromSearch(page, drive, 'Initiatives', drive)
     expect(Number((await shown(page, 'Goal (lb)')).replace(/,/g, ''))).toBe(goal)
+    expect(figure(await shown(page, 'Pounds collected'))).toBe(total)
     await openView(page, 'Food in by drive')
     expect(await groupSum(page, drive)).toBe(total)
   })

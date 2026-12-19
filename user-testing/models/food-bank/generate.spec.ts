@@ -15,8 +15,9 @@ import { expect, test } from '../../lib/fixtures.ts'
 import type { Someone } from '../../lib/people.ts'
 import { ADMIN, SNAPSHOTS } from '../../lib/server.ts'
 import { isoDate, signIn } from '../../lib/ui/basics.ts'
-import { newRecord } from '../../lib/ui/records.ts'
-import { groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
+import { newRecord, shown } from '../../lib/ui/records.ts'
+import { openFromSearch } from '../../lib/ui/search.ts'
+import { figure, groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
 import { PASSWORD, foodBank as model } from './spec.ts'
 import { RESCUE, type Shift, addShifts } from './starter.ts'
 import {
@@ -176,6 +177,11 @@ test(`the food bank's ${SIZE} run`, async ({ browser, baseURL, page, rand, org }
 
     await openView(page, 'Food in by drive')
     for (const name of [drive, RESCUE]) expect.soft(await groupSum(page, name) ?? 0, `pounds for ${name}`).toBe(ledger.get(`drive:${name}`))
+    // Each drive also keeps its own total as a roll-up.
+    for (const name of [drive, RESCUE]) {
+      await openFromSearch(page, name, 'Initiatives', name)
+      expect.soft(figure(await shown(page, 'Pounds collected')), `${name}'s Pounds collected`).toBe(ledger.get(`drive:${name}`))
+    }
 
     await openView(page, 'Volunteer hours by status')
     expect.soft(await groupSum(page, 'Attended') ?? 0, 'volunteer hours').toBe(ledger.get('hours'))
