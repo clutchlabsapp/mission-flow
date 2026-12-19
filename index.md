@@ -26,7 +26,7 @@ that is simple to run, easy to use, and gives you powerful results that take you
 
 You won't need a programmer or a database expert. You can run it for free, for as many users as you want, and on a server for your whole organization or as a desktop app on one computer.
 
-## Built-in features
+### Built-in features
 
 - record people, families, organizations, and relationships
 - track gifts and pledges
