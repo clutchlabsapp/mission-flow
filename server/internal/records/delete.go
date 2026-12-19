@@ -62,11 +62,17 @@ func (d deletion) remove(ctx context.Context, schema meta.ObjectSchema, row Stor
 	if err := (SearchIndex{Flavor: flavor}).Remove(ctx, d.tx, row.ID); err != nil {
 		return err
 	}
+	data := d.s.Cipher.OpenRecord(row.Data, schema)
 	if err := d.s.log(d.tx, schema).Record(ctx, &Change{Kind: Deleted, Object: schema.APIName, RecordID: row.ID,
-		Actor: d.actor(), OwnerID: row.OwnerID, Data: d.s.Cipher.OpenRecord(row.Data, schema)}); err != nil {
+		Actor: d.actor(), OwnerID: row.OwnerID, Data: data}); err != nil {
 		return err
 	}
-	return d.followLookups(ctx, schema, row.ID)
+	if err := d.followLookups(ctx, schema, row.ID); err != nil {
+		return err
+	}
+	// After the children, so a parent going in the same delete is already
+	// gone and isn't recounted for nothing.
+	return d.s.childChanged(ctx, d.tx, schema, data, nil)
 }
 
 // actor is the caller; every record a delete touches is logged as theirs,
@@ -142,6 +148,9 @@ func (d deletion) clear(ctx context.Context, child meta.ObjectSchema, field meta
 		}
 		change := NewUpdate(child.APIName, row.ID, d.actor(), row.OwnerID, row.OwnerID, before, after)
 		if err := d.s.log(d.tx, child).Record(ctx, change); err != nil {
+			return err
+		}
+		if err := d.s.childChanged(ctx, d.tx, child, before, after); err != nil {
 			return err
 		}
 	}

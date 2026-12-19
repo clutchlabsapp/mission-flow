@@ -119,8 +119,11 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err := (SearchIndex{Flavor: s.DB.Flavor}).Record(ctx, tx, id, schema, values); err != nil {
 		return "", err
 	}
-	return id, s.log(tx, schema).Record(ctx, &Change{Kind: Created, Object: schema.APIName, RecordID: id,
-		Actor: s.Caller.Actor(), OwnerID: &owner, Data: values})
+	if err := s.log(tx, schema).Record(ctx, &Change{Kind: Created, Object: schema.APIName, RecordID: id,
+		Actor: s.Caller.Actor(), OwnerID: &owner, Data: values}); err != nil {
+		return "", err
+	}
+	return id, s.childChanged(ctx, tx, schema, nil, values)
 }
 
 // Update changes the fields given and leaves the rest. An administrator or
@@ -188,7 +191,10 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err := (SearchIndex{Flavor: s.DB.Flavor}).Record(ctx, tx, row.ID, schema, after); err != nil {
 		return err
 	}
-	return s.log(tx, schema).Record(ctx, change)
+	if err := s.log(tx, schema).Record(ctx, change); err != nil {
+		return err
+	}
+	return s.childChanged(ctx, tx, schema, before, after)
 }
 
 // BeforeSave sees a record about to be saved: its values before (nil when
