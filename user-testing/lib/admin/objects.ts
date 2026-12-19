@@ -1,8 +1,8 @@
 // Setup › Object Manager, as an admin uses it: new objects, their fields,
 // picklist values, lookups and formulas, then each page's layout.
-import { type Page, expect } from '@playwright/test'
+import { type Locator, type Page, expect } from '@playwright/test'
 import { apiNameFrom, box, card, escapeRegex, landed, open, tick } from '../ui/basics.ts'
-import type { FieldSpec, ObjectSpec, RelatedListSpec, RuleSpec } from '../spec.ts'
+import type { FieldSpec, ObjectSpec, RelatedListSpec, RollupSpec, RuleSpec } from '../spec.ts'
 
 export async function createObject(page: Page, object: ObjectSpec) {
   if (!object.existing) {
@@ -69,6 +69,7 @@ export async function addField(page: Page, field: FieldSpec) {
   if (field.helpText) await box(editor, 'Help text').fill(field.helpText)
   if (field.type === 'reference') await box(editor, 'References').selectOption(field.referenceTo!)
   if (field.type === 'formula') await box(editor, 'Formula').fill(field.formula!)
+  if (field.rollup) await fillRollup(page, editor, field.rollup)
   if (field.options) {
     for (const option of field.options) {
       await editor.getByRole('button', { name: 'Add value' }).click()
@@ -79,6 +80,30 @@ export async function addField(page: Page, field: FieldSpec) {
   }
   await editor.getByRole('button', { name: 'Apply' }).click()
   await expect(editor).toHaveCount(0)
+}
+
+/** The roll-up part of the field editor: what it counts, how, and which
+ *  related records. */
+async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec) {
+  await editor.locator('#rollup-object').selectOption({ label: rollup.of })
+  if (rollup.via) await editor.locator('#rollup-via').selectOption({ label: rollup.via })
+  await editor.locator('#rollup-function').selectOption({ label: rollup.fn })
+  if (rollup.field) await editor.locator('#rollup-field').selectOption({ label: rollup.field })
+  for (const [i, filter] of (rollup.filters ?? []).entries()) {
+    await editor.getByRole('button', { name: 'Add filter' }).click()
+    const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
+    await row.getByLabel('Field').selectOption({ label: filter.field })
+    await row.getByLabel('Operator').selectOption({ label: filter.op })
+    if (filter.value !== undefined) await row.locator('input').fill(filter.value)
+  }
+}
+
+/** Adds roll-up fields to an object whose related objects now exist. */
+export async function addRollups(page: Page, apiName: string, fields: FieldSpec[]) {
+  await open(page, `/admin/objects/${apiName}`)
+  await expect(page.getByRole('button', { name: 'Save object' })).toBeVisible()
+  for (const field of fields) await addField(page, field)
+  await saveObject(page)
 }
 
 /** Puts fields on an object's page, in a section of its own or the first. */

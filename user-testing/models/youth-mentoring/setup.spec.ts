@@ -2,7 +2,7 @@
 // an empty database, then the result is saved for the process tests.
 import { createEmailAccount } from '../../lib/admin/email.ts'
 import { createForm } from '../../lib/admin/forms.ts'
-import { addRelatedLists, addToLayout, createObject } from '../../lib/admin/objects.ts'
+import { addRelatedLists, addRollups, addToLayout, createObject } from '../../lib/admin/objects.ts'
 import { createHomePage, createSidebar } from '../../lib/admin/pages.ts'
 import { createProfile, createUser } from '../../lib/admin/people.ts'
 import { createDashboard, createView } from '../../lib/admin/reports.ts'
@@ -18,6 +18,7 @@ test('an admin sets up the mentoring program', async ({ page, org }) => {
   await signIn(page, ADMIN.email, ADMIN.password)
   await test.step('objects, fields and layouts', async () => {
     for (const object of model.objects) await createObject(page, object)
+    for (const r of model.rollups ?? []) await addRollups(page, r.object, r.fields)
     for (const layout of model.layouts) await addToLayout(page, layout.object, layout.fields)
     for (const [object, lists] of Object.entries(model.relatedLists ?? {})) await addRelatedLists(page, object, lists)
   })

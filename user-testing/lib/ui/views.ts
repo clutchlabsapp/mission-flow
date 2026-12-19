@@ -41,3 +41,16 @@ export async function groupSum(page: Page, heading: string): Promise<number | nu
   const text = (await badge.innerText()).split(':').pop()!
   return Number(text.replace(/[^0-9.-]/g, ''))
 }
+
+/** What the open view shows in `column` on the row that mentions `row`. */
+export async function cell(page: Page, row: string, column: string): Promise<string> {
+  const headers = (await page.locator('table thead th').allInnerTexts()).map((h) => h.trim())
+  const at = headers.findIndex((h) => h.replace(/\s*[▲▼↑↓]\s*$/, '') === column)
+  expect(at, `the view has a ${column} column`).toBeGreaterThanOrEqual(0)
+  const line = page.locator('tbody tr', { hasText: row }).first()
+  await expect(line, `the view has a row for ${row}`).toBeVisible()
+  return (await line.locator('td').nth(at).innerText()).trim()
+}
+
+/** A number as a screen shows it, such as "$1,234.50" or "12". */
+export const amount = (text: string) => Number(text.replace(/[^0-9.-]/g, '') || 0)

@@ -5,7 +5,21 @@ export type FieldType =
   | 'text' | 'textarea' | 'email' | 'phone' | 'url'
   | 'number' | 'currency' | 'percent' | 'checkbox'
   | 'date' | 'datetime' | 'picklist' | 'multipicklist'
-  | 'reference' | 'autoNumber' | 'formula'
+  | 'reference' | 'autoNumber' | 'formula' | 'rollup'
+
+/** A roll-up: a count or total of the related records that look this
+ *  record up, as the roll-up editor words it. */
+export interface RollupSpec {
+  /** The related records, by plural label, such as "Enrollments". */
+  of: string
+  /** The lookup on them that points here, by label, when there are two. */
+  via?: string
+  fn: 'Count' | 'Sum' | 'Average' | 'Smallest' | 'Largest'
+  /** The field summed, averaged or compared, by label. */
+  field?: string
+  /** Only count related records where these match. */
+  filters?: FilterSpec[]
+}
 
 export interface FieldSpec {
   apiName: string
@@ -18,6 +32,8 @@ export interface FieldSpec {
   referenceTo?: string
   /** For a formula. */
   formula?: string
+  /** For a roll-up. */
+  rollup?: RollupSpec
   helpText?: string
 }
 
@@ -107,7 +123,7 @@ export interface QuestionSpec {
   label: string
   /** What formulas call it; made from the label when left out. */
   name?: string
-  type: FieldType | 'repeat'
+  type: Exclude<FieldType, 'rollup'> | 'repeat'
   required?: boolean
   options?: string[]
   /** For a record lookup question: the object, the fields each choice
@@ -133,6 +149,19 @@ export interface FormSpec {
   statuses?: string[]
   /** Profiles that see and process its entries. */
   entryProfiles?: string[]
+  /** An email to each person who fills it in. */
+  confirmation?: ConfirmationSpec
+}
+
+export interface ConfirmationSpec {
+  /** The email account it comes from, by name. */
+  account: string
+  /** The Email question it goes to, by label. */
+  to: string
+  subject: string
+  message: string
+  /** Attach a PDF of their answers. */
+  attachPdf?: boolean
 }
 
 export type HomeItemSpec = { view: string; rows?: number } | { dashboard: string } | { form: string } | { newRecord: string }
@@ -180,6 +209,8 @@ export interface RelatedListSpec {
 export interface ModelSpec {
   name: string
   objects: ObjectSpec[]
+  /** Roll-up fields, added once every object they count exists. */
+  rollups?: { object: string; fields: FieldSpec[] }[]
   /** Fields put on the page of objects that already have a layout. */
   layouts: { object: string; fields: string[] }[]
   /** Related lists added to objects' pages, by object API name. */

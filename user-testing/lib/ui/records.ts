@@ -13,7 +13,7 @@ export type Value =
   | Record<string, Value>[]
 
 /** Types `find` into a lookup and picks the match that reads `pick`. */
-async function lookUp(page: Page, input: Locator, find: string, pick = find) {
+export async function lookUp(page: Page, input: Locator, find: string, pick = find) {
   await input.fill('')
   await input.pressSequentially(find, { delay: 20 })
   const match = input.locator('xpath=ancestor::div[contains(@class,"lookup")][1]')

@@ -2,10 +2,10 @@
 // and rules, its statuses, and the profiles that process its entries.
 import { type Locator, type Page, expect } from '@playwright/test'
 import { card, escapeRegex, landed, open } from '../ui/basics.ts'
-import type { FieldType, FormSpec, QuestionSpec } from '../spec.ts'
+import type { FormSpec, QuestionSpec } from '../spec.ts'
 
 /** The form builder's words for each kind of answer. */
-const KINDS: Record<FieldType | 'repeat', string> = {
+const KINDS: Record<QuestionSpec['type'], string> = {
   text: 'Short answer', textarea: 'Paragraph', email: 'Email', phone: 'Phone', url: 'Web address',
   number: 'Number', currency: 'Amount of money', percent: 'Percent', checkbox: 'Tick box',
   date: 'Date', datetime: 'Date and time', picklist: 'Pick one', multipicklist: 'Pick several',
@@ -79,6 +79,18 @@ export async function createForm(page: Page, form: FormSpec): Promise<string> {
   }
   for (const profile of form.entryProfiles ?? []) {
     await card(page, 'Who sees entries').getByLabel(profile, { exact: true }).check()
+  }
+  if (form.confirmation) {
+    const c = form.confirmation
+    const email = card(page, 'Confirmation email')
+    await email.getByLabel('Email a confirmation to the person who fills it in').check()
+    const from = email.locator('#confirm-from')
+    const account = (await from.locator('option').allInnerTexts()).find((t) => t.trim().startsWith(`${c.account} (`))
+    await from.selectOption({ label: account!.trim() })
+    await email.locator('#confirm-to').selectOption({ label: c.to })
+    await email.locator('#confirm-subject').fill(c.subject)
+    await email.locator('#confirm-body').fill(c.message)
+    if (c.attachPdf) await email.getByLabel('Attach a PDF of their answers').check()
   }
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(/\/admin\/forms\/[0-9A-Fa-f-]{36}$/))
