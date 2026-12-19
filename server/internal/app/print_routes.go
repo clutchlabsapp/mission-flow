@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/document"
 	"github.com/clutchlabsapp/mission-flow/server/internal/document/pdf"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -122,4 +123,40 @@ func (a *App) formEntriesPDF(w http.ResponseWriter, r *http.Request) (any, error
 		return nil, err
 	}
 	return sendPDF(w, fmt.Sprintf("%s-%d-entries.pdf", f.Slug, len(entries)), data)
+}
+
+// saveEntryPDF puts an entry's PDF in the files of a record the caller
+// may edit, such as the person the entry is about.
+func (a *App) saveEntryPDF(r *http.Request) (any, error) {
+	f, e, caller, err := a.findEntry(r)
+	if err != nil {
+		return nil, err
+	}
+	var input struct {
+		Object   string `json:"object"`
+		RecordID string `json:"recordId"`
+	}
+	if err := api.DecodeRequired(r, &input, "object", "recordId"); err != nil {
+		return nil, err
+	}
+	schema, err := a.schema(r.Context(), input.Object)
+	if err != nil {
+		return nil, err
+	}
+	data, err := a.entriesPDF(r.Context(), caller, *f, []forms.Entry{*e})
+	if err != nil {
+		return nil, err
+	}
+	attached, err := a.newRecordService(caller).Attach(r.Context(), *schema, input.RecordID,
+		records.Upload{Bytes: data, Filename: entryFilename(*f, *e), DeclaredType: "application/pdf"})
+	if err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditFileAttached, AuditOptions{Target: schema.APIName, TargetID: input.RecordID,
+		Detail: map[string]any{
+			"filename": attached.Attachment.Filename, "size": attached.Attachment.Size,
+			"sha256": attached.SHA256, "deduplicated": attached.Deduplicated,
+			"form": f.Slug, "entry": e.ID,
+		}})
+	return attached.Attachment, nil
 }

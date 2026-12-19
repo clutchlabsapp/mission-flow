@@ -8,6 +8,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
 func TestEntriesPrintAsPDF(t *testing.T) {
@@ -39,7 +40,7 @@ func TestEntriesPrintAsPDF(t *testing.T) {
 	for body, code := range map[string]int{
 		`{"ids":[]}`: http.StatusBadRequest,
 		`{"ids":["` + first + `","00000000-0000-4000-8000-000000000000"]}`: http.StatusNotFound,
-		`{"ids":["` + strings.Repeat(`x","`, MaxPrintedEntries) + `x"]}`:    http.StatusBadRequest,
+		`{"ids":["` + strings.Repeat(`x","`, MaxPrintedEntries) + `x"]}`:   http.StatusBadRequest,
 	} {
 		if w := callAs(t, a, admin, "POST", base+"/pdf", body, nil); w.Code != code {
 			t.Errorf("%.40s: %d, want %d", body, w.Code, code)
@@ -52,5 +53,37 @@ func TestEntriesPrintAsPDF(t *testing.T) {
 	}
 	if w := callAs(t, a, user, "POST", base+"/pdf", `{"ids":["`+first+`"]}`, nil); w.Code != http.StatusForbidden {
 		t.Errorf("someone the form doesn't name printed entries: %d", w.Code)
+	}
+}
+
+func TestAnEntrysPDFCanBeSavedToARecord(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	var made formSummary
+	callAs(t, a, admin, "POST", "/api/admin/forms", signUp, &made)
+	callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Ann"}}`, nil)
+	base := "/api/entry-forms/" + made.ID + "/entries"
+	var page entryPage
+	callAs(t, a, admin, "GET", base, "", &page)
+	save := base + "/" + page.Entries[0].ID + "/pdf/save"
+	var person records.Record
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Ann"}}`, &person)
+
+	var saved records.Attachment
+	if w := callAs(t, a, admin, "POST", save, `{"object":"person","recordId":"`+person.ID+`"}`, &saved); w.Code != 200 ||
+		saved.ContentType != "application/pdf" || !strings.HasPrefix(saved.Filename, "sign-up-") {
+		t.Fatalf("save: %d %s", w.Code, w.Body)
+	}
+	var list []records.Attachment
+	if callAs(t, a, admin, "GET", "/api/records/person/"+person.ID+"/attachments", "", &list); len(list) != 1 {
+		t.Errorf("the record's files: %+v", list)
+	}
+	if w := callAs(t, a, admin, "POST", save, `{"object":"person","recordId":"00000000-0000-4000-8000-000000000000"}`, nil); w.Code != http.StatusNotFound {
+		t.Errorf("a missing record: %d", w.Code)
+	}
+	if w := callAs(t, a, admin, "POST", save, `{"object":"nothing","recordId":"`+person.ID+`"}`, nil); w.Code != http.StatusNotFound {
+		t.Errorf("a missing object: %d", w.Code)
 	}
 }
