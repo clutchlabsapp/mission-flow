@@ -5,6 +5,7 @@ import { downloadSpec, vegaLiteExport } from '../export'
 import { groupLabel } from '../groups'
 import { session } from '../session'
 import { preference } from '../theme'
+import CheckedOnlyNote from './CheckedOnlyNote.vue'
 import ViewTable from './ViewTable.vue'
 import type { DashboardTile, ObjectDetail, TileResult, ViewGroup } from '../types'
 
@@ -113,6 +114,8 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
       <router-link v-if="result?.viewName" class="muted" :to="`/views/${tile.viewId}`">Open view</router-link>
     </div>
 
+    <!-- A table says so itself. -->
+    <CheckedOnlyNote v-if="!result?.error && tile.kind !== 'table' && result?.page?.checkedOnly" :checked="result.page.checkedOnly" />
     <div v-if="result?.error" class="alert alert-danger" style="margin: 0">{{ result.error }}</div>
 
     <template v-else-if="tile.kind === 'metric'">

@@ -35,7 +35,7 @@ function setPicked(key: 'show' | 'expose', names: string[]) {
 const objectLabel = (object?: string) => session.objects.find((o) => o.apiName === object)?.label ?? 'record'
 
 // How a rule may compare a field of each kind; the server allows the same.
-const opWords: Record<FilterOperator, string> = {
+const opWords: Partial<Record<FilterOperator, string>> = {
   eq: 'equals', ne: 'does not equal', lt: 'is less than', lte: 'is at most', gt: 'is more than', gte: 'is at least',
   contains: 'contains', startsWith: 'starts with', includes: 'includes', isNull: 'is blank', notNull: 'is not blank',
 }
@@ -108,14 +108,17 @@ const inputType = (field?: FieldDef) =>
 <script lang="ts">
 // Each object's fields that can label a choice or be tested, loaded once
 // and shared.
-const cache = reactive<{ of: Record<string, FieldDef[]> }>({ of: {} })
+const cache = reactive<{ of: Record<string, FieldDef[]>; private: Record<string, boolean> }>({ of: {}, private: {} })
 function useObjectFields() {
   return {
     of: cache.of,
+    /** Objects whose records only their owners see: never offered here. */
+    private: cache.private,
     async load(object?: string) {
       if (!object || cache.of[object]) return
       const detail = await api.get<ObjectDetail>(`/metadata/objects/${object}`)
       cache.of[object] = detail.schema.fields.filter((f) => !f.encrypted && f.type !== 'repeat')
+      cache.private[object] = detail.schema.sharingModel === 'private'
     },
   }
 }
@@ -128,6 +131,10 @@ function useObjectFields() {
       <select :id="`${idPrefix}-object`" class="form-select" v-model="field.referenceTo" :disabled="locked">
         <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
       </select>
+      <div v-if="field.referenceTo && fields.private[field.referenceTo]" class="help" style="color: var(--danger)">
+        {{ session.objects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'These records' }} are private, so a public
+        form never offers them and won't save with this lookup. Pick another object, or change its sharing model.
+      </div>
     </div>
     <div class="field" style="grid-column: span 2">
       <div class="label">

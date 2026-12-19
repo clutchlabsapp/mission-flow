@@ -1,0 +1,94 @@
+package seed
+
+import (
+	"context"
+	"slices"
+	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+)
+
+// An upgrade adds starter fields that came after an install was seeded.
+// Each runs once: a setting records that it ran, so a field an admin
+// deletes afterwards stays deleted.
+type upgrade struct {
+	setting string
+	object  string
+	fields  []string
+	// after is the layout field the new fields go after, if it is there.
+	after string
+}
+
+var upgrades = []upgrade{
+	{setting: "starter.pronouns", object: "person", fields: []string{"pronouns", "namePronunciation"}, after: "lastName"},
+}
+
+// Upgrade adds to existing installs the starter fields they don't have yet.
+func (s Seeder) Upgrade(ctx context.Context) error {
+	for _, u := range upgrades {
+		if err := s.upgrade(ctx, u); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s Seeder) upgrade(ctx context.Context, u upgrade) error {
+	var done bool
+	if _, _, found, err := store.Setting(ctx, s.DB, u.setting, &done); err != nil || found {
+		return err
+	}
+	if err := s.addFields(ctx, u); err != nil {
+		return err
+	}
+	return store.SaveSetting(ctx, s.DB.Write, s.DB, u.setting, true, nil, time.Now())
+}
+
+func (s Seeder) addFields(ctx context.Context, u upgrade) error {
+	schema, err := store.Schema(ctx, s.DB, u.object)
+	if err != nil || schema == nil {
+		return err
+	}
+	var starter meta.ObjectSchema
+	for _, o := range Objects() {
+		if o.APIName == u.object {
+			starter = o
+		}
+	}
+	var added []string
+	for _, name := range u.fields {
+		field, ok := starter.Field(name)
+		if _, has := schema.Field(name); !ok || has {
+			continue
+		}
+		schema.Fields = append(schema.Fields, field)
+		added = append(added, name)
+	}
+	if len(added) == 0 {
+		return nil
+	}
+	if _, err := (objects.Admin{DB: s.DB, Cipher: s.Cipher, Log: s.Log}).Update(ctx, *schema); err != nil {
+		return err
+	}
+	s.Log.Info("added starter fields", "object", u.object, "fields", added)
+	layout, err := store.DefaultLayout(ctx, s.DB, u.object)
+	if err != nil || layout == nil || len(layout.Sections) == 0 {
+		return err
+	}
+	refs := make([]meta.LayoutFieldRef, len(added))
+	for i, name := range added {
+		refs[i] = meta.LayoutFieldRef{FieldAPIName: name}
+	}
+	section, at := 0, len(layout.Sections[0].Fields)
+	for i, sec := range layout.Sections {
+		if j := slices.IndexFunc(sec.Fields, func(f meta.LayoutFieldRef) bool { return f.FieldAPIName == u.after }); j >= 0 {
+			section, at = i, j+1
+			break
+		}
+	}
+	fields := layout.Sections[section].Fields
+	layout.Sections[section].Fields = slices.Insert(fields, at, refs...)
+	return store.SaveLayout(ctx, s.DB, u.object, u.object+" Layout", *layout)
+}

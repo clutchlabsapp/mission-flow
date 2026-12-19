@@ -41,10 +41,11 @@ type Summarizer struct {
 	Query  Query
 }
 
-// Validate refuses a definition that cannot be summarized. Grouping happens
-// in SQL, so a field must be stored: formulas and encrypted values have
-// nothing to group on. Hidden fields are refused, not dropped, so a summary
-// never implies a value its reader cannot see.
+// Validate refuses a definition that cannot be summarized. Encrypted values
+// have nothing to group on. Formulas can be, though not in SQL: a summary of
+// one is worked out over records read, see workedOut. Hidden fields are
+// refused, not dropped, so a summary never implies a value its reader
+// cannot see.
 func (s Summarizer) Validate(definition meta.ViewDef) error {
 	if len(definition.SummarizeBy) > meta.MaximumGroupings {
 		return api.Fail(http.StatusBadRequest, fmt.Sprintf("A view can be summarized by at most %d fields", meta.MaximumGroupings))
@@ -70,7 +71,8 @@ func (s Summarizer) Validate(definition meta.ViewDef) error {
 		if err != nil {
 			return err
 		}
-		if aggregate.Function != meta.AggCount && (field == nil || !isNumberType(field.Type)) {
+		// A formula that does not say what it gives may give numbers.
+		if aggregate.Function != meta.AggCount && (field == nil || !isNumberType(field.ValueType()) && field.ValueType() != meta.TypeFormula) {
 			return api.Fail(http.StatusBadRequest, fmt.Sprintf("%s needs a number field, and '%s' is not one", name, *aggregate.Field))
 		}
 	}
@@ -92,9 +94,6 @@ func (s Summarizer) storedField(name, verb string) (*meta.FieldDef, error) {
 	}
 	if s.Caller.FieldAccess(s.Schema.APIName, name) == meta.FieldHidden {
 		return nil, api.Fail(http.StatusForbidden, fmt.Sprintf("You cannot see '%s'", field.Label))
-	}
-	if field.IsComputed() {
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is calculated, so it cannot be used to %s", field.Label, verb))
 	}
 	if why := field.Incomparable(); why != "" {
 		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is %s, so it cannot be used to %s", field.Label, why, verb))

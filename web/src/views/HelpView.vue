@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TYPING_PAUSE } from '../typing'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -103,7 +104,7 @@ watch(query, (q) => {
     } catch (e) {
       error.value = (e as Error).message
     }
-  }, 250)
+  }, TYPING_PAUSE)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
@@ -151,7 +152,7 @@ const move = (delta: number) => act(async () => {
 
 const reset = () => act(async () => {
   const warning = page.value!.edited ? ' The changes made to it here are lost.' : ''
-  if (!confirm(`Put "${page.value!.title}" back to the version that came with Mission Flow?${warning}`)) return
+  if (!confirm(`Put "${page.value!.title}" back to the version that came with MissionFlow?${warning}`)) return
   page.value = await api.post<HelpPage>(`/admin/help/${page.value!.id}/reset`)
   await loadList()
 })
@@ -171,7 +172,7 @@ const remove = () => act(async () => {
   <div class="page-header">
     <div>
       <h1>Help</h1>
-      <div class="sub">How Mission Flow works, and how your organization uses it</div>
+      <div class="sub">How MissionFlow works, and how your organization uses it</div>
     </div>
     <button v-if="isAdmin && !editing" class="btn btn-outline-secondary" @click="startNew(null)">New top-level page</button>
   </div>
@@ -222,7 +223,7 @@ const remove = () => act(async () => {
           </div>
         </div>
         <div v-if="isAdmin && page.updateAvailable" class="alert alert-info">
-          A newer version of this page came with an update to Mission Flow. The changes made here are kept;
+          A newer version of this page came with an update to MissionFlow. The changes made here are kept;
           <strong>Reset to original</strong> takes the new version instead.
         </div>
         <div v-if="isAdmin && page.adminOnly" class="muted note">Only administrators see this page.</div>

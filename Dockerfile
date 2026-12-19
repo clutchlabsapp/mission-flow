@@ -1,11 +1,11 @@
-# The Mission Flow image: the API and the web app it serves, in one process.
+# The MissionFlow image: the API and the web app it serves, in one process.
 #
 #   docker build -t yourname/mission-flow:1.0 .
 #   docker push yourname/mission-flow:1.0
 #
-# It carries no proxy and no deployment settings: TLS (Caddy), credentials and
-# the rest come from docker-compose.yml or `docker run -e`, so one published
-# image serves every install. It runs on its own, too:
+# It carries no proxy and no deployment settings: TLS (your reverse proxy),
+# credentials and the rest come from docker-compose.yml or `docker run -e`, so
+# one published image serves every install. It runs on its own, too:
 #
 #   docker run -d -p 8080:8080 -v missionflow:/data yourname/mission-flow:1.0
 #
@@ -51,16 +51,20 @@ COPY docs/ ./internal/help/shipped/
 
 # Pure Go (the SQLite driver included), so the binary is static and the
 # runtime image needs no compiler libraries. -s -w drops debug symbols.
+# VERSION is the release number (1.2.3, from the release's tag); left empty,
+# the binary reports the number in its version package.
 ARG COMMIT=""
-RUN CGO_ENABLED=0 go build -trimpath \
-      -ldflags="-s -w -X github.com/clutchlabsapp/mission-flow/server/internal/version.Commit=${COMMIT}" \
-      -o /staging/App .
+ARG VERSION=""
+RUN pkg=github.com/clutchlabsapp/mission-flow/server/internal/version; \
+    flags="-s -w -X $pkg.Commit=${COMMIT}"; \
+    if [ -n "${VERSION}" ]; then flags="$flags -X $pkg.Number=${VERSION}"; fi; \
+    CGO_ENABLED=0 go build -trimpath -ldflags="$flags" -o /staging/App .
 
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
 
-LABEL org.opencontainers.image.title="Mission Flow" \
-      org.opencontainers.image.description="Mission Flow API and web app" \
+LABEL org.opencontainers.image.title="MissionFlow" \
+      org.opencontainers.image.description="MissionFlow API and web app" \
       org.opencontainers.image.source="https://github.com/clutchlabsapp/mission-flow" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 

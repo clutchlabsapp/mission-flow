@@ -49,7 +49,7 @@ func TestSigningInAndOut(t *testing.T) {
 	}
 
 	login := send(handler, "POST", "/api/auth/login", `{"email":"ADA@example.com","password":"correct-horse-9"}`)
-	want := `{"id":"` + adaID + `","email":"ada@example.com","name":"Ada","isAdmin":false,"isActive":true,"profileID":"` + profileID + `","profileName":"Standard User"}`
+	want := `{"id":"` + adaID + `","email":"ada@example.com","name":"Ada","isAdmin":false,"isActive":true,"profileID":"` + profileID + `","profileName":"Standard User","mfaEnabled":false,"mfaRequired":false,"pronouns":"","namePronunciation":""}`
 	if login.Code != 200 || login.Body.String() != want {
 		t.Fatal(login.Code, login.Body.String())
 	}

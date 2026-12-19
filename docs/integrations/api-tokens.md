@@ -1,50 +1,53 @@
 # API tokens
 
-An integration authenticates with a bearer token:
+An integration proves who it is with a bearer token, a long secret sent with
+each request:
 
 ```
 Authorization: Bearer mf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
-## Issuing one
+## Issuing a token
 
-**Setup → API tokens → New token.** A token needs a name and a **user to act
+**Setup › API tokens › New token.** A token needs a name and a **user to act
 as**.
 
 ![The API tokens screen listing two tokens, both acting as an Integration Service user](../images/admin-api-tokens.png)
 
-*Only a prefix of each token is shown — the full value appears once, when it is
-issued.*
+*The list shows only the start of each token. The full value appears once, when
+the token is issued.*
 
-That last part is the whole permission model: a token inherits its user's
-profile, and every check in the system applies to it unchanged. There is no
-separate set of integration permissions to keep in step with the real ones.
+The user to act as is all there is to a token's permissions. A token takes on
+its user's profile, and every check in the system applies to it unchanged. So
+there's no separate set of integration permissions to keep in step with the
+real ones.
 
-The usual arrangement is a dedicated user — call it *Integration* — with a
-profile granting only the objects that integration needs. Then the token's
-access is visible in the same place as everybody else's, and revoking it is the
-same as revoking a person's.
+Most organizations make a user just for this, such as *Integration*, with a
+profile granting only the objects that integration needs. Then you see the
+token's access in the same place as everybody else's, and you take it away the
+same way you would a person's.
 
 > A token issued for an administrator can do everything an administrator can,
 > including changing the schema. Point tokens at a limited user unless you have
 > a specific reason not to.
 
-**The plaintext is shown once.** Only a hash is stored, so a lost token cannot
-be recovered — issue a new one and revoke the old.
+**The full token is shown once.** MissionFlow stores only a scrambled form of
+it that can't be turned back, so you can't recover a lost token. Issue a new
+one and revoke the old.
 
-## Managing them
+## Managing tokens
 
 | | |
 | --- | --- |
-| **Deactivate** | Stops the token working, keeps the row for the record |
+| **Deactivate** | Stops the token working, and keeps it in the list for the record |
 | **Revoke** | Deletes it |
 | **Expires** | Optional date after which the token stops working |
-| **Last used** | Stamped at most every five minutes — enough to spot a token nobody calls |
+| **Last used** | Updated at most every 5 minutes, which is enough to spot a token nobody uses |
 
 Deactivating the token's user, or deleting it, also stops the token.
 
-## Scope
+## What a token can reach
 
-A token can call the whole API, not just the event feed, governed by its user's
-profile. That is what lets an integration read the feed and then write back —
-updating a record, creating a task — with one credential.
+A token can call the whole API, not just the event feed, within its user's
+profile. That's what lets an integration read the feed and then write back,
+such as updating a record or creating a task, with one token.

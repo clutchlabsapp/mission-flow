@@ -3,6 +3,7 @@ package records
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -75,6 +76,7 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 	defer rows.Close()
 
 	entries := []HistoryEntry{}
+	deltas := []map[string]any{}
 	people := map[string]bool{}
 	for rows.Next() {
 		var (
@@ -91,7 +93,6 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 		if err := json.Unmarshal(raw, &delta); err != nil {
 			return HistoryPage{}, err
 		}
-		e.OldValue, e.NewValue = s.readableHistory(schema, delta["old"], e.Field), s.readableHistory(schema, delta["new"], e.Field)
 		if e.Field != nil {
 			if field, ok := schema.Field(*e.Field); ok {
 				e.FieldLabel = &field.Label
@@ -108,9 +109,49 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 			}
 		}
 		entries = append(entries, e)
+		deltas = append(deltas, delta)
 	}
 	if err := rows.Err(); err != nil {
 		return HistoryPage{}, err
+	}
+
+	// Lookups are stored as record ids, and picklists as their choices'
+	// values. History shows names and labels instead, so it reads "The Chen
+	// Family" rather than an id, and "Volunteer" rather than "volunteer".
+	wanted := map[string]map[string]bool{}
+	want := func(field string, value any) {
+		f, ok := schema.Field(field)
+		id, isText := value.(string)
+		if !ok || f.Type != meta.TypeReference || f.ReferenceTo == nil || !isText || !validID(id) {
+			return
+		}
+		if wanted[*f.ReferenceTo] == nil {
+			wanted[*f.ReferenceTo] = map[string]bool{}
+		}
+		wanted[*f.ReferenceTo][strings.ToUpper(id)] = true
+	}
+	for i, e := range entries {
+		for _, value := range []any{deltas[i]["old"], deltas[i]["new"]} {
+			if snapshot, ok := value.(map[string]any); ok {
+				for field, v := range snapshot {
+					want(field, v)
+				}
+			} else if e.Field != nil {
+				want(*e.Field, value)
+			}
+		}
+	}
+	records, err := s.namesByID(ctx, wanted)
+	if err != nil {
+		return HistoryPage{}, err
+	}
+	for i, e := range entries {
+		entries[i].OldValue = s.readableHistory(schema, deltas[i]["old"], e.Field, records)
+		entries[i].NewValue = s.readableHistory(schema, deltas[i]["new"], e.Field, records)
+		if e.Field != nil && e.ChangeType != "ownerChanged" {
+			entries[i].OldLabel = recordName(schema, *e.Field, deltas[i]["old"], records)
+			entries[i].NewLabel = recordName(schema, *e.Field, deltas[i]["new"], records)
+		}
 	}
 
 	names, err := s.userNames(ctx, people)
@@ -143,8 +184,10 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 
 // readableHistory opens an encrypted value. A snapshot, from a create or a
 // delete, loses its hidden fields and is keyed by label, since this is a
-// screen people read; a field since removed keeps its API name.
-func (s *Service) readableHistory(schema meta.ObjectSchema, value any, field *string) any {
+// screen people read; a field since removed keeps its API name. In a
+// snapshot, a lookup shows the name of the record it points at, when the
+// caller may see that record, and a picklist shows its choice's label.
+func (s *Service) readableHistory(schema meta.ObjectSchema, value any, field *string, records map[string]string) any {
 	snapshot, ok := value.(map[string]any)
 	if !ok {
 		if field == nil {
@@ -161,9 +204,67 @@ func (s *Service) readableHistory(schema meta.ObjectSchema, value any, field *st
 		if f, ok := schema.Field(key); ok {
 			name = f.Label
 		}
+		if label := recordName(schema, key, v, records); label != nil {
+			out[name] = *label
+			continue
+		}
 		out[name] = s.Cipher.Open(v, schema.APIName, key)
 	}
 	return out
+}
+
+// recordName is what a person reads for a stored lookup or picklist value:
+// the name of the record a lookup points at, or a choice's label. It is nil
+// for other fields, and when there is nothing better than the stored value
+// to show: a record that is gone or hidden from the caller, as in a lookup
+// column, or a choice since removed from the picklist.
+func recordName(schema meta.ObjectSchema, field string, value any, records map[string]string) *string {
+	f, ok := schema.Field(field)
+	if !ok {
+		return nil
+	}
+	switch f.Type {
+	case meta.TypeReference:
+		id, isText := value.(string)
+		if !isText || !validID(id) {
+			return nil
+		}
+		if name, found := records[strings.ToUpper(id)]; found {
+			return &name
+		}
+	case meta.TypePicklist:
+		if choice, isText := value.(string); isText {
+			if label, found := choiceLabel(f, choice); found {
+				return &label
+			}
+		}
+	case meta.TypeMultipicklist:
+		list, isList := value.([]any)
+		if !isList || len(list) == 0 {
+			return nil
+		}
+		labels := make([]string, len(list))
+		for i, item := range list {
+			choice := meta.DisplayString(item)
+			labels[i] = choice
+			if label, found := choiceLabel(f, choice); found {
+				labels[i] = label
+			}
+		}
+		joined := strings.Join(labels, "; ")
+		return &joined
+	}
+	return nil
+}
+
+// choiceLabel is the label of one of a picklist's choices.
+func choiceLabel(field meta.FieldDef, value string) (string, bool) {
+	for _, choice := range field.PicklistValues {
+		if choice.Value == value && choice.Label != "" {
+			return choice.Label, true
+		}
+	}
+	return "", false
 }
 
 // userNames names the users with these ids, in one query.

@@ -203,3 +203,19 @@ func TestSignedInAs(t *testing.T) {
 		t.Errorf("no id token: %q", got)
 	}
 }
+
+func TestSMTPSendsAttachments(t *testing.T) {
+	server := &fakeSMTP{}
+	account := Account{Name: "Relay", FromAddress: "hello@example.org", Provider: SMTP,
+		Settings: Settings{Host: "localhost", Port: 25, Security: NoTLS}}
+	m := message()
+	m.Attachments = []Attachment{{Filename: "entry.pdf", ContentType: "application/pdf", Data: []byte("%PDF-1.4 hello")}}
+	if err := (SMTPSender{Dial: server.dial}).Send(context.Background(), account, m); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Thanks, Ada.", `filename="entry.pdf"`, "Content-Type: application/pdf"} {
+		if !strings.Contains(server.data, want) {
+			t.Errorf("missing %q in:\n%s", want, server.data)
+		}
+	}
+}

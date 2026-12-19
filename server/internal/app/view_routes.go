@@ -247,8 +247,14 @@ func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition 
 		}
 	}
 	for _, filter := range definition.Filters {
-		if _, ok := schema.Field(filter.Field); !ok && !records.IsSystemField(filter.Field) {
+		field, ok := schema.Field(filter.Field)
+		if !ok && !records.IsSystemField(filter.Field) {
 			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown filter field '%s'", filter.Field))
+		}
+		if filter.Op.IsRelativeDate() {
+			if err := records.CheckDateFilter(filter, field, !ok); err != nil {
+				return err
+			}
 		}
 	}
 	// An encrypted value is different every time it is stored, so the
@@ -288,8 +294,8 @@ type viewResult struct {
 	// Fields is every field a view of a form's entries can use, which has
 	// no object to look them up on.
 	Fields []meta.FieldDef `json:"fields,omitempty"`
-	// Labels names the records a form view's lookup answers point at, by
-	// id, for its group headings.
+	// Labels names the records that lookup groups point at, by group key,
+	// for the group headings.
 	Labels  map[string]string `json:"labels,omitempty"`
 	Page    records.Page      `json:"page"`
 	Summary *records.Summary  `json:"summary,omitempty"`
@@ -318,8 +324,8 @@ func (a *App) previewView(r *http.Request) (any, error) {
 
 // executeView runs a definition. ?search= narrows it and ?sortField= with
 // ?sortDirection= reorders it, as typed or clicked on a list screen,
-// without changing it. A click on a column the database cannot order by
-// is ignored.
+// without changing it. A click on a column that has no order, such as an
+// encrypted one, is ignored.
 func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta.ViewDef) (any, error) {
 	if definition.Form != nil {
 		search, sort, page := formViewQuery(r)
@@ -339,7 +345,7 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 	}
 	if field := params.Get("sortField"); field != "" {
 		stored, ok := schema.Field(field)
-		sortable := ok && !stored.IsComputed() && stored.Incomparable() == "" &&
+		sortable := ok && stored.Incomparable() == "" &&
 			caller.FieldAccess(schema.APIName, field) != meta.FieldHidden
 		if records.IsSystemField(field) || sortable {
 			query.SortField, query.SortDirection = field, meta.Asc
@@ -356,8 +362,12 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 	if err != nil {
 		return nil, err
 	}
+	labels, err := service.GroupLabels(r.Context(), schema, definition.SummarizeBy, summary)
+	if err != nil {
+		return nil, err
+	}
 	return viewResult{Definition: definition, Columns: records.ColumnFields(definition.Columns, schema, schemas, caller),
-		Page: result, Summary: summary}, nil
+		Labels: labels, Page: result, Summary: summary}, nil
 }
 
 // viewExported records that someone took a view's rows away as a file.

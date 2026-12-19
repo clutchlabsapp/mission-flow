@@ -130,6 +130,40 @@ func TestFiltersMatchOnBothEngines(t *testing.T) {
 	}
 }
 
+func TestDateFiltersCountFromToday(t *testing.T) {
+	d := testDB(t)
+	seedDeals(t, d)
+	cases := []struct {
+		now    time.Time
+		filter meta.ViewFilter
+		want   string
+	}{
+		{time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpLastDays, Value: 7.0}, "Alpha"},
+		{time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpNextDays, Value: "30"}, "Bravo"},
+		{time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpThisMonth}, "Alpha"},
+		{time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpThisYear}, "Alpha,Bravo"},
+		{time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpBeforeToday}, "Alpha,Charlie"},
+		{time.Date(2026, 1, 10, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpAfterToday}, "Bravo"},
+		{time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "close", Op: meta.OpToday}, "Alpha"},
+		{time.Date(2026, 3, 3, 18, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "createdAt", Op: meta.OpToday}, "Charlie"},
+		{time.Date(2026, 3, 3, 18, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "createdAt", Op: meta.OpLastDays, Value: 1.0}, "Bravo,Charlie"},
+		{time.Date(2026, 3, 3, 18, 0, 0, 0, time.UTC), meta.ViewFilter{Field: "createdAt", Op: meta.OpAfterToday}, "Delta,Echo alphabet"},
+	}
+	for _, c := range cases {
+		q := Query{Schema: deals, Dialect: Dialect{Flavor: d.Flavor}, Now: c.now}
+		clause, err := q.Clause(c.filter)
+		if err != nil {
+			t.Errorf("%+v: %v", c.filter, err)
+			continue
+		}
+		got := names(t, d, clause, sqlq.Frag{})
+		sort.Strings(got)
+		if strings.Join(got, ",") != c.want {
+			t.Errorf("%+v on %s = %v, want %s", c.filter, c.now.Format(meta.DateLayout), got, c.want)
+		}
+	}
+}
+
 func TestFiltersRefuseWhatCannotBeCompared(t *testing.T) {
 	q := Query{Schema: deals, Dialect: Dialect{Flavor: db.SQLite}}
 	for filter, reason := range map[meta.ViewFilter]string{
@@ -137,6 +171,9 @@ func TestFiltersRefuseWhatCannotBeCompared(t *testing.T) {
 		{Field: "nope", Op: meta.OpEq}:                         "Unknown field 'nope' on deal",
 		{Field: "ownerId", Op: meta.OpEq, Value: "not-an-id"}:  "'not-an-id' is not a record id",
 		{Field: "createdAt", Op: meta.OpLt, Value: "tomorrow"}: "'tomorrow' is not a date",
+		{Field: "name", Op: meta.OpThisWeek}:                   "'Name' is not a date, so it cannot be compared with today",
+		{Field: "id", Op: meta.OpToday}:                        "'id' is not a date, so it cannot be compared with today",
+		{Field: "close", Op: meta.OpNextDays, Value: "soon"}:   "'nextDays' needs a whole number of days from 0 to 3660",
 	} {
 		if _, err := q.Clause(filter); err == nil || err.Error() != reason {
 			t.Errorf("%+v: %v, want %q", filter, err, reason)

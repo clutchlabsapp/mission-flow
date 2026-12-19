@@ -111,9 +111,25 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 	} else if err := auth.CheckPassword(admin.Password); err != nil {
 		return false, fmt.Errorf("ADMIN_PASSWORD can't be used: %v", err)
 	}
-	saved, err := store.Layouts(ctx, s.DB)
+	if err := s.schema(ctx); err != nil {
+		return false, err
+	}
+	// The first administrator is on the built-in Admin profile, which a
+	// migration made.
+	adminID, err := store.AdminProfileID(ctx, s.DB)
 	if err != nil {
 		return false, err
+	}
+	return true, s.admin(ctx, admin, &adminID, generated)
+}
+
+// profiles adds the starter profiles missing by name.
+// schema loads the starter objects, their layouts, and the starter
+// profiles, skipping any that are already there.
+func (s Seeder) schema(ctx context.Context) error {
+	saved, err := store.Layouts(ctx, s.DB)
+	if err != nil {
+		return err
 	}
 	hasLayout := map[string]bool{}
 	for _, layout := range saved {
@@ -124,7 +140,7 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 	for _, schema := range Objects() {
 		existing, err := store.Schema(ctx, s.DB, schema.APIName)
 		if err != nil {
-			return false, err
+			return err
 		}
 		if existing != nil {
 			continue
@@ -133,27 +149,39 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 		// view, which takes its columns from the layout.
 		if layout, ok := layouts[schema.APIName]; ok && !hasLayout[schema.APIName] {
 			if err := store.SaveLayout(ctx, s.DB, schema.APIName, schema.APIName+" Layout", layout); err != nil {
-				return false, err
+				return err
 			}
 		}
 		if err := objectAdmin.Create(ctx, schema); err != nil {
-			return false, err
+			return err
 		}
 		s.Log.Info("seeded object", "object", schema.APIName)
 	}
-	standardID, err := s.profiles(ctx)
-	if err != nil {
-		return false, err
-	}
-	return true, s.admin(ctx, admin, standardID, generated)
+	return s.profiles(ctx)
 }
 
-// profiles adds the starter profiles missing by name, and returns the
-// standard one's id.
-func (s Seeder) profiles(ctx context.Context) (*string, error) {
+// Unclaimed readies a database nobody has signed up to yet, for the desktop
+// app: the starter schema and profiles, but no administrator, since the
+// person who installed the app makes their own on its first-run screen. The
+// built-in Admin profile doesn't require two-step sign-in on one computer;
+// an administrator can turn that on in Setup. A database with users is left
+// alone.
+func (s Seeder) Unclaimed(ctx context.Context) error {
+	users, err := store.Users(ctx, s.DB)
+	if err != nil || len(users) > 0 {
+		return err
+	}
+	if err := s.schema(ctx); err != nil {
+		return err
+	}
+	_, err = s.DB.Write.ExecContext(ctx, "UPDATE profiles SET require_mfa = FALSE WHERE builtin = 'admin'")
+	return err
+}
+
+func (s Seeder) profiles(ctx context.Context) error {
 	existing, err := store.Profiles(ctx, s.DB)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	byName := map[string]string{}
 	for _, p := range existing {
@@ -164,15 +192,12 @@ func (s Seeder) profiles(ctx context.Context) (*string, error) {
 			continue
 		}
 		if err := store.SaveProfile(ctx, s.DB, &p); err != nil {
-			return nil, err
+			return err
 		}
 		byName[p.Name] = p.ID
 		s.Log.Info("seeded profile", "profile", p.Name)
 	}
-	if id, ok := byName[StandardProfile]; ok {
-		return &id, nil
-	}
-	return nil, nil
+	return nil
 }
 
 func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string, generated bool) error {

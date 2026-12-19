@@ -29,8 +29,11 @@ type Config struct {
 	EventRetentionDays int
 	EventLagSeconds    float64
 	// EmailLogOnly is EMAIL_DELIVERY=log: email is logged, marked sent, and
-	// never handed to a provider, for trying Mission Flow out.
+	// never handed to a provider, for trying MissionFlow out.
 	EmailLogOnly bool
+	// FormsNeedSignIn is FORMS_NEED_SIGN_IN: forms are only for people
+	// signed in, as in the desktop app, where nobody else can reach them.
+	FormsNeedSignIn bool
 }
 
 // FromEnvironment reads the settings through getenv, usually os.Getenv.
@@ -43,6 +46,7 @@ func FromEnvironment(getenv func(string) string) Config {
 		EventRetentionDays: max(intOr(getenv("EVENT_RETENTION_DAYS"), 7), 1),
 		EventLagSeconds:    max(floatOr(getenv("EVENT_LAG_SECONDS"), 5), 0),
 		EmailLogOnly:       strings.EqualFold(getenv("EMAIL_DELIVERY"), "log"),
+		FormsNeedSignIn:    IsTrue(getenv("FORMS_NEED_SIGN_IN")),
 	}
 	if c.DatabaseURL == "" {
 		c.DatabaseURL = db.DefaultURL

@@ -55,6 +55,12 @@ func (a *App) newRecordService(caller *auth.Context) *records.Service {
 	}
 }
 
+// SystemRecordService is the record service acting as the server itself,
+// for background work such as recounting roll-ups, with plugins' checks.
+func (a *App) SystemRecordService() *records.Service {
+	return a.newRecordService(&auth.Context{Name: "MissionFlow", IsAdmin: true})
+}
+
 // recordInput is a create or update: the values, and optionally an owner.
 type recordInput struct {
 	Data    meta.Data `json:"data"`
@@ -165,7 +171,10 @@ func (a *App) relatedRecords(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if layout == nil {
-		generated := meta.GeneratedLayout(schema)
+		generated, err := a.generatedLayout(ctx, schema)
+		if err != nil {
+			return nil, err
+		}
 		layout = &generated
 	}
 	schemas, err := service.Schemas(ctx)

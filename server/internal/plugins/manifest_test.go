@@ -42,7 +42,7 @@ func TestManifestsAreChecked(t *testing.T) {
 		"schedule":     {`"setup":`, `"logic":{"entry":"logic/index.ts","schedules":[{"name":"n","every":"week"}]},"setup":`, "every \"hour\""},
 		"sched name":   {`"setup":`, `"logic":{"entry":"logic/index.ts","schedules":[{"name":"9x","every":"day"}]},"setup":`, "letters"},
 		"unknown":      {`"setup":`, `"sneaky":true,"setup":`, "not valid"},
-		"too new":      {`"setup":`, `"minMissionFlowVersion":"99.0.0","setup":`, "needs Mission Flow 99.0.0"},
+		"too new":      {`"setup":`, `"minMissionFlowVersion":"99.0.0","setup":`, "needs MissionFlow 99.0.0"},
 		"bad minimum":  {`"setup":`, `"minMissionFlowVersion":"soon","setup":`, "look like 0.1.0"},
 	}
 	if _, err := ParseManifest([]byte(strings.Replace(goodManifest, `"setup":`, `"minMissionFlowVersion":"0.0.1","setup":`, 1))); err != nil {

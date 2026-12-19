@@ -112,6 +112,11 @@ func (w *Worker) deliver(ctx context.Context, m Message, accounts map[string]*Ac
 	case !account.IsReady():
 		return PermanentError{errors.New("the account " + account.Name + " is missing its password, key or sign-in")}
 	}
+	attachments, err := w.Outbox.Attachments(ctx, m.ID)
+	if err != nil {
+		return err
+	}
+	m.Attachments = attachments
 	return w.Sender.Send(ctx, *account, m)
 }
 

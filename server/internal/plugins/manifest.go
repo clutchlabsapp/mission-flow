@@ -1,13 +1,13 @@
 // Package plugins installs plugins: packages anyone can publish in a git
 // repository, which an administrator installs by its address. A plugin's
 // repository holds a manifest, mission-flow-plugin.json, at its root, and
-// tagged releases. Mission Flow pins the exact commit it installed, so a
+// tagged releases. MissionFlow pins the exact commit it installed, so a
 // release that changes later cannot slip in unnoticed.
 //
 // A plugin adds setup, which runs no code, and logic: JavaScript or
 // TypeScript that runs in a locked box (see jsvm) and reaches data only
 // through the permissions the administrator approved. Its logic can also
-// draw screens: pages in Mission Flow's navigation, described by the code on
+// draw screens: pages in MissionFlow's navigation, described by the code on
 // the server and drawn by the web app with its own components.
 package plugins
 
@@ -43,7 +43,7 @@ type Manifest struct {
 	Description string `json:"description,omitempty"`
 	Author      string `json:"author,omitempty"`
 	Homepage    string `json:"homepage,omitempty"`
-	// MinMissionFlowVersion is the oldest Mission Flow the plugin works
+	// MinMissionFlowVersion is the oldest MissionFlow the plugin works
 	// with, such as 0.1.0. A newer one is assumed to work too.
 	MinMissionFlowVersion string `json:"minMissionFlowVersion,omitempty"`
 	// Permissions are what the plugin's logic may do, such as
@@ -83,7 +83,7 @@ const (
 func (s Screen) ForEveryone() bool { return s.Audience == AudienceEveryone }
 
 // Logic is a plugin's code: an entry file, inside a folder of the
-// repository, and the moments Mission Flow calls what it exports.
+// repository, and the moments MissionFlow calls what it exports.
 type Logic struct {
 	// Entry is the file the code starts from, such as logic/index.ts. Every
 	// file it imports must be in the same folder or below.
@@ -125,7 +125,7 @@ var (
 	permissionPattern = regexp.MustCompile(`^(records\.(read|write)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
 )
 
-// reservedIDs would read as Mission Flow's own.
+// reservedIDs would read as MissionFlow's own.
 var reservedIDs = []string{"mf", "mission", "missionflow", "system", "admin", "api", "core", "plugin", "plugins"}
 
 // ParseManifest reads and checks a manifest.
@@ -143,7 +143,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 func (m Manifest) Check() error {
 	switch {
 	case m.Format != Format:
-		return fail("This plugin is written for manifest format %d; this Mission Flow reads format %d", m.Format, Format)
+		return fail("This plugin is written for manifest format %d; this MissionFlow reads format %d", m.Format, Format)
 	case !idPattern.MatchString(m.ID):
 		return fail("The plugin id must be 2-20 lowercase letters and numbers, starting with a letter")
 	case slices.Contains(reservedIDs, m.ID):
@@ -155,7 +155,7 @@ func (m Manifest) Check() error {
 	case m.MinMissionFlowVersion != "" && !versionValid(m.MinMissionFlowVersion):
 		return fail("minMissionFlowVersion must look like 0.1.0")
 	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
-		return fail("This plugin needs Mission Flow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
+		return fail("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Screens) > 0 && m.Logic == nil:
 		return fail("A plugin's screens are drawn by its logic: add logic with an entry file")
 	case len(m.Setup.Objects) == 0 && m.Logic == nil:

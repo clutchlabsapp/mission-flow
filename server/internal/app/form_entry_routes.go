@@ -20,6 +20,9 @@ func (a *App) formEntryRoutes(router *api.Router) {
 	router.Handle("GET /api/entry-forms/{id}/entries/{entry}", a.formEntry)
 	router.Handle("PATCH /api/entry-forms/{id}/entries/{entry}", a.updateFormEntry)
 	router.Handle("DELETE /api/entry-forms/{id}/entries/{entry}", a.deleteFormEntry)
+	router.HandleWriter("GET /api/entry-forms/{id}/entries/{entry}/pdf", a.formEntryPDF)
+	router.HandleWriter("POST /api/entry-forms/{id}/entries/pdf", a.formEntriesPDF)
+	router.Handle("POST /api/entry-forms/{id}/entries/{entry}/pdf/save", a.saveEntryPDF)
 }
 
 // entryForms are the forms whose entries the caller may see, by name.

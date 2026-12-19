@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { afterTyping } from '../typing'
 import { api } from '../api'
 import type { LookupChoices } from '../types'
 
@@ -24,27 +25,49 @@ const labelled = ref('')
 const more = ref(false)
 const failed = ref('')
 
+// Each search is numbered, so an answer that arrives after a newer search
+// has started is dropped rather than shown over it.
+let sequence = 0
 async function search() {
-  failed.value = ''
+  const mine = ++sequence
   try {
+    let found: { choices: { id: string; label: string }[]; more: boolean }
     if (props.find) {
-      const found = await props.find(term.value)
-      results.value = found.choices
-      more.value = found.more
+      found = await props.find(term.value)
     } else {
-      results.value = await api.get<{ id: string; label: string }[]>(
+      const choices = await api.get<{ id: string; label: string }[]>(
         `/lookup/${props.referenceTo}?q=${encodeURIComponent(term.value)}`,
       )
-      more.value = false
+      found = { choices, more: false }
     }
+    if (mine !== sequence) return
+    results.value = found.choices
+    more.value = found.more
+    failed.value = ''
   } catch (e) {
+    if (mine !== sequence) return
     results.value = []
     failed.value = (e as Error).message
   }
   open.value = true
 }
 
+// Typing searches once the person pauses; focusing the box searches at once.
+const searchAfterTyping = afterTyping(search)
+function searchNow() {
+  searchAfterTyping.cancel()
+  search()
+}
+function close() {
+  searchAfterTyping.cancel()
+  sequence++
+  open.value = false
+}
+onBeforeUnmount(() => searchAfterTyping.cancel())
+
 function choose(result: { id: string; label: string }) {
+  searchAfterTyping.cancel()
+  sequence++
   selectedLabel.value = result.label
   labelled.value = result.id
   term.value = result.label
@@ -104,9 +127,9 @@ watch(() => props.modelValue, loadCurrent)
         :disabled="disabled"
         type="text"
         placeholder="Search…"
-        @input="search"
-        @focus="search"
-        @blur="open = false"
+        @input="searchAfterTyping()"
+        @focus="searchNow"
+        @blur="close"
       />
       <button v-if="modelValue" class="btn btn-outline-secondary" type="button" :disabled="disabled" @click="clear">×</button>
     </div>

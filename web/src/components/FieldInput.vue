@@ -57,7 +57,7 @@ const isBlank = (v: unknown) =>
 const localError = computed<string | null>(() => {
   if (!touched.value || props.disabled) return null
   const { field } = props
-  if (field.type === 'autoNumber' || field.type === 'formula' || field.type === 'checkbox') return null
+  if (field.type === 'autoNumber' || field.type === 'formula' || field.type === 'rollup' || field.type === 'checkbox') return null
   // A section's rows check themselves, field by field.
   if (field.type === 'repeat') return null
   const v = props.modelValue
@@ -111,9 +111,9 @@ const localDateTime = computed({
       @update:model-value="emit('update:modelValue', $event)"
     />
 
-    <output v-else-if="field.type === 'formula'" :id="inputId" class="form-control calculated" aria-live="polite">
+    <output v-else-if="field.type === 'formula' || field.type === 'rollup'" :id="inputId" class="form-control calculated" aria-live="polite">
       <FieldValue v-if="!isBlank(modelValue)" :field="field" :value="modelValue" />
-      <span v-else class="muted">Calculated</span>
+      <span v-else class="muted">{{ field.type === 'rollup' ? 'Counted from related records' : 'Calculated' }}</span>
     </output>
 
     <textarea v-else-if="field.type === 'textarea'" :id="inputId" class="form-control" v-model="value as string" :disabled="disabled" />

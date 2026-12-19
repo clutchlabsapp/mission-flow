@@ -16,3 +16,6 @@ server/internal/webapp/site/*
 # copied from docs/ at build time, so only the placeholder is committed.
 server/internal/help/shipped/*
 !server/internal/help/shipped/.placeholder
+
+# Windows icon and version resources, made by the release workflow.
+server/cmd/desktop/*.syso

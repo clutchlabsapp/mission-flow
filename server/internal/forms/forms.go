@@ -135,7 +135,7 @@ type Definition struct {
 
 // ConfirmationEmail is the message a form sends each person who fills it
 // in, to the address they gave. It is the same for everyone: plain text,
-// with no answers merged in.
+// with no answers merged in, though it can carry a PDF of their answers.
 type ConfirmationEmail struct {
 	// AccountID is the email account it is sent from.
 	AccountID string `json:"accountId"`
@@ -143,6 +143,8 @@ type ConfirmationEmail struct {
 	ToQuestion string `json:"toQuestion"`
 	Subject    string `json:"subject"`
 	Body       string `json:"body"`
+	// AttachPDF sends the person a PDF of what they filled in.
+	AttachPDF bool `json:"attachPdf,omitempty"`
 }
 
 // ConfirmationTo is the address an entry's confirmation goes to, or empty

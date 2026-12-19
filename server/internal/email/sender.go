@@ -1,6 +1,7 @@
 package email
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"log/slog"
@@ -77,6 +78,11 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 	}
 	msg.Subject(m.Subject)
 	msg.SetBodyString(mail.TypeTextPlain, m.Body)
+	for _, a := range m.Attachments {
+		if err := msg.AttachReader(a.Filename, bytes.NewReader(a.Data), mail.WithFileContentType(mail.ContentType(a.ContentType))); err != nil {
+			return PermanentError{err}
+		}
+	}
 	err = client.DialAndSendWithContext(ctx, msg)
 	var refused *mail.SendError
 	if errors.As(err, &refused) && !refused.IsTemp() && refusedOutright[refused.Reason] {
@@ -94,11 +100,11 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 var refusedOutright = map[mail.SendErrReason]bool{mail.ErrSMTPMailFrom: true, mail.ErrSMTPRcptTo: true, mail.ErrSMTPData: true}
 
 // LogSender sends nothing: it logs each message and reports it sent. It is
-// for trying Mission Flow out, set with EMAIL_DELIVERY=log.
+// for trying MissionFlow out, set with EMAIL_DELIVERY=log.
 type LogSender struct{ Log *slog.Logger }
 
 func (s LogSender) Send(_ context.Context, account Account, m Message) error {
 	s.Log.Info("email not sent (EMAIL_DELIVERY=log)", "account", account.Name, "from", m.FromAddress,
-		"to", m.ToAddress, "subject", m.Subject)
+		"to", m.ToAddress, "subject", m.Subject, "attachments", len(m.Attachments))
 	return nil
 }

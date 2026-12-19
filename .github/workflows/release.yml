@@ -1,0 +1,167 @@
+# When a GitHub release is published: builds the MissionFlow image and pushes
+# it to Docker Hub tagged with the release's version, and builds the desktop
+# app's Windows and Mac installers and attaches them to the release. The
+# version comes from the release's tag (v1.2.3 gives 1.2.3) and is built into
+# the app, so the image tag, the installers and the version the app reports
+# always agree.
+#
+# Needs, in the repository's Settings → Secrets and variables → Actions:
+#   secrets.DOCKERHUB_USERNAME  the Docker Hub account that pushes
+#   secrets.DOCKERHUB_TOKEN     a Docker Hub access token with Read & Write
+#   vars.DOCKERHUB_IMAGE        optional: the image name, if not clutchlabsapp/mission-flow.
+#                               A variable, not a secret: secrets aren't read here
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The tag must be a version: v1.2.3, or a pre-release such as v1.3.0-rc.1.
+      - name: Read the version from the release tag
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a version like v1.2.3"
+            exit 1
+          fi
+          echo "number=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # v1.2.3 is pushed as 1.2.3, 1.2, 1 and latest. A pre-release is pushed
+      # only under its own number, so nobody on latest gets it by surprise.
+      - name: Work out the image tags
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: docker.io/${{ vars.DOCKERHUB_IMAGE || 'clutchlabsapp/mission-flow' }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ github.event.release.tag_name }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ github.event.release.tag_name }}
+            type=semver,pattern={{major}},value=${{ github.event.release.tag_name }},enable=${{ !startsWith(github.event.release.tag_name, 'v0.') }}
+          flavor: |
+            latest=${{ !github.event.release.prerelease }}
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            VERSION=${{ steps.version.outputs.number }}
+            COMMIT=${{ steps.version.outputs.commit }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Records what went into the image, so it can be checked later.
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # The desktop app. The web app and docs are built into it the same way as
+  # the image.
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Build the installer
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a version like v1.2.3"
+            exit 1
+          fi
+          (cd web && npm ci)
+          make build-web build-docs
+          server/cmd/desktop/build/windows/build.sh "${TAG#v}" dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/
+          if-no-files-found: error
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Build the app
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a version like v1.2.3"
+            exit 1
+          fi
+          (cd web && npm ci)
+          make build-web build-docs
+          server/cmd/desktop/build/mac/bundle.sh "${TAG#v}" dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
+          path: dist/
+          if-no-files-found: error
+
+  # Attaches the installers to the release, with SHA256SUMS: the desktop
+  # app's updater checks every download against it before installing.
+  desktop-assets:
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd dist
+          sha256sum MissionFlow-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" MissionFlow-* SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"

@@ -3,6 +3,7 @@ package meta
 import (
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 func TestViewsTakeDefaults(t *testing.T) {
@@ -27,5 +28,41 @@ func TestAggregateKeys(t *testing.T) {
 	}
 	if got := (ViewAggregate{Function: AggCount}).Key(); got != "count" {
 		t.Error(got)
+	}
+}
+
+func TestDateRangesCountFromToday(t *testing.T) {
+	// A Wednesday, late in the day: the range is by its UTC date.
+	now := time.Date(2026, 12, 16, 23, 30, 0, 0, time.UTC)
+	cases := []struct {
+		filter   ViewFilter
+		from, to string
+	}{
+		{ViewFilter{Op: OpToday}, "2026-12-16", "2026-12-17"},
+		{ViewFilter{Op: OpLastDays, Value: 7.0}, "2026-12-09", "2026-12-17"},
+		{ViewFilter{Op: OpNextDays, Value: "30"}, "2026-12-16", "2027-01-16"},
+		{ViewFilter{Op: OpThisWeek}, "2026-12-14", "2026-12-21"},
+		{ViewFilter{Op: OpThisMonth}, "2026-12-01", "2027-01-01"},
+		{ViewFilter{Op: OpThisYear}, "2026-01-01", "2027-01-01"},
+		{ViewFilter{Op: OpBeforeToday}, "", "2026-12-16"},
+		{ViewFilter{Op: OpAfterToday}, "2026-12-17", ""},
+	}
+	for _, c := range cases {
+		from, to, err := c.filter.DateRange(now)
+		if err != nil || from != c.from || to != c.to {
+			t.Errorf("%s: %s to %s (%v), want %s to %s", c.filter.Op, from, to, err, c.from, c.to)
+		}
+	}
+	// A Sunday is the last day of its week.
+	if from, _, _ := (ViewFilter{Op: OpThisWeek}).DateRange(time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)); from != "2026-12-14" {
+		t.Errorf("Sunday's week starts %s", from)
+	}
+	for _, value := range []any{nil, "soon", -1.0, 2.5, 4000.0} {
+		if _, _, err := (ViewFilter{Op: OpLastDays, Value: value}).DateRange(now); err == nil {
+			t.Errorf("%v days was taken", value)
+		}
+	}
+	if _, _, err := (ViewFilter{Op: OpEq}).DateRange(now); err == nil {
+		t.Error("eq has no date range")
 	}
 }

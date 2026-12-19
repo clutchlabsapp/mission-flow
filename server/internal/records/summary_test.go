@@ -86,13 +86,11 @@ func TestSummariesRefuseWhatCannotBeGrouped(t *testing.T) {
 		code int
 	}{
 		{[]string{"a", "b", "c"}, nil, "A view can be summarized by at most 2 fields", http.StatusBadRequest},
-		{[]string{"score"}, nil, "'Score' is calculated, so it cannot be used to summarize by", http.StatusBadRequest},
 		{[]string{"tags"}, nil, "'Tags' holds several values, so it cannot be used to summarize by", http.StatusBadRequest},
 		{[]string{"amount"}, nil, "You cannot see 'Amount'", http.StatusForbidden},
 		{nil, []meta.ViewAggregate{{Function: meta.AggSum}}, "SUM needs a field", http.StatusBadRequest},
 		{nil, []meta.ViewAggregate{{Function: meta.AggSum, Field: &stage}}, "SUM needs a number field, and 'stage' is not one", http.StatusBadRequest},
 		{nil, []meta.ViewAggregate{{Function: meta.AggCount, Field: &secret}}, "'Secret' is encrypted, so it cannot be used to total", http.StatusBadRequest},
-		{nil, []meta.ViewAggregate{{Function: meta.AggMax, Field: &name}}, "'Score' is calculated, so it cannot be used to total", http.StatusBadRequest},
 	}
 	for _, c := range cases {
 		view := meta.NewViewDef("deal", nil)
@@ -109,5 +107,11 @@ func TestSummariesRefuseWhatCannotBeGrouped(t *testing.T) {
 	ok.SummarizeBy = []string{"createdAt"}
 	if err := s.Validate(ok); err != nil {
 		t.Errorf("system column: %v", err)
+	}
+	// A formula is worked out rather than refused.
+	ok.SummarizeBy = []string{"score"}
+	ok.Aggregates = []meta.ViewAggregate{{Function: meta.AggMax, Field: &name}}
+	if err := s.Validate(ok); err != nil {
+		t.Errorf("formula: %v", err)
 	}
 }

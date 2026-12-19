@@ -1,4 +1,4 @@
-// Puts Mission Flow forms on another site. The site adds this script and,
+// Puts MissionFlow forms on another site. The site adds this script and,
 // wherever a form goes:
 //
 //   <div data-mission-flow-form="gala"></div>
@@ -6,14 +6,14 @@
 // The form is drawn straight into the page, not in a frame, so it sizes
 // itself like the page's own content. It comes in one of two looks:
 //
-// - Mission Flow's (the default): the app's own styling, inside a shadow
+// - MissionFlow's (the default): the app's own styling, inside a shadow
 //   root so the page's styles and the form's stay out of each other's way.
 // - The page's (data-style="page"): plain markup with Bootstrap's class
 //   names and no colours or fonts of its own, so the site's styles apply.
 //
 // data-prefill takes the same JSON a prefill link does, and an ?entry= on
 // the page's own address fills the form as it does on the form's page.
-// data-theme="dark" draws Mission Flow's look in its dark colours.
+// data-theme="dark" draws MissionFlow's look in its dark colours.
 //
 // Pages that add forms after loading call MissionFlow.embedForms().
 
@@ -44,7 +44,7 @@ function prefillFor(el: HTMLElement) {
   return { ...readPrefill(el.dataset.prefill), ...readPrefill(fromPage ?? undefined) }
 }
 
-/** The Mission Flow look: the app's stylesheet and the install's accent,
+/** The MissionFlow look: the app's stylesheet and the install's accent,
  *  inside a shadow root. The form shows once its stylesheet is in, so it
  *  never flashes unstyled. */
 function inShadow(el: HTMLElement): HTMLElement {

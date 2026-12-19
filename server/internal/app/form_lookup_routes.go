@@ -18,7 +18,10 @@ import (
 // A lookup on a public form offers records to people who are not
 // signed in. The form reads them as the system, and only ever sends back a
 // record's id, the fields the form says label it, and the fields it lets
-// the form's formulas read.
+// the form's formulas read. It never offers records of a private object:
+// those are for their owners, and a visitor owns nothing. Saving a form
+// refuses such a lookup; these checks cover a form saved before an object
+// was made private.
 
 // lookupReader reads records for forms, seeing every record and field.
 func (a *App) lookupReader() *records.Service {
@@ -134,6 +137,9 @@ func (a *App) previewChoices(r *http.Request) (any, error) {
 // findChoices is the records that match what was typed and pass the
 // lookup's filters, in name order. A lookup in rows reads the row it is in.
 func (a *App) findChoices(ctx context.Context, definition forms.Definition, p forms.Picker, schema meta.ObjectSchema, input lookupRequest) (lookupReply, error) {
+	if schema.SharingModel == meta.SharingPrivate {
+		return lookupReply{Choices: []lookupChoice{}}, nil
+	}
 	read := a.formRecords(ctx)
 	values := forms.Values(definition, input.Values, input.Prefill, read)
 	var row map[string]any
@@ -190,7 +196,7 @@ func (a *App) formRecords(ctx context.Context) forms.Records {
 			schemas = all
 		}
 		schema, ok := schemas[object]
-		if !ok {
+		if !ok || schema.SharingModel == meta.SharingPrivate {
 			return nil
 		}
 		record, err := reader.Get(ctx, schema, id)
@@ -293,7 +299,7 @@ func (a *App) checkLookups(ctx context.Context, f forms.Form, data meta.Data) er
 // offers is whether the lookup would offer the record, given the answers:
 // it still exists and passes the filters.
 func (a *App) offers(ctx context.Context, p forms.Picker, schema meta.ObjectSchema, id string, values, row map[string]any) (bool, error) {
-	if _, err := uuid.Parse(id); err != nil {
+	if _, err := uuid.Parse(id); err != nil || schema.SharingModel == meta.SharingPrivate {
 		return false, nil
 	}
 	filters, logic := p.Query(values, row)

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { TYPING_PAUSE } from '../typing'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
+import { desktop } from '../desktop'
 import { session } from '../session'
 import { contextActions, destinations, rank } from '../navigator/destinations'
 import type { Destination, Inputs, NavigationData } from '../navigator/destinations'
@@ -58,6 +60,7 @@ const searchesRecords = computed(() => !actionsOnly.value && (query.value.length
 
 const inputs = computed<Inputs>(() => ({
   isAdmin: !!session.user?.isAdmin,
+  desktop: desktop.on,
   objects: session.objects,
   screens: session.screens,
   navigation: navigation.value,
@@ -127,7 +130,7 @@ watch(term, () => {
   sequence++
   results.value = null
   loading.value = searchesRecords.value
-  if (searchesRecords.value) timer = window.setTimeout(search, 250)
+  if (searchesRecords.value) timer = window.setTimeout(search, TYPING_PAUSE)
 })
 
 async function search() {

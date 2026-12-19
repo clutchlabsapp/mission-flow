@@ -226,7 +226,7 @@ onMounted(async () => {
   <div class="page-header">
     <div>
       <h1>Email</h1>
-      <div class="sub">The addresses Mission Flow sends from, and everything it has sent</div>
+      <div class="sub">The addresses MissionFlow sends from, and everything it has sent</div>
     </div>
     <button class="btn btn-primary" @click="startNew">New Account</button>
   </div>

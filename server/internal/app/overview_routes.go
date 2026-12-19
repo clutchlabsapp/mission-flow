@@ -5,6 +5,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
@@ -35,6 +36,9 @@ type overviewOut struct {
 	Storage store.Storage    `json:"storage"`
 	ByType  []typeSizeOut    `json:"byType"`
 	Changes []store.AuditRow `json:"changes"`
+	// Rollups is the roll-ups being worked out for every record, and the
+	// records whose rules refused a new value.
+	Rollups records.RollupState `json:"rollups"`
 }
 
 func (a *App) overview(r *http.Request) (any, error) {
@@ -82,5 +86,8 @@ func (a *App) overview(r *http.Request) (any, error) {
 		return nil, err
 	}
 	out.Changes = changes.Entries
+	if out.Rollups, err = records.ReadRollupState(ctx, a.DB); err != nil {
+		return nil, err
+	}
 	return out, nil
 }

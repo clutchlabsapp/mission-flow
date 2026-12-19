@@ -1,9 +1,10 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Field history
 
 Every record carries a **History** list showing what changed, what it changed
-from, who changed it and when. It is kept permanently and never pruned.
+from, who changed it, and when. MissionFlow keeps it forever and never trims
+it.
 
 ![A record's History list showing a created entry and three field changes](../images/record-history.png)
 
@@ -11,19 +12,18 @@ from, who changed it and when. It is kept permanently and never pruned.
 
 ## What gets recorded
 
-| Change | What is stored |
+| Change | What MissionFlow stores |
 | --- | --- |
 | A record is created | One entry with the values it was created with |
 | A tracked field changes | One entry per field: old value and new value |
 | The record owner changes | One entry naming both users |
 | A record is deleted | One entry with the record's final values |
 
-An update that changes nothing records nothing. Untracked fields are ignored —
-if the only thing a save changed was an untracked field, no history entry
-appears.
+An update that changes nothing records nothing. History ignores untracked
+fields, so if a save changed only an untracked field, no history entry appears.
 
-Cascading deletes are recorded too: when deleting a Group deletes its
-Memberships, each Membership gets its own deletion entry.
+Deletes that take other records with them are recorded too. When deleting a
+Group deletes its Memberships, each Membership gets its own deletion entry.
 
 ## Choosing what to track
 
@@ -34,36 +34,36 @@ the field's editor in the Object Manager.
 
 *Track history sits with the other field settings, on by default.*
 
-That default is deliberate. History cannot be reconstructed after the fact — if
-a field was untracked when it changed, that change is simply gone. The cost of
-tracking a field nobody asks about is some disk; the cost of *not* tracking the
-field an auditor asks about is that you cannot answer.
+That default is on purpose. You can't rebuild history after the fact. If a
+field wasn't tracked when it changed, that change is gone. Tracking a field
+nobody asks about costs some disk space. *Not* tracking the field an auditor
+asks about means you can't answer.
 
 Turn tracking off for fields that change constantly and that nobody will ever
-audit — a "last synced" stamp, a scratch note field.
+audit, such as a "last synced" time or a scratch note field.
 
-**Formula fields are never tracked**, whatever the checkbox says. They are
-calculated when a record is read and never stored, so there is no stored value
-to have changed. If you need history for a calculated result, store it in a real
-field.
+**Formula fields are never tracked**, whatever the checkbox says. MissionFlow
+works them out when a record is read and never stores them, so there's no
+stored value to change. If you need history for a calculated result, store it
+in a real field.
 
 ## Who can see it
 
-The same rules as the record itself. Seeing a record's history requires being
-able to see the record, and a field hidden from a profile is hidden from that
-profile's history too — including inside the created and deleted snapshots.
+The same rules as the record itself. To see a record's history, you must be
+able to see the record. A field hidden from a profile is hidden from that
+profile's history too, including inside the created and deleted entries.
 
-## History is not the event feed
+## Telling history apart from the event feed
 
-They look similar and they are deliberately separate.
+They look similar, and we kept them separate on purpose.
 
 | | History | [Event feed](../integrations/events.md) |
 | --- | --- | --- |
-| Kept for | Ever | Seven days, then pruned |
+| Kept for | Ever | 7 days, then deleted |
 | Read by | People, on a record | Integrations, by cursor |
 | Holds | Only what changed | The whole record |
-| Controlled by | Per-field tracking | Nothing — every change is published |
+| Controlled by | Tracking on each field | Nothing. Every change goes in the feed |
 
 Turning tracking off for a field does **not** hide it from the event feed. The
-feed is how integrations stay in sync and needs every change; tracking is about
-what the audit trail keeps.
+feed is how integrations stay in step with MissionFlow, so it needs every
+change. Tracking decides what the audit trail keeps.

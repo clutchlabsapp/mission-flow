@@ -51,6 +51,8 @@ export interface Here { name: string; params: Record<string, string> }
 
 export interface Inputs {
   isAdmin: boolean
+  /** In the desktop app, which adds its own setup page. */
+  desktop?: boolean
   objects: ObjectInfo[]
   screens: ScreenInfo[]
   navigation: NavigationData | null
@@ -63,22 +65,23 @@ export const COVERED_ROUTES = [
   'home', 'object-list', 'record-new', 'record-detail', 'record-edit',
   'views', 'view-new', 'view-run', 'view-edit',
   'dashboards', 'dashboard-new', 'dashboard', 'dashboard-edit',
-  'entries', 'form-entries', 'plugin-screen', 'help',
+  'entries', 'form-entries', 'plugin-screen', 'help', 'account',
   'admin', 'admin-objects', 'admin-object', 'admin-layout',
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
   'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-branding',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
-  'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit',
+  'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer',
 ]
 /** Route names it deliberately leaves out. */
 export const NOT_DESTINATIONS = [
   'login', // only for people signed out, who have no search box
   'public-form', // reached by a form's own link, and shown without the app
+  'welcome', // the desktop app's first-run screen, before anyone signs in
 ]
 
 const SETUP = ['setup', 'admin', 'settings']
 
-interface Page { path: string; label: string; keywords: string[]; admin?: boolean; action?: boolean }
+interface Page { path: string; label: string; keywords: string[]; admin?: boolean; action?: boolean; desktop?: boolean }
 
 const PAGES: Page[] = [
   { path: '/', label: 'Home', keywords: ['start', 'welcome'] },
@@ -87,6 +90,7 @@ const PAGES: Page[] = [
   { path: '/dashboards', label: 'Dashboards', keywords: ['charts', 'analyze'] },
   { path: '/dashboards/new', label: 'New dashboard', keywords: ['create dashboard', 'add dashboard'], action: true },
   { path: '/help', label: 'Help', keywords: ['docs', 'documentation', 'guide', 'manual'] },
+  { path: '/account', label: 'My account', keywords: ['me', 'two-step sign-in', 'mfa', '2fa', 'authenticator', 'security', 'recovery codes'] },
   { path: '/admin', label: 'Setup overview', keywords: [...SETUP, 'overview', 'storage', 'database size', 'system'], admin: true },
   { path: '/admin/objects', label: 'Object Manager', keywords: [...SETUP, 'objects', 'schema', 'fields'], admin: true },
   { path: '/admin/objects?new=1', label: 'New object', keywords: ['create object', 'add object', 'new record type'], admin: true, action: true },
@@ -101,6 +105,7 @@ const PAGES: Page[] = [
   { path: '/admin/tokens', label: 'API Tokens', keywords: [...SETUP, 'tokens', 'api keys', 'integrations'], admin: true },
   { path: '/admin/forms', label: 'Forms', keywords: [...SETUP, 'public forms', 'surveys', 'sign up'], admin: true },
   { path: '/admin/forms/new', label: 'New form', keywords: ['create form', 'add form', 'new survey'], admin: true, action: true },
+  { path: '/admin/computer', label: 'This computer', keywords: [...SETUP, 'backup', 'restore', 'key', 'update', 'version'], admin: true, desktop: true },
   { path: '/admin/import', label: 'Import', keywords: [...SETUP, 'csv', 'upload', 'bulk', 'spreadsheet'], admin: true },
   { path: '/admin/plugins', label: 'Plugins', keywords: [...SETUP, 'extensions', 'apps', 'install'], admin: true },
   { path: '/admin/recycle-bin', label: 'Recycle Bin', keywords: [...SETUP, 'trash', 'deleted', 'restore', 'undelete', 'bin'], admin: true },
@@ -114,6 +119,7 @@ export function destinations(inputs: Inputs): Destination[] {
   const out: Destination[] = []
   for (const page of PAGES) {
     if (page.admin && !isAdmin) continue
+    if (page.desktop && !inputs.desktop) continue
     out.push({
       key: `page:${page.path}`, label: page.label, to: page.path, keywords: page.keywords,
       tag: page.action ? 'New' : page.admin ? 'Setup' : 'Page', action: page.action,

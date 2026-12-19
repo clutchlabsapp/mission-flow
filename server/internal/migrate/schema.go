@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 )
@@ -10,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles}
 }
 
 func timestamps() []Column {
@@ -106,7 +107,7 @@ var helpTables = []Table{
 	}},
 }
 
-// emailSchema adds the accounts Mission Flow sends email through, and the
+// emailSchema adds the accounts MissionFlow sends email through, and the
 // outbox: every message waits there until the sender hands it to the
 // account's provider, and stays as the record of what went to whom.
 var emailSchema = Migration{Name: "0004_email", Prepare: func(ctx context.Context, tx *Tx) error {
@@ -665,4 +666,65 @@ var settingsTables = []Table{
 // form's entries: the profiles, by id, each form names.
 var entryProfiles = Migration{Name: "0012_entry_profiles", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("forms", Column{Name: "entry_profiles", Type: JSON, Required: true, Default: "'[]'"}, tx.DB.Flavor))
+}}
+
+// mfaSchema adds two-step sign-in: a code from an authenticator app after
+// the password. Each person's secret is stored encrypted, like an encrypted
+// field; recovery codes only as hashes. A profile can require it.
+var mfaSchema = Migration{Name: "0013_mfa", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		// The secret in use, sealed; NULL while two-step sign-in is off.
+		AddColumnSQL("users", Column{Name: "mfa_secret", Type: Text}, f),
+		// A secret being set up, sealed, until a code from it is confirmed.
+		AddColumnSQL("users", Column{Name: "mfa_pending", Type: Text}, f),
+		AddColumnSQL("users", Column{Name: "mfa_enabled_at", Type: DateTime}, f),
+		// The 30-second step of the last code accepted, so no code works twice.
+		AddColumnSQL("users", Column{Name: "mfa_last_step", Type: Int}, f),
+		// Unused recovery codes' SHA-256 hashes, one per line.
+		AddColumnSQL("users", Column{Name: "mfa_recovery", Type: Text}, f),
+		AddColumnSQL("profiles", Column{Name: "require_mfa", Type: Bool, Required: true, Default: "FALSE"}, f))
+}}
+
+// adminProfile makes administrators a built-in profile, Admin, that cannot be
+// deleted, and requires two-step sign-in by default. Being on it is what
+// makes someone an administrator; users.is_admin follows it. Everyone who
+// was an administrator moves onto it. A profile someone had already named
+// Admin keeps its people and permissions, under another name.
+var adminProfile = Migration{Name: "0014_admin_profile", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	if err := tx.Exec(ctx,
+		// What a built-in profile is for: 'admin', or NULL for the rest.
+		AddColumnSQL("profiles", Column{Name: "builtin", Type: Text}, f),
+		"UPDATE profiles SET name = name || ' (before the built-in Admin)' WHERE name = 'Admin'"); err != nil {
+		return err
+	}
+	id := tx.DB.ID(db.NewID())
+	now := tx.DB.Time(time.Now())
+	if _, err := tx.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, require_mfa, builtin, created_at, updated_at)
+		VALUES ($1, 'Admin', 'Administrators: they can see and change everything, including Setup', '{"objects":{},"fields":{}}', TRUE, 'admin', $2, $2)`,
+		id, now); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE users SET profile_id = $1 WHERE is_admin = TRUE AND kind = 'person'`, id)
+	return err
+}}
+
+// userPronouns lets each person say their pronouns and how to say their
+// name. Pronouns come from the Person object's pronouns choices; NULL is
+// not said.
+var userPronouns = Migration{Name: "0015_user_pronouns", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		AddColumnSQL("users", Column{Name: "pronouns", Type: Text}, f),
+		AddColumnSQL("users", Column{Name: "name_pronunciation", Type: Text}, f))
+}}
+
+// emailFiles lets a message carry files, such as a form entry's PDF on its
+// confirmation: a file link with role email names the message it goes with.
+var emailFiles = Migration{Name: "0016_email_files", Prepare: func(ctx context.Context, tx *Tx) error {
+	f := tx.DB.Flavor
+	return tx.Exec(ctx,
+		AddColumnSQL("file_links", Column{Name: "email_message_id", Type: UUID, References: "email_messages", OnDelete: "CASCADE"}, f),
+		`CREATE INDEX file_links_email ON file_links (email_message_id)`)
 }}

@@ -161,13 +161,16 @@ func TestValidateLayout(t *testing.T) {
 	contact := meta.ObjectSchema{APIName: "contact", Label: "Contact", NameField: "name", Fields: []meta.FieldDef{
 		{APIName: "name", Label: "Name", Type: meta.TypeText},
 		{APIName: "account", Label: "Account", Type: meta.TypeReference, ReferenceTo: ptr("account")},
+		{APIName: "billedTo", Label: "Billed to", Type: meta.TypeReference, ReferenceTo: ptr("account")},
 	}}
 	schemas := map[string]meta.ObjectSchema{"account": account(), "contact": contact}
 	good := meta.LayoutDef{
 		Sections:        []meta.LayoutSection{{Label: "Main", Fields: []meta.LayoutFieldRef{{FieldAPIName: "name"}}}},
 		ListViewColumns: []string{"name", "updatedAt"},
 		RelatedLists: []meta.RelatedList{{Label: "Contacts", ChildObject: "contact", ViaField: "account",
-			Columns: []string{"name", "account", "account.revenue"}, RowLimit: 10}},
+			Columns: []string{"name", "account", "account.revenue"}, RowLimit: 10},
+			// The same child through a different lookup is a different list.
+			{Label: "Billed contacts", ChildObject: "contact", ViaField: "billedTo", Columns: []string{"name"}, RowLimit: 10}},
 	}
 	if err := ValidateLayout(good, account(), schemas); err != nil {
 		t.Fatal(err)
@@ -179,6 +182,9 @@ func TestValidateLayout(t *testing.T) {
 		"wrong lookup":   func(l *meta.LayoutDef) { l.RelatedLists[0].ViaField = "name" },
 		"bad path":       func(l *meta.LayoutDef) { l.RelatedLists[0].Columns = []string{"account.nope"} },
 		"too many rows":  func(l *meta.LayoutDef) { l.RelatedLists[0].RowLimit = 0 },
+		"same list twice": func(l *meta.LayoutDef) {
+			l.RelatedLists = append(l.RelatedLists, meta.RelatedList{Label: "Contacts again", ChildObject: "contact", ViaField: "account", RowLimit: 5})
+		},
 	}
 	for name, change := range cases {
 		layout := good

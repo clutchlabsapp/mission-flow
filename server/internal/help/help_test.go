@@ -18,7 +18,7 @@ var png = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x0
 // docs is a small documentation set shaped like the real one.
 func docs() fstest.MapFS {
 	return fstest.MapFS{
-		"README.md": {Data: []byte("# Mission Flow documentation\n\n## [Administrator Guide](admin/README.md)\n\n" +
+		"README.md": {Data: []byte("# MissionFlow documentation\n\n## [Administrator Guide](admin/README.md)\n\n" +
 			"## [User Guide](guide/README.md)\n")},
 		"guide/README.md": {Data: []byte("[Documentation](../README.md) › User Guide\n\n# User Guide\n\n" +
 			"| [Money](money.md) | Gifts |\n| [Activity](activity.md) | Tasks |\n")},
@@ -47,7 +47,7 @@ func TestReadShapesTheDocumentationIntoPages(t *testing.T) {
 		got = append(got, line)
 	}
 	want := []string{
-		"index 'Mission Flow documentation' under ",
+		"index 'MissionFlow documentation' under ",
 		"admin 'Administrator Guide' under README.md (admins)",
 		"guide 'User Guide' under README.md",
 		"admin/forms 'Forms' under admin/README.md (admins)",

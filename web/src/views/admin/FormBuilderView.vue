@@ -366,8 +366,8 @@ watch(() => route.params.id, () => {
     <div class="embed-looks">
       <label class="check">
         <input class="form-check-input" type="radio" name="embed-look" value="app" v-model="embedLook" />
-        Mission Flow's look
-        <HelpTip text="The form keeps the styling it has here, sealed off from the site's, so neither changes the other." label="Help for Mission Flow's look" />
+        MissionFlow's look
+        <HelpTip text="The form keeps the styling it has here, sealed off from the site's, so neither changes the other." label="Help for MissionFlow's look" />
       </label>
       <label class="check">
         <input class="form-check-input" type="radio" name="embed-look" value="page" v-model="embedLook" />
@@ -585,6 +585,10 @@ watch(() => route.params.id, () => {
         <label for="confirm-body">Message <span class="req">*</span></label>
         <textarea id="confirm-body" class="form-control" v-model="definition.confirmationEmail.body" rows="5" />
       </div>
+      <label class="form-check">
+        <input class="form-check-input" type="checkbox" v-model="definition.confirmationEmail.attachPdf" />
+        Attach a PDF of their answers
+      </label>
     </template>
   </div></div>
   </div>

@@ -16,7 +16,7 @@ const users = ref<UserPublic[]>([])
 const profiles = ref<ProfileDTO[]>([])
 const error = ref('')
 const creating = ref(false)
-const draft = ref({ email: '', name: '', password: '', isAdmin: false, profileId: '' })
+const draft = ref({ email: '', name: '', password: '', profileId: '' })
 
 async function load() {
   users.value = await api.get<UserPublic[]>('/admin/users')
@@ -30,11 +30,10 @@ async function create() {
       email: draft.value.email,
       name: draft.value.name,
       password: draft.value.password,
-      isAdmin: draft.value.isAdmin,
       profileId: draft.value.profileId || null,
     })
     creating.value = false
-    draft.value = { email: '', name: '', password: '', isAdmin: false, profileId: '' }
+    draft.value = { email: '', name: '', password: '', profileId: '' }
     await load()
   } catch (e) {
     error.value = (e as Error).message
@@ -49,6 +48,19 @@ async function update(user: UserPublic, patch: Record<string, unknown>) {
   } catch (e) {
     error.value = (e as Error).message
     await load()
+  }
+}
+
+/** For a lost phone: their two-step sign-in is turned off and they are
+ *  signed out. A profile that requires it has them set it up again. */
+async function resetMfa(user: UserPublic) {
+  if (!confirm(`Turn off two-step sign-in for ${user.email}? They will be signed out.`)) return
+  error.value = ''
+  try {
+    await api.post(`/admin/users/${user.id}/reset-mfa`)
+    await load()
+  } catch (e) {
+    error.value = (e as Error).message
   }
 }
 
@@ -84,7 +96,6 @@ onMounted(() => {
           <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </select>
       </div>
-      <div class="field"><label>Administrator</label><input class="form-check-input" v-model="draft.isAdmin" type="checkbox" /></div>
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" @click="create">Create user</button>
@@ -102,15 +113,8 @@ onMounted(() => {
             <th>
               Profile
               <HelpTip
-                text="The bundle of permissions this person carries. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+                text="The bundle of permissions this person carries. **Admin** makes them an administrator: they skip every permission and see Setup, so keep it rare. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
                 label="Help for Profile"
-              />
-            </th>
-            <th>
-              Admin
-              <HelpTip
-                text="Administrators bypass every permission and see Setup. Nothing can be hidden from them, so keep this rare. You cannot remove your own administrator flag."
-                label="Help for Admin"
               />
             </th>
             <th>
@@ -120,12 +124,23 @@ onMounted(() => {
                 label="Help for Active"
               />
             </th>
+            <th>
+              Two-step
+              <HelpTip
+                text="Whether the person types a code from an authenticator app after their password. **Reset** turns it off, for a lost phone; if their profile requires it, they set it up again when they next sign in."
+                label="Help for two-step sign-in"
+              />
+            </th>
             <th></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="user in users" :id="`user-${user.id}`" :key="user.id" :class="{ 'table-active': route.hash === `#user-${user.id}` }">
-            <td>{{ user.name }}</td>
+            <td>
+              {{ user.name }}
+              <span v-if="user.pronouns" class="muted">({{ user.pronouns }})</span>
+              <div v-if="user.namePronunciation" class="muted small">Says it: {{ user.namePronunciation }}</div>
+            </td>
             <td class="muted">{{ user.email }}</td>
             <td>
               <select
@@ -138,12 +153,20 @@ onMounted(() => {
               </select>
             </td>
             <td>
-              <input class="form-check-input" type="checkbox" :checked="user.isAdmin" @change="update(user, { isAdmin: ($event.target as HTMLInputElement).checked })" />
-            </td>
-            <td>
               <input class="form-check-input" type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
             </td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button></td>
+            <td>
+              <span
+                class="badge rounded-pill"
+                :class="user.mfaEnabled ? 'text-bg-success' : user.mfaRequired ? 'text-bg-warning' : 'bg-body-secondary text-body-secondary'"
+              >{{ user.mfaEnabled ? 'On' : user.mfaRequired ? 'Not set up' : 'Off' }}</span>
+            </td>
+            <td class="right">
+              <div class="btn-row" style="justify-content: flex-end; flex-wrap: nowrap">
+                <button v-if="user.mfaEnabled" class="btn btn-outline-secondary" @click="resetMfa(user)">Reset two-step</button>
+                <button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button>
+              </div>
+            </td>
           </tr>
         </tbody>
       </table>

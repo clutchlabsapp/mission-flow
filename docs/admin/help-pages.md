@@ -1,64 +1,65 @@
-[Documentation](../README.md) › [Administrator Guide](README.md)
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Help pages
 
 **Help** in the left nav opens these guides inside the app, for everyone who
 signs in. Administrators can change them: correct a page, add your own
-procedures, and hide what your people do not need.
+procedures, and hide what your people don't need.
 
-## Who sees what
+## Who sees which page
 
-The User Guide and the front page are for everyone. Everything else —
-installation, this Administrator Guide, integrations, architecture — starts as
-**administrators only**. Tick or untick **Only administrators see this page**
-when editing a page; it covers the pages under it too. Administrators see an
+The User guide and the front page are for everyone. Everything else starts as
+**administrators only**: installation, this Administrator guide, integrations,
+and architecture. Tick or untick **Only administrators see this page** when
+editing a page. It covers the pages under it too. Administrators see an
 *admins* tag on those pages in the list.
 
 ## Finding a page
 
-The list on the left shows the top pages and opens the branch you are in.
-**Search help** finds pages holding every word you type, those with the words
-in their titles first. The **?** tips around the app link to the page that
-explains more.
+The list on the left shows the top pages and opens the section you're in.
+**Search help** finds pages holding every word you type, with pages that have
+the words in their titles first. The **?** tips around the app link to the page
+that explains more.
 
-## Editing
+## Editing a page
 
 Open a page and choose:
 
 | Button | Does |
 | --- | --- |
 | **Edit** | Changes the title, the address, where the page goes, who sees it, and its words |
-| **New page under this** | Starts a page beneath this one; **New top-level page** starts one at the top |
+| **New page under this** | Starts a page beneath this one. **New top-level page** starts one at the top |
 | **↑ ↓** | Moves the page up or down among the pages beside it |
-| **Reset to original** | Puts a page that came with Mission Flow back to its original words |
-| **Delete** | Removes the page; a page with pages under it has to lose them first |
+| **Reset to original** | Puts a page that came with MissionFlow back to its original words |
+| **Delete** | Removes the page. You must move or delete the pages under it first |
 
-Pages are written in markdown, shown beside the words as the page will look:
-`**bold**`, `*italic*`, `## headings`, `- lists`, tables and links. Link to
-another help page by its address, such as `[Forms](/help/admin/forms)`.
-Anything that could run in the browser, such as a script, is left out.
+You write pages in Markdown, a way of marking up plain text, and the editor
+shows how the page will look beside it: `**bold**`, `*italic*`, `## headings`,
+`- lists`, tables, and links. Link to another help page by its address, such as
+`[Forms](/help/admin/forms)`. MissionFlow leaves out anything that could run in
+the browser, such as a script.
 
-**Add picture** uploads a PNG, JPEG, GIF or WebP picture, up to 10 MB, and puts
-it where the cursor is. Pictures are stored in the database like files on a
-record.
+**Add picture** uploads a PNG, JPEG, GIF, or WebP picture, up to 10 MB, and puts
+it where the cursor is. MissionFlow stores pictures in the database, like files
+on a record.
 
 The **address** is what links use: `/help/` and then the address. Changing it
 breaks links already written to the old one.
 
-Every change is recorded in the [audit log](audit-log.md).
+The [audit log](audit-log.md) records every change.
 
-## When Mission Flow is updated
+## When MissionFlow is updated
 
-Each start of the server brings in the guides it came with:
+Each time the server starts, it brings in the guides it came with:
 
-- pages new in this version are added, under the page they belong to,
-- pages nobody has edited take the new version's words,
-- pages you edited keep your words, and say *A newer version of this page came
+- It adds pages that are new in this version, under the page they belong to.
+- Pages nobody has edited take the new version's words.
+- Pages you edited keep your words, and say *A newer version of this page came
   with an update*. **Reset to original** takes the new version, losing your
-  changes,
-- pages you deleted stay deleted.
+  changes.
+- Pages you deleted stay deleted.
 
-Where a page sits and who sees it are never changed by an update.
+An update never changes where a page sits or who sees it.
 
 ---
 

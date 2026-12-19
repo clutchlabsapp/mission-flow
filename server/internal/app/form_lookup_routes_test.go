@@ -289,3 +289,43 @@ func TestFormulasReadWhatALookupLetsThem(t *testing.T) {
 		t.Errorf("saved %+v", entries)
 	}
 }
+
+// A private object's records belong to their owners, and a visitor owns
+// nothing, so a public form never offers them: saving refuses the lookup,
+// and a form saved before the object turned private offers and takes none.
+func TestLookupsNeverOfferPrivateRecords(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedObjects(t, a)
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	var bo records.Record
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Bo","salary":50}}`, &bo)
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", helperForm, nil); w.Code != 200 {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+
+	private := `{"apiName":"person","label":"Person","labelPlural":"People","nameField":"name","sharingModel":"private","fields":[
+		{"apiName":"name","label":"Name","type":"text"},
+		{"apiName":"salary","label":"Salary","type":"currency"}]}`
+	if _, err := a.DB.Write.Exec(`UPDATE object_definitions SET schema = $1 WHERE api_name = 'person'`, private); err != nil {
+		t.Fatal(err)
+	}
+
+	var reply lookupReply
+	if w := callAs(t, a, nil, "POST", "/api/forms/helpers/lookup/helper", `{"values":{"minimum":0},"search":"bo"}`, &reply); w.Code != 200 || len(reply.Choices) != 0 {
+		t.Errorf("offered a private record: %d %s", w.Code, w.Body)
+	}
+	callAs(t, a, nil, "POST", "/api/forms/helpers/lookup/helper", `{"id":"`+bo.ID+`"}`, &reply)
+	if len(reply.Choices) != 0 {
+		t.Errorf("named a private record: %+v", reply)
+	}
+	w := callAs(t, a, nil, "POST", "/api/forms/helpers/submit", `{"values":{"minimum":0,"helper":"`+bo.ID+`"}}`, nil)
+	if w.Code != 422 || !strings.Contains(w.Body.String(), "That choice for Helper is not available") {
+		t.Errorf("took a private record: %d %s", w.Code, w.Body)
+	}
+
+	again := strings.Replace(helperForm, `"slug":"helpers"`, `"slug":"helpers-two"`, 1)
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", again, nil); w.Code != 400 || !strings.Contains(w.Body.String(), "looks up People, which are private") {
+		t.Errorf("saved a lookup of a private object: %d %s", w.Code, w.Body)
+	}
+}

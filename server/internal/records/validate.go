@@ -45,9 +45,12 @@ func (v Validator) Validate(ctx context.Context, input, existing meta.Data, reco
 	failed := map[string]bool{}
 
 	for _, field := range v.Schema.Fields {
-		if field.IsComputed() || field.Type == meta.TypeAutoNumber {
+		if field.IsComputed() {
 			delete(values, field.APIName)
 			continue
+		}
+		if field.SetBySystem() {
+			continue // input can't set it; an update keeps the stored value
 		}
 		value, provided := input[field.APIName]
 		if !provided {
@@ -68,7 +71,7 @@ func (v Validator) Validate(ctx context.Context, input, existing meta.Data, reco
 	// On update this catches a required field being cleared; on create, one
 	// never given. A field already wrong is not also called missing.
 	for _, field := range v.Schema.Fields {
-		if !field.Required || field.IsComputed() || field.Type == meta.TypeAutoNumber || failed[field.APIName] {
+		if !field.Required || field.IsComputed() || field.SetBySystem() || failed[field.APIName] {
 			continue
 		}
 		if meta.IsBlank(values[field.APIName]) {

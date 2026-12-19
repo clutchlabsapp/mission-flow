@@ -206,8 +206,12 @@ func (a *App) deleteForm(r *http.Request) (any, error) {
 	return nil, nil
 }
 
-// openForm is a form taking entries.
+// openForm is a form taking entries. Where forms are for people signed in
+// only, as in the desktop app, nobody else can see or fill one in.
 func (a *App) openForm(r *http.Request) (*forms.Form, error) {
+	if a.Config.FormsNeedSignIn && auth.From(r) == nil {
+		return nil, api.Fail(http.StatusUnauthorized, "Sign in to fill in this form")
+	}
 	f, err := forms.BySlug(r.Context(), a.DB, r.PathValue("slug"))
 	if err != nil {
 		return nil, err
@@ -299,6 +303,14 @@ func (a *App) confirmEntry(ctx context.Context, f forms.Form, entry forms.Entry,
 	}
 	m := email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: to,
 		Subject: c.Subject, Body: c.Body, FormID: &f.ID, EntryID: &entry.ID}
+	if c.AttachPDF {
+		data, err := a.printEntries(ctx, f, []forms.Entry{entry}, a.formLabels(ctx, f, entry))
+		if err != nil {
+			a.Log.Error("form confirmation's PDF not made; sending it without", "form", f.Slug, "error", err)
+		} else {
+			m.Attachments = []email.Attachment{{Filename: entryFilename(f, entry), ContentType: "application/pdf", Data: data}}
+		}
+	}
 	if err := email.CheckMessage(m.ToAddress, m.Subject, m.Body); err != nil {
 		a.Log.Warn("form confirmation not sent", "form", f.Slug, "error", err)
 		return

@@ -78,7 +78,7 @@ type Settings struct {
 	TenantID string `json:"tenantId,omitempty"`
 }
 
-// Account is one address Mission Flow sends from. Secret and RefreshToken
+// Account is one address MissionFlow sends from. Secret and RefreshToken
 // are plain in memory and sealed in the database.
 type Account struct {
 	ID          string

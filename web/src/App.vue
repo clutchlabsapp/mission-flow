@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from './api'
+import { checkForUpdate, desktop } from './desktop'
 import { moved, pinFor, type NavItem, type NavLink } from './nav'
 import { logout, savePins, session } from './session'
 import GlobalSearch from './components/GlobalSearch.vue'
@@ -14,6 +15,8 @@ const route = useRoute()
 // tapping a link never leaves it covering the page you asked for.
 const navOpen = ref(false)
 watch(() => route.fullPath, () => (navOpen.value = false))
+// In the desktop app, administrators hear about a new version in the menu.
+watch(() => desktop.on && session.user?.isAdmin, (admin) => { if (admin) checkForUpdate() }, { immediate: true })
 
 // On a wide screen the navigation can be hidden for more room. The choice is
 // this browser's, so it is remembered here rather than on the server.
@@ -140,6 +143,9 @@ async function signOut() {
         <router-link to="/admin/plugins">Plugins</router-link>
         <router-link to="/admin/recycle-bin">Recycle Bin</router-link>
         <router-link to="/admin/audit">Audit Log</router-link>
+        <router-link v-if="desktop.on" to="/admin/computer">
+          This computer<span v-if="desktop.update" class="badge text-bg-primary ms-1">Update</span>
+        </router-link>
       </template>
       <div v-if="session.version" class="version">Version {{ session.version }}</div>
     </nav>
@@ -161,7 +167,7 @@ async function signOut() {
           :aria-label="pinnedAt >= 0 ? 'Unpin this page' : 'Pin this page to the menu'" @click="togglePin"
         >{{ pinnedAt >= 0 ? '★' : '☆' }}</button>
         <GlobalSearch />
-        <strong class="hide-narrow">{{ session.user.name }}</strong>
+        <router-link to="/account" class="hide-narrow account-link" title="My account"><strong>{{ session.user.name }}</strong></router-link>
         <div class="btn-row">
           <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
           <button
