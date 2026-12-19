@@ -38,9 +38,9 @@ img { max-width: 100%; }
 .site-nav .links a { color: var(--muted); font-size: 15px; }
 .site-nav .links a[aria-current] { color: var(--heading); font-weight: 600; }
 .theme-toggle { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 7px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; }
-.cta, .btn.p { background: var(--brand); color: var(--on-brand); padding: 8px 16px; border-radius: 7px; font-weight: 600; }
-.github-button { border:1px solid var(--brand); border-radius:7px }
-.github-button img {width:64px; }
+.cta, .btn.p { background: var(--brand); color: var(--on-brand); padding: 6px 10px; border-radius: 7px; font-weight: 600; }
+.github-button { border:1px solid var(--brand); border-radius:7px; padding: 6px 10px; }
+.github-button img {width:22px; }
 [data-theme="dark"] .github-button img {filter:invert();}
 .cta:hover, .btn:hover { text-decoration: none; }
 
