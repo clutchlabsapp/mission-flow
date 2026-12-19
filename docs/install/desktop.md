@@ -45,7 +45,7 @@ MissionFlow is now in the Start menu and on the desktop. It needs Microsoft
 WebView2, which Windows 11 and an up-to-date Windows 10 already have. If yours
 doesn't, the installer offers to download it.
 
-### Mac (macOS 11 or later)
+### Mac (macOS 13 Ventura or later)
 
 1. Download `MissionFlow-<version>-mac.dmg` and open it.
 2. Drag **MissionFlow** onto **Applications**.

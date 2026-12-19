@@ -19,12 +19,13 @@ app="$work/MissionFlow.app"
 commit="$(git rev-parse --short HEAD)"
 pkg=github.com/clutchlabsapp/mission-flow/server/internal/version
 
-# The window code is Objective-C, so cgo is on. Go adds the -arch flag for
+# The window code is Objective-C, so cgo is on. Go itself needs macOS 13 or
+# later, so the app does too. Go adds the -arch flag for
 # the Intel build itself.
 export CGO_ENABLED=1
-export MACOSX_DEPLOYMENT_TARGET=11.0
-export CGO_CFLAGS="-mmacosx-version-min=11.0"
-export CGO_LDFLAGS="-framework UniformTypeIdentifiers -mmacosx-version-min=11.0"
+export MACOSX_DEPLOYMENT_TARGET=13.0
+export CGO_CFLAGS="-mmacosx-version-min=13.0"
+export CGO_LDFLAGS="-framework UniformTypeIdentifiers -mmacosx-version-min=13.0"
 for arch in arm64 amd64; do
   (cd server && GOARCH=$arch go build -trimpath -tags desktop,production \
     -ldflags "-s -w -X $pkg.Number=$version -X $pkg.Commit=$commit" \
