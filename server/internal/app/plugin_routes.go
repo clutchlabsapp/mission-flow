@@ -22,6 +22,7 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("POST /api/admin/plugins/preview", a.previewPlugin)
 	router.Handle("POST /api/admin/plugins/install", a.installPlugin)
 	router.Handle("DELETE /api/admin/plugins/{id}", a.removePlugin)
+	router.Handle("PUT /api/admin/plugins/{id}/enabled", a.enablePlugin)
 	router.Handle("GET /api/admin/plugins/{id}/sources", a.pluginSources)
 	router.Handle("GET /api/admin/plugins/{id}/logs", a.pluginLogs)
 	router.Handle("GET /api/admin/plugins/{id}/screens", a.pluginScreenAccess)
@@ -270,6 +271,30 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 			"permissions": installed.Manifest.Permissions,
 			"commit":      installed.Commit, "objects": installed.Objects}})
 	return installed, nil
+}
+
+// enablePlugin turns an installed plugin on or off.
+func (a *App) enablePlugin(r *http.Request) (any, error) {
+	if _, err := auth.RequireAdmin(r); err != nil {
+		return nil, err
+	}
+	var input struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := api.Decode(r, &input); err != nil {
+		return nil, err
+	}
+	p, err := a.pluginInstaller().SetEnabled(r.Context(), r.PathValue("id"), input.Enabled)
+	a.Plugins.Reset()
+	if err != nil {
+		return nil, err
+	}
+	action := store.AuditPluginTurnedOff
+	if input.Enabled {
+		action = store.AuditPluginTurnedOn
+	}
+	a.Audit(r, action, AuditOptions{Target: "plugin", TargetID: p.PluginID, Detail: map[string]any{"name": p.Name}})
+	return p, nil
 }
 
 func (a *App) removePlugin(r *http.Request) (any, error) {

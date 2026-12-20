@@ -401,11 +401,14 @@ type PaymentPlugin struct {
 	Currencies []string `json:"currencies"`
 	// Ready is its connection having keys saved.
 	Ready bool `json:"ready"`
+	// Enabled is turned on. A form can be set up with a plugin that is
+	// off, but takes no payments until it is on.
+	Enabled bool `json:"enabled"`
 }
 
-// PaymentPlugins are the installed plugins that take payments.
+// PaymentPlugins are the installed plugins that take payments, on or off.
 func (r *Runner) PaymentPlugins(ctx context.Context) ([]PaymentPlugin, error) {
-	active, err := r.Active(ctx)
+	active, err := r.Installed(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -419,7 +422,7 @@ func (r *Runner) PaymentPlugins(ctx context.Context) ([]PaymentPlugin, error) {
 			return nil, err
 		}
 		out = append(out, PaymentPlugin{ID: l.Manifest.ID, Name: l.Manifest.Name,
-			Currencies: l.Manifest.Payments.Currencies, Ready: saved != nil})
+			Currencies: l.Manifest.Payments.Currencies, Ready: saved != nil, Enabled: l.Enabled})
 	}
 	return out, nil
 }

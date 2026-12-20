@@ -68,6 +68,22 @@ func (a *App) checkFormPayment(ctx context.Context, f forms.Form) error {
 	return api.Fail(http.StatusBadRequest, "The form's payment plugin isn't installed, or doesn't take payments")
 }
 
+// paymentsOpen is a form's payment plugin turned on with its keys saved,
+// so a payment can start. Checked before an entry is saved, so nobody
+// sends an entry that can't be paid for.
+func (a *App) paymentsOpen(ctx context.Context, pluginID string) error {
+	list, err := a.Plugins.PaymentPlugins(ctx)
+	if err != nil {
+		return err
+	}
+	for _, p := range list {
+		if p.ID == pluginID && p.Enabled && p.Ready {
+			return nil
+		}
+	}
+	return api.Fail(http.StatusServiceUnavailable, "This form can't take payments right now, so your entry wasn't sent. Please try again later")
+}
+
 // formVersion is a fingerprint of the form as it was when someone paid.
 func formVersion(f forms.Form) string {
 	raw, _ := json.Marshal(f.Definition)

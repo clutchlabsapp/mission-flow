@@ -105,6 +105,22 @@ func TestAFormTakesAPaymentBeforeItConfirms(t *testing.T) {
 		t.Errorf("the public form: %s", w.Body)
 	}
 
+	// With the plugin turned off, nobody can send an entry they can't pay for.
+	if w := callAs(t, a, admin, "PUT", "/api/admin/plugins/shop/enabled", `{"enabled":false}`, nil); w.Code != 200 {
+		t.Fatalf("turning off: %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, nil, "POST", "/api/forms/gala/submit", `{"values":{"email":"bo@example.org","gift":40}}`, nil); w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("paying through a plugin that's off: %d %s", w.Code, w.Body)
+	}
+	var entries int
+	if err := a.DB.Read.QueryRow(`SELECT COUNT(*) FROM form_entries`).Scan(&entries); err != nil || entries != 0 {
+		t.Fatalf("an entry was saved anyway: %d %v", entries, err)
+	}
+	if w := callAs(t, a, admin, "PUT", "/api/admin/plugins/shop/enabled", `{"enabled":true}`, nil); w.Code != 200 ||
+		!strings.Contains(w.Body.String(), `"enabled":true`) {
+		t.Fatalf("turning on: %d %s", w.Code, w.Body)
+	}
+
 	if w := callAs(t, a, nil, "POST", "/api/forms/gala/submit", `{"values":{"email":"bo@example.org","gift":5}}`, nil); w.Code != http.StatusUnprocessableEntity ||
 		!strings.Contains(w.Body.String(), "least you can pay is 10") {
 		t.Fatalf("under the minimum: %d %s", w.Code, w.Body)

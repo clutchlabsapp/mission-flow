@@ -303,6 +303,9 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 		if amount, err = p.AmountFor(data); err != nil {
 			return nil, err
 		}
+		if err := a.paymentsOpen(r.Context(), p.PluginID); err != nil {
+			return nil, err
+		}
 	}
 	// Read before sealing: the address may be an encrypted answer.
 	confirmTo := f.Definition.ConfirmationTo(data)
