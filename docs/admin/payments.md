@@ -2,7 +2,9 @@
 
 A form can ask each person who fills it in to pay, such as for a ticket, a
 fee or a gift. The payment goes through a payment service, such as PayPal or
-Square, using a [plugin](plugins.md) that connects to it.
+Square, using a [plugin](plugins.md) that connects to it. MissionFlow's
+repository has one for each to start from: `examples/plugins/paypal` and
+`examples/plugins/square`.
 
 MissionFlow never sees or keeps card or bank details. The person pays on the
 payment service's own page. MissionFlow keeps only the service's id for the
