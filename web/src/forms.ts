@@ -9,6 +9,18 @@ export interface PublicForm {
   description?: string
   submitLabel?: string
   sections: { label?: string; fields: FormQuestion[] }[]
+  /** What the person will pay once the entry is saved. */
+  payment?: { currency: string; amount?: string; amountQuestion?: string; minimum?: string; maximum?: string; description: string }
+}
+
+/** How a form's payment went, for the person who paid. */
+export interface PaymentStatus {
+  status: 'created' | 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'mismatch' | 'refunded'
+  amount: string
+  currency: string
+  description: string
+  redirectUrl?: string
+  message?: string
 }
 
 // This mirrors the server's internal/forms/entry.go and calculate.go, so
