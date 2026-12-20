@@ -1,6 +1,6 @@
 // Small steps every person takes: signing in and out, finding a labelled
 // box on a screen, and waiting for a save to land.
-import { type Locator, type Page, expect } from '@playwright/test'
+import { type Dialog, type Locator, type Page, expect } from '@playwright/test'
 import { code, saveKey } from '../phone.ts'
 
 /** The `.field` block whose own label starts with `label`, or with
@@ -55,8 +55,16 @@ export async function signIn(page: Page, email: string, password: string) {
 }
 
 export async function signOut(page: Page) {
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await page.waitForURL((url) => url.pathname === '/login')
+  // Done for the day: a form left with unsaved changes asks whether to
+  // leave without saving, and they do.
+  const leave = (dialog: Dialog) => dialog.accept()
+  page.on('dialog', leave)
+  try {
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await page.waitForURL((url) => url.pathname === '/login')
+  } finally {
+    page.off('dialog', leave)
+  }
 }
 
 /** Opens a screen and waits for it to finish loading. A person waits for
