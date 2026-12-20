@@ -86,7 +86,13 @@ img { max-width: 100%; }
 .more h2 { font-size: 32px; margin: 0; }
 .more .head p { margin: 0; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.card { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+/* A card's heading link covers the whole card, so the picture is clickable too. */
+.card h3 a { color: inherit; }
+.card h3 a::after { content: ""; position: absolute; inset: 0; }
+.card:hover { border-color: var(--brand); }
+.card:hover h3 a { text-decoration: underline; }
+.card:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .card .img { height: 210px; overflow: hidden; background: #f4f6f9; border-bottom: 1px solid var(--line); }
 .card img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
 .card .t { padding: 18px 20px 22px; }

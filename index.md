@@ -96,73 +96,73 @@ MissionFlow gives each audience what it needs without overwhelming:
 
 [Read the administrator guide](/docs/admin/)
 
-### Dashboards
+### [Dashboards](/docs/guide/dashboards.html)
 
 ![](/docs/images/dashboard-builder.png)
 
 Charts, totals, and gauges, each built from a saved view.
 
-### Importing
+### [Importing](/docs/admin/importing.html)
 
 ![](/docs/images/admin-import.png)
 
 Load a spreadsheet saved as CSV, from your old system or from a list you've kept by hand.
 
-### Plugins
+### [Plugins](/docs/admin/plugins.html)
 
 ![](/docs/images/plugins-screen.png)
 
 Add objects someone else has built, such as Funders and Grants, by pasting the address of their git repository.
 
-### Files
+### [Files](/docs/guide/files.html)
 
 ![](/docs/images/record-files.png)
 
 Attach files to any record, such as a signed agreement on a gift or a photo on a person, and open them in the browser.
 
-### Formulas and validation rules
+### [Formulas and validation rules](/docs/admin/formulas.html)
 
 ![](/docs/images/formula-editor.png)
 
 Formula fields work out a value from other fields, like a spreadsheet cell. Validation rules use the same language to stop a bad record from being saved.
 
-### Roll-ups
+### [Roll-ups](/docs/admin/fields.html#roll-ups)
 
 ![](/docs/images/rollup-editor.png)
 
 Count or total related records on the record itself, such as the gifts a person gave this year. It updates when a gift changes, and views can filter and sort by it.
 
-### Access rules
+### [Access rules](/docs/admin/access-rules.html)
 
 ![](/docs/images/access-rules.png)
 
 Keep an object private, then share some of its records with a user group, such as active mentoring matches with your program specialists. Read only, or read and edit.
 
-### PDFs of form entries
+### [PDFs of form entries](/docs/admin/forms.html#pdfs-of-entries)
 
 ![](/docs/images/form-entry-pdf.png)
 
 Download an entry as a PDF, save it to a record's files, or attach it to the confirmation email so people get a copy of their answers.
 
-### Email from your own accounts
+### [Email from your own accounts](/docs/admin/email.html)
 
 ![](/docs/images/email-setup.png)
 
 Send through Office 365, Gmail or Google Workspace, Amazon SES, or any SMTP server your organization already uses.
 
-### Encrypted fields
+### [Encrypted fields](/docs/admin/fields.html#encrypted-fields)
 
 ![](/docs/images/admin-field-encrypted.png)
 
 Store any text field scrambled in the database and its backups. People using the app see it as usual, if they're allowed to.
 
-### Two-step sign-in
+### [Two-step sign-in](/docs/guide/getting-started.html#two-step-sign-in)
 
 ![](/docs/images/my-account.png)
 
 Anyone can turn on two-step sign-in with an authenticator app. On a server, administrators always use it.
 
-### Help inside the app
+### [Help inside the app](/docs/admin/help-pages.html)
 
 ![](/docs/images/help-tooltip.png)
 
