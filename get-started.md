@@ -14,7 +14,7 @@ Both have the same objects, views, dashboards, plugins, and email.
 
 ## The desktop app
 
-It runs on Windows 10 and 11, and on Macs with macOS 11 or later.
+It runs on Windows 10 and 11, and on Macs with macOS 13 Ventura or later. The [desktop app guide](/docs/install/desktop.html) has everything on this page in full, plus moving to a new computer and restoring a backup.
 
 The desktop app differs from a server in a few ways:
 

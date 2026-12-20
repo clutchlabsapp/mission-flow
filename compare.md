@@ -2,29 +2,29 @@
 layout: page
 title: How MissionFlow compares
 permalink: /compare/
-description: MissionFlow next to Salesforce Nonprofit Cloud, HubSpot, and CiviCRM.
+description: MissionFlow next to Salesforce Nonprofit Cloud, HubSpot, and Zoho CRM.
 body_class: page compare
 ---
 
-MissionFlow next to three CRMs nonprofits often look at. Salesforce and HubSpot are the best known. CiviCRM is the closest to MissionFlow: it's also free, open source, and run on your own server.
+MissionFlow next to three CRMs that nonprofits often look at: Salesforce, HubSpot, and Zoho CRM. All three run in the company's own cloud, start free for a few users, and then charge for each user.
 
-| | MissionFlow | Salesforce Nonprofit Cloud | HubSpot | CiviCRM |
+| | MissionFlow | Salesforce Nonprofit Cloud | HubSpot | Zoho CRM |
 | --- | --- | --- | --- | --- |
-| **Price of the software** | Free | 10 free licenses for eligible nonprofits, then a monthly fee for each user | Free plan for up to 2 users, then a monthly fee for each user | Free |
-| **Charge for each extra user** | No | Yes | Yes | No |
-| **Made for nonprofits** | Yes | Yes, as an edition of a business CRM | No. It's a business CRM with a nonprofit discount | Yes |
-| **Open source** | Yes | No | No | Yes |
-| **Where it runs** | Your own server, or a desktop app on one computer | Salesforce's cloud | HubSpot's cloud | Your own server, on its own or inside WordPress, Drupal, Joomla, or Backdrop |
-| **Who holds your data** | You | Salesforce | HubSpot | You |
-| **Add your own fields and record types** | Both, from the browser | Both | Fields on any plan. New record types on Enterprise plans only | Fields, from the browser. New record types need an extension |
+| **Price of the software** | Free | 10 free licenses for eligible nonprofits, then a monthly fee for each user | Free plan for up to 2 users, then a monthly fee for each user | Free plan for up to 3 users, then a monthly fee for each user |
+| **Charge for each extra user** | No | Yes | Yes | Yes |
+| **Made for nonprofits** | Yes | Yes, as an edition of a business CRM | No. It's a business CRM with a nonprofit discount | No. It's a business CRM |
+| **Open source** | Yes | No | No | No |
+| **Where it runs** | Your own server, or a desktop app on one computer | Salesforce's cloud | HubSpot's cloud | Zoho's cloud |
+| **Who holds your data** | You | Salesforce | HubSpot | Zoho |
+| **Add your own fields and record types** | Both, from the browser | Both | Fields on any plan. New record types on Enterprise plans only | Fields on any plan. New record types on paid plans |
 | **Forms anyone can fill in** | Yes, on their own page or on your website | Through add-ons | Yes | Yes |
-| **Taking donations online** | No. It records gifts but doesn't take payments | Through add-ons | Through add-ons | Yes, with a payment processor |
-| **Newsletters and bulk email** | No | Through a paid add-on | Yes | Yes |
-| **Built-in automation** | No. Connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Through an extension |
+| **Taking donations online** | No. It records gifts but doesn't take payments | Through add-ons | Through add-ons | Through add-ons |
+| **Newsletters and bulk email** | No | Through a paid add-on | Yes | Yes, on paid plans, up to a daily limit |
+| **Built-in automation** | No. Connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Yes |
 | **API for other systems** | Yes, with a feed of every change | Yes | Yes | Yes |
-| **On a phone** | Every screen works in the phone's browser | Mobile app | Mobile app | In the phone's browser |
-| **What you need to set it up** | Docker on a server, or the desktop installer | Often a Salesforce consultant | An account. There's nothing to install | A web server, and often a CiviCRM partner |
+| **On a phone** | Every screen works in the phone's browser | Mobile app | Mobile app | Mobile app |
+| **What you need to set it up** | Docker on a server, or the desktop installer | Often a Salesforce consultant | An account. There's nothing to install | An account. There's nothing to install |
 
-If you need bulk email, online donations, or built-in automation, look at the other three. MissionFlow doesn't do these, though an automation platform can fill the last gap.
+If you need bulk email or built-in automation, the other three have them and MissionFlow doesn't, though an automation platform can fill the second gap. None of the four takes donations online by itself, and MissionFlow can't do it with an add-on either.
 
 We checked this table in December 2026. Prices and plans change, so check each company's own site before you decide.
