@@ -48,6 +48,11 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
     description: `${h.name}: visits at ${sites.map((s) => s.name).join(', ')}, ${gap} days apart, the paper log one ${gap * 3} back`,
   })
 
+  // Early in January some of these days fall in last year, and "Visits
+  // this year" only counts the ones that do not.
+  const year = isoDate(today).slice(0, 4)
+  const thisYear = (list: { date: Date }[]) => list.filter((v) => isoDate(v.date).slice(0, 4) === year).length
+
   /** The household's page, read again until it shows what it should. A
    *  person would reload it. */
   async function householdShows(id: string, want: { firstSite: string; lastPounds: number; visits: number }) {
@@ -83,7 +88,7 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
 
   await test.step('the household page picks the earliest site and the latest pounds', async () => {
     await signIn(page, INTAKE, PASSWORD)
-    await householdShows(id, { firstSite: sites[0].name, lastPounds: visits[0].pounds, visits: 2 })
+    await householdShows(id, { firstSite: sites[0].name, lastPounds: visits[0].pounds, visits: thisYear(visits) })
     await signOut(page)
   })
 
@@ -92,7 +97,7 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
     await giveFood(page, h, newest.site, newest.date, newest.pounds, rand.int(8, 20))
     await signOut(page)
     await signIn(page, INTAKE, PASSWORD)
-    await householdShows(id, { firstSite: sites[0].name, lastPounds: newest.pounds, visits: 3 })
+    await householdShows(id, { firstSite: sites[0].name, lastPounds: newest.pounds, visits: thisYear([...visits, newest]) })
     await signOut(page)
   })
 
@@ -101,13 +106,13 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
     await giveFood(page, h, oldest.site, oldest.date, oldest.pounds, rand.int(8, 20))
     await signOut(page)
     await signIn(page, INTAKE, PASSWORD)
-    await householdShows(id, { firstSite: oldest.site, lastPounds: newest.pounds, visits: 4 })
+    await householdShows(id, { firstSite: oldest.site, lastPounds: newest.pounds, visits: thisYear([...visits, newest, oldest]) })
     await signOut(page)
   })
 
   await test.step('development staff read the same two figures', async () => {
     await signIn(page, DEVELOPMENT, PASSWORD)
-    await householdShows(id, { firstSite: oldest.site, lastPounds: newest.pounds, visits: 4 })
+    await householdShows(id, { firstSite: oldest.site, lastPounds: newest.pounds, visits: thisYear([...visits, newest, oldest]) })
     await signOut(page)
   })
 })

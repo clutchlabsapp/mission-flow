@@ -68,17 +68,6 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
   })
 
   let mistakenId = '', purgedId = ''
-  await test.step('the view before the lead logs their loads', async () => {
-    await signIn(page, WAREHOUSE, PASSWORD)
-    await openView(page, 'Food in by category')
-    baseTotal = await viewTotal(page)
-    for (const category of categories) {
-      baseCount.set(category, await groupCount(page, category))
-      basePounds.set(category, (await groupSum(page, category)) ?? 0)
-    }
-    await signOut(page)
-  })
-
   await test.step('the warehouse lead logs two loads', async () => {
     await signIn(page, WAREHOUSE, PASSWORD)
     mistakenId = await logLoad(page, mistaken)

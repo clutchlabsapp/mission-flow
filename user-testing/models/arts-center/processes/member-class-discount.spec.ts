@@ -37,7 +37,10 @@ const dues = (plan: string, household: number) =>
   plan === 'Patron' ? 250 : plan === 'Family' ? 120 + 15 * household : 60
 
 test('a member signs up for a class at a discount', async ({ page, browser, baseURL, rand }) => {
-  const plan = PLANS.find((p) => p.name === rand.weighted({ Individual: 4, Family: 4, Patron: 1 }))!
+  // Draw the plan once: drawn inside find(), each plan compared would get a
+  // new draw, and none of them might match.
+  const planName = rand.weighted({ Individual: 4, Family: 4, Patron: 1 })
+  const plan = PLANS.find((p) => p.name === planName)!
   const family = plan.name === 'Family'
   const adult = someone(rand)
   // The Join form needs an email; the 5% without one only join at the desk.
