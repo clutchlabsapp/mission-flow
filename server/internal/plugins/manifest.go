@@ -109,6 +109,9 @@ type ConnectionField struct {
 	Secret bool `json:"secret,omitempty"`
 	// Options makes the field a choice, such as sandbox or live.
 	Options []string `json:"options,omitempty"`
+	// Optional lets a setting be left blank. Secret values are always
+	// required.
+	Optional bool `json:"optional,omitempty"`
 }
 
 // How a connection's keys go on a request.
@@ -327,6 +330,8 @@ func (m Manifest) checkConnections() error {
 				return fail("The field '%s' in the connection '%s' needs a label of up to 60 characters", f.Key, c.ID)
 			case f.Secret && len(f.Options) > 0:
 				return fail("The field '%s' in the connection '%s' can't be both secret and a choice", f.Key, c.ID)
+			case f.Secret && f.Optional:
+				return fail("The secret field '%s' in the connection '%s' can't be optional", f.Key, c.ID)
 			}
 			fields[f.Key] = f
 		}

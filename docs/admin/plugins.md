@@ -305,7 +305,7 @@ keys: MissionFlow keeps them encrypted and adds them to each request itself.
 | --- | --- |
 | `id`, `label` | The connection's name in code, and on the screen |
 | `hosts` | The only hosts requests with these keys may go to |
-| `fields` | What an administrator fills in. `secret` fields are encrypted and never shown again. `options` makes a field a list to pick from |
+| `fields` | What an administrator fills in. `secret` fields are encrypted and never shown again. `options` makes a field a list to pick from. `optional` lets a field that isn't secret be left blank |
 | `auth` | How MissionFlow adds the keys, below |
 | `webhooks` | Gives the connection a webhook address to paste into the service's settings |
 

@@ -160,6 +160,8 @@ func Candidate(def plugins.Connection, pluginID string, saved *Connection, input
 			}
 		}
 		switch {
+		case value == "" && f.Optional:
+			continue
 		case value == "":
 			return nil, api.Fail(http.StatusBadRequest, f.Label+" is required")
 		case len(value) > 4000:

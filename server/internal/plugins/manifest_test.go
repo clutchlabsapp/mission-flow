@@ -119,6 +119,7 @@ func TestConnectionsAreChecked(t *testing.T) {
 		"unknown user": {`"username":"clientId"`, `"username":"who"`, "client id"},
 		"kind":         {`"kind":"oauth2"`, `"kind":"cookie"`, "bearer, header, basic or oauth2"},
 		"choice":       {`"secret":true}`, `"secret":true,"options":["a"]}`, "both secret and a choice"},
+		"optional":     {`"secret":true}`, `"secret":true,"optional":true}`, "can't be optional"},
 		"pay conn":     {`"connection":"paypal"`, `"connection":"square"`, "one of the plugin's connections"},
 		"currency":     {`["USD"]`, `["usd"]`, "currency code"},
 		"twice":        {`"id":"paypal",`, `"id":"paypal","label":"x","hosts":["a.b"],"auth":{"kind":"bearer","token":"t"},"fields":[{"key":"t","label":"T","secret":true}]},{"id":"paypal",`, "listed twice"},

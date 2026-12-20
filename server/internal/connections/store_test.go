@@ -31,7 +31,8 @@ const adminID = "53C3EFEC-7174-4420-A824-936401FD9826"
 var paypal = plugins.Connection{ID: "paypal", Label: "PayPal", Hosts: []string{"api-m.sandbox.paypal.com"},
 	Auth: plugins.ConnectionAuth{Kind: plugins.AuthBasic, Username: "clientId", Password: "secret"},
 	Fields: []plugins.ConnectionField{{Key: "clientId", Label: "Client ID"}, {Key: "secret", Label: "Secret", Secret: true},
-		{Key: "mode", Label: "Mode", Options: []string{"sandbox", "live"}}}}
+		{Key: "mode", Label: "Mode", Options: []string{"sandbox", "live"}},
+		{Key: "webhookId", Label: "Webhook ID", Optional: true}}}
 
 func TestKeysAreSealedAndKeptWhenLeftBlank(t *testing.T) {
 	ctx := context.Background()

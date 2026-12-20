@@ -7,7 +7,7 @@ import { api } from '../../api'
 // admin is emailed. If the keys belong to a different account than before,
 // the server asks once more before saving.
 
-interface Field { key: string; label: string; help?: string; secret?: boolean; options?: string[] }
+interface Field { key: string; label: string; help?: string; secret?: boolean; options?: string[]; optional?: boolean }
 
 interface Saved {
   settings: Record<string, string>
@@ -123,7 +123,7 @@ onMounted(() => step(load))
 
       <div class="form-grid">
         <div v-for="f in c.fields" :key="f.key" class="field">
-          <label :for="`${c.id}-${f.key}`">{{ f.label }}</label>
+          <label :for="`${c.id}-${f.key}`">{{ f.label }}<span v-if="f.optional" class="muted"> (optional)</span></label>
           <select v-if="f.options?.length" :id="`${c.id}-${f.key}`" class="form-select" v-model="values[c.id][f.key]">
             <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
           </select>
