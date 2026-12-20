@@ -527,18 +527,24 @@ func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, gro
 	var keys []string
 	for level, name := range groupedBy {
 		field, ok := schema.Field(name)
-		if !ok || field.Type != meta.TypeReference || field.ReferenceTo == nil ||
-			s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
+		target := field.ReferenceTo
+		// A first or last roll-up that took a lookup groups as one.
+		if ok && field.Type == meta.TypeRollup && field.Rollup != nil {
+			target = field.Rollup.ResultReferenceTo
+		} else if field.Type != meta.TypeReference {
+			continue
+		}
+		if !ok || target == nil || s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
 			continue
 		}
 		for _, g := range summary.Groups {
 			if level >= len(g.Keys) || g.Keys[level] == nil || !validID(*g.Keys[level]) {
 				continue
 			}
-			if wanted[*field.ReferenceTo] == nil {
-				wanted[*field.ReferenceTo] = map[string]bool{}
+			if wanted[*target] == nil {
+				wanted[*target] = map[string]bool{}
 			}
-			wanted[*field.ReferenceTo][strings.ToUpper(*g.Keys[level])] = true
+			wanted[*target][strings.ToUpper(*g.Keys[level])] = true
 			keys = append(keys, *g.Keys[level])
 		}
 	}
