@@ -814,5 +814,8 @@ var pluginConnections = Migration{Name: "0019_plugin_connections", Prepare: func
 	return tx.Exec(ctx,
 		"CREATE INDEX plugin_actions_external_idx ON plugin_actions (plugin_id, connection_id, external_id)",
 		"CREATE INDEX plugin_actions_status_idx ON plugin_actions (status, updated_at)",
-		"CREATE INDEX plugin_actions_entry_idx ON plugin_actions (entry_id)")
+		"CREATE INDEX plugin_actions_entry_idx ON plugin_actions (entry_id)",
+		// is_enabled is an installed plugin turned on: its code runs. Plugins
+		// installed before this stay on; built-in ones arrive off.
+		AddColumnSQL("plugins", Column{Name: "is_enabled", Type: Bool, Required: true, Default: "TRUE"}, tx.DB.Flavor))
 }}

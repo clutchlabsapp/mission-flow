@@ -101,7 +101,8 @@ type Account struct {
 // VerifyConnection runs the plugin's verify.<connection id> with keys an
 // administrator typed, and says which account they belong to.
 func (r *Runner) VerifyConnection(ctx context.Context, pluginID string, candidate *connections.Connection) (Account, error) {
-	l, err := r.loaded(ctx, pluginID)
+	// Keys can be saved before the plugin is turned on.
+	l, err := r.find(ctx, pluginID, true)
 	if err != nil {
 		return Account{}, err
 	}
@@ -122,16 +123,26 @@ func (r *Runner) VerifyConnection(ctx context.Context, pluginID string, candidat
 	return account, nil
 }
 
-// loaded is an active plugin with logic.
+// loaded is a plugin with logic that is turned on.
 func (r *Runner) loaded(ctx context.Context, pluginID string) (*plugins.Loaded, error) {
-	active, err := r.Active(ctx)
+	return r.find(ctx, pluginID, false)
+}
+
+// find is an installed plugin with logic; one that is off only when off
+// is true.
+func (r *Runner) find(ctx context.Context, pluginID string, off bool) (*plugins.Loaded, error) {
+	installed, err := r.Installed(ctx)
 	if err != nil {
 		return nil, err
 	}
-	for _, l := range active {
-		if l.Manifest.ID == pluginID {
-			return l, nil
+	for _, l := range installed {
+		if l.Manifest.ID != pluginID {
+			continue
 		}
+		if !l.Enabled && !off {
+			return nil, fmt.Errorf("the plugin '%s' is turned off", pluginID)
+		}
+		return l, nil
 	}
 	return nil, fmt.Errorf("the plugin '%s' isn't installed or has no logic", pluginID)
 }

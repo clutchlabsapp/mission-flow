@@ -51,6 +51,7 @@ func installShop(t *testing.T, a *App, logic string, handler http.Handler) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	plan.Enabled = true
 	if _, err := installer.Install(ctx, plan, nil); err != nil {
 		t.Fatal(err)
 	}

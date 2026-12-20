@@ -29,6 +29,9 @@ type Installed struct {
 	Manifest      Manifest   `json:"manifest"`
 	Objects       []string   `json:"objects"`
 	IsActive      bool       `json:"isActive"`
+	// Enabled is turned on: its hooks, screens and payments run. An
+	// installed plugin that is off keeps its records and saved keys.
+	Enabled     bool       `json:"enabled"`
 	InstalledBy   *string    `json:"installedBy,omitempty"`
 	CreatedAt     *time.Time `json:"createdAt,omitempty"`
 	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
@@ -52,6 +55,8 @@ type Plan struct {
 	Objects []PlannedObject
 	// Reinstall is a plugin that was installed before and removed.
 	Reinstall bool
+	// Enabled installs it turned on.
+	Enabled bool
 }
 
 // Installer installs and removes plugins.
@@ -61,7 +66,7 @@ type Installer struct {
 }
 
 const pluginColumns = `id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active,
-	installed_by, created_at, updated_at`
+	is_enabled, installed_by, created_at, updated_at`
 
 func (i Installer) scan(scan func(...any) error) (Installed, error) {
 	var (
@@ -71,7 +76,7 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 		created, updated  db.NullTime
 	)
 	err := scan(&id, &p.PluginID, &p.Name, &p.Version, &p.RepositoryURL, &p.Tag, &p.Commit, &manifest, &objects,
-		&p.IsActive, &installedBy, &created, &updated)
+		&p.IsActive, &p.Enabled, &installedBy, &created, &updated)
 	if err != nil {
 		return p, err
 	}
@@ -235,7 +240,7 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 	}
 	r := plan.Release
 	p := Installed{PluginID: r.Manifest.ID, Name: r.Manifest.Name, Version: r.Manifest.Version, RepositoryURL: r.URL,
-		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, InstalledBy: installedBy}
+		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, Enabled: plan.Enabled, InstalledBy: installedBy}
 	manifest, _ := json.Marshal(p.Manifest)
 	names, _ := json.Marshal(p.Objects)
 	now := time.Now()
@@ -243,15 +248,15 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 	var err error
 	if plan.Reinstall {
 		_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET name = $2, version = $3, tag = $4, commit_hash = $5,
-			manifest = $6, objects = $7, is_active = $8, installed_by = $9, updated_at = $10 WHERE plugin_id = $1`,
-			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true,
+			manifest = $6, objects = $7, is_active = $8, is_enabled = $9, installed_by = $10, updated_at = $11 WHERE plugin_id = $1`,
+			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true, p.Enabled,
 			idArg(i.DB, installedBy), i.DB.Time(now))
 	} else {
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = i.DB.Write.ExecContext(ctx, `INSERT INTO plugins (`+pluginColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
 			i.DB.ID(p.ID), p.PluginID, p.Name, p.Version, p.RepositoryURL, p.Tag, p.Commit, string(manifest), string(names),
-			true, idArg(i.DB, installedBy), i.DB.Time(now))
+			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now))
 	}
 	if err != nil {
 		return p, errors.Join(err, i.deactivate(ctx, done))
@@ -260,6 +265,24 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 		return p, errors.Join(err, i.deactivate(ctx, done), i.markRemoved(ctx, p.PluginID))
 	}
 	return p, nil
+}
+
+// SetEnabled turns an installed plugin on or off.
+func (i Installer) SetEnabled(ctx context.Context, pluginID string, on bool) (Installed, error) {
+	p, err := i.Find(ctx, pluginID)
+	if err != nil {
+		return Installed{}, err
+	}
+	if p == nil || !p.IsActive {
+		return Installed{}, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
+	}
+	now := time.Now()
+	if _, err := i.DB.Write.ExecContext(ctx, `UPDATE plugins SET is_enabled = $1, updated_at = $2 WHERE plugin_id = $3`,
+		on, i.DB.Time(now), pluginID); err != nil {
+		return *p, err
+	}
+	p.Enabled, p.UpdatedAt = on, &now
+	return *p, nil
 }
 
 // markRemoved records a plugin as removed, after an install that failed

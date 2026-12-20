@@ -375,9 +375,15 @@ func (r *Runner) CheckActions(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	on, err := r.Active(ctx)
+	if err != nil {
+		return err
+	}
 	var errs []error
 	for i := range due {
-		if due[i].Kind != PaymentKind {
+		// A plugin that is off waits: its payments are checked once it's
+		// back on.
+		if due[i].Kind != PaymentKind || !slices.ContainsFunc(on, func(l *plugins.Loaded) bool { return l.Manifest.ID == due[i].PluginID }) {
 			continue
 		}
 		if err := r.CheckPayment(ctx, &due[i], "check"); err != nil && !errors.Is(err, actions.ErrMoved) {

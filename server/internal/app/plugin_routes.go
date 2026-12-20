@@ -68,7 +68,8 @@ func (a *App) pluginScreenAccess(r *http.Request) (any, error) {
 	if _, err := auth.RequireAdmin(r); err != nil {
 		return nil, err
 	}
-	active, err := a.Plugins.Active(r.Context())
+	// Who may open a screen can be set before the plugin is turned on.
+	active, err := a.Plugins.Installed(r.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -257,6 +258,8 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 		return nil, api.Fail(http.StatusConflict, "The release "+req.Tag+" changed since it was shown to you. "+
 			"Check what it adds again before installing")
 	}
+	// A plugin an administrator installs from its repository starts on.
+	plan.Enabled = true
 	installed, err := a.pluginInstaller().Install(r.Context(), plan, &caller.UserID)
 	a.Plugins.Reset()
 	if err != nil {

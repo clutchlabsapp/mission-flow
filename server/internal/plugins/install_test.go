@@ -87,6 +87,20 @@ func TestPluginsInstallAndRemove(t *testing.T) {
 		t.Errorf("installing twice: %v", err)
 	}
 
+	// It was installed off; it can be turned on and off again.
+	if installed.Enabled {
+		t.Error("installed on without being asked")
+	}
+	if on, err := i.SetEnabled(ctx, "grants", true); err != nil || !on.Enabled {
+		t.Fatalf("turning on: %+v %v", on, err)
+	}
+	if found, _ := i.Find(ctx, "grants"); !found.Enabled {
+		t.Error("turning on wasn't saved")
+	}
+	if _, err := i.SetEnabled(ctx, "nothing", true); statusOf(err) != http.StatusNotFound {
+		t.Errorf("turning on a plugin that isn't there: %v", err)
+	}
+
 	// An object of the organization's own that looks up a plugin object
 	// stops the plugin's removal.
 	report := meta.ObjectSchema{APIName: "report", Label: "Report", LabelPlural: "Reports", NameField: "name",

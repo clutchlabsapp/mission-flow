@@ -112,10 +112,13 @@ type Loaded struct {
 	Objects []string
 	// UserID is who it acts as.
 	UserID string
+	// Enabled is turned on. A plugin that is off only checks keys for its
+	// connections.
+	Enabled bool
 }
 
-// loadQuery reads the active plugins that have code.
-const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id FROM plugins p
+// loadQuery reads the installed plugins that have code, on or off.
+const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id, p.is_enabled FROM plugins p
 	WHERE p.logic IS NOT NULL AND p.is_active = $1`
 
 func scanLoaded(scan func(...any) error) (*Loaded, error) {
@@ -123,11 +126,12 @@ func scanLoaded(scan func(...any) error) (*Loaded, error) {
 		manifest, objects []byte
 		logic             sql.NullString
 		userID            db.NullID
+		enabled           bool
 	)
-	if err := scan(&manifest, &objects, &logic, &userID); err != nil {
+	if err := scan(&manifest, &objects, &logic, &userID, &enabled); err != nil {
 		return nil, err
 	}
-	loaded := &Loaded{Logic: logic.String, UserID: userID.ID}
+	loaded := &Loaded{Logic: logic.String, UserID: userID.ID, Enabled: enabled}
 	if err := json.Unmarshal(manifest, &loaded.Manifest); err != nil {
 		return nil, err
 	}
@@ -140,7 +144,7 @@ func scanLoaded(scan func(...any) error) (*Loaded, error) {
 	return loaded, nil
 }
 
-// LoadCode is the code of an active plugin with logic, or nil.
+// LoadCode is the code of an installed plugin with logic, or nil.
 func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, error) {
 	loaded, err := scanLoaded(i.DB.Read.QueryRowContext(ctx, loadQuery+` AND p.plugin_id = $2`, true, pluginID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -149,7 +153,7 @@ func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, erro
 	return loaded, err
 }
 
-// ActiveCode is every active plugin with logic, by id.
+// ActiveCode is every installed plugin with logic, on or off, by id.
 func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
 	rows, err := i.DB.Read.QueryContext(ctx, loadQuery+` ORDER BY p.plugin_id`, true)
 	if err != nil {

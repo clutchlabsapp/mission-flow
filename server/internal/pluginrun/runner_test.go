@@ -119,6 +119,7 @@ func setupWith(t *testing.T, manifest plugins.Manifest, logic string) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
+	plan.Enabled = true
 	if _, err := installer.Install(ctx, plan, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +146,27 @@ func validation(t *testing.T, err error) []api.FieldError {
 		t.Fatalf("want a validation failure, got %v", err)
 	}
 	return failure.Errors
+}
+
+func TestPluginsThatAreOffDontRun(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	if _, err := f.runner.installer().SetEnabled(ctx, "grants", false); err != nil {
+		t.Fatal(err)
+	}
+	f.runner.Reset()
+	if on, err := f.runner.Active(ctx); err != nil || len(on) != 0 {
+		t.Fatalf("active while off: %d %v", len(on), err)
+	}
+	if all, err := f.runner.Installed(ctx); err != nil || len(all) != 1 || all[0].Enabled {
+		t.Fatalf("installed: %v", err)
+	}
+	if _, err := f.runner.loaded(ctx, "grants"); err == nil || !strings.Contains(err.Error(), "turned off") {
+		t.Errorf("running while off: %v", err)
+	}
+	if l, err := f.runner.find(ctx, "grants", true); err != nil || l == nil {
+		t.Errorf("checking keys while off: %v", err)
+	}
 }
 
 func TestBeforeSaveRunsThePluginsCheck(t *testing.T) {

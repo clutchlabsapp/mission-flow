@@ -83,8 +83,8 @@ func (r *Runner) Reset() {
 	r.mu.Unlock()
 }
 
-// Active is every active plugin with logic.
-func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
+// Installed is every installed plugin with logic, on or off.
+func (r *Runner) Installed(ctx context.Context) ([]*plugins.Loaded, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if time.Since(r.loadedAt) < cacheFor {
@@ -96,6 +96,22 @@ func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
 	}
 	r.active, r.loadedAt = active, time.Now()
 	return active, nil
+}
+
+// Active is every plugin with logic that is turned on: the ones whose
+// hooks, screens and payments run.
+func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
+	installed, err := r.Installed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var on []*plugins.Loaded
+	for _, l := range installed {
+		if l.Enabled {
+			on = append(on, l)
+		}
+	}
+	return on, nil
 }
 
 // Caller is the plugin acting as its own user, with access from its
