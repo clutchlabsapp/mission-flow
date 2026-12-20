@@ -228,17 +228,23 @@ subgraph T_r0[" "]
 direction LR
 T_s((Start)):::ends
 T_0["Set timeout test"]:::act
-T_1["the front desk opens the dashboards page"]:::act
-T_2["the front desk opens {dashboards.length} dashboards"]:::act
-T_3["{tiles} tiles show the same figures as the views themselves"]:::chk
-T_4["the front desk cannot see the development dashboard"]:::chk
+T_1["the front desk sells a {plan.name} membership ending in {endsIn} days"]:::act
+T_2["the front desk puts a student in or on the waitlist for {course.title}"]:::act
+T_3["the front desk is offered only the two dashboards their profile shares"]:::chk
+T_4["the Membership dashboard counts the membership that ends soon"]:::chk
+T_5["the Classes dashboard counts the waitlist"]:::chk
+T_6["the money tile on the Membership dashboard refuses the front desk"]:::chk
+T_7["the development director gets that tile, and the same figure elsewhere"]:::chk
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
 T_1 --> T_2
 T_2 --> T_3
 T_3 --> T_4
-T_4 --> T_turn0
+T_4 --> T_5
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
@@ -768,17 +774,21 @@ subgraph T_r0[" "]
 direction LR
 T_s((Start)):::ends
 T_0["Set timeout test"]:::act
-T_1["the program manager enrolls {youth.name} and matches {mentor.name}"]:::act
-T_2["the admin hands the match to {specialist.name}"]:::act
-T_3["{specialist.name} checks in the pair and the manager closes the match"]:::act
-T_4["the match's history tells the story backwards"]:::chk
+T_1["the manager enrols {y.full} and matches them with {mentor.full}"]:::act
+T_2["the admin hands it over to {specialist.name}"]:::act
+T_3["{specialist.name} checks in the pair and the manager closes it as {reason}"]:::act
+T_4["the match reads as closed"]:::chk
+T_5["the match tells back every change, newest first"]:::chk
+T_6["the young person keeps their own history, not the match's"]:::chk
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
 T_1 --> T_2
 T_2 --> T_3
 T_3 --> T_4
-T_4 --> T_turn0
+T_4 --> T_5
+T_5 --> T_6
+T_6 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR

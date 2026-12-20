@@ -1,4 +1,4 @@
-// Arts center process 5: the front desk reads the dashboards. They sell a
+// Arts center process 6: the front desk reads the dashboards. They sell a
 // membership that ends within the month and put one student on a waitlist,
 // so the tiles have something to count; the front desk is offered only the
 // dashboards their profile shares, and a tile whose view is not shared with
