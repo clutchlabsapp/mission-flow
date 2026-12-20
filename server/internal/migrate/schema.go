@@ -805,6 +805,8 @@ var pluginConnections = Migration{Name: "0019_plugin_connections", Prepare: func
 		{Name: "steps", Type: JSON, Required: true},
 		{Name: "error", Type: Text},
 		{Name: "expires_at", Type: DateTime},
+		// version goes up with each change, so two at once can't both win.
+		{Name: "version", Type: Int, Required: true},
 	}, timestamps())})
 	if err != nil {
 		return err
