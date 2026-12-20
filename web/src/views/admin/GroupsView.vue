@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { api } from '../../api'
+import HelpTip from '../../components/HelpTip.vue'
+import { useUnsavedGuard } from '../../unsaved'
+import type { UserGroup, UserPublic } from '../../types'
+
+const groups = ref<UserGroup[]>([])
+const users = ref<UserPublic[]>([])
+const selected = ref<UserGroup | null>(null)
+const search = ref('')
+const error = ref('')
+const notice = ref('')
+
+const route = useRoute()
+const { dirty, markSaved, confirmLeave } = useUnsavedGuard(() => selected.value)
+
+const userNames = computed(() => new Map(users.value.map((u) => [u.id, u.name])))
+const groupNames = computed(() => new Map(groups.value.map((g) => [g.id, g.name])))
+
+/** People matching the search, the group's own first. */
+const shownUsers = computed(() => {
+  const term = search.value.trim().toLowerCase()
+  const inGroup = new Set(selected.value?.users ?? [])
+  return users.value
+    .filter((u) => !term || u.name.toLowerCase().includes(term) || u.email.toLowerCase().includes(term))
+    .sort((a, b) => Number(inGroup.has(b.id)) - Number(inGroup.has(a.id)) || a.name.localeCompare(b.name))
+})
+
+/**
+ * Groups that can go inside the one open: not itself, and not one that
+ * already holds it, however deep, which would make a loop.
+ */
+const insideable = computed(() => {
+  const open = selected.value
+  if (!open) return []
+  const holders = new Set<string>()
+  if (open.id) {
+    const queue = [open.id]
+    while (queue.length) {
+      const id = queue.shift()!
+      for (const g of groups.value) {
+        if (g.groups.includes(id) && !holders.has(g.id)) {
+          holders.add(g.id)
+          queue.push(g.id)
+        }
+      }
+    }
+  }
+  return groups.value.filter((g) => g.id !== open.id && !holders.has(g.id))
+})
+
+function members(group: UserGroup): string {
+  const parts = [...group.users.map((id) => userNames.value.get(id) ?? 'Unknown person')]
+  parts.push(...group.groups.map((id) => `${groupNames.value.get(id) ?? 'Unknown group'} (group)`))
+  if (parts.length === 0) return 'Nobody yet'
+  return parts.length > 4 ? `${parts.slice(0, 4).join(', ')} and ${parts.length - 4} more` : parts.join(', ')
+}
+
+async function load() {
+  const [g, u] = await Promise.all([api.get<UserGroup[]>('/admin/groups'), api.get<UserPublic[]>('/admin/users')])
+  groups.value = g
+  users.value = u
+  await openFromLink()
+}
+
+/** A link with ?group=<id>, such as from the search box, opens that group. */
+async function openFromLink() {
+  const group = groups.value.find((g) => g.id === route.query.group)
+  if (group && selected.value?.id !== group.id) await open(group)
+}
+watch(() => route.query.group, openFromLink)
+
+async function open(group: UserGroup) {
+  if (selected.value && selected.value.id !== group.id && dirty.value && !confirmLeave()) return
+  error.value = ''
+  notice.value = ''
+  search.value = ''
+  selected.value = JSON.parse(JSON.stringify(group))
+  markSaved()
+  await nextTick()
+  document.getElementById('group-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function startNew() {
+  open({ id: '', name: '', description: '', users: [], groups: [] })
+}
+
+function toggle(list: string[], id: string) {
+  const at = list.indexOf(id)
+  if (at >= 0) list.splice(at, 1)
+  else list.push(id)
+}
+
+async function save() {
+  const group = selected.value!
+  error.value = ''
+  notice.value = ''
+  const body = { name: group.name, description: group.description || null, users: group.users, groups: group.groups }
+  try {
+    const saved = group.id
+      ? await api.put<UserGroup>(`/admin/groups/${group.id}`, body)
+      : await api.post<UserGroup>('/admin/groups', body)
+    selected.value = saved
+    markSaved()
+    notice.value = 'Group saved.'
+    groups.value = await api.get<UserGroup[]>('/admin/groups')
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+async function remove() {
+  const group = selected.value!
+  if (!confirm(`Delete the group "${group.name}"? People in it stay; only the group goes.`)) return
+  error.value = ''
+  try {
+    await api.del(`/admin/groups/${group.id}`)
+    selected.value = null
+    markSaved()
+    notice.value = 'Group deleted.'
+    groups.value = await api.get<UserGroup[]>('/admin/groups')
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="page-header">
+    <h1>
+      User groups
+      <HelpTip
+        text="A group is a set of people, and of other groups. Someone in a group inside another group is in both. Access rules on private objects share records with groups. [Groups and access rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/access-rules.md)"
+        label="Help for user groups"
+      />
+    </h1>
+    <button class="btn btn-primary" @click="startNew">New group</button>
+  </div>
+
+  <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
+
+  <div class="card"><div class="card-body">
+    <p v-if="groups.length === 0" class="muted">No groups yet.</p>
+    <div v-else class="table-wrap">
+      <table class="table table-hover align-middle">
+        <thead><tr><th>Name</th><th>Who's in it</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="group in groups" :key="group.id">
+            <td>
+              {{ group.name }}
+              <div v-if="group.description" class="muted">{{ group.description }}</div>
+            </td>
+            <td class="muted">{{ members(group) }}</td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="open(group)">Edit</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+
+  <template v-if="selected">
+    <div id="group-editor" class="page-header">
+      <h1>{{ selected.id ? selected.name : 'New group' }}</h1>
+      <div class="toolbar">
+        <button v-if="selected.id" class="btn btn-outline-danger" @click="remove">Delete</button>
+        <button class="btn btn-primary" :disabled="!selected.name.trim()" @click="save">Save group</button>
+      </div>
+    </div>
+
+    <div class="card"><div class="card-body">
+      <label for="group-name">Name</label>
+      <input id="group-name" v-model="selected.name" class="form-control" maxlength="100" />
+      <label for="group-description">Description</label>
+      <input id="group-description" v-model="selected.description" class="form-control" />
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <div class="section-title">People ({{ selected.users.length }})</div>
+      <input v-model="search" class="form-control" type="search" placeholder="Find a person" aria-label="Find a person" />
+      <div class="pick-list">
+        <label v-for="user in shownUsers" :key="user.id" class="pick">
+          <input
+            class="form-check-input" type="checkbox"
+            :checked="selected.users.includes(user.id)" @change="toggle(selected.users, user.id)"
+          />
+          {{ user.name }} <span class="muted">{{ user.email }}</span>
+          <span v-if="!user.isActive" class="muted">(deactivated)</span>
+        </label>
+      </div>
+    </div></div>
+
+    <div class="card"><div class="card-body">
+      <div class="section-title">
+        Groups inside this one ({{ selected.groups.length }})
+        <HelpTip
+          text="Everyone in a group you tick is in this group too. A group that already holds this one isn't offered: a group can't end up inside itself."
+          label="Help for groups inside groups"
+        />
+      </div>
+      <p v-if="insideable.length === 0" class="muted">No other groups can go inside this one.</p>
+      <div v-else class="pick-list">
+        <label v-for="group in insideable" :key="group.id" class="pick">
+          <input
+            class="form-check-input" type="checkbox"
+            :checked="selected.groups.includes(group.id)" @change="toggle(selected.groups, group.id)"
+          />
+          {{ group.name }}
+        </label>
+      </div>
+    </div></div>
+  </template>
+</template>
+
+<style scoped>
+.pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; margin-top: 10px; }
+.pick { display: flex; gap: 8px; align-items: center; color: var(--text); margin: 0; flex-wrap: wrap; }
+</style>

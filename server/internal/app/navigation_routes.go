@@ -36,6 +36,7 @@ type navigation struct {
 	Forms      []navigationItem `json:"forms"`
 	Users      []navigationItem `json:"users"`
 	Profiles   []navigationItem `json:"profiles"`
+	Groups     []navigationItem `json:"groups"`
 	Fields     []navigationItem `json:"fields"`
 	HomePages  []navigationItem `json:"homePages"`
 	Sidebars   []navigationItem `json:"sidebars"`
@@ -49,7 +50,7 @@ func (a *App) navigation(r *http.Request) (any, error) {
 	ctx := r.Context()
 	out := navigation{
 		Views: []navigationItem{}, Dashboards: []navigationItem{}, Help: []navigationItem{},
-		Forms: []navigationItem{}, Users: []navigationItem{}, Profiles: []navigationItem{}, Fields: []navigationItem{},
+		Forms: []navigationItem{}, Users: []navigationItem{}, Profiles: []navigationItem{}, Groups: []navigationItem{}, Fields: []navigationItem{},
 		HomePages: []navigationItem{}, Sidebars: []navigationItem{},
 	}
 
@@ -111,6 +112,13 @@ func (a *App) navigation(r *http.Request) (any, error) {
 	}
 	for _, p := range profiles {
 		out.Profiles = append(out.Profiles, navigationItem{ID: p.ID, Name: p.Name})
+	}
+	groups, err := store.Groups(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	for _, g := range groups {
+		out.Groups = append(out.Groups, navigationItem{ID: g.ID, Name: g.Name})
 	}
 	for _, kind := range []store.PageKind{store.PageHome, store.PageSidebar} {
 		pages, err := store.Pages(ctx, a.DB, kind)

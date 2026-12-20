@@ -293,6 +293,17 @@ export function blankView(objectApiName: string, columns: string[] = []): ViewDe
   }
 }
 
+/** A named set of people and other groups, which access rules share with. */
+export interface UserGroup {
+  id: string
+  name: string
+  description?: string | null
+  /** Ids of the people directly in the group. */
+  users: string[]
+  /** Ids of the groups directly inside it. */
+  groups: string[]
+}
+
 export interface UserPublic {
   id: string
   email: string

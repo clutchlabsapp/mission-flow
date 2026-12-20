@@ -7,7 +7,7 @@ import { score } from './match.ts'
  *  name, such as the People object and the Users setup page. */
 export type Tag =
   | 'Page' | 'Object' | 'New' | 'View' | 'Dashboard' | 'Help' | 'Setup'
-  | 'Field' | 'User' | 'Profile' | 'Form' | 'Home page' | 'Sidebar' | 'Plugin' | 'Action' | 'Record'
+  | 'Field' | 'User' | 'Profile' | 'Group' | 'Form' | 'Home page' | 'Sidebar' | 'Plugin' | 'Action' | 'Record'
 
 export interface Destination {
   key: string
@@ -41,6 +41,7 @@ export interface NavigationData {
   forms: NavigationItem[]
   users: NavigationItem[]
   profiles: NavigationItem[]
+  groups?: NavigationItem[]
   fields: NavigationItem[]
   homePages?: NavigationItem[]
   sidebars?: NavigationItem[]
@@ -68,7 +69,7 @@ export const COVERED_ROUTES = [
   'entries', 'form-entries', 'plugin-screen', 'help', 'account',
   'admin', 'admin-objects', 'admin-object', 'admin-layout',
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
-  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-branding',
+  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-branding',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
   'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer',
 ]
@@ -99,6 +100,7 @@ const PAGES: Page[] = [
   { path: '/admin/sidebars', label: 'Sidebars', keywords: [...SETUP, 'menu', 'navigation', 'nav'], admin: true },
   { path: '/admin/sidebars/new', label: 'New sidebar', keywords: ['create sidebar', 'add sidebar', 'new menu'], admin: true, action: true },
   { path: '/admin/users', label: 'Users', keywords: [...SETUP, 'people', 'accounts', 'logins', 'staff'], admin: true },
+  { path: '/admin/groups', label: 'User groups', keywords: [...SETUP, 'groups', 'teams', 'sharing', 'access rules'], admin: true },
   { path: '/admin/profiles', label: 'Profiles', keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
   { path: '/admin/branding', label: 'Branding', keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },
   { path: '/admin/email', label: 'Email', keywords: [...SETUP, 'mail', 'smtp', 'outbox', 'gmail', 'office 365'], admin: true },
@@ -183,6 +185,9 @@ export function destinations(inputs: Inputs): Destination[] {
   }
   for (const p of navigation.profiles) {
     out.push({ key: `profile:${p.id}`, label: p.name, to: `/admin/profiles?profile=${encodeURIComponent(p.id)}`, tag: 'Profile', keywords: ['profile', 'permissions'] })
+  }
+  for (const g of navigation.groups ?? []) {
+    out.push({ key: `group:${g.id}`, label: g.name, to: `/admin/groups?group=${encodeURIComponent(g.id)}`, tag: 'Group', keywords: ['group', 'team'] })
   }
   for (const f of navigation.fields) {
     const object = label.get(f.objectApiName ?? '') ?? f.objectApiName ?? ''

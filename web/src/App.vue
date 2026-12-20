@@ -136,6 +136,7 @@ async function signOut() {
         <router-link to="/admin/objects">Object Manager</router-link>
         <router-link to="/admin/users">Users</router-link>
         <router-link to="/admin/profiles">Profiles</router-link>
+        <router-link to="/admin/groups">User groups</router-link>
         <router-link to="/admin/home-pages">Home pages</router-link>
         <router-link to="/admin/sidebars">Sidebars</router-link>
         <router-link to="/admin/branding">Branding</router-link>
