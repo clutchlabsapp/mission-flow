@@ -28,15 +28,17 @@ You won't need a programmer or a database expert. You can run it for free, for a
 
 ### Built-in features
 
-- record people, families, organizations, and relationships
-- track gifts and pledges
-- organize events and appeals
-- track calls, tasks, and emails
-- create public forms to gather data, and keep each entry as a PDF
-- view reports and dashboards, adding filters and charts
-- create custom fields, formulas, roll-ups, layouts, and access rules
-- integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
-- [and much more](#tour)
+- Keep track of people and how they're connected
+- Follow gifts and pledges from pledged to received
+- Organize and track events and appeals
+- Keep calls, emails, tasks, and files on each person's record
+- Collect sign-ups and more with public forms
+- Generate PDFs from form entries
+- Find and summarize what you need with views and dashboards
+- Add your own objects, fields, formulas, roll-ups, and page layouts
+- Secure your data with two-step sign-ins, encrypted fields, and a full history of changes
+- Integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
+- [And much more](#tour)
 
 [Get started](/get-started/) [See the screens](#tour)
 
