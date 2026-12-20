@@ -90,22 +90,6 @@ Choose who you are.
   Emails written from a person's page are saved there, so whoever helps them next can see what was said.
   ![The emails saved on a person's page](/docs/images/record-emails.png)
 
-## Connect your automations
-
-Windmill, n8n, Power Automate, Zapier, or a script of your own can follow every change to your records through one connection.
-
-Each save adds an event to a feed. An automation asks for everything since the last event it read, so one that was offline for an hour catches up by itself.
-
-With an API token, the same automation can also write back, such as updating a record or creating a task. A token has the same access as the user it acts for, and no more.
-
-[Read the integrations guide](/docs/integrations/)
-
-```sh
-# Everything that changed since the last event you read:
-curl -H "Authorization: Bearer $TOKEN" \
-  "https://crm.example.org/api/events?after=$CURSOR&limit=100"
-```
-
 ## Also included
 
 [Read the administrator guide](/docs/admin/)
@@ -188,4 +172,20 @@ For one office on one computer, install the desktop app on Windows or a Mac inst
 curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
 docker compose up -d
 # Then open http://localhost:8080 on that machine
+```
+
+## Connect your automations
+
+Windmill, n8n, Power Automate, Zapier, or a script of your own can follow every change to your records through one connection.
+
+Each save adds an event to a feed. An automation asks for everything since the last event it read, so one that was offline for an hour catches up by itself.
+
+With an API token, the same automation can also write back, such as updating a record or creating a task. A token has the same access as the user it acts for, and no more.
+
+[Read the integrations guide](/docs/integrations/)
+
+```sh
+# Everything that changed since the last event you read:
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://crm.example.org/api/events?after=$CURSOR&limit=100"
 ```
