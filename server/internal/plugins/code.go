@@ -75,21 +75,30 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
 			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
 			return err
-		} // Events reach the plugin from the moment it is installed: not
+		}
+		// Events reach the plugin from the moment it is installed: not
 		// every change kept before, nor those while it was hidden.
-		if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, m.ID, EventCursorKey); err != nil {
-			return err
-		}
-		var cursor int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM events`).Scan(&cursor); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
-			VALUES ($1, $2, $3, $4, $5)`, i.DB.ID(db.NewID()), m.ID, EventCursorKey, strconv.FormatInt(cursor, 10), now); err != nil {
+		if err := i.startEvents(ctx, tx, m.ID); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
+}
+
+// startEvents points a plugin's events at the latest change, so it hears
+// only of changes from now on.
+func (i Installer) startEvents(ctx context.Context, tx *sql.Tx, pluginID string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, pluginID, EventCursorKey); err != nil {
+		return err
+	}
+	var cursor int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM events`).Scan(&cursor); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
+		VALUES ($1, $2, $3, $4, $5)`, i.DB.ID(db.NewID()), pluginID, EventCursorKey, strconv.FormatInt(cursor, 10),
+		i.DB.Time(time.Now()))
+	return err
 }
 
 // forget drops what a plugin's logic kept: its logs and saved state. Its

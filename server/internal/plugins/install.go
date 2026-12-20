@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -19,22 +20,24 @@ import (
 
 // Installed is a plugin as this organization installed it.
 type Installed struct {
-	ID            string     `json:"id"`
-	PluginID      string     `json:"pluginId"`
-	Name          string     `json:"name"`
-	Version       string     `json:"version"`
-	RepositoryURL string     `json:"repositoryUrl"`
-	Tag           string     `json:"tag"`
-	Commit        string     `json:"commit"`
-	Manifest      Manifest   `json:"manifest"`
-	Objects       []string   `json:"objects"`
-	IsActive      bool       `json:"isActive"`
+	ID            string   `json:"id"`
+	PluginID      string   `json:"pluginId"`
+	Name          string   `json:"name"`
+	Version       string   `json:"version"`
+	RepositoryURL string   `json:"repositoryUrl"`
+	Tag           string   `json:"tag"`
+	Commit        string   `json:"commit"`
+	Manifest      Manifest `json:"manifest"`
+	Objects       []string `json:"objects"`
+	IsActive      bool     `json:"isActive"`
 	// Enabled is turned on: its hooks, screens and payments run. An
 	// installed plugin that is off keeps its records and saved keys.
-	Enabled     bool       `json:"enabled"`
-	InstalledBy   *string    `json:"installedBy,omitempty"`
-	CreatedAt     *time.Time `json:"createdAt,omitempty"`
-	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
+	Enabled bool `json:"enabled"`
+	// BuiltIn comes with MissionFlow: it can be turned off, not removed.
+	BuiltIn     bool       `json:"builtIn"`
+	InstalledBy *string    `json:"installedBy,omitempty"`
+	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt   *time.Time `json:"updatedAt,omitempty"`
 }
 
 // PlannedObject is one object a plugin would add.
@@ -81,6 +84,7 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 		return p, err
 	}
 	p.ID, p.InstalledBy, p.CreatedAt, p.UpdatedAt = id.ID, installedBy.Ptr(), created.Ptr(), updated.Ptr()
+	p.BuiltIn = strings.HasPrefix(p.RepositoryURL, BuiltinScheme)
 	if err := json.Unmarshal(manifest, &p.Manifest); err != nil {
 		return p, err
 	}
@@ -277,8 +281,22 @@ func (i Installer) SetEnabled(ctx context.Context, pluginID string, on bool) (In
 		return Installed{}, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
 	}
 	now := time.Now()
-	if _, err := i.DB.Write.ExecContext(ctx, `UPDATE plugins SET is_enabled = $1, updated_at = $2 WHERE plugin_id = $3`,
+	tx, err := i.DB.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return *p, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE plugins SET is_enabled = $1, updated_at = $2 WHERE plugin_id = $3`,
 		on, i.DB.Time(now), pluginID); err != nil {
+		return *p, err
+	}
+	// Turned on, it hears of changes from now: not those while it was off.
+	if on && !p.Enabled {
+		if err := i.startEvents(ctx, tx, pluginID); err != nil {
+			return *p, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
 		return *p, err
 	}
 	p.Enabled, p.UpdatedAt = on, &now
@@ -305,6 +323,9 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 	}
 	if p == nil || (!p.IsActive && !erase) {
 		return Installed{}, 0, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
+	}
+	if p.BuiltIn {
+		return *p, 0, api.Fail(http.StatusConflict, p.Name+" comes with MissionFlow, so it can't be removed. Turn it off instead")
 	}
 	// Hiding only minds active objects; erasing minds hidden ones too.
 	query := `SELECT schema FROM object_definitions WHERE is_active = $1`
