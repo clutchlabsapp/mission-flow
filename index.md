@@ -34,63 +34,65 @@ You won't need a programmer or a database expert. You can run it for free, for a
 - track calls, tasks, and emails
 - create public forms to gather data
 - view reports and dashboards, adding filters and charts
+- create custom fields, formulas, layouts, and access rules
 - integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
+- [and much more](#)
 
 [Get started](/get-started/) [See the screens](#tour)
 
 ![A fundraising dashboard showing giving by stage](/docs/images/dashboard.png)
 ![The people list on a phone](/docs/images/phone-list.png)
 
-## What each person sees
+## User experiences
 
-Choose who you are.
+MissionFlow gives each audience what it needs without overwhelming:
 
 ### Staff
 
-- **See a person on one page**
+- **The information you need at a glance**
   A person page shows their pronouns and how to say their name, their family, their gifts, the events they went to, and every call and email.
   ![A person's page, with their details, notes, and groups](/docs/images/person-detail.png)
 - **Find and total what you need**
   Save a view of gifts from the last 30 days, summarize it by stage, and export it as a spreadsheet. The view counts from today, so it stays current by itself.
   ![A view of gifts summarized by stage, with totals](/docs/images/view-summary.png)
-- **Start the day with what's due**
+- **Your home page is your starting point**
   Your home page shows your tasks and the numbers you track. Your admin chooses what's on it for each role.
   ![A staff home page with a task form, a dashboard, and the tasks due next](/docs/images/home-page.png)
-- **Fix a mistake**
+- **Field history, safety by default**
   Every change to a field is kept, with who made it and when. A deleted record goes to the recycle bin first.
   ![A record's history, showing each field change](/docs/images/record-history.png)
 
 ### Administrators
 
-- **Add an object or a field**
+- **Customize to fit your model**
   Add a Volunteer Shift object with a date and a link to Person. Staff can use it on their next page load, and each person's page lists their shifts. If a change would break records you already have, MissionFlow refuses it and says why.
   ![The object manager, showing the fields and validation rules of Transactions](/docs/images/admin-object-builder.png)
-- **Arrange the pages**
+- **Make the user experience work for you**
   Choose which fields show on each page, in what order, and in which section.
   ![The page layout builder for Person](/docs/images/admin-layout-builder.png)
-- **Decide who sees what**
-  Set access by object, by field, and by who owns the record. Require two-step sign-in for a profile, so a stolen password isn't enough.
+- **Protect the data, protect your community**
+  Set access by object, by field, and by who owns the record. Encrypt data by field in storage. Require two-step sign-in for a profile, so a stolen password isn't enough.
   ![A profile's access to each field](/docs/images/admin-profile-permissions.png)
-- **Check what changed**
+- **Know who changed what when**
   The audit log keeps every change to objects and permissions, every sign-in, and every export.
   ![The audit log](/docs/images/admin-audit-log.png)
 
 ### Your community
 
-- **Sign up without an account**
+- **Make forms to capture the information you need**
   A volunteer fills in a form from a link you send. There's no account to make and no password to forget.
   ![A Spring Gala registration form filled in for two guests](/docs/images/form-public.png)
-- **Register on a website they already use**
+- **Embed the form into your world**
   Put a form on your own site or a partner's, such as the venue for the Spring Gala.
   ![The same form on a venue's website](/docs/images/form-embed.png)
-- **Hear back from you**
+- **Confirmations and notifications**
   Each person can get a confirmation email from your organization's own email account. Staff work through the entries from New to Done.
   ![A form's entries, each with its status](/docs/images/form-entries.png)
-- **Talk to someone who knows their history**
+- **Track interactions**
   Emails written from a person's page are saved there, so whoever helps them next can see what was said.
   ![The emails saved on a person's page](/docs/images/record-emails.png)
 
-## Also included
+## Built-in Features
 
 [Read the administrator guide](/docs/admin/)
 
@@ -174,18 +176,21 @@ docker compose up -d
 # Then open http://localhost:8080 on that machine
 ```
 
-## Connect your automations
+## Integrate with your world
 
-Windmill, n8n, Power Automate, Zapier, or a script of your own can follow every change to your records through one connection.
+MissionFlow supports plugins as well as an events feed to make sure the tools you use have access to your data. Plugins not only allow you to bundle objects
+and actions, but also to send data to external systems. Similarly the event feed allows external systems to subscribe to catch updates as they happen.
 
-Each save adds an event to a feed. An automation asks for everything since the last event it read, so one that was offline for an hour catches up by itself.
-
-With an API token, the same automation can also write back, such as updating a record or creating a task. A token has the same access as the user it acts for, and no more.
-
-[Read the integrations guide](/docs/integrations/)
+Tools like Windmill, Power Automate, or Zapier can follow every change to your records. Each save adds an event to a feed, allowing an automation to ask for
+everything since the last event it read with one line of code:
 
 ```sh
 # Everything that changed since the last event you read:
 curl -H "Authorization: Bearer $TOKEN" \
   "https://crm.example.org/api/events?after=$CURSOR&limit=100"
 ```
+
+With that <abbr title="Application Programming Interface">API</abbr> token the same automation can also write back, such as updating a record or creating
+a task. The token itself is generated with the permissions of that user, allowing them to use it in other tools in a secure way.
+
+[Read the integrations guide](/docs/integrations/)
