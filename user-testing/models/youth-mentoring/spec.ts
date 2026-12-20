@@ -301,7 +301,9 @@ export const youthMentoring: ModelSpec = {
     {
       name: 'Monthly mentor report', slug: 'mentor-report', title: 'Monthly mentor report',
       questions: [
-        { label: 'Your match', name: 'match', type: 'reference', lookupOf: 'match', lookupShows: ['Match'], required: true },
+        // Matches are private, so a public form cannot offer them as a lookup;
+        // the mentor types the match's name instead.
+        { label: 'Your match', name: 'match', type: 'text', required: true },
         { label: 'Meetings this month', name: 'meetings', type: 'number', required: true },
         { label: 'Hours together', name: 'hours', type: 'number', required: true },
         { label: 'Any concerns?', name: 'concerns', type: 'picklist', options: ['No', 'Yes'], required: true },

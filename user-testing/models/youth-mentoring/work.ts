@@ -222,7 +222,7 @@ export async function checkIn(page: Page, matchId: string, match: string, c: Che
 export async function reportOnline(browser: Browser, baseURL: string | undefined, rand: Rand, match: string, c: CheckIn) {
   const device = await visitor(browser, baseURL, rand)
   await sendForm(await device.newPage(), 'mentor-report', {
-    'Your match': { find: match.slice(0, 8), pick: match }, 'Meetings this month': c.meetings, 'Hours together': c.hours,
+    'Your match': match, 'Meetings this month': c.meetings, 'Hours together': c.hours,
     'Any concerns?': c.concern ? 'Yes' : 'No', ...(c.concern ? { 'Tell us about it': c.concern } : {}),
   })
   await device.close()

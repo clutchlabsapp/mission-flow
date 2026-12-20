@@ -499,10 +499,12 @@ direction LR
 T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the warehouse lead logs {loads.length} loads"]:::act
-T_2["the warehouse lead deletes {load.name} by mistake"]:::act
-T_3["the admin restores it from the recycle bin"]:::act
-T_4["the load is back with its donor, category and pounds"]:::chk
-T_5["the admin deletes it for good"]:::act
+T_2["the warehouse lead can edit a load but not delete it"]:::chk
+T_3["the admin deletes both loads, one of them by mistake"]:::act
+T_4["the bin lists both deletes, newest first"]:::chk
+T_5["the admin restores the mistaken load"]:::act
+T_6["the other load is thrown away for good"]:::act
+T_7["the pounds in the view are the restored load alone"]:::chk
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
@@ -510,7 +512,9 @@ T_1 --> T_2
 T_2 --> T_3
 T_3 --> T_4
 T_4 --> T_5
-T_5 --> T_turn0
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
