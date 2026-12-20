@@ -42,6 +42,8 @@ group takes it out of any group it was inside. The people stay.
 You add rules at the bottom of an object's page in **Setup › Object Manager**,
 then press **Save object**.
 
+![The access rules on a private Matches object: active matches are shared with the Program specialists group, read only](../images/access-rules.png)
+
 | Setting | What it does |
 | --- | --- |
 | Label | Says what the rule is for, such as *Specialists see active matches* |

@@ -386,6 +386,8 @@ amounts are written out in full.
 - **In the confirmation email.** Tick **Attach a PDF of their answers** under
   [Confirmation email](#confirmation-email).
 
+![An entry opened from the list, with Download PDF and Save PDF to a record below its answers](../images/form-entry-pdf.png)
+
 PDFs use Letter-size pages and the fonts built into MissionFlow, so they look
 the same on every server and in the desktop app. Characters those fonts don't
 have, such as Chinese or emoji, print as **?**.
