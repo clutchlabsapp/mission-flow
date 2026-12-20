@@ -14,6 +14,7 @@ package plugins
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -55,6 +56,90 @@ type Manifest struct {
 	Logic *Logic `json:"logic,omitempty"`
 	// Screens are pages the plugin's logic draws, listed in the navigation.
 	Screens []Screen `json:"screens,omitempty"`
+	// Connections are outside services the plugin's logic reaches with keys
+	// an administrator saves.
+	Connections []Connection `json:"connections,omitempty"`
+	// Payments says the plugin takes payments on forms through one of its
+	// connections.
+	Payments *Payments `json:"payments,omitempty"`
+}
+
+// Connection is an outside service, such as a payment processor, that a
+// plugin's logic reaches with keys an administrator saves. MissionFlow
+// keeps the keys sealed and adds them to the plugin's requests to the
+// connection's hosts itself, so the plugin's code never sees them.
+//
+// The code exports connections.<id>.verify(), which looks up the account
+// the keys belong to. MissionFlow remembers that account the first time,
+// and keys for a different one need an administrator to confirm again.
+type Connection struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	// Hosts are the https hosts the keys are sent to.
+	Hosts  []string          `json:"hosts"`
+	Auth   ConnectionAuth    `json:"auth"`
+	Fields []ConnectionField `json:"fields"`
+	// Webhooks gives the connection an address the service can call when
+	// something changes, such as a payment completing. A call there only
+	// makes MissionFlow check with the service; it is not trusted itself.
+	Webhooks bool `json:"webhooks,omitempty"`
+}
+
+// ConnectionAuth says how the keys go on a request. Each names fields by
+// their key.
+type ConnectionAuth struct {
+	// Kind is bearer (Authorization: Bearer <token>), header (<header>:
+	// <token>), basic (a user name and password) or oauth2 (a client id and
+	// secret traded at tokenUrl for a token, which is then sent as bearer).
+	Kind     string `json:"kind"`
+	Token    string `json:"token,omitempty"`
+	Header   string `json:"header,omitempty"`
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+	TokenURL string `json:"tokenUrl,omitempty"`
+}
+
+// ConnectionField is one value an administrator fills in for a connection.
+type ConnectionField struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Help  string `json:"help,omitempty"`
+	// Secret values are sealed, never shown again, and never given to the
+	// plugin's code. Other values the code may read, such as a location id.
+	Secret bool `json:"secret,omitempty"`
+	// Options makes the field a choice, such as sandbox or live.
+	Options []string `json:"options,omitempty"`
+}
+
+// How a connection's keys go on a request.
+const (
+	AuthBearer = "bearer"
+	AuthHeader = "header"
+	AuthBasic  = "basic"
+	AuthOAuth2 = "oauth2"
+)
+
+// Payments says which connection a plugin takes payments through, and in
+// which currencies. The code exports payments.start, payments.check and
+// payments.refund.
+type Payments struct {
+	Connection string   `json:"connection"`
+	Currencies []string `json:"currencies"`
+}
+
+// FindConnection is the plugin's connection with the id, or nil.
+func (m Manifest) FindConnection(id string) *Connection {
+	for i := range m.Connections {
+		if m.Connections[i].ID == id {
+			return &m.Connections[i]
+		}
+	}
+	return nil
+}
+
+// HasHost is whether the connection's keys may go to the host.
+func (c Connection) HasHost(host string) bool {
+	return slices.Contains(c.Hosts, strings.ToLower(host))
 }
 
 // Screen is one page a plugin draws. Its code is screens.<id> in the
@@ -190,8 +275,112 @@ func (m Manifest) Check() error {
 		}
 		seen[screen.ID] = true
 	}
+	if err := m.checkConnections(); err != nil {
+		return err
+	}
 	if m.Logic != nil {
 		return m.checkLogic()
+	}
+	return nil
+}
+
+var (
+	hostPattern     = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+	headerPattern   = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,39}$`)
+	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
+)
+
+// checkConnections: each connection names real hosts and fields, and its
+// auth uses fields that are secret.
+func (m Manifest) checkConnections() error {
+	if len(m.Connections) > 0 && m.Logic == nil {
+		return fail("A plugin's connections are used by its logic: add logic with an entry file")
+	}
+	seen := map[string]bool{}
+	for _, c := range m.Connections {
+		switch {
+		case !namePattern.MatchString(c.ID):
+			return fail("A connection's id must be letters, numbers and underscores, starting with a letter")
+		case seen[c.ID]:
+			return fail("The connection '%s' is listed twice", c.ID)
+		case strings.TrimSpace(c.Label) == "" || len(c.Label) > 60:
+			return fail("The connection '%s' needs a label of up to 60 characters", c.ID)
+		case len(c.Hosts) == 0 || len(c.Hosts) > 10:
+			return fail("The connection '%s' needs 1 to 10 hosts its keys go to", c.ID)
+		case len(c.Fields) == 0 || len(c.Fields) > 10:
+			return fail("The connection '%s' needs 1 to 10 fields", c.ID)
+		}
+		seen[c.ID] = true
+		for _, host := range c.Hosts {
+			if !hostPattern.MatchString(host) {
+				return fail("The connection '%s' lists '%s', which is not a host name in lowercase", c.ID, host)
+			}
+		}
+		fields := map[string]ConnectionField{}
+		for _, f := range c.Fields {
+			switch {
+			case !namePattern.MatchString(f.Key):
+				return fail("A field's key in the connection '%s' must be letters, numbers and underscores", c.ID)
+			case fields[f.Key].Key != "":
+				return fail("The connection '%s' lists the field '%s' twice", c.ID, f.Key)
+			case strings.TrimSpace(f.Label) == "" || len(f.Label) > 60:
+				return fail("The field '%s' in the connection '%s' needs a label of up to 60 characters", f.Key, c.ID)
+			case f.Secret && len(f.Options) > 0:
+				return fail("The field '%s' in the connection '%s' can't be both secret and a choice", f.Key, c.ID)
+			}
+			fields[f.Key] = f
+		}
+		secret := func(key, what string) error {
+			if f, ok := fields[key]; !ok || !f.Secret {
+				return fail("The connection '%s' needs its %s in a secret field", c.ID, what)
+			}
+			return nil
+		}
+		named := func(key, what string) error {
+			if _, ok := fields[key]; !ok {
+				return fail("The connection '%s' needs its %s in one of its fields", c.ID, what)
+			}
+			return nil
+		}
+		var err error
+		switch a := c.Auth; a.Kind {
+		case AuthBearer:
+			err = secret(a.Token, "token")
+		case AuthHeader:
+			if err = secret(a.Token, "token"); err == nil && !headerPattern.MatchString(a.Header) {
+				err = fail("The connection '%s' needs the header its token goes in", c.ID)
+			}
+		case AuthBasic, AuthOAuth2:
+			if err = named(a.Username, "user name or client id"); err == nil {
+				err = secret(a.Password, "password or client secret")
+			}
+			if err == nil && a.Kind == AuthOAuth2 {
+				u, parseErr := url.Parse(a.TokenURL)
+				if parseErr != nil || u.Scheme != "https" || !c.HasHost(u.Hostname()) {
+					err = fail("The connection '%s' needs a tokenUrl on https at one of its hosts", c.ID)
+				}
+			}
+		default:
+			err = fail("The connection '%s' needs auth of kind bearer, header, basic or oauth2", c.ID)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if p := m.Payments; p != nil {
+		switch {
+		case m.Logic == nil:
+			return fail("A plugin takes payments with its logic: add logic with an entry file")
+		case m.FindConnection(p.Connection) == nil:
+			return fail("payments.connection must name one of the plugin's connections")
+		case len(p.Currencies) == 0:
+			return fail("payments.currencies must list the currencies it takes, such as USD")
+		}
+		for _, currency := range p.Currencies {
+			if !currencyPattern.MatchString(currency) {
+				return fail("'%s' is not a currency code like USD", currency)
+			}
+		}
 	}
 	return nil
 }
