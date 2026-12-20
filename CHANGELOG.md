@@ -12,8 +12,6 @@ release.
   record changes, and every night for date filters like *this year*.
 - First and Last roll-ups take any field from the related record with the
   earliest or latest date, such as the site of a household's latest visit.
-  Sum, average, smallest and largest now take only number and currency
-  fields.
 - Fixed: a new record's count and sum roll-ups start at 0, not blank.
 - Fixed: signing out no longer shows a "Not signed in" error.
 - PDFs of form entries: download one, download several as one PDF, save one

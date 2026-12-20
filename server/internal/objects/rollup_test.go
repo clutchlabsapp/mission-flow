@@ -40,6 +40,7 @@ func TestRollupsAreAccepted(t *testing.T) {
 		rollupField("paid", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum, Field: ptr("amount"),
 			Filters: []meta.ViewFilter{{Field: "status", Op: meta.OpEq, Value: "paid"}, {Field: "given", Op: meta.OpThisYear}}}),
 		rollupField("first", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggFirst, Field: ptr("given"), OrderBy: ptr("given")}),
+		rollupField("earliest", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggMin, Field: ptr("given")}),
 		rollupField("lastStatus", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggLast, Field: ptr("status"), OrderBy: ptr("createdAt")}),
 	)
 	if err := Validate(s, nil, []meta.ObjectSchema{gift()}); err != nil {
@@ -49,14 +50,14 @@ func TestRollupsAreAccepted(t *testing.T) {
 	for _, field := range s.RollupFields() {
 		types[field.APIName] = field.ValueType()
 	}
-	if types["gifts"] != meta.TypeNumber || types["paid"] != meta.TypeCurrency || types["first"] != meta.TypeDate || types["lastStatus"] != meta.TypePicklist {
+	if types["gifts"] != meta.TypeNumber || types["paid"] != meta.TypeCurrency || types["first"] != meta.TypeDate || types["earliest"] != meta.TypeDate || types["lastStatus"] != meta.TypePicklist {
 		t.Errorf("result types = %v", types)
 	}
 	// The last status shows with the status field's choices.
 	if last := s.Fields[len(s.Fields)-1].Rollup; len(last.ResultPicklistValues) != 1 || last.ResultPicklistValues[0].Value != "paid" {
 		t.Errorf("last status picklist = %v", last.ResultPicklistValues)
 	}
-	if !s.Fields[len(s.Fields)-3].Rollup.Dated() || s.Fields[len(s.Fields)-2].Rollup.Dated() {
+	if !s.Fields[len(s.Fields)-4].Rollup.Dated() || s.Fields[len(s.Fields)-3].Rollup.Dated() {
 		t.Error("only the roll-up comparing with today is dated")
 	}
 }
@@ -72,8 +73,7 @@ func TestRollupsAreRefused(t *testing.T) {
 		"sum without a field":  {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum}), "needs a field"},
 		"sum of text":          {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggSum, Field: ptr("note")}), "needs a number"},
 		"sum of a date":        {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggAvg, Field: ptr("given")}), "needs a number"},
-		"max of text":          {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggMax, Field: ptr("note")}), "needs a number or currency"},
-		"min of a date":        {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggMin, Field: ptr("given")}), "needs a number or currency"},
+		"max of text":          {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggMax, Field: ptr("note")}), "date or date-time field"},
 		"first without a date": {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggFirst, Field: ptr("note")}), "needs a date field"},
 		"first by text":        {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggFirst, Field: ptr("note"), OrderBy: ptr("note")}), "date or date-time field to order by"},
 		"first of a formula":   {rollupField("x", meta.RollupDef{Object: "gift", Via: "account", Function: meta.AggFirst, Field: ptr("double"), OrderBy: ptr("given")}), "formula"},

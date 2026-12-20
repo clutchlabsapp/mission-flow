@@ -272,7 +272,7 @@ first. See [Relationships](relationships.md).
 | Related records | The object whose records are counted. Only objects with a lookup to this one are listed |
 | Linked by | Which lookup, when the related object has more than one pointing here |
 | Work out | Count, Sum, Average, Smallest, Largest, First or Last |
-| Of | The field to work on. Sum, Average, Smallest and Largest take number and currency fields. First and Last take any field except formulas, encrypted fields and repeating sections |
+| Of | The field to work on. Sum and Average take number, currency and percent fields. Smallest and Largest also take dates and date-times. First and Last take any field except formulas, encrypted fields and repeating sections |
 | Earliest by / Latest by | First and Last only: the date that picks the record, either one of its date or date-time fields, or when it was created or last changed |
 | Only count related records where | Filters, the same as a [view's](views.md). All of them must match |
 

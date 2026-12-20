@@ -12,10 +12,11 @@ import (
 )
 
 // rollupNumberTypes can be totalled, averaged and compared.
-var rollupNumberTypes = map[meta.FieldType]bool{meta.TypeNumber: true, meta.TypeCurrency: true}
+var rollupNumberTypes = map[meta.FieldType]bool{meta.TypeNumber: true, meta.TypeCurrency: true, meta.TypePercent: true}
 
-// rollupOrderTypes can pick which record is first or last.
-var rollupOrderTypes = map[meta.FieldType]bool{meta.TypeDate: true, meta.TypeDatetime: true}
+// rollupDateTypes can be compared by smallest and largest, and can pick
+// which record is first or last.
+var rollupDateTypes = map[meta.FieldType]bool{meta.TypeDate: true, meta.TypeDatetime: true}
 
 // RollupResultType is the kind of value a roll-up works out: a number for a
 // count, and otherwise the type of the field it works on. It is "" when the
@@ -154,10 +155,17 @@ func checkRollupFunction(label string, rollup meta.RollupDef, child meta.ObjectS
 		}
 		return checkRollupOrder(label, rollup, child)
 	}
-	if kind := target.ValueType(); !rollupNumberTypes[kind] {
-		return fail("Roll-up '%s' needs a number or currency field to %s, not %s", label, rollup.Function, kind)
+	kind := target.ValueType()
+	if rollupNumberTypes[kind] {
+		return nil
 	}
-	return nil
+	if rollup.Function == meta.AggMin || rollup.Function == meta.AggMax {
+		if rollupDateTypes[kind] {
+			return nil
+		}
+		return fail("Roll-up '%s' needs a number, currency, percent, date or date-time field, not %s", label, kind)
+	}
+	return fail("Roll-up '%s' needs a number, currency or percent field to %s, not %s", label, rollup.Function, kind)
 }
 
 // checkRollupOrder checks first and last name a date that says which
@@ -175,7 +183,7 @@ func checkRollupOrder(label string, rollup meta.RollupDef, child meta.ObjectSche
 	if !ok {
 		return fail("Roll-up '%s' orders by unknown field '%s'", label, name)
 	}
-	if order.IsComputed() || order.Encrypted || !rollupOrderTypes[order.ValueType()] {
+	if order.IsComputed() || order.Encrypted || !rollupDateTypes[order.ValueType()] {
 		return fail("Roll-up '%s' needs a date or date-time field to order by, and '%s' is not one", label, order.Label)
 	}
 	return nil

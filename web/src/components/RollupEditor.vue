@@ -20,7 +20,7 @@ const functions: { value: RollupFunction; label: string }[] = [
   { value: 'first', label: 'First' },
   { value: 'last', label: 'Last' },
 ]
-const NUMBER_TYPES = ['number', 'currency']
+const NUMBER_TYPES = ['number', 'currency', 'percent']
 const DATE_TYPES = ['date', 'datetime']
 /** When a record was made or last changed: dates every record has. */
 const RECORD_DATES = [
@@ -48,10 +48,15 @@ const vias = computed(() => (child.value ? lookupsHere(child.value) : []))
 /** Formulas are worked out when read, so a roll-up can't count by them. */
 const usable = (f: FieldDef) => f.type !== 'formula' && f.type !== 'repeat' && !f.encrypted
 const filterFields = computed(() => child.value?.fields.filter(usable) ?? [])
-/** First and last take any field; the rest work out a number. */
+/** First and last take any field; smallest and largest numbers or dates;
+ *  sum and average numbers. */
 const picksOne = computed(() => rollup.value.function === 'first' || rollup.value.function === 'last')
-const valueFields = computed(() =>
-  picksOne.value ? filterFields.value : filterFields.value.filter((f) => NUMBER_TYPES.includes(valueType(f) ?? '')))
+const compares = computed(() => rollup.value.function === 'min' || rollup.value.function === 'max')
+const valueFields = computed(() => {
+  if (picksOne.value) return filterFields.value
+  const types = compares.value ? [...NUMBER_TYPES, ...DATE_TYPES] : NUMBER_TYPES
+  return filterFields.value.filter((f) => types.includes(valueType(f) ?? ''))
+})
 /** The dates that can say which record is first or last. */
 const orderFields = computed(() => [
   ...filterFields.value.filter((f) => DATE_TYPES.includes(valueType(f) ?? '')),
@@ -127,7 +132,7 @@ function addFilter() {
         <option v-for="f in valueFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
       </select>
       <div v-if="child && !valueFields.length" class="help">
-        {{ child.labelPlural }} have no number or currency fields.
+        {{ child.labelPlural }} have no {{ compares ? 'number or date' : 'number' }} fields.
       </div>
     </div>
     <div v-if="picksOne" class="field">
