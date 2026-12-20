@@ -50,6 +50,11 @@ func (v Validator) Validate(ctx context.Context, input, existing meta.Data, reco
 			continue
 		}
 		if field.SetBySystem() {
+			// A new record has nothing to count yet, so its counts and
+			// totals start at 0 rather than blank.
+			if creating && field.Rollup != nil && (field.Rollup.Function == meta.AggCount || field.Rollup.Function == meta.AggSum) {
+				values[field.APIName] = 0.0
+			}
 			continue // input can't set it; an update keeps the stored value
 		}
 		value, provided := input[field.APIName]

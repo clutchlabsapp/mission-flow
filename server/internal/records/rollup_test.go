@@ -242,3 +242,16 @@ func TestTheWorkerFillsInEveryRecord(t *testing.T) {
 	}
 	r.wantShift(t, shifts[0], meta.Data{"thisYear": 0.0, "signups": 1.0})
 }
+
+// A new record has nothing to count, so its counts and totals read 0 and
+// its average and lowest stay blank.
+func TestANewRecordsCountsStartAtZero(t *testing.T) {
+	r := newRollupFixture(t)
+	admin := r.as(meID, nil)
+	admin.Caller.IsAdmin = true
+	shift, err := admin.Create(context.Background(), r.shift, meta.Data{"name": "Night", "slots": 2.0}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.wantShift(t, shift.ID, meta.Data{"signups": 0.0, "gifts": 0.0, "hours": 0.0, "thisYear": 0.0, "first": nil, "average": nil})
+}
