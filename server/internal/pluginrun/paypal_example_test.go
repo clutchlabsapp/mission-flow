@@ -13,13 +13,15 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
-// paypalExample installs the PayPal plugin from examples/plugins/paypal.
-// It always checks that its manifest and code load. With PAYPAL_SANDBOX
-// set, it also talks to PayPal's sandbox, through a client that follows
-// the environment's proxy settings.
-func paypalExample(t *testing.T) (*fixture, *connections.Connection) {
+// sandboxPlugin installs the plugin in examples/plugins/<name>. It always
+// checks that its manifest and code load. With the environment variable
+// sandbox set, it also connects to the service's sandbox, through a
+// client that follows the environment's proxy settings, with the given
+// settings. The keys in them are placeholders: the sandbox's network adds
+// real ones.
+func sandboxPlugin(t *testing.T, name, sandbox string, settings map[string]string) (*fixture, *connections.Connection) {
 	t.Helper()
-	dir := "../../../examples/plugins/paypal/"
+	dir := "../../../examples/plugins/" + name + "/"
 	raw, err := os.ReadFile(dir + "mission-flow-plugin.json")
 	if err != nil {
 		t.Fatal(err)
@@ -33,17 +35,16 @@ func paypalExample(t *testing.T) (*fixture, *connections.Connection) {
 		t.Fatal(err)
 	}
 	f := setupWith(t, manifest, string(logic))
-	if os.Getenv("PAYPAL_SANDBOX") == "" {
-		t.Skip("set PAYPAL_SANDBOX=1 to talk to PayPal's sandbox")
+	if os.Getenv(sandbox) == "" {
+		t.Skipf("set %s=1 to talk to %s's sandbox", sandbox, manifest.Name)
 	}
 	f.runner.HTTP = &http.Client{Transport: http.DefaultTransport}
-	// The keys here are placeholders: the sandbox's network adds real ones.
-	c, err := connections.Candidate(manifest.Connections[0], "paypal", nil,
-		map[string]string{"mode": "sandbox", "clientId": "proxy-injected", "secret": "proxy-injected"})
+	conn := manifest.Connections[0]
+	c, err := connections.Candidate(conn, conn.ID, nil, settings)
 	if err != nil {
 		t.Fatal(err)
 	}
-	account, err := f.runner.VerifyConnection(context.Background(), "paypal", c)
+	account, err := f.runner.VerifyConnection(context.Background(), manifest.ID, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +54,12 @@ func paypalExample(t *testing.T) (*fixture, *connections.Connection) {
 		t.Fatal(err)
 	}
 	return f, c
+}
+
+// paypalExample installs the PayPal plugin; see sandboxPlugin.
+func paypalExample(t *testing.T) (*fixture, *connections.Connection) {
+	return sandboxPlugin(t, "paypal", "PAYPAL_SANDBOX",
+		map[string]string{"mode": "sandbox", "clientId": "proxy-injected", "secret": "proxy-injected"})
 }
 
 func TestPayPalExampleStartsAPayment(t *testing.T) {
