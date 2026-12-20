@@ -40,6 +40,10 @@ const (
 	AuditGroupUpdated   = "group.updated"
 	AuditGroupDeleted   = "group.deleted"
 
+	AuditJobUpdated      = "job.updated"
+	AuditJobRun          = "job.run"
+	AuditTimeZoneChanged = "timeZone.changed"
+
 	AuditDataImported = "data.imported"
 
 	AuditFormCreated = "form.created"
