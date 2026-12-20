@@ -36,17 +36,34 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
     description: `${mistaken.name} (${mistaken.pounds} lb) is restored; ${purged.name} (${purged.pounds} lb) is purged`,
   })
 
+  // Tests share a database, so the view may already hold loads logged by
+  // another one. What is checked is the change this test makes to it.
+  let baseTotal = 0
+  const baseCount = new Map<string, number>()
+  const basePounds = new Map<string, number>()
+
   /** What the category view says while `live` of the two loads are on file. */
   const shows = async (live: Load[]) => {
-    expect(await viewTotal(page), 'loads in the view').toBe(live.length)
+    expect(await viewTotal(page), 'loads in the view').toBe(baseTotal + live.length)
     for (const category of categories) {
       const here = live.filter((l) => l.category === category)
-      expect(await groupCount(page, category), `loads under ${category}`).toBe(here.length)
-      if (here.length) expect(await groupSum(page, category), `pounds under ${category}`).toBe(poundsOf(here))
+      expect(await groupCount(page, category), `loads under ${category}`).toBe((baseCount.get(category) ?? 0) + here.length)
+      if (here.length) expect(await groupSum(page, category), `pounds under ${category}`).toBe((basePounds.get(category) ?? 0) + poundsOf(here))
     }
   }
 
   let mistakenId = '', purgedId = ''
+  await test.step('the view before the lead logs their loads', async () => {
+    await signIn(page, WAREHOUSE, PASSWORD)
+    await openView(page, 'Food in by category')
+    baseTotal = await viewTotal(page)
+    for (const category of categories) {
+      baseCount.set(category, await groupCount(page, category))
+      basePounds.set(category, (await groupSum(page, category)) ?? 0)
+    }
+    await signOut(page)
+  })
+
   await test.step('the warehouse lead logs two loads', async () => {
     await signIn(page, WAREHOUSE, PASSWORD)
     mistakenId = await logLoad(page, mistaken)
