@@ -335,7 +335,14 @@ to the person who fills it in**, then choose:
 Everyone gets the same message, because the form doesn't put answers into it.
 To send people a copy of what they filled in, attach the PDF. A person who leaves the email question blank gets nothing. The confirmation
 appears in the [send log](email.md#the-send-log), linked to the form's entries.
-The entry is saved even if the email later fails.
+The entry is saved even if the email later fails. On a form that
+[takes payments](payments.md), the confirmation waits until the person has
+paid.
+
+## Payment
+
+A form can ask each person to pay once their entry is saved, a fixed amount
+or the amount they enter. See [Taking payments](payments.md).
 
 ## Statuses
 

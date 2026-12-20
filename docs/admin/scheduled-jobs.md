@@ -1,0 +1,69 @@
+# Scheduled jobs
+
+MissionFlow does some work in the background, on a schedule: sending email,
+recounting roll-ups, and cleaning up. Plugins can add their own scheduled
+work too. **Setup › Scheduled jobs** lists every job, when it last ran, how
+that went, and when it runs next.
+
+![Setup › Scheduled jobs: the organization's time zone, then each job with its schedule, last run and next run](../images/scheduled-jobs.png)
+
+Admins can't make new jobs here yet. The jobs come from MissionFlow itself
+and from installed plugins.
+
+## The organization's time zone
+
+The time zone at the top of the page is used across MissionFlow:
+
+- Daily and weekly jobs run at their time in this zone.
+- Date filters such as *today*, *this week* and *this year*, and the
+  `TODAY()` formula, turn over at midnight in this zone.
+- A date-and-time field compared with a day, such as *created today*,
+  counts from midnight in this zone.
+
+A new install uses UTC (Greenwich time). Pick your organization's zone, such
+as America/Chicago, and press **Save time zone**. Daily and weekly jobs move
+to the new zone straight away. If your browser is set to a different zone, the
+page offers it.
+
+Times stored on records don't change. A date-and-time is still stored in UTC
+and shown in each person's own time. `NOW()` also stays in UTC.
+
+## MissionFlow's own jobs
+
+| Job | Runs | What it does |
+| --- | --- | --- |
+| Send email | Every 30 seconds, and as soon as an email is queued | Sends what is waiting in the [outbox](email.md) |
+| Recount roll-ups | Every 15 seconds | Works through [roll-ups](fields.md) waiting to be recounted, such as a new roll-up field or one an admin asked to recalculate |
+| Nightly roll-up recount | Daily at 00:05 | Queues roll-ups whose filters compare with today, so *this year* is right on 1 January |
+| Clean up | Every hour | Deletes changes older than the event retention, and sign-ins that have expired |
+| Send changes to plugins | Every 5 seconds | Hands [plugins](plugins.md) the record changes they listen for |
+
+A plugin's schedules are listed after these, with the plugin's name beside
+each one. An hourly schedule runs every hour. A daily one runs at 02:00.
+
+## Managing a job
+
+| Button | What it does |
+| --- | --- |
+| **Run now** | Runs the job once, straight away, even if it's paused |
+| **Pause** | Stops the job running on its schedule until you press **Resume** |
+| **Schedule** | Changes when the job runs: every so many seconds, minutes or hours, daily at a time, or weekly on a day at a time. Jobs can't run more often than every 5 seconds |
+| **Use its own schedule** | Under **Schedule** once you've changed it: goes back to the job's own schedule |
+
+Pausing has side effects, so take care:
+
+- While **Send email** is paused, email waits in the outbox and goes out
+  once you resume.
+- While **Recount roll-ups** is paused, new roll-up fields and recalculations
+  wait. Roll-ups still update when a related record is saved.
+- While **Send changes to plugins** is paused, plugins miss nothing. They get
+  the changes when it resumes, as long as the changes are still kept (see
+  the event retention).
+
+A job that was due while the server was off runs once when it starts again.
+If a job fails, the page shows **failed** and the error, and the job tries
+again at its next time. Pausing, rescheduling, running a job and changing the
+time zone are each recorded in the [audit log](audit-log.md).
+
+If more than one copy of MissionFlow runs against the same database, each
+copy runs every job. Run one copy.

@@ -34,6 +34,9 @@ type PermissionSet struct {
 	Objects map[string]ObjectPermission `json:"objects"`
 	// Fields is keyed by "object.field"; a missing entry means edit.
 	Fields map[string]FieldAccess `json:"fields"`
+	// RefundPayments lets people give back payments made on forms whose
+	// entries they can see.
+	RefundPayments bool `json:"refundPayments,omitempty"`
 }
 
 func (p *PermissionSet) UnmarshalJSON(data []byte) error {

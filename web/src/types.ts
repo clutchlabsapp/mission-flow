@@ -368,6 +368,8 @@ export interface MfaConfirmed {
 export interface PermissionSet {
   objects: Record<string, ObjectPermission>
   fields: Record<string, FieldAccess>
+  /** Give back payments made on forms whose entries they see. */
+  refundPayments?: boolean
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system'
@@ -536,6 +538,37 @@ export interface FormDefinition {
   successMessage?: string
   /** Emailed to the person who filled it in, at the address they gave. */
   confirmationEmail?: ConfirmationEmail
+  /** Asks each person to pay once their entry is saved. */
+  payment?: FormPayment
+}
+
+/** A form's payment: a fixed amount, or the answer to a question. */
+export interface FormPayment {
+  pluginId: string
+  currency: string
+  amount?: string
+  amountQuestion?: string
+  minimum?: string
+  maximum?: string
+  /** What the payer sees on the checkout page. */
+  description: string
+}
+
+/** An installed plugin that takes payments. */
+export interface PaymentPlugin { id: string; name: string; currencies: string[]; ready: boolean; enabled: boolean }
+
+/** A payment on a form entry, as staff see it. */
+export interface EntryPayment {
+  id: string
+  status: 'created' | 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'mismatch' | 'refunded'
+  amount: string
+  currency: string
+  externalId?: string
+  error?: string
+  plugin: string
+  steps: { at: string; status: string; note?: string; by?: string }[]
+  createdAt: string
+  canRefund: boolean
 }
 
 /** The same plain-text message for everyone: no answers merged in. */
@@ -652,4 +685,33 @@ export interface HomeOut {
   name: string
   layout: string
   regions: HomeBlock[][]
+}
+
+/** When a scheduled job runs. Times of day are in the organization's time zone. */
+export interface JobSchedule {
+  kind: 'interval' | 'daily' | 'weekly'
+  seconds?: number
+  /** "HH:MM", for daily and weekly. */
+  at?: string
+  /** 0 for Sunday through 6 for Saturday, for weekly. */
+  weekday?: number
+}
+
+/** A scheduled job as Setup › Scheduled jobs shows it. */
+export interface ScheduledJob {
+  id: string
+  name: string
+  description: string
+  /** "MissionFlow", or the name of the plugin it comes from. */
+  source: string
+  schedule: JobSchedule
+  default: JobSchedule
+  custom: boolean
+  paused: boolean
+  running: boolean
+  lastStarted: string | null
+  lastStatus?: 'ok' | 'failed'
+  lastError?: string
+  durationMs: number
+  nextRun: string | null
 }

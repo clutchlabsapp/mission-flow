@@ -61,7 +61,7 @@ func (o FilterOperator) IsRelativeDate() bool {
 // them as text. The week starts on Monday. Last and next N days both
 // include today.
 func (f ViewFilter) DateRange(now time.Time) (from, to string, err error) {
-	today := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
+	today := Today(now)
 	day := func(t time.Time) string { return t.Format(DateLayout) }
 	days := func() (int, error) {
 		n, ok := DoubleValue(f.Value)

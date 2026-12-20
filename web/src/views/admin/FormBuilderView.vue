@@ -13,7 +13,7 @@ import { docs } from '../../help'
 import { useUnsavedGuard } from '../../unsaved'
 import {
   ENCRYPTABLE, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
-  type FormSummary, type LookupChoices,
+  type FormSummary, type LookupChoices, type PaymentPlugin,
 } from '../../types'
 
 const route = useRoute()
@@ -139,6 +139,40 @@ const confirming = computed({
           body: 'Thank you. We have received your entry.',
         }
       : undefined
+  },
+})
+
+/** Plugins a form can take payments through, and the questions an amount can come from. */
+const paymentPlugins = ref<PaymentPlugin[]>([])
+api.get<PaymentPlugin[]>('/admin/payment-plugins')
+  .then((list) => { paymentPlugins.value = list })
+  .catch(() => {})
+const amountQuestions = computed(() => questions.value.filter((q) => q.type === 'number' || q.type === 'currency'))
+const paymentPlugin = computed(() => paymentPlugins.value.find((p) => p.id === definition.value.payment?.pluginId))
+const paying = computed({
+  get: () => !!definition.value.payment,
+  set: (on: boolean) => {
+    const only = paymentPlugins.value.length === 1 ? paymentPlugins.value[0] : undefined
+    definition.value.payment = on
+      ? { pluginId: only?.id ?? '', currency: only?.currencies[0] ?? '', amount: '', description: definition.value.title }
+      : undefined
+  },
+})
+/** Whether the amount is fixed or comes from a question. */
+const amountFrom = computed({
+  get: () => (definition.value.payment?.amountQuestion !== undefined ? 'question' : 'fixed'),
+  set: (from: string) => {
+    const p = definition.value.payment
+    if (!p) return
+    if (from === 'question') {
+      p.amountQuestion = amountQuestions.value.length === 1 ? amountQuestions.value[0].apiName : ''
+      delete p.amount
+    } else {
+      p.amount = ''
+      delete p.amountQuestion
+      delete p.minimum
+      delete p.maximum
+    }
   },
 })
 
@@ -591,6 +625,85 @@ watch(() => route.params.id, () => {
       </label>
     </template>
   </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">
+      Payment
+      <HelpTip :text="`Once their entry is saved, the person goes to the payment service to pay, then comes back here. MissionFlow works out the amount itself and checks with the service before marking it paid. A confirmation email waits until they have paid. [Taking payments](${docs.payments})`" label="Help for payments" />
+    </div>
+    <div v-if="!paymentPlugins.length" class="muted">
+      No plugin that takes payments is installed. Add one in <router-link to="/admin/plugins">Setup › Plugins</router-link>.
+    </div>
+    <label v-else class="form-check">
+      <input class="form-check-input" type="checkbox" v-model="paying" />
+      Ask each person to pay once their entry is saved
+    </label>
+    <template v-if="definition.payment">
+      <div v-if="paymentPlugin && !paymentPlugin.enabled" class="alert alert-warning">
+        {{ paymentPlugin.name }} is turned off. Turn it on in
+        <router-link to="/admin/plugins">Setup › Plugins</router-link>; until then the form won't take entries.
+      </div>
+      <div v-else-if="paymentPlugin && !paymentPlugin.ready" class="alert alert-warning">
+        {{ paymentPlugin.name }} has no keys saved yet. Add them under its Connections in
+        <router-link to="/admin/plugins">Setup › Plugins</router-link>; until then the form won't take entries.
+      </div>
+      <div class="grid cols-2">
+        <div class="field">
+          <label for="pay-plugin">Take payments through <span class="req">*</span></label>
+          <select id="pay-plugin" class="form-select" v-model="definition.payment.pluginId"
+            @change="definition.payment.currency = paymentPlugin?.currencies[0] ?? ''">
+            <option value="">Choose a plugin</option>
+            <option v-for="p in paymentPlugins" :key="p.id" :value="p.id">{{ p.name }}{{ p.enabled ? '' : ' (off)' }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pay-currency">Currency <span class="req">*</span></label>
+          <select id="pay-currency" class="form-select" v-model="definition.payment.currency">
+            <option v-for="c in paymentPlugin?.currencies ?? []" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pay-description">What they're paying for <span class="req">*</span></label>
+        <input id="pay-description" class="form-control" v-model="definition.payment.description" type="text" maxlength="120" />
+        <div class="muted small">Shown on the payment service's page, such as Gala ticket.</div>
+      </div>
+      <label class="form-check">
+        <input class="form-check-input" type="radio" value="fixed" v-model="amountFrom" />
+        A fixed amount
+      </label>
+      <label class="form-check">
+        <input class="form-check-input" type="radio" value="question" v-model="amountFrom" />
+        The amount they enter in a question, such as a gift
+      </label>
+      <div v-if="amountFrom === 'fixed'" class="field amount-field">
+        <label for="pay-amount">Amount <span class="req">*</span></label>
+        <input id="pay-amount" class="form-control" v-model="definition.payment.amount" inputmode="decimal" placeholder="25.00" />
+      </div>
+      <template v-else>
+        <div v-if="!amountQuestions.length" class="alert alert-warning">
+          Add a Number or Currency question first: the amount is their answer to it.
+        </div>
+        <div class="grid cols-3">
+          <div class="field">
+            <label for="pay-question">Amount from <span class="req">*</span></label>
+            <select id="pay-question" class="form-select" v-model="definition.payment.amountQuestion">
+              <option value="">Choose a question</option>
+              <option v-for="q in amountQuestions" :key="q.apiName" :value="q.apiName">{{ q.label }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pay-min">At least</label>
+            <input id="pay-min" class="form-control" v-model="definition.payment.minimum" inputmode="decimal" />
+          </div>
+          <div class="field">
+            <label for="pay-max">At most</label>
+            <input id="pay-max" class="form-control" v-model="definition.payment.maximum" inputmode="decimal" />
+          </div>
+        </div>
+      </template>
+    </template>
+  </div></div>
   </div>
 
   <aside class="builder-preview"><div class="card"><div class="card-body">
@@ -610,6 +723,7 @@ watch(() => route.params.id, () => {
 
 <style scoped>
 .section-head { display: flex; gap: 12px; margin-bottom: 16px; }
+.amount-field { max-width: 200px; }
 .section-head > .btn { white-space: nowrap; }
 .question { border-top: 1px solid var(--bs-border-color); padding: 14px 0; }
 .question:last-of-type { margin-bottom: 12px; }

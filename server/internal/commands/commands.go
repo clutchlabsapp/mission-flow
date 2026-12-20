@@ -14,6 +14,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
@@ -146,6 +147,11 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 		return err
 	}
 	changed += secrets
+	keys, err := connections.Rekey(ctx, tx, p.DB, p.Cipher)
+	if err != nil {
+		return err
+	}
+	changed += keys
 	if err := tx.Commit(); err != nil {
 		return err
 	}

@@ -463,7 +463,7 @@ func callFunction(name string, args []Expr, context Context) (any, error) {
 			now = time.Now()
 		}
 		if name == "TODAY" {
-			return now.UTC().Format(meta.DateLayout), nil
+			return meta.Today(now).Format(meta.DateLayout), nil
 		}
 		return now.UTC().Format(meta.DateTimeLayout), nil
 	case "YEAR", "MONTH", "DAY":

@@ -19,6 +19,7 @@ export const docs = {
   auditLog: `${DOCS}/admin/audit-log`,
   email: `${DOCS}/admin/email`,
   plugins: `${DOCS}/admin/plugins`,
+  payments: `${DOCS}/admin/payments`,
 }
 
 /** The documentation as published in the repository, which older help text links to. */

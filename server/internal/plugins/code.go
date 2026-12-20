@@ -75,21 +75,30 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
 			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
 			return err
-		} // Events reach the plugin from the moment it is installed: not
+		}
+		// Events reach the plugin from the moment it is installed: not
 		// every change kept before, nor those while it was hidden.
-		if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, m.ID, EventCursorKey); err != nil {
-			return err
-		}
-		var cursor int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM events`).Scan(&cursor); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
-			VALUES ($1, $2, $3, $4, $5)`, i.DB.ID(db.NewID()), m.ID, EventCursorKey, strconv.FormatInt(cursor, 10), now); err != nil {
+		if err := i.startEvents(ctx, tx, m.ID); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
+}
+
+// startEvents points a plugin's events at the latest change, so it hears
+// only of changes from now on.
+func (i Installer) startEvents(ctx context.Context, tx *sql.Tx, pluginID string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, pluginID, EventCursorKey); err != nil {
+		return err
+	}
+	var cursor int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM events`).Scan(&cursor); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
+		VALUES ($1, $2, $3, $4, $5)`, i.DB.ID(db.NewID()), pluginID, EventCursorKey, strconv.FormatInt(cursor, 10),
+		i.DB.Time(time.Now()))
+	return err
 }
 
 // forget drops what a plugin's logic kept: its logs and saved state. Its
@@ -112,10 +121,13 @@ type Loaded struct {
 	Objects []string
 	// UserID is who it acts as.
 	UserID string
+	// Enabled is turned on. A plugin that is off only checks keys for its
+	// connections.
+	Enabled bool
 }
 
-// loadQuery reads the active plugins that have code.
-const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id FROM plugins p
+// loadQuery reads the installed plugins that have code, on or off.
+const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id, p.is_enabled FROM plugins p
 	WHERE p.logic IS NOT NULL AND p.is_active = $1`
 
 func scanLoaded(scan func(...any) error) (*Loaded, error) {
@@ -123,11 +135,12 @@ func scanLoaded(scan func(...any) error) (*Loaded, error) {
 		manifest, objects []byte
 		logic             sql.NullString
 		userID            db.NullID
+		enabled           bool
 	)
-	if err := scan(&manifest, &objects, &logic, &userID); err != nil {
+	if err := scan(&manifest, &objects, &logic, &userID, &enabled); err != nil {
 		return nil, err
 	}
-	loaded := &Loaded{Logic: logic.String, UserID: userID.ID}
+	loaded := &Loaded{Logic: logic.String, UserID: userID.ID, Enabled: enabled}
 	if err := json.Unmarshal(manifest, &loaded.Manifest); err != nil {
 		return nil, err
 	}
@@ -140,7 +153,7 @@ func scanLoaded(scan func(...any) error) (*Loaded, error) {
 	return loaded, nil
 }
 
-// LoadCode is the code of an active plugin with logic, or nil.
+// LoadCode is the code of an installed plugin with logic, or nil.
 func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, error) {
 	loaded, err := scanLoaded(i.DB.Read.QueryRowContext(ctx, loadQuery+` AND p.plugin_id = $2`, true, pluginID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -149,7 +162,7 @@ func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, erro
 	return loaded, err
 }
 
-// ActiveCode is every active plugin with logic, by id.
+// ActiveCode is every installed plugin with logic, on or off, by id.
 func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
 	rows, err := i.DB.Read.QueryContext(ctx, loadQuery+` ORDER BY p.plugin_id`, true)
 	if err != nil {

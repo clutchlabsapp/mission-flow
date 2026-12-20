@@ -164,6 +164,17 @@ onMounted(load)
       </p>
     </div></div>
 
+    <div v-if="selected.builtin !== 'admin'" class="card"><div class="card-body">
+      <div class="section-title">Payments</div>
+      <label class="require-mfa">
+        <input v-model="selected.permissions.refundPayments" class="form-check-input" type="checkbox" />
+        Refund payments
+      </label>
+      <p class="muted">
+        People on this profile can give back a payment in full from a form entry they can see. Administrators always can.
+      </p>
+    </div></div>
+
     <div v-for="object in selected.builtin === 'admin' ? [] : session.objects" :key="object.apiName" class="card"><div class="card-body">
       <div class="section-title">
         {{ object.labelPlural }}

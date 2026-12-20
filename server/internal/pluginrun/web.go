@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
@@ -26,6 +27,9 @@ type fetchOptions struct {
 	Method  string            `json:"method"`
 	Headers map[string]string `json:"headers"`
 	Body    string            `json:"body"`
+	// Connection sends the request with that connection's keys, which the
+	// server adds; it may go only to the connection's hosts.
+	Connection string `json:"connection"`
 }
 
 // fetched is a response as the plugin sees it.
@@ -61,8 +65,16 @@ func allowedURL(raw string, hosts []string) (*url.URL, error) {
 	return u, nil
 }
 
-// fetch makes one request for a plugin, only to its hosts.
-func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options fetchOptions) (any, error) {
+// httpClient is the client plugins' requests go through.
+func (r *Runner) httpClient() *http.Client {
+	if r.HTTP != nil {
+		return r.HTTP
+	}
+	return client
+}
+
+// request is a plugin's request to an allowed address.
+func request(ctx context.Context, hosts []string, raw string, options fetchOptions) (*http.Request, error) {
 	u, err := allowedURL(raw, hosts)
 	if err != nil {
 		return nil, err
@@ -88,7 +100,16 @@ func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options 
 	if req.Header.Get("User-Agent") == "" {
 		req.Header.Set("User-Agent", "MissionFlow plugin")
 	}
-	guarded := *client
+	return req, nil
+}
+
+// fetch makes one request for a plugin, only to its hosts.
+func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options fetchOptions) (any, error) {
+	req, err := request(ctx, hosts, raw, options)
+	if err != nil {
+		return nil, err
+	}
+	guarded := *r.httpClient()
 	guarded.CheckRedirect = func(next *http.Request, via []*http.Request) error {
 		if len(via) >= maxRedirects {
 			return errors.New("too many redirects")
@@ -100,6 +121,46 @@ func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options 
 	if err != nil {
 		return nil, err
 	}
+	return read(resp)
+}
+
+// fetchConnected makes a request with a connection's keys, which the
+// server adds. It goes only to the connection's hosts and follows no
+// redirect, so the keys can't be led anywhere else.
+func (r *Runner) fetchConnected(ctx context.Context, def plugins.Connection, c *connections.Connection, raw string,
+	options fetchOptions) (any, error) {
+	req, err := request(ctx, def.Hosts, raw, options)
+	if err != nil {
+		return nil, err
+	}
+	tokens := r.connectionTokens()
+	if err := tokens.Authorize(ctx, def, c, req); err != nil {
+		return nil, err
+	}
+	direct := *r.httpClient()
+	direct.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := direct.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode == http.StatusUnauthorized {
+		tokens.Forget(def, c)
+	}
+	return read(resp)
+}
+
+// connectionTokens adds connections' keys, keeping OAuth tokens.
+func (r *Runner) connectionTokens() *connections.Tokens {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.tokens == nil {
+		r.tokens = &connections.Tokens{Client: r.httpClient()}
+	}
+	return r.tokens
+}
+
+// read is a response as the plugin sees it.
+func read(resp *http.Response) (any, error) {
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxResponse+1))
 	if err != nil {

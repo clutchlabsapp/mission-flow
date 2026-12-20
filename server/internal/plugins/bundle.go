@@ -36,6 +36,9 @@ export const http = Object.freeze({
     return Object.freeze({ ...response, ok: response.status >= 200 && response.status < 300, json: () => JSON.parse(response.body) });
   },
 });
+export const connections = Object.freeze({
+  get: (id) => call("connections.get", id),
+});
 export const store = Object.freeze({
   get: (key) => call("store.get", key),
   set: (key, value) => call("store.set", key, value === undefined ? null : value),

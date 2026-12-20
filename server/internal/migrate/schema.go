@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections}
 }
 
 func timestamps() []Column {
@@ -740,4 +740,82 @@ var userGroups = Migration{Name: "0017_user_groups", Prepare: func(ctx context.C
 		{Name: "users", Type: JSON, Required: true},
 		{Name: "subgroups", Type: JSON, Required: true},
 	}, timestamps())})
+}}
+
+// scheduledJobs keeps what admins change about each background job (paused,
+// a schedule of their own) and how its last run went. The jobs themselves
+// come from the app and from plugins; a row appears once a job first runs.
+var scheduledJobs = Migration{Name: "0018_scheduled_jobs", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, Table{Name: "scheduled_jobs", Unique: [][]string{{"job_id"}}, Columns: []Column{
+		{Name: "job_id", Type: Text, Required: true},
+		{Name: "paused", Type: Bool, Required: true, Default: "FALSE"},
+		// schedule is an admin's own schedule; empty keeps the job's default.
+		{Name: "schedule", Type: JSON},
+		{Name: "last_started", Type: DateTime},
+		{Name: "last_finished", Type: DateTime},
+		{Name: "last_status", Type: Text},
+		{Name: "last_error", Type: Text},
+		{Name: "last_duration_ms", Type: Int},
+		{Name: "next_run", Type: DateTime},
+		{Name: "updated_at", Type: DateTime},
+	}})
+}}
+
+// pluginConnections adds the keys plugins reach outside services with, and
+// the actions they take there, such as a payment, whose expected values are
+// locked when the action starts.
+var pluginConnections = Migration{Name: "0019_plugin_connections", Prepare: func(ctx context.Context, tx *Tx) error {
+	err := tx.Create(ctx, Table{Name: "plugin_connections", Unique: [][]string{{"plugin_id", "connection_id"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "connection_id", Type: Text, Required: true},
+		// settings are the fields that aren't secret; secrets the others,
+		// as one value sealed with the encryption key.
+		{Name: "settings", Type: JSON, Required: true},
+		{Name: "secrets", Type: Text, Required: true},
+		// account_id is the account the keys belong to, as the plugin read
+		// it when they were first saved. Keys for another account need an
+		// administrator to confirm again.
+		{Name: "account_id", Type: Text, Required: true},
+		{Name: "account_name", Type: Text},
+		// webhook_token is the secret part of the connection's webhook address.
+		{Name: "webhook_token", Type: Text, Required: true},
+		{Name: "updated_by", Type: UUID},
+	}, timestamps())}, Table{Name: "plugin_actions", Columns: columns([]Column{
+		IDColumn,
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "connection_id", Type: Text, Required: true},
+		{Name: "account_id", Type: Text, Required: true},
+		// kind is what the action is, such as payment; status where it is.
+		{Name: "kind", Type: Text, Required: true},
+		{Name: "status", Type: Text, Required: true},
+		// external_id is the service's id for it, once it has one.
+		{Name: "external_id", Type: Text},
+		// expected holds what MissionFlow asked for, such as the amount and
+		// currency; actual what the service says happened.
+		{Name: "expected", Type: JSON, Required: true},
+		{Name: "actual", Type: JSON},
+		// source says where it started: a form entry, with the form's version.
+		{Name: "form_id", Type: UUID},
+		{Name: "entry_id", Type: UUID},
+		{Name: "form_version", Type: Text},
+		// code is a fingerprint of the plugin's code that started it.
+		{Name: "code", Type: Text, Required: true},
+		{Name: "redirect_url", Type: Text},
+		{Name: "steps", Type: JSON, Required: true},
+		{Name: "error", Type: Text},
+		{Name: "expires_at", Type: DateTime},
+		// version goes up with each change, so two at once can't both win.
+		{Name: "version", Type: Int, Required: true},
+	}, timestamps())})
+	if err != nil {
+		return err
+	}
+	return tx.Exec(ctx,
+		"CREATE INDEX plugin_actions_external_idx ON plugin_actions (plugin_id, connection_id, external_id)",
+		"CREATE INDEX plugin_actions_status_idx ON plugin_actions (status, updated_at)",
+		"CREATE INDEX plugin_actions_entry_idx ON plugin_actions (entry_id)",
+		// is_enabled is an installed plugin turned on: its code runs. Plugins
+		// installed before this stay on; built-in ones arrive off.
+		AddColumnSQL("plugins", Column{Name: "is_enabled", Type: Bool, Required: true, Default: "TRUE"}, tx.DB.Flavor))
 }}

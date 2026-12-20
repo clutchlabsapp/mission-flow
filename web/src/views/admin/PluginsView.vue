@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
+import PluginConnections from './PluginConnections.vue'
 import { docs } from '../../help'
 import { refreshObjects } from '../../session'
 
@@ -15,6 +16,8 @@ interface Manifest {
   permissions?: string[]
   logic?: Logic
   screens?: Screen[]
+  connections?: { id: string; label: string; hosts: string[] }[]
+  payments?: { connection: string; currencies: string[] }
 }
 
 interface Screen { id: string; title: string; audience?: 'admins' | 'everyone'; fetch?: boolean }
@@ -41,6 +44,10 @@ interface Installed {
   manifest: Manifest
   objects: string[]
   isActive: boolean
+  // Turned on: its hooks, screens and payments run.
+  enabled: boolean
+  // Comes with MissionFlow: turned off, never removed.
+  builtIn: boolean
   updatedAt?: string
 }
 
@@ -150,6 +157,17 @@ async function remove() {
   await Promise.all([load(), refreshObjects()])
 }
 
+// Turning a plugin on or off keeps its records and saved keys.
+async function setEnabled(p: Installed, on: boolean) {
+  const result = await step(() => api.put<Installed>(`/admin/plugins/${p.pluginId}/enabled`, { enabled: on }))
+  if (!result) return
+  const needsKeys = on && p.manifest.connections?.length
+  notice.value = on
+    ? `Turned ${p.name} on.${needsKeys ? ' If you haven\'t yet, save its keys under Connections.' : ''}`
+    : `Turned ${p.name} off. Its records and saved keys are kept.`
+  await load()
+}
+
 function installAgain(p: Installed) {
   reset()
   repository.value = p.repositoryUrl
@@ -181,21 +199,28 @@ function moments(m: Manifest): string[] {
     ...(logic.events ?? []).map((o) => `Is told when ${o} records change`),
     ...(logic.schedules ?? []).map((s) => `Runs “${s.name}” every ${s.every}`),
     ...(m.screens ?? []).map((s) => `Adds the screen “${s.title}”, for ${audience(s)}${s.fetch ? ', which reaches the web' : ''}`),
+    ...(m.connections ?? []).map((c) => `Connects to ${c.label} at ${c.hosts.join(', ')}, with keys an administrator saves`),
+    ...(m.payments ? [`Takes payments on forms in ${m.payments.currencies.join(', ')}`] : []),
   ]
 }
 
 const audience = (s: Screen) => (s.audience === 'everyone' ? 'everyone signed in' : 'administrators only')
 
-// An installed plugin's code, log or screens, opened below its row.
-const opened = ref<{ id: string; kind: 'code' | 'log' | 'screens' } | null>(null)
+// An installed plugin's code, log, screens or connections, opened below its row.
+type Panel = 'code' | 'log' | 'screens' | 'connections'
+const opened = ref<{ id: string; kind: Panel } | null>(null)
 const openedSources = ref<Record<string, string>>({})
 const openedLogs = ref<LogLine[]>([])
 const openedScreens = ref<ScreenAccess[]>([])
 const profiles = ref<Profile[]>([])
 
-async function open(p: Installed, kind: 'code' | 'log' | 'screens') {
+async function open(p: Installed, kind: Panel) {
   if (opened.value?.id === p.id && opened.value.kind === kind) {
     opened.value = null
+    return
+  }
+  if (kind === 'connections') {
+    opened.value = { id: p.id, kind }
     return
   }
   const loaded = await step(async () => {
@@ -344,7 +369,10 @@ onMounted(load)
               <div v-if="p.manifest.description" class="muted small">{{ p.manifest.description }}</div>
             </td>
             <td>{{ p.tag }} <div class="muted small"><code>{{ short(p.commit) }}</code></div></td>
-            <td><a :href="p.repositoryUrl" target="_blank" rel="noopener">{{ label(p.repositoryUrl) }}</a></td>
+            <td>
+              <span v-if="p.builtIn" class="muted">Comes with MissionFlow</span>
+              <a v-else :href="p.repositoryUrl" target="_blank" rel="noopener">{{ label(p.repositoryUrl) }}</a>
+            </td>
             <td>
               <template v-for="(name, n) in p.objects" :key="name">
                 <router-link v-if="p.isActive" :to="`/admin/objects/${name}`">{{ name }}</router-link>
@@ -352,8 +380,9 @@ onMounted(load)
               </template>
             </td>
             <td>
-              <span v-if="p.isActive" class="badge rounded-pill bg-success-subtle text-success-emphasis">Installed</span>
-              <span v-else class="badge rounded-pill bg-body-secondary text-body-secondary">Removed</span>
+              <span v-if="!p.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">Removed</span>
+              <span v-else-if="p.enabled" class="badge rounded-pill bg-success-subtle text-success-emphasis">On</span>
+              <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Off</span>
             </td>
             <td class="right">
               <div class="btn-row end">
@@ -361,8 +390,13 @@ onMounted(load)
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">Code</button>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">Log</button>
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">Screens</button>
+                  <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">Connections</button>
                 </template>
-                <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
+                <template v-if="p.isActive">
+                  <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">Turn off</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">Turn on</button>
+                  <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
+                </template>
                 <template v-else>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">Install again</button>
                   <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">Delete</button>
@@ -378,6 +412,9 @@ onMounted(load)
                   <div class="file-name"><code>{{ name }}</code></div>
                   <pre class="code">{{ text }}</pre>
                 </div>
+              </div>
+              <div v-else-if="opened.kind === 'connections'" class="opened">
+                <PluginConnections :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'screens'" class="opened screens">
                 <div v-for="s in openedScreens" :key="s.id">

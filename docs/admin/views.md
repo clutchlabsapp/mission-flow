@@ -55,8 +55,9 @@ values. See [Encrypted fields](fields.md#encrypted-fields).
 
 The date filters count from today, so a view like **Grant reports due in the
 next 60 days** keeps up by itself. They're offered for date and date-and-time
-fields, and for formulas that give a date. "Today" is the date in UTC, the
-same day a formula's `TODAY()` gives.
+fields, and for formulas that give a date. "Today" is the date in the
+organization's time zone, set in [Setup › Scheduled jobs](scheduled-jobs.md),
+the same day a formula's `TODAY()` gives.
 
 Filters combine with AND unless you write **filter logic**, which names filters
 by their number:
