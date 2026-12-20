@@ -53,10 +53,14 @@ The object's **sharing model** decides what everyone else gets:
 Deleting is stricter than editing everywhere. Only the owner, or someone with
 Modify All, can delete a record. Public read/write doesn't allow it.
 
+On a private object, [access rules](access-rules.html) can also share records
+with groups of people, to read or to edit.
+
 The database filters private objects before anything reaches the app, so record
 counts and pages match what the user can actually see. The
 [change feed](../integrations/events.html) follows the same rule. A token whose
-user doesn't own a private record never sees its changes.
+user doesn't own a private record, and isn't given it by an access rule, never
+sees its changes.
 
 Formula fields that read through lookups obey all three layers as well. A value
 the viewer isn't allowed to see comes back blank, so nobody can use a formula

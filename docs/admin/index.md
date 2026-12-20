@@ -27,6 +27,7 @@ saving it is all it takes.
 | [Page layouts](layouts.html) | Sections, field placement, list columns, and related lists |
 | [Permissions](permissions.html) | Object, field, and record-ownership access |
 | [Users and profiles](users-and-profiles.html) | Accounts, profiles, and ownership |
+| [Groups and access rules](access-rules.html) | Groups of people, and sharing a private object's records with them |
 | [Views](views.html) | List screens and reports in one: filters, totals, summaries, form entries, and who sees them |
 | [Home pages](home-pages.html) | The first screen after signing in: layouts, what goes on them, and a page for each profile |
 | [Sidebars](sidebars.html) | The links down the left: sections, order, and what's hidden, shared by several profiles |

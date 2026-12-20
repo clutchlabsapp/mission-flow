@@ -164,6 +164,10 @@
         "url": "/docs/admin/overview.html"
       },
       {
+        "title": "Groups and access rules",
+        "url": "/docs/admin/access-rules.html"
+      },
+      {
         "title": "Home pages",
         "url": "/docs/admin/home-pages.html"
       },
