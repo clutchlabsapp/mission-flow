@@ -23,7 +23,8 @@ const SUBJECT = 'Welcome to Riverside Arts Center'
 test('a new member’s paperwork, from confirmation to their files', async ({ page, browser, baseURL, rand }) => {
   test.setTimeout(8 * 60_000)
   const joiner = (): Joiner => {
-    const plan = PLANS.find((p) => p.name === rand.weighted({ Individual: 3, Family: 3, Patron: 1 }))!
+    const name = rand.weighted({ Individual: 3, Family: 3, Patron: 1 })
+    const plan = PLANS.find((p) => p.name === name)!
     const adult = someone(rand)
     if (!adult.email) adult.email = `member${rand.int(1, 99999)}@example.com`
     const kids = plan.name === 'Family' ? Array.from({ length: rand.int(1, 3) }, () => ({ ...someone(rand, adult.last), age: rand.int(6, 17) })) : []
