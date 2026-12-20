@@ -269,19 +269,26 @@ write to them through the API.
 
 A roll-up counts or totals the related records that point at a record through
 a lookup: the confirmed signups on a shift, or the gifts a person gave this
-year. It needs a lookup on the related object first. See
-[Relationships](relationships.html).
+year. It can also take a field from the first or last of them by date: the
+site of a household's latest visit. It needs a lookup on the related object
+first. See [Relationships](relationships.html).
 
 | Setting | What it does |
 | --- | --- |
 | Related records | The object whose records are counted. Only objects with a lookup to this one are listed |
 | Linked by | Which lookup, when the related object has more than one pointing here |
-| Work out | Count, Sum, Average, Smallest or Largest |
-| Of | The field to total. Sum and Average take numbers, currency and percentages. Smallest and Largest also take dates |
+| Work out | Count, Sum, Average, Smallest, Largest, First or Last |
+| Of | The field to work on. Sum and Average take number, currency and percent fields. Smallest and Largest also take dates and date-times. First and Last take any field except formulas, encrypted fields and repeating sections |
+| Earliest by / Latest by | First and Last only: the date that picks the record, either one of its date or date-time fields, or when it was created or last changed |
 | Only count related records where | Filters, the same as a [view's](views.html). All of them must match |
 
-Count and Sum show 0 when nothing matches. Average, Smallest and Largest show
-blank.
+Count and Sum show 0 when nothing matches. Average, Smallest, Largest, First
+and Last show blank.
+
+First and Last pass over related records with no date in the field they go
+by. When two records share a date, the one created first counts as first.
+The value shows the way the field it took does: a picklist's label, or a
+link to the record a lookup names.
 
 ### How it stays up to date
 
