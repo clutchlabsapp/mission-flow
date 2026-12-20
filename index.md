@@ -36,7 +36,7 @@ You won't need a programmer or a database expert. You can run it for free, for a
 - view reports and dashboards, adding filters and charts
 - create custom fields, formulas, layouts, and access rules
 - integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
-- [and much more](#)
+- [and much more](#tour)
 
 [Get started](/get-started/) [See the screens](#tour)
 
