@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/actions"
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
@@ -52,6 +53,9 @@ type Runner struct {
 	// HTTP makes plugins' web requests; nil uses one that reaches only
 	// public addresses.
 	HTTP *http.Client
+	// OnAction hears of each action that changes status, such as a payment
+	// completing.
+	OnAction func(ctx context.Context, a actions.Action)
 
 	mu       sync.Mutex
 	active   []*plugins.Loaded

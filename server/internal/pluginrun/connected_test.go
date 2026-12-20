@@ -41,14 +41,20 @@ export const schedules = {
 
 // fakeService answers at example.com, which every request is sent to.
 func fakeService(t *testing.T) *http.Client {
-	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer k-123" {
 			w.WriteHeader(http.StatusUnauthorized)
 			w.Write([]byte(`{}`))
 			return
 		}
 		w.Write([]byte(`{"account":"ACC1"}`))
-	}))
+	})
+}
+
+// fakeServer serves the handler at example.com, which every request is
+// sent to.
+func fakeServer(t *testing.T, handler http.HandlerFunc) *http.Client {
+	server := httptest.NewTLSServer(handler)
 	t.Cleanup(server.Close)
 	transport := server.Client().Transport.(*http.Transport).Clone()
 	transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {

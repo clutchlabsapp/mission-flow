@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
 )
 
 // Connections is the store of plugins' connection keys.
@@ -66,6 +67,31 @@ func (r *Runner) connectedFetch(ctx context.Context, l *plugins.Loaded, url stri
 	return r.fetchConnected(ctx, *def, c, url, options)
 }
 
+// connectionHosts are what code working one connection may use: it reads
+// records at most, and reaches the web only through that connection.
+func (r *Runner) connectionHosts(l *plugins.Loaded, connectionID string) map[string]jsvm.Host {
+	hosts := r.hosts(l, Caller(l), readOnly, nil)
+	hosts["connections.get"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
+		var id string
+		if err := args(raw, &id); err != nil {
+			return nil, err
+		}
+		return r.connectionInfo(ctx, l, id)
+	}
+	hosts["http.fetch"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
+		var url string
+		var options fetchOptions
+		if err := args(raw, &url, &options); err != nil {
+			return nil, err
+		}
+		if options.Connection != connectionID {
+			return nil, fmt.Errorf("here, requests go only through the %s connection", connectionID)
+		}
+		return r.connectedFetch(ctx, l, url, options)
+	}
+	return hosts
+}
+
 // Account is who a connection's keys belong to, as the plugin read it.
 type Account struct {
 	ID   string `json:"id"`
@@ -81,27 +107,7 @@ func (r *Runner) VerifyConnection(ctx context.Context, pluginID string, candidat
 	}
 	ctx = withCandidate(ctx, candidate)
 	function := "verify." + candidate.ConnectionID
-	// Checking keys reads records at most, and reaches only this connection.
-	hosts := r.hosts(l, Caller(l), readOnly, nil)
-	hosts["connections.get"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
-		var id string
-		if err := args(raw, &id); err != nil {
-			return nil, err
-		}
-		return r.connectionInfo(ctx, l, id)
-	}
-	hosts["http.fetch"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
-		var url string
-		var options fetchOptions
-		if err := args(raw, &url, &options); err != nil {
-			return nil, err
-		}
-		if options.Connection != candidate.ConnectionID {
-			return nil, errors.New("while checking keys, requests go only through that connection")
-		}
-		return r.connectedFetch(ctx, l, url, options)
-	}
-	raw, err := r.run(ctx, l, function, function, nil, hosts, ActionTime)
+	raw, err := r.run(ctx, l, function, function, nil, r.connectionHosts(l, candidate.ConnectionID), ActionTime)
 	if err != nil {
 		return Account{}, fmt.Errorf("the keys couldn't be checked: %s", message(err))
 	}
