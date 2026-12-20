@@ -68,82 +68,116 @@ func TestAdminsWorkThroughEntries(t *testing.T) {
 	}
 }
 
-func TestProfilesSeeTheEntriesTheirFormNames(t *testing.T) {
+func TestAccessRulesShareEntriesWithGroups(t *testing.T) {
 	a := testApp(t, config.Config{})
 	seedAda(t, a, "x")
 	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
-	desk, drivers := &store.Profile{Name: "Front desk"}, &store.Profile{Name: "Drivers"}
-	for _, p := range []*store.Profile{desk, drivers} {
-		if err := store.SaveProfile(t.Context(), a.DB, p); err != nil {
+	desk, drivers := &store.Group{Name: "Front desk"}, &store.Group{Name: "Drivers"}
+	for _, g := range []*store.Group{desk, drivers} {
+		if err := store.SaveGroup(t.Context(), a.DB, g); err != nil {
 			t.Fatal(err)
 		}
 	}
 	var made formSummary
 	callAs(t, a, admin, "POST", "/api/admin/forms", signUp, &made)
-	if len(made.EntryProfiles) != 0 {
-		t.Fatalf("a new form names profiles: %v", made.EntryProfiles)
+	if len(made.AccessRules) != 0 {
+		t.Fatalf("a new form shares its entries: %v", made.AccessRules)
 	}
-	named := strings.Replace(signUp, `"definition"`, `"entryProfiles":["`+strings.ToUpper(desk.ID)+`","`+desk.ID+`"],"definition"`, 1)
-	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, named, &made); w.Code != 200 ||
-		len(made.EntryProfiles) != 1 || made.EntryProfiles[0] != desk.ID {
-		t.Fatalf("name a profile: %d %s", w.Code, w.Body)
+	withRules := func(rules string) string {
+		return strings.Replace(signUp, `"definition"`, `"accessRules":`+rules+`,"definition"`, 1)
 	}
-	unknown := strings.Replace(signUp, `"definition"`, `"entryProfiles":["`+adaID+`"],"definition"`, 1)
-	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, unknown, nil); w.Code != 400 {
-		t.Errorf("an unknown profile: %d %s", w.Code, w.Body)
+	rules := `[{"apiName":"desk","label":"Desk","groups":["` + strings.ToLower(desk.ID) + `"],"access":"edit"},
+		{"apiName":"rich","label":"Rich drivers","groups":["` + drivers.ID + `"],"access":"read",
+		 "filters":[{"field":"rich","op":"eq","value":true}]}]`
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, withRules(rules), &made); w.Code != 200 ||
+		len(made.AccessRules) != 2 || made.AccessRules[0].Groups[0] != desk.ID {
+		t.Fatalf("share entries: %d %s", w.Code, w.Body)
 	}
-	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, signUp, &made); w.Code != 200 || len(made.EntryProfiles) != 1 {
-		t.Errorf("a save without entryProfiles dropped them: %d %v", w.Code, made.EntryProfiles)
+	for name, bad := range map[string]string{
+		"unknown group": `[{"apiName":"x","label":"X","groups":["` + adaID + `"],"access":"read"}]`,
+		"unknown field": `[{"apiName":"x","label":"X","groups":["` + desk.ID + `"],"access":"read","filters":[{"field":"nope","op":"eq","value":1}]}]`,
+	} {
+		if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, withRules(bad), nil); w.Code != 400 {
+			t.Errorf("%s: %d %s", name, w.Code, w.Body)
+		}
+	}
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, signUp, &made); w.Code != 200 || len(made.AccessRules) != 2 {
+		t.Errorf("a save without accessRules dropped them: %d %v", w.Code, made.AccessRules)
 	}
 	callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Ann"}}`, nil)
+	callAs(t, a, nil, "POST", "/api/forms/sign-up/submit", `{"values":{"name":"Bo","rich":true,"salary":9}}`, nil)
 	view := `{"name":"Sign-ups","visibility":"shared","definition":{"objectApiName":"","form":{"id":"` + made.ID + `"},"columns":["name"]}}`
 	var saved viewSummary
 	callAs(t, a, admin, "POST", "/api/views", view, &saved)
 
-	clerk := &auth.Context{UserID: "00000000-0000-4000-8000-00000000c1e7", ProfileID: &desk.ID}
-	driver := &auth.Context{UserID: "00000000-0000-4000-8000-00000000d71e", ProfileID: &drivers.ID}
+	clerk := &auth.Context{UserID: "00000000-0000-4000-8000-00000000c1e7", Groups: []string{desk.ID}}
+	driver := &auth.Context{UserID: "00000000-0000-4000-8000-00000000d71e", Groups: []string{drivers.ID}}
+	outsider := &auth.Context{UserID: "00000000-0000-4000-8000-0000000000e5"}
 	base := "/api/entry-forms/" + made.ID
 
 	var list []formSummary
-	if callAs(t, a, clerk, "GET", "/api/entry-forms", "", &list); len(list) != 1 || list[0].Entries != 1 {
+	if callAs(t, a, clerk, "GET", "/api/entry-forms", "", &list); len(list) != 1 || list[0].Entries != 2 {
 		t.Errorf("the clerk's forms: %+v", list)
 	}
 	var page entryPage
-	if w := callAs(t, a, clerk, "GET", base+"/entries", "", &page); w.Code != 200 || page.Total != 1 {
+	if w := callAs(t, a, clerk, "GET", base+"/entries", "", &page); w.Code != 200 || page.Total != 2 || page.Entries[0].Access != "edit" {
 		t.Fatalf("the clerk's entries: %d %s", w.Code, w.Body)
 	}
-	first := page.Entries[0].ID
-	if w := callAs(t, a, clerk, "PATCH", base+"/entries/"+first, `{"status":"Called"}`, nil); w.Code != 200 {
+	bo, ann := page.Entries[0].ID, page.Entries[1].ID
+	if w := callAs(t, a, clerk, "PATCH", base+"/entries/"+ann, `{"status":"Called"}`, nil); w.Code != 200 {
 		t.Errorf("the clerk moves an entry: %d %s", w.Code, w.Body)
 	}
-	if w := callAs(t, a, clerk, "DELETE", base+"/entries/"+first, "", nil); w.Code != http.StatusForbidden {
+	if w := callAs(t, a, clerk, "DELETE", base+"/entries/"+ann, "", nil); w.Code != http.StatusForbidden {
 		t.Errorf("the clerk deletes an entry: %d", w.Code)
 	}
-	if w := callAs(t, a, clerk, "GET", "/api/views/"+saved.ID+"/run", "", nil); w.Code != 200 {
+	var run viewResult
+	if w := callAs(t, a, clerk, "GET", "/api/views/"+saved.ID+"/run", "", &run); w.Code != 200 || run.Page.Total != 2 {
 		t.Errorf("the clerk runs a view of entries: %d %s", w.Code, w.Body)
 	}
-	var nav myNavOut
-	if callAs(t, a, clerk, "GET", "/api/nav", "", &nav); !strings.Contains(fmt.Sprint(nav.Groups), "Form entries") {
-		t.Errorf("the clerk's sidebar: %+v", nav.Groups)
-	}
 
-	if callAs(t, a, driver, "GET", "/api/entry-forms", "", &list); len(list) != 0 {
+	if callAs(t, a, driver, "GET", "/api/entry-forms", "", &list); len(list) != 1 || list[0].Entries != 1 {
 		t.Errorf("the driver's forms: %+v", list)
 	}
-	for name, code := range map[string]int{
-		"form":    callAs(t, a, driver, "GET", base, "", nil).Code,
-		"entries": callAs(t, a, driver, "GET", base+"/entries", "", nil).Code,
-		"entry":   callAs(t, a, driver, "GET", base+"/entries/"+first, "", nil).Code,
-		"move":    callAs(t, a, driver, "PATCH", base+"/entries/"+first, `{"status":"Done"}`, nil).Code,
+	if w := callAs(t, a, driver, "GET", base+"/entries", "", &page); w.Code != 200 || page.Total != 1 ||
+		page.Entries[0].ID != bo || page.Entries[0].Access != "read" {
+		t.Fatalf("the driver's entries: %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, driver, "GET", base+"/entries?status=Called", "", &page); w.Code != 200 || page.Total != 0 {
+		t.Errorf("the driver's called entries: %d %s", w.Code, w.Body)
+	}
+	for name, want := range map[string][2]int{
+		"Bo":      {callAs(t, a, driver, "GET", base+"/entries/"+bo, "", nil).Code, 200},
+		"Ann":     {callAs(t, a, driver, "GET", base+"/entries/"+ann, "", nil).Code, http.StatusNotFound},
+		"move Bo": {callAs(t, a, driver, "PATCH", base+"/entries/"+bo, `{"status":"Done"}`, nil).Code, http.StatusForbidden},
 	} {
-		if code != http.StatusForbidden {
-			t.Errorf("the driver's %s: %d", name, code)
+		if want[0] != want[1] {
+			t.Errorf("the driver's %s: %d", name, want[0])
 		}
 	}
-	if w := callAs(t, a, driver, "GET", "/api/views/"+saved.ID+"/run", "", nil); w.Code != http.StatusNotFound {
-		t.Errorf("the driver runs a view of entries: %d", w.Code)
+	if w := callAs(t, a, driver, "GET", "/api/views/"+saved.ID+"/run", "", &run); w.Code != 200 || run.Page.Total != 1 {
+		t.Errorf("the driver runs a view of entries: %d %s", w.Code, w.Body)
 	}
-	if callAs(t, a, driver, "GET", "/api/nav", "", &nav); strings.Contains(fmt.Sprint(nav.Groups), "Form entries") {
+	var nav myNavOut
+	if callAs(t, a, driver, "GET", "/api/nav", "", &nav); !strings.Contains(fmt.Sprint(nav.Groups), "Form entries") {
 		t.Errorf("the driver's sidebar: %+v", nav.Groups)
+	}
+
+	if callAs(t, a, outsider, "GET", "/api/entry-forms", "", &list); len(list) != 0 {
+		t.Errorf("the outsider's forms: %+v", list)
+	}
+	for name, code := range map[string]int{
+		"form":    callAs(t, a, outsider, "GET", base, "", nil).Code,
+		"entries": callAs(t, a, outsider, "GET", base+"/entries", "", nil).Code,
+		"entry":   callAs(t, a, outsider, "GET", base+"/entries/"+bo, "", nil).Code,
+	} {
+		if code != http.StatusForbidden {
+			t.Errorf("the outsider's %s: %d", name, code)
+		}
+	}
+	if w := callAs(t, a, outsider, "GET", "/api/views/"+saved.ID+"/run", "", nil); w.Code != http.StatusNotFound {
+		t.Errorf("the outsider runs a view of entries: %d", w.Code)
+	}
+	if callAs(t, a, outsider, "GET", "/api/nav", "", &nav); strings.Contains(fmt.Sprint(nav.Groups), "Form entries") {
+		t.Errorf("the outsider's sidebar: %+v", nav.Groups)
 	}
 }

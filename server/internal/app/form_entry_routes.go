@@ -1,17 +1,20 @@
 package app
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // Entries are seen and moved between statuses by administrators and by
-// the people whose profile a form names (forms.Form.EntriesOpenTo). Only
+// the groups a form's access rules share them with, all or some, read only
+// or able to change their status (forms.Form.EntryAccess). Only
 // administrators delete them.
 func (a *App) formEntryRoutes(router *api.Router) {
 	router.Handle("GET /api/entry-forms", a.entryForms)
@@ -41,11 +44,38 @@ func (a *App) entryForms(r *http.Request) (any, error) {
 	}
 	out := []formSummary{}
 	for _, f := range all {
-		if f.EntriesOpenTo(caller) {
-			out = append(out, summarizeForm(f, counts[f.ID]))
+		if !f.EntriesOpenTo(caller) {
+			continue
 		}
+		count, err := a.visibleCount(r.Context(), caller, f, counts[f.ID])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, summarizeForm(f, count))
 	}
 	return out, nil
+}
+
+// visibleCount is how many of the form's all entries the caller sees.
+func (a *App) visibleCount(ctx context.Context, caller *auth.Context, f forms.Form, all int) (int, error) {
+	if f.SeesAll(caller) {
+		return all, nil
+	}
+	entries, err := a.visibleEntries(ctx, caller, f)
+	return len(entries), err
+}
+
+// visibleEntries is every entry of the form the caller may see, newest
+// first, their encrypted answers opened.
+func (a *App) visibleEntries(ctx context.Context, caller *auth.Context, f forms.Form) ([]forms.Entry, error) {
+	entries, err := forms.AllEntries(ctx, a.DB, f.ID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range entries {
+		entries[i].Data = forms.OpenAnswers(a.Cipher, f, entries[i].Data)
+	}
+	return f.Visible(caller, entries), nil
 }
 
 // findEntryForm is the form at {id}, when the caller may see its entries.
@@ -69,25 +99,35 @@ func (a *App) findEntryForm(r *http.Request) (*forms.Form, *auth.Context, error)
 
 // entryForm is a form as its entries page needs it.
 func (a *App) entryForm(r *http.Request) (any, error) {
-	f, _, err := a.findEntryForm(r)
+	f, caller, err := a.findEntryForm(r)
 	if err != nil {
 		return nil, err
 	}
 	counts, err := forms.EntryCounts(r.Context(), a.DB)
-	return summarizeForm(*f, counts[f.ID]), err
+	if err != nil {
+		return nil, err
+	}
+	count, err := a.visibleCount(r.Context(), caller, *f, counts[f.ID])
+	return summarizeForm(*f, count), err
 }
 
 type entryBody struct {
 	forms.Entry
 	SubmittedAt api.Time  `json:"submittedAt"`
 	UpdatedAt   *api.Time `json:"updatedAt,omitempty"`
+	// Access is what the caller may do with it: read, or edit its status.
+	Access meta.AccessLevel `json:"access"`
 }
 
-// entryJSON is the entry as those who may see it read it, its encrypted
-// answers opened.
-func (a *App) entryJSON(f forms.Form, e forms.Entry) entryBody {
+// entryJSON is the entry as the caller reads it, its encrypted answers
+// opened, or nil when they may not see it.
+func (a *App) entryJSON(caller *auth.Context, f forms.Form, e forms.Entry) *entryBody {
 	e.Data = forms.OpenAnswers(a.Cipher, f, e.Data)
-	return entryBody{Entry: e, SubmittedAt: api.Time{Time: e.SubmittedAt}, UpdatedAt: api.TimeOf(e.UpdatedAt)}
+	access := f.EntryAccess(caller, e)
+	if access == "" {
+		return nil
+	}
+	return &entryBody{Entry: e, SubmittedAt: api.Time{Time: e.SubmittedAt}, UpdatedAt: api.TimeOf(e.UpdatedAt), Access: access}
 }
 
 type entryPage struct {
@@ -112,28 +152,71 @@ func (a *App) formEntries(r *http.Request) (any, error) {
 		size = 50
 	}
 	q := forms.EntryQuery{Status: values.Get("status"), Page: max(page, 1), PageSize: min(max(size, 1), 500)}
-	found, total, err := forms.Entries(r.Context(), a.DB, f.ID, q)
+	var found []forms.Entry
+	var total int
+	if f.SeesAll(caller) {
+		found, total, err = forms.Entries(r.Context(), a.DB, f.ID, q)
+	} else {
+		found, total, err = a.someEntries(r.Context(), caller, *f, q)
+	}
 	if err != nil {
 		return nil, err
 	}
-	out := entryPage{Entries: make([]entryBody, len(found)), Total: total, Page: q.Page, PageSize: q.PageSize}
-	for i, e := range found {
-		out.Entries[i] = a.entryJSON(*f, e)
+	out := entryPage{Entries: make([]entryBody, 0, len(found)), Total: total, Page: q.Page, PageSize: q.PageSize}
+	for _, e := range found {
+		if body := a.entryJSON(caller, *f, e); body != nil {
+			out.Entries = append(out.Entries, *body)
+		}
 	}
 	out.Labels, err = a.lookupLabels(r.Context(), caller, *f, found)
 	return out, err
 }
 
+// someEntries is one page of the entries a caller who sees only some may
+// see, newest first: the access rules' filters are checked on the opened
+// answers, so every entry is read.
+func (a *App) someEntries(ctx context.Context, caller *auth.Context, f forms.Form, q forms.EntryQuery) ([]forms.Entry, int, error) {
+	visible, err := a.visibleEntries(ctx, caller, f)
+	if err != nil {
+		return nil, 0, err
+	}
+	kept := visible[:0]
+	for _, e := range visible {
+		if q.Status == "" || e.Status == q.Status {
+			kept = append(kept, e)
+		}
+	}
+	start := min((q.Page-1)*q.PageSize, len(kept))
+	return kept[start:min(start+q.PageSize, len(kept))], len(kept), nil
+}
+
+// findEntry is the entry at {entry}, when the caller may see it. One they
+// may not see reads as not found.
 func (a *App) findEntry(r *http.Request) (*forms.Form, *forms.Entry, *auth.Context, error) {
 	f, caller, err := a.findEntryForm(r)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 	e, err := forms.EntryByID(r.Context(), a.DB, f.ID, r.PathValue("entry"))
-	if err == nil && e == nil {
-		err = api.Fail(http.StatusNotFound, "Entry not found")
+	if err != nil {
+		return nil, nil, nil, err
 	}
-	return f, e, caller, err
+	if e == nil || a.entryJSON(caller, *f, *e) == nil {
+		return nil, nil, nil, api.Fail(http.StatusNotFound, "Entry not found")
+	}
+	return f, e, caller, nil
+}
+
+// findEditableEntry is the entry at {entry}, when the caller may change it.
+func (a *App) findEditableEntry(r *http.Request) (*forms.Form, *forms.Entry, *auth.Context, error) {
+	f, e, caller, err := a.findEntry(r)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if a.entryJSON(caller, *f, *e).Access != meta.AccessEdit {
+		return nil, nil, nil, api.Fail(http.StatusForbidden, "You can only read this entry")
+	}
+	return f, e, caller, nil
 }
 
 // entryWithPayments is one entry with its payments, if its form takes any.
@@ -148,12 +231,12 @@ func (a *App) formEntry(r *http.Request) (any, error) {
 		return nil, err
 	}
 	payments, err := a.entryPayments(r.Context(), caller, e.ID)
-	return entryWithPayments{entryBody: a.entryJSON(*f, *e), Payments: payments}, err
+	return entryWithPayments{entryBody: *a.entryJSON(caller, *f, *e), Payments: payments}, err
 }
 
 // updateFormEntry moves an entry to another of the form's statuses.
 func (a *App) updateFormEntry(r *http.Request) (any, error) {
-	f, e, caller, err := a.findEntry(r)
+	f, e, caller, err := a.findEditableEntry(r)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +252,11 @@ func (a *App) updateFormEntry(r *http.Request) (any, error) {
 	if err := forms.SetStatus(r.Context(), a.DB, *f, e, input.Status, caller.Actor()); err != nil {
 		return nil, err
 	}
-	return a.entryJSON(*f, *e), nil
+	if body := a.entryJSON(caller, *f, *e); body != nil {
+		return body, nil
+	}
+	// The new status took it out of the caller's reach.
+	return nil, nil
 }
 
 // deleteFormEntry erases an entry; nothing can bring it back. Only an

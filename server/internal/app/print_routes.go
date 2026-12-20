@@ -118,7 +118,7 @@ func (a *App) formEntriesPDF(w http.ResponseWriter, r *http.Request) (any, error
 		if err != nil {
 			return nil, err
 		}
-		if e == nil {
+		if e == nil || a.entryJSON(caller, *f, *e) == nil {
 			return nil, api.Fail(http.StatusNotFound, "Entry not found")
 		}
 		entries = append(entries, *e)
@@ -133,7 +133,7 @@ func (a *App) formEntriesPDF(w http.ResponseWriter, r *http.Request) (any, error
 // saveEntryPDF puts an entry's PDF in the files of a record the caller
 // may edit, such as the person the entry is about.
 func (a *App) saveEntryPDF(r *http.Request) (any, error) {
-	f, e, caller, err := a.findEntry(r)
+	f, e, caller, err := a.findEditableEntry(r)
 	if err != nil {
 		return nil, err
 	}
