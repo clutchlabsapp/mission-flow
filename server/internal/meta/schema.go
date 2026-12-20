@@ -318,6 +318,21 @@ func LinkRollups(schemas []ObjectSchema) {
 	}
 }
 
+// SharedBy is the active access rules that apply: none unless the object
+// is private.
+func (o ObjectSchema) SharedBy() []AccessRule {
+	if o.SharingModel != SharingPrivate {
+		return nil
+	}
+	var rules []AccessRule
+	for _, rule := range o.AccessRules {
+		if rule.Active {
+			rules = append(rules, rule)
+		}
+	}
+	return rules
+}
+
 // RollupFields are the object's roll-ups.
 func (o ObjectSchema) RollupFields() []FieldDef {
 	return o.fieldsWhere(func(f FieldDef) bool { return f.Type == TypeRollup && f.Rollup != nil })
@@ -341,6 +356,44 @@ func (r *ValidationRule) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	*r = ValidationRule(value)
+	return nil
+}
+
+// AccessLevel is what an access rule lets its groups do.
+type AccessLevel string
+
+const (
+	// AccessRead lets the groups see the records.
+	AccessRead AccessLevel = "read"
+	// AccessEdit lets them see and change the records, as far as their
+	// profile lets them edit the object at all.
+	AccessEdit AccessLevel = "edit"
+)
+
+func (a *AccessLevel) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, a, AccessRead, AccessEdit)
+}
+
+// AccessRule shares a private object's records with groups of people:
+// every record whose stored fields pass all the filters, or every record
+// when there are none.
+type AccessRule struct {
+	APIName string `json:"apiName"`
+	Label   string `json:"label"`
+	// Groups are the ids of the groups the records are shared with.
+	Groups  []string     `json:"groups"`
+	Access  AccessLevel  `json:"access"`
+	Filters []ViewFilter `json:"filters,omitempty"`
+	Active  bool         `json:"active"`
+}
+
+func (r *AccessRule) UnmarshalJSON(data []byte) error {
+	type plain AccessRule
+	value := plain{Active: true}
+	if err := decodeWith(data, &value, "apiName", "label", "groups", "access"); err != nil {
+		return err
+	}
+	*r = AccessRule(value)
 	return nil
 }
 
@@ -374,6 +427,9 @@ type ObjectSchema struct {
 	DisplayOrder    *int             `json:"displayOrder,omitempty"`
 	Fields          []FieldDef       `json:"fields"`
 	ValidationRules []ValidationRule `json:"validationRules"`
+	// AccessRules share a private object's records with groups. Other
+	// sharing models ignore them.
+	AccessRules []AccessRule `json:"accessRules"`
 }
 
 func (o *ObjectSchema) UnmarshalJSON(data []byte) error {
@@ -384,6 +440,9 @@ func (o *ObjectSchema) UnmarshalJSON(data []byte) error {
 	}
 	if value.ValidationRules == nil {
 		value.ValidationRules = []ValidationRule{}
+	}
+	if value.AccessRules == nil {
+		value.AccessRules = []AccessRule{}
 	}
 	*o = ObjectSchema(value)
 	return nil
