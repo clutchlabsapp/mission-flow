@@ -2,13 +2,15 @@
 // sites on three days, recorded out of date order. The household's page
 // names the site of the earliest visit and the pounds of the latest one,
 // two roll-ups that pick one visit instead of adding them up, next to
-// the visits and pounds the year already counts. Moving the earliest
-// visit to a later day moves both picks, and a household not served
-// yet shows a dash where each pick would be, while its counts show 0.
+// the visits and pounds the year already counts. The admin fixes one
+// visit dated a dozen days back by mistake, which moves both picks, and
+// a household not served yet shows a dash where each pick would be,
+// while its counts show 0.
 //
 // Varies each run: the household, which site is visited first, the
 // three days and how far apart they are, and the pounds at each visit.
 import { expect, test } from '../../../lib/fixtures.ts'
+import { ADMIN } from '../../../lib/server.ts'
 import { isoDate, open, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { editRecord, newRecord, shown } from '../../../lib/ui/records.ts'
 import { figure } from '../../../lib/ui/views.ts'
@@ -40,7 +42,7 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
   ]
   test.info().annotations.push({
     type: 'varies',
-    description: `${h.name}: first at ${sites[0].name}, days ${gap * 2} and ${gap} back, last at ${sites[2].name}`,
+    description: `${h.name}: visits at ${sites.map((s) => s.name).join(', ')}, ${gap * 2} and ${gap} days back, the last one dated wrong`,
   })
 
   /** The household's page, read again until it shows what it should. A
@@ -89,10 +91,10 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
     await signOut(page)
   })
 
-  await test.step('the earliest visit moves to a later day and both picks follow', async () => {
-    await signIn(page, INTAKE, PASSWORD)
-    // The volunteer typed the wrong month day: it belongs to today, not
-    // twelve days back, so it becomes the newest visit instead.
+  await test.step('the admin fixes a visit dated too far back, and both picks follow', async () => {
+    await signIn(page, ADMIN.email, ADMIN.password)
+    // The volunteer dated the last-entered visit two gaps back by
+    // mistake; it happened today, so it becomes the newest visit instead.
     const late = today
     await editRecord(page, 'distribution', ids[2], {
       Visit: `${h.name} ${isoDate(late)}`, 'Visit date': isoDate(late),
