@@ -115,11 +115,46 @@ export const artsCenter: ModelSpec = {
         { apiName: 'revenueSource', label: 'Revenue source', type: 'picklist', options: ['Dues', 'Class fees', 'Tickets', 'Grants', 'Gifts'] },
       ],
     },
+    // The gift shop: what it sells, the stock that comes in, and the orders
+    // paid for on the public order page. An item's stock is a roll-up of
+    // both, so nobody types it in.
+    {
+      apiName: 'shopItem', label: 'Shop Item', plural: 'Shop Items',
+      name: { label: 'Item name' },
+      fields: [{ apiName: 'price', label: 'Price', type: 'currency', required: true }],
+    },
+    {
+      apiName: 'stockDelivery', label: 'Stock Delivery', plural: 'Stock Deliveries',
+      name: { label: 'Delivery' },
+      fields: [
+        { apiName: 'item', label: 'Item', type: 'reference', referenceTo: 'shopItem', required: true },
+        { apiName: 'quantity', label: 'Quantity', type: 'number', required: true },
+        { apiName: 'receivedOn', label: 'Received on', type: 'date' },
+      ],
+    },
+    {
+      apiName: 'shopOrder', label: 'Shop Order', plural: 'Shop Orders',
+      name: { label: 'Order' },
+      fields: [
+        { apiName: 'item', label: 'Item', type: 'reference', referenceTo: 'shopItem', required: true },
+        { apiName: 'quantity', label: 'Quantity', type: 'number', required: true },
+        { apiName: 'customerEmail', label: 'Customer email', type: 'email' },
+        { apiName: 'amountPaid', label: 'Amount paid', type: 'currency' },
+        { apiName: 'paymentId', label: 'Payment ID', type: 'text', helpText: "The payment service's id for the payment." },
+      ],
+    },
   ],
 
   // Each course keeps its own numbers: who is in it, who is waiting, what
   // they paid, and the places left.
   rollups: [{
+    object: 'shopItem',
+    fields: [
+      { apiName: 'stockReceived', label: 'Stock received', type: 'rollup', rollup: { of: 'Stock Deliveries', fn: 'Sum', field: 'Quantity' } },
+      { apiName: 'sold', label: 'Sold', type: 'rollup', rollup: { of: 'Shop Orders', fn: 'Sum', field: 'Quantity' } },
+      { apiName: 'inStock', label: 'In stock', type: 'formula', formula: 'BLANKVALUE(stockReceived, 0) - BLANKVALUE(sold, 0)' },
+    ],
+  }, {
     object: 'course',
     fields: [
       {
@@ -158,6 +193,7 @@ export const artsCenter: ModelSpec = {
       objects: {
         People: 'cre', Groups: 'cre', Memberships: 'cre', Transactions: 'cre', Interactions: 'cre', Tasks: 'cre',
         'Membership Plans': 'r', Members: 'cre', Courses: 'r', Enrollments: 'cre',
+        'Shop Items': 'r', 'Stock Deliveries': 'cre', 'Shop Orders': 'cre',
         // Reading the season records is what an access rule shares, so the front
         // desk can open Exhibitions but still sees only the records a rule
         // reaches them for - which is none, as they are in no group.

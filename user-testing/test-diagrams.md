@@ -7,6 +7,7 @@
 - [the front desk reads the dashboards](#the-front-desk-reads-the-dashboards)
 - [a course keeps its first and last enrollment](#a-course-keeps-its-first-and-last-enrollment)
 - [the exhibition team reads the season records](#the-exhibition-team-reads-the-season-records)
+- [a gift shop order is paid for online](#a-gift-shop-order-is-paid-for-online)
 - [an admin sets up the arts center](#an-admin-sets-up-the-arts-center)
 - [the food bank's {SIZE} run](#the-food-banks-size-run)
 - [a new household gets food on their first visit](#a-new-household-gets-food-on-their-first-visit)
@@ -339,6 +340,58 @@ T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a gift shop order is paid for online
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["an administrator adds the item and the order page"]:::act
+subgraph T_2["↻ For each who in FRONT_DESK"]
+direction LR
+T_2_0["{who.name} logs a delivery of {deliveries[i]}"]:::act
+T_2_0 -->|"next who"| T_2_0
+end
+T_3["the item adds up both deliveries"]:::act
+T_4["Skip test"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2_0
+T_2_0 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the administrator connects Square"]:::act
+T_6["a customer orders {half} on the order page and pays on Square"]:::act
+T_7["the front desk sees the payment and logs the order"]:::act
+T_8["the item shows what was sold and what is left"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333

@@ -28,6 +28,13 @@ and mistakes, so a failure can be repeated exactly. A failed test keeps a
 Playwright trace in `test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.
 
+The gift shop test takes a payment through Square's sandbox, which takes
+pretend payments. Set `SQUARE_SANDBOX_TOKEN` to a sandbox access token from
+developer.squareup.com (and `SQUARE_SANDBOX_LOCATION` for a location other
+than the account's main one). The machine running the app must be able to
+reach Square. Without a token, the test stops once the stock is in and is
+marked skipped.
+
 ## How a run works
 
 For each model, in order:
@@ -48,7 +55,7 @@ For each model, in order:
 
 | Model | Folder | Processes |
 | --- | --- | --- |
-| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online |
 | Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads |
 | Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file |
 

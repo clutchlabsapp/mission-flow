@@ -43,6 +43,8 @@ async function fillQuestion(page: Page, block: Locator, q: QuestionSpec) {
   const rules = block.locator('.question-rules').first()
   if (q.required) await rules.locator('.rule', { hasText: 'Required' }).locator('select').selectOption('yes')
   if (q.shownWhen) await writeFormula(page, rules.locator('.rule', { hasText: 'Hidden' }), `NOT(${q.shownWhen})`)
+  if (q.hidden) await rules.locator('.rule', { hasText: 'Hidden' }).locator('select').selectOption('yes')
+  if (q.defaultFormula) await writeFormula(page, rules.locator('.rule', { hasText: 'Default' }), q.defaultFormula)
   if (q.type === 'repeat') {
     for (const [ci, row] of (q.rows ?? []).entries()) {
       if ((await block.locator('.column').count()) <= ci) await block.getByRole('button', { name: 'Add to each row' }).click()
@@ -91,6 +93,23 @@ export async function createForm(page: Page, form: FormSpec): Promise<string> {
     await email.locator('#confirm-subject').fill(c.subject)
     await email.locator('#confirm-body').fill(c.message)
     if (c.attachPdf) await email.getByLabel('Attach a PDF of their answers').check()
+  }
+  if (form.payment) {
+    const p = form.payment
+    const payment = card(page, 'Payment')
+    await payment.getByLabel('Ask each person to pay once their entry is saved').check()
+    const plugin = payment.locator('#pay-plugin')
+    const choice = (await plugin.locator('option').allInnerTexts()).find((t) => t.trim().replace(/ \(off\)$/, '') === p.plugin)
+    await plugin.selectOption({ label: choice!.trim() })
+    await payment.locator('#pay-currency').selectOption(p.currency)
+    await payment.locator('#pay-description').fill(p.description)
+    if (p.amountQuestion) {
+      await payment.getByLabel('The amount they enter in a question').check()
+      await payment.locator('#pay-question').selectOption({ label: p.amountQuestion })
+    } else {
+      await payment.getByLabel('A fixed amount').check()
+      await payment.locator('#pay-amount').fill(p.amount!)
+    }
   }
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(/\/admin\/forms\/[0-9A-Fa-f-]{36}$/))

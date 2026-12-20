@@ -157,6 +157,22 @@ export interface QuestionSpec {
   rows?: QuestionSpec[]
   /** Shown only when this is true, such as `concerns = "yes"`. */
   shownWhen?: string
+  /** Never shown: it holds its default, which the server works out again. */
+  hidden?: boolean
+  /** A default worked out from the other answers, such as `qty * item.price`. */
+  defaultFormula?: string
+}
+
+/** Taking a payment once an entry is saved (the form's Payment card). */
+export interface PaymentSpec {
+  /** The plugin, by name, such as "Square". */
+  plugin: string
+  currency: string
+  /** What they're paying for, shown on the payment page. */
+  description: string
+  /** A fixed amount, or the label of the question whose answer is the amount. */
+  amount?: string
+  amountQuestion?: string
 }
 
 export interface FormSpec {
@@ -169,6 +185,7 @@ export interface FormSpec {
   entryProfiles?: string[]
   /** An email to each person who fills it in. */
   confirmation?: ConfirmationSpec
+  payment?: PaymentSpec
 }
 
 export interface ConfirmationSpec {
