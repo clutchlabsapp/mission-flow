@@ -3,7 +3,7 @@
 // the course page names the first student to enroll and shows what the most
 // recent enrollment paid. An enrollment with no date there is passed over,
 // and when two share a date the one made earlier wins for "first" while the
-// one made later wins for "last". A course nobody has taken yet shows blanks
+// one made later wins for "last". A course nobody has taken yet shows a dash
 // where those two figures go, while its counts show 0.
 //
 // Varies each run: the course, the fee, and the gap between the dates.
@@ -18,6 +18,8 @@ import { addPerson } from '../work.ts'
 
 const EDUCATION = 'priya@arts.example.org'
 const FRONT_DESK = 'rosa@arts.example.org'
+/** A first or last with no record to pick shows this, where a count shows 0. */
+const blank = '—'
 
 const today = new Date()
 const day = (offset: number) => isoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset))
@@ -50,12 +52,15 @@ test('a course keeps its first and last enrollment', async ({ page, rand }) => {
   })
 
   /** The course page, read again until it shows what it should. A person
-   *  would reload it. Counts of nothing show 0; first and last show blanks. */
-  async function courseShows(id: string, want: { first: string; paid: number; enrolled: number }) {
+   *  would reload it. `first` and `paid` are the dash when there is no
+   *  enrollment to pick from, and a number otherwise. */
+  async function courseShows(id: string, want: { first: string; paid: number | string; enrolled: number }) {
     await expect(async () => {
       await open(page, `/o/course/${id}`)
       expect(await shown(page, 'First enrollment'), 'First enrollment').toBe(want.first)
-      expect(figure(await shown(page, 'Last enrollment paid')), 'Last enrollment paid').toBeCloseTo(want.paid, 2)
+      const paid = await shown(page, 'Last enrollment paid')
+      if (typeof want.paid === 'string') expect(paid, 'Last enrollment paid').toBe(want.paid)
+      else expect(figure(paid), 'Last enrollment paid').toBeCloseTo(want.paid, 2)
       expect(figure(await shown(page, 'Enrolled')), 'Enrolled').toBe(want.enrolled)
     }).toPass({ timeout: 15_000 })
   }
@@ -84,11 +89,10 @@ test('a course keeps its first and last enrollment', async ({ page, rand }) => {
       Room: 'Painting studio', Sessions: 4, Capacity: rand.int(4, 8), 'Day and time': 'Fri 3:30pm',
       'Age range': 'Adults', Fee: fee,
     })
-    await courseShows(courseId, { first: '', paid: 0, enrolled: 0 })
-    // A count of nothing is 0; a first or last of nothing has no record to
-    // pick, so it is blank.
+    await courseShows(courseId, { first: blank, paid: blank, enrolled: 0 })
+    // A count or a sum of nothing is 0; a first or a last of nothing has no
+    // record to pick, so it shows a dash instead.
     expect(figure(await shown(page, 'Fees collected')), 'Fees collected').toBe(0)
-    expect(await shown(page, 'Last enrollment paid'), 'no enrollment to pick').toBe('')
   })
 
   await test.step('three people enroll, out of date order', async () => {
