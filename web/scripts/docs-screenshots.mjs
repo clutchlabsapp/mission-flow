@@ -352,6 +352,37 @@ for (const [name, email, profile] of [
 await post('/admin/tokens', { name: 'n8n — nightly sync', userId: users['Integration Service'], expiresAt: '2027-01-31T00:00:00Z' })
 await post('/admin/tokens', { name: 'Windmill', userId: users['Integration Service'] })
 
+// A roll-up on Person, and a private Matches object that an access rule
+// shares with a user group, for the roll-up and access rule shots.
+const personSchema = await get('/admin/objects/person')
+personSchema.fields.push({
+  apiName: 'totalReceived', label: 'Total Received', type: 'rollup',
+  rollup: { object: 'transaction', via: 'person', function: 'sum', field: 'amount',
+    filters: [{ field: 'stage', op: 'eq', value: 'received' }] },
+})
+await put('/admin/objects/person', personSchema)
+ids.specialists = (await post('/admin/groups', {
+  name: 'Program specialists', description: 'Staff who support every active mentoring match',
+  users: [users['Nia Bakari'], users['Sam Rivera']], groups: [],
+})).id
+await post('/admin/objects', {
+  apiName: 'match', label: 'Match', labelPlural: 'Matches', nameField: 'name',
+  description: 'A mentor paired with a young person', sharingModel: 'private', showInNavigation: false,
+  fields: [
+    { apiName: 'name', label: 'Name', type: 'text', required: true },
+    { apiName: 'status', label: 'Status', type: 'picklist', picklistValues: [
+      { value: 'active', label: 'Active', active: true },
+      { value: 'paused', label: 'Paused', active: true },
+      { value: 'closed', label: 'Closed', active: true },
+    ] },
+    { apiName: 'mentor', label: 'Mentor', type: 'reference', referenceTo: 'person', relationshipName: 'mentorMatches' },
+  ],
+  accessRules: [{
+    apiName: 'activeMatches', label: 'Active matches for program specialists', groups: [ids.specialists],
+    access: 'read', filters: [{ field: 'status', op: 'eq', value: 'active' }], active: true,
+  }],
+})
+
 // A sidebar the coordinators share, and a few pins for the admin, so the
 // nav shot shows a Pinned group.
 const navItem = (type, ref, title) => ({ type, ref, ...(title ? { title } : {}) })
@@ -732,6 +763,27 @@ shot('objects', async () => {
 
   await visit(page, '/admin/objects/person/layout')
   await save('admin-layout-builder', page, { fullPage: true })
+})
+
+shot('rollups-and-access-rules', async () => {
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, '/admin/objects/person')
+  await page.locator('tr', { hasText: 'totalReceived' }).getByRole('button', { name: 'Edit' }).click()
+  await settle(page)
+  await save('rollup-editor', card(page, 'Edit field'))
+
+  await visit(page, '/admin/objects/match')
+  await page.locator('#access-rules').scrollIntoViewIfNeeded()
+  await settle(page)
+  await save('access-rules', card(page, 'Access rules'))
+})
+
+shot('form-entry-pdf', async () => {
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, `/entries/${ids.galaForm}`)
+  await page.getByRole('button', { name: 'View' }).first().click()
+  await settle(page)
+  await save('form-entry-pdf', card(page, 'Entry sent'))
 })
 
 shot('people-admin', async () => {

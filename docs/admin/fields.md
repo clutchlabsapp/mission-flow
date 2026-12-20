@@ -267,6 +267,11 @@ year. It can also take a field from the first or last of them by date: the
 site of a household's latest visit. It needs a lookup on the related object
 first. See [Relationships](relationships.md).
 
+![A roll-up field on Person that sums the amount of each received transaction](../images/rollup-editor.png)
+
+*Total Received on Person: the sum of Amount over the person's transactions
+whose Stage is received.*
+
 | Setting | What it does |
 | --- | --- |
 | Related records | The object whose records are counted. Only objects with a lookup to this one are listed |
