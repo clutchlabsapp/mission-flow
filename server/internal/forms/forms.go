@@ -131,6 +131,9 @@ type Definition struct {
 	SuccessMessage *string  `json:"successMessage,omitempty"`
 	// ConfirmationEmail, when set, emails the person who filled the form in.
 	ConfirmationEmail *ConfirmationEmail `json:"confirmationEmail,omitempty"`
+	// Payment, when set, asks each person to pay once their entry is saved.
+	// Their confirmation email then waits until the payment completes.
+	Payment *Payment `json:"payment,omitempty"`
 }
 
 // ConfirmationEmail is the message a form sends each person who fills it
@@ -406,7 +409,10 @@ func Validate(form Form) error {
 		}
 		seen[strings.ToLower(status)] = true
 	}
-	return checkConfirmation(definition)
+	if err := checkConfirmation(definition); err != nil {
+		return err
+	}
+	return checkPayment(definition)
 }
 
 // checkConfirmation: a confirmation goes to an email question, and says

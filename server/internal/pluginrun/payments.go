@@ -7,10 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/big"
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -59,22 +57,6 @@ type PaymentStart struct {
 	Expires time.Duration
 }
 
-var amountPattern = regexp.MustCompile(`^[0-9]{1,9}(\.[0-9]{1,2})?$`)
-
-// Amount is an amount as MissionFlow writes it, with two decimals, or an
-// error when it isn't a positive amount.
-func Amount(text string) (string, error) {
-	text = strings.TrimSpace(text)
-	if !amountPattern.MatchString(text) {
-		return "", fmt.Errorf("'%s' isn't an amount like 25 or 25.00", text)
-	}
-	value, _ := new(big.Rat).SetString(text)
-	if value.Sign() <= 0 {
-		return "", errors.New("the amount must be more than zero")
-	}
-	return value.FloatString(2), nil
-}
-
 // sameAmount compares amounts as numbers, so 25 and 25.00 match.
 func sameAmount(a, b any) bool {
 	as, aok := a.(string)
@@ -82,9 +64,8 @@ func sameAmount(a, b any) bool {
 	if !aok || !bok {
 		return false
 	}
-	x, xok := new(big.Rat).SetString(strings.TrimSpace(as))
-	y, yok := new(big.Rat).SetString(strings.TrimSpace(bs))
-	return xok && yok && x.Cmp(y) == 0
+	n, ok := actions.CompareAmounts(as, bs)
+	return ok && n == 0
 }
 
 // fingerprint names the code a plugin ran, so an action shows which code
@@ -114,7 +95,7 @@ func (r *Runner) StartPayment(ctx context.Context, p PaymentStart) (*actions.Act
 	if err != nil {
 		return nil, err
 	}
-	amount, err := Amount(p.Amount)
+	amount, err := actions.Amount(p.Amount)
 	if err != nil {
 		return nil, err
 	}
