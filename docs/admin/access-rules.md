@@ -66,8 +66,9 @@ Lists, views, dashboards, search, related lists, formulas that read through a
 lookup, and the change feed all follow the rules. Counts and totals only count
 what each person can see.
 
-Public form lookups don't use access rules. A form can't look up records of a
-private object.
+Form lookups follow the rules for people who are signed in: they're offered
+the records they own or a rule shares with them. A visitor who isn't signed
+in is offered none. See [Forms](forms.md).
 
 The [audit log](audit-log.md) records each group change, and each object
 saved with changed access rules.

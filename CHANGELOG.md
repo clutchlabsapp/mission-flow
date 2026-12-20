@@ -22,6 +22,9 @@ release.
 - Access rules share a private object's records with groups, read only or
   read and edit, chosen by filters on the record's fields. This adds a
   database migration (0017).
+- Form lookups can pick from a private object again, for people signed in:
+  they're offered the records they own or an access rule shares with them.
+  Visitors who aren't signed in are offered none.
 
 ## 0.1.0
 
