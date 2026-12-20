@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
+import PluginConnections from './PluginConnections.vue'
 import { docs } from '../../help'
 import { refreshObjects } from '../../session'
 
@@ -15,6 +16,8 @@ interface Manifest {
   permissions?: string[]
   logic?: Logic
   screens?: Screen[]
+  connections?: { id: string; label: string; hosts: string[] }[]
+  payments?: { connection: string; currencies: string[] }
 }
 
 interface Screen { id: string; title: string; audience?: 'admins' | 'everyone'; fetch?: boolean }
@@ -181,21 +184,28 @@ function moments(m: Manifest): string[] {
     ...(logic.events ?? []).map((o) => `Is told when ${o} records change`),
     ...(logic.schedules ?? []).map((s) => `Runs “${s.name}” every ${s.every}`),
     ...(m.screens ?? []).map((s) => `Adds the screen “${s.title}”, for ${audience(s)}${s.fetch ? ', which reaches the web' : ''}`),
+    ...(m.connections ?? []).map((c) => `Connects to ${c.label} at ${c.hosts.join(', ')}, with keys an administrator saves`),
+    ...(m.payments ? [`Takes payments on forms in ${m.payments.currencies.join(', ')}`] : []),
   ]
 }
 
 const audience = (s: Screen) => (s.audience === 'everyone' ? 'everyone signed in' : 'administrators only')
 
-// An installed plugin's code, log or screens, opened below its row.
-const opened = ref<{ id: string; kind: 'code' | 'log' | 'screens' } | null>(null)
+// An installed plugin's code, log, screens or connections, opened below its row.
+type Panel = 'code' | 'log' | 'screens' | 'connections'
+const opened = ref<{ id: string; kind: Panel } | null>(null)
 const openedSources = ref<Record<string, string>>({})
 const openedLogs = ref<LogLine[]>([])
 const openedScreens = ref<ScreenAccess[]>([])
 const profiles = ref<Profile[]>([])
 
-async function open(p: Installed, kind: 'code' | 'log' | 'screens') {
+async function open(p: Installed, kind: Panel) {
   if (opened.value?.id === p.id && opened.value.kind === kind) {
     opened.value = null
+    return
+  }
+  if (kind === 'connections') {
+    opened.value = { id: p.id, kind }
     return
   }
   const loaded = await step(async () => {
@@ -361,6 +371,7 @@ onMounted(load)
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">Code</button>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">Log</button>
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">Screens</button>
+                  <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">Connections</button>
                 </template>
                 <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
                 <template v-else>
@@ -378,6 +389,9 @@ onMounted(load)
                   <div class="file-name"><code>{{ name }}</code></div>
                   <pre class="code">{{ text }}</pre>
                 </div>
+              </div>
+              <div v-else-if="opened.kind === 'connections'" class="opened">
+                <PluginConnections :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'screens'" class="opened screens">
                 <div v-for="s in openedScreens" :key="s.id">

@@ -1,0 +1,195 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { api } from '../../api'
+
+// A plugin's connections to outside services, such as a payment processor.
+// Saving keys asks for the admin's password and two-step code, and every
+// admin is emailed. If the keys belong to a different account than before,
+// the server asks once more before saving.
+
+interface Field { key: string; label: string; help?: string; secret?: boolean; options?: string[] }
+
+interface Saved {
+  settings: Record<string, string>
+  secretsSet: string[]
+  accountId: string
+  accountName: string
+  updatedAt?: string
+}
+
+interface ConnectionView {
+  id: string
+  label: string
+  hosts: string[]
+  fields: Field[]
+  webhooks?: boolean
+  saved: Saved | null
+  webhookUrl?: string
+}
+
+interface AccountChange { message: string; accountFrom: string; accountTo: string; nameTo: string }
+
+const props = defineProps<{ pluginId: string }>()
+
+const list = ref<ConnectionView[]>([])
+const values = ref<Record<string, Record<string, string>>>({})
+const password = ref('')
+const code = ref('')
+const change = ref<{ id: string; account: AccountChange } | null>(null)
+const error = ref('')
+const notice = ref('')
+const busy = ref(false)
+
+function fill(c: ConnectionView) {
+  const v: Record<string, string> = {}
+  for (const f of c.fields) v[f.key] = f.secret ? '' : c.saved?.settings[f.key] ?? f.options?.[0] ?? ''
+  values.value[c.id] = v
+}
+
+async function load() {
+  list.value = await api.get<ConnectionView[]>(`/admin/plugins/${props.pluginId}/connections`)
+  list.value.forEach(fill)
+}
+
+async function step(work: () => Promise<void>) {
+  error.value = ''
+  notice.value = ''
+  busy.value = true
+  try {
+    await work()
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    busy.value = false
+  }
+}
+
+function save(c: ConnectionView, confirmAccount = '') {
+  return step(async () => {
+    const answer = await api.put<ConnectionView | { confirmAccount: AccountChange }>(
+      `/admin/plugins/${props.pluginId}/connections/${c.id}`,
+      { values: values.value[c.id], password: password.value, code: code.value, confirmAccount },
+    )
+    if ('confirmAccount' in answer) {
+      change.value = { id: c.id, account: answer.confirmAccount }
+      return
+    }
+    change.value = null
+    password.value = ''
+    code.value = ''
+    notice.value = `Saved ${c.label}. Every administrator has been emailed about the change.`
+    await load()
+  })
+}
+
+function remove(c: ConnectionView) {
+  if (!confirm(`Remove the keys for ${c.label}? The plugin can't reach it until they are saved again.`)) return
+  return step(async () => {
+    await api.del(`/admin/plugins/${props.pluginId}/connections/${c.id}`)
+    notice.value = `Removed the keys for ${c.label}.`
+    await load()
+  })
+}
+
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    notice.value = 'Copied the webhook address.'
+  } catch {
+    error.value = 'Could not copy. Select the address and copy it yourself.'
+  }
+}
+
+const when = (at?: string) => (at ? new Date(at).toLocaleString() : '')
+
+onMounted(() => step(load))
+</script>
+
+<template>
+  <div class="connections">
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+    <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+
+    <div v-for="c in list" :key="c.id" class="connection">
+      <div class="section-title">{{ c.label }}</div>
+      <p class="small">
+        <template v-if="c.saved">
+          Connected to <strong>{{ c.saved.accountName || c.saved.accountId }}</strong>
+          <span v-if="c.saved.accountName" class="muted">({{ c.saved.accountId }})</span>
+          <span class="muted">, saved {{ when(c.saved.updatedAt) }}</span>
+        </template>
+        <span v-else class="muted">Not set up. The plugin can't reach {{ c.hosts.join(', ') }} until keys are saved.</span>
+      </p>
+
+      <div class="form-grid">
+        <div v-for="f in c.fields" :key="f.key" class="field">
+          <label :for="`${c.id}-${f.key}`">{{ f.label }}</label>
+          <select v-if="f.options?.length" :id="`${c.id}-${f.key}`" class="form-select" v-model="values[c.id][f.key]">
+            <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
+          </select>
+          <input
+            v-else
+            :id="`${c.id}-${f.key}`"
+            class="form-control"
+            :type="f.secret ? 'password' : 'text'"
+            autocomplete="off"
+            :placeholder="f.secret && c.saved?.secretsSet.includes(f.key) ? 'Saved. Leave blank to keep it.' : ''"
+            v-model="values[c.id][f.key]"
+          />
+          <div v-if="f.help" class="muted small">{{ f.help }}</div>
+        </div>
+      </div>
+
+      <div v-if="change?.id === c.id" class="alert alert-warning">
+        <p>{{ change.account.message }}</p>
+        <p class="small mb-2">
+          From <code>{{ change.account.accountFrom }}</code> to
+          <strong>{{ change.account.nameTo || change.account.accountTo }}</strong>
+          <code v-if="change.account.nameTo">{{ change.account.accountTo }}</code>
+        </p>
+        <div class="btn-row">
+          <button class="btn btn-warning" :disabled="busy" @click="save(c, change.account.accountTo)">
+            Switch to {{ change.account.nameTo || change.account.accountTo }}
+          </button>
+          <button class="btn btn-outline-secondary" :disabled="busy" @click="change = null">Cancel</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" :disabled="busy || !password || !code" @click="save(c)">Save keys</button>
+        <button v-if="c.saved" class="btn btn-outline-danger" :disabled="busy" @click="remove(c)">Remove keys</button>
+      </div>
+
+      <div v-if="c.webhooks && c.webhookUrl" class="webhook">
+        <label class="small">Webhook address. Paste it into {{ c.label }}'s settings so it can tell MissionFlow when something changes.</label>
+        <div class="input-group">
+          <input class="form-control" readonly :value="c.webhookUrl" />
+          <button class="btn btn-outline-secondary" @click="copy(c.webhookUrl)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="list.length" class="confirm">
+      <p class="muted small">
+        Saving keys needs your password and a code from your two-step sign-in app. Every administrator is emailed when keys change.
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="connection-password">Your password</label>
+          <input id="connection-password" class="form-control" type="password" autocomplete="current-password" v-model="password" />
+        </div>
+        <div class="field">
+          <label for="connection-code">Two-step code</label>
+          <input id="connection-code" class="form-control" inputmode="numeric" autocomplete="one-time-code" v-model="code" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.connections { display: grid; gap: 16px; }
+.connection { padding-bottom: 16px; border-bottom: 1px solid var(--bs-border-color); display: grid; gap: 10px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 16px; }
+.webhook { display: grid; gap: 4px; max-width: 640px; }
+</style>
