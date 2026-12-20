@@ -8,6 +8,19 @@ body_class: page compare
 
 MissionFlow next to three CRMs that nonprofits often look at: Salesforce, HubSpot, and Zoho CRM. All three run in the company's own cloud, start free for a few users, and then charge for each user.
 
+## What all four have
+
+- Records of people and organizations, and how they're connected
+- Custom fields. Adding new kinds of record differs, as the table shows
+- Tasks, calls, and emails kept on each person's record
+- Lists with filters, reports, and dashboards
+- Importing from a spreadsheet, and exporting to one
+- Control over who can see and change what
+- Two-step sign-in
+- A history of changes to records
+
+## Where they differ
+
 | | MissionFlow | Salesforce Nonprofit Cloud | HubSpot | Zoho CRM |
 | --- | --- | --- | --- | --- |
 | **Price of the software** | Free | 10 free licenses for eligible nonprofits, then a monthly fee for each user | Free plan for up to 2 users, then a monthly fee for each user | Free plan for up to 3 users, then a monthly fee for each user |
