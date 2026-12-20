@@ -6,6 +6,7 @@ import { session } from '../../session'
 import FieldInput from '../../components/FieldInput.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import RollupEditor from '../../components/RollupEditor.vue'
+import AccessRulesEditor from '../../components/AccessRulesEditor.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
@@ -113,6 +114,7 @@ const lookupExample = computed(() => {
 async function load() {
   error.value = ''
   schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
+  schema.value.accessRules ??= []
   saved.value = JSON.parse(JSON.stringify(schema.value))
   markSaved()
   openFromLink()
@@ -707,5 +709,7 @@ watch(() => route.params.object, load, { immediate: true })
         <button class="btn btn-outline-secondary" @click="editingRule = null">Cancel</button>
       </div>
     </div></div>
+
+    <AccessRulesEditor v-model="schema.accessRules!" :schema="schema" />
   </template>
 </template>

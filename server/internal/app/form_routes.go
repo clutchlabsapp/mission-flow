@@ -269,11 +269,11 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	data, err := forms.Answers(f.Definition, input.Values, input.Prefill, a.formRecords(r.Context()))
+	data, err := forms.Answers(f.Definition, input.Values, input.Prefill, a.formRecords(r.Context(), auth.From(r)))
 	if err != nil {
 		return nil, err
 	}
-	if err := a.checkLookups(r.Context(), *f, data); err != nil {
+	if err := a.checkLookups(r.Context(), auth.From(r), *f, data); err != nil {
 		return nil, err
 	}
 	// Read before sealing: the address may be an encrypted answer.

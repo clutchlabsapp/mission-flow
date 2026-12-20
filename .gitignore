@@ -6,6 +6,8 @@ dist/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+**/.runs
+**/.snapshots
 
 # The web build embedded in the Go server; only its README is committed.
 server/internal/webapp/site/*

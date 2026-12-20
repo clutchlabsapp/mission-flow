@@ -89,13 +89,16 @@ function toggleTheme() {
 }
 
 async function signOut() {
+  // Leave the page first: cleared while it is still open, it would load
+  // again signed out and fail.
+  // A page with unsaved changes may ask to stay; then nobody signs out.
+  if (await router.push({ name: 'login' })) return
   await logout()
-  router.push({ name: 'login' })
 }
 </script>
 
 <template>
-  <div v-if="!session.user || route.meta.bare" class="main">
+  <div v-if="!session.user || route.meta.bare || route.name === 'login'" class="main">
     <router-view />
   </div>
   <div v-else class="layout" :class="{ 'nav-open': navOpen, 'nav-hidden': navHidden }">
@@ -133,6 +136,7 @@ async function signOut() {
         <router-link to="/admin/objects">Object Manager</router-link>
         <router-link to="/admin/users">Users</router-link>
         <router-link to="/admin/profiles">Profiles</router-link>
+        <router-link to="/admin/groups">User groups</router-link>
         <router-link to="/admin/home-pages">Home pages</router-link>
         <router-link to="/admin/sidebars">Sidebars</router-link>
         <router-link to="/admin/branding">Branding</router-link>

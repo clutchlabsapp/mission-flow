@@ -113,6 +113,9 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 	if err := Validate(schema, nil, others); err != nil {
 		return err
 	}
+	if err := a.checkAccessGroups(ctx, &schema); err != nil {
+		return err
+	}
 	if err := a.requireKey(ctx, schema); err != nil {
 		return err
 	}
@@ -153,6 +156,9 @@ func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string
 	}
 	schema = FillRollupTypes(schema, others)
 	if err := Validate(schema, &previous, others); err != nil {
+		return nil, err
+	}
+	if err := a.checkAccessGroups(ctx, &schema); err != nil {
 		return nil, err
 	}
 	if err := a.requireKey(ctx, schema); err != nil {
@@ -582,6 +588,9 @@ func Diff(previous, updated meta.ObjectSchema) map[string]any {
 		sort.Strings(gained)
 		sort.Strings(lost)
 		detail["rulesAdded"], detail["rulesRemoved"] = append([]string{}, gained...), append([]string{}, lost...)
+	}
+	if !reflect.DeepEqual(previous.AccessRules, updated.AccessRules) {
+		detail["accessRulesChanged"] = true
 	}
 	if previous.SharingModel != updated.SharingModel {
 		detail["sharingModel"] = updated.SharingModel

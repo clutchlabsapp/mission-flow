@@ -1,5 +1,7 @@
 package meta
 
+import "reflect"
+
 // FieldType is what a field holds, and so how it is validated, stored,
 // compared and shown.
 type FieldType string
@@ -215,13 +217,25 @@ type RollupDef struct {
 	Function AggregateFunction `json:"function"`
 	// Field is the child field totalled, averaged or compared; absent for
 	// count.
-	Field   *string      `json:"field,omitempty"`
+	Field *string `json:"field,omitempty"`
+	// OrderBy is the child's date or date-time field that picks the record
+	// first and last take Field from: the earliest or the latest.
+	OrderBy *string      `json:"orderBy,omitempty"`
 	Filters []ViewFilter `json:"filters,omitempty"`
 	// ResultType is the kind of value worked out: number for a count, and
 	// otherwise the type of Field. The server sets it when the field is
 	// saved.
 	ResultType FieldType `json:"resultType,omitempty"`
+	// ResultPicklistValues and ResultReferenceTo describe a first or last
+	// value taken from a picklist or a lookup, so it can show as one. The
+	// server fills them in from Field whenever the schema is read.
+	ResultPicklistValues []PicklistValue `json:"resultPicklistValues,omitempty"`
+	ResultReferenceTo    *string         `json:"resultReferenceTo,omitempty"`
 }
+
+// PicksOne is true for first and last, which take one record's value
+// rather than working something out from them all.
+func (r RollupDef) PicksOne() bool { return r.Function == AggFirst || r.Function == AggLast }
 
 func (r *RollupDef) UnmarshalJSON(data []byte) error {
 	type plain RollupDef
@@ -251,10 +265,72 @@ func (r RollupDef) Reads() []string {
 	if r.Field != nil {
 		names = append(names, *r.Field)
 	}
+	if r.OrderBy != nil {
+		names = append(names, *r.OrderBy)
+	}
 	for _, filter := range r.Filters {
 		names = append(names, filter.Field)
 	}
 	return names
+}
+
+// LinkRollups fills in, on each first or last roll-up, the picklist values
+// or lookup target of the field it takes, so the value shows as that field
+// would. Read from the field each time, they follow its changes.
+func LinkRollups(schemas []ObjectSchema) {
+	byName := map[string]ObjectSchema{}
+	for _, schema := range schemas {
+		byName[schema.APIName] = schema
+	}
+	// A roll-up may take another first or last roll-up, so go round until
+	// nothing changes; each round reaches one step further.
+	for range len(schemas) + 1 {
+		changed := false
+		for i, schema := range schemas {
+			for j, field := range schema.Fields {
+				if field.Type != TypeRollup || field.Rollup == nil || !field.Rollup.PicksOne() || field.Rollup.Field == nil {
+					continue
+				}
+				source, ok := byName[field.Rollup.Object].Field(*field.Rollup.Field)
+				if !ok {
+					continue
+				}
+				values, target := source.PicklistValues, source.ReferenceTo
+				if source.Type == TypeRollup && source.Rollup != nil {
+					values, target = source.Rollup.ResultPicklistValues, source.Rollup.ResultReferenceTo
+				}
+				rollup := *field.Rollup
+				if reflect.DeepEqual(rollup.ResultPicklistValues, values) && reflect.DeepEqual(rollup.ResultReferenceTo, target) {
+					continue
+				}
+				rollup.ResultPicklistValues, rollup.ResultReferenceTo = values, target
+				fields := append([]FieldDef(nil), schema.Fields...)
+				fields[j].Rollup = &rollup
+				schemas[i].Fields = fields
+				schema = schemas[i]
+				byName[schema.APIName] = schema
+				changed = true
+			}
+		}
+		if !changed {
+			return
+		}
+	}
+}
+
+// SharedBy is the active access rules that apply: none unless the object
+// is private.
+func (o ObjectSchema) SharedBy() []AccessRule {
+	if o.SharingModel != SharingPrivate {
+		return nil
+	}
+	var rules []AccessRule
+	for _, rule := range o.AccessRules {
+		if rule.Active {
+			rules = append(rules, rule)
+		}
+	}
+	return rules
 }
 
 // RollupFields are the object's roll-ups.
@@ -280,6 +356,44 @@ func (r *ValidationRule) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	*r = ValidationRule(value)
+	return nil
+}
+
+// AccessLevel is what an access rule lets its groups do.
+type AccessLevel string
+
+const (
+	// AccessRead lets the groups see the records.
+	AccessRead AccessLevel = "read"
+	// AccessEdit lets them see and change the records, as far as their
+	// profile lets them edit the object at all.
+	AccessEdit AccessLevel = "edit"
+)
+
+func (a *AccessLevel) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, a, AccessRead, AccessEdit)
+}
+
+// AccessRule shares a private object's records with groups of people:
+// every record whose stored fields pass all the filters, or every record
+// when there are none.
+type AccessRule struct {
+	APIName string `json:"apiName"`
+	Label   string `json:"label"`
+	// Groups are the ids of the groups the records are shared with.
+	Groups  []string     `json:"groups"`
+	Access  AccessLevel  `json:"access"`
+	Filters []ViewFilter `json:"filters,omitempty"`
+	Active  bool         `json:"active"`
+}
+
+func (r *AccessRule) UnmarshalJSON(data []byte) error {
+	type plain AccessRule
+	value := plain{Active: true}
+	if err := decodeWith(data, &value, "apiName", "label", "groups", "access"); err != nil {
+		return err
+	}
+	*r = AccessRule(value)
 	return nil
 }
 
@@ -313,6 +427,9 @@ type ObjectSchema struct {
 	DisplayOrder    *int             `json:"displayOrder,omitempty"`
 	Fields          []FieldDef       `json:"fields"`
 	ValidationRules []ValidationRule `json:"validationRules"`
+	// AccessRules share a private object's records with groups. Other
+	// sharing models ignore them.
+	AccessRules []AccessRule `json:"accessRules"`
 }
 
 func (o *ObjectSchema) UnmarshalJSON(data []byte) error {
@@ -323,6 +440,9 @@ func (o *ObjectSchema) UnmarshalJSON(data []byte) error {
 	}
 	if value.ValidationRules == nil {
 		value.ValidationRules = []ValidationRule{}
+	}
+	if value.AccessRules == nil {
+		value.AccessRules = []AccessRule{}
 	}
 	*o = ObjectSchema(value)
 	return nil

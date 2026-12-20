@@ -36,6 +36,9 @@ const (
 	AuditProfileCreated = "profile.created"
 	AuditProfileUpdated = "profile.updated"
 	AuditProfileDeleted = "profile.deleted"
+	AuditGroupCreated   = "group.created"
+	AuditGroupUpdated   = "group.updated"
+	AuditGroupDeleted   = "group.deleted"
 
 	AuditDataImported = "data.imported"
 

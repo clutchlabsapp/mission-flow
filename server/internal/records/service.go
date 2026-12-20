@@ -2,6 +2,7 @@ package records
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sort"
@@ -87,6 +88,11 @@ type Service struct {
 	// Now is the time roll-ups with date filters count from; nil means the
 	// real time.
 	Now func() time.Time
+	// ShareAs, when set, keeps lists and reads of private objects to the
+	// records this person may see, while the service reads as Caller. It is
+	// how a form, reading as the system, offers a signed-in person only the
+	// private records they own or an access rule shares with them.
+	ShareAs *auth.Context
 
 	schemas map[string]meta.ObjectSchema
 }
@@ -122,12 +128,55 @@ func (s *Service) requireRead(schema meta.ObjectSchema) error {
 
 // sharing limits a query to the rows the caller may see, in SQL so paging
 // stays right.
-func (s *Service) sharing(schema meta.ObjectSchema) sqlq.Frag {
-	perm := s.Caller.Object(schema.APIName)
-	if s.Caller.IsAdmin || perm.ViewAll || perm.ModifyAll || schema.SharingModel != meta.SharingPrivate {
-		return sqlq.Frag{}
+// sharedWith is whose access decides which private records show: ShareAs
+// when set, else the caller.
+func (s *Service) sharedWith() *auth.Context {
+	if s.ShareAs != nil {
+		return s.ShareAs
 	}
-	return sqlq.Text("owner_id = ?", s.DB.Flavor.ID(s.Caller.UserID))
+	return s.Caller
+}
+
+// sharesRow is whether ShareAs, when set, may see the record. Like the
+// sharing SQL, it asks them to read the object only when it is private.
+func (s *Service) sharesRow(schema meta.ObjectSchema, row Stored) bool {
+	if s.ShareAs == nil || schema.SharingModel != meta.SharingPrivate {
+		return true
+	}
+	return s.ShareAs.Object(schema.APIName).Read && Visible(s.ShareAs, schema, row)
+}
+
+func (s *Service) sharing(schema meta.ObjectSchema) (sqlq.Frag, error) {
+	who := s.sharedWith()
+	perm := who.Object(schema.APIName)
+	if who.IsAdmin || perm.ViewAll || perm.ModifyAll || schema.SharingModel != meta.SharingPrivate {
+		return sqlq.Frag{}, nil
+	}
+	if !perm.Read {
+		// Only reached through ShareAs: the caller's own read was checked.
+		return sqlq.Text("1 = 0"), nil
+	}
+	options := []sqlq.Frag{sqlq.Text("owner_id = ?", s.DB.Flavor.ID(who.UserID))}
+	q := Query{Schema: schema, Dialect: s.dialect()}
+	for _, rule := range schema.SharedBy() {
+		if !who.InAny(rule.Groups) {
+			continue
+		}
+		if len(rule.Filters) == 0 {
+			// The rule shares every record with one of the caller's groups.
+			return sqlq.Frag{}, nil
+		}
+		parts := make([]sqlq.Frag, len(rule.Filters))
+		for i, filter := range rule.Filters {
+			clause, err := q.Clause(filter)
+			if err != nil {
+				return sqlq.Frag{}, fmt.Errorf("access rule %s.%s: %w", schema.APIName, rule.APIName, err)
+			}
+			parts[i] = sqlq.Q("(", clause, ")")
+		}
+		options = append(options, sqlq.Q("(", sqlq.Join(" AND ", parts), ")"))
+	}
+	return sqlq.Q("(", sqlq.Join(" OR ", options), ")"), nil
 }
 
 // requireVisible refuses a field hidden from the caller. Leaving its column
@@ -174,7 +223,11 @@ func (s *Service) searchable(schema meta.ObjectSchema, only []string) []meta.Fie
 func (s *Service) Where(schema meta.ObjectSchema, query ListQuery) (sqlq.Frag, error) {
 	q := Query{Schema: schema, Dialect: s.dialect()}
 	conditions := []sqlq.Frag{sqlq.Text("object_api_name = ? AND deleted_at IS NULL", schema.APIName)}
-	if sharing := s.sharing(schema); !sharing.IsEmpty() {
+	sharing, err := s.sharing(schema)
+	if err != nil {
+		return sqlq.Frag{}, err
+	}
+	if !sharing.IsEmpty() {
 		conditions = append(conditions, sharing)
 	}
 	clauses := make([]sqlq.Frag, len(query.Filters))
@@ -304,7 +357,7 @@ func (s *Service) Get(ctx context.Context, schema meta.ObjectSchema, id string) 
 	if err != nil {
 		return Record{}, err
 	}
-	if !Visible(s.Caller, schema, row.OwnerID) {
+	if !Visible(s.Caller, schema, row) || !s.sharesRow(schema, row) {
 		return Record{}, api.Fail(http.StatusForbidden, "You do not have access to this record")
 	}
 	records, err := s.present(ctx, schema, []Stored{row})
@@ -349,7 +402,7 @@ func (s *Service) present(ctx context.Context, schema meta.ObjectSchema, rows []
 			OwnerID:       row.OwnerID,
 			CreatedAt:     api.TimeOf(row.CreatedAt),
 			UpdatedAt:     api.TimeOf(row.UpdatedAt),
-			CanEdit:       CanEdit(s.Caller, schema, row.OwnerID),
+			CanEdit:       CanEdit(s.Caller, schema, row),
 			CanDelete:     CanDelete(s.Caller, schema, row.OwnerID),
 		}
 	}
@@ -425,10 +478,18 @@ func (s *Service) nameOwners(ctx context.Context, records []Record) error {
 // per referenced object for the page. A target that is gone, or that the
 // caller may not see, is labelled with its id.
 func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema, records []Record) error {
-	var lookups []meta.FieldDef
-	for _, field := range schema.ReferenceFields() {
-		if field.ReferenceTo != nil && s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
-			lookups = append(lookups, field)
+	type lookup struct{ name, target string }
+	var lookups []lookup
+	for _, field := range schema.Fields {
+		target := field.ReferenceTo
+		// A first or last roll-up that takes a lookup shows as one.
+		if field.Type == meta.TypeRollup && field.Rollup != nil {
+			target = field.Rollup.ResultReferenceTo
+		} else if field.Type != meta.TypeReference {
+			continue
+		}
+		if target != nil && s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
+			lookups = append(lookups, lookup{field.APIName, *target})
 		}
 	}
 	if len(lookups) == 0 || len(records) == 0 {
@@ -437,11 +498,11 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 	wanted := map[string]map[string]bool{}
 	for _, field := range lookups {
 		for _, r := range records {
-			if id, ok := r.Data[field.APIName].(string); ok && validID(id) {
-				if wanted[*field.ReferenceTo] == nil {
-					wanted[*field.ReferenceTo] = map[string]bool{}
+			if id, ok := r.Data[field.name].(string); ok && validID(id) {
+				if wanted[field.target] == nil {
+					wanted[field.target] = map[string]bool{}
 				}
-				wanted[*field.ReferenceTo][strings.ToUpper(id)] = true
+				wanted[field.target][strings.ToUpper(id)] = true
 			}
 		}
 	}
@@ -451,7 +512,7 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 	}
 	for i, r := range records {
 		for _, field := range lookups {
-			id, ok := r.Data[field.APIName].(string)
+			id, ok := r.Data[field.name].(string)
 			if !ok || !validID(id) {
 				continue
 			}
@@ -460,7 +521,7 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 			if !found {
 				label = id
 			}
-			records[i].References[field.APIName] = Ref{ID: id, Label: label}
+			records[i].References[field.name] = Ref{ID: id, Label: label}
 		}
 	}
 	return nil
@@ -491,7 +552,7 @@ func (s *Service) namesByID(ctx context.Context, wanted map[string]map[string]bo
 		}
 		var visible []Stored
 		for _, row := range rows {
-			if Visible(s.Caller, target, row.OwnerID) {
+			if Visible(s.Caller, target, row) {
 				visible = append(visible, row)
 			}
 		}
@@ -519,18 +580,24 @@ func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, gro
 	var keys []string
 	for level, name := range groupedBy {
 		field, ok := schema.Field(name)
-		if !ok || field.Type != meta.TypeReference || field.ReferenceTo == nil ||
-			s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
+		target := field.ReferenceTo
+		// A first or last roll-up that took a lookup groups as one.
+		if ok && field.Type == meta.TypeRollup && field.Rollup != nil {
+			target = field.Rollup.ResultReferenceTo
+		} else if field.Type != meta.TypeReference {
+			continue
+		}
+		if !ok || target == nil || s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
 			continue
 		}
 		for _, g := range summary.Groups {
 			if level >= len(g.Keys) || g.Keys[level] == nil || !validID(*g.Keys[level]) {
 				continue
 			}
-			if wanted[*field.ReferenceTo] == nil {
-				wanted[*field.ReferenceTo] = map[string]bool{}
+			if wanted[*target] == nil {
+				wanted[*target] = map[string]bool{}
 			}
-			wanted[*field.ReferenceTo][strings.ToUpper(*g.Keys[level])] = true
+			wanted[*target][strings.ToUpper(*g.Keys[level])] = true
 			keys = append(keys, *g.Keys[level])
 		}
 	}

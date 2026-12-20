@@ -144,7 +144,7 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return err
 	}
-	if !CanEdit(s.Caller, schema, row.OwnerID) {
+	if !CanEdit(s.Caller, schema, row) {
 		return api.Fail(http.StatusForbidden, "You cannot edit this record")
 	}
 	before := s.Cipher.OpenRecord(row.Data, schema)

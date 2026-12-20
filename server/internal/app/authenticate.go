@@ -57,7 +57,10 @@ func (a *App) tokenCaller(r *http.Request) (*auth.Context, error) {
 	if err := store.TouchToken(ctx, a.DB, token, now); err != nil {
 		return nil, err
 	}
-	caller := callerFor(user)
+	caller, err := a.callerFor(ctx, user)
+	if err != nil {
+		return nil, err
+	}
 	caller.TokenID = &token.ID
 	return caller, nil
 }
@@ -79,7 +82,7 @@ func (a *App) sessionCaller(r *http.Request) (*auth.Context, error) {
 	if err != nil || user == nil {
 		return nil, err
 	}
-	return callerFor(user), nil
+	return a.callerFor(ctx, user)
 }
 
 // activeUser is the user, or nil when they are gone or deactivated.
@@ -91,7 +94,12 @@ func (a *App) activeUser(ctx context.Context, id string) (*store.User, error) {
 	return user, nil
 }
 
-func callerFor(user *store.User) *auth.Context {
+// callerFor is the user as a caller, with every group they are in.
+func (a *App) callerFor(ctx context.Context, user *store.User) (*auth.Context, error) {
+	groups, err := store.UserGroups(ctx, a.DB, user.ID)
+	if err != nil {
+		return nil, err
+	}
 	return &auth.Context{
 		UserID:      user.ID,
 		Name:        user.Name,
@@ -99,5 +107,6 @@ func callerFor(user *store.User) *auth.Context {
 		IsAdmin:     user.IsAdmin,
 		ProfileID:   user.ProfileID,
 		Permissions: user.Permissions,
-	}
+		Groups:      groups,
+	}, nil
 }

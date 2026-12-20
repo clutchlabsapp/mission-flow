@@ -1,4 +1,4 @@
-import type { ObjectDetail } from './types'
+import { shownAs, type ObjectDetail } from './types'
 
 /**
  * A group's heading, read the way the field itself reads: a picklist shows its
@@ -15,7 +15,9 @@ export function groupLabel(
 ): string {
   return keys
     .map((key, level) => {
-      const field = schema?.schema.fields.find((f) => f.apiName === summarizeBy[level])
+      const found = schema?.schema.fields.find((f) => f.apiName === summarizeBy[level])
+      // A first or last roll-up groups as the field it took.
+      const field = found && shownAs(found)
       if (key === null || key === '') return '(blank)'
       if (field?.type === 'checkbox') return key === 'true' ? 'Yes' : 'No'
       if (field?.type === 'reference' && labels[key]) return labels[key]

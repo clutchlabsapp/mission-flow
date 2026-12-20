@@ -27,10 +27,11 @@ An audit rarely asks "who edited this donation?" That's what
 | Two-step code wrong | The account. A run of these means someone has the password |
 | Two-step sign-in on or off, recovery code used, recovery codes renewed | The account. A recovery code records how many are left |
 | Two-step sign-in reset | Who reset it, and for whom: an administrator, or the command line |
-| Object created, changed, or deleted | Which fields and rules were added, removed, or changed |
+| Object created, changed, or deleted | Which fields and rules were added, removed, or changed, and whether its access rules changed |
 | Layout saved | The object |
 | User created or changed | What changed: profile, administrator, active, or password reset |
 | Profile created, changed, or deleted | The full set of permissions after the change |
+| Group created, changed, or deleted | The group's name, and the people and groups in it after the change |
 | API token issued, changed, or revoked | The token's name and the user it acts as |
 | View exported | The view, its object, and how many rows went into the file |
 

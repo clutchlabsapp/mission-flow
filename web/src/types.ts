@@ -58,13 +58,34 @@ export interface FieldDef {
 export interface RollupDef {
   object: string
   via: string
-  function: AggregateFunction
-  /** The child field totalled or compared; absent for a count. */
+  function: RollupFunction
+  /** The child field totalled, compared or taken; absent for a count. */
   field?: string | null
+  /** For first and last: the child's date that says which record is first. */
+  orderBy?: string | null
   filters?: ViewFilter[]
   /** What the result is, set by the server: number for a count, otherwise
    *  the type of field. */
   resultType?: FieldType
+  /** Set by the server for first and last: the taken field's choices, or
+   *  the object its lookup points at, so the value shows as that field. */
+  resultPicklistValues?: PicklistValue[]
+  resultReferenceTo?: string | null
+}
+
+/** A roll-up can also take the first or last related record's value. */
+export type RollupFunction = AggregateFunction | 'first' | 'last'
+
+/** How a roll-up's value shows: as the field it took, for first and last. */
+export function shownAs(field: FieldDef): FieldDef {
+  if (field.type !== 'rollup' || !field.rollup) return field
+  const kind = valueType(field) ?? 'number'
+  return {
+    ...field,
+    type: kind,
+    picklistValues: field.rollup.resultPicklistValues ?? field.picklistValues,
+    referenceTo: field.rollup.resultReferenceTo ?? undefined,
+  }
 }
 
 /** The kind of value a field holds: a formula's or roll-up's by what it gives. */
@@ -94,6 +115,20 @@ export interface ObjectSchema {
   displayOrder?: number | null
   fields: FieldDef[]
   validationRules: ValidationRule[]
+  /** Share a private object's records with groups. */
+  accessRules?: AccessRule[]
+}
+
+/** Shares a private object's records with groups: every record, or those
+ *  passing all the filters. */
+export interface AccessRule {
+  apiName: string
+  label: string
+  /** Ids of the groups the records are shared with. */
+  groups: string[]
+  access: 'read' | 'edit'
+  filters?: ViewFilter[]
+  active: boolean
 }
 
 export interface ObjectPermission {
@@ -270,6 +305,17 @@ export function blankView(objectApiName: string, columns: string[] = []): ViewDe
     aggregates: [],
     showRows: true,
   }
+}
+
+/** A named set of people and other groups, which access rules share with. */
+export interface UserGroup {
+  id: string
+  name: string
+  description?: string | null
+  /** Ids of the people directly in the group. */
+  users: string[]
+  /** Ids of the groups directly inside it. */
+  groups: string[]
 }
 
 export interface UserPublic {

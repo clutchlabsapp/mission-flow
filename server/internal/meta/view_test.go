@@ -66,3 +66,16 @@ func TestDateRangesCountFromToday(t *testing.T) {
 		t.Error("eq has no date range")
 	}
 }
+
+// First and last pick one record's value; a view's groups have no order
+// to pick by, so they are for roll-ups only.
+func TestViewsCannotTakeFirstOrLast(t *testing.T) {
+	var aggregate ViewAggregate
+	if err := json.Unmarshal([]byte(`{"function":"last","field":"x"}`), &aggregate); err == nil {
+		t.Error("a view took last")
+	}
+	var rollup RollupDef
+	if err := json.Unmarshal([]byte(`{"object":"a","via":"b","function":"last","field":"x","orderBy":"on"}`), &rollup); err != nil {
+		t.Errorf("a roll-up refused last: %v", err)
+	}
+}

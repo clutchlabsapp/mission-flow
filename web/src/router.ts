@@ -35,6 +35,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/objects/:object', name: 'admin-object', component: () => import('./views/admin/ObjectBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue'), meta: { admin: true } },
+  { path: '/admin/groups', name: 'admin-groups', component: () => import('./views/admin/GroupsView.vue'), meta: { admin: true } },
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
   { path: '/admin/sidebars', name: 'admin-sidebars', component: () => import('./views/admin/SidebarsView.vue'), meta: { admin: true } },
   { path: '/admin/sidebars/new', name: 'admin-sidebar-new', component: () => import('./views/admin/SidebarBuilderView.vue'), meta: { admin: true } },
