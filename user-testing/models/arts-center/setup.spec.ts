@@ -24,6 +24,16 @@ test('an admin sets up the arts center', async ({ page, org }) => {
     for (const profile of model.profiles) await createProfile(page, profile)
     for (const user of model.users) await createUser(page, user, PASSWORD)
   })
+  // Groups need their people to exist, and access rules need their groups, so
+  // both come after the users.
+  await test.step('user groups', async () => {
+    for (const group of model.userGroups ?? []) await createGroup(page, group)
+  })
+  await test.step('access rules on private objects', async () => {
+    for (const object of model.objects) {
+      if (object.accessRules?.length) await addAccessRules(page, object.apiName, object.accessRules)
+    }
+  })
   await test.step('email accounts', async () => {
     for (const account of model.emailAccounts) await createEmailAccount(page, account)
   })

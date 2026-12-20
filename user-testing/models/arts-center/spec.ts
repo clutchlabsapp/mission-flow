@@ -57,10 +57,13 @@ export const artsCenter: ModelSpec = {
         { apiName: 'discountApplied', label: 'Discount applied', type: 'percent' },
         { apiName: 'paidAmount', label: 'Paid amount', type: 'currency' },
         { apiName: 'attendanceCount', label: 'Classes attended', type: 'number' },
+        // When the enrollment was made. Optional, so the first/last roll-ups above
+        // pass over enrollments that have no date here.
+        { apiName: 'enrolledOn', label: 'Enrolled on', type: 'date' },
       ],
     },
     {
-      apiName: 'exhibition', label: 'Exhibition', plural: 'Exhibitions',
+      apiName: 'exhibition', label: 'Exhibition', plural: 'Exhibitions', sharing: 'private',
       name: { label: 'Title' },
       fields: [
         { apiName: 'openDate', label: 'Opens', type: 'date', required: true },
@@ -69,6 +72,17 @@ export const artsCenter: ModelSpec = {
         { apiName: 'artists', label: 'Artists', type: 'textarea' },
         { apiName: 'attendance', label: 'Attendance', type: 'number' },
         { apiName: 'initiative', label: 'Season', type: 'reference', referenceTo: 'initiative' },
+      ],
+      // Exhibitions are private, so a record shows to its owner and to the groups
+      // these rules share it with. Education owns them; the rule below is what lets
+      // Tomás Ruiz, who is in the inner group, read the ones that pass the filter.
+      accessRules: [
+        {
+          label: 'Leadership reads the season',
+          groups: ['Arts leadership', 'Exhibition team'],
+          access: 'Read only',
+          filters: [{ field: 'Attendance', op: 'at least', value: '100' }],
+        },
       ],
     },
     {
@@ -112,6 +126,17 @@ export const artsCenter: ModelSpec = {
         apiName: 'feesCollected', label: 'Fees collected', type: 'rollup',
         rollup: { of: 'Enrollments', fn: 'Sum', field: 'Paid amount', filters: [{ field: 'Status', op: 'equals', value: 'enrolled' }] },
       },
+      // The first and last roll-ups read the class list like a front desk does: who signed up
+      // first, and how much the most recent enrollment paid. `by` is the date the roll-up
+      // sorts on; an enrollment with no date there is passed over.
+      {
+        apiName: 'firstEnrolled', label: 'First enrollment', type: 'rollup',
+        rollup: { of: 'Enrollments', fn: 'First', field: 'Student', by: 'Enrolled on' },
+      },
+      {
+        apiName: 'lastPaid', label: 'Last enrollment paid', type: 'rollup',
+        rollup: { of: 'Enrollments', fn: 'Last', field: 'Paid amount', by: 'Enrolled on' },
+      },
       { apiName: 'placesLeft', label: 'Places left', type: 'formula', formula: 'capacity - enrolled' },
     ],
   }],
@@ -148,6 +173,17 @@ export const artsCenter: ModelSpec = {
     { role: 'Front desk', name: 'Sam Okafor', email: 'sam@arts.example.org', profile: 'Front Desk' },
     { role: 'Education director', name: 'Priya Nair', email: 'priya@arts.example.org', profile: 'Education' },
     { role: 'Development director', name: 'Tomás Ruiz', email: 'tomas@arts.example.org', profile: 'Development' },
+  ],
+
+  // User groups, in Setup › User groups. A group is people plus other groups:
+  // someone in a group inside another one is in both, so an access rule that
+  // shares with the outer group reaches the inner group's people too.
+  userGroups: [
+    { name: 'Arts leadership', description: 'Everyone who leads a program' },
+    {
+      name: 'Exhibition team', description: 'Reads the season records',
+      members: ['Tomás Ruiz'], groups: ['Arts leadership'],
+    },
   ],
 
   views: [

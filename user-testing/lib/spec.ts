@@ -14,9 +14,12 @@ export interface RollupSpec {
   of: string
   /** The lookup on them that points here, by label, when there are two. */
   via?: string
-  fn: 'Count' | 'Sum' | 'Average' | 'Smallest' | 'Largest'
+  fn: 'Count' | 'Sum' | 'Average' | 'Smallest' | 'Largest' | 'First' | 'Last'
   /** The field summed, averaged or compared, by label. */
   field?: string
+  /** For First or Last: the field the related records are ordered by, by
+   *  label, in the "Earliest by" or "Latest by" box. */
+  by?: string
   /** Only count related records where these match. */
   filters?: FilterSpec[]
 }
@@ -60,6 +63,8 @@ export interface ObjectSpec {
   /** Who sees records someone else owns; public read/write when left out. */
   sharing?: 'private' | 'publicRead' | 'publicReadWrite'
   rules?: RuleSpec[]
+  /** Access rules, which only apply while the object is private. */
+  accessRules?: AccessRuleSpec[]
 }
 
 /** c, r, e, d for create, read, edit, delete; V and M for view all and
@@ -88,6 +93,19 @@ export interface FilterSpec {
    *  is not blank. */
   op: string
   value?: string
+}
+
+/** An access rule on a private object: which user groups get to see its
+ *  records, and which of them. */
+export interface AccessRuleSpec {
+  label: string
+  /** User groups by name; a group's own groups count too, so a member of
+   *  one of those gets the access as well. */
+  groups: string[]
+  access: 'Read only' | 'Read and edit'
+  filters?: FilterSpec[]
+  /** Unticked "Active", so the rule is kept but switched off. */
+  inactive?: boolean
 }
 
 export interface ViewSpec {
@@ -206,6 +224,17 @@ export interface RelatedListSpec {
   columns?: string[]
 }
 
+/** A user group in Setup › User groups. People join it by name; a group
+ *  can sit inside other groups, whose members then count as members too. */
+export interface GroupSpec {
+  name: string
+  description?: string
+  /** People, by the name they are entered under, such as "Jamal Reed". */
+  members?: string[]
+  /** Groups inside this one, by name. */
+  groups?: string[]
+}
+
 export interface ModelSpec {
   name: string
   objects: ObjectSpec[]
@@ -217,6 +246,9 @@ export interface ModelSpec {
   relatedLists?: Record<string, RelatedListSpec[]>
   profiles: ProfileSpec[]
   users: UserSpec[]
+  /** User groups, made after the people in them and before the objects
+   *  whose access rules name them. */
+  userGroups?: GroupSpec[]
   views: ViewSpec[]
   dashboards: DashboardSpec[]
   forms: FormSpec[]

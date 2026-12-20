@@ -2,7 +2,7 @@
 // picklist values, lookups and formulas, then each page's layout.
 import { type Locator, type Page, expect } from '@playwright/test'
 import { apiNameFrom, box, card, escapeRegex, landed, open, tick } from '../ui/basics.ts'
-import type { FieldSpec, ObjectSpec, RelatedListSpec, RollupSpec, RuleSpec } from '../spec.ts'
+import type { AccessRuleSpec, FieldSpec, ObjectSpec, RelatedListSpec, RollupSpec, RuleSpec } from '../spec.ts'
 
 export async function createObject(page: Page, object: ObjectSpec) {
   if (!object.existing) {
@@ -82,6 +82,39 @@ export async function addField(page: Page, field: FieldSpec) {
   await expect(editor).toHaveCount(0)
 }
 
+/** Adds an access rule to a private object: which user groups get to see
+ *  its records, and whether they may edit them too. The groups must already
+ *  exist, and the rule only does anything while the object is private. */
+export async function addAccessRule(page: Page, rule: AccessRuleSpec) {
+  await page.getByRole('button', { name: 'Add access rule' }).click()
+  const editor = card(page, 'New access rule')
+  await box(editor, 'Label').fill(rule.label)
+  for (const name of rule.groups) {
+    const pick = editor.locator('.group-picks label.pick').filter({ hasText: name })
+    await expect(pick, `${name} offered to the rule`).toHaveCount(1)
+    await pick.locator('input[type=checkbox]').check()
+  }
+  await box(editor, 'They can').selectOption({ label: rule.access })
+  for (const [i, filter] of (rule.filters ?? []).entries()) {
+    await editor.getByRole('button', { name: 'Add filter' }).click()
+    const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
+    await row.getByLabel('Field').selectOption({ label: filter.field })
+    await row.getByLabel('Operator').selectOption({ label: filter.op })
+    if (filter.value !== undefined) await row.getByLabel('Value').fill(filter.value)
+  }
+  if (rule.inactive) await tick(editor, 'Active').uncheck()
+  await editor.getByRole('button', { name: 'Apply' }).click()
+  await expect(editor).toHaveCount(0)
+}
+
+/** Puts access rules on an object, once the user groups they name exist. */
+export async function addAccessRules(page: Page, apiName: string, rules: AccessRuleSpec[]) {
+  await open(page, `/admin/objects/${apiName}`)
+  await expect(page.getByRole('button', { name: 'Save object' })).toBeVisible()
+  for (const rule of rules) await addAccessRule(page, rule)
+  await saveObject(page)
+}
+
 /** The roll-up part of the field editor: what it counts, how, and which
  *  related records. */
 async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec) {
@@ -89,12 +122,13 @@ async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec) {
   if (rollup.via) await editor.locator('#rollup-via').selectOption({ label: rollup.via })
   await editor.locator('#rollup-function').selectOption({ label: rollup.fn })
   if (rollup.field) await editor.locator('#rollup-field').selectOption({ label: rollup.field })
+  if (rollup.by) await editor.locator('#rollup-order').selectOption({ label: rollup.by })
   for (const [i, filter] of (rollup.filters ?? []).entries()) {
     await editor.getByRole('button', { name: 'Add filter' }).click()
     const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
     await row.getByLabel('Field').selectOption({ label: filter.field })
     await row.getByLabel('Operator').selectOption({ label: filter.op })
-    if (filter.value !== undefined) await row.locator('input').fill(filter.value)
+    if (filter.value !== undefined) await row.getByLabel('Value').fill(filter.value)
   }
 }
 
