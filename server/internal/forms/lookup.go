@@ -224,9 +224,6 @@ func CheckLookups(definition Definition, schemas map[string]meta.ObjectSchema) e
 		if !ok {
 			return fail("%s looks up '%s', which is not an object", p.What(), *p.ReferenceTo)
 		}
-		if schema.SharingModel == meta.SharingPrivate {
-			return fail("%s looks up %s, which are private, so a public form never offers them", p.What(), schema.LabelPlural)
-		}
 		for _, name := range p.Shown(schema) {
 			field, ok := schema.Field(name)
 			if !ok {
