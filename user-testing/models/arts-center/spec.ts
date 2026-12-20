@@ -175,14 +175,16 @@ export const artsCenter: ModelSpec = {
     { role: 'Development director', name: 'Tomás Ruiz', email: 'tomas@arts.example.org', profile: 'Development' },
   ],
 
-  // User groups, in Setup › User groups. A group is people plus other groups:
-  // someone in a group inside another one is in both, so an access rule that
-  // shares with the outer group reaches the inner group's people too.
+  // User groups, in Setup › User groups. A group holds people and other
+  // groups: the exhibition team goes inside the leadership group, so Tomás
+  // is in both, and an access rule that shares with the outer group reaches
+  // him as well as Priya. The inner group is set up first, so the outer
+  // one's list of groups to go inside it offers it.
   userGroups: [
-    { name: 'Arts leadership', description: 'Everyone who leads a program', members: ['Priya Nair'] },
+    { name: 'Exhibition team', description: 'Reads the season records', members: ['Tomás Ruiz'] },
     {
-      name: 'Exhibition team', description: 'Reads the season records',
-      members: ['Tomás Ruiz'], groups: ['Arts leadership'],
+      name: 'Arts leadership', description: 'Everyone who leads a program',
+      members: ['Priya Nair'], groups: ['Exhibition team'],
     },
   ],
 

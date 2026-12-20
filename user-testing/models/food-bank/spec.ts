@@ -197,15 +197,16 @@ export const foodBank: ModelSpec = {
     { role: 'Development staff', name: 'Priyanka Shah', email: 'priyanka@food.example.org', profile: 'Leadership' },
   ],
 
-  // User groups, in Setup › User groups. A group is people plus other groups:
-  // someone in a group inside another one is in both, so the access rule on
-  // Food Donations that shares with the outer group reaches the volunteer in
-  // the inner group as well.
+  // User groups, in Setup › User groups. A group holds people and other
+  // groups: the weekend crew goes inside the drive helpers, so the volunteer
+  // in it is also in the outer group, and the access rule on Food Donations
+  // that shares with the outer one reaches them. The inner group is set up
+  // first, so the outer one's list of groups to go inside it offers it.
   userGroups: [
-    { name: 'Food drive helpers', description: 'Reads the heavy loads a drive brings in', members: ['Dana Whitfield'] },
+    { name: 'Weekend shift crew', description: 'Unloads the truck on the weekend drives', members: ['Luis Ortega'] },
     {
-      name: 'Weekend shift crew', description: 'Unloads the truck on the weekend drives',
-      members: ['Luis Ortega'], groups: ['Food drive helpers'],
+      name: 'Food drive helpers', description: 'Reads the heavy loads a drive brings in',
+      members: ['Dana Whitfield'], groups: ['Weekend shift crew'],
     },
   ],
 
