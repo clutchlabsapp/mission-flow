@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs}
 }
 
 func timestamps() []Column {
@@ -740,4 +740,23 @@ var userGroups = Migration{Name: "0017_user_groups", Prepare: func(ctx context.C
 		{Name: "users", Type: JSON, Required: true},
 		{Name: "subgroups", Type: JSON, Required: true},
 	}, timestamps())})
+}}
+
+// scheduledJobs keeps what admins change about each background job (paused,
+// a schedule of their own) and how its last run went. The jobs themselves
+// come from the app and from plugins; a row appears once a job first runs.
+var scheduledJobs = Migration{Name: "0018_scheduled_jobs", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, Table{Name: "scheduled_jobs", Unique: [][]string{{"job_id"}}, Columns: []Column{
+		{Name: "job_id", Type: Text, Required: true},
+		{Name: "paused", Type: Bool, Required: true, Default: "FALSE"},
+		// schedule is an admin's own schedule; empty keeps the job's default.
+		{Name: "schedule", Type: JSON},
+		{Name: "last_started", Type: DateTime},
+		{Name: "last_finished", Type: DateTime},
+		{Name: "last_status", Type: Text},
+		{Name: "last_error", Type: Text},
+		{Name: "last_duration_ms", Type: Int},
+		{Name: "next_run", Type: DateTime},
+		{Name: "updated_at", Type: DateTime},
+	}})
 }}
