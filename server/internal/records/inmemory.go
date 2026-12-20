@@ -29,6 +29,9 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 		if err != nil {
 			return false, api.Fail(http.StatusBadRequest, err.Error())
 		}
+		if valueKind(field, value) == meta.TypeDatetime {
+			from, to = meta.MomentBound(from), meta.MomentBound(to)
+		}
 		have := meta.DisplayString(value)
 		return !blank && (from == "" || have >= from) && (to == "" || have < to), nil
 	}

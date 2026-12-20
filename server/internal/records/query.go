@@ -210,7 +210,7 @@ func (q Query) dateRange(filter meta.ViewFilter) (sqlq.Frag, error) {
 		parts := []sqlq.Frag{}
 		for _, bound := range []struct{ day, op string }{{from, " >= "}, {to, " < "}} {
 			if bound.day != "" {
-				t, _ := meta.ParseDate(bound.day)
+				t, _ := meta.DayStart(bound.day)
 				parts = append(parts, sqlq.Q(system.column+bound.op, sqlq.Arg(q.Dialect.Flavor.Time(t))))
 			}
 		}
@@ -219,6 +219,11 @@ func (q Query) dateRange(filter meta.ViewFilter) (sqlq.Frag, error) {
 	lhs, err := q.textExpression(filter.Field)
 	if err != nil {
 		return lhs, err
+	}
+	// A moment falls on a day of the organization's time zone, which
+	// starts at some moment in UTC.
+	if field.ValueType() == meta.TypeDatetime {
+		from, to = meta.MomentBound(from), meta.MomentBound(to)
 	}
 	parts := []sqlq.Frag{sqlq.Q("(", lhs, ") IS NOT NULL"), sqlq.Q("(", lhs, ") <> ''")}
 	if from != "" {
