@@ -106,7 +106,8 @@ test('the front desk reads the dashboards', async ({ page, rand }) => {
   await test.step('the development director gets that tile, and the same figure elsewhere', async () => {
     await signIn(page, DEVELOPMENT, PASSWORD)
     const names = await dashboardNames(page)
-    expect(names.sort()).toEqual(['Classes', 'Development', 'Membership'])
+    expect(names.sort()).toEqual(['Development', 'Membership'])
+    expect(names, 'the Classes dashboard is shared with Education, not them').not.toContain('Classes')
     await openDashboard(page, 'Membership')
     expect(await tileComplaint(page, 'Revenue by source')).toBe('')
     expect(await tileMeasure(page, 'Revenue by source')).toBe('sum of amount')
