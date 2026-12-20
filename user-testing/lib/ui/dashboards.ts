@@ -18,8 +18,10 @@ export function dashboardRows(page: Page): Locator {
   return page.locator('table tbody tr').filter({ has: page.locator('a[href^="/dashboards/"]') })
 }
 
-/** The dashboards the signed-in person can see, as their names. */
+/** The dashboards the signed-in person can see, as their names. Opens the
+ *  list first, so a test can ask the question straight after signing in. */
 export async function dashboardNames(page: Page): Promise<string[]> {
+  await openDashboards(page)
   const rows = dashboardRows(page)
   await expect(rows.first(), 'the dashboards list').toHaveCount(1)
   const names: string[] = []
