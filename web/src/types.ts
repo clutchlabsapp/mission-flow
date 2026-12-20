@@ -653,3 +653,32 @@ export interface HomeOut {
   layout: string
   regions: HomeBlock[][]
 }
+
+/** When a scheduled job runs. Times of day are in the organization's time zone. */
+export interface JobSchedule {
+  kind: 'interval' | 'daily' | 'weekly'
+  seconds?: number
+  /** "HH:MM", for daily and weekly. */
+  at?: string
+  /** 0 for Sunday through 6 for Saturday, for weekly. */
+  weekday?: number
+}
+
+/** A scheduled job as Setup › Scheduled jobs shows it. */
+export interface ScheduledJob {
+  id: string
+  name: string
+  description: string
+  /** "MissionFlow", or the name of the plugin it comes from. */
+  source: string
+  schedule: JobSchedule
+  default: JobSchedule
+  custom: boolean
+  paused: boolean
+  running: boolean
+  lastStarted: string | null
+  lastStatus?: 'ok' | 'failed'
+  lastError?: string
+  durationMs: number
+  nextRun: string | null
+}

@@ -69,7 +69,7 @@ export const COVERED_ROUTES = [
   'entries', 'form-entries', 'plugin-screen', 'help', 'account',
   'admin', 'admin-objects', 'admin-object', 'admin-layout',
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
-  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-branding',
+  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-jobs', 'admin-branding',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
   'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer',
 ]
@@ -101,6 +101,7 @@ const PAGES: Page[] = [
   { path: '/admin/sidebars/new', label: 'New sidebar', keywords: ['create sidebar', 'add sidebar', 'new menu'], admin: true, action: true },
   { path: '/admin/users', label: 'Users', keywords: [...SETUP, 'people', 'accounts', 'logins', 'staff'], admin: true },
   { path: '/admin/groups', label: 'User groups', keywords: [...SETUP, 'groups', 'teams', 'sharing', 'access rules'], admin: true },
+  { path: '/admin/jobs', label: 'Scheduled jobs', keywords: [...SETUP, 'jobs', 'schedule', 'background', 'time zone', 'timezone', 'cron'], admin: true },
   { path: '/admin/profiles', label: 'Profiles', keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
   { path: '/admin/branding', label: 'Branding', keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },
   { path: '/admin/email', label: 'Email', keywords: [...SETUP, 'mail', 'smtp', 'outbox', 'gmail', 'office 365'], admin: true },
