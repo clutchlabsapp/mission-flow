@@ -14,6 +14,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
+	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
@@ -53,6 +54,9 @@ type App struct {
 	PluginSource plugins.Source
 	// Plugins runs installed plugins' logic.
 	Plugins *pluginrun.Runner
+	// Jobs runs background work on schedules admins can change; nil until
+	// the server starts it.
+	Jobs *jobs.Scheduler
 }
 
 // Form submissions allowed per address per window.

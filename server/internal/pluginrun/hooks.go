@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/events"
+	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
@@ -136,47 +137,59 @@ func clone(data meta.Data) meta.Data {
 
 // Keys in plugin_state for the worker's own bookkeeping.
 const (
-	cursorKey   = plugins.EventCursorKey
-	schedulePre = "schedule."
-	maxEvents   = 20
+	cursorKey = plugins.EventCursorKey
+	maxEvents = 20
 )
 
-// Start runs plugins' events and schedules until ctx ends, checking every
-// interval.
-func (r *Runner) Start(ctx context.Context, interval time.Duration) {
-	go func() {
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				r.Tick(ctx, time.Now())
-			}
-		}
-	}()
-}
+// EventsJob is the scheduled job that hands plugins the changes they
+// listen for.
+const EventsJob = "plugin.events"
 
-// Tick delivers waiting events and runs the schedules that are due.
-func (r *Runner) Tick(ctx context.Context, now time.Time) {
+// Events delivers waiting events to every active plugin that listens.
+func (r *Runner) Events(ctx context.Context) error {
 	active, err := r.Active(ctx)
 	if err != nil {
-		r.warn("plugins not loaded", "", err)
-		return
+		return err
 	}
+	var failed error
 	for _, l := range active {
-		if len(l.Manifest.Logic.Events) > 0 {
-			if err := r.deliverEvents(ctx, l); err != nil {
-				r.warn("plugin events not delivered", l.Manifest.ID, err)
-			}
+		if len(l.Manifest.Logic.Events) == 0 {
+			continue
 		}
-		for _, s := range l.Manifest.Logic.Schedules {
-			if err := r.runSchedule(ctx, l, s, now); err != nil {
-				r.warn("plugin schedule not run", l.Manifest.ID, err)
-			}
+		if err := r.deliverEvents(ctx, l); err != nil {
+			r.warn("plugin events not delivered", l.Manifest.ID, err)
+			failed = fmt.Errorf("%s: %w", l.Manifest.Name, err)
 		}
 	}
+	return failed
+}
+
+// Jobs is a scheduled job for each schedule an active plugin has, for the
+// scheduler. An hourly schedule runs every hour from when the plugin is
+// installed; a daily one at 2 am in the organization's time zone.
+func (r *Runner) Jobs(ctx context.Context) ([]jobs.Job, error) {
+	active, err := r.Active(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var list []jobs.Job
+	for _, l := range active {
+		for _, s := range l.Manifest.Logic.Schedules {
+			schedule := jobs.Every(time.Hour)
+			if s.Every == plugins.EveryDay {
+				schedule = jobs.DailyAt("02:00")
+			}
+			list = append(list, jobs.Job{
+				ID:          "plugin." + l.Manifest.ID + "." + s.Name,
+				Name:        s.Name,
+				Description: "Runs the plugin's " + s.Name + " schedule.",
+				Source:      l.Manifest.Name,
+				Default:     schedule,
+				Run:         func(ctx context.Context) error { return r.runSchedule(ctx, l, s) },
+			})
+		}
+	}
+	return list, nil
 }
 
 func (r *Runner) warn(what, pluginID string, err error) {
@@ -232,35 +245,8 @@ func (r *Runner) deliverEvents(ctx context.Context, l *plugins.Loaded) error {
 	return err
 }
 
-// runSchedule runs schedules.<name> once its hour or day has passed since
-// the last run. A new schedule waits one period before its first run.
-func (r *Runner) runSchedule(ctx context.Context, l *plugins.Loaded, s plugins.Schedule, now time.Time) error {
-	key := schedulePre + s.Name
-	raw, err := r.state(ctx, l.Manifest.ID, key)
-	if err != nil {
-		return err
-	}
-	stamp, _ := json.Marshal(now.UTC().Format(time.RFC3339))
-	if raw == nil {
-		_, err := r.claimState(ctx, l.Manifest.ID, key, nil, stamp)
-		return err
-	}
-	var last time.Time
-	var text string
-	if json.Unmarshal(raw, &text) == nil {
-		last, _ = time.Parse(time.RFC3339, text)
-	}
-	period := time.Hour
-	if s.Every == plugins.EveryDay {
-		period = 24 * time.Hour
-	}
-	if now.Sub(last) < period {
-		return nil
-	}
-	claimed, err := r.claimState(ctx, l.Manifest.ID, key, raw, stamp)
-	if err != nil || !claimed {
-		return err
-	}
-	r.run(ctx, l, "schedules."+s.Name, "schedules."+s.Name, nil, r.hosts(l, Caller(l), readWrite, nil), ScheduleTime) //nolint:errcheck // logged
-	return nil
+// runSchedule runs one of a plugin's schedules.
+func (r *Runner) runSchedule(ctx context.Context, l *plugins.Loaded, s plugins.Schedule) error {
+	_, err := r.run(ctx, l, "schedules."+s.Name, "schedules."+s.Name, nil, r.hosts(l, Caller(l), readWrite, nil), ScheduleTime)
+	return err
 }

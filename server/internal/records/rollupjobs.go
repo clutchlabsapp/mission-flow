@@ -25,7 +25,6 @@ import (
 const (
 	pendingSetting  = "rollups.pending"
 	problemsSetting = "rollups.problems"
-	nightlySetting  = "rollups.nightly"
 	// MaxRollupProblems is how many problems are kept, newest first.
 	MaxRollupProblems = 50
 )
@@ -158,7 +157,7 @@ func updateSettings(ctx context.Context, d *db.DB, change func(*[]PendingRecount
 }
 
 // RollupWorker works through the queue, and queues the dated roll-ups each
-// night.
+// night. The scheduler runs both.
 type RollupWorker struct {
 	DB  *db.DB
 	Log *slog.Logger
@@ -172,22 +171,6 @@ type RollupWorker struct {
 	Now    func() time.Time
 }
 
-// Run ticks every interval until ctx ends.
-func (w RollupWorker) Run(ctx context.Context, interval time.Duration) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-	for {
-		if err := w.Tick(ctx); err != nil && ctx.Err() == nil {
-			w.Log.Warn("roll-up recount failed; it will try again", "error", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-	}
-}
-
 func (w RollupWorker) now() time.Time {
 	if w.Now != nil {
 		return w.Now()
@@ -195,12 +178,8 @@ func (w RollupWorker) now() time.Time {
 	return time.Now()
 }
 
-// Tick queues tonight's dated roll-ups if that hasn't been done today, then
-// works through the queue until it is empty or the budget is spent.
+// Tick works through the queue until it is empty or the budget is spent.
 func (w RollupWorker) Tick(ctx context.Context) error {
-	if err := w.nightly(ctx); err != nil {
-		return err
-	}
 	started := w.now()
 	budget := w.Budget
 	if budget <= 0 {
@@ -215,17 +194,9 @@ func (w RollupWorker) Tick(ctx context.Context) error {
 	return nil
 }
 
-// nightly queues every roll-up whose filters compare with today, once per
-// day, counted in UTC like the filters themselves.
-func (w RollupWorker) nightly(ctx context.Context) error {
-	today := w.now().UTC().Format(meta.DateLayout)
-	var last string
-	if _, _, _, err := store.Setting(ctx, w.DB, nightlySetting, &last); err != nil {
-		return err
-	}
-	if last == today {
-		return nil
-	}
+// Nightly queues every roll-up whose filters compare with today. The
+// scheduler runs it just after midnight in the organization's time zone.
+func (w RollupWorker) Nightly(ctx context.Context) error {
 	schemas, err := store.Schemas(ctx, w.DB)
 	if err != nil {
 		return err
@@ -241,7 +212,7 @@ func (w RollupWorker) nightly(ctx context.Context) error {
 			return err
 		}
 	}
-	return store.SaveSetting(ctx, w.DB.Write, w.DB, nightlySetting, today, nil, w.now())
+	return nil
 }
 
 // step recounts one batch of the first queued roll-up, and says whether

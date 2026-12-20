@@ -177,10 +177,10 @@ func TestScreensKeepValuesForEachViewer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.runner.runSchedule(ctx, l[0], l[0].Manifest.Logic.Schedules[0], time.Now()); err != nil {
+	if err := f.runner.runSchedule(ctx, l[0], l[0].Manifest.Logic.Schedules[0]); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.runner.runSchedule(ctx, l[0], l[0].Manifest.Logic.Schedules[0], time.Now().Add(25*time.Hour)); err != nil {
+	if err := f.runner.runSchedule(ctx, l[0], l[0].Manifest.Logic.Schedules[0]); err != nil {
 		t.Fatal(err)
 	}
 	if got := f.kept(t, f.other); got != `own=undefined shared="shared value"` {

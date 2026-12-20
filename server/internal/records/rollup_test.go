@@ -195,7 +195,10 @@ func TestTheWorkerFillsInEveryRecord(t *testing.T) {
 	if err := QueueRecount(ctx, r.d, "shift", []string{"signups"}); err != nil {
 		t.Fatal(err)
 	}
-	// The first tick also queues the dated roll-up for tonight.
+	// The nightly job queues the dated roll-up too.
+	if err := w.Nightly(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if err := w.Tick(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -238,6 +241,9 @@ func TestTheWorkerFillsInEveryRecord(t *testing.T) {
 
 	// Next year, the nightly recount takes this year's signups off.
 	next := r.worker(time.Date(2027, 1, 1, 0, 5, 0, 0, time.UTC))
+	if err := next.Nightly(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if err := next.Tick(ctx); err != nil {
 		t.Fatal(err)
 	}

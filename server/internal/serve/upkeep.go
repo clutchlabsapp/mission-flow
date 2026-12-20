@@ -2,34 +2,62 @@ package serve
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/app"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/events"
+	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// upkeep prunes old events and expired sessions every hour until ctx ends.
-// The first pass waits a while, so a server started only to be stopped
-// again does no work.
-func upkeep(ctx context.Context, d *db.DB, retentionDays int, log *slog.Logger, first, every time.Duration) {
-	timer := time.NewTimer(first)
-	defer timer.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-timer.C:
-		}
-		if n, err := events.Prune(ctx, d, retentionDays); err != nil {
-			log.Warn("event pruning failed", "error", err)
-		} else if n > 0 {
-			log.Info("pruned events", "count", n, "olderThanDays", retentionDays)
-		}
-		if err := store.DeleteExpiredSessions(ctx, d); err != nil {
-			log.Warn("session cleanup failed", "error", err)
-		}
-		timer.Reset(every)
+// IDs of MissionFlow's own scheduled jobs.
+const (
+	emailJob        = "email.send"
+	rollupQueueJob  = "rollups.queue"
+	rollupNightJob  = "rollups.nightly"
+	upkeepJob       = "upkeep"
+	pluginEventsJob = pluginrun.EventsJob
+)
+
+// scheduler runs MissionFlow's background work and plugins' schedules.
+func scheduler(prepared *Prepared, handler *app.App) *jobs.Scheduler {
+	d, log := prepared.DB, handler.Log
+	rollups := records.RollupWorker{DB: d, Log: log, Service: handler.SystemRecordService}
+	retention := prepared.Config.EventRetentionDays
+	system := []jobs.Job{
+		{ID: emailJob, Name: "Send email", Source: jobs.System, Default: jobs.Every(30 * time.Second), RunAtStart: true,
+			Description: "Sends what is waiting in the outbox. Queuing an email also starts it straight away.",
+			Run:         handler.Email.Send},
+		{ID: rollupQueueJob, Name: "Recount roll-ups", Source: jobs.System, Default: jobs.Every(15 * time.Second), RunAtStart: true,
+			Description: "Works through roll-ups waiting to be recounted, such as a new roll-up field or one an admin asked to recalculate.",
+			Run:         rollups.Tick},
+		{ID: rollupNightJob, Name: "Nightly roll-up recount", Source: jobs.System, Default: jobs.DailyAt("00:05"),
+			Description: "Queues roll-ups whose filters compare with today, such as This year, so they are right each new day.",
+			Run:         rollups.Nightly},
+		{ID: upkeepJob, Name: "Clean up", Source: jobs.System, Default: jobs.Every(time.Hour),
+			Description: "Deletes changes older than the event retention and sign-ins that have expired.",
+			Run:         func(ctx context.Context) error { return upkeep(ctx, d, retention, log) }},
+		{ID: pluginEventsJob, Name: "Send changes to plugins", Source: jobs.System, Default: jobs.Every(5 * time.Second), RunAtStart: true,
+			Description: "Hands plugins the record changes they listen for.",
+			Run:         handler.Plugins.Events},
 	}
+	return &jobs.Scheduler{DB: d, Log: log, Zone: meta.Zone, Sources: []jobs.Source{
+		func(context.Context) ([]jobs.Job, error) { return system, nil },
+		handler.Plugins.Jobs,
+	}}
+}
+
+// upkeep prunes old events and expired sessions.
+func upkeep(ctx context.Context, d *db.DB, retentionDays int, log *slog.Logger) error {
+	n, pruneErr := events.Prune(ctx, d, retentionDays)
+	if n > 0 {
+		log.Info("pruned events", "count", n, "olderThanDays", retentionDays)
+	}
+	return errors.Join(pruneErr, store.DeleteExpiredSessions(ctx, d))
 }

@@ -28,7 +28,6 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
-	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -166,17 +165,17 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 	handler := app.New(cfg, database, fields, log)
 	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
 	handler.Email.OnSent = handler.LogEmailInteraction
+	handler.Jobs = scheduler(prepared, handler)
+	handler.Email.OnQueued = func() { handler.Jobs.Soon(emailJob) }
 	return handler, withWebApp(cfg.WebRoot, handler.Handler(), log), nil
 }
 
 // Background starts the work that runs beside the requests until ctx ends:
-// clearing old events and sessions, recounting roll-ups, sending email,
-// and running plugins.
+// the scheduled jobs (sending email, recounting roll-ups, clearing old
+// events and sessions, running plugins).
 func Background(ctx context.Context, prepared *Prepared, handler *app.App) {
-	go upkeep(ctx, prepared.DB, prepared.Config.EventRetentionDays, handler.Log, 10*time.Minute, time.Hour)
-	go records.RollupWorker{DB: prepared.DB, Log: handler.Log, Service: handler.SystemRecordService}.Run(ctx, 15*time.Second)
-	go handler.Email.Run(ctx, 30*time.Second)
-	handler.Plugins.Start(ctx, 5*time.Second)
+	handler.Email.Recover(ctx)
+	go handler.Jobs.Run(ctx)
 }
 
 func emailWorker(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) (*email.Worker, *email.SignIns) {

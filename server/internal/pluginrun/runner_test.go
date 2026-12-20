@@ -15,6 +15,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
@@ -207,9 +208,13 @@ func TestEventsReachThePluginButNotItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(10 * time.Millisecond)
-	f.runner.Tick(ctx, time.Now())
+	if err := f.runner.Events(ctx); err != nil {
+		t.Fatal(err)
+	}
 	time.Sleep(10 * time.Millisecond)
-	f.runner.Tick(ctx, time.Now()) // the grant it made does not come back to it
+	if err := f.runner.Events(ctx); err != nil { // the grant it made does not come back to it
+		t.Fatal(err)
+	}
 
 	grants, err := f.admin.List(ctx, f.grant, records.ListQuery{Search: "for Ada"})
 	if err != nil || grants.Total != 1 {
@@ -234,27 +239,24 @@ func TestEventsReachThePluginButNotItsOwn(t *testing.T) {
 	}
 }
 
-func TestSchedulesRunOncePerPeriod(t *testing.T) {
+func TestPluginSchedulesAreScheduledJobs(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	start := time.Now()
-	runs := func() string {
-		value, _ := f.runner.state(ctx, "grants", "kv.runs")
-		return string(value)
+	list, err := f.runner.Jobs(ctx)
+	if err != nil || len(list) != 1 {
+		t.Fatalf("jobs = %+v, %v", list, err)
 	}
-	f.runner.Tick(ctx, start)
-	if runs() != "" {
-		t.Fatal("a new schedule ran at once")
+	job := list[0]
+	if !strings.HasPrefix(job.ID, "plugin.grants.") || job.Default != jobs.DailyAt("02:00") || job.RunAtStart {
+		t.Fatalf("job = %+v", job)
 	}
-	f.runner.Tick(ctx, start.Add(23*time.Hour))
-	f.runner.Tick(ctx, start.Add(25*time.Hour))
-	f.runner.Tick(ctx, start.Add(26*time.Hour))
-	if runs() != "1" {
-		t.Fatalf("runs = %q", runs())
+	for range 2 {
+		if err := job.Run(ctx); err != nil {
+			t.Fatal(err)
+		}
 	}
-	f.runner.Tick(ctx, start.Add(50*time.Hour))
-	if runs() != "2" {
-		t.Fatalf("runs = %q", runs())
+	if value, _ := f.runner.state(ctx, "grants", "kv.runs"); string(value) != "2" {
+		t.Fatalf("runs = %q", value)
 	}
 }
 

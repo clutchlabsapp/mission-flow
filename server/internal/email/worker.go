@@ -26,55 +26,57 @@ type Worker struct {
 	// such as to log it on the person it went to.
 	OnSent func(ctx context.Context, m Message)
 
-	wake chan struct{}
+	// OnQueued asks for a send soon; the scheduler sets it.
+	OnQueued func()
 }
 
 // NewWorker is a worker ready to Run.
 func NewWorker(accounts Store, sender Sender, log *slog.Logger) *Worker {
-	return &Worker{Accounts: accounts, Outbox: Outbox{DB: accounts.DB}, Sender: sender, Log: log, Now: time.Now,
-		wake: make(chan struct{}, 1)}
+	return &Worker{Accounts: accounts, Outbox: Outbox{DB: accounts.DB}, Sender: sender, Log: log, Now: time.Now}
 }
 
-// Wake asks the worker to look at the outbox now rather than at its next
-// tick: something was just queued.
+// Wake asks for the outbox to be sent soon rather than at the next
+// scheduled time: something was just queued.
 func (w *Worker) Wake() {
-	if w == nil {
-		return
-	}
-	select {
-	case w.wake <- struct{}{}:
-	default:
+	if w != nil && w.OnQueued != nil {
+		w.OnQueued()
 	}
 }
 
-// Run sends due messages until ctx ends, looking when woken and every
-// interval. It first puts back messages a stopped server left mid-send.
-func (w *Worker) Run(ctx context.Context, every time.Duration) {
+// Recover puts back messages a stopped server left mid-send. It runs once,
+// when the server starts.
+func (w *Worker) Recover(ctx context.Context) {
 	if n, err := w.Outbox.Recover(ctx, w.Now().Add(-10*time.Minute)); err != nil {
 		w.Log.Warn("could not requeue interrupted email", "error", err)
 	} else if n > 0 {
 		w.Log.Warn("requeued email a stopped server left mid-send; it may arrive twice", "count", n)
 	}
-	ticker := time.NewTicker(every)
-	defer ticker.Stop()
-	for {
-		for w.RunOnce(ctx) == batchSize && ctx.Err() == nil {
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		case <-w.wake:
+}
+
+// Send sends every due message, a batch at a time. The scheduler runs it.
+func (w *Worker) Send(ctx context.Context) error {
+	for ctx.Err() == nil {
+		n, err := w.send(ctx)
+		if err != nil || n < batchSize {
+			return err
 		}
 	}
+	return nil
 }
 
 // RunOnce sends one batch of due messages, and says how many it took.
 func (w *Worker) RunOnce(ctx context.Context) int {
-	due, err := w.Outbox.Due(ctx, w.Now(), batchSize)
+	n, err := w.send(ctx)
 	if err != nil {
 		w.Log.Warn("could not read the email outbox", "error", err)
-		return 0
+	}
+	return n
+}
+
+func (w *Worker) send(ctx context.Context) (int, error) {
+	due, err := w.Outbox.Due(ctx, w.Now(), batchSize)
+	if err != nil {
+		return 0, err
 	}
 	accounts := map[string]*Account{}
 	for _, m := range due {
@@ -89,7 +91,7 @@ func (w *Worker) RunOnce(ctx context.Context) int {
 		err = w.deliver(ctx, m, accounts)
 		w.record(ctx, m, err)
 	}
-	return len(due)
+	return len(due), nil
 }
 
 func (w *Worker) deliver(ctx context.Context, m Message, accounts map[string]*Account) error {
