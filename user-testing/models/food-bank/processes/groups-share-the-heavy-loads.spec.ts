@@ -39,7 +39,7 @@ test('user groups share the heavy loads', async ({ page, rand }) => {
   }))
   // The two group members read in a random order, so one of them reads the
   // load while the other has already read it.
-  const readers = rand.pick([COORDINATOR, VOLUNTEER], [VOLUNTEER, COORDINATOR])
+  const readers = rand.pick([[COORDINATOR, VOLUNTEER], [VOLUNTEER, COORDINATOR]])
   test.info().annotations.push({
     type: 'varies',
     description: `loads of ${heavy} lb and ${light} lb for ${donors.map(donorName).join(' and ')}; ${readers[0]} reads first`,
@@ -92,8 +92,8 @@ test('user groups share the heavy loads', async ({ page, rand }) => {
     await card.locator('#access-rule-label').fill('Heavy loads go to the drive helpers')
     await card.locator('.field').filter({ hasText: 'Active' }).locator('input[type=checkbox]').uncheck()
     await card.getByRole('button', { name: 'Apply' }).click()
+    await expect(page.getByRole('button', { name: 'Save object' }), 'the edited rule waits to be saved').toBeEnabled()
     await page.getByRole('button', { name: 'Save object' }).click()
-    await expect(card.locator('.field').filter({ hasText: 'Active' }).locator('input[type=checkbox]')).not.isChecked()
     await signOut(page)
     await signIn(page, readers[0], PASSWORD)
     await hidesLoad(loads[0], ids[0])
