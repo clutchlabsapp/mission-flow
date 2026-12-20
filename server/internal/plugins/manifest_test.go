@@ -98,3 +98,39 @@ func TestPluginObjectsCarryThePrefix(t *testing.T) {
 		}
 	}
 }
+
+const payManifest = `{"format":1,"id":"pay","name":"Pay","version":"1.0.0","logic":{"entry":"logic/index.ts"},
+	"connections":[{"id":"paypal","label":"PayPal","hosts":["api-m.paypal.com","api-m.sandbox.paypal.com"],
+		"auth":{"kind":"oauth2","username":"clientId","password":"secret","tokenUrl":"https://api-m.paypal.com/v1/oauth2/token"},
+		"fields":[{"key":"clientId","label":"Client ID"},{"key":"secret","label":"Secret","secret":true},
+			{"key":"mode","label":"Mode","options":["sandbox","live"]}],"webhooks":true}],
+	"payments":{"connection":"paypal","currencies":["USD"]},"setup":{}}`
+
+func TestConnectionsAreChecked(t *testing.T) {
+	m, err := ParseManifest([]byte(payManifest))
+	if err != nil || m.FindConnection("paypal") == nil || !m.FindConnection("paypal").HasHost("API-M.paypal.com") {
+		t.Fatalf("%+v %v", m, err)
+	}
+	cases := map[string]struct{ from, to, want string }{
+		"no logic":     {`"logic":{"entry":"logic/index.ts"},`, `"setup":{"objects":["a.json"]},`, "used by its logic"},
+		"host":         {`"api-m.paypal.com",`, `"https://api-m.paypal.com",`, "not a host name"},
+		"token host":   {`https://api-m.paypal.com/v1`, `https://evil.example.com/v1`, "tokenUrl"},
+		"open secret":  {`"secret":true}`, `"secret":false}`, "secret field"},
+		"unknown user": {`"username":"clientId"`, `"username":"who"`, "client id"},
+		"kind":         {`"kind":"oauth2"`, `"kind":"cookie"`, "bearer, header, basic or oauth2"},
+		"choice":       {`"secret":true}`, `"secret":true,"options":["a"]}`, "both secret and a choice"},
+		"optional":     {`"secret":true}`, `"secret":true,"optional":true}`, "can't be optional"},
+		"pay conn":     {`"connection":"paypal"`, `"connection":"square"`, "one of the plugin's connections"},
+		"currency":     {`["USD"]`, `["usd"]`, "currency code"},
+		"twice":        {`"id":"paypal",`, `"id":"paypal","label":"x","hosts":["a.b"],"auth":{"kind":"bearer","token":"t"},"fields":[{"key":"t","label":"T","secret":true}]},{"id":"paypal",`, "listed twice"},
+	}
+	for name, c := range cases {
+		changed := strings.Replace(payManifest, c.from, c.to, 1)
+		if changed == payManifest {
+			t.Fatalf("%s: nothing replaced", name)
+		}
+		if _, err := ParseManifest([]byte(changed)); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

@@ -40,6 +40,14 @@ const (
 	AuditGroupUpdated   = "group.updated"
 	AuditGroupDeleted   = "group.deleted"
 
+	AuditConnectionSaved   = "connection.saved"
+	AuditConnectionDeleted = "connection.deleted"
+	// AuditPaymentRefunded is a payment given back from a form entry.
+	AuditPaymentRefunded = "payment.refunded"
+	AuditJobUpdated      = "job.updated"
+	AuditJobRun          = "job.run"
+	AuditTimeZoneChanged = "timeZone.changed"
+
 	AuditDataImported = "data.imported"
 
 	AuditFormCreated = "form.created"
@@ -83,6 +91,10 @@ const (
 	// AuditPluginErased is a plugin removed with its objects and records
 	// deleted for good.
 	AuditPluginErased = "plugin.erased"
+	// AuditPluginTurnedOn and Off are an installed plugin started or
+	// stopped, keeping its records and keys.
+	AuditPluginTurnedOn  = "plugin.turned_on"
+	AuditPluginTurnedOff = "plugin.turned_off"
 	// AuditPluginScreenAccess is a change to who may open a plugin's screen.
 	AuditPluginScreenAccess = "plugin.screen_access"
 

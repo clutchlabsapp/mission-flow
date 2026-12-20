@@ -75,6 +75,7 @@ func TestTheExamplePluginWorks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	plan.Enabled = true
 	if _, err := installer.Install(ctx, plan, nil); err != nil {
 		t.Fatal(err)
 	}

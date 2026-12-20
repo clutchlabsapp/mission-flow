@@ -20,6 +20,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/app"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
@@ -28,7 +29,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
-	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/builtin"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -159,21 +162,30 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 		return nil, nil, err
 	}
 	syncHelp(ctx, database, help.Docs(), log)
+	// PayPal and Square come installed, turned off. One that fails to
+	// install doesn't stop the server.
+	installer := plugins.Installer{DB: database, Objects: objects.Admin{DB: database, Cipher: fields, Log: log}}
+	if err := builtin.Install(ctx, installer, log); err != nil {
+		log.Warn("a built-in plugin couldn't be installed", "error", err)
+	}
+	if err := store.LoadTimeZone(ctx, database); err != nil {
+		return nil, nil, err
+	}
 
 	handler := app.New(cfg, database, fields, log)
 	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
 	handler.Email.OnSent = handler.LogEmailInteraction
+	handler.Jobs = scheduler(prepared, handler)
+	handler.Email.OnQueued = func() { handler.Jobs.Soon(emailJob) }
 	return handler, withWebApp(cfg.WebRoot, handler.Handler(), log), nil
 }
 
 // Background starts the work that runs beside the requests until ctx ends:
-// clearing old events and sessions, recounting roll-ups, sending email,
-// and running plugins.
+// the scheduled jobs (sending email, recounting roll-ups, clearing old
+// events and sessions, running plugins).
 func Background(ctx context.Context, prepared *Prepared, handler *app.App) {
-	go upkeep(ctx, prepared.DB, prepared.Config.EventRetentionDays, handler.Log, 10*time.Minute, time.Hour)
-	go records.RollupWorker{DB: prepared.DB, Log: handler.Log, Service: handler.SystemRecordService}.Run(ctx, 15*time.Second)
-	go handler.Email.Run(ctx, 30*time.Second)
-	handler.Plugins.Start(ctx, 5*time.Second)
+	handler.Email.Recover(ctx)
+	go handler.Jobs.Run(ctx)
 }
 
 func emailWorker(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Logger) (*email.Worker, *email.SignIns) {
@@ -242,8 +254,13 @@ func PrepareFrom(ctx context.Context, log *slog.Logger, getenv func(string) stri
 	if err == nil {
 		sealedMFA, err = mfa.KeySchemas(ctx, database)
 	}
+	// And plugins' connection keys.
+	var sealedConnections []meta.ObjectSchema
 	if err == nil {
-		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail, sealedMFA))
+		sealedConnections, err = connections.KeySchemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail, sealedMFA, sealedConnections))
 	}
 	if err != nil {
 		database.Close()

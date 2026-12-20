@@ -10,14 +10,17 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/actions"
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -47,6 +50,12 @@ type Runner struct {
 	Lag time.Duration
 	// QueueEmail puts a message in the outbox.
 	QueueEmail func(ctx context.Context, m *email.Message) error
+	// HTTP makes plugins' web requests; nil uses one that reaches only
+	// public addresses.
+	HTTP *http.Client
+	// OnAction hears of each action that changes status, such as a payment
+	// completing.
+	OnAction func(ctx context.Context, a actions.Action)
 
 	mu       sync.Mutex
 	active   []*plugins.Loaded
@@ -55,6 +64,8 @@ type Runner struct {
 	key []byte
 	// fetchLimit counts screens' web requests.
 	fetchLimit *ratelimit.Limiter
+	// tokens adds connections' keys to requests.
+	tokens *connections.Tokens
 
 	// Logs are written by one goroutine of their own: a plugin checking a
 	// save runs while that save holds the database's write lock.
@@ -72,8 +83,8 @@ func (r *Runner) Reset() {
 	r.mu.Unlock()
 }
 
-// Active is every active plugin with logic.
-func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
+// Installed is every installed plugin with logic, on or off.
+func (r *Runner) Installed(ctx context.Context) ([]*plugins.Loaded, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if time.Since(r.loadedAt) < cacheFor {
@@ -85,6 +96,22 @@ func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
 	}
 	r.active, r.loadedAt = active, time.Now()
 	return active, nil
+}
+
+// Active is every plugin with logic that is turned on: the ones whose
+// hooks, screens and payments run.
+func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
+	installed, err := r.Installed(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var on []*plugins.Loaded
+	for _, l := range installed {
+		if l.Enabled {
+			on = append(on, l)
+		}
+	}
+	return on, nil
 }
 
 // Caller is the plugin acting as its own user, with access from its

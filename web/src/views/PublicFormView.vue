@@ -11,6 +11,9 @@ import { branding, logoUrl } from '../theme'
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 const prefill = computed(() => readPrefill(route.query.entry))
+// Coming back from paying: which payment, and whether they left without.
+const payment = computed(() => (typeof route.query.payment === 'string' ? route.query.payment : undefined))
+const cancelled = computed(() => route.query.cancelled === '1')
 
 function named(form: { title: string }) {
   document.title = form.title
@@ -20,7 +23,7 @@ function named(form: { title: string }) {
 <template>
   <div class="public-form">
     <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="login-logo" />
-    <PublicForm :slug="slug" :prefill="prefill" @loaded="named" />
+    <PublicForm :slug="slug" :prefill="prefill" :payment="payment" :cancelled="cancelled" @loaded="named" />
   </div>
 </template>
 

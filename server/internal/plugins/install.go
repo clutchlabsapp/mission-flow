@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -19,19 +20,24 @@ import (
 
 // Installed is a plugin as this organization installed it.
 type Installed struct {
-	ID            string     `json:"id"`
-	PluginID      string     `json:"pluginId"`
-	Name          string     `json:"name"`
-	Version       string     `json:"version"`
-	RepositoryURL string     `json:"repositoryUrl"`
-	Tag           string     `json:"tag"`
-	Commit        string     `json:"commit"`
-	Manifest      Manifest   `json:"manifest"`
-	Objects       []string   `json:"objects"`
-	IsActive      bool       `json:"isActive"`
-	InstalledBy   *string    `json:"installedBy,omitempty"`
-	CreatedAt     *time.Time `json:"createdAt,omitempty"`
-	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
+	ID            string   `json:"id"`
+	PluginID      string   `json:"pluginId"`
+	Name          string   `json:"name"`
+	Version       string   `json:"version"`
+	RepositoryURL string   `json:"repositoryUrl"`
+	Tag           string   `json:"tag"`
+	Commit        string   `json:"commit"`
+	Manifest      Manifest `json:"manifest"`
+	Objects       []string `json:"objects"`
+	IsActive      bool     `json:"isActive"`
+	// Enabled is turned on: its hooks, screens and payments run. An
+	// installed plugin that is off keeps its records and saved keys.
+	Enabled bool `json:"enabled"`
+	// BuiltIn comes with MissionFlow: it can be turned off, not removed.
+	BuiltIn     bool       `json:"builtIn"`
+	InstalledBy *string    `json:"installedBy,omitempty"`
+	CreatedAt   *time.Time `json:"createdAt,omitempty"`
+	UpdatedAt   *time.Time `json:"updatedAt,omitempty"`
 }
 
 // PlannedObject is one object a plugin would add.
@@ -52,6 +58,8 @@ type Plan struct {
 	Objects []PlannedObject
 	// Reinstall is a plugin that was installed before and removed.
 	Reinstall bool
+	// Enabled installs it turned on.
+	Enabled bool
 }
 
 // Installer installs and removes plugins.
@@ -61,7 +69,7 @@ type Installer struct {
 }
 
 const pluginColumns = `id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active,
-	installed_by, created_at, updated_at`
+	is_enabled, installed_by, created_at, updated_at`
 
 func (i Installer) scan(scan func(...any) error) (Installed, error) {
 	var (
@@ -71,11 +79,12 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 		created, updated  db.NullTime
 	)
 	err := scan(&id, &p.PluginID, &p.Name, &p.Version, &p.RepositoryURL, &p.Tag, &p.Commit, &manifest, &objects,
-		&p.IsActive, &installedBy, &created, &updated)
+		&p.IsActive, &p.Enabled, &installedBy, &created, &updated)
 	if err != nil {
 		return p, err
 	}
 	p.ID, p.InstalledBy, p.CreatedAt, p.UpdatedAt = id.ID, installedBy.Ptr(), created.Ptr(), updated.Ptr()
+	p.BuiltIn = strings.HasPrefix(p.RepositoryURL, BuiltinScheme)
 	if err := json.Unmarshal(manifest, &p.Manifest); err != nil {
 		return p, err
 	}
@@ -235,7 +244,7 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 	}
 	r := plan.Release
 	p := Installed{PluginID: r.Manifest.ID, Name: r.Manifest.Name, Version: r.Manifest.Version, RepositoryURL: r.URL,
-		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, InstalledBy: installedBy}
+		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, Enabled: plan.Enabled, InstalledBy: installedBy}
 	manifest, _ := json.Marshal(p.Manifest)
 	names, _ := json.Marshal(p.Objects)
 	now := time.Now()
@@ -243,15 +252,15 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 	var err error
 	if plan.Reinstall {
 		_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET name = $2, version = $3, tag = $4, commit_hash = $5,
-			manifest = $6, objects = $7, is_active = $8, installed_by = $9, updated_at = $10 WHERE plugin_id = $1`,
-			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true,
+			manifest = $6, objects = $7, is_active = $8, is_enabled = $9, installed_by = $10, updated_at = $11 WHERE plugin_id = $1`,
+			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true, p.Enabled,
 			idArg(i.DB, installedBy), i.DB.Time(now))
 	} else {
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = i.DB.Write.ExecContext(ctx, `INSERT INTO plugins (`+pluginColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
 			i.DB.ID(p.ID), p.PluginID, p.Name, p.Version, p.RepositoryURL, p.Tag, p.Commit, string(manifest), string(names),
-			true, idArg(i.DB, installedBy), i.DB.Time(now))
+			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now))
 	}
 	if err != nil {
 		return p, errors.Join(err, i.deactivate(ctx, done))
@@ -260,6 +269,38 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 		return p, errors.Join(err, i.deactivate(ctx, done), i.markRemoved(ctx, p.PluginID))
 	}
 	return p, nil
+}
+
+// SetEnabled turns an installed plugin on or off.
+func (i Installer) SetEnabled(ctx context.Context, pluginID string, on bool) (Installed, error) {
+	p, err := i.Find(ctx, pluginID)
+	if err != nil {
+		return Installed{}, err
+	}
+	if p == nil || !p.IsActive {
+		return Installed{}, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
+	}
+	now := time.Now()
+	tx, err := i.DB.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return *p, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE plugins SET is_enabled = $1, updated_at = $2 WHERE plugin_id = $3`,
+		on, i.DB.Time(now), pluginID); err != nil {
+		return *p, err
+	}
+	// Turned on, it hears of changes from now: not those while it was off.
+	if on && !p.Enabled {
+		if err := i.startEvents(ctx, tx, pluginID); err != nil {
+			return *p, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return *p, err
+	}
+	p.Enabled, p.UpdatedAt = on, &now
+	return *p, nil
 }
 
 // markRemoved records a plugin as removed, after an install that failed
@@ -282,6 +323,9 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 	}
 	if p == nil || (!p.IsActive && !erase) {
 		return Installed{}, 0, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
+	}
+	if p.BuiltIn {
+		return *p, 0, api.Fail(http.StatusConflict, p.Name+" comes with MissionFlow, so it can't be removed. Turn it off instead")
 	}
 	// Hiding only minds active objects; erasing minds hidden ones too.
 	query := `SELECT schema FROM object_definitions WHERE is_active = $1`
@@ -318,6 +362,11 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 					schema.Label, *field.ReferenceTo)
 			}
 		}
+	}
+	// Its connections' keys go however it is removed: installing it again
+	// means an administrator entering them again.
+	if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_connections WHERE plugin_id = $1`, pluginID); err != nil {
+		return *p, 0, err
 	}
 	if !erase {
 		if err := i.deactivate(ctx, p.Objects); err != nil {

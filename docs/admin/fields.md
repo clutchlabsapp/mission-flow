@@ -303,8 +303,10 @@ not be more than Slots", adding a signup to a full shift fails with that
 rule's message.
 
 A roll-up whose filters compare a date with today, such as *is this year*,
-is recounted every night, so the total is right on 1 January without any
-related record changing.
+is recounted every night just after midnight in the organization's time zone,
+so the total is right on 1 January without any related record changing. The
+recount is the *Nightly roll-up recount* in
+[Setup › Scheduled jobs](scheduled-jobs.md).
 
 ### Adding or changing a roll-up
 

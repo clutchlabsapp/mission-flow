@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"os"
+	_ "time/tzdata" // time zones work on servers without zoneinfo
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/commands"
 	"github.com/clutchlabsapp/mission-flow/server/internal/health"

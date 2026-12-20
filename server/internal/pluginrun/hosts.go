@@ -175,12 +175,34 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 			return r.sendEmail(ctx, l, on, message.From, message.To, message.Subject, message.Body, message.Object, message.RecordID)
 		}
 	}
-	if hosts := webHosts(l.Manifest); len(hosts) > 0 && (on == nil || on.screen.Fetch) {
+	if len(l.Manifest.Connections) > 0 {
+		h["connections.get"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
+			var id string
+			if err := args(raw, &id); err != nil {
+				return nil, err
+			}
+			return r.connectionInfo(ctx, l, id)
+		}
+	}
+	hosts := webHosts(l.Manifest)
+	// Screens run for whoever views them, so only background code uses
+	// connections' keys.
+	connected := len(l.Manifest.Connections) > 0 && on == nil
+	if (len(hosts) > 0 && (on == nil || on.screen.Fetch)) || connected {
 		h["http.fetch"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var url string
 			var options fetchOptions
 			if err := args(raw, &url, &options); err != nil {
 				return nil, err
+			}
+			if options.Connection != "" {
+				if !connected {
+					return nil, errors.New("a screen can't use a connection's keys")
+				}
+				return r.connectedFetch(ctx, l, url, options)
+			}
+			if len(hosts) == 0 || (on != nil && !on.screen.Fetch) {
+				return nil, errors.New("this plugin may only make web requests through its connections")
 			}
 			if on != nil {
 				if !r.screenFetches().Allow(l.Manifest.ID + "\x00" + on.viewer.UserID) {

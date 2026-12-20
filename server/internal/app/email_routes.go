@@ -63,6 +63,12 @@ func emailAccountJSON(account email.Account) emailAccountView {
 // emailRedirectURL is this server's sign-in return address, as the browser
 // reaches it.
 func (a *App) emailRedirectURL(r *http.Request) string {
+	return a.siteOrigin(r) + emailSignInPath
+}
+
+// siteOrigin is this server's address as the browser reaches it, such as
+// https://crm.example.org.
+func (a *App) siteOrigin(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil || a.BrowserIsOnHTTPS(r) {
 		scheme = "https"
@@ -73,7 +79,7 @@ func (a *App) emailRedirectURL(r *http.Request) string {
 			host = forwarded
 		}
 	}
-	return scheme + "://" + host + emailSignInPath
+	return scheme + "://" + host
 }
 
 func (a *App) adminEmailAccounts(r *http.Request) (any, error) {

@@ -214,7 +214,7 @@ func TestRestoreHappensAtTheNextStartAndUndoesABadOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	var name string
-	second.prepared.DB.Read.QueryRow("SELECT name FROM users").Scan(&name)
+	second.prepared.DB.Read.QueryRow("SELECT name FROM users WHERE email = 'pat@example.org'").Scan(&name)
 	if name != "Pat" || exists(p.Restore) || second.RestoreError != "" {
 		t.Errorf("after restore: %q, pending %v, error %q", name, exists(p.Restore), second.RestoreError)
 	}
@@ -251,7 +251,7 @@ func TestRestoreHappensAtTheNextStartAndUndoesABadOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer fourth.Stop()
-	fourth.prepared.DB.Read.QueryRow("SELECT name FROM users").Scan(&name)
+	fourth.prepared.DB.Read.QueryRow("SELECT name FROM users WHERE email = 'pat@example.org'").Scan(&name)
 	if name != "Kept" || fourth.RestoreError == "" {
 		t.Errorf("after a bad restore: %q, error %q", name, fourth.RestoreError)
 	}

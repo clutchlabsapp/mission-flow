@@ -116,6 +116,9 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 	if err := objects.RequireKey(ctx, a.DB, a.Cipher, f.KeySchema()); err != nil {
 		return err
 	}
+	if err := a.checkFormPayment(ctx, *f); err != nil {
+		return err
+	}
 	if c := f.Definition.ConfirmationEmail; c != nil {
 		account, err := a.emailStore().Account(ctx, c.AccountID)
 		if err != nil {
@@ -230,6 +233,17 @@ type publicFormBody struct {
 	Description *string         `json:"description,omitempty"`
 	SubmitLabel string          `json:"submitLabel"`
 	Sections    []forms.Section `json:"sections"`
+	// Payment tells the person what they'll pay, without the plugin.
+	Payment *publicPayment `json:"payment,omitempty"`
+}
+
+type publicPayment struct {
+	Currency       string `json:"currency"`
+	Amount         string `json:"amount,omitempty"`
+	AmountQuestion string `json:"amountQuestion,omitempty"`
+	Minimum        string `json:"minimum,omitempty"`
+	Maximum        string `json:"maximum,omitempty"`
+	Description    string `json:"description"`
 }
 
 // publicForm is what the page needs to draw the form, and nothing about
@@ -240,7 +254,12 @@ func (a *App) publicForm(r *http.Request) (any, error) {
 		return nil, err
 	}
 	d := f.Definition
-	return publicFormBody{Title: d.Title, Description: d.Description, SubmitLabel: d.SubmitText(), Sections: d.Sections}, nil
+	body := publicFormBody{Title: d.Title, Description: d.Description, SubmitLabel: d.SubmitText(), Sections: d.Sections}
+	if p := d.Payment; p != nil {
+		body.Payment = &publicPayment{Currency: p.Currency, Amount: p.Amount, AmountQuestion: p.AmountQuestion,
+			Minimum: p.Minimum, Maximum: p.Maximum, Description: p.Description}
+	}
+	return body, nil
 }
 
 type submission struct {
@@ -276,6 +295,18 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 	if err := a.checkLookups(r.Context(), auth.From(r), *f, data); err != nil {
 		return nil, err
 	}
+	var amount string
+	if p := f.Definition.Payment; p != nil {
+		if a.Plugins == nil {
+			return nil, forms.ErrPaymentPlugin
+		}
+		if amount, err = p.AmountFor(data); err != nil {
+			return nil, err
+		}
+		if err := a.paymentsOpen(r.Context(), p.PluginID); err != nil {
+			return nil, err
+		}
+	}
 	// Read before sealing: the address may be an encrypted answer.
 	confirmTo := f.Definition.ConfirmationTo(data)
 	if data, err = forms.SealAnswers(a.Cipher, *f, data); err != nil {
@@ -284,6 +315,10 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 	entry, err := forms.Submit(r.Context(), a.DB, *f, data)
 	if err != nil {
 		return nil, err
+	}
+	if f.Definition.Payment != nil {
+		// The confirmation waits until the payment completes.
+		return a.startEntryPayment(r, *f, entry, amount)
 	}
 	if confirmTo != "" {
 		a.confirmEntry(r.Context(), *f, entry, confirmTo)
