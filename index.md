@@ -32,9 +32,9 @@ You won't need a programmer or a database expert. You can run it for free, for a
 - track gifts and pledges
 - organize events and appeals
 - track calls, tasks, and emails
-- create public forms to gather data
+- create public forms to gather data, and keep each entry as a PDF
 - view reports and dashboards, adding filters and charts
-- create custom fields, formulas, layouts, and access rules
+- create custom fields, formulas, roll-ups, layouts, and access rules
 - integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
 - [and much more](#tour)
 
@@ -125,6 +125,24 @@ Attach files to any record, such as a signed agreement on a gift or a photo on a
 ![](/docs/images/formula-editor.png)
 
 Formula fields work out a value from other fields, like a spreadsheet cell. Validation rules use the same language to stop a bad record from being saved.
+
+### Roll-ups
+
+![](/docs/images/rollup-editor.png)
+
+Count or total related records on the record itself, such as the gifts a person gave this year. It updates when a gift changes, and views can filter and sort by it.
+
+### Access rules
+
+![](/docs/images/access-rules.png)
+
+Keep an object private, then share some of its records with a user group, such as active mentoring matches with your program specialists. Read only, or read and edit.
+
+### PDFs of form entries
+
+![](/docs/images/form-entry-pdf.png)
+
+Download an entry as a PDF, save it to a record's files, or attach it to the confirmation email so people get a copy of their answers.
 
 ### Email from your own accounts
 
