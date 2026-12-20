@@ -42,11 +42,13 @@ test('the front desk reads the dashboards', async ({ page, rand }) => {
 
   await test.step('front desk sells a membership that ends within the month', async () => {
     await newRecord(page, 'person', {
-      'First Name': adult.first, 'Last Name': adult.last, Email: adult.email, Phone: adult.phone, Type: 'Supporter',
+      'First Name': adult.first, 'Last Name': adult.last, Email: adult.email,
+      ...(adult.phone ? { Phone: adult.phone } : {}), Type: 'Supporter',
     })
     await newRecord(page, 'person', {
       'First Name': student.first, 'Last Name': student.last,
-      ...(student.email ? { Email: student.email } : {}), Phone: student.phone, Type: 'Program Participant',
+      ...(student.email ? { Email: student.email } : {}),
+      ...(student.phone ? { Phone: student.phone } : {}), Type: 'Program Participant',
     })
     await newRecord(page, 'member', {
       'Member name': adult.full,
@@ -63,7 +65,6 @@ test('the front desk reads the dashboards', async ({ page, rand }) => {
       Course: { find: course.title }, Student: { find: student.last, pick: student.full },
       Member: { find: adult.last, pick: adult.full },
       Status: waitlisted ? 'Waitlist' : 'Enrolled',
-      ...(waitlisted ? {} : { 'Paid amount': course.fee }),
     })
     expect(await shown(page, 'Status')).toContain(waitlisted ? 'Waitlist' : 'Enrolled')
   })

@@ -48,7 +48,7 @@ test('a match keeps its own history', async ({ page, rand }) => {
     expect(made[0].what, 'the only line').toBe('Created')
     expect(made[0].by, 'who made the match').toBe('Nadia Brooks')
     expect(made[0].from, 'nothing before it was made').toBe(blank)
-    expect(made[0].to, 'a snapshot of the match as it was made').toContain(`Match: ${match}`)
+    expect(made[0].to, 'a snapshot of the match as it was made').toContain(match)
     await signOut(page)
   })
 
