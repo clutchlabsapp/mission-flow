@@ -131,9 +131,9 @@ function useObjectFields() {
       <select :id="`${idPrefix}-object`" class="form-select" v-model="field.referenceTo" :disabled="locked">
         <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
       </select>
-      <div v-if="field.referenceTo && fields.private[field.referenceTo]" class="help" style="color: var(--danger)">
-        {{ session.objects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'These records' }} are private, so a public
-        form never offers them and won't save with this lookup. Pick another object, or change its sharing model.
+      <div v-if="field.referenceTo && fields.private[field.referenceTo]" class="help">
+        {{ session.objects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'These records' }} are private. People
+        signed in are offered the ones they own or an access rule shares with them. Visitors who aren't signed in are offered none.
       </div>
     </div>
     <div class="field" style="grid-column: span 2">

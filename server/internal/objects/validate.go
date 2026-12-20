@@ -103,6 +103,9 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 			}
 		}
 	}
+	if err := checkAccessRules(schema); err != nil {
+		return err
+	}
 	if previous != nil {
 		// A new type would reinterpret the values already stored.
 		for _, old := range previous.Fields {

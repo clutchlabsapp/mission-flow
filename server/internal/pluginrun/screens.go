@@ -304,7 +304,7 @@ func Intersect(viewer, plugin *auth.Context, via string) *auth.Context {
 			ModifyAll: p.ModifyAll && v.ModifyAll}
 	}
 	return &auth.Context{UserID: viewer.UserID, Name: viewer.Name, Email: viewer.Email, ProfileID: viewer.ProfileID,
-		Permissions: perms, Via: via}
+		Permissions: perms, Groups: viewer.Groups, Via: via}
 }
 
 // readView checks what render returned: known node types and fields,

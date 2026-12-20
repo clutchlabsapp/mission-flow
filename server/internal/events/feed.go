@@ -144,12 +144,16 @@ func (f Feed) Read(ctx context.Context, q Query) (Page, error) {
 		// A deleted object's events can no longer be checked, so they are
 		// skipped rather than leaked.
 		schema, known := schemas[e.Object]
-		if !known || !f.Caller.Object(e.Object).Read || !records.Visible(f.Caller, schema, owner.Ptr()) {
+		if !known || !f.Caller.Object(e.Object).Read {
 			continue
 		}
 		var stored meta.Data
 		if err := json.Unmarshal(data, &stored); err != nil {
 			return Page{}, err
+		}
+		// Access rules are checked against the record as the event saw it.
+		if !records.Visible(f.Caller, schema, records.Stored{ID: e.RecordID, Object: e.Object, OwnerID: owner.Ptr(), Data: stored}) {
+			continue
 		}
 		// Formulas are worked out as on a record read, so the payload
 		// matches what the record API returns.

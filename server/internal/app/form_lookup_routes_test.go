@@ -290,10 +290,10 @@ func TestFormulasReadWhatALookupLetsThem(t *testing.T) {
 	}
 }
 
-// A private object's records belong to their owners, and a visitor owns
-// nothing, so a public form never offers them: saving refuses the lookup,
-// and a form saved before the object turned private offers and takes none.
-func TestLookupsNeverOfferPrivateRecords(t *testing.T) {
+// A private object's records belong to the people who may see them. A
+// visitor who is not signed in is offered none; someone signed in, those
+// they own or an access rule shares with them, read as the form reads.
+func TestLookupsOfferPrivateRecordsToWhoMaySeeThem(t *testing.T) {
 	a := testApp(t, config.Config{})
 	seedObjects(t, a)
 	seedAda(t, a, "x")
@@ -304,28 +304,47 @@ func TestLookupsNeverOfferPrivateRecords(t *testing.T) {
 		t.Fatalf("create: %d %s", w.Code, w.Body)
 	}
 
+	const helpers = "5D7E9A10-2B3C-4D5E-8F90-A1B2C3D4E5F6"
 	private := `{"apiName":"person","label":"Person","labelPlural":"People","nameField":"name","sharingModel":"private","fields":[
 		{"apiName":"name","label":"Name","type":"text"},
-		{"apiName":"salary","label":"Salary","type":"currency"}]}`
+		{"apiName":"salary","label":"Salary","type":"currency"}],
+		"accessRules":[{"apiName":"helpers","label":"Helpers","groups":["` + helpers + `"],"access":"read"}]}`
 	if _, err := a.DB.Write.Exec(`UPDATE object_definitions SET schema = $1 WHERE api_name = 'person'`, private); err != nil {
 		t.Fatal(err)
 	}
+	// Staff may read people but not see salaries; the form still filters on
+	// them, since it reads as the system.
+	staff := *standardUser
+	staff.UserID = "0B1C2D3E-4F50-4617-8293-A4B5C6D7E8F9"
+	member := staff
+	member.Groups = []string{helpers}
 
-	var reply lookupReply
-	if w := callAs(t, a, nil, "POST", "/api/forms/helpers/lookup/helper", `{"values":{"minimum":0},"search":"bo"}`, &reply); w.Code != 200 || len(reply.Choices) != 0 {
-		t.Errorf("offered a private record: %d %s", w.Code, w.Body)
-	}
-	callAs(t, a, nil, "POST", "/api/forms/helpers/lookup/helper", `{"id":"`+bo.ID+`"}`, &reply)
-	if len(reply.Choices) != 0 {
-		t.Errorf("named a private record: %+v", reply)
-	}
-	w := callAs(t, a, nil, "POST", "/api/forms/helpers/submit", `{"values":{"minimum":0,"helper":"`+bo.ID+`"}}`, nil)
-	if w.Code != 422 || !strings.Contains(w.Body.String(), "That choice for Helper is not available") {
-		t.Errorf("took a private record: %d %s", w.Code, w.Body)
+	for _, c := range []struct {
+		who    *auth.Context
+		name   string
+		offers bool
+	}{{nil, "a visitor", false}, {&staff, "staff outside the group", false}, {&member, "a group member", true}} {
+		var reply lookupReply
+		callAs(t, a, c.who, "POST", "/api/forms/helpers/lookup/helper", `{"values":{"minimum":0},"search":"bo"}`, &reply)
+		if got := len(reply.Choices) == 1; got != c.offers {
+			t.Errorf("%s offered %+v", c.name, reply)
+		}
+		reply = lookupReply{}
+		callAs(t, a, c.who, "POST", "/api/forms/helpers/lookup/helper", `{"id":"`+bo.ID+`"}`, &reply)
+		if got := len(reply.Choices) == 1; got != c.offers {
+			t.Errorf("%s named %+v", c.name, reply)
+		}
+		w := callAs(t, a, c.who, "POST", "/api/forms/helpers/submit", `{"values":{"minimum":0,"helper":"`+bo.ID+`"}}`, nil)
+		if c.offers && w.Code != 200 {
+			t.Errorf("%s could not submit: %d %s", c.name, w.Code, w.Body)
+		}
+		if !c.offers && (w.Code != 422 || !strings.Contains(w.Body.String(), "That choice for Helper is not available")) {
+			t.Errorf("%s submitted a record they may not see: %d %s", c.name, w.Code, w.Body)
+		}
 	}
 
 	again := strings.Replace(helperForm, `"slug":"helpers"`, `"slug":"helpers-two"`, 1)
-	if w := callAs(t, a, admin, "POST", "/api/admin/forms", again, nil); w.Code != 400 || !strings.Contains(w.Body.String(), "looks up People, which are private") {
-		t.Errorf("saved a lookup of a private object: %d %s", w.Code, w.Body)
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", again, nil); w.Code != 200 {
+		t.Errorf("saving a lookup of a private object: %d %s", w.Code, w.Body)
 	}
 }

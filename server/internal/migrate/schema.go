@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups}
 }
 
 func timestamps() []Column {
@@ -727,4 +727,17 @@ var emailFiles = Migration{Name: "0016_email_files", Prepare: func(ctx context.C
 	return tx.Exec(ctx,
 		AddColumnSQL("file_links", Column{Name: "email_message_id", Type: UUID, References: "email_messages", OnDelete: "CASCADE"}, f),
 		`CREATE INDEX file_links_email ON file_links (email_message_id)`)
+}}
+
+// userGroups adds groups of people, which access rules share private records
+// with. A group lists its people and the groups inside it (subgroups), both as JSON
+// arrays of ids.
+var userGroups = Migration{Name: "0017_user_groups", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, Table{Name: "user_groups", Unique: [][]string{{"name"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "name", Type: Text, Required: true},
+		{Name: "description", Type: Text},
+		{Name: "users", Type: JSON, Required: true},
+		{Name: "subgroups", Type: JSON, Required: true},
+	}, timestamps())})
 }}

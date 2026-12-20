@@ -301,7 +301,7 @@ func (s *Service) parentRefused(schema meta.ObjectSchema, row Stored, before met
 		return err
 	}
 	where := "a related " + schema.Label
-	if s.Caller.Object(schema.APIName).Read && Visible(s.Caller, schema, row.OwnerID) {
+	if s.Caller.Object(schema.APIName).Read && Visible(s.Caller, schema, row) {
 		if name := meta.DisplayString(before[schema.NameField]); name != "" {
 			where = fmt.Sprintf("%s '%s'", schema.Label, name)
 		}

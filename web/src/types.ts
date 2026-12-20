@@ -115,6 +115,20 @@ export interface ObjectSchema {
   displayOrder?: number | null
   fields: FieldDef[]
   validationRules: ValidationRule[]
+  /** Share a private object's records with groups. */
+  accessRules?: AccessRule[]
+}
+
+/** Shares a private object's records with groups: every record, or those
+ *  passing all the filters. */
+export interface AccessRule {
+  apiName: string
+  label: string
+  /** Ids of the groups the records are shared with. */
+  groups: string[]
+  access: 'read' | 'edit'
+  filters?: ViewFilter[]
+  active: boolean
 }
 
 export interface ObjectPermission {
@@ -291,6 +305,17 @@ export function blankView(objectApiName: string, columns: string[] = []): ViewDe
     aggregates: [],
     showRows: true,
   }
+}
+
+/** A named set of people and other groups, which access rules share with. */
+export interface UserGroup {
+  id: string
+  name: string
+  description?: string | null
+  /** Ids of the people directly in the group. */
+  users: string[]
+  /** Ids of the groups directly inside it. */
+  groups: string[]
 }
 
 export interface UserPublic {
