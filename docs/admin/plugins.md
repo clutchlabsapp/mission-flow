@@ -22,7 +22,17 @@ The sample plugin in MissionFlow's own repository, in the folder
 `examples/plugins/grants`, uses all three. It's the best place to start
 writing one.
 
-**Setup › Plugins** installs and removes them.
+**Setup › Plugins** installs and removes them, and turns them on and off.
+
+## Plugins that come with MissionFlow
+
+MissionFlow comes with two plugins, installed but turned off: **PayPal** and
+**Square**, which take payments on forms. Nothing they do runs until you turn
+one on. See [Taking payments](payments.md).
+
+A new MissionFlow release can bring a newer copy of either. It replaces the
+installed one when the server starts, and stays on or off as you left it.
+Built-in plugins can be turned off, but not removed.
 
 ![Checking what a plugin adds before installing it](../images/plugins-preview.png)
 
@@ -60,6 +70,18 @@ Every object a plugin adds starts with the plugin's ID and two underscores, such
 as `grants__grant`. So two plugins, or a plugin and your own objects, can never
 claim the same name. For the same reason, your own objects can't have two
 underscores together in their API names.
+
+## Turning a plugin on and off
+
+Each installed plugin is **On** or **Off**. A plugin you install from a
+repository starts on. **Turn off** stops everything it does: its checks before
+saving, its reactions to changes, its scheduled work, its screens and its
+payments. Its objects, their records and its saved keys stay as they are.
+**Turn on** starts it again. It hears only of changes made from then, not
+those made while it was off.
+
+While a plugin is off you can still save keys under its **Connections** and
+choose who may open its screens, so it's ready the moment you turn it on.
 
 ## Removing a plugin
 
@@ -112,8 +134,9 @@ For a plugin with logic, **Code** shows its files as installed, and **Log**
 shows the latest lines its code logged and any failures, newest first. Each
 plugin keeps its last 500 lines.
 
-Only administrators can install, remove, and delete plugins. The
-[audit log](audit-log.md) records each one, with the repository and commit.
+Only administrators can install, turn on and off, remove, and delete
+plugins. The [audit log](audit-log.md) records each one, with the repository
+and commit.
 
 ## Writing a plugin
 

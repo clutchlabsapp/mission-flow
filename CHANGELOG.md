@@ -11,8 +11,11 @@ release.
   amount the person enters. MissionFlow checks each payment with the service
   itself, holds mismatches for an administrator, and keeps only the
   service's id and amount. Staff with the new Refund payments permission can
-  refund from the entry. Example PayPal and Square plugins are in
-  `examples/plugins`.
+  refund from the entry.
+- PayPal and Square plugins come with MissionFlow, installed but turned off,
+  and update with each release. Built-in plugins can't be removed.
+- Plugins can be turned off and on under Setup › Plugins, keeping their
+  records and keys. Plugins installed from a repository start on.
 - Plugin connections: a plugin can reach an outside service, such as a
   payment processor, with keys an administrator saves under Setup › Plugins.
   Keys are encrypted and added by the server, saving them needs two-step

@@ -2,9 +2,8 @@
 
 A form can ask each person who fills it in to pay, such as for a ticket, a
 fee or a gift. The payment goes through a payment service, such as PayPal or
-Square, using a [plugin](plugins.md) that connects to it. MissionFlow's
-repository has one for each to start from: `examples/plugins/paypal` and
-`examples/plugins/square`.
+Square, using a [plugin](plugins.md) that connects to it. PayPal and Square
+plugins come with MissionFlow, installed but turned off.
 
 MissionFlow never sees or keeps card or bank details. The person pays on the
 payment service's own page. MissionFlow keeps only the service's id for the
@@ -12,11 +11,15 @@ payment, the amount, the currency and how it went.
 
 ## Setting it up
 
-1. Install a plugin that takes payments, under **Setup › Plugins**. Its
-   install screen says *Takes payments on forms*.
+1. Under **Setup › Plugins**, find PayPal or Square, or install another
+   plugin that takes payments. Its install screen says *Takes payments on
+   forms*.
 2. Open the plugin's **Connections** and save the keys from your payment
    service's dashboard. See [Saving keys](#saving-keys).
-3. Open the form in **Setup › Forms**. Under **Payment**, tick **Ask each
+3. Click **Turn on**. Until the plugin is on and has keys, a form that takes
+   payments through it doesn't accept entries, so nobody sends one they can't
+   pay for.
+4. Open the form in **Setup › Forms**. Under **Payment**, tick **Ask each
    person to pay once their entry is saved**, then choose:
 
 | Setting | What it does |
