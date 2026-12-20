@@ -5,6 +5,7 @@ package auth
 import (
 	"context"
 	"net/http"
+	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -23,6 +24,9 @@ type Context struct {
 	// ProfileID is the user's profile, for views shared with named profiles.
 	ProfileID   *string
 	Permissions meta.PermissionSet
+	// Groups are the ids of every group the caller is in, directly or
+	// through groups inside groups. Access rules share records with groups.
+	Groups []string
 	// TokenID is set when the caller used an API token rather than a session.
 	TokenID *string
 	// Via is the plugin a person is acting through, from its screen. Their
@@ -32,6 +36,18 @@ type Context struct {
 
 // IsToken is true when the caller used an API token.
 func (c *Context) IsToken() bool { return c.TokenID != nil }
+
+// InAny is whether the caller is in any of the groups.
+func (c *Context) InAny(groups []string) bool {
+	for _, mine := range c.Groups {
+		for _, g := range groups {
+			if strings.EqualFold(mine, g) {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // Object is the caller's access to an object. Administrators have it all.
 func (c *Context) Object(apiName string) meta.ObjectPermission {
