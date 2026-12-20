@@ -8,7 +8,10 @@ MissionFlow reserves some words, so one word never means two things on the
 same screen. Keep to them when you name objects, fields, and views.
 
 - **Group** is the record type holding families and organizations. Don't reuse
-  it. *Users* who share the same access share a **profile**. The view setting
+  it, except in **user group**: a set of users that
+  [access rules](access-rules.md) share records with. Say "user group" in full
+  wherever it could be mistaken for the record type. *Users* who share the same
+  access share a **profile**. The view setting
   that gathers rows under headings is **Summarize by**.
 - **Initiative**, not Program. "Program" already means the services you run in
   most mission-driven organizations.

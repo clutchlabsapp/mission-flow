@@ -114,10 +114,11 @@ webhook for each automation. You issue API tokens in Setup.
 
 ## Words we keep for one thing
 
-**Group** means one thing in this product: the record type above. We don't use
-it for anything else, so one word never means two things on a screen. Users who
-share the same access share a **profile**, and the view setting that gathers
-rows under headings is **Summarize by**, never "Group by".
+**Group** means the record type above. The one other use is **user group**, a
+set of users that access rules share records with, and we say "user group" in
+full wherever it could be mistaken for the record type. Users who share the
+same access share a **profile**, and the view setting that gathers rows under
+headings is **Summarize by**, never "Group by".
 
 ## Documentation
 
