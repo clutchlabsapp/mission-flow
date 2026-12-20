@@ -319,6 +319,11 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 			}
 		}
 	}
+	// Its connections' keys go however it is removed: installing it again
+	// means an administrator entering them again.
+	if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_connections WHERE plugin_id = $1`, pluginID); err != nil {
+		return *p, 0, err
+	}
 	if !erase {
 		if err := i.deactivate(ctx, p.Objects); err != nil {
 			return *p, 0, err

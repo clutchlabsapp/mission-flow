@@ -20,6 +20,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/app"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
@@ -244,8 +245,13 @@ func PrepareFrom(ctx context.Context, log *slog.Logger, getenv func(string) stri
 	if err == nil {
 		sealedMFA, err = mfa.KeySchemas(ctx, database)
 	}
+	// And plugins' connection keys.
+	var sealedConnections []meta.ObjectSchema
 	if err == nil {
-		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail, sealedMFA))
+		sealedConnections, err = connections.KeySchemas(ctx, database)
+	}
+	if err == nil {
+		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail, sealedMFA, sealedConnections))
 	}
 	if err != nil {
 		database.Close()
