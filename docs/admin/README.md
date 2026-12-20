@@ -30,6 +30,7 @@ saving it is all it takes.
 | [Forms](forms.md) | Pages anyone can fill in, on their own or on your site, and the entries they collect |
 | [Email](email.md) | Accounts to send from, setting up each provider, getting mail delivered, and the send log |
 | [Scheduled jobs](scheduled-jobs.md) | Background work such as sending email, when it runs, and the organization's time zone |
+| [Taking payments](payments.md) | Asking people to pay on a form, through a payment plugin, and refunds |
 | [Plugins](plugins.md) | Installing objects others publish in git repositories, removing them, and writing your own |
 | [Importing records](importing.md) | Loading a CSV into an object: mapping, matching, and checking first |
 | [Recycle bin](recycle-bin.md) | Restoring deleted records, and erasing them for good |

@@ -7,6 +7,11 @@ release.
 
 ## Unreleased
 
+- Forms can take payments through a payment plugin, a fixed amount or the
+  amount the person enters. MissionFlow checks each payment with the service
+  itself, holds mismatches for an administrator, and keeps only the
+  service's id and amount. Staff with the new Refund payments permission can
+  refund from the entry.
 - Plugin connections: a plugin can reach an outside service, such as a
   payment processor, with keys an administrator saves under Setup › Plugins.
   Keys are encrypted and added by the server, saving them needs two-step

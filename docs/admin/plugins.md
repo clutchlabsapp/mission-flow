@@ -352,6 +352,53 @@ If the new keys belong to a different account than before, MissionFlow says
 so and asks again before saving. This stops someone quietly swapping in keys
 for their own account. Removing a plugin removes its keys.
 
+### Payments
+
+A plugin that takes payments on forms names its connection and the
+currencies it takes:
+
+```json
+"payments": {"connection": "pay", "currencies": ["USD", "CAD"]}
+```
+
+Its code exports these. Each runs with the connection's keys, may read
+records, and reaches the web only through that connection:
+
+```ts
+export const payments = {
+  // Start a payment. Return the service's id and where to send the payer,
+  // which must be one of the connection's hosts.
+  start({ actionId, amount, currency, description, returnUrl, cancelUrl }) {
+    return { externalId: "...", redirectUrl: "https://..." }
+  },
+  // Ask the service how the payment is. status is pending, completed,
+  // failed, cancelled or refunded.
+  check({ actionId, externalId, amount, currency }) {
+    return { status: "completed", externalId, amount: "25.00", currency: "USD" }
+  },
+  // Give a completed payment back in full. status is refunded, or pending
+  // while the service works on it.
+  refund({ actionId, externalId, amount, currency }) {
+    return { status: "refunded" }
+  },
+}
+
+// A call to the connection's webhook address. Throw to refuse it, such as
+// when its signature is wrong. Return the payments it is about.
+export const webhooks = {
+  pay({ headers, body }) {
+    return { externalIds: [JSON.parse(body).resource.id] }
+  },
+}
+```
+
+`amount` is always text with two decimals, such as `"25.00"`. MissionFlow
+holds the plugin to what it asked for: a `check` that reports another amount,
+currency or payment is held for an administrator, and a `start` that sends
+the payer anywhere but the connection's hosts fails. Webhook headers arrive
+with lowercase names. See [Taking payments](payments.md) for how this looks
+to administrators.
+
 ### Screens
 
 A screen is a page the plugin adds. Its code runs on the server, like logic,
