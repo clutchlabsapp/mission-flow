@@ -2,15 +2,14 @@
 // sites on three days, recorded out of date order. The household's page
 // names the site of the earliest visit and the pounds of the latest one,
 // two roll-ups that pick one visit instead of adding them up, next to
-// the visits and pounds the year already counts. The admin fixes one
-// visit dated a dozen days back by mistake, which moves both picks, and
+// the visits and pounds the year already counts. The volunteer fixes one
+// visit they dated a dozen days back by mistake, which moves both picks, and
 // a household not served yet shows a dash where each pick would be,
 // while its counts show 0.
 //
 // Varies each run: the household, which site is visited first, the
 // three days and how far apart they are, and the pounds at each visit.
 import { expect, test } from '../../../lib/fixtures.ts'
-import { ADMIN } from '../../../lib/server.ts'
 import { isoDate, open, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { editRecord, newRecord, shown } from '../../../lib/ui/records.ts'
 import { figure } from '../../../lib/ui/views.ts'
@@ -91,13 +90,12 @@ test('a household keeps its first site and last pounds', async ({ page, rand }) 
     await signOut(page)
   })
 
-  await test.step('the admin fixes a visit dated too far back, and both picks follow', async () => {
-    await signIn(page, ADMIN.email, ADMIN.password)
-    // The volunteer dated the last-entered visit two gaps back by
-    // mistake; it happened today, so it becomes the newest visit instead.
-    const late = today
+  await test.step('the volunteer fixes the date they typed wrong, and both picks follow', async () => {
+    await signIn(page, VOLUNTEER, PASSWORD)
+    // They dated the last-entered visit two gaps back by mistake; it
+    // happened today, so that visit becomes the newest one instead.
     await editRecord(page, 'distribution', ids[2], {
-      Visit: `${h.name} ${isoDate(late)}`, 'Visit date': isoDate(late),
+      Visit: `${h.name} ${isoDate(today)}`, 'Visit date': isoDate(today),
       Household: { find: h.name, pick: h.name }, Site: { find: sites[0].name },
       Pounds: visits[2].pounds, Items: rand.int(8, 20),
     })
