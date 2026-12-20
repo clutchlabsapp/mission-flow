@@ -82,8 +82,9 @@ test('a match keeps its own history', async ({ page, rand }) => {
       'Status', 'Close reason', 'Last check-in', 'Owner changed', 'Created',
     ]))
     expect(whats.at(-1), 'the oldest line is still the one it was made').toBe('Created')
-    expect(whats.indexOf('Owner changed'), 'the handover comes before the check-in').toBeLessThan(whats.indexOf('Last check-in'))
-    expect(whats.indexOf('Last check-in'), 'the check-in comes before the close').toBeLessThan(whats.indexOf('Status'))
+    // Newest first, so an older change sits lower down the list.
+    expect(whats.indexOf('Owner changed'), 'the handover is older than the check-in, so it is listed below it').toBeGreaterThan(whats.indexOf('Last check-in'))
+    expect(whats.indexOf('Last check-in'), 'the check-in is older than the close, so it is listed below it').toBeGreaterThan(whats.indexOf('Status'))
 
     const line = (what: string) => {
       const found = rows.filter((r) => r.what === what)

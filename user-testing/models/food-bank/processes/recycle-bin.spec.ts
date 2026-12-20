@@ -46,7 +46,7 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
 
   let doomedId = '', purgeId = ''
   await test.step('the warehouse lead logs two loads', async () => {
-    await signIn(page, WAREHOUSE.email, PASSWORD)
+    await signIn(page, WAREHOUSE, PASSWORD)
     doomedId = await logLoad(page, doomed)
     purgeId = await logLoad(page, purge)
     await openView(page, 'Food in by category')
@@ -75,8 +75,8 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
     await expect(bin.filter({ hasText: purge.name }), 'the load to purge later').toHaveCount(1)
     // The bin says who deleted it.
     await expect(bin.filter({ hasText: doomed.name }).first()).toContainText('Administrator')
-    await bin.filter({ hasText: doomed.name }).first().getByRole('button', { name: 'Restore' }).click()
     page.once('dialog', (d) => d.accept())
+    await bin.filter({ hasText: doomed.name }).first().getByRole('button', { name: 'Restore' }).click()
     await expect(page.getByText('1 record restored.'), 'the restore notice').toBeVisible()
     // A restored record leaves the bin; the other delete stays on the list.
     await expect(bin.filter({ hasText: doomed.name }), 'the restored load').toHaveCount(0)
@@ -92,8 +92,8 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
   await test.step('the other load is purged for good', async () => {
     await signIn(page, ADMIN.email, ADMIN.password)
     const bin = await recycleBin(page)
-    await bin.filter({ hasText: purge.name }).first().getByRole('button', { name: 'Delete for good' }).click()
     page.once('dialog', (d) => d.accept())
+    await bin.filter({ hasText: purge.name }).first().getByRole('button', { name: 'Delete for good' }).click()
     await expect(page.getByText('1 record deleted for good.'), 'the purge notice').toBeVisible()
     // The purged delete is gone from the bin, and so is the restored one.
     await expect(bin.filter({ hasText: purge.name }), 'the purged load').toHaveCount(0)
@@ -105,7 +105,7 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
   })
 
   await test.step('the pounds in the view are the restored load alone', async () => {
-    await signIn(page, WAREHOUSE.email, PASSWORD)
+    await signIn(page, WAREHOUSE, PASSWORD)
     await openView(page, 'Food in by category')
     await shows([doomed])
     await signOut(page)
