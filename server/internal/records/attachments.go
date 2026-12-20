@@ -169,7 +169,7 @@ func (s *Service) Attachments(ctx context.Context, schema meta.ObjectSchema, rec
 	if err != nil {
 		return nil, err
 	}
-	if !Visible(s.Caller, schema, row.OwnerID) {
+	if !Visible(s.Caller, schema, row) {
 		return nil, errNotFound
 	}
 	rows, err := s.DB.Read.QueryContext(ctx, `SELECT a.id, a.file_id, f.filename, f.content_type, f.size, a.role, a.created_by, a.created_at,
@@ -241,7 +241,7 @@ func (s *Service) fileReadable(ctx context.Context, fileID string) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	rows, err := s.DB.Read.QueryContext(ctx, `SELECT a.object_api_name, r.owner_id
+	rows, err := s.DB.Read.QueryContext(ctx, `SELECT r.id, r.object_api_name, r.owner_id, r.created_at, r.updated_at, r.data
 		FROM file_links a JOIN records r ON r.id = a.record_id AND r.object_api_name = a.object_api_name
 		WHERE a.file_id = $1 AND r.deleted_at IS NULL`, s.DB.Flavor.ID(fileID))
 	if err != nil {
@@ -249,13 +249,12 @@ func (s *Service) fileReadable(ctx context.Context, fileID string) (bool, error)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var object string
-		var owner db.NullID
-		if err := rows.Scan(&object, &owner); err != nil {
+		row, err := scanStored(rows.Scan)
+		if err != nil {
 			return false, err
 		}
-		schema, known := schemas[object]
-		if known && s.Caller.Object(object).Read && Visible(s.Caller, schema, owner.Ptr()) {
+		schema, known := schemas[row.Object]
+		if known && s.Caller.Object(row.Object).Read && Visible(s.Caller, schema, row) {
 			return true, nil
 		}
 	}
@@ -287,10 +286,10 @@ func (s *Service) editable(ctx context.Context, q sqlq.Querier, schema meta.Obje
 	if err != nil {
 		return Stored{}, err
 	}
-	if !s.Caller.Object(schema.APIName).Read || !Visible(s.Caller, schema, row.OwnerID) {
+	if !s.Caller.Object(schema.APIName).Read || !Visible(s.Caller, schema, row) {
 		return Stored{}, errNotFound
 	}
-	if !CanEdit(s.Caller, schema, row.OwnerID) {
+	if !CanEdit(s.Caller, schema, row) {
 		return Stored{}, api.Fail(http.StatusForbidden, "You cannot change this record")
 	}
 	return row, nil

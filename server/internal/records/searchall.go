@@ -238,7 +238,7 @@ func (s *Service) findByID(ctx context.Context, id string) (SearchResults, error
 		return results, nil
 	}
 	rows, err := liveByIDs(ctx, s.DB.Read, s.DB.Flavor, object, []string{id})
-	if err != nil || len(rows) == 0 || !Visible(s.Caller, schema, rows[0].OwnerID) {
+	if err != nil || len(rows) == 0 || !Visible(s.Caller, schema, rows[0]) {
 		return results, err
 	}
 	computed, err := s.computed(ctx, schema, rows)

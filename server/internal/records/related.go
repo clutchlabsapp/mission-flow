@@ -122,10 +122,10 @@ func (r Resolver) Resolve(ctx context.Context, paths []string, schema meta.Objec
 		for _, w := range waiting {
 			row, ok := fetched[w.object][w.id]
 			target := r.Schemas[w.object]
-			if !ok || !Visible(r.Caller, target, row.OwnerID) {
+			if !ok || !Visible(r.Caller, target, row) {
 				continue
 			}
-			if r.Viewer != nil && r.Unseen != nil && !Visible(r.Viewer, target, row.OwnerID) {
+			if r.Viewer != nil && r.Unseen != nil && !Visible(r.Viewer, target, row) {
 				r.Unseen[w.step.path] = true
 			}
 			s := w.step

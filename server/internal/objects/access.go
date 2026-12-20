@@ -38,6 +38,9 @@ func checkAccessRules(schema meta.ObjectSchema) error {
 			if !ok && !records.IsSystemField(filter.Field) {
 				return fail("Access rule '%s' filters on unknown field '%s'", rule.Label, filter.Field)
 			}
+			if filter.Field == "createdBy" || filter.Field == "updatedBy" {
+				return fail("Access rule '%s' cannot filter on who created or last changed a record; use its owner", rule.Label)
+			}
 			if ok && target.IsComputed() {
 				return fail("Access rule '%s' cannot filter on '%s': a formula is worked out when read, so records can't be shared by it", rule.Label, target.Label)
 			}
