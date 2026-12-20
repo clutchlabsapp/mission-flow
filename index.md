@@ -47,7 +47,7 @@ You won't need a programmer or a database expert. You can run it for free, for a
 
 ## User experiences
 
-MissionFlow gives each audience what it needs without overwhelming:
+MissionFlow gives each audience what it needs without being overwhelming
 
 ### Staff
 
