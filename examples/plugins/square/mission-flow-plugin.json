@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "square",
+  "name": "Square",
+  "version": "1.0.0",
+  "description": "Takes payments on MissionFlow forms through Square's online checkout.",
+  "author": "MissionFlow",
+  "minMissionFlowVersion": "0.1.0",
+  "logic": {
+    "entry": "logic/index.ts"
+  },
+  "connections": [
+    {
+      "id": "square",
+      "label": "Square",
+      "hosts": ["connect.squareup.com", "connect.squareupsandbox.com", "square.link", "sandbox.square.link"],
+      "auth": { "kind": "bearer", "token": "accessToken" },
+      "fields": [
+        { "key": "mode", "label": "Mode", "options": ["sandbox", "live"],
+          "help": "Sandbox takes pretend payments with Square's test cards. Switch to live to take real ones." },
+        { "key": "accessToken", "label": "Access token", "secret": true,
+          "help": "From your app's Credentials page on developer.squareup.com, for the same mode as above." },
+        { "key": "locationId", "label": "Location ID", "optional": true,
+          "help": "Optional. The Square location payments go to. Leave blank for the account's main location." }
+      ],
+      "webhooks": true
+    }
+  ],
+  "payments": {
+    "connection": "square",
+    "currencies": ["USD", "CAD", "GBP", "EUR", "AUD"]
+  }
+}
