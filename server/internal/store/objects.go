@@ -27,6 +27,21 @@ func Schema(ctx context.Context, d *db.DB, apiName string) (*meta.ObjectSchema, 
 	if err := json.Unmarshal(raw, &schema); err != nil {
 		return nil, err
 	}
+	// A first or last roll-up shows as the field it takes, which is on
+	// another object.
+	for _, field := range schema.RollupFields() {
+		if field.Rollup.PicksOne() {
+			all, err := Schemas(ctx, d)
+			if err != nil {
+				return nil, err
+			}
+			for _, linked := range all {
+				if linked.APIName == apiName {
+					return &linked, nil
+				}
+			}
+		}
+	}
 	return &schema, nil
 }
 
@@ -50,7 +65,11 @@ func Schemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 		}
 		schemas = append(schemas, schema)
 	}
-	return schemas, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	meta.LinkRollups(schemas)
+	return schemas, nil
 }
 
 // DefaultLayout is an object's layout, the default one first, or nil if it

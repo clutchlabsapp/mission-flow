@@ -173,6 +173,9 @@ func (s *Service) rollupValue(ctx context.Context, q sqlq.Querier, field meta.Fi
 		}
 		where = append(where, sqlq.Q("(", clause, ")"))
 	}
+	if rollup.PicksOne() {
+		return s.pickedValue(ctx, q, *rollup, query, where)
+	}
 	aggregate := sqlq.Text("COUNT(*)")
 	if rollup.Function != meta.AggCount && rollup.Field != nil {
 		expr, err := query.Expression(*rollup.Field)
@@ -205,6 +208,39 @@ func (s *Service) rollupValue(ctx context.Context, q sqlq.Querier, field meta.Fi
 	}
 	// Totals of decimals pick up binary noise: 0.1 + 0.2 is 0.30000000000000004.
 	return math.Round(number.Float64*1e9) / 1e9, nil
+}
+
+// pickedValue is a first or last roll-up's value: the field it takes from
+// the child with the earliest or latest date. Children with no date are
+// passed over, and a tie goes to the one created first (or last).
+func (s *Service) pickedValue(ctx context.Context, q sqlq.Querier, rollup meta.RollupDef, query Query, where []sqlq.Frag) (any, error) {
+	if rollup.OrderBy == nil || rollup.Field == nil {
+		return nil, nil
+	}
+	order, err := query.Expression(*rollup.OrderBy)
+	if err != nil {
+		return nil, err
+	}
+	if IsSystemField(*rollup.OrderBy) {
+		where = append(where, sqlq.Q("(", order, ") IS NOT NULL"))
+	} else {
+		where = append(where, sqlq.Q("(", order, ") IS NOT NULL AND (", order, ") <> ''"))
+	}
+	direction := " ASC"
+	if rollup.Function == meta.AggLast {
+		direction = " DESC"
+	}
+	statement := sqlq.Q("SELECT "+storedColumns+" FROM records WHERE ", sqlq.Join(" AND ", where),
+		" ORDER BY (", order, ")"+direction+", created_at"+direction+", id"+direction+" LIMIT 1")
+	rows, err := queryStored(ctx, q, statement)
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	value := rows[0].Data[*rollup.Field]
+	if meta.IsBlank(value) {
+		return nil, nil
+	}
+	return value, nil
 }
 
 // saveRollups saves new roll-up values on a parent as an edit would: its

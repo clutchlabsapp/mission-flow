@@ -425,10 +425,18 @@ func (s *Service) nameOwners(ctx context.Context, records []Record) error {
 // per referenced object for the page. A target that is gone, or that the
 // caller may not see, is labelled with its id.
 func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema, records []Record) error {
-	var lookups []meta.FieldDef
-	for _, field := range schema.ReferenceFields() {
-		if field.ReferenceTo != nil && s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
-			lookups = append(lookups, field)
+	type lookup struct{ name, target string }
+	var lookups []lookup
+	for _, field := range schema.Fields {
+		target := field.ReferenceTo
+		// A first or last roll-up that takes a lookup shows as one.
+		if field.Type == meta.TypeRollup && field.Rollup != nil {
+			target = field.Rollup.ResultReferenceTo
+		} else if field.Type != meta.TypeReference {
+			continue
+		}
+		if target != nil && s.Caller.FieldAccess(schema.APIName, field.APIName) != meta.FieldHidden {
+			lookups = append(lookups, lookup{field.APIName, *target})
 		}
 	}
 	if len(lookups) == 0 || len(records) == 0 {
@@ -437,11 +445,11 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 	wanted := map[string]map[string]bool{}
 	for _, field := range lookups {
 		for _, r := range records {
-			if id, ok := r.Data[field.APIName].(string); ok && validID(id) {
-				if wanted[*field.ReferenceTo] == nil {
-					wanted[*field.ReferenceTo] = map[string]bool{}
+			if id, ok := r.Data[field.name].(string); ok && validID(id) {
+				if wanted[field.target] == nil {
+					wanted[field.target] = map[string]bool{}
 				}
-				wanted[*field.ReferenceTo][strings.ToUpper(id)] = true
+				wanted[field.target][strings.ToUpper(id)] = true
 			}
 		}
 	}
@@ -451,7 +459,7 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 	}
 	for i, r := range records {
 		for _, field := range lookups {
-			id, ok := r.Data[field.APIName].(string)
+			id, ok := r.Data[field.name].(string)
 			if !ok || !validID(id) {
 				continue
 			}
@@ -460,7 +468,7 @@ func (s *Service) labelReferences(ctx context.Context, schema meta.ObjectSchema,
 			if !found {
 				label = id
 			}
-			records[i].References[field.APIName] = Ref{ID: id, Label: label}
+			records[i].References[field.name] = Ref{ID: id, Label: label}
 		}
 	}
 	return nil
@@ -519,18 +527,24 @@ func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, gro
 	var keys []string
 	for level, name := range groupedBy {
 		field, ok := schema.Field(name)
-		if !ok || field.Type != meta.TypeReference || field.ReferenceTo == nil ||
-			s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
+		target := field.ReferenceTo
+		// A first or last roll-up that took a lookup groups as one.
+		if ok && field.Type == meta.TypeRollup && field.Rollup != nil {
+			target = field.Rollup.ResultReferenceTo
+		} else if field.Type != meta.TypeReference {
+			continue
+		}
+		if !ok || target == nil || s.Caller.FieldAccess(schema.APIName, name) == meta.FieldHidden {
 			continue
 		}
 		for _, g := range summary.Groups {
 			if level >= len(g.Keys) || g.Keys[level] == nil || !validID(*g.Keys[level]) {
 				continue
 			}
-			if wanted[*field.ReferenceTo] == nil {
-				wanted[*field.ReferenceTo] = map[string]bool{}
+			if wanted[*target] == nil {
+				wanted[*target] = map[string]bool{}
 			}
-			wanted[*field.ReferenceTo][strings.ToUpper(*g.Keys[level])] = true
+			wanted[*target][strings.ToUpper(*g.Keys[level])] = true
 			keys = append(keys, *g.Keys[level])
 		}
 	}

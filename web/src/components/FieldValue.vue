@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { valueType, type FieldDef } from '../types'
+import { shownAs, valueType, type FieldDef } from '../types'
 import FieldValue from './FieldValue.vue'
 
 const props = defineProps<{
@@ -32,6 +32,10 @@ const href = computed(() => {
   return !scheme || LINK_SCHEMES.has(scheme.toLowerCase()) ? text : null
 })
 
+/** A roll-up shows as the field it gives: its picklist labels, or a link
+ *  to the record a first or last lookup names. */
+const shown = computed(() => shownAs(props.field))
+
 /** A formula or roll-up shows as the kind of answer it gives. */
 const kind = computed(() => (props.field.type === 'formula' ? (props.field.formulaReturnType ?? 'formula') : valueType(props.field)))
 
@@ -47,26 +51,26 @@ const display = computed(() => {
       return `${v}%`
     case 'multipicklist':
       return (Array.isArray(v) ? v : String(v).split(';'))
-        .map((s) => props.field.picklistValues?.find((p) => p.value === s)?.label ?? s)
+        .map((s) => shown.value.picklistValues?.find((p) => p.value === s)?.label ?? s)
         .join(', ')
     case 'picklist':
-      return props.field.picklistValues?.find((p) => p.value === v)?.label ?? String(v)
+      return shown.value.picklistValues?.find((p) => p.value === v)?.label ?? String(v)
     case 'repeat':
       return rows.value.length === 1 ? '1 row' : `${rows.value.length} rows`
     case 'datetime':
       return new Date(String(v)).toLocaleString()
     default:
-      return props.field.type === 'reference' ? (props.reference?.label ?? String(v)) : String(v)
+      return shown.value.type === 'reference' ? (props.reference?.label ?? String(v)) : String(v)
   }
 })
 </script>
 
 <template>
-  <router-link v-if="field.type === 'reference' && value" :to="`/o/${field.referenceTo}/${value}`">
+  <router-link v-if="shown.type === 'reference' && shown.referenceTo && value" :to="`/o/${shown.referenceTo}/${value}`">
     {{ reference?.label ?? display }}
   </router-link>
-  <a v-else-if="field.type === 'email' && value" :href="`mailto:${value}`">{{ display }}</a>
-  <a v-else-if="field.type === 'url' && value && href" :href="href" target="_blank" rel="noreferrer">{{ display }}</a>
+  <a v-else-if="shown.type === 'email' && value" :href="`mailto:${value}`">{{ display }}</a>
+  <a v-else-if="shown.type === 'url' && value && href" :href="href" target="_blank" rel="noreferrer">{{ display }}</a>
   <table v-else-if="field.type === 'repeat' && full && rows.length" class="table table-sm repeat-rows">
     <thead>
       <tr><th v-for="column in field.fields ?? []" :key="column.apiName">{{ column.label }}</th></tr>

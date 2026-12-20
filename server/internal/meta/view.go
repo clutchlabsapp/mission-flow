@@ -141,8 +141,10 @@ func (s *ViewSort) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// AggregateFunction is what a summarized view works out per group. Count
-// needs no field; the rest need a number.
+// AggregateFunction is what a summarized view or a roll-up works out. Count
+// needs no field; sum, avg, min and max need a number. First and last,
+// for roll-ups only, take any field from the record with the earliest or
+// latest date.
 type AggregateFunction string
 
 const (
@@ -151,10 +153,12 @@ const (
 	AggAvg   AggregateFunction = "avg"
 	AggMin   AggregateFunction = "min"
 	AggMax   AggregateFunction = "max"
+	AggFirst AggregateFunction = "first"
+	AggLast  AggregateFunction = "last"
 )
 
 func (a *AggregateFunction) UnmarshalJSON(data []byte) error {
-	return decodeEnum(data, a, AggCount, AggSum, AggAvg, AggMin, AggMax)
+	return decodeEnum(data, a, AggCount, AggSum, AggAvg, AggMin, AggMax, AggFirst, AggLast)
 }
 
 // ViewAggregate is one figure a summarized view works out.
@@ -169,6 +173,9 @@ func (a *ViewAggregate) UnmarshalJSON(data []byte) error {
 	value := plain{}
 	if err := decodeWith(data, &value, "function"); err != nil {
 		return err
+	}
+	if value.Function == AggFirst || value.Function == AggLast {
+		return fmt.Errorf("%s is for roll-ups, not views", value.Function)
 	}
 	*a = ViewAggregate(value)
 	return nil

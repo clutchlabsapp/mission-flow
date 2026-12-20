@@ -42,7 +42,8 @@ func newRollupFixture(t *testing.T) rollupFixture {
 		{"apiName":"signups","label":"Signups","type":"rollup","rollup":{"object":"signup","via":"shift","function":"count",
 			"filters":[{"field":"status","op":"eq","value":"confirmed"}],"resultType":"number"}},
 		{"apiName":"gifts","label":"Gifts","type":"rollup","rollup":{"object":"signup","via":"shift","function":"sum","field":"gift","resultType":"currency"}},
-		{"apiName":"first","label":"First","type":"rollup","rollup":{"object":"signup","via":"shift","function":"min","field":"on","resultType":"date"}},
+		{"apiName":"first","label":"First","type":"rollup","rollup":{"object":"signup","via":"shift","function":"first","field":"on","orderBy":"on","resultType":"date"}},
+		{"apiName":"latest","label":"Latest","type":"rollup","rollup":{"object":"signup","via":"shift","function":"last","field":"name","orderBy":"on","resultType":"text"}},
 		{"apiName":"average","label":"Average","type":"rollup","rollup":{"object":"signup","via":"shift","function":"avg","field":"gift","resultType":"currency"}},
 		{"apiName":"hours","label":"Hours","type":"rollup","rollup":{"object":"signup","via":"shift","function":"sum","field":"logged","resultType":"number"}},
 		{"apiName":"thisYear","label":"This year","type":"rollup","rollup":{"object":"signup","via":"shift","function":"count",
@@ -254,4 +255,38 @@ func TestANewRecordsCountsStartAtZero(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.wantShift(t, shift.ID, meta.Data{"signups": 0.0, "gifts": 0.0, "hours": 0.0, "thisYear": 0.0, "first": nil, "average": nil})
+}
+
+// First and last take a field from the child with the earliest or latest
+// date, pass over children with none, and follow edits and deletes.
+func TestFirstAndLastFollowTheDates(t *testing.T) {
+	r := newRollupFixture(t)
+	ctx := context.Background()
+	shift := r.insert(t, "shift", meID, meta.Data{"name": "Morning", "slots": 9.0}, 10)
+	v := r.volunteer()
+	add := func(name, on string) string {
+		data := meta.Data{"name": name, "shift": shift, "status": "confirmed"}
+		if on != "" {
+			data["on"] = on
+		}
+		record, err := v.Create(ctx, r.signup, data, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return record.ID
+	}
+	add("Ann", "2026-03-02")
+	bob := add("Bob", "2026-05-20")
+	add("Cy", "")
+	r.wantShift(t, shift, meta.Data{"first": "2026-03-02", "latest": "Bob"})
+
+	if _, err := v.Update(ctx, r.signup, bob, meta.Data{"on": "2026-01-15"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	r.wantShift(t, shift, meta.Data{"first": "2026-01-15", "latest": "Ann"})
+
+	if err := v.Delete(ctx, r.signup, bob); err != nil {
+		t.Fatal(err)
+	}
+	r.wantShift(t, shift, meta.Data{"first": "2026-03-02", "latest": "Ann"})
 }

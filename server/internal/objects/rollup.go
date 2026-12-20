@@ -11,11 +11,12 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
-// rollupNumberTypes can be totalled and averaged; min and max also take
-// dates and moments.
-var rollupNumberTypes = map[meta.FieldType]bool{
-	meta.TypeNumber: true, meta.TypeCurrency: true, meta.TypePercent: true,
-}
+// rollupNumberTypes can be totalled, averaged and compared.
+var rollupNumberTypes = map[meta.FieldType]bool{meta.TypeNumber: true, meta.TypeCurrency: true, meta.TypePercent: true}
+
+// rollupDateTypes can be compared by smallest and largest, and can pick
+// which record is first or last.
+var rollupDateTypes = map[meta.FieldType]bool{meta.TypeDate: true, meta.TypeDatetime: true}
 
 // RollupResultType is the kind of value a roll-up works out: a number for a
 // count, and otherwise the type of the field it works on. It is "" when the
@@ -59,7 +60,10 @@ func FillRollupTypes(schema meta.ObjectSchema, others []meta.ObjectSchema) meta.
 			break
 		}
 	}
-	return schema
+	// First and last show as the field they take.
+	all := append([]meta.ObjectSchema{schema}, others...)
+	meta.LinkRollups(all)
+	return all[0]
 }
 
 func graphOf(schema meta.ObjectSchema, others []meta.ObjectSchema) map[string]meta.ObjectSchema {
@@ -125,32 +129,64 @@ func checkRollupFunction(label string, rollup meta.RollupDef, child meta.ObjectS
 		if rollup.Field != nil {
 			return fail("Roll-up '%s' counts records, so it takes no field", label)
 		}
-		return nil
-	case meta.AggSum, meta.AggAvg, meta.AggMin, meta.AggMax:
+	case meta.AggSum, meta.AggAvg, meta.AggMin, meta.AggMax, meta.AggFirst, meta.AggLast:
+		if rollup.Field == nil {
+			return fail("Roll-up '%s' needs a field to %s", label, rollup.Function)
+		}
 	default:
-		return fail("Roll-up '%s' needs a function: count, sum, avg, min or max", label)
+		return fail("Roll-up '%s' needs a function: count, sum, avg, min, max, first or last", label)
+	}
+	if !rollup.PicksOne() && rollup.OrderBy != nil {
+		return fail("Roll-up '%s' takes a date to order by only for first or last", label)
 	}
 	if rollup.Field == nil {
-		return fail("Roll-up '%s' needs a field to %s", label, rollup.Function)
+		return nil
 	}
 	target, ok := child.Field(*rollup.Field)
 	if !ok {
 		return fail("Roll-up '%s' works on unknown field '%s'", label, *rollup.Field)
 	}
 	if target.IsComputed() {
-		return fail("Roll-up '%s' cannot use '%s': a formula is worked out when read, so it can't be totalled", label, target.Label)
+		return fail("Roll-up '%s' cannot use '%s': a formula is worked out when read, so a roll-up can't use it", label, target.Label)
+	}
+	if rollup.PicksOne() {
+		if why := target.Incomparable(); why != "" {
+			return fail("Roll-up '%s' cannot take '%s': it is %s", label, target.Label, why)
+		}
+		return checkRollupOrder(label, rollup, child)
 	}
 	kind := target.ValueType()
 	if rollupNumberTypes[kind] {
 		return nil
 	}
-	if (rollup.Function == meta.AggMin || rollup.Function == meta.AggMax) && (kind == meta.TypeDate || kind == meta.TypeDatetime) {
-		return nil
-	}
 	if rollup.Function == meta.AggMin || rollup.Function == meta.AggMax {
+		if rollupDateTypes[kind] {
+			return nil
+		}
 		return fail("Roll-up '%s' needs a number, currency, percent, date or date-time field, not %s", label, kind)
 	}
 	return fail("Roll-up '%s' needs a number, currency or percent field to %s, not %s", label, rollup.Function, kind)
+}
+
+// checkRollupOrder checks first and last name a date that says which
+// record comes first: one of the child's dates, or when it was created or
+// last changed.
+func checkRollupOrder(label string, rollup meta.RollupDef, child meta.ObjectSchema) error {
+	if rollup.OrderBy == nil {
+		return fail("Roll-up '%s' needs a date field to say which record is %s", label, rollup.Function)
+	}
+	name := *rollup.OrderBy
+	if name == "createdAt" || name == "updatedAt" {
+		return nil
+	}
+	order, ok := child.Field(name)
+	if !ok {
+		return fail("Roll-up '%s' orders by unknown field '%s'", label, name)
+	}
+	if order.IsComputed() || order.Encrypted || !rollupDateTypes[order.ValueType()] {
+		return fail("Roll-up '%s' needs a date or date-time field to order by, and '%s' is not one", label, order.Label)
+	}
+	return nil
 }
 
 // checkRollupsOn re-checks the roll-ups on other objects that count this
