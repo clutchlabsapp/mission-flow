@@ -34,6 +34,8 @@ const LABELS: Record<string, string> = {
   'group.created': 'Group created',
   'group.updated': 'Group changed',
   'group.deleted': 'Group deleted',
+  'connection.saved': 'Connection keys saved',
+  'connection.deleted': 'Connection keys removed',
   'job.updated': 'Scheduled job changed',
   'job.run': 'Scheduled job run',
   'timeZone.changed': 'Time zone changed',

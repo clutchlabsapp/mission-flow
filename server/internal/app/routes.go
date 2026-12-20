@@ -50,6 +50,7 @@ func (a *App) router() *api.Router {
 	a.userRoutes(router)
 	a.groupRoutes(router)
 	a.jobRoutes(router)
+	a.connectionRoutes(router)
 	a.tokenRoutes(router)
 	a.auditRoutes(router)
 	a.overviewRoutes(router)
