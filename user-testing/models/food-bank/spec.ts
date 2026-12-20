@@ -6,6 +6,9 @@ import type { ModelSpec } from '../../lib/spec.ts'
 /** Every staff member's password in test runs. */
 export const PASSWORD = 'Food-bank-staff-1!'
 
+/** A load this heavy in pounds counts as "heavy" for the access rule below. */
+export const HEAVY_LOAD = 200
+
 export const foodBank: ModelSpec = {
   name: 'Food bank',
 
@@ -39,7 +42,7 @@ export const foodBank: ModelSpec = {
       ],
     },
     {
-      apiName: 'foodDonation', label: 'Food Donation', plural: 'Food Donations',
+      apiName: 'foodDonation', label: 'Food Donation', plural: 'Food Donations', sharing: 'private',
       name: { label: 'Load' },
       fields: [
         { apiName: 'received', label: 'Received', type: 'date', required: true },
@@ -50,6 +53,18 @@ export const foodBank: ModelSpec = {
         { apiName: 'estimatedValue', label: 'Estimated value', type: 'currency' },
         { apiName: 'source', label: 'Source', type: 'picklist', options: ['Food drive', 'Grocery rescue', 'Purchase', 'Individual'], required: true },
         { apiName: 'drive', label: 'Drive', type: 'reference', referenceTo: 'initiative' },
+      ],
+      // Loads are private, so a load shows to whoever logged it and to the groups
+      // these rules share it with. The warehouse lead logs them, so they always
+      // see their own; the rule below is what lets the drive helpers read the
+      // heavy loads they did not log themselves.
+      accessRules: [
+        {
+          label: 'Heavy loads go to the drive helpers',
+          groups: ['Food drive helpers'],
+          access: 'Read only',
+          filters: [{ field: 'Weight (lb)', op: 'at least', value: String(HEAVY_LOAD) }],
+        },
       ],
     },
     {
@@ -108,6 +123,17 @@ export const foodBank: ModelSpec = {
           rollup: { of: 'Distributions', fn: 'Sum', field: 'Pounds', filters: [{ field: 'Visit date', op: 'is this year' }] },
         },
         { apiName: 'lastVisit', label: 'Last visit', type: 'rollup', rollup: { of: 'Distributions', fn: 'Largest', field: 'Visit date' } },
+        // First and last pick one of the visits by its date, instead of
+        // comparing the dates themselves: the first visit says which site it
+        // was at, the last one says how many pounds went out that day.
+        {
+          apiName: 'firstSite', label: 'First site', type: 'rollup',
+          rollup: { of: 'Distributions', fn: 'First', field: 'Site', by: 'Visit date' },
+        },
+        {
+          apiName: 'lastPounds', label: 'Last pounds', type: 'rollup',
+          rollup: { of: 'Distributions', fn: 'Last', field: 'Pounds', by: 'Visit date' },
+        },
       ],
     },
     {
@@ -139,15 +165,15 @@ export const foodBank: ModelSpec = {
   profiles: [
     {
       name: 'Pantry Staff',
-      objects: { People: 'creV', Groups: 'rV', Sites: 'r', Households: 'creV', Distributions: 'creV', Interactions: 'cre', Tasks: 'cre' },
+      objects: { People: 'creV', Groups: 'rV', Sites: 'r', Households: 'creV', Distributions: 'creV', Interactions: 'cre', Tasks: 'cre', 'Food Donations': 'r' },
     },
     {
       name: 'Volunteer',
-      objects: { People: 'rV', Sites: 'r', Households: 'rV', Distributions: 'cr' },
+      objects: { People: 'rV', Sites: 'r', Households: 'rV', Distributions: 'cr', 'Food Donations': 'r' },
     },
     {
       name: 'Volunteer Manager',
-      objects: { People: 'creV', Sites: 'r', Shifts: 'credV', 'Shift Signups': 'creVM', Interactions: 'cre', Tasks: 'cre' },
+      objects: { People: 'creV', Sites: 'r', Shifts: 'credV', 'Shift Signups': 'creVM', Interactions: 'cre', Tasks: 'cre', 'Food Donations': 'r' },
     },
     {
       name: 'Warehouse',
@@ -169,6 +195,18 @@ export const foodBank: ModelSpec = {
     { role: 'Warehouse lead', name: 'Marcus Bell', email: 'marcus@food.example.org', profile: 'Warehouse' },
     { role: 'Executive director', name: 'Helen Osei', email: 'helen@food.example.org', profile: 'Leadership' },
     { role: 'Development staff', name: 'Priyanka Shah', email: 'priyanka@food.example.org', profile: 'Leadership' },
+  ],
+
+  // User groups, in Setup › User groups. A group is people plus other groups:
+  // someone in a group inside another one is in both, so the access rule on
+  // Food Donations that shares with the outer group reaches the volunteer in
+  // the inner group as well.
+  userGroups: [
+    { name: 'Food drive helpers', description: 'Reads the heavy loads a drive brings in', members: ['Dana Whitfield'] },
+    {
+      name: 'Weekend shift crew', description: 'Unloads the truck on the weekend drives',
+      members: ['Luis Ortega'], groups: ['Food drive helpers'],
+    },
   ],
 
   views: [

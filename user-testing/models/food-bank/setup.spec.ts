@@ -2,7 +2,8 @@
 // an empty database, then the result is saved for the process tests.
 import { createEmailAccount } from '../../lib/admin/email.ts'
 import { createForm } from '../../lib/admin/forms.ts'
-import { addRelatedLists, addRollups, addToLayout, createObject } from '../../lib/admin/objects.ts'
+import { addAccessRules, addRelatedLists, addRollups, addToLayout, createObject } from '../../lib/admin/objects.ts'
+import { createGroup } from '../../lib/admin/groups.ts'
 import { createHomePage, createSidebar } from '../../lib/admin/pages.ts'
 import { createProfile, createUser } from '../../lib/admin/people.ts'
 import { createDashboard, createView } from '../../lib/admin/reports.ts'
@@ -24,6 +25,16 @@ test('an admin sets up the food bank', async ({ page, org }) => {
   await test.step('profiles and users', async () => {
     for (const profile of model.profiles) await createProfile(page, profile)
     for (const user of model.users) await createUser(page, user, PASSWORD)
+  })
+  // Groups need their people to exist, and access rules need their groups, so
+  // both come after the users.
+  await test.step('user groups', async () => {
+    for (const group of model.userGroups ?? []) await createGroup(page, group)
+  })
+  await test.step('access rules on private objects', async () => {
+    for (const object of model.objects) {
+      if (object.accessRules?.length) await addAccessRules(page, object.apiName, object.accessRules)
+    }
   })
   await test.step('email accounts', async () => {
     for (const account of model.emailAccounts) await createEmailAccount(page, account)
