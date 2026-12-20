@@ -28,7 +28,7 @@ import (
 //	payments.start({ actionId, amount, currency, description, returnUrl, cancelUrl })
 //	  → { externalId, redirectUrl }
 //	payments.check({ actionId, externalId, amount, currency })
-//	  → { status, externalId, amount, currency }
+//	  → { status, externalId, amount, currency, accountId }
 //	payments.refund({ actionId, externalId, amount, currency })
 //	  → { status }
 //	webhooks.<connection id>({ headers, body }) → { externalIds }
@@ -169,6 +169,9 @@ type checked struct {
 	ExternalID string `json:"externalId"`
 	Amount     string `json:"amount"`
 	Currency   string `json:"currency"`
+	// AccountID, when the plugin gives it, is the account the money went
+	// to, which must be the one the payment started with.
+	AccountID string `json:"accountId"`
 }
 
 // serviceStatuses are what the service can say about a payment.
@@ -223,6 +226,10 @@ func (r *Runner) CheckPayment(ctx context.Context, a *actions.Action, by string)
 	if answer.ExternalID != "" && answer.ExternalID != a.ExternalID {
 		return store.Move(ctx, a, actions.Change{To: actions.Mismatch, Actual: actual, By: by,
 			Error: fmt.Sprintf("the service answered about %s, not %s", answer.ExternalID, a.ExternalID)})
+	}
+	if answer.AccountID != "" && answer.AccountID != a.AccountID {
+		return store.Move(ctx, a, actions.Change{To: actions.Mismatch, Actual: actual, By: by,
+			Error: fmt.Sprintf("the money went to account %s, not %s", answer.AccountID, a.AccountID)})
 	}
 	switch {
 	case to == a.Status:

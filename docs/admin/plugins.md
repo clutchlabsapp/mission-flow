@@ -374,7 +374,7 @@ export const payments = {
   // Ask the service how the payment is. status is pending, completed,
   // failed, cancelled or refunded.
   check({ actionId, externalId, amount, currency }) {
-    return { status: "completed", externalId, amount: "25.00", currency: "USD" }
+    return { status: "completed", externalId, amount: "25.00", currency: "USD", accountId: "MERCHANT-1" }
   },
   // Give a completed payment back in full. status is refunded, or pending
   // while the service works on it.
@@ -394,7 +394,8 @@ export const webhooks = {
 
 `amount` is always text with two decimals, such as `"25.00"`. MissionFlow
 holds the plugin to what it asked for: a `check` that reports another amount,
-currency or payment is held for an administrator, and a `start` that sends
+currency or payment, or an `accountId` other than the one its keys were
+saved with, is held for an administrator, and a `start` that sends
 the payer anywhere but the connection's hosts fails. Webhook headers arrive
 with lowercase names. See [Taking payments](payments.md) for how this looks
 to administrators.

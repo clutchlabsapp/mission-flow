@@ -29,7 +29,7 @@ export const payments = {
   },
   check(p) {
     const order = call("/orders/" + p.externalId)
-    return { status: order.status, externalId: order.id, amount: order.amount, currency: order.currency }
+    return { status: order.status, externalId: order.id, amount: order.amount, currency: order.currency, accountId: order.payee }
   },
   refund(p) { return call("/orders/" + p.externalId + "/refund", { method: "POST" }) },
 }
@@ -46,6 +46,7 @@ type processor struct {
 	status   string
 	amount   string
 	redirect string
+	payee    string
 	started  map[string]any
 }
 
@@ -67,7 +68,8 @@ func (p *processor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.status = "refunded"
 		w.Write([]byte(`{"status":"refunded"}`))
 	case r.URL.Path == "/orders/ORDER-1":
-		json.NewEncoder(w).Encode(map[string]string{"id": "ORDER-1", "status": p.status, "amount": p.amount, "currency": "USD"})
+		json.NewEncoder(w).Encode(map[string]string{"id": "ORDER-1", "status": p.status, "amount": p.amount, "currency": "USD",
+			"payee": p.payee})
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
@@ -179,6 +181,20 @@ func TestAPaymentThatDoesntMatchIsHeldForSomeone(t *testing.T) {
 	}
 	if b.Status != actions.Mismatch || !strings.Contains(b.Error, "no longer points at account ACC1") {
 		t.Fatalf("swapped keys: %s %q", b.Status, b.Error)
+	}
+
+	// The service says the money went to another account.
+	c.AccountID = "ACC1"
+	f.runner.Connections().Save(ctx, c, adminID)
+	d, _ := start(t, f, "25.00")
+	p.mu.Lock()
+	p.payee = "ACC9"
+	p.mu.Unlock()
+	if err := f.runner.CheckPayment(ctx, d, "check"); err != nil {
+		t.Fatal(err)
+	}
+	if d.Status != actions.Mismatch || !strings.Contains(d.Error, "went to account ACC9") {
+		t.Fatalf("paid elsewhere: %s %q", d.Status, d.Error)
 	}
 }
 
