@@ -159,6 +159,9 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 		return nil, nil, err
 	}
 	syncHelp(ctx, database, help.Docs(), log)
+	if err := store.LoadTimeZone(ctx, database); err != nil {
+		return nil, nil, err
+	}
 
 	handler := app.New(cfg, database, fields, log)
 	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
