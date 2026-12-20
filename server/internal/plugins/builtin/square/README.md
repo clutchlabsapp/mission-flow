@@ -1,9 +1,9 @@
-# Square: a payment plugin for MissionFlow
+# Square: a payment plugin built in to MissionFlow
 
 Takes payments on MissionFlow forms through Square's online checkout. The
 person pays on Square's own page, and MissionFlow keeps only Square's order
 id, the amount and how it went. See
-[Taking payments](../../../docs/admin/payments.md).
+[Taking payments](../../../../../docs/admin/payments.md).
 
 | Part | Where | What it does |
 | --- | --- | --- |
@@ -15,8 +15,8 @@ id, the amount and how it went. See
 1. On [developer.squareup.com](https://developer.squareup.com), open your
    app's **Credentials** page, pick **Sandbox** or **Production** at the top,
    and copy the access token.
-2. Publish this folder as its own git repository, tag it `v1.0.0`, and install
-   it in **Setup › Plugins** by the repository's address.
+2. Square comes with MissionFlow, installed but turned off. Under **Setup ›
+   Plugins**, find Square.
 3. Open the plugin's **Connections**, pick the mode, paste the token, and
    save. MissionFlow checks it with Square and shows the Square account it
    belongs to. Leave **Location ID** blank to take payments at the account's
@@ -26,6 +26,7 @@ id, the amount and how it went. See
    MissionFlow, for *payment.updated*, *refund.updated* and *order.updated*.
    Without one, MissionFlow's **Check payments** job asks Square every few
    minutes instead.
+5. Click **Turn on**. From then, forms can take payments through Square.
 
 ## How it works
 

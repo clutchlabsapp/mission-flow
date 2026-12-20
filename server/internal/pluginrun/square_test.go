@@ -12,8 +12,8 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/actions"
 )
 
-// squareExample installs the Square plugin; see sandboxPlugin.
-func squareExample(t *testing.T) (*fixture, string) {
+// squarePlugin installs the Square plugin; see sandboxPlugin.
+func squarePlugin(t *testing.T) (*fixture, string) {
 	f, c := sandboxPlugin(t, "square", "SQUARE_SANDBOX",
 		map[string]string{"mode": "sandbox", "accessToken": "proxy-injected"})
 	return f, c.AccountID
@@ -75,9 +75,9 @@ func payInSandbox(t *testing.T, merchant, order string) {
 	t.Fatalf("no payment link for order %s", order)
 }
 
-func TestSquareExampleTakesAndRefundsAPayment(t *testing.T) {
+func TestSquareTakesAndRefundsAPayment(t *testing.T) {
 	ctx := context.Background()
-	f, merchant := squareExample(t)
+	f, merchant := squarePlugin(t)
 	a, err := f.runner.StartPayment(ctx, PaymentStart{PluginID: "square", Amount: "12.34", Currency: "USD",
 		Description: "MissionFlow sandbox test", Return: func(id string) (string, string) {
 			return "https://mf.example.org/paid/" + id, "https://mf.example.org/cancel/" + id
