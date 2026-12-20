@@ -29,6 +29,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/builtin"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -159,6 +162,12 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 		return nil, nil, err
 	}
 	syncHelp(ctx, database, help.Docs(), log)
+	// PayPal and Square come installed, turned off. One that fails to
+	// install doesn't stop the server.
+	installer := plugins.Installer{DB: database, Objects: objects.Admin{DB: database, Cipher: fields, Log: log}}
+	if err := builtin.Install(ctx, installer, log); err != nil {
+		log.Warn("a built-in plugin couldn't be installed", "error", err)
+	}
 	if err := store.LoadTimeZone(ctx, database); err != nil {
 		return nil, nil, err
 	}
