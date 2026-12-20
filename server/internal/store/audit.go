@@ -42,9 +42,11 @@ const (
 
 	AuditConnectionSaved   = "connection.saved"
 	AuditConnectionDeleted = "connection.deleted"
-	AuditJobUpdated        = "job.updated"
-	AuditJobRun            = "job.run"
-	AuditTimeZoneChanged   = "timeZone.changed"
+	// AuditPaymentRefunded is a payment given back from a form entry.
+	AuditPaymentRefunded = "payment.refunded"
+	AuditJobUpdated      = "job.updated"
+	AuditJobRun          = "job.run"
+	AuditTimeZoneChanged = "timeZone.changed"
 
 	AuditDataImported = "data.imported"
 

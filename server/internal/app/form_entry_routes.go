@@ -136,12 +136,19 @@ func (a *App) findEntry(r *http.Request) (*forms.Form, *forms.Entry, *auth.Conte
 	return f, e, caller, err
 }
 
+// entryWithPayments is one entry with its payments, if its form takes any.
+type entryWithPayments struct {
+	entryBody
+	Payments []entryPayment `json:"payments,omitempty"`
+}
+
 func (a *App) formEntry(r *http.Request) (any, error) {
-	f, e, _, err := a.findEntry(r)
+	f, e, caller, err := a.findEntry(r)
 	if err != nil {
 		return nil, err
 	}
-	return a.entryJSON(*f, *e), nil
+	payments, err := a.entryPayments(r.Context(), caller, e.ID)
+	return entryWithPayments{entryBody: a.entryJSON(*f, *e), Payments: payments}, err
 }
 
 // updateFormEntry moves an entry to another of the form's statuses.

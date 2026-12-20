@@ -99,6 +99,6 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		PluginSource:         plugins.Git{},
 	}
 	a.Plugins = &pluginrun.Runner{DB: database, Cipher: fields, Log: log,
-		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail}
+		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction}
 	return a
 }

@@ -379,3 +379,34 @@ func (r *Runner) CheckActions(ctx context.Context) error {
 	}
 	return errors.Join(errs...)
 }
+
+// PaymentPlugin is an installed plugin that takes payments, for choosing
+// one on a form.
+type PaymentPlugin struct {
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Currencies []string `json:"currencies"`
+	// Ready is its connection having keys saved.
+	Ready bool `json:"ready"`
+}
+
+// PaymentPlugins are the installed plugins that take payments.
+func (r *Runner) PaymentPlugins(ctx context.Context) ([]PaymentPlugin, error) {
+	active, err := r.Active(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := []PaymentPlugin{}
+	for _, l := range active {
+		if l.Manifest.Payments == nil {
+			continue
+		}
+		saved, err := r.Connections().Find(ctx, l.Manifest.ID, l.Manifest.Payments.Connection)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, PaymentPlugin{ID: l.Manifest.ID, Name: l.Manifest.Name,
+			Currencies: l.Manifest.Payments.Currencies, Ready: saved != nil})
+	}
+	return out, nil
+}
