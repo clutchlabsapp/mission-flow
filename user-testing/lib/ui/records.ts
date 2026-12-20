@@ -106,3 +106,21 @@ export async function related(page: Page, label: string): Promise<Locator> {
   await expect(title).toBeVisible()
   return page.locator('.card').filter({ has: title }).locator('tbody tr')
 }
+
+/** A record's History, newest first, once the card has loaded. One row per
+ *  field a change touched, so a change that touched two fields is two rows. */
+export async function history(page: Page): Promise<Locator> {
+  const title = page.locator('.section-title', { hasText: /^\s*History/ })
+  await expect(title).toBeVisible()
+  return page.locator('.card').filter({ has: title }).locator('tbody tr')
+}
+
+/** The admin's Recycle Bin at /admin/recycle-bin: one row per delete, newest
+ *  first, each offering Restore and Delete for good. */
+export async function recycleBin(page: Page): Promise<Locator> {
+  await open(page, '/admin/recycle-bin')
+  await expect(page.locator('h1')).toHaveText('Recycle Bin')
+  const rows = page.locator('table tbody tr')
+  await expect(rows.first(), 'the recycle bin').toHaveCount(1)
+  return rows
+}

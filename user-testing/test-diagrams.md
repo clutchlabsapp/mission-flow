@@ -4,16 +4,19 @@
 - [building and filling a term](#building-and-filling-a-term)
 - [a grant from application to final report](#a-grant-from-application-to-final-report)
 - [a member signs up for a class at a discount](#a-member-signs-up-for-a-class-at-a-discount)
+- [the front desk reads the dashboards](#the-front-desk-reads-the-dashboards)
 - [an admin sets up the arts center](#an-admin-sets-up-the-arts-center)
 - [the food bank's {SIZE} run](#the-food-banks-size-run)
 - [a new household gets food on their first visit](#a-new-household-gets-food-on-their-first-visit)
 - [a holiday food drive](#a-holiday-food-drive)
 - [a volunteer shift from signup to hours](#a-volunteer-shift-from-signup-to-hours)
+- [a deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
 - [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
 - [the mentoring program's {SIZE} run](#the-mentoring-programs-size-run)
 - [the youth who has waited longest is matched](#the-youth-who-has-waited-longest-is-matched)
 - [a mentor applies and is approved](#a-mentor-applies-and-is-approved)
 - [a month of check-ins with a safety flag](#a-month-of-check-ins-with-a-safety-flag)
+- [a match keeps its own history](#a-match-keeps-its-own-history)
 - [an admin sets up the mentoring program](#an-admin-sets-up-the-mentoring-program)
 
 ## the arts center's {SIZE} run
@@ -204,6 +207,45 @@ end
 style T_0 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_5 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## the front desk reads the dashboards
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the front desk opens the dashboards page"]:::act
+T_2["the front desk opens {dashboards.length} dashboards"]:::act
+T_3["{tiles} tiles show the same figures as the views themselves"]:::chk
+T_4["the front desk cannot see the development dashboard"]:::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
@@ -441,6 +483,47 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## a deleted food load comes back from the recycle bin
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the warehouse lead logs {loads.length} loads"]:::act
+T_2["the warehouse lead deletes {load.name} by mistake"]:::act
+T_3["the admin restores it from the recycle bin"]:::act
+T_4["the load is back with its donor, category and pounds"]:::chk
+T_5["the admin deletes it for good"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_5
+T_5 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## an admin sets up the food bank
 
 ```mermaid
@@ -660,6 +743,45 @@ end
 T_r0 ~~~ T_r1
 end
 style T_2 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a match keeps its own history
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the program manager enrolls {youth.name} and matches {mentor.name}"]:::act
+T_2["the admin hands the match to {specialist.name}"]:::act
+T_3["{specialist.name} checks in the pair and the manager closes the match"]:::act
+T_4["the match's history tells the story backwards"]:::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
