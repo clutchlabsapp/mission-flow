@@ -536,6 +536,37 @@ export interface FormDefinition {
   successMessage?: string
   /** Emailed to the person who filled it in, at the address they gave. */
   confirmationEmail?: ConfirmationEmail
+  /** Asks each person to pay once their entry is saved. */
+  payment?: FormPayment
+}
+
+/** A form's payment: a fixed amount, or the answer to a question. */
+export interface FormPayment {
+  pluginId: string
+  currency: string
+  amount?: string
+  amountQuestion?: string
+  minimum?: string
+  maximum?: string
+  /** What the payer sees on the checkout page. */
+  description: string
+}
+
+/** An installed plugin that takes payments. */
+export interface PaymentPlugin { id: string; name: string; currencies: string[]; ready: boolean }
+
+/** A payment on a form entry, as staff see it. */
+export interface EntryPayment {
+  id: string
+  status: 'created' | 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'mismatch' | 'refunded'
+  amount: string
+  currency: string
+  externalId?: string
+  error?: string
+  plugin: string
+  steps: { at: string; status: string; note?: string; by?: string }[]
+  createdAt: string
+  canRefund: boolean
 }
 
 /** The same plain-text message for everyone: no answers merged in. */
