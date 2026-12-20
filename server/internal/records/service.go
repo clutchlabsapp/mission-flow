@@ -88,6 +88,11 @@ type Service struct {
 	// Now is the time roll-ups with date filters count from; nil means the
 	// real time.
 	Now func() time.Time
+	// ShareAs, when set, keeps lists and reads of private objects to the
+	// records this person may see, while the service reads as Caller. It is
+	// how a form, reading as the system, offers a signed-in person only the
+	// private records they own or an access rule shares with them.
+	ShareAs *auth.Context
 
 	schemas map[string]meta.ObjectSchema
 }
@@ -123,15 +128,38 @@ func (s *Service) requireRead(schema meta.ObjectSchema) error {
 
 // sharing limits a query to the rows the caller may see, in SQL so paging
 // stays right.
+// sharedWith is whose access decides which private records show: ShareAs
+// when set, else the caller.
+func (s *Service) sharedWith() *auth.Context {
+	if s.ShareAs != nil {
+		return s.ShareAs
+	}
+	return s.Caller
+}
+
+// sharesRow is whether ShareAs, when set, may see the record. Like the
+// sharing SQL, it asks them to read the object only when it is private.
+func (s *Service) sharesRow(schema meta.ObjectSchema, row Stored) bool {
+	if s.ShareAs == nil || schema.SharingModel != meta.SharingPrivate {
+		return true
+	}
+	return s.ShareAs.Object(schema.APIName).Read && Visible(s.ShareAs, schema, row)
+}
+
 func (s *Service) sharing(schema meta.ObjectSchema) (sqlq.Frag, error) {
-	perm := s.Caller.Object(schema.APIName)
-	if s.Caller.IsAdmin || perm.ViewAll || perm.ModifyAll || schema.SharingModel != meta.SharingPrivate {
+	who := s.sharedWith()
+	perm := who.Object(schema.APIName)
+	if who.IsAdmin || perm.ViewAll || perm.ModifyAll || schema.SharingModel != meta.SharingPrivate {
 		return sqlq.Frag{}, nil
 	}
-	options := []sqlq.Frag{sqlq.Text("owner_id = ?", s.DB.Flavor.ID(s.Caller.UserID))}
+	if !perm.Read {
+		// Only reached through ShareAs: the caller's own read was checked.
+		return sqlq.Text("1 = 0"), nil
+	}
+	options := []sqlq.Frag{sqlq.Text("owner_id = ?", s.DB.Flavor.ID(who.UserID))}
 	q := Query{Schema: schema, Dialect: s.dialect()}
 	for _, rule := range schema.SharedBy() {
-		if !s.Caller.InAny(rule.Groups) {
+		if !who.InAny(rule.Groups) {
 			continue
 		}
 		if len(rule.Filters) == 0 {
@@ -329,7 +357,7 @@ func (s *Service) Get(ctx context.Context, schema meta.ObjectSchema, id string) 
 	if err != nil {
 		return Record{}, err
 	}
-	if !Visible(s.Caller, schema, row) {
+	if !Visible(s.Caller, schema, row) || !s.sharesRow(schema, row) {
 		return Record{}, api.Fail(http.StatusForbidden, "You do not have access to this record")
 	}
 	records, err := s.present(ctx, schema, []Stored{row})

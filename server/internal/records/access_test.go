@@ -96,3 +96,38 @@ func TestAccessRulesShareRecordsWithGroups(t *testing.T) {
 		t.Errorf("inactive rule = %v", got)
 	}
 }
+
+func TestShareAsKeepsTheSystemToWhatSomeoneMaySee(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	initech := f.insert(t, "account", otherID, meta.Data{"name": "Initech", "tier": "gold"}, 5)
+	const golds = "5D7E9A10-2B3C-4D5E-8F90-A1B2C3D4E5F6"
+	accounts := f.schemas["account"]
+	accounts.AccessRules = []meta.AccessRule{{APIName: "gold", Label: "Gold accounts", Groups: []string{golds},
+		Access: meta.AccessRead, Active: true, Filters: []meta.ViewFilter{{Field: "tier", Op: meta.OpEq, Value: "gold"}}}}
+	person := f.as(meID, nil).Caller
+	person.Groups = []string{golds}
+	system := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{IsAdmin: true}, ShareAs: person}
+	page, err := system.List(ctx, accounts, ListQuery{SortField: "name"})
+	if err != nil || page.Total != 2 || page.Records[1].ID != initech {
+		t.Fatalf("shared = %+v, %v", page, err)
+	}
+	// The system reads every field, even one the person's profile hides.
+	if page.Records[0].Data["tier"] != "gold" {
+		t.Errorf("data = %v", page.Records[0].Data)
+	}
+	if _, err := system.Get(ctx, accounts, f.theirs); status(err) != http.StatusForbidden {
+		t.Errorf("unshared record: %v", err)
+	}
+	if _, err := system.Get(ctx, accounts, initech); err != nil {
+		t.Errorf("shared record: %v", err)
+	}
+	// Without Read on the object, nothing private shows; public objects do.
+	system.ShareAs = &auth.Context{UserID: meID, Groups: []string{golds}}
+	if page, _ := system.List(ctx, accounts, ListQuery{}); page.Total != 0 {
+		t.Errorf("without read = %d", page.Total)
+	}
+	if page, _ := system.List(ctx, f.schemas["contact"], ListQuery{}); page.Total != 2 {
+		t.Errorf("public contacts = %d", page.Total)
+	}
+}
