@@ -5,6 +5,13 @@ import type { ModelSpec } from '../../lib/spec.ts'
 
 export const PASSWORD = 'Arts-center-staff-1!'
 
+// The attendance bar an access rule on Exhibitions filters on, and the two
+// user groups that rule shares the season records with.
+export const ATTENDANCE_BAR = 100
+export const TEAM_GROUP = 'Exhibition team'
+export const LEADERSHIP_GROUP = 'Arts leadership'
+export const SEASON_RULE = 'Leadership reads the season'
+
 export const artsCenter: ModelSpec = {
   name: 'Arts center',
 
@@ -74,14 +81,15 @@ export const artsCenter: ModelSpec = {
         { apiName: 'initiative', label: 'Season', type: 'reference', referenceTo: 'initiative' },
       ],
       // Exhibitions are private, so a record shows to its owner and to the groups
-      // these rules share it with. Education owns them; the rule below is what lets
-      // Tomás Ruiz, who is in the inner group, read the ones that pass the filter.
+      // these rules share it with. Education owns them; the rule below shares with
+      // the outer group only, so Tomás Ruiz, who is in the group inside it, reads
+      // the ones that pass the filter through that nesting.
       accessRules: [
         {
-          label: 'Leadership reads the season',
-          groups: ['Arts leadership', 'Exhibition team'],
+          label: SEASON_RULE,
+          groups: [LEADERSHIP_GROUP],
           access: 'Read only',
-          filters: [{ field: 'Attendance', op: 'at least', value: '100' }],
+          filters: [{ field: 'Attendance', op: 'at least', value: String(ATTENDANCE_BAR) }],
         },
       ],
     },
@@ -150,6 +158,10 @@ export const artsCenter: ModelSpec = {
       objects: {
         People: 'cre', Groups: 'cre', Memberships: 'cre', Transactions: 'cre', Interactions: 'cre', Tasks: 'cre',
         'Membership Plans': 'r', Members: 'cre', Courses: 'r', Enrollments: 'cre',
+        // Reading the season records is what an access rule shares, so the front
+        // desk can open Exhibitions but still sees only the records a rule
+        // reaches them for - which is none, as they are in no group.
+        Exhibitions: 'r',
       },
     },
     {

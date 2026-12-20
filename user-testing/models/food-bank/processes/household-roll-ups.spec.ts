@@ -1,4 +1,4 @@
-// Food bank process 7: first and last. A household is served at the pantry's
+// Food bank process 6: first and last. A household is served at the pantry's
 // sites, and the visits are entered in an order that has nothing to do with
 // their dates. The household's page names the site of the earliest visit and
 // the pounds of the latest one, two roll-ups that pick one visit instead of
