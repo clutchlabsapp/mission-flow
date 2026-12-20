@@ -31,11 +31,18 @@ export async function dashboardNames(page: Page): Promise<string[]> {
   return names
 }
 
-/** Opens one dashboard by name from the list and leaves it on screen. */
+/** Opens one dashboard by name from the list and leaves it on screen, with
+ *  its tiles filled in. The page draws the tiles first and their results a
+ *  moment later, all at once; until then a figure tile shows 0 and no tile
+ *  shows its error. A tile gets its "Open view" link, or its error, only
+ *  with its result, so the first of those on screen means every tile has
+ *  its result. */
 export async function openDashboard(page: Page, name: string) {
   await openDashboards(page)
   await page.getByRole('link', { name, exact: true }).first().click()
   await expect(page.locator('h1')).toHaveText(name)
+  const filled = page.locator('.card.tile').filter({ has: page.locator('.alert-danger, a[href^="/views/"]') })
+  await expect(filled.first(), `the results on the ${name} dashboard`).toBeVisible()
 }
 
 /** The tiles of the dashboard on screen, by the title written on them. */

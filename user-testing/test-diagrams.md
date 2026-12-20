@@ -504,6 +504,7 @@ subgraph T_r0[" "]
 direction LR
 T_s((Start)):::ends
 T_0["Set timeout test"]:::act
+T_0a["the view and the bin are counted before anything is logged"]:::act
 T_1["the warehouse lead logs {loads.length} loads"]:::act
 T_2["the warehouse lead can edit a load but not delete it"]:::chk
 T_3["the admin deletes both loads, one of them by mistake"]:::act
@@ -513,7 +514,8 @@ T_6["the other load is thrown away for good"]:::act
 T_7["the pounds in the view are the restored load alone"]:::chk
 T_turn0(("↴")):::turn
 T_s --> T_0
-T_0 --> T_1
+T_0 --> T_0a
+T_0a --> T_1
 T_1 --> T_2
 T_2 --> T_3
 T_3 --> T_4

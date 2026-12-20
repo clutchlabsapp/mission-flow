@@ -3,7 +3,8 @@
 // so the tiles have something to count; the front desk is offered only the
 // dashboards their profile shares, and a tile whose view is not shared with
 // them says so in place of a number. The development director, looking at
-// the same dashboard, gets that tile's figure.
+// the same dashboard, gets that tile's figure; Classes is not shared with
+// their profile, so it is not offered to them.
 //
 // Varies each run: the plan and how soon the membership ends, the course
 // the student takes, and whether the student enrolls or waits for a place.
@@ -106,7 +107,7 @@ test('the front desk reads the dashboards', async ({ page, rand }) => {
   await test.step('the development director gets that tile, and the same figure elsewhere', async () => {
     await signIn(page, DEVELOPMENT, PASSWORD)
     const names = await dashboardNames(page)
-    expect(names.sort()).toEqual(['Classes', 'Development', 'Membership'])
+    expect(names.sort(), 'Membership and Development are shared with them, Classes is not').toEqual(['Development', 'Membership'])
     await openDashboard(page, 'Membership')
     expect(await tileComplaint(page, 'Revenue by source')).toBe('')
     expect(await tileMeasure(page, 'Revenue by source')).toBe('sum of amount')

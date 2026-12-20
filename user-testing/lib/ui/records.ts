@@ -138,6 +138,16 @@ export async function history(page: Page): Promise<HistoryRow[]> {
   return out
 }
 
+/** How many deletes the admin's Recycle Bin holds, none included: other
+ *  tests in the same worker may have left some there. */
+export async function recycleBinSize(page: Page): Promise<number> {
+  await open(page, '/admin/recycle-bin')
+  await expect(page.locator('h1')).toHaveText('Recycle Bin')
+  const rows = page.locator('table tbody tr')
+  await expect(rows.first().or(page.getByText('Nothing has been deleted.')), 'the recycle bin').toBeVisible()
+  return rows.count()
+}
+
 /** The admin's Recycle Bin at /admin/recycle-bin: one row per delete, newest
  *  first, each offering Restore and Delete for good. */
 export async function recycleBin(page: Page): Promise<Locator> {

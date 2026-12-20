@@ -7,12 +7,16 @@
 // gone from its page and from the view, and neither delete is left in the
 // bin.
 //
+// Other tests in the same worker share the database, and may have logged
+// loads or deleted records already, so the view and the bin are counted
+// first and every check is against those counts.
+//
 // Varies each run: the two donors, the load names, their categories, and
 // how heavy each one is.
 import { expect, test } from '../../../lib/fixtures.ts'
 import { ADMIN } from '../../../lib/server.ts'
 import { open, signIn, signOut } from '../../../lib/ui/basics.ts'
-import { recycleBin, shown } from '../../../lib/ui/records.ts'
+import { recycleBin, recycleBinSize, shown } from '../../../lib/ui/records.ts'
 import { figure, groupCount, groupSum, openView, viewTotal } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
 import { RESCUE } from '../starter.ts'
@@ -36,15 +40,32 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
     description: `${mistaken.name} (${mistaken.pounds} lb) is restored; ${purged.name} (${purged.pounds} lb) is purged`,
   })
 
+  /** What the category view held before this test logged anything. */
+  const before = { total: 0, count: new Map<string, number>(), pounds: new Map<string, number>() }
   /** What the category view says while `live` of the two loads are on file. */
   const shows = async (live: Load[]) => {
-    expect(await viewTotal(page), 'loads in the view').toBe(live.length)
+    expect(await viewTotal(page), 'loads in the view').toBe(before.total + live.length)
     for (const category of categories) {
       const here = live.filter((l) => l.category === category)
-      expect(await groupCount(page, category), `loads under ${category}`).toBe(here.length)
-      if (here.length) expect(await groupSum(page, category), `pounds under ${category}`).toBe(poundsOf(here))
+      expect(await groupCount(page, category), `loads under ${category}`).toBe(before.count.get(category)! + here.length)
+      expect((await groupSum(page, category)) ?? 0, `pounds under ${category}`).toBe(before.pounds.get(category)! + poundsOf(here))
     }
   }
+
+  let binBefore = 0
+  await test.step('the view and the bin are counted before anything is logged', async () => {
+    await signIn(page, WAREHOUSE, PASSWORD)
+    await openView(page, 'Food in by category')
+    before.total = await viewTotal(page)
+    for (const category of categories) {
+      before.count.set(category, await groupCount(page, category))
+      before.pounds.set(category, (await groupSum(page, category)) ?? 0)
+    }
+    await signOut(page)
+    await signIn(page, ADMIN.email, ADMIN.password)
+    binBefore = await recycleBinSize(page)
+    await signOut(page)
+  })
 
   let mistakenId = '', purgedId = ''
   await test.step('the warehouse lead logs two loads', async () => {
@@ -122,9 +143,9 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
     page.once('dialog', (d) => d.accept())
     await bin.filter({ hasText: purged.name }).getByRole('button', { name: 'Delete for good' }).click()
     await expect(page.getByText('1 record deleted for good.'), 'the purge notice').toBeVisible()
-    // Both deletes are settled, so the bin has nothing left to show.
+    // Both deletes are settled, so the bin holds just what it held before.
     await expect(bin.filter({ hasText: purged.name }), 'the purged load').toHaveCount(0)
-    await expect(page.getByText('Nothing has been deleted.'), 'an empty bin').toBeVisible()
+    expect(await recycleBinSize(page), 'the bin as it was before this test').toBe(binBefore)
     // Its page is gone for good, too.
     await open(page, `/o/foodDonation/${purgedId}`)
     await expect(page.locator('.alert.alert-danger'), 'the purged load has no page').toHaveText('Record not found')
