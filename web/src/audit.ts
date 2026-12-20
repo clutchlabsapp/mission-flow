@@ -35,6 +35,7 @@ const LABELS: Record<string, string> = {
   'group.updated': 'Group changed',
   'group.deleted': 'Group deleted',
   'connection.saved': 'Connection keys saved',
+  'payment.refunded': 'Payment refunded',
   'connection.deleted': 'Connection keys removed',
   'job.updated': 'Scheduled job changed',
   'job.run': 'Scheduled job run',

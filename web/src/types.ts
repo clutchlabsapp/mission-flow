@@ -368,6 +368,8 @@ export interface MfaConfirmed {
 export interface PermissionSet {
   objects: Record<string, ObjectPermission>
   fields: Record<string, FieldAccess>
+  /** Give back payments made on forms whose entries they see. */
+  refundPayments?: boolean
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system'

@@ -5,7 +5,7 @@ import { api } from '../api'
 import FieldValue from '../components/FieldValue.vue'
 import LookupInput from '../components/LookupInput.vue'
 import { session } from '../session'
-import type { FieldDef, FormEntry, FormSummary } from '../types'
+import type { EntryPayment, FieldDef, FormEntry, FormSummary } from '../types'
 
 const route = useRoute()
 const form = ref<FormSummary | null>(null)
@@ -40,6 +40,39 @@ function answers(entry: FormEntry): { field: FieldDef; value: unknown }[] {
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString()
+
+// An open entry's payments, when its form takes them.
+const payments = ref<EntryPayment[]>([])
+const refunding = ref(false)
+watch(open, async (entry) => {
+  payments.value = []
+  if (!entry || !form.value?.definition.payment) return
+  try {
+    const full = await api.get<{ payments?: EntryPayment[] }>(`/entry-forms/${route.params.id}/entries/${entry.id}`)
+    payments.value = full.payments ?? []
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+})
+const paymentWords: Record<EntryPayment['status'], string> = {
+  created: 'Starting', pending: 'Waiting for payment', completed: 'Paid', failed: 'Failed', cancelled: 'Cancelled',
+  expired: 'Expired', mismatch: 'Needs a look', refunded: 'Refunded',
+}
+const paymentTone = (s: EntryPayment['status']) =>
+  s === 'completed' ? 'success' : s === 'mismatch' ? 'danger' : s === 'pending' || s === 'created' ? 'warning' : 'secondary'
+async function refund(entry: FormEntry, p: EntryPayment) {
+  if (!confirm(`Refund ${p.amount} ${p.currency} in full? The payment service gives it back to the payer.`)) return
+  refunding.value = true
+  error.value = ''
+  try {
+    payments.value = await api.post<EntryPayment[]>(
+      `/entry-forms/${route.params.id}/entries/${entry.id}/payments/${p.id}/refund`, {})
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    refunding.value = false
+  }
+}
 
 /** Entries ticked for one PDF, by id, across pages. */
 const selected = ref(new Set<string>())
@@ -253,6 +286,24 @@ watch(() => route.params.id, loadForm, { immediate: true })
           <dd><FieldValue :field="a.field" :value="a.value" :reference="refFor(a.field, a.value)" :labels="labels" full /></dd>
         </template>
       </dl>
+      <div v-for="p in payments" :key="p.id" class="payment">
+        <div class="section-title">
+          Payment
+          <span :class="`badge rounded-pill bg-${paymentTone(p.status)}-subtle text-${paymentTone(p.status)}-emphasis`">{{ paymentWords[p.status] }}</span>
+        </div>
+        <p>
+          {{ p.amount }} {{ p.currency }}
+          <span v-if="p.externalId" class="muted">· the service's id <code>{{ p.externalId }}</code></span>
+        </p>
+        <div v-if="p.error" class="alert alert-warning">{{ p.error }}</div>
+        <details>
+          <summary class="muted small">What happened</summary>
+          <ul class="small steps">
+            <li v-for="(s, n) in p.steps" :key="n">{{ when(s.at) }}: {{ paymentWords[s.status as EntryPayment['status']] ?? s.status }}<template v-if="s.note">, {{ s.note }}</template></li>
+          </ul>
+        </details>
+        <button v-if="p.canRefund" class="btn btn-outline-danger" :disabled="refunding" @click="refund(open, p)">Refund</button>
+      </div>
       <div class="btn-row">
         <span class="muted">Status: {{ open.status }}<template v-if="open.updatedAt">, changed {{ when(open.updatedAt) }}</template></span>
         <a class="btn btn-outline-secondary" :href="pdfLink(open)" download>Download PDF</a>
@@ -284,6 +335,9 @@ watch(() => route.params.id, loadForm, { immediate: true })
 
 <style scoped>
 .filters { margin-bottom: 16px; flex-wrap: wrap; }
+.payment { margin: 8px 0 16px; padding-top: 12px; border-top: 1px solid var(--bs-border-color); }
+.payment .badge { margin-left: 6px; font-weight: 500; }
+.steps { margin: 6px 0 10px; padding-left: 18px; }
 .status { min-width: 140px; }
 .nowrap { white-space: nowrap; }
 .pager { justify-content: center; margin-top: 12px; }
