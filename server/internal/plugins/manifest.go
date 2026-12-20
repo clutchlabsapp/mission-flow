@@ -69,7 +69,7 @@ type Manifest struct {
 // keeps the keys sealed and adds them to the plugin's requests to the
 // connection's hosts itself, so the plugin's code never sees them.
 //
-// The code exports connections.<id>.verify(), which looks up the account
+// The code exports verify.<id>(), which looks up the account
 // the keys belong to. MissionFlow remembers that account the first time,
 // and keys for a different one need an administrator to confirm again.
 type Connection struct {

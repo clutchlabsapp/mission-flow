@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -18,6 +19,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -47,6 +49,9 @@ type Runner struct {
 	Lag time.Duration
 	// QueueEmail puts a message in the outbox.
 	QueueEmail func(ctx context.Context, m *email.Message) error
+	// HTTP makes plugins' web requests; nil uses one that reaches only
+	// public addresses.
+	HTTP *http.Client
 
 	mu       sync.Mutex
 	active   []*plugins.Loaded
@@ -55,6 +60,8 @@ type Runner struct {
 	key []byte
 	// fetchLimit counts screens' web requests.
 	fetchLimit *ratelimit.Limiter
+	// tokens adds connections' keys to requests.
+	tokens *connections.Tokens
 
 	// Logs are written by one goroutine of their own: a plugin checking a
 	// save runs while that save holds the database's write lock.

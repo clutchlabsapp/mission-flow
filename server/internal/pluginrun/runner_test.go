@@ -126,6 +126,9 @@ func setupWith(t *testing.T, manifest plugins.Manifest, logic string) *fixture {
 	f := &fixture{d: d, runner: runner,
 		admin: runner.Service(&auth.Context{UserID: adminID, Name: "Admin", IsAdmin: true})}
 	for name, target := range map[string]*meta.ObjectSchema{"grants__grant": &f.grant, "person": &f.person} {
+		if name == "grants__grant" && len(manifest.Setup.Objects) == 0 {
+			continue // a plugin with code alone
+		}
 		found, err := admin.Find(ctx, name)
 		if err != nil {
 			t.Fatal(err)
