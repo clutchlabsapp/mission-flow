@@ -12,11 +12,11 @@
 // lb line, and which of the two group members reads first.
 import { expect, test } from '../../../lib/fixtures.ts'
 import { ADMIN } from '../../../lib/server.ts'
-import { open, signIn, signOut } from '../../../lib/ui/basics.ts'
+import { card, open, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { shown } from '../../../lib/ui/records.ts'
 import { search } from '../../../lib/ui/search.ts'
 import { figure } from '../../../lib/ui/views.ts'
-import { HEAVY_LOAD, PASSWORD } from '../spec.ts'
+import { HEAVY_LOAD, HEAVY_RULE, OUTER_GROUP, PASSWORD } from '../spec.ts'
 import { RESCUE } from '../starter.ts'
 import {
   CATEGORIES, aDonor, donorName, logLoad, type Load, COORDINATOR, INTAKE, VOLUNTEER, WAREHOUSE,
@@ -87,16 +87,29 @@ test('user groups share the heavy loads', async ({ page, rand }) => {
   await test.step('switching the rule off hides the heavy load from the groups', async () => {
     await signIn(page, ADMIN.email, ADMIN.password)
     await open(page, '/admin/objects/foodDonation')
-    const card = page.locator('.card').filter({ has: page.locator('.section-title', { hasText: 'Edit access rule' }) })
-    await expect(card, 'the rule on food donations').toHaveCount(1)
-    await card.locator('#access-rule-label').fill('Heavy loads go to the drive helpers')
-    await card.locator('.field').filter({ hasText: 'Active' }).locator('input[type=checkbox]').uncheck()
-    await card.getByRole('button', { name: 'Apply' }).click()
-    await expect(page.getByRole('button', { name: 'Save object' }), 'the edited rule waits to be saved').toBeEnabled()
+    const rules = card(page, 'Access rules')
+    const row = rules.locator('table tbody tr').first()
+    await expect(row, 'the rule on food donations').toContainText(HEAVY_RULE)
+    await expect(row, 'the rule shares the loads over the line').toContainText(`at least ${HEAVY_LOAD}`)
+    await expect(row, 'the rule shares them with the drive helpers').toContainText(OUTER_GROUP)
+    await row.getByRole('button', { name: 'Edit' }).click()
+    const edit = card(page, 'Edit access rule')
+    await expect(edit.locator('#access-rule-label'), 'the rule opens for editing').toHaveValue(HEAVY_RULE)
+    await expect(
+      edit.locator('.group-picks label.pick').filter({ hasText: OUTER_GROUP }),
+      'shared with the drive helpers',
+    ).toBeChecked()
+    await edit.locator('.field').filter({ hasText: 'Active' }).locator('input[type=checkbox]').uncheck()
+    await edit.getByRole('button', { name: 'Apply' }).click()
     await page.getByRole('button', { name: 'Save object' }).click()
+    await expect(rules.locator('table tbody tr td').nth(4), 'the rule is now off').toHaveText('No')
     await signOut(page)
+    // The crew lose the heavy load; the person who logged it still reads it.
     await signIn(page, readers[0], PASSWORD)
     await hidesLoad(loads[0], ids[0])
+    await signOut(page)
+    await signIn(page, WAREHOUSE, PASSWORD)
+    await showsLoad(loads[0], ids[0])
     await signOut(page)
   })
 })

@@ -8,6 +8,12 @@ export const PASSWORD = 'Food-bank-staff-1!'
 
 /** A load this heavy in pounds counts as "heavy" for the access rule below. */
 export const HEAVY_LOAD = 200
+/** The user groups and the access rule on Food Donations, in Setup. The
+ *  weekend crew goes inside the drive helpers, so a rule that shares with
+ *  the outer group reaches the volunteer in the inner one as well. */
+export const OUTER_GROUP = 'Food drive helpers'
+export const INNER_GROUP = 'Weekend shift crew'
+export const HEAVY_RULE = 'Heavy loads go to the drive helpers'
 
 export const foodBank: ModelSpec = {
   name: 'Food bank',
@@ -60,8 +66,8 @@ export const foodBank: ModelSpec = {
       // heavy loads they did not log themselves.
       accessRules: [
         {
-          label: 'Heavy loads go to the drive helpers',
-          groups: ['Food drive helpers'],
+          label: HEAVY_RULE,
+          groups: [OUTER_GROUP],
           access: 'Read only',
           filters: [{ field: 'Weight (lb)', op: 'at least', value: String(HEAVY_LOAD) }],
         },
@@ -203,10 +209,10 @@ export const foodBank: ModelSpec = {
   // that shares with the outer one reaches them. The inner group is set up
   // first, so the outer one's list of groups to go inside it offers it.
   userGroups: [
-    { name: 'Weekend shift crew', description: 'Unloads the truck on the weekend drives', members: ['Luis Ortega'] },
+    { name: INNER_GROUP, description: 'Unloads the truck on the weekend drives', members: ['Luis Ortega'] },
     {
-      name: 'Food drive helpers', description: 'Reads the heavy loads a drive brings in',
-      members: ['Dana Whitfield'], groups: ['Weekend shift crew'],
+      name: OUTER_GROUP, description: 'Reads the heavy loads a drive brings in',
+      members: ['Dana Whitfield'], groups: [INNER_GROUP],
     },
   ],
 
