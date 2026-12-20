@@ -5,18 +5,23 @@
 - [a grant from application to final report](#a-grant-from-application-to-final-report)
 - [a member signs up for a class at a discount](#a-member-signs-up-for-a-class-at-a-discount)
 - [the front desk reads the dashboards](#the-front-desk-reads-the-dashboards)
+- [a course keeps its first and last enrollment](#a-course-keeps-its-first-and-last-enrollment)
+- [the exhibition team reads the season records](#the-exhibition-team-reads-the-season-records)
 - [an admin sets up the arts center](#an-admin-sets-up-the-arts-center)
 - [the food bank's {SIZE} run](#the-food-banks-size-run)
 - [a new household gets food on their first visit](#a-new-household-gets-food-on-their-first-visit)
 - [a holiday food drive](#a-holiday-food-drive)
 - [a volunteer shift from signup to hours](#a-volunteer-shift-from-signup-to-hours)
 - [a deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
+- [a household keeps its first site and last pounds](#a-household-keeps-its-first-site-and-last-pounds)
+- [user groups share the heavy loads](#user-groups-share-the-heavy-loads)
 - [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
 - [the mentoring program's {SIZE} run](#the-mentoring-programs-size-run)
 - [the youth who has waited longest is matched](#the-youth-who-has-waited-longest-is-matched)
 - [a mentor applies and is approved](#a-mentor-applies-and-is-approved)
 - [a month of check-ins with a safety flag](#a-month-of-check-ins-with-a-safety-flag)
 - [a match keeps its own history](#a-match-keeps-its-own-history)
+- [the recruitment checkers read the match file](#the-recruitment-checkers-read-the-match-file)
 - [an admin sets up the mentoring program](#an-admin-sets-up-the-mentoring-program)
 
 ## the arts center's {SIZE} run
@@ -245,6 +250,88 @@ T_4 --> T_5
 T_5 --> T_6
 T_6 --> T_7
 T_7 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a course keeps its first and last enrollment
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["education director opens a course nobody has taken"]:::act
+T_2["three people enroll, out of date order"]:::act
+T_3["an enrollment with no date is passed over"]:::chk
+T_4["two enrollments share the oldest date: the one made first stays first"]:::act
+T_5["two share the newest date: the one made later becomes last"]:::act
+T_6["the front desk reads the same two figures"]:::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_5
+T_5 --> T_6
+T_6 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## the exhibition team reads the season records
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the education director logs two exhibitions, one under the line"]:::act
+T_2["the development director reads the big one through the group inside"]:::chk
+T_3["the front desk, in no group, reads neither"]:::chk
+T_4["a rule for the team alone brings the smaller one"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
@@ -534,6 +621,88 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## a household keeps its first site and last pounds
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["intake registers the household and one not served yet"]:::act
+T_2["a volunteer logs two visits, the older one second"]:::act
+T_3["the household page picks the earliest site and the latest pounds"]:::chk
+T_4["a visit today moves the last pounds"]:::act
+T_5["a paper log visit from further back moves the first site"]:::act
+T_6["development staff read the same two figures"]:::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_5
+T_5 --> T_6
+T_6 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## user groups share the heavy loads
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the warehouse lead logs a load over the line and one under it"]:::act
+T_2["the group members read the heavy load and not the light one"]:::chk
+T_3["the intake coordinator, in no group, reads neither load"]:::chk
+T_4["switching the rule off hides the heavy load from the groups"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## an admin sets up the food bank
 
 ```mermaid
@@ -802,6 +971,44 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## the recruitment checkers read the match file
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the program manager matches the youth at the top of the waiting list"]:::act
+T_2["the checker reads it through the group inside, the specialist does not"]:::chk
+T_3["the manager sees the match on hold"]:::act
+T_4["the specialist reads none of it after the hold"]:::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
 ## an admin sets up the mentoring program
 
 ```mermaid

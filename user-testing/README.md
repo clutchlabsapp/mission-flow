@@ -34,8 +34,9 @@ For each model, in order:
 
 1. **Setup** (`models/<model>/setup.spec.ts`): an admin signs in to an empty
    database and builds the model through Setup: objects, fields, layouts,
-   profiles, users, views, dashboards, forms, home pages and sidebars. The
-   database is then saved to `.snapshots/` so later tests skip this part.
+   profiles, users, user groups, access rules on the private objects, views,
+   dashboards, forms, home pages and sidebars. The database is then saved to
+   `.snapshots/` so later tests skip this part.
 2. **Processes** (`models/<model>/processes/`): each acts out one piece of
    work as the people who do it, signed in with their own profiles, on
    desktop and on a phone. Each worker starts from a copy of the snapshot.
@@ -47,9 +48,9 @@ For each model, in order:
 
 | Model | Folder | Processes |
 | --- | --- | --- |
-| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards |
-| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin |
-| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records |
+| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads |
+| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file |
 
 ## The generator
 
