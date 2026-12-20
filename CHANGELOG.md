@@ -25,6 +25,13 @@ release.
 - Form lookups can pick from a private object again, for people signed in:
   they're offered the records they own or an access rule shares with them.
   Visitors who aren't signed in are offered none.
+- Organization time zone: *today*, *this year* and other date filters, and
+  `TODAY()`, now turn over at midnight in a time zone an admin sets, not UTC.
+- Setup › Scheduled jobs: see MissionFlow's and plugins' background work,
+  when it last ran and next runs, and pause, reschedule or run a job now.
+  The nightly roll-up recount runs at 00:05 in the organization's time zone,
+  and a plugin's daily schedule at 02:00. This adds a database migration
+  (0018).
 
 ## 0.1.0
 

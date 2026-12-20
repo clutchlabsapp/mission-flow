@@ -255,8 +255,11 @@ read records but not create, change, email, or reach the web. Do that in
 `updated`, or `deleted`), `recordId`, `data`, and `prior` for the old values of
 what changed. A plugin isn't told about the changes its own code made.
 
-**`schedules`** functions take nothing. A new schedule first runs one hour or
-one day after the plugin is installed.
+**`schedules`** functions take nothing. An hourly schedule first runs an hour
+after the plugin is installed. A daily one runs at 02:00 in the
+organization's time zone. Each schedule is listed in
+[Setup › Scheduled jobs](scheduled-jobs.md), where an admin can pause it,
+change when it runs, or run it now.
 
 The kit gives the code these, each one only if its permissions allow:
 
