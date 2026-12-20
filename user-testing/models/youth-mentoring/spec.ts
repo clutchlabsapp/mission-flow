@@ -2,10 +2,15 @@
 // with trained adult volunteers for at least a year, follows each young
 // person from referral to match to outcomes, and checks every mentor's
 // safety clearances. Matches and check-ins are private: each match support
-// specialist sees only their own.
+// specialist sees only their own, and one user group shares matches with the
+// recruitment coordinators who check a mentor's file against them.
 import type { ModelSpec } from '../../lib/spec.ts'
 
 export const PASSWORD = 'Mentoring-staff-1!'
+/** The group an access rule shares matches with, and the one inside it. */
+export const READER_GROUP = 'Match readers'
+export const CHECKER_GROUP = 'Recruitment checkers'
+export const MATCH_RULE = 'Checkers read the match file'
 
 export const INTERESTS = ['Sports', 'Art', 'Music', 'Science', 'Reading', 'Gaming', 'Cooking', 'Outdoors']
 
@@ -80,6 +85,14 @@ export const youthMentoring: ModelSpec = {
           apiName: 'closeReasonGiven', label: 'Closed matches have a reason',
           condition: 'status = "closed" AND ISBLANK(closeReason)', message: 'Give a reason for closing the match', field: 'Close reason',
         },
+      ],
+      // Matches are private, so a record shows to its owner and to the groups
+      // these rules share it with. The specialists own them; this rule shares
+      // every match with the readers group, and the recruitment checkers sit
+      // inside that one, so they read - and, as the rule says, edit - a match
+      // its specialist has not taken yet.
+      accessRules: [
+        { label: MATCH_RULE, groups: [READER_GROUP], access: 'Read and edit' },
       ],
     },
     {
@@ -167,7 +180,9 @@ export const youthMentoring: ModelSpec = {
     },
     {
       name: 'Recruitment',
-      objects: { People: 'creV', Tasks: 'cre', Interactions: 'cre', 'Mentor Applications': 'creVM', 'Background Checks': 'creVM' },
+      // Matches: 're' lets the profile open and edit a match at all; the access
+      // rule then decides which private ones its checkers may see.
+      objects: { People: 'creV', Tasks: 'cre', Interactions: 'cre', 'Mentor Applications': 'creVM', 'Background Checks': 'creVM', Matches: 're' },
     },
   ],
 
@@ -177,6 +192,19 @@ export const youthMentoring: ModelSpec = {
     { role: 'Match support specialist', name: 'Jamal Reed', email: 'jamal@mentor.example.org', profile: 'Match Support' },
     { role: 'Match support specialist', name: 'Ana Souza', email: 'ana@mentor.example.org', profile: 'Match Support' },
     { role: 'Recruitment coordinator', name: 'Tess Lindqvist', email: 'tess@mentor.example.org', profile: 'Recruitment' },
+  ],
+
+  // User groups, in Setup › User groups. The readers group holds the manager
+  // who makes matches and, inside it, the recruitment checkers: Tess is in the
+  // group inside, so the rule that shares with the outer group reaches her
+  // through that nesting. The inner group comes first so the outer one's list
+  // of groups to go inside it offers it.
+  userGroups: [
+    { name: CHECKER_GROUP, description: 'Checks a mentor file against a match', members: ['Tess Lindqvist'] },
+    {
+      name: READER_GROUP, description: 'Everyone who may read a match before its specialist takes it',
+      members: ['Nadia Brooks'], groups: [CHECKER_GROUP],
+    },
   ],
 
   views: [
