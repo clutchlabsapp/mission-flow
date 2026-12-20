@@ -400,8 +400,9 @@ blank.
 ### Dates
 
 Dates are written *year-month-day*, like 2026-03-04, and times like
-2026-03-04T17:30:00Z. Today's date and the time are in UTC (Greenwich time),
-which can already be tomorrow or still be yesterday where you are.
+2026-03-04T17:30:00Z. Today's date follows the organization's time zone, set
+in [Setup › Scheduled jobs](scheduled-jobs.html). The time from `NOW()` is in
+UTC (Greenwich time).
 
 #### TODAY
 

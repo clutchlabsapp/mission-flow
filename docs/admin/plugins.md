@@ -28,7 +28,17 @@ The sample plugin in MissionFlow's own repository, in the folder
 `examples/plugins/grants`, uses all three. It's the best place to start
 writing one.
 
-**Setup › Plugins** installs and removes them.
+**Setup › Plugins** installs and removes them, and turns them on and off.
+
+## Plugins that come with MissionFlow
+
+MissionFlow comes with two plugins, installed but turned off: **PayPal** and
+**Square**, which take payments on forms. Nothing they do runs until you turn
+one on. See [Taking payments](payments.html).
+
+A new MissionFlow release can bring a newer copy of either. It replaces the
+installed one when the server starts, and stays on or off as you left it.
+Built-in plugins can be turned off, but not removed.
 
 ![Checking what a plugin adds before installing it](../images/plugins-preview.png)
 
@@ -66,6 +76,18 @@ Every object a plugin adds starts with the plugin's ID and two underscores, such
 as `grants__grant`. So two plugins, or a plugin and your own objects, can never
 claim the same name. For the same reason, your own objects can't have two
 underscores together in their API names.
+
+## Turning a plugin on and off
+
+Each installed plugin is **On** or **Off**. A plugin you install from a
+repository starts on. **Turn off** stops everything it does: its checks before
+saving, its reactions to changes, its scheduled work, its screens and its
+payments. Its objects, their records and its saved keys stay as they are.
+**Turn on** starts it again. It hears only of changes made from then, not
+those made while it was off.
+
+While a plugin is off you can still save keys under its **Connections** and
+choose who may open its screens, so it's ready the moment you turn it on.
 
 ## Removing a plugin
 
@@ -118,8 +140,9 @@ For a plugin with logic, **Code** shows its files as installed, and **Log**
 shows the latest lines its code logged and any failures, newest first. Each
 plugin keeps its last 500 lines.
 
-Only administrators can install, remove, and delete plugins. The
-[audit log](audit-log.html) records each one, with the repository and commit.
+Only administrators can install, turn on and off, remove, and delete
+plugins. The [audit log](audit-log.html) records each one, with the repository
+and commit.
 
 ## Writing a plugin
 
@@ -261,8 +284,11 @@ read records but not create, change, email, or reach the web. Do that in
 `updated`, or `deleted`), `recordId`, `data`, and `prior` for the old values of
 what changed. A plugin isn't told about the changes its own code made.
 
-**`schedules`** functions take nothing. A new schedule first runs one hour or
-one day after the plugin is installed.
+**`schedules`** functions take nothing. An hourly schedule first runs an hour
+after the plugin is installed. A daily one runs at 02:00 in the
+organization's time zone. Each schedule is listed in
+[Setup › Scheduled jobs](scheduled-jobs.html), where an admin can pause it,
+change when it runs, or run it now.
 
 The kit gives the code these, each one only if its permissions allow:
 
@@ -273,13 +299,135 @@ The kit gives the code these, each one only if its permissions allow:
 | `records.create(object, data)` | Creates a record and returns it |
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
 | `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record |
-| `http.fetch(url, { method, headers, body })` | Makes a web request to an allowed host. Returns `{ status, ok, headers, body, json() }` |
+| `http.fetch(url, { method, headers, body, connection })` | Makes a web request to an allowed host, or with `connection`, to that connection's hosts with its keys (see [Connections](#connections)). Returns `{ status, ok, headers, body, json() }` |
+| `connections.get(id)` | Whether a connection is set up: `{ ready, settings, accountId, accountName }`, without its keys |
 | `store.get(key)`, `store.set(key, value)` | Keeps small values between runs, up to 64 KB each and 1,000 keys. On a screen, these are the viewer's own values (see [Screens](#screens)) |
 | `store.getShared(key)` | Reads a value the plugin's background code kept. Lets a screen read what `onEvent` or a schedule saved |
 | `console.log`, `warn`, `error` | Write to the plugin's log |
 
 Each function waits for its answer, so there's no need for `await`, though
 `async` functions work too.
+
+### Connections
+
+A connection lets a plugin's code reach an outside service, such as a payment
+processor, with keys an administrator saves. The plugin's code never sees the
+keys: MissionFlow keeps them encrypted and adds them to each request itself.
+
+```json
+"connections": [{
+  "id": "pay",
+  "label": "Example Pay",
+  "hosts": ["api.example-pay.com"],
+  "auth": {"kind": "oauth2", "username": "clientId", "password": "secret",
+           "tokenUrl": "https://api.example-pay.com/oauth/token"},
+  "fields": [
+    {"key": "clientId", "label": "Client ID", "secret": true},
+    {"key": "secret", "label": "Secret", "secret": true},
+    {"key": "mode", "label": "Mode", "options": ["live", "sandbox"]}
+  ],
+  "webhooks": true
+}]
+```
+
+| Key | What it is |
+| --- | --- |
+| `id`, `label` | The connection's name in code, and on the screen |
+| `hosts` | The only hosts requests with these keys may go to |
+| `fields` | What an administrator fills in. `secret` fields are encrypted and never shown again. `options` makes a field a list to pick from. `optional` lets a field that isn't secret be left blank |
+| `auth` | How MissionFlow adds the keys, below |
+| `webhooks` | Gives the connection a webhook address to paste into the service's settings |
+
+`auth.kind` is one of these. Each names the fields that hold the keys, and
+those fields must be `secret`:
+
+| Kind | What MissionFlow sends |
+| --- | --- |
+| `bearer` | `Authorization: Bearer <token>` |
+| `header` | The `token` field in the header named by `header` |
+| `basic` | The `username` and `password` fields as Basic sign-in |
+| `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts |
+
+The code makes requests with `http.fetch(url, { connection: "pay", ... })`.
+These go only to the connection's hosts and follow no redirects. A plugin
+needs no `http` permission for them. `connections.get("pay")` tells the
+code whether the connection is set up, its settings that aren't secret, and
+the account it is tied to. Screens can't use connections.
+
+**Checking keys.** The code must export `verify.<connection id>()`. When an
+administrator saves keys, MissionFlow runs it with the new keys before
+keeping them. It returns the account the keys belong to, as
+`{ id, name }`, usually by asking the service. If it throws, nothing is
+saved.
+
+```ts
+export const verify = {
+  pay() {
+    const me = http.fetch("https://api.example-pay.com/v1/me", { connection: "pay" }).json()
+    return { id: me.merchantId, name: me.businessName }
+  },
+}
+```
+
+**Saving keys.** An administrator opens the plugin's **Connections** under
+Setup › Plugins. Saving keys needs:
+
+- Two-step sign-in turned on, and the administrator's password and a code
+  from their app each time.
+- An email account set up to send, because every administrator is emailed
+  when keys are saved or removed.
+
+If the new keys belong to a different account than before, MissionFlow says
+so and asks again before saving. This stops someone quietly swapping in keys
+for their own account. Removing a plugin removes its keys.
+
+### Payments
+
+A plugin that takes payments on forms names its connection and the
+currencies it takes:
+
+```json
+"payments": {"connection": "pay", "currencies": ["USD", "CAD"]}
+```
+
+Its code exports these. Each runs with the connection's keys, may read
+records, and reaches the web only through that connection:
+
+```ts
+export const payments = {
+  // Start a payment. Return the service's id and where to send the payer,
+  // which must be one of the connection's hosts.
+  start({ actionId, amount, currency, description, returnUrl, cancelUrl }) {
+    return { externalId: "...", redirectUrl: "https://..." }
+  },
+  // Ask the service how the payment is. status is pending, completed,
+  // failed, cancelled or refunded.
+  check({ actionId, externalId, amount, currency }) {
+    return { status: "completed", externalId, amount: "25.00", currency: "USD", accountId: "MERCHANT-1" }
+  },
+  // Give a completed payment back in full. status is refunded, or pending
+  // while the service works on it.
+  refund({ actionId, externalId, amount, currency }) {
+    return { status: "refunded" }
+  },
+}
+
+// A call to the connection's webhook address. Throw to refuse it, such as
+// when its signature is wrong. Return the payments it is about.
+export const webhooks = {
+  pay({ headers, body }) {
+    return { externalIds: [JSON.parse(body).resource.id] }
+  },
+}
+```
+
+`amount` is always text with two decimals, such as `"25.00"`. MissionFlow
+holds the plugin to what it asked for: a `check` that reports another amount,
+currency or payment, or an `accountId` other than the one its keys were
+saved with, is held for an administrator, and a `start` that sends
+the payer anywhere but the connection's hosts fails. Webhook headers arrive
+with lowercase names. See [Taking payments](payments.html) for how this looks
+to administrators.
 
 ### Screens
 

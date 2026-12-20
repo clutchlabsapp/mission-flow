@@ -12,6 +12,20 @@ release.
 
 ## Unreleased
 
+- Forms can take payments through a payment plugin, a fixed amount or the
+  amount the person enters. MissionFlow checks each payment with the service
+  itself, holds mismatches for an administrator, and keeps only the
+  service's id and amount. Staff with the new Refund payments permission can
+  refund from the entry.
+- PayPal and Square plugins come with MissionFlow, installed but turned off,
+  and update with each release. Built-in plugins can't be removed.
+- Plugins can be turned off and on under Setup › Plugins, keeping their
+  records and keys. Plugins installed from a repository start on.
+- Plugin connections: a plugin can reach an outside service, such as a
+  payment processor, with keys an administrator saves under Setup › Plugins.
+  Keys are encrypted and added by the server, saving them needs two-step
+  sign-in, and every administrator is emailed. This adds a database
+  migration (0019).
 - Roll-up fields: count, sum, average, smallest or largest of related
   records, with filters. Saved on the record and recounted when a related
   record changes, and every night for date filters like *this year*.
@@ -30,6 +44,13 @@ release.
 - Form lookups can pick from a private object again, for people signed in:
   they're offered the records they own or an access rule shares with them.
   Visitors who aren't signed in are offered none.
+- Organization time zone: *today*, *this year* and other date filters, and
+  `TODAY()`, now turn over at midnight in a time zone an admin sets, not UTC.
+- Setup › Scheduled jobs: see MissionFlow's and plugins' background work,
+  when it last ran and next runs, and pause, reschedule or run a job now.
+  The nightly roll-up recount runs at 00:05 in the organization's time zone,
+  and a plugin's daily schedule at 02:00. This adds a database migration
+  (0018).
 
 ## 0.1.0
 

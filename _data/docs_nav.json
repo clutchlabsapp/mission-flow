@@ -140,6 +140,10 @@
         "url": "/docs/admin/email.html"
       },
       {
+        "title": "Taking payments",
+        "url": "/docs/admin/payments.html"
+      },
+      {
         "title": "Plugins",
         "url": "/docs/admin/plugins.html"
       },
@@ -174,6 +178,10 @@
       {
         "title": "Sidebars",
         "url": "/docs/admin/sidebars.html"
+      },
+      {
+        "title": "Scheduled jobs",
+        "url": "/docs/admin/scheduled-jobs.html"
       },
       {
         "title": "Importing records",

@@ -22,6 +22,9 @@ install:
 | Standard User | Create, Read, Edit, and Delete on all 8 objects |
 | Read Only | Read and View All, with no changes allowed |
 
+A profile can also allow **Refund payments**, for giving back payments made
+on forms. See [Taking payments](payments.html#refunds).
+
 Editing a profile takes effect the next time each of its users loads a page.
 You can't delete a profile that users have. Move them to another profile first.
 

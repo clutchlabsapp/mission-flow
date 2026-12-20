@@ -475,11 +475,12 @@ own rules always win.
 `server/internal/email` sends through each account's SMTP server, using
 go-mail; SES and SendGrid are fixed SMTP hosts, and Office 365 and Gmail sign
 in with XOAUTH2. Nothing sends inline: `email.Queue` writes a row to
-`email_messages`, and the `Worker` started by `serve` claims due rows (an
+`email_messages`, and the scheduler's `email.send` job (`Worker.Send`) claims due rows (an
 `UPDATE … WHERE status = 'queued'`, so two servers never take the same one),
 sends, and marks each sent, queued for a retry (1, 5, 30, 120 minutes) or
-failed. `PermanentError` skips the retries. On start it requeues rows a
-stopped server left `sending`.
+failed. `PermanentError` skips the retries. `Worker.Wake` asks the scheduler
+to run the job at once. On start `Worker.Recover` requeues rows a stopped
+server left `sending`.
 
 Account secrets and refresh tokens are sealed like encrypted fields, bound to
 `_email.secret` and `_email.refreshToken`; `email.KeySchemas` makes startup
@@ -496,6 +497,24 @@ person: the record it was sent from, or else the first person whose
 unencrypted email field matches the recipient, ignoring case. Fields are
 filled only where the object still has them, and a failure is logged, never
 returned, so it cannot resend the email.
+
+## Scheduled jobs
+
+`server/internal/jobs` runs everything in the background. A `Job` has an id,
+a default `Schedule` (every N seconds, daily at HH:MM, or weekly) and a `Run`
+function; `serve.scheduler` lists MissionFlow's own, and `Runner.Jobs` adds
+one per plugin schedule. The `Scheduler` asks its sources for jobs every 30
+seconds, so plugins' come and go, sleeps until the next one is due, and runs
+each in its own goroutine, never two runs of one job at once.
+
+What admins change (paused, their own schedule) and each job's last run are
+in `scheduled_jobs`, one row per job id, written by two upserts that touch
+different columns so a run finishing can't undo an admin's change. A job
+every few seconds writes its row at most once a minute unless its result
+changes. A `next_run` already past at start runs straight away. Daily and
+weekly times are read in `meta.Zone()`, the organization's time zone from
+the `timeZone` setting, which also sets where `meta.Today` and the date
+filters turn over. There is no lock between servers: run one copy.
 
 ## Plugins
 
@@ -547,11 +566,11 @@ the object, as that plugin's own `auth.Context` built from its manifest
 (full access to its objects, read or read-and-write to named ones, never
 delete), with read-only hosts: the save holds SQLite's single writer, so a
 write from inside would wait on itself. Logs go through a queue for the same
-reason. `Runner.Start` ticks every five seconds: it reads each plugin's
-watched objects from the event feed as that plugin, claims the cursor in
-`plugin_state` with a compare-and-set before each event so two servers never
-both deliver one, skips events the plugin's own user caused, and runs
-`schedules.<name>` once its hour or day has passed, claimed the same way.
+reason. The scheduler's `plugin.events` job runs `Runner.Events` every five
+seconds: it reads each plugin's watched objects from the event feed as that
+plugin, claims the cursor in `plugin_state` with a compare-and-set before
+each event, and skips events the plugin's own user caused. `Runner.Jobs`
+gives each `schedules.<name>` to the scheduler as its own job.
 `http.fetch` dials only public addresses and only the hosts the manifest
 names.
 
