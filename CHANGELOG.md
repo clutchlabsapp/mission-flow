@@ -18,6 +18,10 @@ release.
   to a record's files, or attach it to the form's confirmation email.
 - Email can carry attachments. This adds a database migration (0016).
 - Fixed: editing a record no longer clears its auto-number.
+- User groups: groups of people, which can hold other groups.
+- Access rules share a private object's records with groups, read only or
+  read and edit, chosen by filters on the record's fields. This adds a
+  database migration (0017).
 
 ## 0.1.0
 
