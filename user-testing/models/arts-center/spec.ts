@@ -179,7 +179,7 @@ export const artsCenter: ModelSpec = {
   // someone in a group inside another one is in both, so an access rule that
   // shares with the outer group reaches the inner group's people too.
   userGroups: [
-    { name: 'Arts leadership', description: 'Everyone who leads a program' },
+    { name: 'Arts leadership', description: 'Everyone who leads a program', members: ['Priya Nair'] },
     {
       name: 'Exhibition team', description: 'Reads the season records',
       members: ['Tomás Ruiz'], groups: ['Arts leadership'],

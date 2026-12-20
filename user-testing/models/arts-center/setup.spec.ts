@@ -2,7 +2,8 @@
 // an empty database, then the result is saved for the process tests.
 import { createEmailAccount } from '../../lib/admin/email.ts'
 import { createForm } from '../../lib/admin/forms.ts'
-import { addRollups, addToLayout, createObject } from '../../lib/admin/objects.ts'
+import { addAccessRules, addRollups, addToLayout, createObject } from '../../lib/admin/objects.ts'
+import { createGroup } from '../../lib/admin/groups.ts'
 import { createHomePage, createSidebar } from '../../lib/admin/pages.ts'
 import { createProfile, createUser } from '../../lib/admin/people.ts'
 import { createDashboard, createView } from '../../lib/admin/reports.ts'

@@ -7,9 +7,11 @@ import type { GroupSpec } from '../spec.ts'
 /** The card listing the people who could join the group being edited. */
 const PEOPLE = (page: Page) =>
   page.locator('.card').filter({ has: page.locator('.section-title', { hasText: /^People \(/ }) })
-/** The card listing the groups that could go inside the one being edited. */
+/** The card listing the groups that could go inside the one being edited.
+ *  Its title spans several lines in the page, so it is matched without an
+ *  anchor at the start. */
 const INSIDE = (page: Page) =>
-  page.locator('.card').filter({ has: page.locator('.section-title', { hasText: /^Groups inside this one/ }) })
+  page.locator('.card').filter({ has: page.locator('.section-title', { hasText: /Groups inside this one/ }) })
 
 export async function createGroup(page: Page, group: GroupSpec) {
   await open(page, '/admin/groups')
