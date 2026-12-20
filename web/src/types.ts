@@ -555,7 +555,7 @@ export interface FormPayment {
 }
 
 /** An installed plugin that takes payments. */
-export interface PaymentPlugin { id: string; name: string; currencies: string[]; ready: boolean }
+export interface PaymentPlugin { id: string; name: string; currencies: string[]; ready: boolean; enabled: boolean }
 
 /** A payment on a form entry, as staff see it. */
 export interface EntryPayment {

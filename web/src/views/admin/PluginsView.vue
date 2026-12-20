@@ -44,6 +44,10 @@ interface Installed {
   manifest: Manifest
   objects: string[]
   isActive: boolean
+  // Turned on: its hooks, screens and payments run.
+  enabled: boolean
+  // Comes with MissionFlow: turned off, never removed.
+  builtIn: boolean
   updatedAt?: string
 }
 
@@ -151,6 +155,17 @@ async function remove() {
     ? `Deleted ${p.name}, its objects and ${result.records} ${result.records === 1 ? 'record' : 'records'}.`
     : `Removed ${p.name}. Its objects are hidden and their records kept.`
   await Promise.all([load(), refreshObjects()])
+}
+
+// Turning a plugin on or off keeps its records and saved keys.
+async function setEnabled(p: Installed, on: boolean) {
+  const result = await step(() => api.put<Installed>(`/admin/plugins/${p.pluginId}/enabled`, { enabled: on }))
+  if (!result) return
+  const needsKeys = on && p.manifest.connections?.length
+  notice.value = on
+    ? `Turned ${p.name} on.${needsKeys ? ' If you haven\'t yet, save its keys under Connections.' : ''}`
+    : `Turned ${p.name} off. Its records and saved keys are kept.`
+  await load()
 }
 
 function installAgain(p: Installed) {
@@ -354,7 +369,10 @@ onMounted(load)
               <div v-if="p.manifest.description" class="muted small">{{ p.manifest.description }}</div>
             </td>
             <td>{{ p.tag }} <div class="muted small"><code>{{ short(p.commit) }}</code></div></td>
-            <td><a :href="p.repositoryUrl" target="_blank" rel="noopener">{{ label(p.repositoryUrl) }}</a></td>
+            <td>
+              <span v-if="p.builtIn" class="muted">Comes with MissionFlow</span>
+              <a v-else :href="p.repositoryUrl" target="_blank" rel="noopener">{{ label(p.repositoryUrl) }}</a>
+            </td>
             <td>
               <template v-for="(name, n) in p.objects" :key="name">
                 <router-link v-if="p.isActive" :to="`/admin/objects/${name}`">{{ name }}</router-link>
@@ -362,8 +380,9 @@ onMounted(load)
               </template>
             </td>
             <td>
-              <span v-if="p.isActive" class="badge rounded-pill bg-success-subtle text-success-emphasis">Installed</span>
-              <span v-else class="badge rounded-pill bg-body-secondary text-body-secondary">Removed</span>
+              <span v-if="!p.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">Removed</span>
+              <span v-else-if="p.enabled" class="badge rounded-pill bg-success-subtle text-success-emphasis">On</span>
+              <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Off</span>
             </td>
             <td class="right">
               <div class="btn-row end">
@@ -373,7 +392,11 @@ onMounted(load)
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">Screens</button>
                   <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">Connections</button>
                 </template>
-                <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
+                <template v-if="p.isActive">
+                  <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">Turn off</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">Turn on</button>
+                  <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
+                </template>
                 <template v-else>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">Install again</button>
                   <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">Delete</button>

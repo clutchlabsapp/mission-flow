@@ -639,9 +639,13 @@ watch(() => route.params.id, () => {
       Ask each person to pay once their entry is saved
     </label>
     <template v-if="definition.payment">
-      <div v-if="paymentPlugin && !paymentPlugin.ready" class="alert alert-warning">
+      <div v-if="paymentPlugin && !paymentPlugin.enabled" class="alert alert-warning">
+        {{ paymentPlugin.name }} is turned off. Turn it on in
+        <router-link to="/admin/plugins">Setup › Plugins</router-link>; until then the form won't take entries.
+      </div>
+      <div v-else-if="paymentPlugin && !paymentPlugin.ready" class="alert alert-warning">
         {{ paymentPlugin.name }} has no keys saved yet. Add them under its Connections in
-        <router-link to="/admin/plugins">Setup › Plugins</router-link>, or payments can't start.
+        <router-link to="/admin/plugins">Setup › Plugins</router-link>; until then the form won't take entries.
       </div>
       <div class="grid cols-2">
         <div class="field">
@@ -649,7 +653,7 @@ watch(() => route.params.id, () => {
           <select id="pay-plugin" class="form-select" v-model="definition.payment.pluginId"
             @change="definition.payment.currency = paymentPlugin?.currencies[0] ?? ''">
             <option value="">Choose a plugin</option>
-            <option v-for="p in paymentPlugins" :key="p.id" :value="p.id">{{ p.name }}</option>
+            <option v-for="p in paymentPlugins" :key="p.id" :value="p.id">{{ p.name }}{{ p.enabled ? '' : ' (off)' }}</option>
           </select>
         </div>
         <div class="field">
