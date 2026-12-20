@@ -15,6 +15,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
+	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
@@ -207,4 +208,46 @@ func TestConnectionKeysNeedTwoStepAndTellEveryAdmin(t *testing.T) {
 func fmtJSON(v any) string {
 	raw, _ := json.Marshal(v)
 	return string(raw)
+}
+
+func TestWebhooksNeedTheirAddressesToken(t *testing.T) {
+	a := testApp(t, config.Config{})
+	installShop(t, a, verifyLogic+`
+export const webhooks = {
+  pay(call) {
+    if (call.headers["x-sig"] !== "1") throw new Error("no signature")
+    return { externalIds: [JSON.parse(call.body).order] }
+  },
+}
+`, accounts)
+	ctx := context.Background()
+	keys := a.Plugins.Connections()
+	c, err := connections.Candidate(shopManifest.Connections[0], "shop", nil, map[string]string{"key": "k-1", "mode": "sandbox"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.AccountID = "ACC1"
+	if err := keys.Save(ctx, c, adaID); err != nil {
+		t.Fatal(err)
+	}
+	post := func(token, signature, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/api/hooks/shop/pay/"+token, strings.NewReader(body))
+		r.Header.Set("X-Sig", signature)
+		w := httptest.NewRecorder()
+		a.router().ServeHTTP(w, r)
+		return w
+	}
+	if w := post("wrong", "1", `{"order":"O-1"}`); w.Code != http.StatusNotFound {
+		t.Errorf("wrong token = %d %s", w.Code, w.Body)
+	}
+	if w := post(c.WebhookToken(), "0", `{"order":"O-1"}`); w.Code != http.StatusBadRequest ||
+		!strings.Contains(w.Body.String(), "no signature") {
+		t.Errorf("refused by the plugin = %d %s", w.Code, w.Body)
+	}
+	if w := post(c.WebhookToken(), "1", `{"order":"O-1"}`); w.Code != http.StatusOK {
+		t.Errorf("taken = %d %s", w.Code, w.Body)
+	}
+	if w := post(c.WebhookToken(), "1", strings.Repeat("x", maxWebhookBody+1)); w.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("too large = %d", w.Code)
+	}
 }

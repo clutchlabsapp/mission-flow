@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -22,6 +24,38 @@ func (a *App) connectionRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/plugins/{id}/connections", a.pluginConnections)
 	router.Handle("PUT /api/admin/plugins/{id}/connections/{connection}", a.savePluginConnection)
 	router.Handle("DELETE /api/admin/plugins/{id}/connections/{connection}", a.deletePluginConnection)
+	router.Handle("POST /api/hooks/{plugin}/{connection}/{token}", a.receiveWebhook)
+}
+
+// maxWebhookBody bounds what a service can send to a webhook.
+const maxWebhookBody = 256 << 10
+
+// receiveWebhook hands a service's call to its plugin. The address's token
+// is the only sign-in, and what the call says is never trusted: the plugin
+// only names the payments to ask the service about again.
+func (a *App) receiveWebhook(r *http.Request) (any, error) {
+	if a.Plugins == nil {
+		return nil, api.Fail(http.StatusNotFound, "Not Found")
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxWebhookBody+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(body) > maxWebhookBody {
+		return nil, api.Fail(http.StatusRequestEntityTooLarge, "The webhook's body is too large")
+	}
+	err = a.Plugins.Webhook(r.Context(), r.PathValue("plugin"), r.PathValue("connection"), r.PathValue("token"),
+		r.Header, string(body))
+	if err != nil {
+		var abort api.Abort
+		if errors.As(err, &abort) {
+			return nil, err
+		}
+		// The call was taken; checking failed, and the scheduled check
+		// will try again.
+		a.Log.Warn("webhook check failed", "plugin", r.PathValue("plugin"), "error", err)
+	}
+	return map[string]bool{"received": true}, nil
 }
 
 // connectionView is a connection as the admin screen shows it: what the
