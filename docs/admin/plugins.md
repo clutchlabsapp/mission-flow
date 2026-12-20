@@ -270,13 +270,87 @@ The kit gives the code these, each one only if its permissions allow:
 | `records.create(object, data)` | Creates a record and returns it |
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
 | `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record |
-| `http.fetch(url, { method, headers, body })` | Makes a web request to an allowed host. Returns `{ status, ok, headers, body, json() }` |
+| `http.fetch(url, { method, headers, body, connection })` | Makes a web request to an allowed host, or with `connection`, to that connection's hosts with its keys (see [Connections](#connections)). Returns `{ status, ok, headers, body, json() }` |
+| `connections.get(id)` | Whether a connection is set up: `{ ready, settings, accountId, accountName }`, without its keys |
 | `store.get(key)`, `store.set(key, value)` | Keeps small values between runs, up to 64 KB each and 1,000 keys. On a screen, these are the viewer's own values (see [Screens](#screens)) |
 | `store.getShared(key)` | Reads a value the plugin's background code kept. Lets a screen read what `onEvent` or a schedule saved |
 | `console.log`, `warn`, `error` | Write to the plugin's log |
 
 Each function waits for its answer, so there's no need for `await`, though
 `async` functions work too.
+
+### Connections
+
+A connection lets a plugin's code reach an outside service, such as a payment
+processor, with keys an administrator saves. The plugin's code never sees the
+keys: MissionFlow keeps them encrypted and adds them to each request itself.
+
+```json
+"connections": [{
+  "id": "pay",
+  "label": "Example Pay",
+  "hosts": ["api.example-pay.com"],
+  "auth": {"kind": "oauth2", "username": "clientId", "password": "secret",
+           "tokenUrl": "https://api.example-pay.com/oauth/token"},
+  "fields": [
+    {"key": "clientId", "label": "Client ID", "secret": true},
+    {"key": "secret", "label": "Secret", "secret": true},
+    {"key": "mode", "label": "Mode", "options": ["live", "sandbox"]}
+  ],
+  "webhooks": true
+}]
+```
+
+| Key | What it is |
+| --- | --- |
+| `id`, `label` | The connection's name in code, and on the screen |
+| `hosts` | The only hosts requests with these keys may go to |
+| `fields` | What an administrator fills in. `secret` fields are encrypted and never shown again. `options` makes a field a list to pick from |
+| `auth` | How MissionFlow adds the keys, below |
+| `webhooks` | Gives the connection a webhook address to paste into the service's settings |
+
+`auth.kind` is one of these. Each names the fields that hold the keys, and
+those fields must be `secret`:
+
+| Kind | What MissionFlow sends |
+| --- | --- |
+| `bearer` | `Authorization: Bearer <token>` |
+| `header` | The `token` field in the header named by `header` |
+| `basic` | The `username` and `password` fields as Basic sign-in |
+| `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts |
+
+The code makes requests with `http.fetch(url, { connection: "pay", ... })`.
+These go only to the connection's hosts and follow no redirects. A plugin
+needs no `http` permission for them. `connections.get("pay")` tells the
+code whether the connection is set up, its settings that aren't secret, and
+the account it is tied to. Screens can't use connections.
+
+**Checking keys.** The code must export `verify.<connection id>()`. When an
+administrator saves keys, MissionFlow runs it with the new keys before
+keeping them. It returns the account the keys belong to, as
+`{ id, name }`, usually by asking the service. If it throws, nothing is
+saved.
+
+```ts
+export const verify = {
+  pay() {
+    const me = http.fetch("https://api.example-pay.com/v1/me", { connection: "pay" }).json()
+    return { id: me.merchantId, name: me.businessName }
+  },
+}
+```
+
+**Saving keys.** An administrator opens the plugin's **Connections** under
+Setup › Plugins. Saving keys needs:
+
+- Two-step sign-in turned on, and the administrator's password and a code
+  from their app each time.
+- An email account set up to send, because every administrator is emailed
+  when keys are saved or removed.
+
+If the new keys belong to a different account than before, MissionFlow says
+so and asks again before saving. This stops someone quietly swapping in keys
+for their own account. Removing a plugin removes its keys.
 
 ### Screens
 

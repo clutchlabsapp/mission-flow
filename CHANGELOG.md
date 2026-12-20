@@ -7,6 +7,11 @@ release.
 
 ## Unreleased
 
+- Plugin connections: a plugin can reach an outside service, such as a
+  payment processor, with keys an administrator saves under Setup › Plugins.
+  Keys are encrypted and added by the server, saving them needs two-step
+  sign-in, and every administrator is emailed. This adds a database
+  migration (0019).
 - Roll-up fields: count, sum, average, smallest or largest of related
   records, with filters. Saved on the record and recounted when a related
   record changes, and every night for date filters like *this year*.
