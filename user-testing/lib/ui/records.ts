@@ -107,12 +107,35 @@ export async function related(page: Page, label: string): Promise<Locator> {
   return page.locator('.card').filter({ has: title }).locator('tbody tr')
 }
 
-/** A record's History, newest first, once the card has loaded. One row per
- *  field a change touched, so a change that touched two fields is two rows. */
-export async function history(page: Page): Promise<Locator> {
+/** One row of a record's History, as the card reads it. */
+export interface HistoryRow {
+  /** When the change happened, in the browser's own format. */
+  when: string
+  /** What changed: a field's label, or Created, Deleted, Owner changed. */
+  what: string
+  from: string
+  to: string
+  /** Who made the change. */
+  by: string
+}
+
+/** A record's own History, newest change first, as the rows read on screen.
+ *  One row per field a change touched, so a change that touched two fields
+ *  is two rows; a create or a delete is one row holding a snapshot of the
+ *  record as "label: value" pairs. A value that was blank reads as an em
+ *  dash, and the date in `when` is the browser's own format, so tests
+ *  compare the other four cells only. */
+export async function history(page: Page): Promise<HistoryRow[]> {
   const title = page.locator('.section-title', { hasText: /^\s*History/ })
   await expect(title).toBeVisible()
-  return page.locator('.card').filter({ has: title }).locator('tbody tr')
+  const rows = page.locator('.card').filter({ has: title }).locator('tbody tr')
+  await expect(rows.first(), 'the history card').toBeVisible()
+  const out: HistoryRow[] = []
+  for (const row of await rows.all()) {
+    const cell = (label: string) => row.locator(`td[data-label="${label}"]`).innerText().then((text) => text.trim())
+    out.push({ when: await cell('When'), what: await cell('What'), from: await cell('From'), to: await cell('To'), by: await cell('By') })
+  }
+  return out
 }
 
 /** The admin's Recycle Bin at /admin/recycle-bin: one row per delete, newest

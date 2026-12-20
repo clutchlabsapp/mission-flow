@@ -24,14 +24,14 @@ const day = (offset: number) => isoDate(new Date(today.getFullYear(), today.getM
 
 test('the front desk reads the dashboards', async ({ page, rand }) => {
   test.setTimeout(6 * 60_000)
-  const plan = rand.pick(PLANS) as Plan
+  const plan = rand.pick(PLANS)
   // A membership that ends in the next 30 days, but not today: the view
   // counts days, so it must be safely inside the window for the whole run.
   const endsIn = rand.int(3, 28)
   const adult = someone(rand)
   if (!adult.email) adult.email = `member${rand.int(1, 99999)}@example.com`
   const student = someone(rand)
-  const course = rand.pick(COURSES) as Course
+  const course = rand.pick(COURSES)
   const waitlisted = rand.chance(0.5)
   test.info().annotations.push({
     type: 'varies',
