@@ -4,22 +4,29 @@ import { api } from '../api'
 import { session } from '../session'
 import FilterRows from './FilterRows.vue'
 import HelpTip from './HelpTip.vue'
-import { valueType, type AggregateFunction, type FieldDef, type ObjectSchema, type RollupDef } from '../types'
+import { valueType, type FieldDef, type ObjectSchema, type RollupDef, type RollupFunction } from '../types'
 
 /// Picks what a roll-up counts or totals: which related records (an object
 /// with a lookup pointing here), how, and which of them.
 const props = defineProps<{ parent: ObjectSchema }>()
 const rollup = defineModel<RollupDef>({ required: true })
 
-const functions: { value: AggregateFunction; label: string }[] = [
+const functions: { value: RollupFunction; label: string }[] = [
   { value: 'count', label: 'Count' },
   { value: 'sum', label: 'Sum' },
   { value: 'avg', label: 'Average' },
   { value: 'min', label: 'Smallest' },
   { value: 'max', label: 'Largest' },
+  { value: 'first', label: 'First' },
+  { value: 'last', label: 'Last' },
 ]
-const NUMBER_TYPES = ['number', 'currency', 'percent']
+const NUMBER_TYPES = ['number', 'currency']
 const DATE_TYPES = ['date', 'datetime']
+/** When a record was made or last changed: dates every record has. */
+const RECORD_DATES = [
+  { apiName: 'createdAt', label: 'Created' },
+  { apiName: 'updatedAt', label: 'Last changed' },
+]
 
 /** Every other object's saved definition; this object's own is the draft. */
 const others = ref<ObjectSchema[]>([])
@@ -41,25 +48,32 @@ const vias = computed(() => (child.value ? lookupsHere(child.value) : []))
 /** Formulas are worked out when read, so a roll-up can't count by them. */
 const usable = (f: FieldDef) => f.type !== 'formula' && f.type !== 'repeat' && !f.encrypted
 const filterFields = computed(() => child.value?.fields.filter(usable) ?? [])
-/** Sum and average need numbers; smallest and largest can also take dates. */
-const valueFields = computed(() => {
-  const types = rollup.value.function === 'min' || rollup.value.function === 'max'
-    ? [...NUMBER_TYPES, ...DATE_TYPES] : NUMBER_TYPES
-  return filterFields.value.filter((f) => types.includes(valueType(f) ?? ''))
-})
+/** First and last take any field; the rest work out a number. */
+const picksOne = computed(() => rollup.value.function === 'first' || rollup.value.function === 'last')
+const valueFields = computed(() =>
+  picksOne.value ? filterFields.value : filterFields.value.filter((f) => NUMBER_TYPES.includes(valueType(f) ?? '')))
+/** The dates that can say which record is first or last. */
+const orderFields = computed(() => [
+  ...filterFields.value.filter((f) => DATE_TYPES.includes(valueType(f) ?? '')),
+  ...RECORD_DATES,
+])
 
 /** A new related object starts on its first lookup here, with no filters. */
 function onObject() {
   rollup.value.via = vias.value[0]?.apiName ?? ''
   rollup.value.field = null
+  rollup.value.orderBy = null
   rollup.value.filters = []
   onFunction()
 }
 
-/** A count has no field; the others keep theirs only if it still fits. */
+/** A count has no field; the others keep theirs only if it still fits.
+ *  First and last also need a date to go by, the rest none. */
 function onFunction() {
   if (rollup.value.function === 'count') rollup.value.field = null
   else if (!valueFields.value.some((f) => f.apiName === rollup.value.field)) rollup.value.field = valueFields.value[0]?.apiName ?? null
+  if (!picksOne.value) rollup.value.orderBy = null
+  else if (!orderFields.value.some((f) => f.apiName === rollup.value.orderBy)) rollup.value.orderBy = orderFields.value[0]?.apiName ?? null
 }
 
 // The object list arrives after the editor opens; a brand-new roll-up then
@@ -80,7 +94,7 @@ function addFilter() {
   <div class="section-title">
     Roll-up
     <HelpTip
-      text="Counts or totals the related records whose lookup points at this record, such as the confirmed signups on a shift. It is saved on the record and recounted whenever one of those records is added, changed or deleted, so views can filter, sort and total by it. It counts every related record, including ones the viewer can't see. [Roll-ups](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#roll-ups)"
+      text="Counts or totals the related records whose lookup points at this record, such as the confirmed signups on a shift, or takes a field from the first or last of them by date, such as the latest visit's site. It is saved on the record and recounted whenever one of those records is added, changed or deleted, so views can filter, sort and total by it. It counts every related record, including ones the viewer can't see. [Roll-ups](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#roll-ups)"
       label="Help for Roll-up"
     />
   </div>
@@ -113,8 +127,15 @@ function addFilter() {
         <option v-for="f in valueFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
       </select>
       <div v-if="child && !valueFields.length" class="help">
-        {{ child.labelPlural }} have no {{ rollup.function === 'min' || rollup.function === 'max' ? 'number or date' : 'number' }} fields.
+        {{ child.labelPlural }} have no number or currency fields.
       </div>
+    </div>
+    <div v-if="picksOne" class="field">
+      <label for="rollup-order">{{ rollup.function === 'first' ? 'Earliest' : 'Latest' }} by</label>
+      <select id="rollup-order" class="form-select" v-model="rollup.orderBy">
+        <option v-for="f in orderFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
+      </select>
+      <div class="help">Records with no date here are passed over.</div>
     </div>
   </div>
   <div class="field">

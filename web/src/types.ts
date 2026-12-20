@@ -58,13 +58,34 @@ export interface FieldDef {
 export interface RollupDef {
   object: string
   via: string
-  function: AggregateFunction
-  /** The child field totalled or compared; absent for a count. */
+  function: RollupFunction
+  /** The child field totalled, compared or taken; absent for a count. */
   field?: string | null
+  /** For first and last: the child's date that says which record is first. */
+  orderBy?: string | null
   filters?: ViewFilter[]
   /** What the result is, set by the server: number for a count, otherwise
    *  the type of field. */
   resultType?: FieldType
+  /** Set by the server for first and last: the taken field's choices, or
+   *  the object its lookup points at, so the value shows as that field. */
+  resultPicklistValues?: PicklistValue[]
+  resultReferenceTo?: string | null
+}
+
+/** A roll-up can also take the first or last related record's value. */
+export type RollupFunction = AggregateFunction | 'first' | 'last'
+
+/** How a roll-up's value shows: as the field it took, for first and last. */
+export function shownAs(field: FieldDef): FieldDef {
+  if (field.type !== 'rollup' || !field.rollup) return field
+  const kind = valueType(field) ?? 'number'
+  return {
+    ...field,
+    type: kind,
+    picklistValues: field.rollup.resultPicklistValues ?? field.picklistValues,
+    referenceTo: field.rollup.resultReferenceTo ?? undefined,
+  }
 }
 
 /** The kind of value a field holds: a formula's or roll-up's by what it gives. */
