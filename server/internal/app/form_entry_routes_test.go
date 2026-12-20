@@ -180,4 +180,8 @@ func TestAccessRulesShareEntriesWithGroups(t *testing.T) {
 	if callAs(t, a, outsider, "GET", "/api/nav", "", &nav); strings.Contains(fmt.Sprint(nav.Groups), "Form entries") {
 		t.Errorf("the outsider's sidebar: %+v", nav.Groups)
 	}
+	if w := callAs(t, a, admin, "DELETE", "/api/admin/groups/"+drivers.ID, "", nil); w.Code != http.StatusConflict ||
+		!strings.Contains(w.Body.String(), "Rich drivers") {
+		t.Errorf("deleted a group a form's rule shares with: %d %s", w.Code, w.Body)
+	}
 }
