@@ -1,6 +1,7 @@
 // Small steps every person takes: signing in and out, finding a labelled
 // box on a screen, and waiting for a save to land.
 import { type Dialog, type Locator, type Page, expect } from '@playwright/test'
+import { checkA11y } from './accessibility.ts'
 import { code, saveKey } from '../phone.ts'
 
 /** The `.field` block whose own label starts with `label`, or with
@@ -34,6 +35,7 @@ export function card(page: Page, title: string | RegExp): Locator {
  *  recovery codes. */
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login')
+  await checkA11y(page)
   await page.locator('input[type=email]').fill(email)
   await page.locator('input[type=password]').fill(password)
   await page.locator('form button').click()
@@ -67,12 +69,14 @@ export async function signOut(page: Page) {
   }
 }
 
-/** Opens a screen and waits for it to finish loading. A person waits for
- *  a screen to fill in before typing; text typed sooner can be wiped. */
+/** Opens a screen, waits for it to fill in, and checks it against WCAG. A
+ *  person waits for a screen to finish loading before typing; text typed
+ *  sooner can be wiped. */
 export async function open(page: Page, url: string) {
   await page.goto(url)
   await page.waitForLoadState('networkidle')
   await fitsTheScreen(page)
+  await checkA11y(page)
 }
 
 /** On a phone, a screen must not scroll sideways. */
