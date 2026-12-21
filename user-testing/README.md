@@ -98,20 +98,30 @@ rule, the screen, what axe pointed at, why axe says it breaks, and the element
 itself.
 
 To collect the whole list instead of stopping at the first failure, run a
-survey:
+survey. The survey appends, so start a fresh list:
 
 ```sh
+rm -f .runs/a11y.tsv
 A11Y=survey npx playwright test --project arts-center
-cut -f1,3 .runs/a11y.tsv | sort | uniq -c | sort -rn   # which rules, on which screens
+grep -v '^#' .runs/a11y.tsv | cut -f1,3 | sort | uniq -c | sort -rn   # which rules, on which screens
 ```
 
 Every finding is appended to `.runs/a11y.tsv`, one line per rule, screen and
 element, so the same problem on several screens can be fixed once. The last
 two columns are axe's own reason — the colours and ratio behind a contrast
 complaint, the name a control is missing — and the element as the browser
-sent it, which is what turns a pointer into something to fix. A clean run is
-a floor, not a pass: whether a name is the useful one, or whether a screen
-reads well aloud, still takes a person to judge.
+sent it, which is what turns a pointer into something to fix. The report
+also records, as `# checked` comment lines, every screen the run read, so a
+file with those lines and no findings means the screens passed rather than
+that axe never ran:
+
+```sh
+grep '^# checked' .runs/a11y.tsv | cut -f2 | sort -u | wc -l   # screens axe read
+grep -cv '^#' .runs/a11y.tsv                                     # findings, header not counted
+```
+
+A clean run is a floor, not a pass: whether a name is the useful one, or
+whether a screen reads well aloud, still takes a person to judge.
 
 ## Known failures
 
