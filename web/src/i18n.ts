@@ -1,0 +1,86 @@
+import { reactive } from 'vue'
+import { catalog as english } from './i18n/en.ts'
+import { catalog as spanish } from './i18n/es.ts'
+import type { Catalog } from './types.ts'
+
+const STORAGE_KEY = 'mission-flow-language'
+
+// A language joins the app by its catalog. English is always there: it is the
+// source, and the fallback for any key a catalog has not reached yet.
+const catalogs: Record<string, Catalog> = { en: english, es: spanish }
+
+/** What the person chose for themselves, which beats the browser's setting. */
+export const language = reactive<{ chosen: string | null; inUse: string }>({
+  chosen: readStoredLanguage(),
+  inUse: 'en',
+})
+
+function readStoredLanguage(): string | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    return stored && /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(stored) ? stored : null
+  } catch {
+    return null
+  }
+}
+
+ export function lookup(catalog: Catalog | undefined, key: string): string | undefined {
+  let found: string | Catalog | undefined = catalog
+  for (const part of key.split('.')) {
+    if (!found || typeof found === 'string') return undefined
+    found = found[part]
+  }
+  return typeof found === 'string' ? found : undefined
+}
+
+/** Every key a catalog holds, as `nav.page.home`. */
+export const paths = (catalog: Catalog, prefix = ''): string[] =>
+  Object.entries(catalog).flatMap(([name, value]) =>
+    typeof value === 'string' ? [`${prefix}${name}`] : paths(value, `${prefix}${name}.`))
+
+/** True when a catalog has a translation for every English label. A catalog
+ *  that has started but not finished is not counted: it is not yet a language
+ *  the app can speak. */
+export function complete(code: string): boolean {
+  const catalog = catalogs[code]
+  if (!catalog || Object.keys(catalog).length === 0) return false
+  return paths(english).every((key) => lookup(catalog, key) !== undefined)
+}
+
+/** The language the page may claim in <html lang>. A screen reader told the
+ *  page is Spanish would mispronounce the English it is actually showing, so a
+ *  partial catalog keeps the claim English. */
+export const claimed = () => (complete(language.inUse) ? language.inUse : 'en')
+
+/** The label for a key, with `{name}` filled in from `args`. */
+export function t(key: string, args: Record<string, string | number> = {}): string {
+  const value = lookup(catalogs[language.inUse], key) ?? lookup(english, key) ?? key
+  return value.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    name in args ? String(args[name]) : whole)
+}
+
+// The browser's own language, until the person chooses one. Only the base
+// tag is looked up: someone on es-AR and someone on es-MX read the same words.
+const browserLanguage = () => {
+  const tag = typeof navigator === 'undefined' ? '' : navigator.language
+  const base = tag.split('-')[0].toLowerCase()
+  return base in catalogs ? base : 'en'
+}
+
+/** Sets the language for this browser, or clears the choice to follow it. */
+export function setLanguage(code: string | null) {
+  language.chosen = code
+  try {
+    if (code) localStorage.setItem(STORAGE_KEY, code)
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // A browser with storage blocked still gets the language for this page.
+  }
+  applyLanguage()
+}
+
+export function applyLanguage() {
+  const wanted = language.chosen ?? browserLanguage()
+  language.inUse = wanted in catalogs ? wanted : 'en'
+  if (typeof document !== 'undefined') document.documentElement.lang = claimed()
+}

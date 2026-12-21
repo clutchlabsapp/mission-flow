@@ -388,6 +388,10 @@ export interface Branding {
   logoVersion: string | null
 }
 
+/** A language's labels: screens, then sections, then the words themselves.
+ *  English (i18n/en.ts) sets the shape every other catalog is measured against. */
+export type Catalog = { [key: string]: string | Catalog }
+
 export type TileKind = 'metric' | 'gauge' | 'bar' | 'column' | 'line' | 'pie' | 'donut' | 'table'
 
 export interface DashboardTile {
