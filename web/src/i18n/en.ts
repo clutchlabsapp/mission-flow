@@ -53,6 +53,7 @@ export const catalog: Catalog = {
     role: { admin: 'Administrator', user: 'User' },
     menu: { label: 'Menu', show: 'Show the menu', hide: 'Hide the menu' },
     pin: { pin: 'Pin this page to the menu', unpin: 'Unpin this page' },
+    signOut: 'Sign out',
     theme: { light: 'Switch to the light theme', dark: 'Switch to the dark theme' },
   },
 }
