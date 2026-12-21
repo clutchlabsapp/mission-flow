@@ -52,11 +52,19 @@ export function complete(code: string): boolean {
  *  partial catalog keeps the claim English. */
 export const claimed = () => (complete(language.inUse) ? language.inUse : 'en')
 
-/** The label for a key, with `{name}` filled in from `args`. */
-export function t(key: string, args: Record<string, string | number> = {}): string {
-  const value = lookup(catalogs[language.inUse], key) ?? lookup(english, key) ?? key
-  return value.replace(/\{(\w+)\}/g, (whole, name: string) =>
+/** The words a key has, in the language the person reads, with `{name}`
+ *  filled in from `args`. Undefined when no catalog has the key: the caller
+ *  then has its own words to show, as a title the server sent does. */
+export function words(key: string, args: Record<string, string | number> = {}): string | undefined {
+  const value = lookup(catalogs[language.inUse], key) ?? lookup(english, key)
+  return value === undefined ? undefined : value.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in args ? String(args[name]) : whole)
+}
+
+/** The label for a key. A key no catalog has yet is shown as itself, which
+ *  says plainly what is missing while a screen is still being converted. */
+export function t(key: string, args: Record<string, string | number> = {}): string {
+  return words(key, args) ?? key
 }
 
 // The browser's own language, until the person chooses one. Only the base

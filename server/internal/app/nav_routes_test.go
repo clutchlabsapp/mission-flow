@@ -142,6 +142,46 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 	}
 }
 
+func TestSidebarKeysTheTitlesItWroteItself(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	// A title the app wrote travels with the key the web looks it up in, so
+	// its words can change with the language the person chose. A name someone
+	// gave a thing has no key, and is shown exactly as they typed it.
+	var mine myNavOut
+	callAs(t, a, admin, "GET", "/api/nav", "", &mine)
+	var keyed []string
+	for _, g := range mine.Groups {
+		if g.TitleKey != "" {
+			keyed = append(keyed, "group:"+g.Title+"="+g.TitleKey)
+		}
+		for _, l := range g.Items {
+			if l.TitleKey != "" {
+				keyed = append(keyed, "link:"+l.Title+"="+l.TitleKey)
+			}
+		}
+	}
+	for _, want := range []string{
+		"link:Home=nav.page.home", "link:Views=nav.page.views", "link:Help=nav.page.help",
+		"group:Objects=nav.group.objects", "group:Analyze=nav.group.analyze",
+	} {
+		if !hasID(keyed, want) {
+			t.Errorf("%s missing from %v", want, keyed)
+		}
+	}
+	// A pin keeps the key of the page it points at, and a record's name is
+	// never looked up.
+	var ada records.Record
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Ada"}}`, &ada)
+	var saved []navLink
+	callAs(t, a, admin, "PUT", "/api/nav/pins", `{"pins":[{"type":"page","ref":"home"},{"type":"record","ref":"person/`+ada.ID+`"}]}`, &saved)
+	if len(saved) != 2 || saved[0].TitleKey != "nav.page.home" || saved[1].TitleKey != "" {
+		t.Errorf("pins = %+v", saved)
+	}
+}
+
 func hasID(ids []string, id string) bool {
 	for _, x := range ids {
 		if strings.EqualFold(x, id) {

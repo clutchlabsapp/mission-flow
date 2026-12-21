@@ -1,4 +1,5 @@
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { words } from './i18n.ts'
 
 /** What a sidebar link opens. */
 export type NavItemType = 'page' | 'object' | 'view' | 'dashboard' | 'form' | 'screen' | 'help' | 'link' | 'record'
@@ -11,11 +12,13 @@ export interface NavItem {
 }
 
 /** A sidebar link as the server resolved it for the person looking: `to` is
- *  a path in the app, `href` an address opened in a new tab. */
+ *  a path in the app, `href` an address opened in a new tab. `titleKey` says
+ *  the app wrote the title, so it can be read in another language. */
 export interface NavLink {
   type: NavItemType
   ref: string
   title: string
+  titleKey?: string
   to?: string
   href?: string
 }
@@ -27,7 +30,17 @@ export interface NavGroup {
 
 export interface NavGroupOut {
   title: string
+  titleKey?: string
   items: NavLink[]
+}
+
+/** The words a link or a heading shows. A key means the app wrote the title,
+ *  so it is read in the language the person chose; without one the title is
+ *  a name someone gave a thing, and is shown exactly as they typed it. The
+ *  server sends the English it wrote beside the key, so a key the catalogs
+ *  have not reached yet still shows real words. */
+export function navLabel(link: { title: string; titleKey?: string }): string {
+  return link.titleKey ? words(link.titleKey) ?? link.title : link.title
 }
 
 export const navTypeLabels: Record<NavItemType, string> = {

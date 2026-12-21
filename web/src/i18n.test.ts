@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog as english } from './i18n/en.ts'
-import { claimed, complete, language, lookup, paths, setLanguage, t } from './i18n.ts'
+import { claimed, complete, language, lookup, paths, setLanguage, t, words } from './i18n.ts'
 
 test('the app speaks its own labels in English', () => {
   assert.equal(t('nav.page.home'), 'Home')
@@ -12,6 +12,8 @@ test('the app speaks its own labels in English', () => {
 test('a key nobody has written shows itself, not a blank', () => {
   assert.equal(t('entries.status.new'), 'entries.status.new')
   assert.equal(t('nav.page'), 'nav.page')
+  // ...and says so, so a caller with its own words can use them instead.
+  assert.equal(words('entries.status.new'), undefined)
 })
 
 test('a label fills in the words around a person or a count', () => {

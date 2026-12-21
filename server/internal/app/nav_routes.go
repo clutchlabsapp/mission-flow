@@ -32,22 +32,40 @@ func (a *App) navRoutes(router *api.Router) {
 }
 
 // navLink is a sidebar link as one person sees it. To is a path in the app;
-// Href an address opened in a new tab.
+// Href an address opened in a new tab. TitleKey, when set, names a title the
+// app itself wrote, which the web renders in the person's language; a title
+// with no key is a name someone gave a thing, and is shown as typed.
 type navLink struct {
-	Type  store.NavItemType `json:"type"`
-	Ref   string            `json:"ref"`
-	Title string            `json:"title"`
-	To    string            `json:"to,omitempty"`
-	Href  string            `json:"href,omitempty"`
+	Type     store.NavItemType `json:"type"`
+	Ref      string            `json:"ref"`
+	Title    string            `json:"title"`
+	TitleKey string            `json:"titleKey,omitempty"`
+	To       string            `json:"to,omitempty"`
+	Href     string            `json:"href,omitempty"`
 }
 
 type navGroupOut struct {
-	Title string    `json:"title"`
-	Items []navLink `json:"items"`
+	Title    string    `json:"title"`
+	TitleKey string    `json:"titleKey,omitempty"`
+	Items    []navLink `json:"items"`
 }
 
-var navPageTitles = map[string]string{"home": "Home", "entries": "Form entries", "views": "Views", "dashboards": "Dashboards", "help": "Help"}
-var navPagePaths = map[string]string{"home": "/", "entries": "/entries", "views": "/views", "dashboards": "/dashboards", "help": "/help"}
+// navPages are the sidebar's own pages: what each is called, where it opens,
+// and the key for the name the app uses. Title is the English a sidebar
+// editor edits; Key is what gets rendered when the person reads another
+// language.
+type navPage struct {
+	Title string
+	Path  string
+	Key   string
+}
+var navPages = map[string]navPage{
+	"home":       {Title: "Home", Path: "/", Key: "nav.page.home"},
+	"entries":    {Title: "Form entries", Path: "/entries", Key: "nav.page.entries"},
+	"views":      {Title: "Views", Path: "/views", Key: "nav.page.views"},
+	"dashboards": {Title: "Dashboards", Path: "/dashboards", Key: "nav.page.dashboards"},
+	"help":       {Title: "Help", Path: "/help", Key: "nav.page.help"},
+}
 
 // navReader resolves links for one person, reading each kind of thing once.
 type navReader struct {
@@ -155,7 +173,8 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 	out := navLink{Type: item.Type, Ref: item.Ref}
 	switch item.Type {
 	case store.NavPage:
-		out.Title, out.To = navPageTitles[item.Ref], navPagePaths[item.Ref]
+		page := navPages[item.Ref]
+		out.Title, out.To, out.TitleKey = page.Title, page.Path, page.Key
 		// Form entries is for those who may see some form's entries.
 		if item.Ref == "entries" {
 			if err := n.load("forms"); err != nil {
@@ -255,6 +274,9 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 	}
 	if item.Title != nil {
 		out.Title = *item.Title
+		// A name someone typed into the sidebar is their own wording, so
+		// there is no catalog key to render it from.
+		out.TitleKey = ""
 	}
 	return &out, nil
 }
@@ -283,9 +305,9 @@ func (n *navReader) standard() ([]store.NavGroup, error) {
 	groups := []store.NavGroup{}
 	for _, g := range []store.NavGroup{
 		{Items: []store.NavItem{page("home"), page("entries")}},
-		{Title: "Objects", Items: objects},
-		{Title: "Plugins", Items: screens},
-		{Title: "Analyze", Items: []store.NavItem{page("views"), page("dashboards"), page("help")}},
+		{Title: "Objects", Key: "nav.group.objects", Items: objects},
+		{Title: "Plugins", Key: "nav.group.plugins", Items: screens},
+		{Title: "Analyze", Key: "nav.group.analyze", Items: []store.NavItem{page("views"), page("dashboards"), page("help")}},
 	} {
 		if len(g.Items) > 0 {
 			groups = append(groups, g)
@@ -303,7 +325,7 @@ func (n *navReader) groups(groups []store.NavGroup) ([]navGroupOut, error) {
 			return nil, err
 		}
 		if len(links) > 0 {
-			out = append(out, navGroupOut{Title: g.Title, Items: links})
+			out = append(out, navGroupOut{Title: g.Title, TitleKey: g.Key, Items: links})
 		}
 	}
 	return out, nil

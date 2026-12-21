@@ -126,6 +126,11 @@ func contains(list []string, s string) bool {
 type NavGroup struct {
 	Title string    `json:"title"`
 	Items []NavItem `json:"items"`
+	// Key names this title in the app's own words, so a sidebar the app
+	// builds itself can be read in the language the person chose. json:"-"
+	// keeps it off the wire: a heading someone types is their own wording,
+	// never something to look up in a catalog.
+	Key string `json:"-"`
 }
 
 // MaxNavTitle and MaxNavRef keep a sidebar link, or a pin, small: each is
