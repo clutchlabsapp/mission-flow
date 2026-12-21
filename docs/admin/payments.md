@@ -30,8 +30,12 @@ payment, the amount, the currency and how it went.
 | **A fixed amount** | Everyone pays the same, such as 25.00 |
 | **The amount in a question** | A Number or Amount of money question, such as a gift, or a [calculated](forms.md#calculated) question shown as money, such as a total. Both can have a least and a most |
 
-The form tells people what they will pay before they send it. The amount must be
-more than zero, so a calculated total of zero stops the form from being sent.
+The form tells people what they will pay before they send it.
+
+If a calculated total comes to zero, such as `IF(member, 0, 25)` for a member,
+there's nothing to pay. The entry is saved, and the confirmation email goes at
+once. To charge everyone something, set **At least**. A blank answer can make a
+total zero too, so mark the questions the total reads as required.
 
 ## What the person sees
 

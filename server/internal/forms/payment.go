@@ -2,6 +2,7 @@ package forms
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -98,7 +99,9 @@ func givesAmount(field meta.FieldDef) bool {
 
 // PaymentAmount is what someone pays for their answers, or a message on the
 // amount question when their answer can't be paid. data is what Answers
-// returned, so a calculated amount is the server's own.
+// returned, so a calculated amount is the server's own. It is empty when
+// there is nothing to pay: a calculation came to zero, and the form sets no
+// minimum.
 func (d Definition) PaymentAmount(data meta.Data) (string, error) {
 	p := *d.Payment
 	if p.AmountQuestion == "" {
@@ -115,7 +118,7 @@ func (d Definition) PaymentAmount(data meta.Data) (string, error) {
 	blank, bad, decimals := "Enter the amount to pay", "Enter an amount more than zero, with at most two decimals", -1
 	if calculated {
 		blank = "The amount to pay can't be worked out yet. Check your other answers"
-		bad, decimals = "The amount to pay must be more than zero. Check your other answers", 2
+		bad, decimals = "The amount to pay can't be less than zero. Check your other answers", 2
 	}
 	var text string
 	switch v := data[p.AmountQuestion].(type) {
@@ -127,6 +130,12 @@ func (d Definition) PaymentAmount(data meta.Data) (string, error) {
 		text = v
 	default:
 		text = fmt.Sprint(v)
+	}
+	if n, isNumber := data[p.AmountQuestion].(float64); calculated && isNumber && math.Abs(n) < 0.005 {
+		if p.Minimum != "" {
+			return "", refuse("The least you can pay is " + p.Minimum)
+		}
+		return "", nil
 	}
 	amount, err := actions.Amount(text)
 	if err != nil {

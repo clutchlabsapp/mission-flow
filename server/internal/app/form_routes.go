@@ -321,7 +321,7 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if f.Definition.Payment != nil {
+	if amount != "" {
 		// The confirmation waits until the payment completes.
 		return a.startEntryPayment(r, *f, entry, amount)
 	}

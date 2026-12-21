@@ -85,7 +85,7 @@ func TestTheAmountCanBeACalculation(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Only the server's own working out counts, not a total sent with the form.
-	for gift, want := range map[any]string{10.55: "10.87", nil: "more than zero", 0.0: "more than zero", 1.0: "least you can pay is 5"} {
+	for gift, want := range map[any]string{10.55: "10.87", nil: "least you can pay is 5", 0.0: "least you can pay is 5", 1.0: "least you can pay is 5"} {
 		data := Calculate(f.Definition, map[string]any{"gift": gift, "total": 1.0}, nil)
 		got, err := f.Definition.PaymentAmount(data)
 		if err != nil {
@@ -95,7 +95,18 @@ func TestTheAmountCanBeACalculation(t *testing.T) {
 			t.Errorf("%v: got %q, want %q", gift, got, want)
 		}
 	}
-	if _, err := f.Definition.PaymentAmount(meta.Data{}); !strings.Contains(reason(err), "worked out yet") {
+	// With no minimum, a total of zero is nothing to pay; one below is wrong.
+	f.Definition.Payment.Minimum = ""
+	for total, want := range map[float64]string{0: "", 0.004: "", -5: "less than zero"} {
+		got, err := f.Definition.PaymentAmount(meta.Data{"total": total})
+		if err != nil {
+			got = reason(err)
+		}
+		if (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Errorf("a total of %v: got %q, want %q", total, got, want)
+		}
+	}
+	if _, err := f.Definition.PaymentAmount(meta.Data{"gift": 0.0}); !strings.Contains(reason(err), "worked out yet") {
 		t.Errorf("a calculation that failed: %v", err)
 	}
 	// A calculation shown as anything else is not an amount.
