@@ -23,6 +23,14 @@ type Findings = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']
 const SURVEY = process.env.A11Y === 'survey'
 const REPORT = join(HERE, '.runs/a11y.tsv')
 
+/** axe reads colours as the browser holds them at that one instant, and
+ *  Bootstrap fades a button's colours over 150ms: the status filter buttons
+ *  on an entries screen swap between primary and outline when the filter
+ *  changes, so axe can sample one mid-fade and report a ratio no one ever
+ *  reads. This freezes the screen so the colours axe measures are the ones
+ *  the screen settles on. */
+const FROZEN = '*, *::before, *::after { transition: none !important; animation: none !important; }'
+
 /** A screen's address, without its port, and with record ids folded
  *  together, so the same screen from different workers counts once. */
 function screen(url: string): string {
@@ -44,9 +52,10 @@ function describe(where: string, found: Findings): string {
   return lines.join('\n')
 }
 
-/** Runs axe over the screen as it now stands and fails with what it found.
+/** Runs axe over the screen as it has settled, and fails with what it found.
  *  In a survey run, writes the same findings to REPORT instead. */
 export async function checkA11y(page: Page) {
+  await page.addStyleTag({ content: FROZEN })
   const found = (await new AxeBuilder({ page }).analyze()).violations
   if (!found.length) return
   if (!SURVEY) throw new Error(describe(page.url(), found))
