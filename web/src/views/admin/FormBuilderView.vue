@@ -2,6 +2,7 @@
 import { computed, reactive, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
+import AccessRulesEditor from '../../components/AccessRulesEditor.vue'
 import FieldRulesEditor from '../../components/FieldRulesEditor.vue'
 import FormFields from '../../components/FormFields.vue'
 import HelpTip from '../../components/HelpTip.vue'
@@ -12,7 +13,7 @@ import { apiNameFromLabel } from '../../labels'
 import { docs } from '../../help'
 import { useUnsavedGuard } from '../../unsaved'
 import {
-  ENCRYPTABLE, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
+  ENCRYPTABLE, type AccessRule, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
   type FormSummary, type LookupChoices, type PaymentPlugin,
 } from '../../types'
 
@@ -24,10 +25,8 @@ const slug = ref('')
 const slugTouched = ref(false)
 const isActive = ref(true)
 const entries = ref(0)
-/** Profiles, by id, whose people see and process the entries. */
-const entryProfiles = ref<string[]>([])
-const profiles = ref<{ id: string; name: string }[]>([])
-api.get<{ id: string; name: string }[]>('/admin/profiles').then((list) => { profiles.value = list })
+/** The rules that share the entries with groups. */
+const accessRules = ref<AccessRule[]>([])
 const definition = ref<FormDefinition>(blankDefinition())
 const error = ref('')
 const saved = ref(false)
@@ -67,8 +66,26 @@ async function copyEmbed() {
 
 const { markSaved } = useUnsavedGuard(() => ({
   name: name.value, slug: slug.value, isActive: isActive.value, definition: definition.value,
-  entryProfiles: entryProfiles.value,
+  accessRules: accessRules.value,
 }))
+
+/** What an access rule can filter entries on: their status, when they
+ *  were sent, and each question but repeating ones, a calculation as the
+ *  kind of value it gives. */
+const ruleFields = computed<FieldDef[]>(() => [
+  {
+    apiName: 'status', label: 'Status', type: 'picklist',
+    picklistValues: definition.value.statuses.filter((v) => v.trim()).map((v) => ({ value: v, label: v, active: true })),
+  } as FieldDef,
+  { apiName: 'submittedAt', label: 'Submitted', type: 'datetime' } as FieldDef,
+  ...definition.value.sections.flatMap((s) => s.fields)
+    .filter((q) => q.type !== 'repeat' && q.apiName)
+    .map((q) => ({
+      ...q,
+      label: q.label || q.apiName,
+      type: q.type === 'formula' ? (q.formulaReturnType ?? 'number') : q.type,
+    }) as FieldDef),
+])
 
 const namesOf = (d: FormDefinition) =>
   new Set(d.sections.flatMap((s) => s.fields.flatMap((q) => [q.apiName, ...(q.fields ?? []).map((c) => `${q.apiName}.${c.apiName}`)])))
@@ -187,7 +204,7 @@ async function load() {
   error.value = ''
   if (isNew.value) {
     definition.value = blankDefinition()
-    entryProfiles.value = []
+    accessRules.value = []
     savedNames.value = new Set()
   } else {
     const form = await api.get<FormSummary>(`/admin/forms/${route.params.id}`)
@@ -196,7 +213,7 @@ async function load() {
     slugTouched.value = true
     isActive.value = form.isActive
     entries.value = form.entries
-    entryProfiles.value = [...(form.entryProfiles ?? [])]
+    accessRules.value = JSON.parse(JSON.stringify(form.accessRules ?? []))
     definition.value = JSON.parse(JSON.stringify(form.definition))
     savedNames.value = namesOf(form.definition)
   }
@@ -329,7 +346,7 @@ async function save() {
   error.value = ''
   saved.value = false
   try {
-    const body = { name: name.value, slug: slug.value, isActive: isActive.value, entryProfiles: entryProfiles.value, definition: cleaned() }
+    const body = { name: name.value, slug: slug.value, isActive: isActive.value, accessRules: accessRules.value, definition: cleaned() }
     const form = isNew.value
       ? await api.post<FormSummary>('/admin/forms', body)
       : await api.put<FormSummary>(`/admin/forms/${route.params.id}`, body)
@@ -567,17 +584,7 @@ watch(() => route.params.id, () => {
     <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">Add a status</button>
   </div></div>
 
-  <div class="card"><div class="card-body">
-    <div class="section-title">
-      Who sees entries
-      <HelpTip text="Administrators always see every form's entries. People in the profiles ticked here also see this form's entries under Form entries, change their status and report on them. Only administrators delete entries. Answers to encrypted questions are shown to them too." label="Help for who sees entries" />
-    </div>
-    <div v-if="!profiles.length" class="muted">There are no profiles yet. Add one in <router-link to="/admin/profiles">Setup › Profiles</router-link>.</div>
-    <label v-for="p in profiles" :key="p.id" class="form-check">
-      <input class="form-check-input" type="checkbox" :value="p.id" v-model="entryProfiles" />
-      {{ p.name }}
-    </label>
-  </div></div>
+  <AccessRulesEditor v-model="accessRules" :fields="ruleFields" />
 
   <div class="card"><div class="card-body">
     <div class="section-title">

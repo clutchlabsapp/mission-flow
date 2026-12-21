@@ -162,8 +162,9 @@ heading after its record. Calculated answers are plain columns here. Filter,
 summarize, and total them like any other.
 
 Only administrators and the
-[profiles that see the form's entries](forms.md#who-sees-entries) can open a
-view over form entries, whoever it's shared with, and it can't be an object's
+[groups the form shares entries with](forms.md#who-sees-entries) can open a
+view over form entries, whoever it's shared with. Each person sees only the
+entries shared with them, and it can't be an object's
 default. A form with more than 50,000 entries is too big to report on.
 
 ## Who can see a view

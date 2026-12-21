@@ -605,8 +605,9 @@ export interface FormSummary {
   definition: FormDefinition
   isActive: boolean
   entries: number
-  /** Profiles, by id, whose people see and process the entries. */
-  entryProfiles: string[]
+  /** The rules that share the entries with groups. Without one, only
+   *  administrators see them. */
+  accessRules: AccessRule[]
   updatedAt?: string
 }
 
@@ -619,6 +620,8 @@ export interface FormEntry {
   submittedAt: string
   updatedAt?: string
   updatedBy?: string
+  /** What the viewer may do with it: read, or also change its status. */
+  access: 'read' | 'edit'
 }
 
 /** A help page as the list shows it, in reading order. */

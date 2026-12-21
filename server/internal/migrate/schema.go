@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, userLanguage}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage}
 }
 
 func timestamps() []Column {
@@ -820,10 +820,18 @@ var pluginConnections = Migration{Name: "0019_plugin_connections", Prepare: func
 		AddColumnSQL("plugins", Column{Name: "is_enabled", Type: Bool, Required: true, Default: "TRUE"}, tx.DB.Flavor))
 }}
 
+// formAccessRules replaces the profiles that see a form's entries with
+// access rules, which share them with groups, all or some, read or edit.
+var formAccessRules = Migration{Name: "0020_form_access_rules", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx,
+		AddColumnSQL("forms", Column{Name: "access_rules", Type: JSON, Required: true, Default: "'[]'"}, tx.DB.Flavor),
+		"ALTER TABLE forms DROP COLUMN entry_profiles")
+}}
+
 // userLanguage lets each person choose which language the interface is in.
 // NULL is not choosing: the browser's own setting decides, which is what
 // everyone did before this column existed. The words themselves are in the
 // app, not the database, so nothing here refers to a row that could go away.
-var userLanguage = Migration{Name: "0020_user_language", Prepare: func(ctx context.Context, tx *Tx) error {
+var userLanguage = Migration{Name: "0021_user_language", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("users", Column{Name: "language", Type: Text}, tx.DB.Flavor))
 }}
