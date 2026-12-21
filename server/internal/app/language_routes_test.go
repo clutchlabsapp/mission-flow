@@ -68,7 +68,6 @@ func TestLanguageRoutes(t *testing.T) {
 	if me.Language != "en" {
 		t.Errorf("chose = %+v", me)
 	}
-	// Blank is not choosing: the browser's own setting decides again.
 	// Blank is not choosing: the browser's own setting decides again. A fresh
 	// reader each time, since a key the app leaves out of its answer is one
 	// that would otherwise keep its previous value here.
@@ -94,5 +93,23 @@ func TestLanguageRoutes(t *testing.T) {
 	callAs(t, a, admin, "PUT", "/api/admin/languages", `{"offered":[{"code":"en","label":"English","enabled":true}]}`, &listed)
 	if w := callAs(t, a, standardUser, "GET", "/api/auth/me", "", nil); w.Code != http.StatusOK {
 		t.Errorf("still signed in = %d", w.Code)
+	}
+	// An administrator can also choose it for someone else, from the same list:
+	// a language nobody may pick is refused, blank hands the screen back to their
+	// browser, and the name they read the app in is audited with the rest.
+	var bob store.PublicUser
+	callAs(t, a, admin, "POST", "/api/admin/users", `{"email":"bob@x.org","name":"Bob","password":"long enough pw"}`, &bob)
+	if w := callAs(t, a, admin, "PATCH", "/api/admin/users/"+bob.ID, `{"language":"es"}`, nil); w.Code != http.StatusBadRequest {
+		t.Errorf("withdrawn = %d", w.Code)
+	}
+	me = store.PublicUser{}
+	callAs(t, a, admin, "PATCH", "/api/admin/users/"+bob.ID, `{"language":" en "}`, &me)
+	if me.Language != "en" {
+		t.Errorf("admin chose = %+v", me)
+	}
+	me = store.PublicUser{}
+	callAs(t, a, admin, "PATCH", "/api/admin/users/"+bob.ID, `{"language":"  "}`, &me)
+	if me.Language != "" {
+		t.Errorf("admin cleared = %+v", me)
 	}
 }

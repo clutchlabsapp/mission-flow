@@ -152,6 +152,7 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		IsAdmin   *bool      `json:"isAdmin"`
 		IsActive  *bool      `json:"isActive"`
 		ProfileID optionalID `json:"profileId"`
+		Language  *string    `json:"language"`
 	}
 	if err := api.Decode(r, &input); err != nil {
 		return nil, err
@@ -218,6 +219,15 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		user.IsActive = *input.IsActive
 		changed["isActive"] = user.IsActive
 		signOut = signOut || !user.IsActive
+	}
+	// Which language someone reads is the administrator's to set as well as
+	// the person's own, and it is held to the same list the picker offers.
+	if input.Language != nil {
+		code := strings.TrimSpace(*input.Language)
+		if code != "" && !store.OffersLanguage(r.Context(), a.DB, code) {
+			return nil, api.Fail(http.StatusBadRequest, "Choose a language this app offers")
+		}
+		user.Language, changed["language"] = code, code
 	}
 	if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
 		return nil, err
