@@ -9,11 +9,27 @@ export interface ApiError extends Error {
  *  browser refuses a cookie-carrying request to an API open to every site. */
 export const apiConfig: { base: string; credentials: RequestCredentials } = { base: '/api', credentials: 'include' }
 
+/** The language the app has settled on, sent on every call as X-Language so
+ *  the server answers with the same words the person is reading. Held here
+ *  rather than read from the language module, so the API and that module do
+ *  not depend on each other: whoever settles the language tells the API. Blank
+ *  means not told, which the server leaves to the browser. */
+export const languageHeader: { code: string } = { code: '' }
+
+/** The headers one call carries: the body's type when there is a body, and
+ *  the language the app reads when it has one. */
+function headersFor(body: unknown): Record<string, string> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (languageHeader.code) headers['X-Language'] = languageHeader.code
+  return headers
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${apiConfig.base}${path}`, {
     method,
     credentials: apiConfig.credentials,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: headersFor(body),
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.status === 204) return undefined as T
@@ -34,7 +50,7 @@ async function download(method: string, path: string, body: unknown, fallback: s
   const res = await fetch(`${apiConfig.base}${path}`, {
     method,
     credentials: apiConfig.credentials,
-    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    headers: headersFor(body),
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!res.ok) {

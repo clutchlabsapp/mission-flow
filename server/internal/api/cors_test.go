@@ -10,7 +10,7 @@ func TestCORSAllowsAnyOriginWithoutCredentials(t *testing.T) {
 	}
 	for header, want := range map[string]string{
 		"Access-Control-Allow-Origin":  "*",
-		"Access-Control-Allow-Headers": "accept, authorization, content-type, origin, x-requested-with",
+		"Access-Control-Allow-Headers": "accept, authorization, content-type, origin, x-language, x-requested-with",
 		"Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
 		"Access-Control-Max-Age":       "600",
 	} {
