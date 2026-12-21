@@ -1,29 +1,42 @@
 ## Contents
 
-- [the arts center's {SIZE} run](#the-arts-centers-size-run)
-- [building and filling a term](#building-and-filling-a-term)
-- [a grant from application to final report](#a-grant-from-application-to-final-report)
-- [a member signs up for a class at a discount](#a-member-signs-up-for-a-class-at-a-discount)
-- [the front desk reads the dashboards](#the-front-desk-reads-the-dashboards)
-- [a course keeps its first and last enrollment](#a-course-keeps-its-first-and-last-enrollment)
-- [the exhibition team reads the season records](#the-exhibition-team-reads-the-season-records)
-- [a gift shop order is paid for online](#a-gift-shop-order-is-paid-for-online)
-- [an admin sets up the arts center](#an-admin-sets-up-the-arts-center)
-- [the food bank's {SIZE} run](#the-food-banks-size-run)
-- [a new household gets food on their first visit](#a-new-household-gets-food-on-their-first-visit)
-- [a holiday food drive](#a-holiday-food-drive)
-- [a volunteer shift from signup to hours](#a-volunteer-shift-from-signup-to-hours)
-- [a deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
-- [a household keeps its first site and last pounds](#a-household-keeps-its-first-site-and-last-pounds)
-- [user groups share the heavy loads](#user-groups-share-the-heavy-loads)
-- [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
-- [the mentoring program's {SIZE} run](#the-mentoring-programs-size-run)
-- [the youth who has waited longest is matched](#the-youth-who-has-waited-longest-is-matched)
-- [a mentor applies and is approved](#a-mentor-applies-and-is-approved)
-- [a month of check-ins with a safety flag](#a-month-of-check-ins-with-a-safety-flag)
-- [a match keeps its own history](#a-match-keeps-its-own-history)
-- [the recruitment checkers read the match file](#the-recruitment-checkers-read-the-match-file)
-- [an admin sets up the mentoring program](#an-admin-sets-up-the-mentoring-program)
+- [models/arts-center](#modelsarts-center)
+  - [the arts center's {SIZE} run](#the-arts-centers-size-run)
+  - [an admin sets up the arts center](#an-admin-sets-up-the-arts-center)
+- [models/arts-center/processes](#modelsarts-centerprocesses)
+  - [building and filling a term](#building-and-filling-a-term)
+  - [a course fills, one drops out and the waitlist moves up](#a-course-fills-one-drops-out-and-the-waitlist-moves-up)
+  - [the front desk reads the dashboards](#the-front-desk-reads-the-dashboards)
+  - [a course keeps its first and last enrollment](#a-course-keeps-its-first-and-last-enrollment)
+  - [a gift shop order is paid for online](#a-gift-shop-order-is-paid-for-online)
+  - [a grant from application to final report](#a-grant-from-application-to-final-report)
+  - [a new member’s paperwork, from confirmation to their files](#a-new-members-paperwork-from-confirmation-to-their-files)
+  - [a member signs up for a class at a discount](#a-member-signs-up-for-a-class-at-a-discount)
+  - [the exhibition team reads the season records](#the-exhibition-team-reads-the-season-records)
+- [models/food-bank](#modelsfood-bank)
+  - [the food bank's {SIZE} run](#the-food-banks-size-run)
+  - [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
+- [models/food-bank/processes](#modelsfood-bankprocesses)
+  - [a new household gets food on their first visit](#a-new-household-gets-food-on-their-first-visit)
+  - [user groups share the heavy loads](#user-groups-share-the-heavy-loads)
+  - [a holiday food drive](#a-holiday-food-drive)
+  - [a household keeps its first site and last pounds](#a-household-keeps-its-first-site-and-last-pounds)
+  - [a household’s year at the pantry](#a-households-year-at-the-pantry)
+  - [a deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
+  - [a volunteer shift from signup to hours](#a-volunteer-shift-from-signup-to-hours)
+- [models/youth-mentoring](#modelsyouth-mentoring)
+  - [the mentoring program's {SIZE} run](#the-mentoring-programs-size-run)
+  - [an admin sets up the mentoring program](#an-admin-sets-up-the-mentoring-program)
+- [models/youth-mentoring/processes](#modelsyouth-mentoringprocesses)
+  - [a mentor’s application file](#a-mentors-application-file)
+  - [the recruitment checkers read the match file](#the-recruitment-checkers-read-the-match-file)
+  - [a match keeps its own history](#a-match-keeps-its-own-history)
+  - [the youth who has waited longest is matched](#the-youth-who-has-waited-longest-is-matched)
+  - [a match’s numbers keep themselves](#a-matchs-numbers-keep-themselves)
+  - [a mentor applies and is approved](#a-mentor-applies-and-is-approved)
+  - [a month of check-ins with a safety flag](#a-month-of-check-ins-with-a-safety-flag)
+
+# models/arts-center
 
 ## the arts center's {SIZE} run
 
@@ -69,6 +82,68 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## an admin sets up the arts center
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
+T_2["objects, fields and layouts"]:::act
+T_3["profiles and users"]:::act
+T_4["user groups"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["access rules on private objects"]:::act
+T_6["email accounts"]:::act
+T_7["views and dashboards"]:::act
+T_8["public forms"]:::act
+T_9["home pages and sidebars"]:::act
+T_10["first day: plans, this term and its courses"]:::act
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["each person signs in to their own home page and sidebar"]:::act
+T_12["Snapshot org"]:::act
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+# models/arts-center/processes
+
 ## building and filling a term
 
 ```mermaid
@@ -104,6 +179,197 @@ T_5 --> T_e
 end
 T_r0 ~~~ T_r1
 end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a course fills, one drops out and the waitlist moves up
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["async function courseShows(id: string, want: { enrolled: number; waitlisted: nu…"]:::act
+T_2["the education director adds the course"]:::act
+T_3["front desk fills it and starts a waitlist"]:::act
+T_4["student {leaving + 1} drops out"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the first on the waitlist takes the place"]:::act
+T_6["the education director sees it full in Course fill"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## the front desk reads the dashboards
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["Sign in (FRONT_DESK, PASSWORD)"]:::act
+T_2["front desk sells a membership that ends within the month"]:::act
+T_3["front desk puts a student in or on the waitlist for a course"]:::act
+T_4["front desk is offered only the two dashboards their profile shares"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the Membership dashboard counts the membership that ends soon"]:::act
+T_6["the Classes dashboard counts the waitlist"]:::act
+T_7["the money tile on the Membership dashboard refuses the front desk"]:::act
+T_8["the development director gets that tile, and the same figure elsewhere"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a course keeps its first and last enrollment
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["async function courseShows(id: string, want: { first: string; paid: number | st…"]:::act
+T_2["async function enroll(seat: Seat, on: string | undefined, status = 'Enrolled'):…"]:::act
+T_3["Sign in (EDUCATION, PASSWORD)"]:::act
+T_4["education director opens a course nobody has taken"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["three people enroll, out of date order"]:::act
+T_6["an enrollment with no date is passed over"]:::act
+T_7["two enrollments share the oldest date: the one made first stays first"]:::act
+T_8["two share the newest date: the one made later becomes last"]:::act
+T_9["the front desk reads the same two figures"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a gift shop order is paid for online
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["an administrator adds the item and the order page"]:::act
+subgraph T_2["↻ For each who in FRONT_DESK"]
+direction LR
+T_2_0["{who.name} logs a delivery of {deliveries[i]}"]:::act
+T_2_0 -->|"next who"| T_2_0
+end
+T_3["the item adds up both deliveries"]:::act
+T_4["Skip test"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2_0
+T_2_0 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the administrator connects Square"]:::act
+T_6["a customer orders {half} on the order page and pays on Square"]:::act
+T_7["the front desk sees the payment and logs the order"]:::act
+T_8["the item shows what was sold and what is left"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
@@ -155,6 +421,45 @@ end
 T_r0 ~~~ T_r1
 end
 style T_3 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a new member’s paperwork, from confirmation to their files
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["visitors join online at /f/join"]:::act
+T_2["each gets a confirmation email"]:::act
+T_3["front desk signs the member up and files their Join PDF"]:::act
+T_4["front desk prints the day’s other joins as one PDF"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
@@ -219,94 +524,6 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
-## the front desk reads the dashboards
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["the front desk sells a {plan.name} membership ending in {endsIn} days"]:::act
-T_2["the front desk puts a student in or on the waitlist for {course.title}"]:::act
-T_3["the front desk is offered only the two dashboards their profile shares"]:::chk
-T_4["the Membership dashboard counts the membership that ends soon"]:::chk
-T_5["the Classes dashboard counts the waitlist"]:::chk
-T_6["the money tile on the Membership dashboard refuses the front desk"]:::chk
-T_7["the development director gets that tile, and the same figure elsewhere"]:::chk
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_5
-T_5 --> T_6
-T_6 --> T_7
-T_7 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## a course keeps its first and last enrollment
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["education director opens a course nobody has taken"]:::act
-T_2["three people enroll, out of date order"]:::act
-T_3["an enrollment with no date is passed over"]:::chk
-T_4["two enrollments share the oldest date: the one made first stays first"]:::act
-T_5["two share the newest date: the one made later becomes last"]:::act
-T_6["the front desk reads the same two figures"]:::chk
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_5
-T_5 --> T_6
-T_6 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
 ## the exhibition team reads the season records
 
 ```mermaid
@@ -322,10 +539,10 @@ subgraph T_r0[" "]
 direction LR
 T_s((Start)):::ends
 T_0["Set timeout test"]:::act
-T_1["the education director logs two exhibitions, one under the line"]:::act
-T_2["the development director reads the big one through the group inside"]:::chk
-T_3["the front desk, in no group, reads neither"]:::chk
-T_4["a rule for the team alone brings the smaller one"]:::act
+T_1["async function showsRecord(title: string, id: string, attendance: number) { awa…"]:::act
+T_2["async function hidesRecord(title: string, id: string) { const rows = await sear…"]:::act
+T_3["async function reads(email: string, visible: boolean[]) { await signIn(page, em…"]:::act
+T_4["the education director logs two exhibitions, one under the line"]:::act
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
@@ -336,7 +553,13 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
+T_5["the development director reads the big one through the group inside"]:::act
+T_6["the front desk, in no group, reads neither"]:::act
+T_7["a rule for the team alone brings the smaller one"]:::act
 T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
 end
 T_r0 ~~~ T_r1
 end
@@ -346,113 +569,7 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
-## a gift shop order is paid for online
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["an administrator adds the item and the order page"]:::act
-subgraph T_2["↻ For each who in FRONT_DESK"]
-direction LR
-T_2_0["{who.name} logs a delivery of {deliveries[i]}"]:::act
-T_2_0 -->|"next who"| T_2_0
-end
-T_3["the item adds up both deliveries"]:::act
-T_4["Skip test"]:::act
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2_0
-T_2_0 --> T_3
-T_3 --> T_4
-T_4 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_5["the administrator connects Square"]:::act
-T_6["a customer orders {half} on the order page and pays on Square"]:::act
-T_7["the front desk sees the payment and logs the order"]:::act
-T_8["the item shows what was sold and what is left"]:::act
-T_e((Pass)):::ends
-T_5 --> T_6
-T_6 --> T_7
-T_7 --> T_8
-T_8 --> T_e
-end
-T_r0 ~~~ T_r1
-end
-style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## an admin sets up the arts center
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
-T_2["objects, fields and layouts"]:::act
-T_3["profiles and users"]:::act
-T_4["email accounts"]:::act
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_5["views and dashboards"]:::act
-T_6["public forms"]:::act
-T_7["home pages and sidebars"]:::act
-T_8["first day: plans, this term and its courses"]:::act
-T_9["each person signs in to their own home page and sidebar"]:::act
-T_10["Snapshot org"]:::act
-T_turn1(("↴")):::turn
-T_5 --> T_6
-T_6 --> T_7
-T_7 --> T_8
-T_8 --> T_9
-T_9 --> T_10
-T_10 --> T_turn1
-end
-subgraph T_r2[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1 ~~~ T_r2
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T_r2 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
+# models/food-bank
 
 ## the food bank's {SIZE} run
 
@@ -497,6 +614,68 @@ style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
+
+## an admin sets up the food bank
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
+T_2["objects, fields and layouts"]:::act
+T_3["profiles and users"]:::act
+T_4["user groups"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["access rules on private objects"]:::act
+T_6["email accounts"]:::act
+T_7["views and dashboards"]:::act
+T_8["public forms"]:::act
+T_9["home pages and sidebars"]:::act
+T_10["first day: agencies, sites and shifts"]:::act
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["each person signs in to their own home page and sidebar"]:::act
+T_12["Snapshot org"]:::act
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+# models/food-bank/processes
 
 ## a new household gets food on their first visit
 
@@ -545,6 +724,49 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## user groups share the heavy loads
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["async function showsLoad(load: Load, id: string) { await open(page, #96;/o/foodDon…"]:::act
+T_2["async function hidesLoad(load: Load, id: string) { const rows = await search(pa…"]:::act
+T_3["the warehouse lead logs a load over the line and one under it"]:::act
+T_4["the group members read the heavy load and not the light one"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the intake coordinator, in no group, reads neither load"]:::act
+T_6["switching the rule off hides the heavy load from the groups"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## a holiday food drive
 
 ```mermaid
@@ -584,6 +806,141 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## a household keeps its first site and last pounds
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["async function householdShows(id: string, want: { firstSite: string; lastPounds…"]:::act
+T_2["intake registers the household and one not served yet"]:::act
+T_3["a volunteer logs two visits, the older one second"]:::act
+T_4["the household page picks the earliest site and the latest pounds"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["a visit today moves the last pounds"]:::act
+T_6["a paper log visit from further back moves the first site"]:::act
+T_7["development staff read the same two figures"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a household’s year at the pantry
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["async function householdShows(id: string, visits: { date: Date; pounds: number …"]:::act
+T_2["they pre-register at /f/register"]:::act
+T_3["intake registers them and files their pre-registration PDF"]:::act
+T_4["volunteers record last December’s visit and this year’s"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["intake spots the visit entered twice"]:::act
+T_6["the admin deletes the extra visit"]:::act
+T_7["intake sees the household’s year add up"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a deleted food load comes back from the recycle bin
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the view and the bin are counted before anything is logged"]:::act
+T_1["the warehouse lead logs two loads"]:::act
+T_2["the warehouse lead can edit a load but not delete it"]:::act
+T_3["the administrator deletes both loads, one of them by mistake"]:::act
+T_4["the bin lists both deletes, newest first"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the administrator restores the mistaken load"]:::act
+T_6["the other load is thrown away for good"]:::act
+T_7["the pounds in the view are the restored load alone"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## a volunteer shift from signup to hours
 
 ```mermaid
@@ -614,205 +971,24 @@ end
 subgraph T_r1[" "]
 direction LR
 T_5["the coordinator calls volunteers to fill each short shift"]:::act
-T_6["after the shifts the coordinator marks who came"]:::act
-T_7["the director sees the hours"]:::act
+T_6["a full shift drops off the Unfilled shifts view"]:::act
+T_7["after the shifts the coordinator marks who came"]:::act
+T_8["the director sees the hours"]:::act
 T_e((Pass)):::ends
-T_5 --> T_6
-T_6 --> T_7
-T_7 --> T_e
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## a deleted food load comes back from the recycle bin
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_0a["the view and the bin are counted before anything is logged"]:::act
-T_1["the warehouse lead logs {loads.length} loads"]:::act
-T_2["the warehouse lead can edit a load but not delete it"]:::chk
-T_3["the admin deletes both loads, one of them by mistake"]:::act
-T_4["the bin lists both deletes, newest first"]:::chk
-T_5["the admin restores the mistaken load"]:::act
-T_6["the other load is thrown away for good"]:::act
-T_7["the pounds in the view are the restored load alone"]:::chk
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_0a
-T_0a --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_5
-T_5 --> T_6
-T_6 --> T_7
-T_7 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## a household keeps its first site and last pounds
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["intake registers the household and one not served yet"]:::act
-T_2["a volunteer logs two visits, the older one second"]:::act
-T_3["the household page picks the earliest site and the latest pounds"]:::chk
-T_4["a visit today moves the last pounds"]:::act
-T_5["a paper log visit from further back moves the first site"]:::act
-T_6["development staff read the same two figures"]:::chk
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_5
-T_5 --> T_6
-T_6 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## user groups share the heavy loads
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["the warehouse lead logs a load over the line and one under it"]:::act
-T_2["the group members read the heavy load and not the light one"]:::chk
-T_3["the intake coordinator, in no group, reads neither load"]:::chk
-T_4["switching the rule off hides the heavy load from the groups"]:::act
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## an admin sets up the food bank
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
-T_2["objects, fields and layouts"]:::act
-T_3["profiles and users"]:::act
-T_4["email accounts"]:::act
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_5["views and dashboards"]:::act
-T_6["public forms"]:::act
-T_7["home pages and sidebars"]:::act
-T_8["first day: agencies, sites and shifts"]:::act
-T_9["each person signs in to their own home page and sidebar"]:::act
-T_10["Snapshot org"]:::act
-T_turn1(("↴")):::turn
 T_5 --> T_6
 T_6 --> T_7
 T_7 --> T_8
-T_8 --> T_9
-T_9 --> T_10
-T_10 --> T_turn1
+T_8 --> T_e
 end
-subgraph T_r2[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1 ~~~ T_r2
+T_r0 ~~~ T_r1
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T_r2 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
+
+# models/youth-mentoring
 
 ## the mentoring program's {SIZE} run
 
@@ -842,6 +1018,197 @@ T_2 --> T_3
 T_3 --> T_e
 end
 style T_1 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin sets up the mentoring program
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
+T_2["objects, fields and layouts"]:::act
+T_3["profiles and users"]:::act
+T_4["user groups"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["access rules on private objects"]:::act
+T_6["email accounts"]:::act
+T_7["views and dashboards"]:::act
+T_8["public forms"]:::act
+T_9["home pages and sidebars"]:::act
+T_10["first day: schools, cleared mentors, waiting youth and running matches"]:::act
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["each person signs in to their own home page and sidebar"]:::act
+T_12["Snapshot org"]:::act
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+# models/youth-mentoring/processes
+
+## a mentor’s application file
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["recruitment fills in their pronouns on My account"]:::act
+T_2["a mentor applies at /f/mentor"]:::act
+T_3["the admin sees the confirmation went out, and the coordinator’s pronouns"]:::act
+T_4["recruitment takes the application and files its PDF"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["recruitment notes how the mentor wants to be addressed"]:::act
+T_6["the checks come back, one failing and run again"]:::act
+T_7["recruitment approves them, cleared until the first check runs out"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## the recruitment checkers read the match file
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the program manager matches the youth at the top of the waiting list"]:::act
+T_2["async function checkerReads() { await signIn(page, RECRUITER, PASSWORD) await o…"]:::act
+T_3["async function specialistSeesNothing() { await signIn(page, left.email, PASSWOR…"]:::act
+T_4["the checker reads it through the group inside, the specialist does not"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the manager sees the match on hold"]:::act
+T_6["the specialist reads none of it after the hold"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a match keeps its own history
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["the manager enrols a young person and matches them"]:::act
+T_2["the admin hands it over, the specialist checks in, the manager closes it"]:::act
+T_3["the match reads as closed"]:::act
+T_4["the match tells back every change, newest first"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the young person keeps their own history, not the match's"]:::act
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -876,6 +1243,47 @@ end
 subgraph T_r1[" "]
 direction LR
 T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a match’s numbers keep themselves
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Set timeout test"]:::act
+T_1["{specialist.name} logs the match’s check-ins"]:::act
+T_2["the match shows its count, latest date and hours this year"]:::act
+T_3["{mentor.full}’s clearance lapses"]:::act
+T_4["{otherSpecialist.name} cannot log a check-in for {otherName}"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["recruitment renews the clearance and the check-in goes in"]:::act
+T_e((Pass)):::ends
+T_5 --> T_e
 end
 T_r0 ~~~ T_r1
 end
@@ -979,143 +1387,6 @@ end
 style T_2 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## a match keeps its own history
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["the manager enrols {y.full} and matches them with {mentor.full}"]:::act
-T_2["the admin hands it over to {specialist.name}"]:::act
-T_3["{specialist.name} checks in the pair and the manager closes it as {reason}"]:::act
-T_4["the match reads as closed"]:::chk
-T_5["the match tells back every change, newest first"]:::chk
-T_6["the young person keeps their own history, not the match's"]:::chk
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_5
-T_5 --> T_6
-T_6 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-
-## the recruitment checkers read the match file
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["the program manager matches the youth at the top of the waiting list"]:::act
-T_2["the checker reads it through the group inside, the specialist does not"]:::chk
-T_3["the manager sees the match on hold"]:::act
-T_4["the specialist reads none of it after the hold"]:::chk
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
-linkStyle default stroke:#555555,color:#333333
-```
-## an admin sets up the mentoring program
-
-```mermaid
-%%{init: {"theme": "default"}}%%
-flowchart TB
-classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
-classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
-classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
-subgraph T[" "]
-direction TB
-subgraph T_r0[" "]
-direction LR
-T_s((Start)):::ends
-T_0["Set timeout test"]:::act
-T_1["Sign in (ADMIN.email, ADMIN.password)"]:::act
-T_2["objects, fields and layouts"]:::act
-T_3["profiles and users"]:::act
-T_4["email accounts"]:::act
-T_turn0(("↴")):::turn
-T_s --> T_0
-T_0 --> T_1
-T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
-T_4 --> T_turn0
-end
-subgraph T_r1[" "]
-direction LR
-T_5["views and dashboards"]:::act
-T_6["public forms"]:::act
-T_7["home pages and sidebars"]:::act
-T_8["first day: schools, cleared mentors, waiting youth and running matches"]:::act
-T_9["each person signs in to their own home page and sidebar"]:::act
-T_10["Snapshot org"]:::act
-T_turn1(("↴")):::turn
-T_5 --> T_6
-T_6 --> T_7
-T_7 --> T_8
-T_8 --> T_9
-T_9 --> T_10
-T_10 --> T_turn1
-end
-subgraph T_r2[" "]
-direction LR
-T_e((Pass)):::ends
-end
-T_r0 ~~~ T_r1 ~~~ T_r2
-end
-style T_r0 fill:none,stroke:none
-style T_r1 fill:none,stroke:none
-style T_r2 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
