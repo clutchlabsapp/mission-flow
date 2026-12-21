@@ -147,18 +147,18 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label>Dashboard name <span class="req">*</span></label>
-        <input class="form-control" v-model="name" type="text" maxlength="80" />
+        <label for="dashboard-name">Dashboard name <span class="req">*</span></label>
+        <input id="dashboard-name" class="form-control" v-model="name" type="text" maxlength="80" />
       </div>
       <div class="field">
-        <label>
+        <label for="dashboard-who-can-see-it">
           Who can see it
           <HelpTip
             text="Sharing the dashboard does not share the views on it. Each tile is run as whoever is looking, so a tile whose view they cannot see says so instead of showing a number."
             label="Help for dashboard visibility"
           />
         </label>
-        <select class="form-select" v-model="visibility">
+        <select id="dashboard-who-can-see-it" class="form-select" v-model="visibility">
           <option value="private">Only me</option>
           <option value="shared">Everyone</option>
           <option value="profiles">Chosen profiles</option>
@@ -166,8 +166,8 @@ watch(() => route.params.id, load, { immediate: true })
       </div>
     </div>
     <div class="field">
-      <label>Description</label>
-      <input class="form-control" v-model="description" type="text" />
+      <label for="dashboard-description">Description</label>
+      <input id="dashboard-description" class="form-control" v-model="description" type="text" />
     </div>
     <div v-if="visibility === 'profiles'" class="field">
       <label>Profiles</label>
@@ -195,32 +195,32 @@ watch(() => route.params.id, load, { immediate: true })
     <div v-for="(tile, index) in tiles" :key="tile.id" class="card tile-editor"><div class="card-body">
       <div class="grid cols-3">
         <div class="field">
-          <label>View</label>
-          <select class="form-select" v-model="tile.viewId" @change="onViewChange(tile)">
+          <label for="dashboard-view">View</label>
+          <select id="dashboard-view" class="form-select" v-model="tile.viewId" @change="onViewChange(tile)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
         </div>
         <div class="field">
-          <label>Draw it as</label>
-          <select class="form-select" v-model="tile.kind">
+          <label for="dashboard-draw-it-as">Draw it as</label>
+          <select id="dashboard-draw-it-as" class="form-select" v-model="tile.kind">
             <option v-for="kind in kindsFor(tile)" :key="kind.value" :value="kind.value">{{ kind.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label>Figure</label>
-          <select class="form-select" v-model="tile.measure">
+          <label for="dashboard-figure">Figure</label>
+          <select id="dashboard-figure" class="form-select" v-model="tile.measure">
             <option v-for="measure in measures(tile)" :key="measure.value" :value="measure.value">
               {{ measure.label }}
             </option>
           </select>
         </div>
         <div class="field">
-          <label>Title</label>
-          <input class="form-control" v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
+          <label for="dashboard-title">Title</label>
+          <input id="dashboard-title" class="form-control" v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
         </div>
         <div class="field">
-          <label>Width</label>
-          <select class="form-select" v-model.number="tile.width">
+          <label for="dashboard-width">Width</label>
+          <select id="dashboard-width" class="form-select" v-model.number="tile.width">
             <option :value="1">Quarter</option>
             <option :value="2">Half</option>
             <option :value="3">Three quarters</option>
@@ -228,8 +228,8 @@ watch(() => route.params.id, load, { immediate: true })
           </select>
         </div>
         <div v-if="tile.kind === 'gauge'" class="field">
-          <label>Target <span class="req">*</span></label>
-          <input class="form-control" v-model.number="tile.target as number" type="number" />
+          <label for="dashboard-target">Target <span class="req">*</span></label>
+          <input id="dashboard-target" class="form-control" v-model.number="tile.target as number" type="number" />
         </div>
       </div>
       <div class="btn-row">

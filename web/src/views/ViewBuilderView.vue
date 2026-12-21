@@ -276,8 +276,8 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label>View name <span class="req">*</span></label>
-        <input class="form-control" v-model="name" type="text" />
+        <label for="view-name">View name <span class="req">*</span></label>
+        <input id="view-name" class="form-control" v-model="name" type="text" />
       </div>
       <div class="field">
         <label for="view-source">Reads</label>
@@ -305,8 +305,8 @@ watch(() => route.params.id, load, { immediate: true })
       </select>
     </div>
     <div class="field">
-      <label>Description</label>
-      <input class="form-control" v-model="description" type="text" />
+      <label for="view-description">Description</label>
+      <input id="view-description" class="form-control" v-model="description" type="text" />
     </div>
 
     <p v-if="definition.form" class="help muted">
@@ -314,14 +314,14 @@ watch(() => route.params.id, load, { immediate: true })
     </p>
     <div class="grid cols-2">
       <div class="field">
-        <label>
+        <label for="view-who-can-see-it">
           Who can see it
           <HelpTip
             text="**Only me** keeps the view to yourself. **Everyone** shows it to anyone who can read the object. **Chosen profiles** shows it to the profiles you tick. Administrators can see every view."
             label="Help for visibility"
           />
         </label>
-        <select class="form-select" v-model="visibility">
+        <select id="view-who-can-see-it" class="form-select" v-model="visibility">
           <option value="private">Only me</option>
           <option value="shared">Everyone</option>
           <option value="profiles">Chosen profiles</option>

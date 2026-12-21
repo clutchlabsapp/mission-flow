@@ -298,62 +298,62 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">Properties</div>
       <div class="grid cols-3">
         <div class="field">
-          <label>Label</label>
-          <input class="form-control" v-model="schema.label" />
+          <label for="object-label">Label</label>
+          <input id="object-label" class="form-control" v-model="schema.label" />
         </div>
         <div class="field">
-          <label>Plural label</label>
-          <input class="form-control" v-model="schema.labelPlural" />
+          <label for="object-plural-label">Plural label</label>
+          <input id="object-plural-label" class="form-control" v-model="schema.labelPlural" />
         </div>
         <div class="field">
-          <label>
+          <label for="object-name-field">
             Name field
             <HelpTip
               text="The field that titles a record everywhere it appears: list views, lookups, related lists and page headers. It can be a text, formula or auto-number field, but not a multi-select picklist."
               label="Help for Name field"
             />
           </label>
-          <select class="form-select" v-model="schema.nameField">
+          <select id="object-name-field" class="form-select" v-model="schema.nameField">
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label>
+          <label for="object-sharing-model">
             Sharing model
             <HelpTip
               text="Who can see and edit records **someone else owns**. Private means only the owner; public read lets everyone look; public read/write lets everyone edit. Deleting is stricter everywhere: owners only, unless a profile grants Modify All. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
               label="Help for Sharing model"
             />
           </label>
-          <select class="form-select" v-model="schema.sharingModel">
+          <select id="object-sharing-model" class="form-select" v-model="schema.sharingModel">
             <option value="private">Private (owner only)</option>
             <option value="publicRead">Public read</option>
             <option value="publicReadWrite">Public read/write</option>
           </select>
         </div>
         <div class="field">
-          <label>
+          <label for="object-show-in-navigation">
             Show in navigation
             <HelpTip
               text="Turn this off for junction objects like Membership, which people reach through a related list rather than the left nav. Hidden objects still work everywhere else."
               label="Help for Show in navigation"
             />
           </label>
-          <input class="form-check-input" v-model="schema.showInNavigation" type="checkbox" />
+          <input id="object-show-in-navigation" class="form-check-input" v-model="schema.showInNavigation" type="checkbox" />
         </div>
         <div class="field">
-          <label>
+          <label for="object-navigation-order">
             Navigation order
             <HelpTip
               text="Lower numbers sort first in the left nav. Leave it blank to sort last, alphabetically."
               label="Help for Navigation order"
             />
           </label>
-          <input class="form-control" v-model.number="schema.displayOrder as number" type="number" min="1" />
+          <input id="object-navigation-order" class="form-control" v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
         <div class="field span-all">
-          <label>Description</label>
-          <input class="form-control" v-model="schema.description as string" />
+          <label for="object-description">Description</label>
+          <input id="object-description" class="form-control" v-model="schema.description as string" />
         </div>
       </div>
     </div></div>
@@ -400,40 +400,40 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">{{ editingIndex >= 0 ? 'Edit field' : 'New field' }}</div>
       <div class="grid cols-3">
         <div class="field">
-          <label>API name</label>
-          <input class="form-control" v-model="editingField.apiName" :disabled="editingIndex >= 0" />
+          <label for="object-api-name">API name</label>
+          <input id="object-api-name" class="form-control" v-model="editingField.apiName" :disabled="editingIndex >= 0" />
         </div>
         <div class="field">
-          <label>Label</label>
-          <input class="form-control" v-model="editingField.label" @input="fieldLabelTouched = true" />
+          <label for="object-label-2">Label</label>
+          <input id="object-label-2" class="form-control" v-model="editingField.label" @input="fieldLabelTouched = true" />
         </div>
         <div class="field">
-          <label>
+          <label for="object-type">
             Type
             <HelpTip
               text="A field's type is **permanent** once the field is saved, because stored values were written under its rules. To change type, add a new field and move the data. [Field types](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md)"
               label="Help for Type"
             />
           </label>
-          <select class="form-select" v-model="editingField.type" :disabled="editingIndex >= 0">
+          <select id="object-type" class="form-select" v-model="editingField.type" :disabled="editingIndex >= 0">
             <option v-for="type in fieldTypes" :key="type" :value="type">{{ type }}</option>
           </select>
         </div>
       </div>
       <div class="grid cols-3">
         <div v-if="editingField.type !== 'rollup'" class="field">
-          <label>Required</label>
-          <input class="form-check-input" v-model="editingField.required" type="checkbox" />
+          <label for="object-required">Required</label>
+          <input id="object-required" class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
         <div v-if="editingField.type !== 'repeat'" class="field">
-          <label>
+          <label for="object-indexed">
             Indexed
             <HelpTip
               :text="`Gives this field its own database index, so filtering and sorting on it stops scanning every record of the object. Costs a little on every write. Lookups, unique fields and auto-numbers are always indexed. [Indexing](${'https://github.com/clutchlabsapp/mission-flow/blob/main/docs'}/admin/fields.md)`"
               label="Help for Indexed"
             />
           </label>
-          <input
+          <input id="object-indexed"
             class="form-check-input"
             v-model="editingField.indexed"
             type="checkbox"
@@ -443,24 +443,24 @@ watch(() => route.params.object, load, { immediate: true })
           <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
         </div>
         <div v-if="editingField.type !== 'repeat' && editingField.type !== 'rollup'" class="field">
-          <label>
+          <label for="object-unique">
             Unique
             <HelpTip
               text="Refuses a save when another record already holds the same value. Blank values are always allowed, and formula fields cannot be unique."
               label="Help for Unique"
             />
           </label>
-          <input class="form-check-input" v-model="editingField.unique" type="checkbox" :disabled="editingField.encrypted" />
+          <input id="object-unique" class="form-check-input" v-model="editingField.unique" type="checkbox" :disabled="editingField.encrypted" />
         </div>
         <div v-if="canEncrypt || editingField.encrypted" class="field">
-          <label>
+          <label for="object-encrypted">
             Encrypted
             <HelpTip
               text="Stores the value encrypted with the server's ENCRYPTION_KEY — in the record, its history and the event feed — so a copy of the database alone does not reveal it. People who can see the field read and edit it as usual. **It cannot be searched, filtered, sorted, grouped, totalled, indexed or kept unique.** [Encrypted fields](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#encrypted-fields)"
               label="Help for Encrypted"
             />
           </label>
-          <input
+          <input id="object-encrypted"
             class="form-check-input"
             type="checkbox"
             :checked="!!editingField.encrypted"
@@ -472,14 +472,14 @@ watch(() => route.params.object, load, { immediate: true })
           </div>
         </div>
         <div class="field">
-          <label>
+          <label for="object-help-text">
             Help text
             <HelpTip
               text="Shown to users as a **?** tooltip beside this field, on both the edit form and the detail page. Links are supported: write them as `[label](https://example.org)`."
               label="Help for Help text"
             />
           </label>
-          <input class="form-control" v-model="editingField.helpText as string" />
+          <input id="object-help-text" class="form-control" v-model="editingField.helpText as string" />
         </div>
         <FieldInput
           v-if="hasDefault && (!isPicklist || editingField.picklistValues?.length)"
@@ -487,14 +487,14 @@ watch(() => route.params.object, load, { immediate: true })
           v-model="editingField.defaultValue"
         />
         <div v-if="editingField.type !== 'formula'" class="field">
-          <label>
+          <label for="object-track-history">
             Track history
             <HelpTip
               text="Keeps every change to this field — old value, new value, who and when — on the record's History list, permanently. On by default: untracked history cannot be recovered later. Turn it off for fields that change constantly and nobody audits."
               label="Help for Track history"
             />
           </label>
-          <input
+          <input id="object-track-history"
             class="form-check-input"
             type="checkbox"
             :checked="editingField.trackHistory !== false"
@@ -517,40 +517,40 @@ watch(() => route.params.object, load, { immediate: true })
 
       <div v-if="editingField.type === 'reference'" class="grid cols-3">
         <div class="field">
-          <label>References</label>
-          <select class="form-select" v-model="editingField.referenceTo as string">
+          <label for="object-references">References</label>
+          <select id="object-references" class="form-select" v-model="editingField.referenceTo as string">
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label>
+          <label for="object-on-parent-delete">
             On parent delete
             <HelpTip
               text="What happens to **this** record when the record it points at is deleted. Clear the lookup keeps this record; delete these records suits junctions like Membership; block the delete protects history like Transactions. [Relationships](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/relationships.md)"
               label="Help for On parent delete"
             />
           </label>
-          <select class="form-select" v-model="editingField.deleteConstraint as string">
+          <select id="object-on-parent-delete" class="form-select" v-model="editingField.deleteConstraint as string">
             <option value="setNull">Clear the lookup</option>
             <option value="cascade">Delete these records</option>
             <option value="restrict">Block the delete</option>
           </select>
         </div>
         <div class="field">
-          <label>Relationship name</label>
-          <input class="form-control" v-model="editingField.relationshipName as string" />
+          <label for="object-relationship-name">Relationship name</label>
+          <input id="object-relationship-name" class="form-control" v-model="editingField.relationshipName as string" />
         </div>
       </div>
 
       <div v-if="editingField.type === 'formula'" class="field">
-        <label>
+        <label for="object-formula">
           Formula
           <HelpTip
             text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Every function, with examples](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md#functions)"
             label="Help for Formula"
           />
         </label>
-        <input class="form-control" v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
+        <input id="object-formula" class="form-control" v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
         <div class="btn-row" style="margin-top: 8px">
           <button class="btn btn-outline-secondary" type="button" @click="checkFormula">Check syntax</button>
           <span
@@ -659,49 +659,49 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">{{ ruleIndex >= 0 ? 'Edit rule' : 'New rule' }}</div>
       <div class="grid cols-2">
         <div class="field">
-          <label>API name</label>
-          <input class="form-control" v-model="editingRule.apiName" />
+          <label for="object-api-name-2">API name</label>
+          <input id="object-api-name-2" class="form-control" v-model="editingRule.apiName" />
         </div>
         <div class="field">
-          <label>Label</label>
-          <input class="form-control" v-model="editingRule.label" @input="ruleLabelTouched = true" />
+          <label for="object-label-3">Label</label>
+          <input id="object-label-3" class="form-control" v-model="editingRule.label" @input="ruleLabelTouched = true" />
         </div>
       </div>
       <div class="field">
-        <label>
+        <label for="object-condition-the-save-is-blocked-when-this-is-true">
           Condition — the save is blocked when this is true
           <HelpTip
             text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. A rule can read through lookups, `initiative.status`, whoever is saving. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
             label="Help for Condition"
           />
         </label>
-        <input class="form-control" v-model="editingRule.condition" placeholder='amount <= 0' />
+        <input id="object-condition-the-save-is-blocked-when-this-is-true" class="form-control" v-model="editingRule.condition" placeholder='amount <= 0' />
         <div v-if="ruleCheck" class="help" :style="{ color: ruleCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }">
           {{ ruleCheck.valid ? 'Expression is valid' : ruleCheck.error }}
         </div>
       </div>
       <div class="grid cols-2">
         <div class="field">
-          <label>Error message</label>
-          <input class="form-control" v-model="editingRule.errorMessage" />
+          <label for="object-error-message">Error message</label>
+          <input id="object-error-message" class="form-control" v-model="editingRule.errorMessage" />
         </div>
         <div class="field">
-          <label>
+          <label for="object-show-error-on-field">
             Show error on field
             <HelpTip
               text="Attaches the message to one field so the form highlights it. Leave it on Whole record for a rule that spans several fields."
               label="Help for Show error on field"
             />
           </label>
-          <select class="form-select" v-model="editingRule.errorField as string">
+          <select id="object-show-error-on-field" class="form-select" v-model="editingRule.errorField as string">
             <option :value="null">Whole record</option>
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
       </div>
       <div class="field">
-        <label>Active</label>
-        <input class="form-check-input" v-model="editingRule.active" type="checkbox" />
+        <label for="object-active">Active</label>
+        <input id="object-active" class="form-check-input" v-model="editingRule.active" type="checkbox" />
       </div>
       <div class="btn-row">
         <button class="btn btn-outline-secondary" @click="checkCondition">Check syntax</button>

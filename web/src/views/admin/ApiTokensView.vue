@@ -118,18 +118,18 @@ onMounted(load)
     <div class="section-title">New token</div>
     <div class="grid cols-3">
       <div class="field">
-        <label>Name <span class="req">*</span></label>
-        <input class="form-control" v-model="draft.name" placeholder="Windmill" />
+        <label for="token-name">Name <span class="req">*</span></label>
+        <input id="token-name" class="form-control" v-model="draft.name" placeholder="Windmill" />
       </div>
       <div class="field">
-        <label>
+        <label for="token-acts-as">
           Acts as <span class="req">*</span>
           <HelpTip
             :text="`The token inherits this user's profile, and every permission check applies to it unchanged. Point it at a limited user — usually one created just for the integration — rather than an administrator. [Permissions](${docs.permissions})`"
             label="Help for Acts as"
           />
         </label>
-        <select class="form-select" v-model="draft.userId">
+        <select id="token-acts-as" class="form-select" v-model="draft.userId">
           <option value="">Choose a user</option>
           <option v-for="user in activeUsers" :key="user.id" :value="user.id">
             {{ user.name }} ({{ user.email }})
@@ -137,8 +137,8 @@ onMounted(load)
         </select>
       </div>
       <div class="field">
-        <label>Expires</label>
-        <input class="form-control" v-model="draft.expiresAt" type="date" />
+        <label for="token-expires">Expires</label>
+        <input id="token-expires" class="form-control" v-model="draft.expiresAt" type="date" />
       </div>
     </div>
     <div v-if="selectedUser?.isAdmin" class="alert alert-warning">

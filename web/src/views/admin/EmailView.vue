@@ -242,81 +242,81 @@ onMounted(async () => {
     <div class="section-title">{{ draft.id ? `Change ${draft.name}` : 'New email account' }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label>Name <span class="req">*</span></label>
-        <input class="form-control" v-model="draft.name" placeholder="Front desk" />
+        <label for="email-name">Name <span class="req">*</span></label>
+        <input id="email-name" class="form-control" v-model="draft.name" placeholder="Front desk" />
       </div>
       <div class="field">
-        <label>From address <span class="req">*</span></label>
-        <input class="form-control" v-model="draft.fromAddress" type="email" placeholder="hello@example.org" />
+        <label for="email-from-address">From address <span class="req">*</span></label>
+        <input id="email-from-address" class="form-control" v-model="draft.fromAddress" type="email" placeholder="hello@example.org" />
       </div>
       <div class="field">
-        <label>From name</label>
-        <input class="form-control" v-model="draft.fromName" placeholder="Example Org" />
+        <label for="email-from-name">From name</label>
+        <input id="email-from-name" class="form-control" v-model="draft.fromName" placeholder="Example Org" />
       </div>
       <div class="field">
-        <label>
+        <label for="email-provider">
           Provider <span class="req">*</span>
           <HelpTip
             :text="`Who delivers the email. Use the one your organization already sends with. [Setting up each provider](${docs.email})`"
             label="Help for Provider"
           />
         </label>
-        <select class="form-select" v-model="draft.provider">
+        <select id="email-provider" class="form-select" v-model="draft.provider">
           <option v-for="p in providers" :key="p.value" :value="p.value">{{ p.label }}</option>
         </select>
       </div>
 
       <template v-if="draft.provider === 'smtp'">
         <div class="field">
-          <label>Server <span class="req">*</span></label>
-          <input class="form-control" v-model="draft.settings.host" placeholder="mail.example.org" />
+          <label for="email-server">Server <span class="req">*</span></label>
+          <input id="email-server" class="form-control" v-model="draft.settings.host" placeholder="mail.example.org" />
         </div>
         <div class="field">
-          <label>Security</label>
-          <select class="form-select" v-model="draft.settings.security">
+          <label for="email-security">Security</label>
+          <select id="email-security" class="form-select" v-model="draft.settings.security">
             <option value="starttls">STARTTLS (usually port 587)</option>
             <option value="tls">TLS (usually port 465)</option>
             <option value="none">None — a relay on your own network only</option>
           </select>
         </div>
         <div class="field">
-          <label>Port</label>
-          <input class="form-control" v-model.number="draft.settings.port" type="number" placeholder="Default for the security" />
+          <label for="email-port">Port</label>
+          <input id="email-port" class="form-control" v-model.number="draft.settings.port" type="number" placeholder="Default for the security" />
         </div>
         <div class="field">
-          <label>User name</label>
-          <input class="form-control" v-model="draft.settings.username" autocomplete="off" />
+          <label for="email-user-name">User name</label>
+          <input id="email-user-name" class="form-control" v-model="draft.settings.username" autocomplete="off" />
         </div>
       </template>
 
       <template v-if="draft.provider === 'ses'">
         <div class="field">
-          <label>AWS region <span class="req">*</span></label>
-          <input class="form-control" v-model="draft.settings.region" placeholder="us-east-1" />
+          <label for="email-aws-region">AWS region <span class="req">*</span></label>
+          <input id="email-aws-region" class="form-control" v-model="draft.settings.region" placeholder="us-east-1" />
         </div>
         <div class="field">
-          <label>SMTP user name <span class="req">*</span></label>
-          <input class="form-control" v-model="draft.settings.username" autocomplete="off" />
+          <label for="email-smtp-user-name">SMTP user name <span class="req">*</span></label>
+          <input id="email-smtp-user-name" class="form-control" v-model="draft.settings.username" autocomplete="off" />
         </div>
       </template>
 
       <template v-if="signsIn">
         <div class="field">
-          <label>Client ID <span class="req">*</span></label>
-          <input class="form-control" v-model="draft.settings.clientId" autocomplete="off" />
+          <label for="email-client-id">Client ID <span class="req">*</span></label>
+          <input id="email-client-id" class="form-control" v-model="draft.settings.clientId" autocomplete="off" />
         </div>
         <div v-if="draft.provider === 'office365'" class="field">
-          <label>
+          <label for="email-tenant-id">
             Tenant ID
             <HelpTip text="Your Microsoft directory's ID, from the app's Overview page. Leave blank for an app that any organization can use." label="Help for Tenant ID" />
           </label>
-          <input class="form-control" v-model="draft.settings.tenantId" autocomplete="off" />
+          <input id="email-tenant-id" class="form-control" v-model="draft.settings.tenantId" autocomplete="off" />
         </div>
       </template>
 
       <div class="field">
-        <label>{{ secretLabel }} <span v-if="!draft.hasSecret && draft.provider !== 'smtp'" class="req">*</span></label>
-        <input
+        <label for="email-field">{{ secretLabel }} <span v-if="!draft.hasSecret && draft.provider !== 'smtp'" class="req">*</span></label>
+        <input id="email-field"
           class="form-control"
           v-model="draft.secret"
           type="password"

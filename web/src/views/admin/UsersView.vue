@@ -86,12 +86,12 @@ onMounted(() => {
 
   <div v-if="creating" class="card"><div class="card-body">
     <div class="grid cols-3">
-      <div class="field"><label>Email</label><input class="form-control" v-model="draft.email" type="email" /></div>
-      <div class="field"><label>Name</label><input class="form-control" v-model="draft.name" /></div>
-      <div class="field"><label>Password</label><input class="form-control" v-model="draft.password" type="password" /></div>
+      <div class="field"><label for="user-email">Email</label><input id="user-email" class="form-control" v-model="draft.email" type="email" /></div>
+      <div class="field"><label for="user-name">Name</label><input id="user-name" class="form-control" v-model="draft.name" /></div>
+      <div class="field"><label for="user-password">Password</label><input id="user-password" class="form-control" v-model="draft.password" type="password" /></div>
       <div class="field">
-        <label>Profile</label>
-        <select class="form-select" v-model="draft.profileId">
+        <label for="user-profile">Profile</label>
+        <select id="user-profile" class="form-select" v-model="draft.profileId">
           <option value="">None</option>
           <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </select>

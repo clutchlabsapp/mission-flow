@@ -93,14 +93,14 @@ onMounted(async () => {
   <div class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field">
-        <label>
+        <label for="audit-action">
           Action
           <HelpTip
             text="A family such as **user** covers everything in it — user.created and user.updated alike. Pick an exact action to narrow further."
             label="Help for Action"
           />
         </label>
-        <select class="form-select" v-model="action">
+        <select id="audit-action" class="form-select" v-model="action">
           <option value="">Everything</option>
           <optgroup label="Families">
             <option v-for="family in families" :key="family" :value="family">{{ family }}</option>
@@ -111,14 +111,14 @@ onMounted(async () => {
         </select>
       </div>
       <div class="field">
-        <label>
+        <label for="audit-who-or-what">
           Who or what
           <HelpTip
             text="Matches the email of the person who acted, or the id of the thing acted on."
             label="Help for Who or what"
           />
         </label>
-        <input class="form-control" v-model="search" placeholder="email or id" />
+        <input id="audit-who-or-what" class="form-control" v-model="search" placeholder="email or id" />
       </div>
     </div>
   </div></div>

@@ -124,24 +124,24 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
     <h2 class="section-title">Name and logo</h2>
     <div class="grid cols-2">
       <div class="field">
-        <label>
+        <label for="branding-app-name">
           App name
           <HelpTip
             text="Shown in the browser tab, on the sign-in screen, and in the navigation when there is no logo."
             label="Help for App name"
           />
         </label>
-        <input class="form-control" v-model="draft.appName" maxlength="60" />
+        <input id="branding-app-name" class="form-control" v-model="draft.appName" maxlength="60" />
       </div>
       <div class="field">
-        <label>
+        <label for="branding-default-theme">
           Default theme
           <HelpTip
             text="What someone sees before they choose for themselves. **Match the device** follows each person's own light or dark setting."
             label="Help for Default theme"
           />
         </label>
-        <select class="form-select" v-model="draft.defaultMode" @change="preview">
+        <select id="branding-default-theme" class="form-select" v-model="draft.defaultMode" @change="preview">
           <option value="system">Match the device</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
