@@ -50,10 +50,10 @@ jobs:
         with:
           images: docker.io/${{ vars.DOCKERHUB_IMAGE || 'clutchlabsapp/mission-flow' }}
           tags: |
-            type=raw,value=${{ github.event.release.tag_name }},enable=${{ !github.event.release.prerelease }}
+            type=raw,value=${{ github.event.release.tag_name }}
+            type=raw,value=prerelease,enable=${{ github.event.release.prerelease }}
           flavor: |
             latest=${{ !github.event.release.prerelease }}
-            prerelease=${{ github.event.release.prerelease }}
 
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
