@@ -55,6 +55,13 @@ export async function fill(page: Page, scope: Locator, values: Record<string, Va
   }
 }
 
+/** Waits for a record's page to draw after a save: the address changes
+ *  first, and checking the screen sooner finds it half drawn. */
+async function recordShown(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
 /** Creates a record from its object's New screen and returns its id. */
 export async function newRecord(page: Page, object: string, values: Record<string, Value>): Promise<string> {
   await open(page, `/o/${object}/new`)
@@ -62,6 +69,7 @@ export async function newRecord(page: Page, object: string, values: Record<strin
   await fill(page, form, values)
   await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
   await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/[0-9A-Fa-f-]{36}$`)))
+  await recordShown(page)
   await checkA11y(page)
   return page.url().split('/').pop()!
 }
@@ -72,6 +80,7 @@ export async function editRecord(page: Page, object: string, id: string, values:
   await fill(page, page.locator('form.record-form'), values)
   await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
   await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/${id}$`)))
+  await recordShown(page)
   await checkA11y(page)
 }
 

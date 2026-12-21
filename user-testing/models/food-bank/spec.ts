@@ -1,10 +1,15 @@
 // Model 1: a community food bank. Food comes in from donors and drives,
 // goes out to households at its pantry and partner sites, and the work is
 // done by volunteers on shifts.
-import type { ModelSpec } from '../../lib/spec.ts'
+import { type ModelSpec, worksEntries } from '../../lib/spec.ts'
 
 /** Every staff member's password in test runs. */
 export const PASSWORD = 'Food-bank-staff-1!'
+
+// The groups that work through each form's entries: a form shares its
+// entries by access rules on user groups, not by profile.
+export const VOLUNTEER_MANAGERS = 'Volunteer managers'
+export const PANTRY_GROUP = 'Pantry intake'
 
 /** A load this heavy in pounds counts as "heavy" for the access rule below. */
 export const HEAVY_LOAD = 200
@@ -209,6 +214,8 @@ export const foodBank: ModelSpec = {
   // that shares with the outer one reaches them. The inner group is set up
   // first, so the outer one's list of groups to go inside it offers it.
   userGroups: [
+    { name: VOLUNTEER_MANAGERS, description: 'Works through volunteer sign-ups', members: ['Dana Whitfield'] },
+    { name: PANTRY_GROUP, description: 'Works through pre-registrations', members: ['Grace Kim'] },
     { name: INNER_GROUP, description: 'Unloads the truck on the weekend drives', members: ['Luis Ortega'] },
     {
       name: OUTER_GROUP, description: 'Reads the heavy loads a drive brings in',
@@ -326,7 +333,7 @@ export const foodBank: ModelSpec = {
         { label: 'I agree to the safety rules', name: 'safety', type: 'checkbox', required: true },
       ],
       statuses: ['New', 'Signed up', 'Done'],
-      entryProfiles: ['Volunteer Manager'],
+      entryAccess: [worksEntries(VOLUNTEER_MANAGERS)],
       confirmation: {
         account: 'Food bank', to: 'Email', subject: 'Thanks for volunteering',
         message: 'We have your sign-up. A copy is attached, with the safety rules you agreed to. See you at your shift.',
@@ -349,7 +356,7 @@ export const foodBank: ModelSpec = {
         { label: 'People in the household', name: 'size', type: 'formula', formula: '1 + COUNT(household)', shownAs: 'Number' },
       ],
       statuses: ['New', 'Registered', 'Done'],
-      entryProfiles: ['Pantry Staff'],
+      entryAccess: [worksEntries(PANTRY_GROUP)],
     },
   ],
 
@@ -376,13 +383,16 @@ export const foodBank: ModelSpec = {
     },
   ],
 
+  // No Form entries link: the sidebar builder offers only what a profile
+  // can open, and form entries are shared with groups, not profiles. Staff
+  // reach their entries at /entries.
   sidebars: [
     {
       name: 'Intake', profiles: ['Pantry Staff'],
       groups: [{
         title: 'Intake',
         items: [
-          { type: 'App page', title: 'Home' }, { type: 'App page', title: 'Form entries' }, { type: 'Object', title: 'People' },
+          { type: 'App page', title: 'Home' }, { type: 'Object', title: 'People' },
           { type: 'Object', title: 'Households' }, { type: 'Object', title: 'Distributions' },
         ],
       }],
@@ -397,7 +407,7 @@ export const foodBank: ModelSpec = {
         {
           title: 'Volunteers',
           items: [
-            { type: 'App page', title: 'Home' }, { type: 'App page', title: 'Form entries' }, { type: 'Object', title: 'Shifts' },
+            { type: 'App page', title: 'Home' }, { type: 'Object', title: 'Shifts' },
             { type: 'Object', title: 'Shift Signups' }, { type: 'Object', title: 'People' },
           ],
         },

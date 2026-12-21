@@ -4,7 +4,7 @@
 // recruitment coordinator sits in the group inside that one: she opens a match
 // the program manager has just made, and because the rule says Read and edit
 // she can put it on hold while its specialist waits for the admin to hand it
-// over. The specialist who has not taken it, and is in no group, reads none of
+// over. The specialist who has not taken it, and is in no group the rules name, reads none of
 // it - their profile may open Matches, but no rule reaches them.
 //
 // Varies each run: which specialist is left out, the start date, and which

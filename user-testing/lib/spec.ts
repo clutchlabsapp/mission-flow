@@ -108,6 +108,12 @@ export interface AccessRuleSpec {
   inactive?: boolean
 }
 
+/** The usual rule on a form: a group works through every entry, moving
+ *  each along its statuses. */
+export const worksEntries = (group: string): AccessRuleSpec => ({
+  label: `${group} work through the entries`, groups: [group], access: 'Read and edit',
+})
+
 export interface ViewSpec {
   name: string
   /** The object's API name. */
@@ -181,8 +187,9 @@ export interface FormSpec {
   title: string
   questions: QuestionSpec[]
   statuses?: string[]
-  /** Profiles that see and process its entries. */
-  entryProfiles?: string[]
+  /** Access rules that share its entries with user groups; with none, only
+   *  administrators see them. */
+  entryAccess?: AccessRuleSpec[]
   /** An email to each person who fills it in. */
   confirmation?: ConfirmationSpec
   payment?: PaymentSpec

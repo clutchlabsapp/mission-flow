@@ -3,6 +3,7 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { card, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { FormSpec, QuestionSpec } from '../spec.ts'
+import { addAccessRule } from './objects.ts'
 
 /** The form builder's words for each kind of answer. */
 const KINDS: Record<QuestionSpec['type'], string> = {
@@ -79,9 +80,7 @@ export async function createForm(page: Page, form: FormSpec): Promise<string> {
     while ((await rows.count()) > form.statuses.length) await rows.last().getByRole('button', { name: 'Remove' }).click()
     for (const [i, status] of form.statuses.entries()) await rows.nth(i).locator('input').fill(status)
   }
-  for (const profile of form.entryProfiles ?? []) {
-    await card(page, 'Who sees entries').getByLabel(profile, { exact: true }).check()
-  }
+  for (const rule of form.entryAccess ?? []) await addAccessRule(page, rule)
   if (form.confirmation) {
     const c = form.confirmation
     const email = card(page, 'Confirmation email')

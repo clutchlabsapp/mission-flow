@@ -359,7 +359,7 @@ onMounted(async () => {
 
   <div class="card"><div class="card-body">
     <div class="section-title">Accounts</div>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Email accounts" tabindex="0">
       <table class="table table-hover align-middle">
         <thead>
           <tr><th>Name</th><th>From</th><th>Provider</th><th>Status</th><th>Actions</th></tr>
@@ -412,7 +412,8 @@ onMounted(async () => {
         <option value="failed">Failed</option>
       </select>
     </div>
-    <div class="table-wrap">
+    <!-- On a phone this scrolls sideways, so it takes keyboard focus to scroll it. -->
+    <div class="table-wrap" role="region" aria-label="Email sent and waiting" tabindex="0">
       <table class="table table-hover align-middle">
         <thead>
           <tr><th>When</th><th>To</th><th>Subject</th><th>From</th><th>Status</th><th>Actions</th></tr>

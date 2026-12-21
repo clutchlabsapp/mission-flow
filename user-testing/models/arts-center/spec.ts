@@ -1,9 +1,13 @@
 // Model 3 in the plan, built first: a community arts center funded by
 // members, class fees and grants. About 1,800 members, three terms a year
 // of 40 classes, 6 exhibitions, 12 staff and 30 teaching artists.
-import type { ModelSpec } from '../../lib/spec.ts'
+import { type ModelSpec, worksEntries } from '../../lib/spec.ts'
 
 export const PASSWORD = 'Arts-center-staff-1!'
+
+// The groups that work through each form's entries: a form shares its
+// entries by access rules on user groups, not by profile.
+export const FRONT_DESK_GROUP = 'Front desk team'
 
 // The attendance bar an access rule on Exhibitions filters on, and the two
 // user groups that rule shares the season records with.
@@ -196,7 +200,7 @@ export const artsCenter: ModelSpec = {
         'Shop Items': 'r', 'Stock Deliveries': 'cre', 'Shop Orders': 'cre',
         // Reading the season records is what an access rule shares, so the front
         // desk can open Exhibitions but still sees only the records a rule
-        // reaches them for - which is none, as they are in no group.
+        // reaches them for - which is none, as no rule there names their group.
         Exhibitions: 'r',
       },
     },
@@ -229,6 +233,7 @@ export const artsCenter: ModelSpec = {
   // him as well as Priya. The inner group is set up first, so the outer
   // one's list of groups to go inside it offers it.
   userGroups: [
+    { name: FRONT_DESK_GROUP, description: 'Works through the join and class forms', members: ['Rosa Delgado', 'Sam Okafor'] },
     { name: 'Exhibition team', description: 'Reads the season records', members: ['Tomás Ruiz'] },
     {
       name: 'Arts leadership', description: 'Everyone who leads a program',
@@ -362,7 +367,7 @@ export const artsCenter: ModelSpec = {
         },
       ],
       statuses: ['New', 'Member created', 'Done'],
-      entryProfiles: ['Front Desk'],
+      entryAccess: [worksEntries(FRONT_DESK_GROUP)],
       confirmation: {
         account: 'Arts center', to: 'Email', subject: 'Welcome to Riverside Arts Center',
         message: 'Thank you for joining. A copy of what you sent us is attached; the front desk will be in touch about payment.',
@@ -384,7 +389,7 @@ export const artsCenter: ModelSpec = {
         { label: 'Fee', type: 'formula', shownAs: 'Amount of money', formula: 'course.fee * IF(member, 0.9, 1)' },
       ],
       statuses: ['New', 'Enrolled', 'Waitlisted', 'Done'],
-      entryProfiles: ['Front Desk'],
+      entryAccess: [worksEntries(FRONT_DESK_GROUP)],
     },
   ],
 
@@ -406,6 +411,9 @@ export const artsCenter: ModelSpec = {
     },
   ],
 
+  // No Form entries link: the sidebar builder offers only what a profile
+  // can open, and form entries are shared with groups, not profiles. Staff
+  // reach their entries at /entries.
   sidebars: [
     {
       name: 'Front desk', profiles: ['Front Desk'],
@@ -413,7 +421,7 @@ export const artsCenter: ModelSpec = {
         {
           title: 'Today',
           items: [
-            { type: 'App page', title: 'Home' }, { type: 'App page', title: 'Form entries' },
+            { type: 'App page', title: 'Home' },
             { type: 'Object', title: 'People' }, { type: 'Object', title: 'Members' }, { type: 'Object', title: 'Enrollments' },
           ],
         },

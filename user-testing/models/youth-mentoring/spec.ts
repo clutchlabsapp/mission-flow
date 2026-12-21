@@ -4,9 +4,15 @@
 // safety clearances. Matches and check-ins are private: each match support
 // specialist sees only their own, and one user group shares matches with the
 // recruitment coordinators who check a mentor's file against them.
-import type { ModelSpec } from '../../lib/spec.ts'
+import { type ModelSpec, worksEntries } from '../../lib/spec.ts'
 
 export const PASSWORD = 'Mentoring-staff-1!'
+
+// The groups that work through each form's entries: a form shares its
+// entries by access rules on user groups, not by profile.
+export const RECRUITMENT_GROUP = 'Recruitment team'
+export const PROGRAM_GROUP = 'Program staff'
+export const SUPPORT_GROUP = 'Match support'
 /** The group an access rule shares matches with, and the one inside it. */
 export const READER_GROUP = 'Match readers'
 export const CHECKER_GROUP = 'Recruitment checkers'
@@ -200,6 +206,9 @@ export const youthMentoring: ModelSpec = {
   // through that nesting. The inner group comes first so the outer one's list
   // of groups to go inside it offers it.
   userGroups: [
+    { name: RECRUITMENT_GROUP, description: 'Works through mentor applications', members: ['Tess Lindqvist'] },
+    { name: PROGRAM_GROUP, description: 'Works through referrals', members: ['Nadia Brooks', 'Owen Park'] },
+    { name: SUPPORT_GROUP, description: 'Works through check-in forms', members: ['Jamal Reed', 'Ana Souza'] },
     { name: CHECKER_GROUP, description: 'Checks a mentor file against a match', members: ['Tess Lindqvist'] },
     {
       name: READER_GROUP, description: 'Everyone who may read a match before its specialist takes it',
@@ -303,7 +312,7 @@ export const youthMentoring: ModelSpec = {
         { label: 'I agree to background checks', name: 'consent', type: 'checkbox', required: true },
       ],
       statuses: ['New', 'Applied', 'Done'],
-      entryProfiles: ['Recruitment'],
+      entryAccess: [worksEntries(RECRUITMENT_GROUP)],
       confirmation: {
         account: 'Mentoring program', to: 'Email', subject: 'Thank you for applying to mentor',
         message: 'We have your application; a copy is attached. We will call you to set up an interview.',
@@ -324,7 +333,7 @@ export const youthMentoring: ModelSpec = {
         { label: 'Why are you referring them?', name: 'reason', type: 'textarea', required: true },
       ],
       statuses: ['New', 'Enrolled', 'Done'],
-      entryProfiles: ['Program Staff'],
+      entryAccess: [worksEntries(PROGRAM_GROUP)],
     },
     {
       name: 'Monthly mentor report', slug: 'mentor-report', title: 'Monthly mentor report',
@@ -338,7 +347,7 @@ export const youthMentoring: ModelSpec = {
         { label: 'Tell us about it', name: 'details', type: 'textarea', required: true, shownWhen: 'concerns = "Yes"' },
       ],
       statuses: ['New', 'Logged', 'Done'],
-      entryProfiles: ['Match Support'],
+      entryAccess: [worksEntries(SUPPORT_GROUP)],
     },
   ],
 
@@ -357,6 +366,9 @@ export const youthMentoring: ModelSpec = {
     },
   ],
 
+  // No Form entries link: the sidebar builder offers only what a profile
+  // can open, and form entries are shared with groups, not profiles. Staff
+  // reach their entries at /entries.
   sidebars: [
     {
       name: 'Program', profiles: ['Program Staff'],
@@ -364,7 +376,7 @@ export const youthMentoring: ModelSpec = {
         {
           title: 'Program',
           items: [
-            { type: 'App page', title: 'Home' }, { type: 'App page', title: 'Form entries' }, { type: 'Object', title: 'Youth Profiles' },
+            { type: 'App page', title: 'Home' }, { type: 'Object', title: 'Youth Profiles' },
             { type: 'Object', title: 'Matches' }, { type: 'Object', title: 'People' },
           ],
         },
@@ -376,7 +388,7 @@ export const youthMentoring: ModelSpec = {
       groups: [{
         title: 'My matches',
         items: [
-          { type: 'App page', title: 'Home' }, { type: 'App page', title: 'Form entries' }, { type: 'Object', title: 'Matches' },
+          { type: 'App page', title: 'Home' }, { type: 'Object', title: 'Matches' },
           { type: 'Object', title: 'Match Check-ins' }, { type: 'Object', title: 'Outcome Surveys' }, { type: 'Object', title: 'Tasks' },
         ],
       }],
@@ -386,7 +398,7 @@ export const youthMentoring: ModelSpec = {
       groups: [{
         title: 'Recruitment',
         items: [
-          { type: 'App page', title: 'Home' }, { type: 'App page', title: 'Form entries' }, { type: 'Object', title: 'Mentor Applications' },
+          { type: 'App page', title: 'Home' }, { type: 'Object', title: 'Mentor Applications' },
           { type: 'Object', title: 'Background Checks' }, { type: 'View', title: 'Mentor pipeline by stage' },
         ],
       }],

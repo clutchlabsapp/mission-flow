@@ -35,7 +35,7 @@ export function checkBuilt() {
  *  has nothing to do with the change: a payment checkbox was missing because
  *  the built-in plugins arrived after the binary was made. Warns rather than
  *  fails, because running an older app is sometimes what a person means, and
- *  only when the server's own code differs between the two commits: a commit
+ *  only when the server's or the screens' code differs between the two commits: a commit
  *  that touched only the tests leaves the binary current. */
 export function checkFresh() {
   let stamp = ''
@@ -53,8 +53,10 @@ export function checkFresh() {
     }
   }
   if (!git(['cat-file', '-e', `${built}^{commit}`])) return
-  if (git(['diff', '--quiet', built, 'HEAD', '--', 'server', ':(exclude)server/internal/webapp/site'])) return
-  console.warn(`\n${APP} was built from ${built}, and the server's code has changed since: the app under test is not this code. Rebuild it, or point MF_BIN at a binary you know is current.\n`)
+  // The screens are built from web/ into the binary too, so a change there
+  // leaves it just as stale as a change to the server.
+  if (git(['diff', '--quiet', built, 'HEAD', '--', 'server', 'web', ':(exclude)server/internal/webapp/site'])) return
+  console.warn(`\n${APP} was built from ${built}, and the app's code (server or screens) has changed since: the app under test is not this code. Rebuild it, or point MF_BIN at a binary you know is current.\n`)
 }
 
 async function freePort(): Promise<number> {

@@ -61,8 +61,15 @@ function describe(where: string, found: Findings): string {
 /** Runs axe over the screen as it has settled, and fails with what it found.
  *  In a survey run, writes the screen and its findings to REPORT instead. */
 export async function checkA11y(page: Page) {
-  await page.addStyleTag({ content: FROZEN })
-  const found = (await new AxeBuilder({ page }).analyze()).violations
+  // Frozen only while axe reads, then thawed, so the rest of the test runs
+  // on the screen as a person has it.
+  const freeze = await page.addStyleTag({ content: FROZEN })
+  let found: Findings
+  try {
+    found = (await new AxeBuilder({ page }).analyze()).violations
+  } finally {
+    await freeze.evaluate((tag) => (tag as Element).remove()).catch(() => {})
+  }
   if (!SURVEY) {
     if (found.length) throw new Error(describe(page.url(), found))
     return

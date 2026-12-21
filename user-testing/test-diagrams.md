@@ -324,7 +324,7 @@ T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the education director logs two exhibitions, one under the line"]:::act
 T_2["the development director reads the big one through the group inside"]:::chk
-T_3["the front desk, in no group, reads neither"]:::chk
+T_3["the front desk, in no group the rules name, reads neither"]:::chk
 T_4["a rule for the team alone brings the smaller one"]:::act
 T_turn0(("↴")):::turn
 T_s --> T_0
@@ -736,7 +736,7 @@ T_s((Start)):::ends
 T_0["Set timeout test"]:::act
 T_1["the warehouse lead logs a load over the line and one under it"]:::act
 T_2["the group members read the heavy load and not the light one"]:::chk
-T_3["the intake coordinator, in no group, reads neither load"]:::chk
+T_3["the intake coordinator, in no group the rules name, reads neither load"]:::chk
 T_4["switching the rule off hides the heavy load from the groups"]:::act
 T_turn0(("↴")):::turn
 T_s --> T_0

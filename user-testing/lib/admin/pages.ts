@@ -32,8 +32,14 @@ export async function createSidebar(page: Page, sidebar: SidebarSpec) {
   await page.locator('#sidebar-name').fill(sidebar.name)
   for (const profile of sidebar.profiles) await page.getByLabel(profile, { exact: true }).check()
   // A new sidebar starts as a copy of the standard one; clear it first.
+  // Wait for the copy to be drawn, and for each group to go before the
+  // next click: a group fades out, and a click on one leaving is lost.
   const remove = page.getByRole('button', { name: 'Remove group' })
-  while (await remove.count()) await remove.first().click()
+  await expect(page.locator('.nav-group').first()).toBeVisible()
+  for (let left = await remove.count(); left > 0; left--) {
+    await remove.first().click()
+    await expect(remove).toHaveCount(left - 1)
+  }
   for (const [g, group] of sidebar.groups.entries()) {
     if ((await page.locator('.nav-group').count()) <= g) await page.getByRole('button', { name: 'Add a group' }).click()
     const block = page.locator('.nav-group').nth(g)
