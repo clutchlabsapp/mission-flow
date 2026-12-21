@@ -114,8 +114,7 @@ service said.
 
 **Refund** gives a paid payment back in full, through the payment service.
 Administrators can refund. So can people on a profile with **Refund
-payments** ticked under **Setup › Profiles**, for forms whose entries they
-can see. API tokens can't refund. Each refund is recorded in the
+payments** ticked under **Setup › Profiles**, for entries they can see. API tokens can't refund. Each refund is recorded in the
 [audit log](audit-log.html).
 
 A refund made in the service's own dashboard shows here too, once the

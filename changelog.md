@@ -12,6 +12,12 @@ release.
 
 ## Unreleased
 
+- Form entries use access rules instead of profiles. A form's entries are
+  private to administrators; its rules share them with groups, all of them
+  or those matching filters on status, date or answers, read only or able
+  to change their status. This adds a database migration (0020), which
+  drops each form's old list of profiles.
+
 - Forms can take payments through a payment plugin, a fixed amount or the
   amount the person enters. MissionFlow checks each payment with the service
   itself, holds mismatches for an administrator, and keeps only the

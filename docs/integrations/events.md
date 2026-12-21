@@ -89,7 +89,7 @@ on a sign-up the moment it arrives. Ask for only these with `object=formEntry`.
 | `prior` | On a status move, the old status |
 
 Only a token belonging to an administrator gets these events, even though
-[chosen profiles](../admin/forms.html#who-sees-entries) can see a form's entries
+[groups a form shares entries with](../admin/forms.html#who-sees-entries) can see them
 in the app.
 
 ## Filtering the feed

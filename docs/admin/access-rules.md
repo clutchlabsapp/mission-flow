@@ -17,6 +17,9 @@ details about young people. But the program specialists need to see every
 active match. One rule does it: share Matches whose Status is Active with the
 Program specialists group, read only.
 
+Forms use access rules too, to share their entries with groups. See
+[Who sees entries](forms.html#who-sees-entries).
+
 ## User groups
 
 You make groups in **Setup › User groups**.
@@ -33,7 +36,8 @@ Mentors is also in Program staff, and so is anyone in a group inside Mentors.
 A group can't end up inside itself, so the page doesn't offer a group that
 already holds the one you're editing.
 
-You can't delete a group while an access rule shares with it. Take it out of
+You can't delete a group while an access rule, on an object or a form,
+shares with it. Take it out of
 the rules first, so nobody's access changes without you noticing. Deleting a
 group takes it out of any group it was inside. The people stay.
 
