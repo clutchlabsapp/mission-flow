@@ -64,6 +64,10 @@ export const catalog: Catalog = {
     pronunciation: 'Name pronunciation',
     pronunciationHint: 'Such as AY-duh LUV-lis',
     pronunciationWhy: 'How to say your name, so others get it right.',
+    language: 'Language',
+    // The list is the administrator's, so a person can only choose from it.
+    followBrowser: 'Follow my browser',
+    languageHint: 'The words the app uses. Blank means your browser decides.',
     email: 'Email',
     emailHint: 'This is how you sign in. Ask an administrator to change it.',
     saving: 'Saving…',

@@ -4,7 +4,7 @@ import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
 import { refreshMe, session } from '../session'
-import { t } from '../i18n'
+import { offered, setLanguage, t } from '../i18n'
 import type { MfaConfirmed, UserPublic } from '../types'
 
 /** What the person says about themselves: their name, pronouns and how to
@@ -24,11 +24,25 @@ const pronounOptions = computed(() =>
     ? [...pronounChoices.value, pronouns.value]
     : pronounChoices.value,
 )
+/** The languages an administrator has put on offer for this install. */
+const languageOptions = computed(() =>
+  offered.languages.filter((one) => one.enabled),
+)
+/** The language they chose, or blank to follow their browser. Their own
+ *  stays choosable after an administrator withdraws it, so the form can
+ *  tell them plainly that it is no longer on offer. */
+const languageChoice = ref(session.user?.language ?? '')
+const languageOptionsWithOwn = computed(() =>
+  languageChoice.value && !languageOptions.value.some((one) => one.code === languageChoice.value)
+    ? [...languageOptions.value, { code: languageChoice.value, label: languageChoice.value }]
+    : languageOptions.value,
+)
 const unchanged = computed(
   () =>
     name.value.trim() === session.user?.name &&
     pronouns.value === (session.user?.pronouns ?? '') &&
-    pronunciation.value.trim() === (session.user?.namePronunciation ?? ''),
+    pronunciation.value.trim() === (session.user?.namePronunciation ?? '') &&
+    languageChoice.value === (session.user?.language ?? ''),
 )
 const nameError = ref('')
 const nameSaved = ref(false)
@@ -52,11 +66,15 @@ async function saveName() {
       name: name.value,
       pronouns: pronouns.value,
       namePronunciation: pronunciation.value,
+      language: languageChoice.value,
     })
     session.user = user
     name.value = user.name
     pronouns.value = user.pronouns ?? ''
     pronunciation.value = user.namePronunciation ?? ''
+    languageChoice.value = user.language ?? ''
+    // The words on this screen change with it, so the screen is redrawn.
+    setLanguage(user.language || null)
     nameSaved.value = true
   } catch (e) {
     nameError.value = (e as Error).message
@@ -164,6 +182,14 @@ async function setupDone() {
           :placeholder="t('account.pronunciationHint')" @input="nameSaved = false"
         />
         <div class="muted">{{ t('account.pronunciationWhy') }}</div>
+      </div>
+      <div class="field">
+        <label for="account-language">{{ t('account.language') }}</label>
+        <select id="account-language" v-model="languageChoice" class="form-select" @change="nameSaved = false">
+          <option value="">{{ t('account.followBrowser') }}</option>
+          <option v-for="one in languageOptionsWithOwn" :key="one.code" :value="one.code">{{ one.label }}</option>
+        </select>
+        <div class="muted">{{ t('account.languageHint') }}</div>
       </div>
       <div class="field">
         <label for="account-email">{{ t('account.email') }}</label>
