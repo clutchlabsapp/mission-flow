@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog as english } from './i18n/en.ts'
-import { applyLanguage, claimed, complete, language, lookup, offered, paths, pickable, setLanguage, t, words } from './i18n.ts'
+import { api } from './api.ts'
+import { applyLanguage, claimed, complete, language, lookup, offered, paths, pickable, progress, setLanguage, sync, t, words } from './i18n.ts'
 
 test('the app speaks its own labels in English', () => {
   assert.equal(t('nav.page.home'), 'Home')
@@ -82,6 +83,36 @@ test('an administrator decides which languages this install offers', () => {
   assert.ok(offered.languages.some((one) => one.code === 'es'))
   assert.ok(!pickable('es'))
   assert.equal(language.inUse, 'en')
+  offered.languages = []
+  offered.default = ''
+})
+
+test('an administrator\'s saved words lay over the ones this build ships', async () => {
+  // The words people are reading are asked for, and come back with the list.
+  const realGet = api.get
+  const soFar = progress('es')
+  api.get = async () => ({
+    default: 'es',
+    offered: [
+      { code: 'en', label: 'English', enabled: true },
+      { code: 'es', label: 'Spanish', enabled: true },
+    ],
+    words: { 'nav.page.home': 'Start screen', 'welcome.name': 'Name to write' },
+  }) as unknown as typeof api.get
+  setLanguage('es')
+  await sync()
+  // A saved word wins over the one this build ships, and a word the shipped
+  // catalog never had is no longer missing.
+  assert.equal(t('nav.page.home'), 'Start screen')
+  assert.equal(t('welcome.name'), 'Name to write')
+  assert.equal(progress('es').done, soFar.done + 1)
+  // A word nobody saved keeps the one this build ships in that language.
+  assert.equal(t('nav.group.analyze'), 'Analizar')
+  // English is the source: another language's edits never dress it up.
+  setLanguage('en')
+  assert.equal(t('nav.page.home'), 'Home')
+  api.get = realGet
+  setLanguage(null)
   offered.languages = []
   offered.default = ''
 })

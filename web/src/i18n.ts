@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { api } from './api'
+import { api, languageHeader } from './api'
 import { catalog as english } from './i18n/en.ts'
 import { catalog as spanish } from './i18n/es.ts'
 import { catalog as french } from './i18n/fr.ts'
@@ -13,6 +13,13 @@ const STORAGE_KEY = 'mission-flow-language'
 // keyed by the tag a browser reports and Intl names: Chinese is zh, because
 // a browser says zh-CN and Intl.DisplayNames knows zh, not cn.
 const catalogs: Record<string, Catalog> = { en: english, es: spanish, fr: french, zh: chinese }
+
+// The words an administrator has rewritten for one language, read from the
+// server with the offered list. They are held for the language they were
+// fetched for, so a language this browser later settles on without a fresh
+// read falls back to the shipped words rather than another language's edits.
+let edits: Record<string, string> = {}
+let editsFor = ''
 
 /** What the person chose for themselves, which beats the browser's setting. */
 export const language = reactive<{ chosen: string | null; inUse: string }>({
@@ -43,14 +50,20 @@ export const paths = (catalog: Catalog, prefix = ''): string[] =>
   Object.entries(catalog).flatMap(([name, value]) =>
     typeof value === 'string' ? [`${prefix}${name}`] : paths(value, `${prefix}${name}.`))
 
-/** How far a catalog has come: the English labels it has words for, out of
- *  all of them. The administrator's language screen draws this as a bar, so
+/** How far a language has come: the English labels it has words for, out of
+ *  all of them. Words an administrator saved for this install count with the
+ *  ones this build ships, since a person reading that language really does
+ *  see them. The administrator's language screen draws this as a bar, so
  *  the work left in a language is visible while it is being written. */
 export function progress(code: string): { done: number; total: number } {
   const catalog = catalogs[code]
   const all = paths(english)
   if (!catalog) return { done: 0, total: all.length }
-  return { done: all.filter((key) => lookup(catalog, key) !== undefined).length, total: all.length }
+  const saved = editsFor === code ? edits : {}
+  return {
+    done: all.filter((key) => lookup(catalog, key) !== undefined || saved[key] !== undefined).length,
+    total: all.length,
+  }
 }
 
 /** The languages this build has words for. An administrator can only put
@@ -74,10 +87,14 @@ export function complete(code: string): boolean {
 export const claimed = () => (complete(language.inUse) ? language.inUse : 'en')
 
 /** The words a key has, in the language the person reads, with `{name}`
- *  filled in from `args`. Undefined when no catalog has the key: the caller
- *  then has its own words to show, as a title the server sent does. */
+ *  filled in from `args`. An administrator's saved edit for a word wins over
+ *  the words this build ships: it is a deliberate choice made for this install
+ *  and may fill a hole the shipped catalog has not reached. Undefined when no
+ *  catalog and no edit has the key: the caller then has its own words to show,
+ *  as a title the server sent does. */
 export function words(key: string, args: Record<string, string | number> = {}): string | undefined {
-  const value = lookup(catalogs[language.inUse], key) ?? lookup(english, key)
+  const value = (editsFor === language.inUse ? edits[key] : undefined) ??
+    lookup(catalogs[language.inUse], key) ?? lookup(english, key)
   return value === undefined ? undefined : value.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in args ? String(args[name]) : whole)
 }
@@ -105,14 +122,27 @@ export const pickable = (code: string) =>
 
 /** Reads the administrator's list, then settles the language for this page.
  *  Called at start-up, and after signing in, when the person's own choice
- *  arrives with it. */
+ *  arrives with it. The same read carries back the words an administrator
+ *  rewrote for the language this browser asked in, so one call gives the app
+ *  both what it may offer and how far that language has been written. */
 export async function sync() {
   try {
-    const listed = await api.get<{ default: string; offered: OfferedLanguage[] }>('/languages')
+    const listed = await api.get<{
+      default: string
+      offered: OfferedLanguage[]
+      words?: Record<string, string>
+    }>('/languages')
     offered.default = listed.default ?? ''
     offered.languages = listed.offered ?? []
+    // Held with the language they were asked for: a language this page later
+    // settles on without reading again falls back to the words this build
+    // ships, rather than wearing another language's edits.
+    edits = listed.words ?? {}
+    editsFor = languageHeader.code
   } catch {
     // No list read: English alone is safe, which is what it was before.
+    edits = {}
+    editsFor = ''
   }
   applyLanguage()
 }
@@ -149,4 +179,10 @@ export function applyLanguage() {
   language.inUse =
     wanted.find((code) => code && code in catalogs && (!listed || pickable(code))) ?? 'en'
   if (typeof document !== 'undefined') document.documentElement.lang = claimed()
+  // The server is told which language the app settled on, so the words it
+  // sends — a navigation title, a plugin's label, a validation message — are
+  // in the language the person is reading. English is left off: it is what
+  // the server answers with anyway, and a form embedded on another site would
+  // otherwise pay for a cross-origin preflight it does not need.
+  languageHeader.code = language.inUse === 'en' ? '' : language.inUse
 }
