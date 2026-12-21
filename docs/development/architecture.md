@@ -598,6 +598,24 @@ out one at a time, each with the state the last answer gave; typed changes
 wait 300 ms. Each answer updates only inputs the person has not changed
 since that request went out, so typing is never overwritten.
 
+### Plugin endpoints
+
+`callEndpoint` answers `/api/plugins/{plugin}/{endpoint}`. It finds an endpoint
+that is on, checks the caller, the rate limit, the method and the body size,
+and only then calls `Runner.Endpoint`, which runs `endpoints.<id>(request,
+context)`. A token endpoint needs `auth.Context.IsToken()`: a session cookie
+never counts, so another site can't use a signed-in browser. Its code gets the
+same `Intersect` caller and `onScreen` as a screen, with read-only hosts unless
+the manifest says `write`. A public endpoint drops any caller, acts as the
+plugin's own `Caller`, and always gets read-only hosts.
+
+`requestHeaders`, `responseHeaders` and `responseTypes` are allow lists, and
+every answer carries a CSP that sandboxes it. On is kept in `plugin_state` as
+`endpoints.<id>`, holding the endpoint's `Grant()`: who may call it and whether
+it writes. If a new release changes that, the values no longer match and the
+endpoint is off. Calls are lines in `plugin_logs` with the hook `calls.<id>`,
+kept and trimmed apart from the lines the code logs.
+
 ## Help pages
 
 `make build-docs` (and the Dockerfile) copies `docs/` into
