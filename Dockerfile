@@ -21,7 +21,10 @@
 #   docker run --rm -v missionflow:/data yourname/mission-flow:1.0 seed
 
 # ------------------------------------------------------------- web build stage
-FROM node:22-alpine AS web
+# Both build stages run on the building machine's own processor, whichever
+# one the image is for: the web files are the same everywhere, and Go compiles
+# for the other. Under emulation, npm can hang for hours.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 
 WORKDIR /web
 
@@ -35,7 +38,7 @@ COPY web/ ./
 RUN npm run build
 
 # ---------------------------------------------------------- server build stage
-FROM golang:1.27-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 
 WORKDIR /build
 
@@ -53,12 +56,15 @@ COPY docs/ ./internal/help/shipped/
 # runtime image needs no compiler libraries. -s -w drops debug symbols.
 # VERSION is the release number (1.2.3, from the release's tag); left empty,
 # the binary reports the number in its version package.
+# Docker sets TARGETOS and TARGETARCH to what the image is for.
+ARG TARGETOS
+ARG TARGETARCH
 ARG COMMIT=""
 ARG VERSION=""
 RUN pkg=github.com/clutchlabsapp/mission-flow/server/internal/version; \
     flags="-s -w -X $pkg.Commit=${COMMIT}"; \
     if [ -n "${VERSION}" ]; then flags="$flags -X $pkg.Number=${VERSION}"; fi; \
-    CGO_ENABLED=0 go build -trimpath -ldflags="$flags" -o /staging/App .
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="$flags" -o /staging/App .
 
 # -------------------------------------------------------------- runtime stage
 FROM ubuntu:noble
