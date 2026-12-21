@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -111,5 +112,109 @@ func TestLanguageRoutes(t *testing.T) {
 	callAs(t, a, admin, "PATCH", "/api/admin/users/"+bob.ID, `{"language":"  "}`, &me)
 	if me.Language != "" {
 		t.Errorf("admin cleared = %+v", me)
+	}
+}
+
+func TestTranslationRoutes(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+
+	// Editing wording is admin work: a signed-out reader and a signed-in
+	// non-admin are both turned away from the list and the save.
+	for _, caller := range []any{nil, standardUser} {
+		r := httptest.NewRequest("GET", "/api/admin/translations/es", nil)
+		if caller != nil {
+			r = auth.With(r, caller.(*auth.Context))
+		}
+		w := httptest.NewRecorder()
+		a.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusUnauthorized && w.Code != http.StatusForbidden {
+			t.Errorf("reading as %v = %d", caller, w.Code)
+		}
+	}
+	// English is the language the app is written in, so there is nothing to
+	// translate it into, and a code that is not a code is refused.
+	for _, path := range []string{"/api/admin/translations/en", "/api/admin/translations/Spanish"} {
+		if w := callAs(t, a, admin, "GET", path, "", nil); w.Code != http.StatusBadRequest {
+			t.Errorf("%s = %d", path, w.Code)
+		}
+	}
+	// The list carries the words the server owns: an object's label, its
+	// plural, a field's label, a layout section's heading, a related list's
+	// name. They come back in key order so the screen is stable.
+	var listed translationsBody
+	callAs(t, a, admin, "GET", "/api/admin/translations/es", "", &listed)
+	have := map[string]string{}
+	for _, one := range listed.Source {
+		have[one.Key] = one.Text
+	}
+	for _, want := range []struct{ key, text string }{
+		{"object.person.label", "Person"},
+		{"object.person.labelPlural", "People"},
+		{"object.person.field.salary.label", "Salary"},
+		{"object.person.layout.section.1.label", "Main"},
+		{"object.person.layout.related.group.x.label", "Groups"},
+	} {
+		if have[want.key] != want.text {
+			t.Errorf("source %s = %q", want.key, have[want.key])
+		}
+	}
+	for i := 1; i < len(listed.Source); i++ {
+		if listed.Source[i-1].Key > listed.Source[i].Key {
+			t.Errorf("source not sorted at %d", i)
+			break
+		}
+	}
+	// A word the server owns but does not have is a typo, refused; a word the
+	// web app carries in itself is keyed by its own catalog and passes through.
+	for _, body := range []string{
+		`{"rows":[{"key":"object.person.field.nope.label","text":"X"}]}`,
+		`{"rows":[{"key":"plugin.square.field.mode.label","text":"X"}]}`,
+	} {
+		if w := callAs(t, a, admin, "PATCH", "/api/admin/translations/es", body, nil); w.Code != http.StatusBadRequest {
+			t.Errorf("%s = %d", body, w.Code)
+		}
+	}
+	// Saving one word leaves the rest alone, and the screen reads back the
+	// word it now has, with the English it was made from so it can be called
+	// outdated later.
+	var saved []store.TranslationRow
+	callAs(t, a, admin, "PATCH", "/api/admin/translations/es",
+		`{"rows":[{"key":"object.person.label","text":"Personne","source":"Person","reviewed":true}]}`, &saved)
+	if len(saved) != 1 || saved[0].Key != "object.person.label" || saved[0].Text != "Personne" || !saved[0].Reviewed {
+		t.Errorf("saved = %+v", saved)
+	}
+	// A second admin editing a different word cannot overwrite the first.
+	callAs(t, a, admin, "PATCH", "/api/admin/translations/es",
+		`{"rows":[{"key":"object.person.field.salary.label","text":"Wage","source":"Salary"}]}`, &saved)
+	if len(saved) != 2 {
+		t.Errorf("merged = %+v", saved)
+	}
+	// A blank text drops one word back to the app's own wording.
+	callAs(t, a, admin, "PATCH", "/api/admin/translations/es",
+		`{"rows":[{"key":"object.person.label","text":""}]}`, &saved)
+	if len(saved) != 1 || saved[0].Key != "object.person.field.salary.label" {
+		t.Errorf("dropped = %+v", saved)
+	}
+	// The words ride in with the language list, for the language the app
+	// asked about by header, so one read gives the app both. English, and no
+	// header at all, get none: there is nothing to lay over the app's own.
+	var withWords languagesOut
+	callAs(t, a, standardUser, "GET", "/api/languages", "", &withWords)
+	if len(withWords.Words) != 0 {
+		t.Errorf("no header = %+v", withWords.Words)
+	}
+	r := auth.With(httptest.NewRequest("GET", "/api/languages", nil), standardUser)
+	r.Header.Set("X-Language", "es")
+	w := httptest.NewRecorder()
+	a.Handler().ServeHTTP(w, r)
+	var asked languagesOut
+	if err := json.Unmarshal(w.Body.Bytes(), &asked); err != nil {
+		t.Fatal(err)
+	}
+	if len(asked.Words) != 1 || asked.Words["object.person.field.salary.label"] != "Wage" {
+		t.Errorf("asked = %+v", asked.Words)
 	}
 }
