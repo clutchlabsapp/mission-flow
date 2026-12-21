@@ -338,6 +338,20 @@ label .req { color: var(--danger); }
 .logo-preview img { max-height: 48px; max-width: 220px; object-fit: contain; }
 .logo-preview .name { color: var(--sidebar-strong); font-weight: 600; }
 
+/* One language on the administrator's screen: its name, how far its words
+   have come, and how many of them that is. */
+.coverage { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.coverage .name { min-width: 150px; font-weight: 600; }
+.coverage .bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bs-secondary-bg);
+  overflow: hidden;
+}
+.coverage .fill { height: 100%; border-radius: 4px; background: var(--brand); }
+.coverage .count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
 .login {
   max-width: 380px;
   margin: 12vh auto;

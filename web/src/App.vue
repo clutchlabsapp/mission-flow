@@ -141,6 +141,7 @@ async function signOut() {
         <router-link to="/admin/home-pages">{{ t('nav.admin.homePages') }}</router-link>
         <router-link to="/admin/sidebars">{{ t('nav.admin.sidebars') }}</router-link>
         <router-link to="/admin/branding">{{ t('nav.admin.branding') }}</router-link>
+        <router-link to="/admin/languages">{{ t('nav.admin.languages') }}</router-link>
         <router-link to="/admin/email">{{ t('nav.admin.email') }}</router-link>
         <router-link to="/admin/tokens">{{ t('nav.admin.tokens') }}</router-link>
         <router-link to="/admin/forms">{{ t('nav.admin.forms') }}</router-link>

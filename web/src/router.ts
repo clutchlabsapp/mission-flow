@@ -45,6 +45,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/home-pages/new', name: 'admin-home-page-new', component: () => import('./views/admin/HomePageBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/home-pages/:id', name: 'admin-home-page', component: () => import('./views/admin/HomePageBuilderView.vue'), meta: { admin: true } },
   { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue'), meta: { admin: true } },
+  { path: '/admin/languages', name: 'admin-languages', component: () => import('./views/admin/LanguagesView.vue'), meta: { admin: true } },
   { path: '/admin/plugins', name: 'admin-plugins', component: () => import('./views/admin/PluginsView.vue'), meta: { admin: true } },
   { path: '/admin/email', name: 'admin-email', component: () => import('./views/admin/EmailView.vue'), meta: { admin: true } },
   { path: '/admin/tokens', name: 'admin-tokens', component: () => import('./views/admin/ApiTokensView.vue'), meta: { admin: true } },

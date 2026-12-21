@@ -25,7 +25,7 @@ function readStoredLanguage(): string | null {
   }
 }
 
- export function lookup(catalog: Catalog | undefined, key: string): string | undefined {
+export function lookup(catalog: Catalog | undefined, key: string): string | undefined {
   let found: string | Catalog | undefined = catalog
   for (const part of key.split('.')) {
     if (!found || typeof found === 'string') return undefined
@@ -39,13 +39,29 @@ export const paths = (catalog: Catalog, prefix = ''): string[] =>
   Object.entries(catalog).flatMap(([name, value]) =>
     typeof value === 'string' ? [`${prefix}${name}`] : paths(value, `${prefix}${name}.`))
 
+/** How far a catalog has come: the English labels it has words for, out of
+ *  all of them. The administrator's language screen draws this as a bar, so
+ *  the work left in a language is visible while it is being written. */
+export function progress(code: string): { done: number; total: number } {
+  const catalog = catalogs[code]
+  const all = paths(english)
+  if (!catalog) return { done: 0, total: all.length }
+  return { done: all.filter((key) => lookup(catalog, key) !== undefined).length, total: all.length }
+}
+
+/** The languages this build has words for. An administrator can only put
+ *  these on offer: a language with no catalog in this app has nothing to show
+ *  people, so it is not something they can turn on. */
+export const speakable = () => Object.keys(catalogs)
+
 /** True when a catalog has a translation for every English label. A catalog
  *  that has started but not finished is not counted: it is not yet a language
- *  the app can speak. */
+ *  the app can speak. English counts, since it is the source. */
 export function complete(code: string): boolean {
   const catalog = catalogs[code]
   if (!catalog || Object.keys(catalog).length === 0) return false
-  return paths(english).every((key) => lookup(catalog, key) !== undefined)
+  const soFar = progress(code)
+  return soFar.done === soFar.total
 }
 
 /** The language the page may claim in <html lang>. A screen reader told the
