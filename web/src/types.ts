@@ -331,6 +331,17 @@ export interface UserPublic {
   mfaRequired?: boolean
   pronouns?: string
   namePronunciation?: string
+  /** The language they chose for themselves; blank means their browser decides. */
+  language?: string
+}
+
+/** A language an administrator offers: its code, the name to show its
+ *  people, and whether it may be chosen yet. A language being translated is
+ *  listed so its progress shows, and left unpickable until it is ready. */
+export interface OfferedLanguage {
+  code: string
+  label: string
+  enabled: boolean
 }
 
 /** The signed-in person's two-step sign-in. */

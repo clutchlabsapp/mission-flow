@@ -1,7 +1,8 @@
 import { reactive } from 'vue'
+import { api } from './api'
 import { catalog as english } from './i18n/en.ts'
 import { catalog as spanish } from './i18n/es.ts'
-import type { Catalog } from './types.ts'
+import type { Catalog, OfferedLanguage } from './types.ts'
 
 const STORAGE_KEY = 'mission-flow-language'
 
@@ -67,6 +68,35 @@ export function t(key: string, args: Record<string, string | number> = {}): stri
   return words(key, args) ?? key
 }
 
+/** What this install offers, read from the server where an administrator
+ *  keeps the list: the languages people may choose, and the one for anyone
+ *  who has not chosen. Nothing is on offer until it is read, which leaves
+ *  only the language the app is written in. */
+export const offered = reactive<{ default: string; languages: OfferedLanguage[] }>({
+  default: '',
+  languages: [],
+})
+
+/** Is a language something this person may pick? That is the administrator's
+ *  call, not ours: a catalog that exists in the app is not yet a language
+ *  on offer here. */
+export const pickable = (code: string) =>
+  offered.languages.some((one) => one.code === code && one.enabled)
+
+/** Reads the administrator's list, then settles the language for this page.
+ *  Called at start-up, and after signing in, when the person's own choice
+ *  arrives with it. */
+export async function sync() {
+  try {
+    const listed = await api.get<{ default: string; offered: OfferedLanguage[] }>('/languages')
+    offered.default = listed.default ?? ''
+    offered.languages = listed.offered ?? []
+  } catch {
+    // No list read: English alone is safe, which is what it was before.
+  }
+  applyLanguage()
+}
+
 // The browser's own language, until the person chooses one. Only the base
 // tag is looked up: someone on es-AR and someone on es-MX read the same words.
 const browserLanguage = () => {
@@ -88,7 +118,15 @@ export function setLanguage(code: string | null) {
 }
 
 export function applyLanguage() {
-  const wanted = language.chosen ?? browserLanguage()
-  language.inUse = wanted in catalogs ? wanted : 'en'
+  // Whoever decides, in order: what the person chose, what the install
+  // defaults to, what the browser asks for. Once the install's list is known,
+  // it decides: a language an administrator has withdrawn is not used, even
+  // one this browser still has saved. Before it is known, the app trusts the
+  // person's own setting, and the language it is written in is always there
+  // to fall back on.
+  const listed = offered.languages.length > 0
+  const wanted = [language.chosen, offered.default, browserLanguage()]
+  language.inUse =
+    wanted.find((code) => code && code in catalogs && (!listed || pickable(code))) ?? 'en'
   if (typeof document !== 'undefined') document.documentElement.lang = claimed()
 }

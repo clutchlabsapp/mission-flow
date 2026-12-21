@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog as english } from './i18n/en.ts'
-import { claimed, complete, language, lookup, paths, setLanguage, t, words } from './i18n.ts'
+import { applyLanguage, claimed, complete, language, lookup, offered, paths, pickable, setLanguage, t, words } from './i18n.ts'
 
 test('the app speaks its own labels in English', () => {
   assert.equal(t('nav.page.home'), 'Home')
@@ -38,6 +38,40 @@ test('a language the app cannot speak yet leaves it in English', () => {
   setLanguage(null)
   assert.equal(language.inUse, 'en')
   assert.equal(claimed(), 'en')
+})
+
+test('an administrator decides which languages this install offers', () => {
+  // The list arrives from the server; until it does, the person's own setting
+  // is trusted. Once it is, a language that is not on it is not used.
+  offered.languages = [{ code: 'en', label: 'English', enabled: true }]
+  setLanguage('es')
+  assert.equal(language.inUse, 'en')
+  offered.languages = [
+    { code: 'en', label: 'English', enabled: true },
+    { code: 'es', label: 'Spanish', enabled: true },
+  ]
+  setLanguage('es')
+  assert.equal(language.inUse, 'es')
+  // Someone who has not chosen follows the install's default.
+  setLanguage(null)
+  offered.default = 'es'
+  applyLanguage()
+  assert.equal(language.inUse, 'es')
+  // A language still being translated is listed, so its progress shows, and
+  // left unpickable, so nobody is landed on it: not even someone who picked
+  // it before an administrator withdrew it.
+  setLanguage('es')
+  offered.languages = [
+    { code: 'en', label: 'English', enabled: true },
+    { code: 'es', label: 'Spanish', enabled: false },
+  ]
+  offered.default = ''
+  applyLanguage()
+  assert.ok(offered.languages.some((one) => one.code === 'es'))
+  assert.ok(!pickable('es'))
+  assert.equal(language.inUse, 'en')
+  offered.languages = []
+  offered.default = ''
 })
 
 test('every English label is a word, and no key is written twice', () => {
