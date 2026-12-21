@@ -1,6 +1,7 @@
 // The search box in the top bar, as staff use it to find a record by name.
 import { type Locator, type Page, expect } from '@playwright/test'
 import { escapeRegex } from './basics.ts'
+import { checkA11y } from './accessibility.ts'
 
 /** Types `term` into the search box and returns the records it lists under
  *  `section` (an object's plural label, such as "People"), once the search
@@ -32,4 +33,5 @@ export async function openFromSearch(page: Page, term: string, section: string, 
   await rows.filter({ hasText: new RegExp(`^\\s*${escapeRegex(name)}(\\s|$)`) }).first().click()
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   await page.waitForLoadState('networkidle')
+  await checkA11y(page)
 }

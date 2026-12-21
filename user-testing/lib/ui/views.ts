@@ -2,6 +2,7 @@
 // then read its groups' counts and totals.
 import { type Locator, type Page, expect } from '@playwright/test'
 import { escapeRegex, open } from './basics.ts'
+import { checkA11y } from './accessibility.ts'
 
 /** Opens a view by its name from the Views screen. */
 export async function openView(page: Page, name: string) {
@@ -10,6 +11,7 @@ export async function openView(page: Page, name: string) {
   await page.getByRole('main').getByRole('link', { name, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   await page.waitForLoadState('networkidle')
+  await checkA11y(page)
 }
 
 /** The group headed `heading` in a summarized view showing its records. */

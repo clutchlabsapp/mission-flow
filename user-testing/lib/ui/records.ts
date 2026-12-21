@@ -2,6 +2,7 @@
 // record lookups, repeating rows, and public forms (which use the same boxes).
 import { type Locator, type Page, expect } from '@playwright/test'
 import { escapeRegex, fieldBlock, landed, open } from './basics.ts'
+import { checkA11y } from './accessibility.ts'
 
 /** What goes in one box: text, a number, a tick, a choice's label, the
  *  labels to tick in a pick-several list, a record to find by typing, or
@@ -61,6 +62,7 @@ export async function newRecord(page: Page, object: string, values: Record<strin
   await fill(page, form, values)
   await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
   await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/[0-9A-Fa-f-]{36}$`)))
+  await checkA11y(page)
   return page.url().split('/').pop()!
 }
 
@@ -70,6 +72,7 @@ export async function editRecord(page: Page, object: string, id: string, values:
   await fill(page, page.locator('form.record-form'), values)
   await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
   await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/${id}$`)))
+  await checkA11y(page)
 }
 
 /** What a record's page shows for a field, as text. */
@@ -84,6 +87,7 @@ export async function sendForm(page: Page, slug: string, answers: Record<string,
   await fill(page, form, answers)
   await form.locator('button[type=submit]').click()
   await landed(page, () => expect(page.locator('.thanks')).toBeVisible())
+  await checkA11y(page)
 }
 
 /** Writes and sends an email from the record that is open, from its
