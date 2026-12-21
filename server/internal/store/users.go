@@ -36,6 +36,9 @@ type User struct {
 	// themselves; empty is not said.
 	Pronouns          string
 	NamePronunciation string
+	// Language is which language this person asked the interface to be in.
+	// Empty is not choosing, which leaves it to their browser.
+	Language string
 }
 
 // PublicUser is a user as the API shows one: never the password hash.
@@ -51,16 +54,17 @@ type PublicUser struct {
 	MFARequired       bool    `json:"mfaRequired"`
 	Pronouns          string  `json:"pronouns"`
 	NamePronunciation string  `json:"namePronunciation"`
+	Language          string  `json:"language,omitempty"`
 }
 
 func (u *User) Public() PublicUser {
 	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, IsActive: u.IsActive,
 		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired,
-		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation}
+		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation, Language: u.Language}
 }
 
 const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
-	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, '')
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, ''), COALESCE(u.language, '')
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -82,7 +86,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var profileName sql.NullString
 	var permissions []byte
 	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
-		&u.MFAEnabled, &u.MFARequired, &u.Pronouns, &u.NamePronunciation)
+		&u.MFAEnabled, &u.MFARequired, &u.Pronouns, &u.NamePronunciation, &u.Language)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -231,9 +235,9 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 // IsAdmin follows the profile, as for CreateUser.
 func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = `+adminFromProfile("$4")+`,
-		is_active = $3, profile_id = $4, updated_at = $5, pronouns = $7, name_pronunciation = $8 WHERE id = $6`,
+		is_active = $3, profile_id = $4, updated_at = $5, pronouns = $7, name_pronunciation = $8, language = $9 WHERE id = $6`,
 		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
-		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
+		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation), nullIfEmpty(u.Language))
 	return err
 }
 
