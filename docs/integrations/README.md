@@ -14,6 +14,7 @@ here.
 | --- | --- |
 | [The event feed](events.md) | Checking for changes by cursor, filters, and what each event holds |
 | [API tokens](api-tokens.md) | Issuing and revoking passwords for integrations |
+| [Plugin endpoints](../admin/plugins.md#endpoints) | Web addresses a plugin adds for other systems to call |
 
 ## Why a log and not webhooks
 

@@ -2,13 +2,20 @@ package pluginrun
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
 )
 
-// keepLogs is how many lines each plugin's log keeps; older ones go.
+// callPrefix starts the hook of a line that records a call to an endpoint.
+// They are kept and shown apart, so a busy endpoint cannot push the lines
+// the code logged out of the plugin's log.
+const callPrefix = "calls."
+
+// keepLogs is how many lines each plugin's log keeps, and how many of its
+// endpoints' calls; older ones go.
 const keepLogs = 500
 
 // LogLine is one line a plugin logged, or a failure.
@@ -65,16 +72,40 @@ func (r *Runner) writeLogs(ctx context.Context, pluginID, hook string, logs []js
 			return err
 		}
 	}
-	_, err := r.DB.Write.ExecContext(ctx, `DELETE FROM plugin_logs WHERE plugin_id = $1 AND id < (
-		SELECT MIN(id) FROM (SELECT id FROM plugin_logs WHERE plugin_id = $1 ORDER BY id DESC LIMIT $2) newest)`,
+	of := ofKind(strings.HasPrefix(hook, callPrefix))
+	_, err := r.DB.Write.ExecContext(ctx, `DELETE FROM plugin_logs WHERE plugin_id = $1 AND `+of+` AND id < (
+		SELECT MIN(id) FROM (SELECT id FROM plugin_logs WHERE plugin_id = $1 AND `+of+` ORDER BY id DESC LIMIT $2) newest)`,
 		pluginID, keepLogs)
 	return err
 }
 
-// Logs are a plugin's latest lines, newest first.
+// ofKind is the condition for lines that record endpoint calls, or for all
+// the others.
+func ofKind(calls bool) string {
+	if calls {
+		return "hook LIKE '" + callPrefix + "%'"
+	}
+	return "hook NOT LIKE '" + callPrefix + "%'"
+}
+
+// Logs are the latest lines a plugin's code logged, newest first.
 func Logs(ctx context.Context, d *db.DB, pluginID string, limit int) ([]LogLine, error) {
+	return readLogs(ctx, d, pluginID, false, limit)
+}
+
+// Calls are the latest calls to a plugin's endpoints, newest first. Each
+// line's hook is the endpoint's id.
+func Calls(ctx context.Context, d *db.DB, pluginID string, limit int) ([]LogLine, error) {
+	lines, err := readLogs(ctx, d, pluginID, true, limit)
+	for i := range lines {
+		lines[i].Hook = strings.TrimPrefix(lines[i].Hook, callPrefix)
+	}
+	return lines, err
+}
+
+func readLogs(ctx context.Context, d *db.DB, pluginID string, calls bool, limit int) ([]LogLine, error) {
 	rows, err := d.Read.QueryContext(ctx, `SELECT id, at, hook, level, message FROM plugin_logs
-		WHERE plugin_id = $1 ORDER BY id DESC LIMIT $2`, pluginID, min(max(limit, 1), keepLogs))
+		WHERE plugin_id = $1 AND `+ofKind(calls)+` ORDER BY id DESC LIMIT $2`, pluginID, min(max(limit, 1), keepLogs))
 	if err != nil {
 		return nil, err
 	}

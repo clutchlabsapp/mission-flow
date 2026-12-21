@@ -53,7 +53,8 @@ const (
 	readWrite
 )
 
-// onScreen is a person using one of a plugin's screens. What the code does
+// onScreen is a person using one of a plugin's screens, or calling one of
+// its endpoints with their API token. What the code does
 // there it does for them: email goes only from accounts they may use and
 // is sent as them, values it keeps are theirs alone, and it reaches the
 // web only if the screen asks to, a limited number of times.
@@ -197,7 +198,7 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 			}
 			if options.Connection != "" {
 				if !connected {
-					return nil, errors.New("a screen can't use a connection's keys")
+					return nil, errors.New("only background code can use a connection's keys")
 				}
 				return r.connectedFetch(ctx, l, url, options)
 			}
@@ -350,7 +351,7 @@ func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.
 			if prefix == sharedPrefix {
 				return fmt.Errorf("a plugin may keep at most %d values", limit)
 			}
-			return fmt.Errorf("a screen may keep at most %d values for each person", limit)
+			return fmt.Errorf("a plugin may keep at most %d values for each person", limit)
 		}
 	}
 	_, err = r.DB.Write.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)

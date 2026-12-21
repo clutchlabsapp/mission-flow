@@ -97,6 +97,10 @@ const (
 	AuditPluginTurnedOff = "plugin.turned_off"
 	// AuditPluginScreenAccess is a change to who may open a plugin's screen.
 	AuditPluginScreenAccess = "plugin.screen_access"
+	// AuditPluginEndpointOn and Off are one of a plugin's web addresses
+	// opened to callers or closed.
+	AuditPluginEndpointOn  = "plugin.endpoint_on"
+	AuditPluginEndpointOff = "plugin.endpoint_off"
 
 	// AuditViewExported is the deliberate act of taking a view's rows away
 	// as a file; running a view is ordinary browsing and is not recorded.
