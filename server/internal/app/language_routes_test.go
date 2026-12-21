@@ -2,8 +2,10 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -142,8 +144,8 @@ func TestTranslationRoutes(t *testing.T) {
 		}
 	}
 	// The list carries the words the server owns: an object's label, its
-	// plural, a field's label, a layout section's heading, a related list's
-	// name. They come back in key order so the screen is stable.
+	// plural, and the label of each of its fields. They come back in key
+	// order so the screen is stable.
 	var listed translationsBody
 	callAs(t, a, admin, "GET", "/api/admin/translations/es", "", &listed)
 	have := map[string]string{}
@@ -154,8 +156,8 @@ func TestTranslationRoutes(t *testing.T) {
 		{"object.person.label", "Person"},
 		{"object.person.labelPlural", "People"},
 		{"object.person.field.salary.label", "Salary"},
-		{"object.person.layout.section.1.label", "Main"},
-		{"object.person.layout.related.group.x.label", "Groups"},
+		{"object.person.field.name.label", "Name"},
+		{"object.group.label", "Group"},
 	} {
 		if have[want.key] != want.text {
 			t.Errorf("source %s = %q", want.key, have[want.key])
@@ -217,4 +219,57 @@ func TestTranslationRoutes(t *testing.T) {
 	if len(asked.Words) != 1 || asked.Words["object.person.field.salary.label"] != "Wage" {
 		t.Errorf("asked = %+v", asked.Words)
 	}
+	// The words are not only read back to the admin who typed them: they
+	// answer a person's own screens. A saved label and plural come through
+	// the list of objects, the object's own schema, and the sidebar.
+	callAs(t, a, admin, "PATCH", "/api/admin/translations/es",
+		`{"rows":[{"key":"object.person.label","text":"Personne"},{"key":"object.person.labelPlural","text":"Leute"}]}`, &saved)
+	for _, path := range []string{"/api/metadata/objects", "/api/metadata/objects/person", "/api/nav"} {
+		body, err := speak(t, a, standardUser, "es", path)
+		if err != nil {
+			t.Errorf("%s = %v", path, err)
+			continue
+		}
+		if !strings.Contains(body, "Personne") && !strings.Contains(body, "Leute") {
+			t.Errorf("%s stayed English: %s", path, body)
+		}
+	}
+	// The admin's own screens keep the words as they are stored: an
+	// administrator editing a schema has to see the name a field is saved
+	// under, and a layout's sections are named by whoever drew that layout.
+	for _, path := range []string{"/api/admin/objects", "/api/metadata/objects/person/layout"} {
+		body, err := speak(t, a, admin, "es", path)
+		if err != nil {
+			t.Errorf("%s = %v", path, err)
+			continue
+		}
+		if strings.Contains(body, "Personne") || strings.Contains(body, "Leute") {
+			t.Errorf("%s was translated: %s", path, body)
+		}
+	}
+	// A person who asked for no language, and one who asked for English,
+	// get the app's own words.
+	body, err := speak(t, a, standardUser, "", "/api/metadata/objects")
+	if err != nil {
+		t.Error(err)
+	}
+	if strings.Contains(body, "Personne") {
+		t.Errorf("unasked was translated: %s", body)
+	}
+}
+
+// speak is a request that says which language it reads in, and the body
+// that came back.
+func speak(t *testing.T, a *App, caller *auth.Context, language, path string) (string, error) {
+	t.Helper()
+	r := auth.With(httptest.NewRequest("GET", path, nil), caller)
+	if language != "" {
+		r.Header.Set("X-Language", language)
+	}
+	w := httptest.NewRecorder()
+	a.Handler().ServeHTTP(w, r)
+	if w.Code != http.StatusOK {
+		return "", fmt.Errorf("%d", w.Code)
+	}
+	return w.Body.String(), nil
 }

@@ -45,6 +45,12 @@ type languagesOut struct {
 	// list and the words for the language it settled on. Empty when the
 	// request asked for no language, or for English, which has no edits.
 	Words map[string]string `json:"words"`
+	// Inventory is every word the server holds: a plugin's text, an object's
+	// labels and fields. The app's own words are not in it, because it has
+	// those already. It comes back whatever the language asked for, since
+	// the words are English and the list is what the coverage bar and the
+	// admin's translations screen measure against.
+	Inventory []translationWord `json:"inventory"`
 }
 
 func (a *App) languages(r *http.Request) (any, error) {
@@ -63,6 +69,11 @@ func (a *App) languagesOut(r *http.Request) (any, error) {
 	for _, one := range in.Offered {
 		out.Offered = append(out.Offered, languageOut{Code: one.Code, Label: one.Label, Enabled: one.Enabled})
 	}
+	inventory, err := a.translationInventory(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	out.Inventory = inventory
 	// The app says which language it has settled on, so the words come back
 	// for that one. A request that names none gets none: the browser decides
 	// on the web side, and it asks again once it knows.
@@ -158,14 +169,12 @@ func (a *App) translations(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	inventory, err := a.translationWords(r.Context())
+	inventory, err := a.translationInventory(r.Context())
 	if err != nil {
 		return nil, err
 	}
 	out := translationsBody{}
-	for key, text := range inventory {
-		out.Source = append(out.Source, translationWord{Key: key, Text: text})
-	}
+	out.Source = inventory
 	saved, err := store.CurrentTranslations(r.Context(), a.DB, code)
 	if err != nil {
 		return nil, err
@@ -173,7 +182,6 @@ func (a *App) translations(r *http.Request) (any, error) {
 	for _, one := range saved.Words {
 		out.Saved = append(out.Saved, one)
 	}
-	sortTranslationWords(out.Source)
 	sortTranslationRows(out.Saved)
 	return out, nil
 }
@@ -253,13 +261,10 @@ func (a *App) translationCode(r *http.Request) (string, error) {
 	return code, nil
 }
 
-// sortTranslationWords and sortTranslationRows put a language's words in
-// key order, so the screen shows the same list in the same place every
-// time it is opened, and two people reading it see the same order.
-func sortTranslationWords(words []translationWord) {
-	sort.Slice(words, func(i, j int) bool { return words[i].Key < words[j].Key })
-}
-
+// sortTranslationRows puts a language's saved words in key order, so the
+// screen shows the same list in the same place every time it is opened, and
+// two people reading it see the same order. The source list arrives in key
+// order already, from the inventory.
 func sortTranslationRows(rows []store.TranslationRow) {
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Key < rows[j].Key })
 }

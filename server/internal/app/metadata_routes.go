@@ -50,14 +50,23 @@ func (a *App) objects(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	words, err := a.wordsFor(r)
+	if err != nil {
+		return nil, err
+	}
 	summaries := []objectSummary{}
 	for _, schema := range schemas {
 		permission := caller.Object(schema.APIName)
 		if !permission.Read {
 			continue
 		}
+		// The labels are words an administrator can rewrite; the api name
+		// is what the app matches on, so it never travels translated.
+		root := objectRoot(schema.APIName)
 		summaries = append(summaries, objectSummary{
-			APIName: schema.APIName, Label: schema.Label, LabelPlural: schema.LabelPlural,
+			APIName: schema.APIName,
+			Label: say(words, root+".label", schema.Label),
+			LabelPlural: say(words, root+".labelPlural", schema.LabelPlural),
 			ShowInNavigation: schema.ShowInNavigation, DisplayOrder: schema.DisplayOrder, Permission: permission,
 		})
 	}
@@ -98,6 +107,10 @@ func (a *App) object(r *http.Request) (any, error) {
 	if !permission.Read {
 		return nil, errForbidden
 	}
+	words, err := a.wordsFor(r)
+	if err != nil {
+		return nil, err
+	}
 	access := map[string]meta.FieldAccess{}
 	visible := []meta.FieldDef{}
 	for _, field := range schema.Fields {
@@ -120,7 +133,11 @@ func (a *App) object(r *http.Request) (any, error) {
 		filtered.Fields = withoutFormulas(visible)
 		filtered.ValidationRules = []meta.ValidationRule{}
 	}
-	return objectDetail{Schema: filtered, Permission: permission, FieldAccess: access}, nil
+	// Labels, help, choices and validation messages are words an
+	// administrator can rewrite, so they arrive in the language this person
+	// asked for. Api names, types and formulas are not words, and stay as
+	// they are.
+	return objectDetail{Schema: translateSchema(words, filtered), Permission: permission, FieldAccess: access}, nil
 }
 
 // withoutFormulas is the fields with each formula's source left out, in

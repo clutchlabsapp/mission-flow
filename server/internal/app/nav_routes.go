@@ -72,6 +72,10 @@ type navReader struct {
 	a      *App
 	ctx    context.Context
 	viewer *auth.Context
+	// Words is the language this person asked to read. It is empty for an
+	// administrator building a sidebar, where the names as typed are what
+	// they have to match on.
+	words map[string]string
 
 	schemas    map[string]meta.ObjectSchema
 	ordered    []meta.ObjectSchema
@@ -196,7 +200,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		if !ok || !n.viewer.Object(s.APIName).Read {
 			return nil, nil
 		}
-		out.Title, out.To = s.LabelPlural, "/o/"+s.APIName
+		out.Title, out.To = say(n.words, objectRoot(s.APIName)+".labelPlural", s.LabelPlural), "/o/"+s.APIName
 	case store.NavRecord:
 		if err := n.load("objects"); err != nil {
 			return nil, err
@@ -216,7 +220,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		}
 		out.Title, out.To = meta.DisplayString(record.Data[s.NameField]), "/o/"+s.APIName+"/"+record.ID
 		if out.Title == "" {
-			out.Title = s.Label
+			out.Title = say(n.words, objectRoot(s.APIName)+".label", s.Label)
 		}
 	case store.NavView:
 		if err := n.load("views"); err != nil {
@@ -261,7 +265,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		}
 		for _, s := range n.screens {
 			if s.Plugin+"/"+s.Screen == item.Ref {
-				out.Title, out.To = s.Title, "/p/"+s.Plugin+"/"+s.Screen
+				out.Title, out.To = say(n.words, screenKey(pluginRoot(s.Plugin), s.Screen), s.Title), "/p/"+s.Plugin+"/"+s.Screen
 			}
 		}
 		if out.To == "" {
@@ -357,7 +361,12 @@ func (a *App) myNav(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	words, err := a.wordsFor(r)
+	if err != nil {
+		return nil, err
+	}
 	reader := a.navReader(r.Context(), caller)
+	reader.words = words
 	var groups []store.NavGroup
 	sidebar, err := store.PageFor(r.Context(), a.DB, store.PageSidebar, caller.ProfileID)
 	if err != nil {
@@ -415,7 +424,13 @@ func (a *App) savePins(r *http.Request) (any, error) {
 	if err := store.SaveUserPins(r.Context(), a.DB, caller.UserID, pins); err != nil {
 		return nil, err
 	}
-	return a.navReader(r.Context(), caller).links(pins)
+	pinsWords, pinsErr := a.wordsFor(r)
+	if pinsErr != nil {
+		return nil, pinsErr
+	}
+	pinsReader := a.navReader(r.Context(), caller)
+	pinsReader.words = pinsWords
+	return pinsReader.links(pins)
 }
 
 // profileViewer is someone with the profile and no more: how the profile's
