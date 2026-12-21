@@ -68,6 +68,7 @@ func (a *App) router() *api.Router {
 	a.eventRoutes(router)
 	a.emailRoutes(router)
 	a.pluginRoutes(router)
+	a.endpointRoutes(router)
 	a.recordEmailRoutes(router)
 	a.navigationRoutes(router)
 	return router

@@ -8,19 +8,21 @@ git repository. There's no central store. Anyone can publish a plugin on
 GitHub, GitLab, Codeberg, or their own git server, and you choose whose to
 trust.
 
-A plugin can add three things:
+A plugin can add four things:
 
 - **Objects**, like Funders and Grants.
 - **Logic**: code that checks records before they're saved, reacts when
   records change, or runs every hour or day.
 - **Screens**: pages of its own, listed under **Plugins** in the side menu.
+- **Endpoints**: web addresses other systems can call, such as your website or
+  an AI assistant. Each stays off until you turn it on.
 
 Its code runs on the server in a locked box and can only do what you approved
 when installing it. None of it runs in anyone's browser.
 
-The sample plugin in MissionFlow's own repository, in the folder
-`examples/plugins/grants`, uses all three. It's the best place to start
-writing one.
+MissionFlow's own repository has sample plugins in the folder
+`examples/plugins`. `grants` has objects, logic, and a screen, and is the best
+place to start writing one. `events` and `mcp` have endpoints.
 
 **Setup › Plugins** installs and removes them, and turns them on and off.
 
@@ -82,6 +84,30 @@ those made while it was off.
 
 While a plugin is off you can still save keys under its **Connections** and
 choose who may open its screens, so it's ready the moment you turn it on.
+
+## Turning on a plugin's endpoints
+
+An endpoint is a web address that another system can call to get an answer from
+the plugin. A plugin that has some shows an **Endpoints** button on its row in
+**Setup › Plugins**. It lists each one with its address, who can call it, and
+the latest calls. Every endpoint starts off.
+
+There are two kinds:
+
+- **With an API token.** The caller sends an
+  [API token](../integrations/api-tokens.md), and the plugin does only what
+  both it and the token's user can do. Most only read. The list says so when
+  one can also change records and send email.
+- **Public.** Anyone on the internet can call it, with no token. It can read
+  whatever the plugin has permission to read, so look at the plugin's
+  permissions and code before you turn one on. It can never change records.
+
+Turning off an endpoint, or the whole plugin, stops calls at once.
+If you install a release that makes an endpoint public, or lets it
+change records, that endpoint goes back to off until you turn it on again.
+Removing the plugin turns them all off.
+
+The [audit log](audit-log.md) records who turned each one on or off.
 
 ## Removing a plugin
 
@@ -169,6 +195,7 @@ top level:
 | `permissions` | Optional: what its logic may do beyond its own objects. See [Trust](#trust) |
 | `setup.objects` | The object files, as paths in the repository |
 | `logic` | Optional: its code. See [Logic](#logic) |
+| `endpoints` | Optional: web addresses its code answers. See [Endpoints](#endpoints) |
 
 Each object file is an object definition, the same shape as the Object Manager
 saves:
@@ -532,6 +559,81 @@ row's `id`.
 A piece of an unknown type or with an unknown key stops the screen, with a
 message naming the plugin, so mistakes show up while writing it.
 
+### Endpoints
+
+An endpoint lets another system call the plugin and get an answer. It suits a
+list on your website, a check-in kiosk, or tools for an AI assistant. The
+manifest lists each one, and the plugin needs `logic`:
+
+```json
+"endpoints": [
+  { "id": "upcoming", "title": "Upcoming events", "access": "public" },
+  { "id": "checkIn", "title": "Check someone in", "methods": ["POST"], "write": true }
+]
+```
+
+| Key | What it is |
+| --- | --- |
+| `id` | Letters, numbers, and underscores. It ends the address: `/api/plugins/<plugin id>/<endpoint id>` |
+| `title` | What administrators see, up to 60 characters |
+| `access` | `token` (the default) needs an API token. `public` lets anyone call it |
+| `methods` | The HTTP methods it answers, from `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`. Without it, only `GET`. A public endpoint can only answer `GET` |
+| `write` | `true` lets the code change records, send email, and use `store.set`. Without it, the code only reads. A public endpoint can't have it |
+
+The logic's entry file exports `endpoints`, with one function per id:
+
+```ts
+import { records } from "mission-flow"
+
+export const endpoints = {
+  checkIn(request, context) {
+    const { id } = JSON.parse(request.body)
+    records.update("participation", id, { status: "attended" })
+    return { body: { checkedInBy: context.user.name } }
+  },
+}
+```
+
+This one also needs the permission `records.write:participation`.
+
+**`request`** has:
+
+- `method`
+- `query`: the values after `?` in the address, by name
+- `headers`, by lowercase name: only `accept`, `accept-language`,
+  `content-type`, `if-none-match`, `origin`, `user-agent`, and the two MCP
+  headers. The code never sees the token
+- `body`: the text that was sent
+
+**`context.user`** is the token's user, with `id`, `name`, `email`, and
+`isAdmin`. On a public endpoint it's null.
+
+The function returns `{ status, headers, body }`, each one optional:
+
+- `status` is 200 unless you set it. It can't redirect.
+- `body` is text, or any other value, which goes out as JSON. Returning nothing
+  answers 204, "no content".
+- `headers` can set `Content-Type`, `Cache-Control`, `Content-Language`,
+  `ETag`, `Last-Modified`, `Retry-After`, and the two MCP headers.
+- `Content-Type` can be JSON, plain text, CSV, or a calendar. Web pages and
+  scripts are refused, because this is the address people sign in at.
+
+If the code throws an error, the caller gets a 502 that doesn't say why. The
+reason goes to the plugin's log.
+
+Who the code acts as:
+
+- **With a token**, it acts as the token's user, like a
+  [screen](#screens) does for its viewer. Changes are that user's, marked "via
+  the plugin", and stored values are kept apart for each user.
+- **On a public endpoint**, it acts as the plugin, and can read everything the
+  plugin's permissions cover. Return only the fields you mean to publish, not
+  whole records.
+
+An endpoint can't make web requests or use a connection's keys. Being signed in
+to MissionFlow in a browser doesn't count as a token. The two MCP headers are
+`Mcp-Session-Id` and `Mcp-Protocol-Version`.
+
 ### Limits
 
 - Each file can be up to 256 KB, and a release can list up to 200 files. A
@@ -551,6 +653,13 @@ message naming the plugin, so mistakes show up while writing it.
 - A screen's state can be up to 64 KB. A screen can have up to 2,000 pieces,
   nested 12 deep, with up to 500 rows in a table.
 - A web request can bring back up to 1 MB.
+- An endpoint has 10 seconds to answer. A call can send up to 256 KB and get
+  back up to 1 MB. Each token, or each internet address on a public endpoint,
+  can call one endpoint 60 times a minute.
+- Up to 4 calls with tokens and 4 public calls run at once, across all plugins.
+  Others wait up to 2 seconds, then get a 503, "try again".
+- The list of recent calls shows the latest 50. MissionFlow keeps 500 for each
+  plugin.
 
 ---
 

@@ -43,6 +43,9 @@ type App struct {
 	MFALimiter *ratelimit.Limiter
 	// SearchLimiter caps app-wide searches per user.
 	SearchLimiter *ratelimit.Limiter
+	// EndpointLimiter caps calls to plugins' endpoints, per token or, on a
+	// public one, per client address.
+	EndpointLimiter *ratelimit.Limiter
 	// Email sends what is queued in the outbox, and SignIns holds Office 365
 	// and Gmail sign-ins; both nil until the server starts sending.
 	Email   *email.Worker
@@ -79,6 +82,10 @@ const (
 	SearchLimit   = 60
 	SearchWindow  = time.Minute
 	SearchTimeout = 5 * time.Second
+	// Each call to a plugin's endpoint runs its code, so a caller gets
+	// about one a second.
+	EndpointLimit  = 60
+	EndpointWindow = time.Minute
 )
 
 // New is an app over an open database.
@@ -95,6 +102,7 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		SignInEmailLimiter:   &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
 		MFALimiter:           &ratelimit.Limiter{Limit: MFALimit, Window: SignInWindow},
 		SearchLimiter:        &ratelimit.Limiter{Limit: SearchLimit, Window: SearchWindow},
+		EndpointLimiter:      &ratelimit.Limiter{Limit: EndpointLimit, Window: EndpointWindow},
 		HelpDocs:             help.Docs(),
 		PluginSource:         plugins.Git{},
 	}
