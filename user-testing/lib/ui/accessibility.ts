@@ -5,15 +5,17 @@
 // not a pass: whether a name is the useful one, or whether a screen reads
 // well aloud, still takes a person to judge.
 //
-// `A11Y=survey npm test` writes what every screen gets wrong to
-// .runs/a11y.tsv and keeps going, instead of failing the test at the
-// first screen. That is how the list of what to fix gets made; the
-// default, failing, is what keeps it fixed. It goes in .runs, not
+// A screen that breaks a rule is a soft failure: the test carries on to
+// its end, so the steps after it still get tested and every screen's
+// problems are reported, and then fails. `A11Y=survey npm test` writes
+// what every screen gets wrong to .runs/a11y.tsv and fails nothing. That
+// is how the list of what to fix gets made; the default, failing, is what
+// keeps it fixed. It goes in .runs, not
 // test-results, because Playwright empties the latter before each run.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
-import { type Page } from '@playwright/test'
+import { type Page, expect } from '@playwright/test'
 import { HERE } from '../server.ts'
 
 /** The axe rules that found something, with the elements each one hit. */
@@ -58,8 +60,9 @@ function describe(where: string, found: Findings): string {
   return lines.join('\n')
 }
 
-/** Runs axe over the screen as it has settled, and fails with what it found.
- *  In a survey run, writes the screen and its findings to REPORT instead. */
+/** Runs axe over the screen as it has settled. What it finds fails the test
+ *  once the test has run to its end. In a survey run, writes the screen and
+ *  its findings to REPORT instead. */
 export async function checkA11y(page: Page) {
   // Frozen only while axe reads, then thawed, so the rest of the test runs
   // on the screen as a person has it.
@@ -71,7 +74,7 @@ export async function checkA11y(page: Page) {
     await freeze.evaluate((tag) => (tag as Element).remove()).catch(() => {})
   }
   if (!SURVEY) {
-    if (found.length) throw new Error(describe(page.url(), found))
+    expect.soft(found.length, describe(page.url(), found)).toBe(0)
     return
   }
   mkdirSync(join(HERE, '.runs'), { recursive: true })

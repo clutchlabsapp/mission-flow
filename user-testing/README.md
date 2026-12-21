@@ -93,9 +93,10 @@ counts and totals match the ledger. The database is saved as
 Every screen a test opens is checked with axe: whether controls have names,
 whether text stands far enough apart from its background, whether the page
 has landmarks, whether hidden things can still be reached by keyboard. A
-violation fails the test that opened the screen, and the failure names the
-rule, the screen, what axe pointed at, why axe says it breaks, and the element
-itself.
+violation is a soft failure: the test carries on to its last step, so
+everything after the screen still gets tested, and then fails, listing each
+screen's violations with the rule, the screen, what axe pointed at, why axe
+says it breaks, and the element itself.
 
 To collect the whole list instead of stopping at the first failure, run a
 survey. The survey appends, so start a fresh list:
