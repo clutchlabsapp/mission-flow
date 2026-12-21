@@ -4,6 +4,7 @@ import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
 import { refreshMe, session } from '../session'
+import { t } from '../i18n'
 import type { MfaConfirmed, UserPublic } from '../types'
 
 /** What the person says about themselves: their name, pronouns and how to
@@ -42,7 +43,7 @@ async function saveName() {
   nameError.value = ''
   nameSaved.value = false
   if (letters(name.value) < 2) {
-    nameError.value = 'A name needs at least two letters.'
+    nameError.value = t('account.tooShort')
     return
   }
   savingName.value = true
@@ -77,9 +78,9 @@ const notice = ref('')
 const busy = ref(false)
 
 const titles: Record<Action, string> = {
-  setup: 'Set up two-step sign-in',
-  codes: 'New recovery codes',
-  disable: 'Turn off two-step sign-in',
+  setup: 'account.setupTitle',
+  codes: 'account.codesTitle',
+  disable: 'account.disableTitle',
 }
 
 function begin(next: Action) {
@@ -111,7 +112,7 @@ async function go() {
       started.value = true
     } else {
       await api.post('/auth/mfa/disable', { password: password.value })
-      notice.value = 'Two-step sign-in is off.'
+      notice.value = t('account.offNotice')
       close()
     }
     await refreshMe()
@@ -123,7 +124,7 @@ async function go() {
 }
 
 async function setupDone() {
-  notice.value = 'Two-step sign-in is on. You were signed out everywhere else.'
+  notice.value = t('account.onNotice')
   close()
   await refreshMe()
 }
@@ -132,17 +133,17 @@ async function setupDone() {
 <template>
   <div class="page-header">
     <div>
-      <h1>My account</h1>
+      <h1>{{ t('shell.account') }}</h1>
     </div>
   </div>
 
   <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
   <div class="card"><div class="card-body">
-    <div class="section-title">Your details</div>
+    <div class="section-title">{{ t('account.details') }}</div>
     <form class="details" @submit.prevent="saveName">
       <div class="field" :class="{ invalid: nameError }">
-        <label for="account-name">Name</label>
+        <label for="account-name">{{ t('account.name') }}</label>
         <input
           id="account-name" v-model="name" class="form-control" autocomplete="name" maxlength="100" required
           @input="nameSaved = false"
@@ -150,94 +151,91 @@ async function setupDone() {
         <div v-if="nameError" class="error">{{ nameError }}</div>
       </div>
       <div class="field">
-        <label for="account-pronouns">Pronouns</label>
+        <label for="account-pronouns">{{ t('account.pronouns') }}</label>
         <select id="account-pronouns" v-model="pronouns" class="form-select" @change="nameSaved = false">
-          <option value="">Prefer not to say</option>
+          <option value="">{{ t('account.notSaying') }}</option>
           <option v-for="choice in pronounOptions" :key="choice" :value="choice">{{ choice }}</option>
         </select>
       </div>
       <div class="field">
-        <label for="account-pronunciation">Name pronunciation</label>
+        <label for="account-pronunciation">{{ t('account.pronunciation') }}</label>
         <input
           id="account-pronunciation" v-model="pronunciation" class="form-control" maxlength="200"
-          placeholder="Such as AY-duh LUV-lis" @input="nameSaved = false"
+          :placeholder="t('account.pronunciationHint')" @input="nameSaved = false"
         />
-        <div class="muted">How to say your name, so others get it right.</div>
+        <div class="muted">{{ t('account.pronunciationWhy') }}</div>
       </div>
       <div class="field">
-        <label for="account-email">Email</label>
+        <label for="account-email">{{ t('account.email') }}</label>
         <input id="account-email" class="form-control" :value="session.user?.email" readonly disabled />
-        <div class="muted">This is how you sign in. Ask an administrator to change it.</div>
+        <div class="muted">{{ t('account.emailHint') }}</div>
       </div>
       <div>
         <button class="btn btn-primary" :disabled="savingName || unchanged">
-          {{ savingName ? 'Saving…' : 'Save details' }}
+          {{ savingName ? t('account.saving') : t('account.save') }}
         </button>
-        <span v-if="nameSaved" class="muted"> Saved.</span>
+        <span v-if="nameSaved" class="muted"> {{ t('account.saved') }}</span>
       </div>
     </form>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <div class="section-title">Two-step sign-in</div>
+    <div class="section-title">{{ t('account.mfa') }}</div>
     <p class="muted">
-      After your password, you also type a code from an app on your phone, so a stolen password is not enough
-      to sign in as you.
+      {{ t('account.mfaIntro') }}
     </p>
 
     <div v-if="!session.mfa?.available && !session.mfa?.enabled" class="alert alert-secondary">
-      Two-step sign-in is not available on this server yet: an administrator needs to set its encryption key.
+      {{ t('account.mfaUnavailable') }}
     </div>
 
     <template v-else-if="!action">
       <p>
         <span class="badge rounded-pill" :class="session.mfa?.enabled ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
-          {{ session.mfa?.enabled ? 'On' : 'Off' }}
+          {{ session.mfa?.enabled ? t('account.on') : t('account.off') }}
         </span>
-        <span v-if="session.mfa?.required" class="muted"> · Your profile requires it.</span>
+        <span v-if="session.mfa?.required" class="muted"> · {{ t('account.required') }}</span>
         <span v-if="session.mfa?.enabled" class="muted">
-          · {{ session.mfa.recoveryCodesLeft }} recovery code{{ session.mfa.recoveryCodesLeft === 1 ? '' : 's' }} left
+          · {{ session.mfa.recoveryCodesLeft }} {{ session.mfa.recoveryCodesLeft === 1 ? t('account.codeLeft') : t('account.codesLeft') }}
         </span>
       </p>
       <div v-if="session.mfa?.enabled && session.mfa.recoveryCodesLeft <= 2" class="alert alert-warning">
-        You are running out of recovery codes. Make new ones.
+        {{ t('account.runningOut') }}
       </div>
       <div class="btn-row">
         <button class="btn btn-primary" @click="begin('setup')">
-          {{ session.mfa?.enabled ? 'Move to a new phone' : 'Set up' }}
+          {{ session.mfa?.enabled ? t('account.moveToNewPhone') : t('account.setUp') }}
         </button>
         <template v-if="session.mfa?.enabled">
-          <button class="btn btn-outline-secondary" @click="begin('codes')">New recovery codes</button>
+          <button class="btn btn-outline-secondary" @click="begin('codes')">{{ t('account.newCodes') }}</button>
           <button
             class="btn btn-outline-danger" :disabled="session.mfa.required"
-            :title="session.mfa.required ? 'Your profile requires two-step sign-in' : ''"
+            :title="session.mfa.required ? t('account.turnOffBlocked') : ''"
             @click="begin('disable')"
-          >Turn off</button>
+          >{{ t('account.turnOff') }}</button>
         </template>
       </div>
     </template>
 
     <template v-else>
-      <h2 class="h6">{{ titles[action] }}</h2>
+      <h2 class="h6">{{ t(titles[action]) }}</h2>
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
       <form v-if="!started" class="password-step" @submit.prevent="go">
         <div class="field">
-          <label for="account-password">Your password</label>
+          <label for="account-password">{{ t('account.password') }}</label>
           <input
             id="account-password" v-model="password" class="form-control" type="password"
             autocomplete="current-password" required autofocus
           />
         </div>
-        <p v-if="action === 'codes'" class="muted">Your old recovery codes stop working.</p>
-        <p v-if="action === 'setup' && session.mfa?.enabled" class="muted">
-          Your current app keeps working until the new one is confirmed.
-        </p>
+        <p v-if="action === 'codes'" class="muted">{{ t('account.codesWarn') }}</p>
+        <p v-if="action === 'setup' && session.mfa?.enabled" class="muted">{{ t('account.setupKeeps') }}</p>
         <div class="btn-row">
           <button class="btn" :class="action === 'disable' ? 'btn-danger' : 'btn-primary'" :disabled="busy">
-            {{ action === 'disable' ? 'Turn off' : 'Continue' }}
+            {{ action === 'disable' ? t('account.turnOff') : t('account.continue') }}
           </button>
-          <button type="button" class="btn btn-outline-secondary" @click="close">Cancel</button>
+          <button type="button" class="btn btn-outline-secondary" @click="close">{{ t('account.cancel') }}</button>
         </div>
       </form>
 

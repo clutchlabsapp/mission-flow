@@ -56,4 +56,51 @@ export const catalog: Catalog = {
     signOut: 'Sign out',
     theme: { light: 'Switch to the light theme', dark: 'Switch to the dark theme' },
   },
+  account: {
+    details: 'Your details',
+    name: 'Name',
+    pronouns: 'Pronouns',
+    notSaying: 'Prefer not to say',
+    pronunciation: 'Name pronunciation',
+    pronunciationHint: 'Such as AY-duh LUV-lis',
+    pronunciationWhy: 'How to say your name, so others get it right.',
+    email: 'Email',
+    emailHint: 'This is how you sign in. Ask an administrator to change it.',
+    saving: 'Saving…',
+    save: 'Save details',
+    saved: 'Saved.',
+    tooShort: 'A name needs at least two letters.',
+    mfa: 'Two-step sign-in',
+    // One sentence the person reads before they touch two-step sign-in, and
+    // the reason it may be missing on a server that was never configured.
+    mfaIntro:
+      'After your password, you also type a code from an app on your phone, so a stolen password is not enough to sign in as you.',
+    mfaUnavailable:
+      'Two-step sign-in is not available on this server yet: an administrator needs to set its encryption key.',
+    on: 'On',
+    off: 'Off',
+    required: 'Your profile requires it.',
+    // The count is the person's, so the word has to agree with it.
+    codeLeft: 'recovery code left',
+    codesLeft: 'recovery codes left',
+    runningOut: 'You are running out of recovery codes. Make new ones.',
+    // What each of the three things they can do to two-step sign-in is called
+    // while they are doing it.
+    setupTitle: 'Set up two-step sign-in',
+    codesTitle: 'New recovery codes',
+    disableTitle: 'Turn off two-step sign-in',
+    password: 'Your password',
+    continue: 'Continue',
+    cancel: 'Cancel',
+    turnOff: 'Turn off',
+    setUp: 'Set up',
+    moveToNewPhone: 'Move to a new phone',
+    newCodes: 'New recovery codes',
+    // Each change asks for the password first, so a computer left signed in
+    // cannot make one on its own.
+    codesWarn: 'Your old recovery codes stop working.',
+    setupKeeps: 'Your current app keeps working until the new one is confirmed.',
+    offNotice: 'Two-step sign-in is off.',
+    onNotice: 'Two-step sign-in is on. You were signed out everywhere else.',
+  },
 }
