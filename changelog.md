@@ -12,6 +12,11 @@ release.
 
 ## Unreleased
 
+- Plugin endpoints: a plugin can answer calls from other systems at its own web
+  address. Callers use an API token, and the plugin does only what that token's
+  user can, or an endpoint can be public and read-only. Each starts off, and
+  an administrator turns it on under Setup › Plugins. Two new sample plugins
+  use them: a public list of events, and tools for AI assistants over MCP.
 - Form entries use access rules instead of profiles. A form's entries are
   private to administrators; its rules share them with groups, all of them
   or those matching filters on status, date or answers, read only or able
