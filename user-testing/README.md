@@ -21,6 +21,7 @@ npm test                  # every model: setup, processes, the small generator
 npx playwright test --project arts-center      # one model's processes
 SEED=12345 npm test       # repeat a run exactly
 RUN_SIZE=full npm test    # a year of data instead of a month
+A11Y=survey npm test      # collect accessibility findings instead of failing
 ```
 
 Every run prints its `SEED`. The same seed makes the same people, choices
@@ -86,6 +87,27 @@ counts and totals match the ledger. The database is saved as
 | --- | --- | --- | --- | --- |
 | `small` (default) | 4 | 4 | 150 to 300 per model | 5 to 12 minutes per model |
 | `full` | 52 | 8 | 2,000 to 3,000 per model | a few hours |
+
+## Accessibility
+
+Every screen a test opens is checked with axe: whether controls have names,
+whether text stands far enough apart from its background, whether the page
+has landmarks, whether hidden things can still be reached by keyboard. A
+violation fails the test that opened the screen, and the failure names the
+rule, the screen and what axe pointed at.
+
+To collect the whole list instead of stopping at the first failure, run a
+survey:
+
+```sh
+A11Y=survey npx playwright test --project arts-center
+cut -f1,3 .runs/a11y.tsv | sort | uniq -c | sort -rn   # which rules, on which screens
+```
+
+Every finding is appended to `.runs/a11y.tsv`, one line per rule, screen and
+element, so the same problem on several screens can be fixed once. A clean
+run is a floor, not a pass: whether a name is the useful one, or whether a
+screen reads well aloud, still takes a person to judge.
 
 ## Known failures
 
