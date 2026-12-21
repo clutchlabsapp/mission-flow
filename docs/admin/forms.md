@@ -7,8 +7,8 @@ volunteer sign-up, an event registration, an application. Nobody needs an
 account. Each filled-in form is an **entry**, kept with its form and moved
 through the form's own statuses, such as *New*, *In review*, and *Done*.
 
-Entries aren't records of an object. Administrators see them, and so do the
-[profiles you choose](#who-sees-entries) for each form. A form reaches records
+Entries aren't records of an object. Only administrators see them, unless a
+form's [access rules](#who-sees-entries) share them with groups. A form reaches records
 in one place only: a [record lookup](#record-lookups) question, which saves the
 ID of the record picked.
 
@@ -403,18 +403,36 @@ act on it.
 
 ## Who sees entries
 
-Administrators see every form's entries. To let other people work through
-a form's entries, tick their profiles under **Who sees entries** in the
-form builder and save. People in those profiles then:
+A form's entries are private: only administrators see them. To let other
+people work through them, add **access rules** at the bottom of the form
+builder and save. Each rule shares entries with one or more
+[user groups](access-rules.md#user-groups):
+
+| Setting | What it does |
+| --- | --- |
+| Label | Says what the rule is for, such as *Intake team sees new entries* |
+| Share with these groups | One or more groups. Someone in any of them gets the access |
+| They can | **Read only**, or **Read and edit**, which also lets them change an entry's status |
+| Only entries where | Filters on the entry's status, when it was sent, or its answers. An entry must match all of them. With none, the rule shares every entry |
+| Active | Turn a rule off without deleting it |
+
+People a rule shares entries with:
 
 - find **Form entries** in their sidebar, listing the forms shared with
-  them, and open each form's entries there.
-- filter entries, open them, and change their status.
-- build and run [views](views.md#views-over-form-entries) over them.
+  them, and open the entries they can see there.
+- filter entries, open them, and download them as PDFs.
+- with Read and edit, change their status and save a PDF to a record.
+- build and run [views](views.md#views-over-form-entries) over them. Views,
+  counts and totals only include the entries they can see.
 
-They can't edit the form or delete entries. They see every answer,
-including [encrypted answers](#encrypted-answers), so only tick profiles you
-trust with them. Unticking a profile takes its access away at once.
+Rules add up: someone sees an entry if any rule for any of their groups
+shares it, and can change it if one of those rules gives Read and edit.
+An entry that a status change takes out of their rules drops out of their
+list. They can't edit the form or delete entries. They see every answer of
+the entries shared with them, including
+[encrypted answers](#encrypted-answers), and filters can use encrypted
+answers too, so only share with groups you trust. Removing someone from a
+group, or a rule from the form, takes their access away at once.
 
 ## What people filling in a form can do
 

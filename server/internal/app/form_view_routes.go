@@ -87,6 +87,7 @@ func (a *App) formViewResult(ctx context.Context, caller *auth.Context, definiti
 	for i := range entries {
 		entries[i].Data = forms.OpenAnswers(a.Cipher, *f, entries[i].Data)
 	}
+	entries = f.Visible(caller, entries)
 	schema := meta.ObjectSchema{Fields: fields}
 	if sort != nil {
 		if field, ok := schema.Field(sort.Field); !ok || field.Type == meta.TypeRepeat {

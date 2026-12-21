@@ -163,9 +163,10 @@ func TestAFormTakesAPaymentBeforeItConfirms(t *testing.T) {
 	var entryID string
 	a.DB.Read.QueryRow(`SELECT id FROM form_entries`).Scan(&entryID)
 	entryPath := "/api/entry-forms/" + made.ID + "/entries/" + entryID
-	profileID := "1B4E28BA-2FA1-11D2-883F-0016D3CCA427"
-	staff := &auth.Context{UserID: adaID, ProfileID: &profileID}
-	a.DB.Write.Exec(`UPDATE forms SET entry_profiles = $1`, `["`+profileID+`"]`)
+	groupID := "1B4E28BA-2FA1-11D2-883F-0016D3CCA427"
+	staff := &auth.Context{UserID: adaID, Groups: []string{groupID}}
+	a.DB.Write.Exec(`UPDATE forms SET access_rules = $1`,
+		`[{"apiName":"staff","label":"Staff","groups":["`+groupID+`"],"access":"read"}]`)
 	var entry entryWithPayments
 	if w := callAs(t, a, staff, "GET", entryPath, "", &entry); w.Code != 200 || len(entry.Payments) != 1 ||
 		entry.Payments[0].Status != actions.Completed || entry.Payments[0].CanRefund {

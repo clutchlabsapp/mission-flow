@@ -167,8 +167,11 @@ async function loadEntries() {
 async function move(entry: FormEntry, next: string) {
   error.value = ''
   try {
-    const saved = await api.patch<FormEntry>(`/entry-forms/${route.params.id}/entries/${entry.id}`, { status: next })
-    Object.assign(entry, saved)
+    const saved = await api.patch<FormEntry | null>(`/entry-forms/${route.params.id}/entries/${entry.id}`, { status: next })
+    // Nothing back means the new status took the entry out of the
+    // viewer's access rules.
+    if (saved) Object.assign(entry, saved)
+    else await loadEntries()
   } catch (e) {
     error.value = (e as Error).message
     await loadEntries()
@@ -255,7 +258,8 @@ watch(() => route.params.id, loadForm, { immediate: true })
                 <FieldValue :field="c" :value="entry.data[c.apiName]" :reference="refFor(c, entry.data[c.apiName])" />
               </td>
               <td data-label="Status">
-                <select class="form-select status" :value="entry.status" :aria-label="`Status of the entry sent ${when(entry.submittedAt)}`"
+                <span v-if="entry.access !== 'edit'">{{ entry.status }}</span>
+                <select v-else class="form-select status" :value="entry.status" :aria-label="`Status of the entry sent ${when(entry.submittedAt)}`"
                   @change="move(entry, ($event.target as HTMLSelectElement).value)">
                   <option v-for="s in form.definition.statuses" :key="s" :value="s">{{ s }}</option>
                   <option v-if="!form.definition.statuses.includes(entry.status)" :value="entry.status">{{ entry.status }}</option>
@@ -307,7 +311,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
       <div class="btn-row">
         <span class="muted">Status: {{ open.status }}<template v-if="open.updatedAt">, changed {{ when(open.updatedAt) }}</template></span>
         <a class="btn btn-outline-secondary" :href="pdfLink(open)" download>Download PDF</a>
-        <button v-if="!saveTo" class="btn btn-outline-secondary" @click="startSave">Save PDF to a record</button>
+        <button v-if="!saveTo && open.access === 'edit'" class="btn btn-outline-secondary" @click="startSave">Save PDF to a record</button>
         <button v-if="session.user?.isAdmin" class="btn btn-outline-danger" @click="remove(open)">Delete entry</button>
       </div>
       <div v-if="saveTo" class="save-to">

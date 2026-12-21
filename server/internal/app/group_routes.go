@@ -8,6 +8,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -129,8 +130,19 @@ func (a *App) deleteGroup(r *http.Request) (any, error) {
 			}
 		}
 	}
+	all, err := forms.List(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range all {
+		for _, rule := range f.AccessRules {
+			if slices.Contains(rule.Groups, group.ID) {
+				users = append(users, "Form "+f.Name+" › "+rule.Label)
+			}
+		}
+	}
 	if len(users) > 0 {
-		return nil, api.Fail(http.StatusConflict, "Access rules share records with this group, so take it out of them first: "+strings.Join(users, ", "))
+		return nil, api.Fail(http.StatusConflict, "Access rules share records or entries with this group, so take it out of them first: "+strings.Join(users, ", "))
 	}
 	if err := store.DeleteGroup(r.Context(), a.DB, group.ID); err != nil {
 		return nil, err

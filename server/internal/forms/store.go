@@ -18,17 +18,17 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
-const columnList = `id, name, slug, definition, is_active, created_by, created_at, updated_at, entry_profiles`
+const columnList = `id, name, slug, definition, is_active, created_by, created_at, updated_at, access_rules`
 
 func scan(row func(...any) error) (Form, error) {
 	var (
 		f                Form
 		id, createdBy    db.NullID
 		definition       []byte
-		profiles         []byte
+		rules            []byte
 		created, updated db.NullTime
 	)
-	if err := row(&id, &f.Name, &f.Slug, &definition, &f.IsActive, &createdBy, &created, &updated, &profiles); err != nil {
+	if err := row(&id, &f.Name, &f.Slug, &definition, &f.IsActive, &createdBy, &created, &updated, &rules); err != nil {
 		return f, err
 	}
 	f.ID, f.CreatedBy = id.ID, createdBy.Ptr()
@@ -36,8 +36,8 @@ func scan(row func(...any) error) (Form, error) {
 	if err := json.Unmarshal(definition, &f.Definition); err != nil {
 		return f, err
 	}
-	f.EntryProfiles = []string{}
-	if err := json.Unmarshal(profiles, &f.EntryProfiles); err != nil {
+	f.AccessRules = []meta.AccessRule{}
+	if err := json.Unmarshal(rules, &f.AccessRules); err != nil {
 		return f, err
 	}
 	Normalize(&f.Definition)
@@ -101,10 +101,10 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) e
 	if err != nil {
 		return err
 	}
-	if f.EntryProfiles == nil {
-		f.EntryProfiles = []string{}
+	if f.AccessRules == nil {
+		f.AccessRules = []meta.AccessRule{}
 	}
-	profiles, err := json.Marshal(f.EntryProfiles)
+	rules, err := json.Marshal(f.AccessRules)
 	if err != nil {
 		return err
 	}
@@ -122,11 +122,11 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) e
 		if inserting {
 			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)`,
-				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now), string(profiles))
+				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now), string(rules))
 		} else {
 			_, err = tx.ExecContext(ctx, `UPDATE forms SET name = $1, slug = $2, definition = $3,
-				is_active = $4, updated_at = $5, entry_profiles = $7 WHERE id = $6`,
-				f.Name, f.Slug, string(definition), f.IsActive, d.Time(now), d.ID(f.ID), string(profiles))
+				is_active = $4, updated_at = $5, access_rules = $7 WHERE id = $6`,
+				f.Name, f.Slug, string(definition), f.IsActive, d.Time(now), d.ID(f.ID), string(rules))
 		}
 		for _, step := range also {
 			if err == nil {
