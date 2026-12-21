@@ -197,11 +197,12 @@ type Form struct {
 	Definition Definition `json:"definition"`
 	IsActive   bool       `json:"isActive"`
 	CreatedBy  *string    `json:"createdBy,omitempty"`
-	// EntryProfiles are the profiles, by id, whose people may see and
-	// process the form's entries, as administrators can.
-	EntryProfiles []string   `json:"entryProfiles"`
-	CreatedAt     *time.Time `json:"-"`
-	UpdatedAt     *time.Time `json:"-"`
+	// AccessRules let groups see the form's entries, all of them or those
+	// passing a rule's filters, read only or able to change their status.
+	// Without one, only administrators see them.
+	AccessRules []meta.AccessRule `json:"accessRules"`
+	CreatedAt   *time.Time        `json:"-"`
+	UpdatedAt   *time.Time        `json:"-"`
 }
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$`)
