@@ -441,10 +441,10 @@ watch(() => route.params.id, load, { immediate: true })
       />
     </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
-      <select class="form-select" v-model="sort.field" style="max-width: 200px">
+      <select class="form-select" v-model="sort.field" aria-label="Sort field" style="max-width: 200px">
         <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <select class="form-select" v-model="sort.direction" style="max-width: 140px">
+      <select class="form-select" v-model="sort.direction" aria-label="Sort direction" style="max-width: 140px">
         <option value="asc">Ascending</option>
         <option value="desc">Descending</option>
       </select>
@@ -452,8 +452,8 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" @click="addSort">Add sort</button>
-      <label style="margin: 0 0 0 12px">Row limit</label>
-      <input class="form-control" v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
+      <label for="view-row-limit" style="margin: 0 0 0 12px">Row limit</label>
+      <input id="view-row-limit" class="form-control" v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
     </div>
   </div></div>
 

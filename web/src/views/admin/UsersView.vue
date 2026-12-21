@@ -145,6 +145,7 @@ onMounted(() => {
             <td>
               <select
                 class="form-select"
+                aria-label="Profile"
                 :value="user.profileID ?? ''"
                 @change="update(user, { profileId: ($event.target as HTMLSelectElement).value || null })"
               >
@@ -153,7 +154,7 @@ onMounted(() => {
               </select>
             </td>
             <td>
-              <input class="form-check-input" type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
+              <input class="form-check-input" type="checkbox" aria-label="Active" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
             </td>
             <td>
               <span
