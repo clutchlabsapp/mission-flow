@@ -52,15 +52,17 @@ export async function checkA11y(page: Page) {
   if (!SURVEY) throw new Error(describe(page.url(), found))
   mkdirSync(join(HERE, '.runs'), { recursive: true })
   if (!existsSync(REPORT)) {
-    writeFileSync(REPORT, '# rule\timpact\tscreen\twhat axe pointed at\twhy axe said it\n')
+    writeFileSync(REPORT, '# rule\timpact\tscreen\twhat axe pointed at\twhy axe said it\tthe element itself\n')
   }
   for (const rule of found) {
     for (const node of rule.nodes) {
-      // The last column is axe's own reason: the colours and ratio behind a
-      // contrast complaint, the name a control is missing, so the line says
-      // what to change and not only where to look.
+      // The last two columns make a line actionable rather than a pointer:
+      // axe's own reason (the colours and ratio behind a contrast complaint,
+      // the name a control is missing) and the element as the browser sent
+      // it, so the classes and attributes that axe saw are there to read.
       const why = (node.failureSummary ?? '').replace(/\s+/g, ' ')
-      appendFileSync(REPORT, `${rule.id}\t${rule.impact ?? ''}\t${screen(page.url())}\t${node.target.join(' ')}\t${why}\n`)
+      const html = (node.html ?? '').replace(/\s+/g, ' ').slice(0, 160)
+      appendFileSync(REPORT, `${rule.id}\t${rule.impact ?? ''}\t${screen(page.url())}\t${node.target.join(' ')}\t${why}\t${html}\n`)
     }
   }
 }

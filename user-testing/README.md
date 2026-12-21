@@ -94,7 +94,8 @@ Every screen a test opens is checked with axe: whether controls have names,
 whether text stands far enough apart from its background, whether the page
 has landmarks, whether hidden things can still be reached by keyboard. A
 violation fails the test that opened the screen, and the failure names the
-rule, the screen and what axe pointed at.
+rule, the screen, what axe pointed at, why axe says it breaks, and the element
+itself.
 
 To collect the whole list instead of stopping at the first failure, run a
 survey:
@@ -105,9 +106,12 @@ cut -f1,3 .runs/a11y.tsv | sort | uniq -c | sort -rn   # which rules, on which s
 ```
 
 Every finding is appended to `.runs/a11y.tsv`, one line per rule, screen and
-element, so the same problem on several screens can be fixed once. A clean
-run is a floor, not a pass: whether a name is the useful one, or whether a
-screen reads well aloud, still takes a person to judge.
+element, so the same problem on several screens can be fixed once. The last
+two columns are axe's own reason — the colours and ratio behind a contrast
+complaint, the name a control is missing — and the element as the browser
+sent it, which is what turns a pointer into something to fix. A clean run is
+a floor, not a pass: whether a name is the useful one, or whether a screen
+reads well aloud, still takes a person to judge.
 
 ## Known failures
 
