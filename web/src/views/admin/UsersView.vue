@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
+import { offered } from '../../i18n'
 import type { UserPublic } from '../../types'
 
 interface ProfileDTO {
@@ -49,6 +50,16 @@ async function update(user: UserPublic, patch: Record<string, unknown>) {
     error.value = (e as Error).message
     await load()
   }
+}
+
+/** The languages this person can be set to: everything on offer, plus whatever
+ *  they are already reading, so a language an administrator has withdrawn is
+ *  visible enough to be changed back rather than left silently in the row. */
+function languageOptions(user: UserPublic) {
+  const own = user.language && !offered.languages.some((one) => one.code === user.language)
+    ? [{ code: user.language, label: user.language, enabled: false }]
+    : []
+  return [...offered.languages, ...own]
 }
 
 /** For a lost phone: their two-step sign-in is turned off and they are
@@ -118,6 +129,13 @@ onMounted(() => {
               />
             </th>
             <th>
+              Language
+              <HelpTip
+                text="Which language this person reads the app in. Blank means their browser decides. Only the languages on the Languages screen can be chosen, and one still being written keeps its missing words in English."
+                label="Help for Language"
+              />
+            </th>
+            <th>
               Active
               <HelpTip
                 text="Unticking signs the person out immediately and blocks future sign-ins, while keeping the records they own. Use it instead of deleting people who leave."
@@ -151,6 +169,17 @@ onMounted(() => {
               >
                 <option value="">None</option>
                 <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
+              </select>
+            </td>
+            <td>
+              <select
+                class="form-select"
+                aria-label="Language"
+                :value="user.language ?? ''"
+                @change="update(user, { language: ($event.target as HTMLSelectElement).value || '' })"
+              >
+                <option value="">Their browser decides</option>
+                <option v-for="one in languageOptions(user)" :key="one.code" :value="one.code">{{ one.label }}</option>
               </select>
             </td>
             <td>
