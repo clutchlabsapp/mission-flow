@@ -1,0 +1,58 @@
+// Checks a screen against the WCAG rules a machine can check, using axe:
+// whether controls have names, whether text stands far enough apart from
+// its background, whether the page has landmarks, whether hidden things
+// can still be reached by keyboard, and so on. A clean run is a floor,
+// not a pass: whether a name is the useful one, or whether a screen reads
+// well aloud, still takes a person to judge.
+//
+// `A11Y=survey npm test` writes what every screen gets wrong to
+// test-results/a11y.tsv and keeps going, instead of failing the test at
+// the first screen. That is how the list of what to fix gets made; the
+// default, failing, is what keeps it fixed.
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { AxeBuilder } from '@axe-core/playwright'
+import { type Page } from '@playwright/test'
+import { HERE } from '../server.ts'
+
+/** The axe rules that found something, with the elements each one hit. */
+type Findings = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']
+
+/** Set to `survey` to collect every screen's problems and keep going. */
+const SURVEY = process.env.A11Y === 'survey'
+const REPORT = join(HERE, 'test-results/a11y.tsv')
+
+/** A screen's address, without its port, and with record ids folded
+ *  together, so the same screen from different workers counts once. */
+function screen(url: string): string {
+  const { pathname } = new URL(url)
+  return pathname.replace(/[0-9A-Fa-f-]{20,}/g, '*id*').replace(/\/+$/, '') || '/'
+}
+
+/** What axe found, as lines a person can act on. */
+function describe(where: string, found: Findings): string {
+  const lines = [`\n${where} breaks ${found.length} WCAG rule(s):`]
+  for (const rule of found) {
+    lines.push(`  ${rule.id} (${rule.impact}, ${rule.nodes.length}×): ${rule.help}`)
+    for (const node of rule.nodes.slice(0, 2)) {
+      lines.push(`    at ${node.target.join(' ')}`)
+      if (node.failureSummary) lines.push(`    ${node.failureSummary.replace(/\s+/g, ' ')}`)
+    }
+    if (rule.nodes.length > 2) lines.push(`    … and ${rule.nodes.length - 2} more`)
+  }
+  return lines.join('\n')
+}
+
+/** Runs axe over the screen as it now stands and fails with what it found.
+ *  In a survey run, writes the same findings to REPORT instead. */
+export async function checkA11y(page: Page) {
+  const found = (await new AxeBuilder({ page }).analyze()).violations
+  if (!found.length) return
+  if (!SURVEY) throw new Error(describe(page.url(), found))
+  mkdirSync(join(HERE, 'test-results'), { recursive: true })
+  for (const rule of found) {
+    for (const node of rule.nodes) {
+      appendFileSync(REPORT, `${rule.id}\t${rule.impact ?? ''}\t${screen(page.url())}\t${node.target.join(' ')}\n`)
+    }
+  }
+}
