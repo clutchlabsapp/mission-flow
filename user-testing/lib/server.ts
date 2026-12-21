@@ -29,6 +29,34 @@ export function checkBuilt() {
   }
 }
 
+/** The program names the commit it came from, when the Makefile built it.
+ *  Only the file's existence gets checked above, so a binary from an earlier
+ *  commit keeps running unnoticed, and a test then fails on a screen that
+ *  has nothing to do with the change: a payment checkbox was missing because
+ *  the built-in plugins arrived after the binary was made. Warns rather than
+ *  fails, because running an older app is sometimes what a person means, and
+ *  only when the server's own code differs between the two commits: a commit
+ *  that touched only the tests leaves the binary current. */
+export function checkFresh() {
+  let stamp = ''
+  try {
+    stamp = execFileSync(APP, ['--version'], { encoding: 'utf8' })
+  } catch {}
+  const built = /\((\w{7,})\)/.exec(stamp)?.[1]
+  if (!built) return
+  const git = (args: string[]) => {
+    try {
+      execFileSync('git', args, { cwd: ROOT, stdio: 'ignore' })
+      return true
+    } catch {
+      return false
+    }
+  }
+  if (!git(['cat-file', '-e', `${built}^{commit}`])) return
+  if (git(['diff', '--quiet', built, 'HEAD', '--', 'server', ':(exclude)server/internal/webapp/site'])) return
+  console.warn(`\n${APP} was built from ${built}, and the server's code has changed since: the app under test is not this code. Rebuild it, or point MF_BIN at a binary you know is current.\n`)
+}
+
 async function freePort(): Promise<number> {
   return new Promise((done, fail) => {
     const probe = createServer()
