@@ -40,7 +40,7 @@ of all the changes that go into a release, both on the code level but also in te
 
 # TL;DR part 2
 
-At the end of day these technologies are incredible new and incredibly fraught. The goal of this project is to use them responsibly in order to serve a felt
+At the end of day these technologies are incredibly new and incredibly fraught. The goal of this project is to use them responsibly in order to serve a felt
 need the developers have seen in the nonprofit and small business community. We will continue to reflect on and respond to the changing realities of our
 world and seek to support communities in the most effective way we can.
 
