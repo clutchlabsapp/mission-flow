@@ -10,7 +10,7 @@
 // first screen. That is how the list of what to fix gets made; the
 // default, failing, is what keeps it fixed. It goes in .runs, not
 // test-results, because Playwright empties the latter before each run.
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { type Page } from '@playwright/test'
@@ -22,6 +22,12 @@ type Findings = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']
 /** Set to `survey` to collect every screen's problems and keep going. */
 const SURVEY = process.env.A11Y === 'survey'
 const REPORT = join(HERE, '.runs/a11y.tsv')
+const HEADER = '# rule\timpact\tscreen\twhat axe pointed at\twhy axe said it\tthe element itself\n'
+
+/** The screens this worker has looked at. A survey run writes them as
+ *  comment lines, so a report with no findings says the screens were read
+ *  rather than that axe never ran. */
+const seen = new Set<string>()
 
 /** axe reads colours as the browser holds them at that one instant, and
  *  Bootstrap fades a button's colours over 150ms: the status filter buttons
@@ -53,15 +59,23 @@ function describe(where: string, found: Findings): string {
 }
 
 /** Runs axe over the screen as it has settled, and fails with what it found.
- *  In a survey run, writes the same findings to REPORT instead. */
+ *  In a survey run, writes the screen and its findings to REPORT instead. */
 export async function checkA11y(page: Page) {
   await page.addStyleTag({ content: FROZEN })
   const found = (await new AxeBuilder({ page }).analyze()).violations
-  if (!found.length) return
-  if (!SURVEY) throw new Error(describe(page.url(), found))
+  if (!SURVEY) {
+    if (found.length) throw new Error(describe(page.url(), found))
+    return
+  }
   mkdirSync(join(HERE, '.runs'), { recursive: true })
-  if (!existsSync(REPORT)) {
-    writeFileSync(REPORT, '# rule\timpact\tscreen\twhat axe pointed at\twhy axe said it\tthe element itself\n')
+  // `wx` so two workers starting at once can't truncate each other's lines.
+  try {
+    writeFileSync(REPORT, HEADER, { flag: 'wx' })
+  } catch {}
+  const where = screen(page.url())
+  if (!seen.has(where)) {
+    seen.add(where)
+    appendFileSync(REPORT, `# checked\t${where}\n`)
   }
   for (const rule of found) {
     for (const node of rule.nodes) {
@@ -71,7 +85,7 @@ export async function checkA11y(page: Page) {
       // it, so the classes and attributes that axe saw are there to read.
       const why = (node.failureSummary ?? '').replace(/\s+/g, ' ')
       const html = (node.html ?? '').replace(/\s+/g, ' ').slice(0, 160)
-      appendFileSync(REPORT, `${rule.id}\t${rule.impact ?? ''}\t${screen(page.url())}\t${node.target.join(' ')}\t${why}\t${html}\n`)
+      appendFileSync(REPORT, `${rule.id}\t${rule.impact ?? ''}\t${where}\t${node.target.join(' ')}\t${why}\t${html}\n`)
     }
   }
 }
