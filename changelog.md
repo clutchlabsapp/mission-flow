@@ -23,8 +23,8 @@ release.
   to change their status. This adds a database migration (0020), which
   drops each form's old list of profiles.
 
-- Forms can take payments through a payment plugin, a fixed amount or the
-  amount the person enters. MissionFlow checks each payment with the service
+- Forms can take payments through a payment plugin, a fixed amount, the
+  amount the person enters, or a calculated total (zero means nothing to pay). MissionFlow checks each payment with the service
   itself, holds mismatches for an administrator, and keeps only the
   service's id and amount. Staff with the new Refund payments permission can
   refund from the entry.
