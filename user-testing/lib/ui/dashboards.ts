@@ -3,6 +3,7 @@
 // figure with the same figure read from the view itself.
 import { type Locator, type Page, expect } from '@playwright/test'
 import { escapeRegex, open } from './basics.ts'
+import { checkA11y } from './accessibility.ts'
 import { amount } from './views.ts'
 
 /** Opens the list of dashboards. */
@@ -43,6 +44,7 @@ export async function openDashboard(page: Page, name: string) {
   await expect(page.locator('h1')).toHaveText(name)
   const filled = page.locator('.card.tile').filter({ has: page.locator('.alert-danger, a[href^="/views/"]') })
   await expect(filled.first(), `the results on the ${name} dashboard`).toBeVisible()
+  await checkA11y(page)
 }
 
 /** The tiles of the dashboard on screen, by the title written on them. */

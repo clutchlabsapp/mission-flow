@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises'
 import { type Locator, type Page, expect } from '@playwright/test'
 import { escapeRegex, landed } from './basics.ts'
+import { checkA11y } from './accessibility.ts'
 import { lookUp } from './records.ts'
 
 export interface Pdf {
@@ -26,6 +27,7 @@ export async function openEntry(row: Locator) {
   const button = row.getByRole('button', { name: 'View' })
   if (await button.count()) await button.click()
   await expect(row.page().getByRole('link', { name: 'Download PDF' })).toBeVisible()
+  await checkA11y(row.page())
 }
 
 /** Downloads the open entry's PDF. */
