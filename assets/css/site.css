@@ -140,7 +140,6 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 .prose .edit { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; }
 .page-body { max-width: 780px; padding-top: 40px; padding-bottom: 72px; }
 .compare .page-body { max-width: 1140px; }
-.compare .page-body > p { max-width: 780px; }
 .compare td { min-width: 150px; }
 
 .doc-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 48px; padding-top: 32px; padding-bottom: 72px; }
