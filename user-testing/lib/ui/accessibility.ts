@@ -6,10 +6,11 @@
 // well aloud, still takes a person to judge.
 //
 // `A11Y=survey npm test` writes what every screen gets wrong to
-// test-results/a11y.tsv and keeps going, instead of failing the test at
-// the first screen. That is how the list of what to fix gets made; the
-// default, failing, is what keeps it fixed.
-import { appendFileSync, mkdirSync } from 'node:fs'
+// .runs/a11y.tsv and keeps going, instead of failing the test at the
+// first screen. That is how the list of what to fix gets made; the
+// default, failing, is what keeps it fixed. It goes in .runs, not
+// test-results, because Playwright empties the latter before each run.
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { type Page } from '@playwright/test'
@@ -20,7 +21,7 @@ type Findings = Awaited<ReturnType<AxeBuilder['analyze']>>['violations']
 
 /** Set to `survey` to collect every screen's problems and keep going. */
 const SURVEY = process.env.A11Y === 'survey'
-const REPORT = join(HERE, 'test-results/a11y.tsv')
+const REPORT = join(HERE, '.runs/a11y.tsv')
 
 /** A screen's address, without its port, and with record ids folded
  *  together, so the same screen from different workers counts once. */
@@ -49,7 +50,10 @@ export async function checkA11y(page: Page) {
   const found = (await new AxeBuilder({ page }).analyze()).violations
   if (!found.length) return
   if (!SURVEY) throw new Error(describe(page.url(), found))
-  mkdirSync(join(HERE, 'test-results'), { recursive: true })
+  mkdirSync(join(HERE, '.runs'), { recursive: true })
+  if (!existsSync(REPORT)) {
+    writeFileSync(REPORT, '# rule\timpact\tscreen\twhat axe pointed at\n')
+  }
   for (const rule of found) {
     for (const node of rule.nodes) {
       appendFileSync(REPORT, `${rule.id}\t${rule.impact ?? ''}\t${screen(page.url())}\t${node.target.join(' ')}\n`)
