@@ -10,13 +10,15 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // Forms are built by administrators and filled in by anyone with the link.
 // Entries are kept apart from records. Administrators see them, and so do
-// the profiles each form names; see form_entry_routes.go.
+// the groups each form's access rules share them with; see
+// form_entry_routes.go.
 func (a *App) formRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/forms", a.adminForms)
 	router.Handle("POST /api/admin/forms", a.createForm)
@@ -85,8 +87,8 @@ type formInput struct {
 	Slug       string           `json:"slug"`
 	Definition forms.Definition `json:"definition"`
 	IsActive   *bool            `json:"isActive"`
-	// EntryProfiles, when sent, replaces the profiles that see entries.
-	EntryProfiles *[]string `json:"entryProfiles"`
+	// AccessRules, when sent, replaces the rules that share entries.
+	AccessRules *[]meta.AccessRule `json:"accessRules"`
 }
 
 // applyForm checks the input and copies it onto the form.
@@ -99,12 +101,15 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 	if err := forms.Validate(*f); err != nil {
 		return err
 	}
-	if input.EntryProfiles != nil {
-		profiles, err := a.knownProfiles(ctx, *input.EntryProfiles)
+	if input.AccessRules != nil {
+		rules, err := a.knownGroups(ctx, *input.AccessRules)
 		if err != nil {
 			return err
 		}
-		f.EntryProfiles = profiles
+		f.AccessRules = rules
+	}
+	if err := f.Definition.CheckAccessRules(f.AccessRules); err != nil {
+		return err
 	}
 	schemas, err := a.newRecordService(&auth.Context{IsAdmin: true}).Schemas(ctx)
 	if err != nil {
@@ -355,29 +360,28 @@ func (a *App) confirmEntry(ctx context.Context, f forms.Form, entry forms.Entry,
 	}
 }
 
-// knownProfiles is ids as their profiles have them, each once, refusing one
-// that names no profile.
-func (a *App) knownProfiles(ctx context.Context, ids []string) ([]string, error) {
-	all, err := store.Profiles(ctx, a.DB)
+// knownGroups is the rules with their groups' ids tidied, refusing a
+// group that doesn't exist.
+func (a *App) knownGroups(ctx context.Context, rules []meta.AccessRule) ([]meta.AccessRule, error) {
+	if len(rules) == 0 {
+		return []meta.AccessRule{}, nil
+	}
+	groups, err := store.Groups(ctx, a.DB)
 	if err != nil {
 		return nil, err
 	}
-	out := []string{}
-	seen := map[string]bool{}
-	for _, id := range ids {
-		found := ""
-		for _, p := range all {
-			if strings.EqualFold(p.ID, id) {
-				found = p.ID
+	known := map[string]bool{}
+	for _, g := range groups {
+		known[g.ID] = true
+	}
+	for i, rule := range rules {
+		for j, id := range rule.Groups {
+			id = strings.ToUpper(strings.TrimSpace(id))
+			if !known[id] {
+				return nil, api.Fail(http.StatusBadRequest, "Access rule '"+rule.Label+"' shares with a group that doesn't exist")
 			}
-		}
-		if found == "" {
-			return nil, api.Fail(http.StatusBadRequest, "No profile has the id '"+id+"'")
-		}
-		if !seen[found] {
-			seen[found] = true
-			out = append(out, found)
+			rules[i].Groups[j] = id
 		}
 	}
-	return out, nil
+	return rules, nil
 }
