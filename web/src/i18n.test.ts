@@ -24,20 +24,32 @@ test('a label fills in the words around a person or a count', () => {
 
 test('English is complete, and measures the others', () => {
   assert.ok(complete('en'))
-  // Spanish has not started, and French has no catalog at all.
+  // Spanish and French have words, but not all of them, so neither is whole.
   assert.equal(complete('es'), false)
   assert.equal(complete('fr'), false)
+  // A language with no catalog here is not whole either.
+  assert.equal(complete('de'), false)
 })
 
-test('a language the app cannot speak yet leaves it in English', () => {
-  setLanguage('es')
-  assert.equal(language.inUse, 'es')
+test('a language the app has no catalog for leaves it in English', () => {
+  setLanguage('de')
+  assert.equal(language.inUse, 'en')
   assert.equal(t('nav.page.home'), 'Home')
-  // ...and the page does not claim a language it is not showing.
   assert.equal(claimed(), 'en')
   setLanguage(null)
   assert.equal(language.inUse, 'en')
   assert.equal(claimed(), 'en')
+})
+
+test('a partly translated language fills its gaps from English', () => {
+  // Spanish has words for most of the app and none of the first-run screen yet.
+  setLanguage('es')
+  assert.equal(t('nav.page.home'), 'Inicio')
+  assert.equal(t('welcome.name'), 'Your name')
+  // The page shows Spanish words, but does not claim the whole page is Spanish.
+  assert.equal(claimed(), 'en')
+  setLanguage(null)
+  assert.equal(language.inUse, 'en')
 })
 
 test('an administrator decides which languages this install offers', () => {

@@ -2,13 +2,17 @@ import { reactive } from 'vue'
 import { api } from './api'
 import { catalog as english } from './i18n/en.ts'
 import { catalog as spanish } from './i18n/es.ts'
+import { catalog as french } from './i18n/fr.ts'
+import { catalog as chinese } from './i18n/zh.ts'
 import type { Catalog, OfferedLanguage } from './types.ts'
 
 const STORAGE_KEY = 'mission-flow-language'
 
 // A language joins the app by its catalog. English is always there: it is the
-// source, and the fallback for any key a catalog has not reached yet.
-const catalogs: Record<string, Catalog> = { en: english, es: spanish }
+// source, and the fallback for any word no other language has. The others are
+// keyed by the tag a browser reports and Intl names: Chinese is zh, because
+// a browser says zh-CN and Intl.DisplayNames knows zh, not cn.
+const catalogs: Record<string, Catalog> = { en: english, es: spanish, fr: french, zh: chinese }
 
 /** What the person chose for themselves, which beats the browser's setting. */
 export const language = reactive<{ chosen: string | null; inUse: string }>({
