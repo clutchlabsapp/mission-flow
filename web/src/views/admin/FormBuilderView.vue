@@ -164,7 +164,8 @@ const paymentPlugins = ref<PaymentPlugin[]>([])
 api.get<PaymentPlugin[]>('/admin/payment-plugins')
   .then((list) => { paymentPlugins.value = list })
   .catch(() => {})
-const amountQuestions = computed(() => questions.value.filter((q) => q.type === 'number' || q.type === 'currency'))
+const amountQuestions = computed(() => questions.value.filter((q) =>
+  q.type === 'number' || q.type === 'currency' || (q.type === 'formula' && q.formulaReturnType === 'currency')))
 const paymentPlugin = computed(() => paymentPlugins.value.find((p) => p.id === definition.value.payment?.pluginId))
 const paying = computed({
   get: () => !!definition.value.payment,
@@ -681,7 +682,7 @@ watch(() => route.params.id, () => {
       </label>
       <label class="form-check">
         <input class="form-check-input" type="radio" value="question" v-model="amountFrom" />
-        The amount they enter in a question, such as a gift
+        The amount in a question, such as a gift they enter or a calculated total
       </label>
       <div v-if="amountFrom === 'fixed'" class="field amount-field">
         <label for="pay-amount">Amount <span class="req">*</span></label>
@@ -689,7 +690,7 @@ watch(() => route.params.id, () => {
       </div>
       <template v-else>
         <div v-if="!amountQuestions.length" class="alert alert-warning">
-          Add a Number or Currency question first: the amount is their answer to it.
+          Add a Number or Amount of money question first, or a Calculated one shown as money.
         </div>
         <div class="grid cols-3">
           <div class="field">

@@ -28,9 +28,10 @@ payment, the amount, the currency and how it went.
 | **Currency** | One of the currencies the plugin takes |
 | **What they're paying for** | One line shown on the payment page, such as *Gala ticket* |
 | **A fixed amount** | Everyone pays the same, such as 25.00 |
-| **The amount they enter in a question** | A Number or Currency question, such as a gift, with an optional least and most |
+| **The amount in a question** | A Number or Amount of money question, such as a gift, or a [calculated](forms.md#calculated) question shown as money, such as a total. Both can have a least and a most |
 
-The form tells people what they will pay before they send it.
+The form tells people what they will pay before they send it. The amount must be
+more than zero, so a calculated total of zero stops the form from being sent.
 
 ## What the person sees
 

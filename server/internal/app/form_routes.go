@@ -305,7 +305,7 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 		if a.Plugins == nil {
 			return nil, forms.ErrPaymentPlugin
 		}
-		if amount, err = p.AmountFor(data); err != nil {
+		if amount, err = f.Definition.PaymentAmount(data); err != nil {
 			return nil, err
 		}
 		if err := a.paymentsOpen(r.Context(), p.PluginID); err != nil {
