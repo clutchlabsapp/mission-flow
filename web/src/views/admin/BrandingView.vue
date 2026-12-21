@@ -162,7 +162,7 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
         <span v-else class="name">{{ draft.appName }}</span>
       </div>
       <div class="btn-row">
-        <input class="form-control" ref="logoInput" type="file" accept="image/*" style="max-width: 260px" @change="uploadLogo" />
+        <input class="form-control" ref="logoInput" type="file" accept="image/*" aria-label="Upload a logo" style="max-width: 260px" @change="uploadLogo" />
         <button v-if="branding.hasLogo" class="btn btn-outline-danger" @click="removeLogo">Remove logo</button>
       </div>
     </div>

@@ -158,8 +158,8 @@ onMounted(async () => {
         </select>
       </div>
       <div class="field">
-        <label>File</label>
-        <input class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
+        <label for="import-file">File</label>
+        <input id="import-file" class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
       </div>
       <div class="field">
         <label>
