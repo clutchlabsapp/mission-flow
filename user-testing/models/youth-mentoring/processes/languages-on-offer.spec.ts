@@ -1,10 +1,10 @@
 // Mentoring process 8: which languages this program can be read in. Nobody
 // has saved Setup › Languages, so the admin opens it and finds English on
 // offer at full strength, its tick locked on because English is the language
-// the app is written in. Spanish shows too, at zero words of the same total,
-// unticked: this build has Spanish words waiting, so the language is not
-// missing from the list, it simply is not something people may pick yet, and
-// its bar says how far from ready it is. Nobody is pushed into a language:
+// the app is written in. Spanish shows too, partway through the same total of
+// words, unticked: this build has some Spanish words waiting, so the language
+// is not missing from the list, it simply is not something people may pick yet,
+// and its bar says how far from ready it is. Nobody is pushed into a language:
 // the start-in box is blank, so each browser decides, and the recruitment
 // coordinator's own picker on My account lists only what is on offer. They
 // try English, then hand the screen back to their browser; the stored list
@@ -37,19 +37,29 @@ test('the languages on offer, and who gets one', async ({ page }) => {
       english.locator('.muted', { hasText: 'stays on offer and cannot be switched off' }),
     ).toBeVisible()
 
-    // The build has Spanish words, so the row is there before anyone puts it
-    // on offer; the bar is the work left to do, out of the same total.
+    // The build has Spanish partway translated, so the row is there before anyone
+    // puts it on offer; the bar is the work left to do, out of the same total.
+    // The counts are read rather than hard-coded, because every screen converted
+    // to the catalog moves both numbers.
     const spanish = languageRow(page, 'Spanish')
-    expect(await wordsOf(spanish), 'Spanish has no words in place yet').toEqual([0, total])
-    expect(await coverageOf(spanish), 'so its bar is empty').toBe(0)
+    const [spanishDone, spanishTotal] = await wordsOf(spanish)
+    expect(spanishTotal, 'Spanish is measured against the same total').toBe(total)
+    expect(spanishDone, 'Spanish has some words in place').toBeGreaterThan(0)
+    expect(spanishDone, 'Spanish is not whole yet').toBeLessThan(total)
+    const spanishCoverage = await coverageOf(spanish)
+    expect(spanishCoverage, 'so its bar is partway').toBeGreaterThan(0)
+    expect(spanishCoverage, 'and not full').toBeLessThan(100)
+    expect(spanishCoverage, 'the bar matches the words').toBe(Math.round((spanishDone / spanishTotal) * 100))
     expect(await pickable(spanish), 'and nobody may pick it yet').toBe(false)
     await expect(spanish.locator('.muted', { hasText: 'cannot be switched off' })).toHaveCount(0)
 
     expect(await chosenLanguage(page, 'Start people in'), 'nobody is pushed into a language').toBe('')
-    expect(await languageChoices(page, 'Start people in'), 'the box offers the browser plus both rows').toEqual([
+    expect(await languageChoices(page, 'Start people in'), 'the box offers the browser plus every language this build has words for').toEqual([
       'Their browser decides',
       'English',
       'Spanish',
+      'French',
+      'Chinese',
     ])
     await signOut(page)
   })
