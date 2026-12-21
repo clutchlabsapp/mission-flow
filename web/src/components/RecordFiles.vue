@@ -146,7 +146,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
             <th style="width: 90px">Size</th>
             <th style="width: 110px">Added</th>
             <th style="width: 140px">By</th>
-            <th style="width: 90px"></th>
+            <th style="width: 90px">Actions</th>
           </tr>
         </thead>
         <tbody>

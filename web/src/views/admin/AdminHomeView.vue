@@ -105,7 +105,7 @@ onMounted(() => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th></th></tr>
+          <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="object in objects" :key="object.apiName">

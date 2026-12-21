@@ -174,7 +174,7 @@ onMounted(load)
                 label="Help for Last used"
               />
             </th>
-            <th></th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>

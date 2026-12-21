@@ -312,7 +312,7 @@ onMounted(load)
       <template v-if="preview.objects.length">
       <div class="section-title">It adds {{ preview.objects.length }} {{ preview.objects.length === 1 ? 'object' : 'objects' }}</div>
       <table class="table align-middle">
-        <thead><tr><th>Object</th><th>API name</th><th>Fields</th><th></th></tr></thead>
+        <thead><tr><th>Object</th><th>API name</th><th>Fields</th><th>Actions</th></tr></thead>
         <tbody>
           <tr v-for="o in preview.objects" :key="o.apiName">
             <td>{{ o.label }}</td>
@@ -359,7 +359,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Plugin</th><th>Release</th><th>Repository</th><th>Objects</th><th>Status</th><th></th></tr>
+          <tr><th>Plugin</th><th>Release</th><th>Repository</th><th>Objects</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <template v-for="p in plugins" :key="p.id">

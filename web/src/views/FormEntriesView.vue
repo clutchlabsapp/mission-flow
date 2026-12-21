@@ -243,7 +243,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
               <th>Sent</th>
               <th v-for="c in columns" :key="c.apiName">{{ c.label }}</th>
               <th>Status</th>
-              <th></th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>

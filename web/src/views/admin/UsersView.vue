@@ -131,7 +131,7 @@ onMounted(() => {
                 label="Help for two-step sign-in"
               />
             </th>
-            <th></th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>

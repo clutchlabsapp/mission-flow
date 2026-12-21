@@ -47,7 +47,7 @@ function audience(p: HomePageDef) {
   <div v-if="pages.length" class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
-        <thead><tr><th>Name</th><th>Layout</th><th>Who sees it</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Layout</th><th>Who sees it</th><th>Actions</th></tr></thead>
         <tbody>
           <tr v-for="p in pages" :key="p.id">
             <td data-l="Name"><router-link :to="`/admin/home-pages/${p.id}`">{{ p.name }}</router-link></td>

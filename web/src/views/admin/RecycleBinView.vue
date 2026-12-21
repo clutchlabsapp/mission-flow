@@ -128,7 +128,7 @@ onMounted(async () => {
             <th style="width: 130px">Object</th>
             <th style="width: 180px">Deleted</th>
             <th style="width: 140px">By</th>
-            <th style="width: 250px"></th>
+            <th style="width: 250px">Actions</th>
           </tr>
         </thead>
         <tbody>

@@ -130,7 +130,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
-            <th></th>
+            <th>Link</th>
           </tr>
         </thead>
         <tbody>

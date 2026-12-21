@@ -362,7 +362,7 @@ onMounted(async () => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Name</th><th>From</th><th>Provider</th><th>Status</th><th></th></tr>
+          <tr><th>Name</th><th>From</th><th>Provider</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="account in accounts" :key="account.id">
@@ -415,7 +415,7 @@ onMounted(async () => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>When</th><th>To</th><th>Subject</th><th>From</th><th>Status</th><th></th></tr>
+          <tr><th>When</th><th>To</th><th>Subject</th><th>From</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <template v-for="m in messages" :key="m.id">

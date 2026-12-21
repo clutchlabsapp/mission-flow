@@ -167,7 +167,7 @@ async function saveZone() {
     <p v-if="jobs.length === 0" class="muted">No jobs yet.</p>
     <div v-else class="table-wrap">
       <table class="table align-middle">
-        <thead><tr><th>Job</th><th>Runs</th><th>Last run</th><th>Next run</th><th></th></tr></thead>
+        <thead><tr><th>Job</th><th>Runs</th><th>Last run</th><th>Next run</th><th>Actions</th></tr></thead>
         <tbody>
           <template v-for="job in jobs" :key="job.id">
             <tr>

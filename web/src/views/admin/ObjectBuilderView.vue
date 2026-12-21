@@ -363,7 +363,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="table-wrap">
         <table class="table table-hover align-middle">
           <thead>
-            <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th></th></tr>
+            <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th>Actions</th></tr>
           </thead>
           <tbody>
             <tr v-for="(field, index) in schema.fields" :key="field.apiName">
@@ -633,7 +633,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="table-wrap">
         <table v-if="schema.validationRules.length" class="table table-hover align-middle">
           <thead>
-            <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th></th></tr>
+            <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th>Actions</th></tr>
           </thead>
           <tbody>
             <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">

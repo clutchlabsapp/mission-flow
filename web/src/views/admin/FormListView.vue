@@ -59,7 +59,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>Name</th><th>Entries</th><th>Link</th><th>Status</th><th></th></tr>
+          <tr><th>Name</th><th>Entries</th><th>Link</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="form in forms" :key="form.id">
