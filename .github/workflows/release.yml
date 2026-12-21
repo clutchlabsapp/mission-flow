@@ -29,14 +29,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The tag must be a version: v1.2.3, or a pre-release such as v1.3.0-rc.1.
+      # The tag must be a date: v2026.1.5, or a pre-release such as
+      # v2026.1.5-rc1. No leading zeros: the app can't read v2026.01.05.
       - name: Read the version from the release tag
         id: version
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          if ! [[ "$TAG" =~ ^v20[0-9]{2}\.[0-9]{1,2}\.[0-9]{1,2}(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Release tag '$TAG' is not a date version like v2026.12.20"
+          if ! [[ "$TAG" =~ ^v20[0-9]{2}\.([1-9]|1[0-2])\.([1-9]|[12][0-9]|3[01])(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a date version like v2026.12.20 or v2026.1.5 (no leading zeros)"
             exit 1
           fi
           echo "number=${TAG#v}" >> "$GITHUB_OUTPUT"
@@ -100,8 +101,8 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          if ! [[ "$TAG" =~ ^v20[0-9]{2}\.[0-9]{1,2}\.[0-9]{1,2}(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Release tag '$TAG' is not a date version like v2026.12.20"
+          if ! [[ "$TAG" =~ ^v20[0-9]{2}\.([1-9]|1[0-2])\.([1-9]|[12][0-9]|3[01])(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a date version like v2026.12.20 or v2026.1.5 (no leading zeros)"
             exit 1
           fi
           (cd web && npm ci)
@@ -130,8 +131,8 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          if ! [[ "$TAG" =~ ^v20[0-9]{2}\.[0-9]{1,2}\.[0-9]{1,2}(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Release tag '$TAG' is not a date version like v2026.12.20"
+          if ! [[ "$TAG" =~ ^v20[0-9]{2}\.([1-9]|1[0-2])\.([1-9]|[12][0-9]|3[01])(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release tag '$TAG' is not a date version like v2026.12.20 or v2026.1.5 (no leading zeros)"
             exit 1
           fi
           (cd web && npm ci)
