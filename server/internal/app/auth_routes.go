@@ -227,6 +227,7 @@ func (a *App) updateMe(r *http.Request) (any, error) {
 		Name              *string `json:"name"`
 		Pronouns          *string `json:"pronouns"`
 		NamePronunciation *string `json:"namePronunciation"`
+		Language          *string `json:"language"`
 	}
 	if err := api.Decode(r, &input); err != nil {
 		return nil, err
@@ -260,6 +261,15 @@ func (a *App) updateMe(r *http.Request) (any, error) {
 		if said != user.NamePronunciation {
 			user.NamePronunciation, changed["namePronunciation"] = said, said
 		}
+	}
+	if input.Language != nil && *input.Language != user.Language {
+		code := strings.TrimSpace(*input.Language)
+		// Blank is not choosing: the browser's own setting decides again.
+		// Anything else is one of the languages this install offers.
+		if code != "" && !store.OffersLanguage(r.Context(), a.DB, code) {
+			return nil, api.Fail(http.StatusBadRequest, "Choose a language this app offers")
+		}
+		user.Language, changed["language"] = code, code
 	}
 	if len(changed) > 0 {
 		if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
