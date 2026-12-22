@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
+import { can } from '../../session'
 import { docs } from '../../help'
 
 type Provider = 'smtp' | 'office365' | 'gmail' | 'ses' | 'sendgrid'
@@ -228,7 +229,7 @@ onMounted(async () => {
       <h1>Email</h1>
       <div class="sub">The addresses MissionFlow sends from, and everything it has sent</div>
     </div>
-    <button class="btn btn-primary" @click="startNew">New Account</button>
+    <button v-if="can('email')" class="btn btn-primary" @click="startNew">New Account</button>
   </div>
 
   <div v-if="logOnly" class="alert alert-warning">
@@ -382,7 +383,7 @@ onMounted(async () => {
               </span>
             </td>
             <td class="right">
-              <div class="btn-row end">
+              <div v-if="can('email')" class="btn-row end">
                 <button
                   v-if="account.provider === 'office365' || account.provider === 'gmail'"
                   class="btn btn-outline-secondary"
@@ -395,7 +396,7 @@ onMounted(async () => {
             </td>
           </tr>
           <tr v-if="!accounts.length">
-            <td colspan="5" class="muted">No accounts yet. Add one to send form confirmations and emails from records.</td>
+            <td colspan="5" class="muted">No accounts yet. One is needed to send form confirmations and emails from records.</td>
           </tr>
         </tbody>
       </table>
@@ -429,7 +430,7 @@ onMounted(async () => {
                 <div v-if="m.status === 'queued' && m.attempts" class="muted small">try {{ m.attempts + 1 }} at {{ when(m.nextAttemptAt) }}</div>
               </td>
               <td class="right">
-                <button v-if="m.status === 'failed'" class="btn btn-outline-secondary" @click.stop="retry(m)">Send again</button>
+                <button v-if="m.status === 'failed' && can('email')" class="btn btn-outline-secondary" @click.stop="retry(m)">Send again</button>
               </td>
             </tr>
             <tr v-if="opened === m.id">

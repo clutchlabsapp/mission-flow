@@ -37,6 +37,8 @@ type PermissionSet struct {
 	// RefundPayments lets people give back payments made on forms whose
 	// entries they can see.
 	RefundPayments bool `json:"refundPayments,omitempty"`
+	// AdminTypes are the parts of Setup the profile opens; see AdminType.
+	AdminTypes []AdminType `json:"adminTypes,omitempty"`
 }
 
 func (p *PermissionSet) UnmarshalJSON(data []byte) error {

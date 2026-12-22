@@ -113,7 +113,7 @@ func (a *App) object(r *http.Request) (any, error) {
 	}
 	filtered := *schema
 	filtered.Fields = visible
-	if !caller.IsAdmin {
+	if !caller.Can(meta.AdminData) {
 		// Formula sources and rule conditions name other objects and their
 		// fields, and say exactly what blocks a save: the design of the
 		// database, not anything a reader needs to read or edit a record.

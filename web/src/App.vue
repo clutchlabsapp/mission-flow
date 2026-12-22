@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { setupPagesFor } from './adminTypes'
 import { api } from './api'
 import { checkForUpdate, desktop } from './desktop'
 import { moved, pinFor, type NavItem, type NavLink } from './nav'
-import { logout, savePins, session } from './session'
+import { can, logout, savePins, session } from './session'
 import GlobalSearch from './components/GlobalSearch.vue'
 import { branding, logoUrl, preference, setMode } from './theme'
 
@@ -15,8 +16,10 @@ const route = useRoute()
 // tapping a link never leaves it covering the page you asked for.
 const navOpen = ref(false)
 watch(() => route.fullPath, () => (navOpen.value = false))
-// In the desktop app, administrators hear about a new version in the menu.
-watch(() => desktop.on && session.user?.isAdmin, (admin) => { if (admin) checkForUpdate() }, { immediate: true })
+// In the desktop app, whoever installs updates hears about one in the menu.
+watch(() => desktop.on && can('operations'), (updates) => { if (updates) checkForUpdate() }, { immediate: true })
+
+const setupPages = computed(() => setupPagesFor(session.permissions?.adminTypes ?? [], desktop.on))
 
 // On a wide screen the navigation can be hidden for more room. The choice is
 // this browser's, so it is remembered here rather than on the server.
@@ -130,26 +133,10 @@ async function signOut() {
           <a v-else :href="link.href" target="_blank" rel="noopener">{{ link.title }} <span aria-hidden="true">↗</span></a>
         </template>
       </template>
-      <template v-if="session.user.isAdmin">
+      <template v-if="setupPages.length">
         <div class="section">Setup</div>
-        <router-link to="/admin">Overview</router-link>
-        <router-link to="/admin/objects">Object Manager</router-link>
-        <router-link to="/admin/users">Users</router-link>
-        <router-link to="/admin/profiles">Profiles</router-link>
-        <router-link to="/admin/groups">User groups</router-link>
-        <router-link to="/admin/home-pages">Home pages</router-link>
-        <router-link to="/admin/sidebars">Sidebars</router-link>
-        <router-link to="/admin/branding">Branding</router-link>
-        <router-link to="/admin/email">Email</router-link>
-        <router-link to="/admin/tokens">API Tokens</router-link>
-        <router-link to="/admin/forms">Forms</router-link>
-        <router-link to="/admin/import">Import</router-link>
-        <router-link to="/admin/plugins">Plugins</router-link>
-        <router-link to="/admin/jobs">Scheduled jobs</router-link>
-        <router-link to="/admin/recycle-bin">Recycle Bin</router-link>
-        <router-link to="/admin/audit">Audit Log</router-link>
-        <router-link v-if="desktop.on" to="/admin/computer">
-          This computer<span v-if="desktop.update" class="badge text-bg-primary ms-1">Update</span>
+        <router-link v-for="p in setupPages" :key="p.path" :to="p.path">
+          {{ p.label }}<span v-if="p.desktop && desktop.update" class="badge text-bg-primary ms-1">Update</span>
         </router-link>
       </template>
       <div v-if="session.version" class="version">Version {{ session.version }}</div>

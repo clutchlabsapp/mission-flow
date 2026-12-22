@@ -2,11 +2,13 @@
 import { reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
-import { session } from '../../session'
+import { useSetupObjects } from '../../setupObjects'
 import FieldPicker, { type FieldOption } from '../../components/FieldPicker.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
 import type { LayoutDef, ObjectSchema, RelatedList } from '../../types'
+
+const { objects: setupObjects } = useSetupObjects()
 
 const route = useRoute()
 const schema = ref<ObjectSchema | null>(null)
@@ -60,7 +62,7 @@ async function changeChild(list: RelatedList, childObject: string) {
   list.viaField = (lookups.find((f) => !takenElsewhere(list, f.apiName)) ?? lookups[0])?.apiName ?? ''
   list.columns = child ? [child.nameField] : []
   if (!list.label || list.label === 'Related') {
-    list.label = session.objects.find((o) => o.apiName === childObject)?.labelPlural ?? list.label
+    list.label = setupObjects.value.find((o) => o.apiName === childObject)?.labelPlural ?? list.label
   }
 }
 
@@ -195,7 +197,7 @@ watch(() => route.params.object, load, { immediate: true })
             @change="changeChild(list, ($event.target as HTMLSelectElement).value)"
           >
             <option value="" disabled>Child object…</option>
-            <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
+            <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
           </select>
           <span class="muted">via</span>
           <select class="form-select" v-model="list.viaField" style="max-width: 200px" :disabled="!list.childObject">

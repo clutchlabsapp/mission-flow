@@ -16,12 +16,14 @@ import (
 // BinEntry is one delete in the recycle bin: the record someone deleted,
 // with a count of what its lookups took along.
 type BinEntry struct {
-	ID          string    `json:"id"`
-	Object      string    `json:"objectApiName"`
-	ObjectLabel string    `json:"objectLabel"`
-	Name        string    `json:"name"`
-	DeletedAt   *api.Time `json:"deletedAt,omitempty"`
-	DeletedBy   *string   `json:"deletedBy,omitempty"`
+	ID          string `json:"id"`
+	Object      string `json:"objectApiName"`
+	ObjectLabel string `json:"objectLabel"`
+	// Name is empty when the caller could not have read it on the record.
+	Name       string    `json:"name"`
+	NameHidden bool      `json:"nameHidden,omitempty"`
+	DeletedAt  *api.Time `json:"deletedAt,omitempty"`
+	DeletedBy  *string   `json:"deletedBy,omitempty"`
 	// DeletedByName is who deleted it: the last to change the row.
 	DeletedByName *string `json:"deletedByName,omitempty"`
 	AlsoDeleted   int     `json:"alsoDeleted"`
@@ -39,8 +41,8 @@ type BinPage struct {
 const MaxBinPageSize = 200
 
 func (s *Service) requireAdmin() error {
-	if !s.Caller.IsAdmin {
-		return api.Fail(http.StatusForbidden, "Only administrators can use the recycle bin")
+	if !s.Caller.Can(meta.AdminData) {
+		return api.Fail(http.StatusForbidden, "The recycle bin needs the "+meta.AdminData.Label()+" admin permission type")
 	}
 	return nil
 }
@@ -68,7 +70,7 @@ func (s *Service) RecycleBin(ctx context.Context, object string, page, pageSize 
 	if err != nil {
 		return BinPage{}, err
 	}
-	rows, err := sqlq.Q(`SELECT id, object_api_name, data, deleted_at, updated_by,
+	rows, err := sqlq.Q(`SELECT id, object_api_name, owner_id, data, deleted_at, updated_by,
 		(SELECT COUNT(*) FROM records kin WHERE kin.delete_batch = records.delete_batch AND kin.id <> records.id)
 		FROM records WHERE `, where, ` ORDER BY deleted_at DESC, id LIMIT `, sqlq.Arg(pageSize),
 		` OFFSET `, sqlq.Arg((page-1)*pageSize)).Query(ctx, s.DB.Read)
@@ -81,10 +83,11 @@ func (s *Service) RecycleBin(ctx context.Context, object string, page, pageSize 
 		var (
 			e       BinEntry
 			id, by  db.NullID
+			owner   db.NullID
 			encoded []byte
 			at      db.NullTime
 		)
-		if err := rows.Scan(&id, &e.Object, &encoded, &at, &by, &e.AlsoDeleted); err != nil {
+		if err := rows.Scan(&id, &e.Object, &owner, &encoded, &at, &by, &e.AlsoDeleted); err != nil {
 			return BinPage{}, err
 		}
 		e.ID, e.DeletedAt, e.DeletedBy, e.ObjectLabel = id.ID, api.TimeOf(at.Ptr()), by.Ptr(), e.Object
@@ -93,7 +96,15 @@ func (s *Service) RecycleBin(ctx context.Context, object string, page, pageSize 
 			if err := json.Unmarshal(encoded, &data); err != nil {
 				return BinPage{}, err
 			}
-			e.ObjectLabel, e.Name = schema.Label, binName(s.Cipher.OpenRecord(data, schema), schema)
+			data = s.Cipher.OpenRecord(data, schema)
+			e.ObjectLabel = schema.Label
+			// The bin is Setup's, but what a record says is still the
+			// record's: its name shows only to who could have read it.
+			if s.Caller.Object(e.Object).Read && Visible(s.Caller, schema, Stored{ID: e.ID, Object: e.Object, OwnerID: owner.Ptr(), Data: data}) {
+				e.Name = binName(s.visibleData(schema, data), schema)
+			} else {
+				e.NameHidden = true
+			}
 		}
 		if e.DeletedBy != nil {
 			people[*e.DeletedBy] = true

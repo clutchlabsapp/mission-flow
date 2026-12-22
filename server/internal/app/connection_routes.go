@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -71,9 +72,14 @@ func webhookPath(pluginID, connectionID, token string) string {
 	return "/api/hooks/" + pluginID + "/" + connectionID + "/" + token
 }
 
-// installedPlugin is an active plugin, for its connections.
+// installedPlugin is an active plugin, for its connections, to someone who
+// may change it.
 func (a *App) installedPlugin(r *http.Request) (*plugins.Installed, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	return a.installedPluginFor(r, meta.AdminPlugins)
+}
+
+func (a *App) installedPluginFor(r *http.Request, types ...meta.AdminType) (*plugins.Installed, error) {
+	if _, err := auth.RequireType(r, types...); err != nil {
 		return nil, err
 	}
 	p, err := a.pluginInstaller().Find(r.Context(), r.PathValue("id"))
@@ -86,8 +92,10 @@ func (a *App) installedPlugin(r *http.Request) (*plugins.Installed, error) {
 	return p, nil
 }
 
+// pluginConnections is what each connection asks for and what is saved. Its
+// webhook address holds a secret, so Oversight doesn't get it.
 func (a *App) pluginConnections(r *http.Request) (any, error) {
-	p, err := a.installedPlugin(r)
+	p, err := a.installedPluginFor(r, meta.AdminPlugins, meta.AdminOversight)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +109,7 @@ func (a *App) pluginConnections(r *http.Request) (any, error) {
 		for i := range saved {
 			if saved[i].ConnectionID == def.ID {
 				view.Saved = &saved[i]
-				if def.Webhooks {
+				if def.Webhooks && auth.From(r).Can(meta.AdminPlugins) {
 					view.WebhookURL = a.siteOrigin(r) + webhookPath(p.PluginID, def.ID, saved[i].WebhookToken())
 				}
 			}
@@ -257,7 +265,7 @@ func describeAccount(id, name string) string {
 // reconfirmingUser is the administrator saving keys, who must be a person
 // with two-step sign-in on: their password and a code are asked for again.
 func (a *App) reconfirmingUser(r *http.Request) (*store.User, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminPlugins)
 	if err != nil {
 		return nil, err
 	}
@@ -295,7 +303,8 @@ func (a *App) systemSender(ctx context.Context) (*email.Account, error) {
 		"Set up an email account under Setup › Email first: every administrator is emailed when connection keys change")
 }
 
-// emailAdmins queues a notice to every active administrator. A failure is
+// emailAdmins queues a notice to everyone active who can change plugins,
+// which every administrator can. A failure is
 // logged, not returned: the change it reports has already happened.
 func (a *App) emailAdmins(ctx context.Context, from *email.Account, subject, body, by string) {
 	users, err := store.Users(ctx, a.DB)
@@ -308,7 +317,7 @@ func (a *App) emailAdmins(ctx context.Context, from *email.Account, subject, bod
 		createdBy = &by
 	}
 	for _, u := range users {
-		if !u.IsAdmin || !u.IsActive || u.IsPluginUser() || u.Email == "" {
+		if !(u.IsAdmin || u.Permissions.HasAdmin(meta.AdminPlugins)) || !u.IsActive || u.IsPluginUser() || u.Email == "" {
 			continue
 		}
 		m := &email.Message{AccountID: &from.ID, FromAddress: from.FromAddress, ToAddress: u.Email, Subject: subject,

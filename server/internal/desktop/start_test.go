@@ -145,6 +145,41 @@ func TestTheAppOnOneComputer(t *testing.T) {
 		t.Errorf("save key: %d", code)
 	}
 
+	// Operations looks after backups and updates, but only an administrator
+	// saves the key.
+	setup := func(types string) {
+		t.Helper()
+		db := r.prepared.DB
+		var admin string
+		db.Read.QueryRow(`SELECT id FROM profiles WHERE builtin = 'admin'`).Scan(&admin)
+		var err error
+		if types == "" {
+			_, err = db.Write.Exec(`UPDATE users SET is_admin = TRUE, profile_id = $1 WHERE email = 'pat@example.org'`, admin)
+		} else {
+			if _, err = db.Write.Exec(`UPDATE profiles SET permissions = $1 WHERE name = 'Standard User'`,
+				`{"objects":{},"fields":{},"adminTypes":["`+types+`"]}`); err != nil {
+				t.Fatal(err)
+			}
+			_, err = db.Write.Exec(`UPDATE users SET is_admin = FALSE, profile_id = (SELECT id FROM profiles WHERE name = 'Standard User')
+				WHERE email = 'pat@example.org'`)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	setup("operations")
+	if code, _ := call(t, window, "GET", r.origin+"/api/desktop/backups", ""); code != 200 {
+		t.Errorf("backups for Operations: %d", code)
+	}
+	if code, _ := call(t, window, "POST", r.origin+"/api/desktop/key", ""); code != http.StatusForbidden {
+		t.Errorf("the key for Operations: %d", code)
+	}
+	setup("look")
+	if code, _ := call(t, window, "GET", r.origin+"/api/desktop/backups", ""); code != http.StatusForbidden {
+		t.Errorf("backups for another type: %d", code)
+	}
+	setup("")
+
 	// Backups: choosing a folder takes the first, and keeps the newest 30.
 	shell.folder = filepath.Join(t.TempDir(), "backups")
 	if code, body := call(t, window, "POST", r.origin+"/api/desktop/backups/folder", ""); code != 200 || len(body["backups"].([]any)) != 1 {

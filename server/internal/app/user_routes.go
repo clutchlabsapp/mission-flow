@@ -15,7 +15,11 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// Users and profiles, for administrators.
+// Users and profiles. Users and access works with people who hold no admin
+// permission type; Profiles edits profiles, and is needed to give anyone a
+// profile that holds a type, take one away, or change someone who has one.
+// Without that, resetting an administrator's password would be a way to
+// become them.
 func (a *App) userRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/users", a.adminUsers)
 	router.Handle("POST /api/admin/users", a.createUser)
@@ -28,7 +32,7 @@ func (a *App) userRoutes(router *api.Router) {
 }
 
 func (a *App) adminUsers(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminUsers, meta.AdminProfiles); err != nil {
 		return nil, err
 	}
 	users, err := store.Users(r.Context(), a.DB)
@@ -61,8 +65,21 @@ func passwordHash(password string) (string, error) {
 	return string(hash), err
 }
 
-// profileName checks a profile exists, for the audit detail.
-func (a *App) profileName(r *http.Request, id *string) (string, error) {
+var errHoldsAdmin = api.Fail(http.StatusForbidden,
+	"This person holds an admin permission type, so changing them also needs the Profiles admin permission type")
+
+// checkMayChange refuses someone who works with users changing a person who
+// holds an admin permission type, unless they can edit profiles too.
+func checkMayChange(caller *auth.Context, user *store.User) error {
+	if user.HoldsAdmin() && !caller.Can(meta.AdminProfiles) {
+		return errHoldsAdmin
+	}
+	return nil
+}
+
+// givenProfile checks a profile exists and the caller may give it, and is
+// its name, for the audit detail.
+func (a *App) givenProfile(r *http.Request, caller *auth.Context, id *string) (string, error) {
 	if id == nil {
 		return "None", nil
 	}
@@ -73,11 +90,16 @@ func (a *App) profileName(r *http.Request, id *string) (string, error) {
 	if profile == nil {
 		return "", api.Fail(http.StatusBadRequest, "Unknown profile")
 	}
+	if profile.Permissions.HoldsAdmin() && !caller.Can(meta.AdminProfiles) {
+		return "", api.Fail(http.StatusForbidden,
+			"The "+profile.Name+" profile holds admin permission types, so giving it needs the Profiles admin permission type")
+	}
 	return profile.Name, nil
 }
 
 func (a *App) createUser(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	caller, err := auth.RequireType(r, meta.AdminUsers)
+	if err != nil {
 		return nil, err
 	}
 	var input struct {
@@ -114,7 +136,7 @@ func (a *App) createUser(r *http.Request) (any, error) {
 		}
 		input.ProfileID = &adminID
 	}
-	profile, err := a.profileName(r, input.ProfileID)
+	profile, err := a.givenProfile(r, caller, input.ProfileID)
 	if err != nil {
 		return nil, err
 	}
@@ -134,8 +156,10 @@ func (a *App) createUser(r *http.Request) (any, error) {
 	return created.Public(), nil
 }
 
+// updateUser changes a person. Users and access may change anything about
+// them; Profiles, alone, only which profile they have.
 func (a *App) updateUser(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminUsers, meta.AdminProfiles)
 	if err != nil {
 		return nil, err
 	}
@@ -145,6 +169,9 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	}
 	if user == nil || user.IsPluginUser() {
 		return nil, api.Fail(http.StatusNotFound, "User not found")
+	}
+	if err := checkMayChange(caller, user); err != nil {
+		return nil, err
 	}
 	var input struct {
 		Name      *string    `json:"name"`
@@ -156,7 +183,11 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	if err := api.Decode(r, &input); err != nil {
 		return nil, err
 	}
+	if (input.Name != nil || input.Password != nil || input.IsActive != nil) && !caller.Can(meta.AdminUsers) {
+		return nil, auth.NeedsType(meta.AdminUsers)
+	}
 	self := user.ID == caller.UserID
+	wasAdmin, wasActive := user.IsAdmin, user.IsActive
 	changed := map[string]any{}
 	signOut := false
 	if input.Name != nil {
@@ -186,7 +217,7 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		}
 	}
 	if input.ProfileID.Set {
-		name, err := a.profileName(r, input.ProfileID.Value)
+		name, err := a.givenProfile(r, caller, input.ProfileID.Value)
 		if err != nil {
 			return nil, err
 		}
@@ -219,6 +250,17 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		changed["isActive"] = user.IsActive
 		signOut = signOut || !user.IsActive
 	}
+	// Someone who is not an administrator can take the profile from one, but
+	// never from the last.
+	if wasAdmin && wasActive && !(user.IsAdmin && user.IsActive) {
+		others, err := store.OtherActiveAdmins(r.Context(), a.DB, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		if others == 0 {
+			return nil, api.Fail(http.StatusConflict, "This is the only active administrator. Put someone else on the Admin profile first")
+		}
+	}
 	if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
 		return nil, err
 	}
@@ -236,15 +278,36 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	return updated.Public(), nil
 }
 
+// profileChoice is a profile to pick from, for the Setup pages that name
+// profiles without editing them.
+type profileChoice struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Builtin string `json:"builtin,omitempty"`
+	// HoldsAdmin is a profile only Profiles can give to someone.
+	HoldsAdmin bool `json:"holdsAdmin,omitempty"`
+}
+
+// adminProfiles is every profile: in full for those who edit them, and to
+// pick from for those who give them to people, pages, screens or email.
 func (a *App) adminProfiles(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	caller, err := auth.RequireType(r, meta.AdminProfiles, meta.AdminUsers, meta.AdminLook, meta.AdminEmail, meta.AdminPlugins, meta.AdminOversight)
+	if err != nil {
 		return nil, err
 	}
-	return store.Profiles(r.Context(), a.DB)
+	profiles, err := store.Profiles(r.Context(), a.DB)
+	if err != nil || caller.Can(meta.AdminProfiles) {
+		return profiles, err
+	}
+	choices := make([]profileChoice, len(profiles))
+	for i, p := range profiles {
+		choices[i] = profileChoice{ID: p.ID, Name: p.Name, Builtin: p.Builtin, HoldsAdmin: p.Permissions.HoldsAdmin()}
+	}
+	return choices, nil
 }
 
 func (a *App) findProfile(r *http.Request) (*store.Profile, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminProfiles); err != nil {
 		return nil, err
 	}
 	profile, err := store.ProfileByID(r.Context(), a.DB, r.PathValue("id"))
@@ -274,6 +337,9 @@ func readProfile(r *http.Request, into *store.Profile) error {
 	if strings.TrimSpace(input.Name) == "" {
 		return api.Fail(http.StatusBadRequest, "A profile needs a name")
 	}
+	if err := input.Permissions.CheckAdminTypes(); err != nil {
+		return api.Fail(http.StatusBadRequest, strings.ToUpper(err.Error()[:1])+err.Error()[1:])
+	}
 	into.Name, into.Description, into.Permissions = strings.TrimSpace(input.Name), input.Description, input.Permissions
 	into.RequireMFA = input.RequireMFA
 	return nil
@@ -288,21 +354,21 @@ func (a *App) saveProfile(r *http.Request, profile *store.Profile) error {
 }
 
 func (a *App) createProfile(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminProfiles); err != nil {
 		return nil, err
 	}
 	var profile store.Profile
 	if err := readProfile(r, &profile); err != nil {
 		return nil, err
 	}
-	if err := a.checkRequireMFA(false, profile.RequireMFA); err != nil {
+	if err := a.checkRequireMFA(r, false, &profile); err != nil {
 		return nil, err
 	}
 	if err := a.saveProfile(r, &profile); err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditProfileCreated, AuditOptions{Target: "profile", TargetID: profile.ID,
-		Detail: map[string]any{"name": profile.Name}})
+		Detail: map[string]any{"name": profile.Name, "permissions": permissionDetail(profile.Permissions)}})
 	return profile, nil
 }
 
@@ -323,18 +389,22 @@ func (a *App) updateProfile(r *http.Request) (any, error) {
 		if profile.Name != name {
 			return nil, api.Fail(http.StatusBadRequest, "The Admin profile is built in, so it cannot be renamed")
 		}
+		if held := profile.Permissions.AdminTypes; held != nil && len(held) < len(meta.AdminTypes()) {
+			return nil, api.Fail(http.StatusBadRequest, "The Admin profile always has every admin permission type")
+		}
 		profile.Permissions = meta.PermissionSet{Objects: map[string]meta.ObjectPermission{}, Fields: map[string]meta.FieldAccess{}}
 	}
-	if err := a.checkRequireMFA(wasRequired, profile.RequireMFA); err != nil {
+	if err := a.checkRequireMFA(r, wasRequired, profile); err != nil {
 		return nil, err
 	}
 	if err := a.saveProfile(r, profile); err != nil {
 		return nil, err
 	}
-	// Once required, the profile's people without it are signed out, and set
-	// it up when they sign in again.
+	if profile.IsAdmin() {
+		profile.Permissions.AdminTypes = meta.AdminTypes()
+	}
 	if profile.RequireMFA && !wasRequired {
-		if err := store.DeleteSessionsWithoutMFA(r.Context(), a.DB, profile.ID); err != nil {
+		if err := a.signOutWithoutMFA(r, profile); err != nil {
 			return nil, err
 		}
 	}
@@ -344,11 +414,46 @@ func (a *App) updateProfile(r *http.Request) (any, error) {
 	return profile, nil
 }
 
-// checkRequireMFA refuses to start requiring two-step sign-in on a server
-// that cannot do it: everyone on the profile would be locked out. A profile
-// that already requires it may be saved as it is.
-func (a *App) checkRequireMFA(was, now bool) error {
-	if now && !was && !mfa.Available(a.Cipher) {
+// signOutWithoutMFA signs out the people a new two-step sign-in requirement
+// covers who have not set it up, to do so when they sign in again. The
+// Admin profile's covers every profile holding an admin permission type.
+func (a *App) signOutWithoutMFA(r *http.Request, profile *store.Profile) error {
+	// A server without the key can't set it up, and doesn't ask for it.
+	if !mfa.Available(a.Cipher) {
+		return nil
+	}
+	covered := []string{profile.ID}
+	if profile.IsAdmin() {
+		all, err := store.Profiles(r.Context(), a.DB)
+		if err != nil {
+			return err
+		}
+		for _, p := range all {
+			if !p.IsAdmin() && p.Permissions.HoldsAdmin() {
+				covered = append(covered, p.ID)
+			}
+		}
+	}
+	for _, id := range covered {
+		if err := store.DeleteSessionsWithoutMFA(r.Context(), a.DB, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkRequireMFA settles whether a profile being saved requires two-step
+// sign-in. One that holds an admin permission type follows the Admin
+// profile, whatever was asked. For the rest it refuses to start requiring it
+// on a server that cannot do it: everyone on the profile would be locked
+// out. A profile that already requires it may be saved as it is.
+func (a *App) checkRequireMFA(r *http.Request, was bool, profile *store.Profile) error {
+	if !profile.IsAdmin() && profile.Permissions.HoldsAdmin() {
+		required, err := store.AdminRequiresMFA(r.Context(), a.DB)
+		profile.RequireMFA = required
+		return err
+	}
+	if profile.RequireMFA && !was && !mfa.Available(a.Cipher) {
 		return api.Fail(http.StatusBadRequest,
 			"Two-step sign-in needs the server's ENCRYPTION_KEY to be set before a profile can require it")
 	}
@@ -394,6 +499,9 @@ func permissionDetail(p meta.PermissionSet) map[string]any {
 		}
 	}
 	detail := map[string]any{"objects": objects}
+	if len(p.AdminTypes) > 0 {
+		detail["adminTypes"] = p.AdminTypes
+	}
 	fields := map[string]any{}
 	for key, access := range p.Fields {
 		if access != meta.FieldEdit {

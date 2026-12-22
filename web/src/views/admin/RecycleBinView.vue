@@ -8,6 +8,8 @@ interface BinEntry {
   objectApiName: string
   objectLabel: string
   name: string
+  /** The person's own access would not show them the record's name. */
+  nameHidden?: boolean
   deletedAt: string | null
   deletedBy: string | null
   deletedByName: string | null
@@ -134,7 +136,7 @@ onMounted(async () => {
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
             <td data-label="Record">
-              {{ entry.name || '(no name)' }}
+              {{ entry.nameHidden ? '(a record you can’t see)' : entry.name || '(no name)' }}
               <div v-if="entry.alsoDeleted" class="muted shared-note">
                 with {{ entry.alsoDeleted }} related record{{ entry.alsoDeleted === 1 ? '' : 's' }}
               </div>

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
-import { session } from '../../session'
+import { refreshMe, session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
-import type { FieldAccess, ObjectDetail, ObjectPermission, PermissionSet } from '../../types'
+import { ADMIN_TYPES, type AdminType } from '../../adminTypes'
+import { useSetupObjects } from '../../setupObjects'
+import type { FieldAccess, ObjectPermission, ObjectSchema, PermissionSet } from '../../types'
 
 interface ProfileDTO {
   id: string
@@ -20,7 +22,9 @@ interface ProfileDTO {
 
 const profiles = ref<ProfileDTO[]>([])
 const selected = ref<ProfileDTO | null>(null)
-const schemas = ref<Record<string, ObjectDetail>>({})
+const schemas = ref<Record<string, ObjectSchema>>({})
+// Every object, not only those this person's own profile reads.
+const { objects, loaded: objectsLoaded } = useSetupObjects()
 const error = ref('')
 const notice = ref('')
 
@@ -53,18 +57,34 @@ async function select(profile: ProfileDTO) {
   // Fill in every object before rendering: a profile stores only the objects
   // it was given, and the checkboxes bind straight to this map.
   const draft: ProfileDTO = JSON.parse(JSON.stringify(profile))
-  for (const object of session.objects) {
+  await objectsLoaded
+  for (const object of objects.value) {
     if (!draft.permissions.objects[object.apiName]) {
       draft.permissions.objects[object.apiName] = {
         create: false, read: false, edit: false, delete: false, viewAll: false, modifyAll: false,
       }
     }
     if (!schemas.value[object.apiName]) {
-      schemas.value[object.apiName] = await api.get<ObjectDetail>(`/metadata/objects/${object.apiName}`)
+      schemas.value[object.apiName] = await api.get<ObjectSchema>(`/admin/objects/${object.apiName}`)
     }
   }
+  draft.permissions.adminTypes ??= []
   selected.value = draft
   markSaved()
+}
+
+const isAdminProfile = computed(() => selected.value?.builtin === 'admin')
+// One switch covers everyone who holds a type: the Admin profile's.
+const adminRequiresMfa = computed(() => !!profiles.value.find((p) => p.builtin === 'admin')?.requireMfa)
+const followsAdmin = computed(() => !isAdminProfile.value && !!selected.value?.permissions.adminTypes?.length)
+const typesHeld = (p: ProfileDTO) => {
+  const held = p.permissions.adminTypes ?? []
+  return held.length === ADMIN_TYPES.length ? 'All' : ADMIN_TYPES.filter((t) => held.includes(t.id)).map((t) => t.label).join(', ') || '—'
+}
+
+function setType(id: AdminType, on: boolean) {
+  const held = selected.value!.permissions.adminTypes ?? []
+  selected.value!.permissions.adminTypes = on ? [...held, id] : held.filter((t) => t !== id)
 }
 
 function fieldAccess(objectApiName: string, fieldApiName: string): FieldAccess {
@@ -88,6 +108,13 @@ async function save() {
     notice.value = 'Profile saved.'
     markSaved()
     await load()
+    const saved = profiles.value.find((p) => p.id === selected.value?.id)
+    if (saved) {
+      selected.value!.requireMfa = saved.requireMfa
+      markSaved()
+    }
+    // Their own profile may be the one that changed.
+    await refreshMe()
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -115,7 +142,7 @@ onMounted(load)
   <div class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>Name</th><th>Description</th><th>Users</th><th>Two-step sign-in</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Description</th><th>Setup</th><th>Users</th><th>Two-step sign-in</th><th></th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
             <td>
@@ -123,6 +150,7 @@ onMounted(load)
               <span v-if="profile.builtin" class="badge rounded-pill bg-body-secondary text-body-secondary">Built in</span>
             </td>
             <td class="muted">{{ profile.description }}</td>
+            <td class="muted">{{ typesHeld(profile) }}</td>
             <td>{{ profile.userCount }}</td>
             <td>{{ profile.requireMfa ? 'Required' : 'Optional' }}</td>
             <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? 'Edit' : 'Edit permissions' }}</button></td>
@@ -141,8 +169,9 @@ onMounted(load)
     <div class="card"><div class="card-body">
       <div class="section-title">Sign-in</div>
       <label class="require-mfa">
+        <input v-if="followsAdmin" class="form-check-input" type="checkbox" :checked="adminRequiresMfa" disabled />
         <input
-          v-model="selected.requireMfa" class="form-check-input" type="checkbox"
+          v-else v-model="selected.requireMfa" class="form-check-input" type="checkbox"
           :disabled="!session.mfa?.available && !selected.requireMfa"
         />
         Require two-step sign-in
@@ -150,6 +179,12 @@ onMounted(load)
       <p class="muted">
         People on this profile type a code from an authenticator app after their password. Anyone who has not set
         it up is signed out when you save, and sets it up when they next sign in.
+      </p>
+      <p v-if="followsAdmin" class="muted">
+        This profile holds admin permission types, so it follows the Admin profile's setting.
+      </p>
+      <p v-else-if="isAdminProfile" class="muted">
+        This also covers every other profile that holds an admin permission type.
       </p>
       <p v-if="!session.mfa?.available" class="muted">
         Not available until the server's encryption key (ENCRYPTION_KEY) is set.
@@ -159,12 +194,33 @@ onMounted(load)
     <div v-if="selected.builtin === 'admin'" class="card"><div class="card-body">
       <div class="section-title">Permissions</div>
       <p class="muted">
-        People on the Admin profile are administrators: they can see and change everything, and they see Setup.
-        There are no permissions to set. This profile is built in, so it can't be renamed or deleted.
+        People on the Admin profile are administrators: they can see and change everything, and they hold every admin
+        permission type. There are no permissions to set. This profile is built in, so it can't be renamed or deleted.
       </p>
     </div></div>
 
-    <div v-if="selected.builtin !== 'admin'" class="card"><div class="card-body">
+    <div v-if="!isAdminProfile" class="card"><div class="card-body">
+      <div class="section-title">
+        Admin permission types
+        <HelpTip
+          text="Each one opens part of Setup to everyone on this profile. They cover Setup only: which records people see is still set by the permissions below and by access rules. [Admin permission types](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/users-and-profiles.md#admin-permission-types)"
+          label="Help for admin permission types"
+        />
+      </div>
+      <label v-for="t in ADMIN_TYPES" :key="t.id" class="admin-type">
+        <input
+          class="form-check-input" type="checkbox" :checked="selected.permissions.adminTypes?.includes(t.id)"
+          @change="setType(t.id, ($event.target as HTMLInputElement).checked)"
+        />
+        <span>
+          {{ t.label }}
+          <span class="badge rounded-pill" :class="t.risk === 'Full admin' ? 'text-bg-danger' : t.risk === 'High' ? 'text-bg-warning' : 'bg-body-secondary text-body-secondary'">{{ t.risk }}{{ t.risk === 'Full admin' ? '' : ' risk' }}</span>
+          <span class="muted small d-block">{{ t.lets }}</span>
+        </span>
+      </label>
+    </div></div>
+
+    <div v-if="!isAdminProfile" class="card"><div class="card-body">
       <div class="section-title">Payments</div>
       <label class="require-mfa">
         <input v-model="selected.permissions.refundPayments" class="form-check-input" type="checkbox" />
@@ -175,7 +231,7 @@ onMounted(load)
       </p>
     </div></div>
 
-    <div v-for="object in selected.builtin === 'admin' ? [] : session.objects" :key="object.apiName" class="card"><div class="card-body">
+    <div v-for="object in selected.builtin === 'admin' ? [] : objects" :key="object.apiName" class="card"><div class="card-body">
       <div class="section-title">
         {{ object.labelPlural }}
         <HelpTip
@@ -205,7 +261,7 @@ onMounted(load)
             </tr>
           </thead>
           <tbody>
-            <tr v-for="field in schemas[object.apiName].schema.fields" :key="field.apiName">
+            <tr v-for="field in schemas[object.apiName].fields" :key="field.apiName">
               <td>{{ field.label }} <span class="muted">({{ field.apiName }})</span></td>
               <td>
                 <select
@@ -227,5 +283,7 @@ onMounted(load)
 </template>
 
 <style scoped>
+.admin-type { display: flex; gap: 8px; align-items: flex-start; color: var(--text); margin-bottom: 10px; }
+.admin-type .form-check-input { flex-shrink: 0; }
 .require-mfa { display: flex; gap: 8px; align-items: center; color: var(--text); margin-bottom: 6px; }
 </style>

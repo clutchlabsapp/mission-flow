@@ -7,6 +7,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -21,7 +22,7 @@ func (a *App) jobRoutes(router *api.Router) {
 }
 
 func (a *App) scheduler(r *http.Request) (*jobs.Scheduler, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
 		return nil, err
 	}
 	if a.Jobs == nil {
@@ -94,7 +95,7 @@ func (a *App) runJob(r *http.Request) (any, error) {
 }
 
 func (a *App) adminTimeZone(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
 		return nil, err
 	}
 	zone, err := store.TimeZone(r.Context(), a.DB)
@@ -102,7 +103,7 @@ func (a *App) adminTimeZone(r *http.Request) (any, error) {
 }
 
 func (a *App) updateTimeZone(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
 		return nil, err
 	}
 	var input struct {

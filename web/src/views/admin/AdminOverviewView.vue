@@ -2,11 +2,12 @@
 // The Setup landing page: shortcuts to make things, what the system holds,
 // and what takes up the database's space.
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { api } from '../../api'
 import { auditLabel, auditSubject, type AuditEntry } from '../../audit'
 import HelpTip from '../../components/HelpTip.vue'
 import { fileSize } from '../../files'
-import { session } from '../../session'
+import { can, session } from '../../session'
 
 interface Overview {
   version: string
@@ -78,11 +79,11 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
       <div v-if="data" class="sub">Version {{ data.version }} · {{ engineName }} database</div>
     </div>
     <div class="btn-row">
-      <router-link class="btn btn-primary" to="/admin/objects?new=1">New object</router-link>
-      <router-link class="btn btn-outline-secondary" to="/admin/users?new=1">New user</router-link>
-      <router-link class="btn btn-outline-secondary" to="/admin/home-pages/new">New home page</router-link>
-      <router-link class="btn btn-outline-secondary" to="/admin/sidebars/new">New sidebar</router-link>
-      <router-link class="btn btn-outline-secondary" to="/admin/forms/new">New form</router-link>
+      <router-link v-if="can('data')" class="btn btn-primary" to="/admin/objects?new=1">New object</router-link>
+      <router-link v-if="can('users')" class="btn btn-outline-secondary" to="/admin/users?new=1">New user</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages/new">New home page</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/sidebars/new">New sidebar</router-link>
+      <router-link v-if="can('forms')" class="btn btn-outline-secondary" to="/admin/forms/new">New form</router-link>
     </div>
   </div>
   <div v-if="session.mfa && !session.mfa.available" class="alert alert-warning">
@@ -95,16 +96,16 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
 
   <template v-if="data">
     <div class="overview-tiles">
-      <router-link class="card overview-tile" to="/admin/users">
+      <component :is="can('users', 'profiles') ? RouterLink : 'div'" class="card overview-tile" :to="can('users', 'profiles') ? '/admin/users' : undefined">
         <span class="overview-tile-label">Users</span>
         <strong>{{ number(data.counts.users) }}</strong>
         <span class="muted">{{ number(data.counts.activeUsers) }} active · {{ plural(data.counts.admins, 'admin', 'admins') }}</span>
-      </router-link>
-      <router-link class="card overview-tile" to="/admin/objects">
+      </component>
+      <component :is="can('data') ? RouterLink : 'div'" class="card overview-tile" :to="can('data') ? '/admin/objects' : undefined">
         <span class="overview-tile-label">Records</span>
         <strong>{{ number(data.counts.records) }}</strong>
         <span class="muted">in {{ plural(data.types, 'record type', 'record types') }}</span>
-      </router-link>
+      </component>
       <div class="card overview-tile">
         <span class="overview-tile-label">Files</span>
         <strong>{{ number(data.counts.files) }}</strong>
@@ -115,11 +116,11 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
         <strong>{{ fileSize(data.storage.bytes) }}</strong>
         <span class="muted">{{ filesShare }}</span>
       </div>
-      <router-link class="card overview-tile" to="/admin/plugins">
+      <component :is="can('plugins', 'oversight') ? RouterLink : 'div'" class="card overview-tile" :to="can('plugins', 'oversight') ? '/admin/plugins' : undefined">
         <span class="overview-tile-label">Plugins</span>
         <strong>{{ number(data.counts.plugins) }}</strong>
         <span class="muted">{{ data.counts.plugins ? `${number(data.counts.activePlugins)} running` : 'none installed' }}</span>
-      </router-link>
+      </component>
     </div>
 
     <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">
@@ -189,7 +190,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
     <section class="card"><div class="card-body">
       <div class="overview-heading-row">
         <h2 class="overview-heading">Recent setup changes</h2>
-        <router-link to="/admin/audit">Audit log</router-link>
+        <router-link v-if="can('oversight')" to="/admin/audit">Audit log</router-link>
       </div>
       <p v-if="!data.changes.length" class="muted overview-note">Nothing has been changed yet.</p>
       <ul class="overview-changes">

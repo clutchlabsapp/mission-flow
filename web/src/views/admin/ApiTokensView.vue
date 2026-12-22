@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
+import { can } from '../../session'
 import type { UserPublic } from '../../types'
 
 interface TokenDTO {
@@ -12,6 +13,7 @@ interface TokenDTO {
   userId: string
   userName: string | null
   userIsAdmin: boolean
+  userHoldsAdmin?: boolean
   isActive: boolean
   expiresAt: string | null
   lastUsedAt: string | null
@@ -27,7 +29,10 @@ const draft = ref({ name: '', userId: '', expiresAt: '' })
 const issued = ref<{ name: string; plaintext: string } | null>(null)
 const copied = ref(false)
 
-const activeUsers = computed(() => users.value.filter((user) => user.isActive))
+const activeUsers = computed(() => users.value.filter((user) => user.isActive && (can('profiles') || !user.holdsAdmin)))
+// A token for someone holding an admin permission type can use it, so only
+// those who can edit profiles may touch one.
+const locked = (token: TokenDTO) => !!token.userHoldsAdmin && !can('profiles')
 
 async function load() {
   tokens.value = await api.get<TokenDTO[]>('/admin/tokens')
@@ -145,6 +150,9 @@ onMounted(load)
       {{ selectedUser?.name }} is an administrator, so this token will be able to do anything
       an administrator can, including changing the schema.
     </div>
+    <div v-else-if="selectedUser?.holdsAdmin" class="alert alert-warning">
+      {{ selectedUser?.name }} holds admin permission types, so this token will be able to change those parts of Setup.
+    </div>
     <div class="btn-row">
       <button class="btn btn-primary" :disabled="!draft.name || !draft.userId" @click="create">Create token</button>
       <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
@@ -184,18 +192,20 @@ onMounted(load)
             <td>
               {{ token.userName ?? '—' }}
               <span v-if="token.userIsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">admin</span>
+              <span v-else-if="token.userHoldsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">some of Setup</span>
             </td>
             <td>
               <input
                 class="form-check-input"
                 type="checkbox"
                 :checked="token.isActive"
+                :disabled="locked(token)"
                 @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
               />
             </td>
             <td class="muted">{{ formatDate(token.expiresAt) }}</td>
             <td class="muted">{{ formatDate(token.lastUsedAt) }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="revoke(token)">Revoke</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" :disabled="locked(token)" @click="revoke(token)">Revoke</button></td>
           </tr>
           <tr v-if="!tokens.length">
             <td colspan="7" class="muted">

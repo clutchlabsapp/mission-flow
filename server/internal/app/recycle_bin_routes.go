@@ -6,6 +6,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -18,7 +19,7 @@ func (a *App) recycleBinRoutes(router *api.Router) {
 }
 
 func (a *App) recycleBin(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminData)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +39,7 @@ type binResult struct {
 }
 
 func (a *App) restoreDeleted(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminData)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +54,7 @@ func (a *App) restoreDeleted(r *http.Request) (any, error) {
 
 // purgeDeleted is audited with care: it is the one delete nothing undoes.
 func (a *App) purgeDeleted(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminData)
 	if err != nil {
 		return nil, err
 	}
