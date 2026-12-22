@@ -45,7 +45,7 @@ type Manifest struct {
 	Author      string `json:"author,omitempty"`
 	Homepage    string `json:"homepage,omitempty"`
 	// MinMissionFlowVersion is the oldest MissionFlow the plugin works
-	// with, such as 0.1.0. A newer one is assumed to work too.
+	// with, such as v2026.12.21. A newer one is assumed to work too.
 	MinMissionFlowVersion string `json:"minMissionFlowVersion,omitempty"`
 	// Permissions are what the plugin's logic may do, such as
 	// records.read:person. They are shown to the administrator before
@@ -340,7 +340,7 @@ func (m Manifest) Check() error {
 	case !versionPattern.MatchString(m.Version):
 		return fail("The version must look like 1.2.3")
 	case m.MinMissionFlowVersion != "" && !versionValid(m.MinMissionFlowVersion):
-		return fail("minMissionFlowVersion must look like 0.1.0")
+		return fail("minMissionFlowVersion must look like v2026.12.21")
 	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
 		return fail("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Screens) > 0 && m.Logic == nil:

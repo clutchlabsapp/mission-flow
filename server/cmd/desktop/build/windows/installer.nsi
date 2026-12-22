@@ -1,6 +1,6 @@
 ; The MissionFlow installer for Windows. The release workflow builds it with:
 ;
-;   makensis -DVERSION=0.1.0 -DNUMBER=0.1.0 -DAPP=MissionFlow.exe -DOUTFILE=setup.exe installer.nsi
+;   makensis -DVERSION=2026.12.21 -DNUMBER=2026.12.21 -DAPP=MissionFlow.exe -DOUTFILE=setup.exe installer.nsi
 ;
 ; It installs for the person running it only (no administrator needed), into
 ; their own Programs folder, so the app can update itself without a prompt.

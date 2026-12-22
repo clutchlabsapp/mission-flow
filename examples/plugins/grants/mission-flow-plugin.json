@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Funders, the grants they make, and a page to see each funder's grants at a glance.",
   "author": "MissionFlow",
-  "minMissionFlowVersion": "0.1.0",
+  "minMissionFlowVersion": "v2026.12.21",
   "setup": {
     "objects": ["objects/funder.json", "objects/grant.json"]
   },

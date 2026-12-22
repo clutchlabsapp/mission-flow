@@ -1,11 +1,10 @@
-// Package version is MissionFlow's own version: major.minor.patch.
+// Package version is MissionFlow's own version: the date of the release, as
+// year.month.day with no leading zeros, such as 2026.1.5.
 //
-// Until 1.0.0, a minor release (0.2.0) may change how things work, and a
-// patch release (0.1.1) only fixes them. From 1.0.0 on, only a major release
-// may break what worked before. A release's number comes from its git tag:
-// the build sets Number from the tag (v1.2.3 gives 1.2.3), so the image tag
-// and the number the app reports always agree. Add each release to
-// CHANGELOG.md.
+// A release's number comes from its git tag: the build sets Number from the
+// tag (v2026.12.21 gives 2026.12.21), so the image tag and the number the app
+// reports always agree. A pre-release, such as 2026.12.21-rc6, counts as its
+// date when a plugin asks for a version. Add each release to CHANGELOG.md.
 package version
 
 import (
@@ -14,15 +13,16 @@ import (
 )
 
 // Number is this release, set at build time with
-// -ldflags "-X .../version.Number=1.2.3". A build without it, such as go run
-// or the tests, reports the number below.
-var Number = "0.1.0"
+// -ldflags "-X .../version.Number=2026.12.21". A build without it, such as go run
+// or the tests, reports the number below. Raise it when a plugin needs
+// something newer, or these builds refuse that plugin.
+var Number = "2026.12.21"
 
 // Commit is the git commit the binary was built from, set at build time with
 // -ldflags "-X .../version.Commit=abc1234". Empty in a development build.
 var Commit = ""
 
-// String is the version as people see it: 0.1.0, or 0.1.0 (abc1234).
+// String is the version as people see it: 2026.12.21, or 2026.12.21 (abc1234).
 func String() string {
 	if Commit == "" {
 		return Number
@@ -30,8 +30,8 @@ func String() string {
 	return Number + " (" + Commit + ")"
 }
 
-// Parse reads a version such as 0.1.0 or v0.1.0. A pre-release or build
-// suffix (-beta.1, +abc) is ignored.
+// Parse reads a version such as 2026.12.21 or v2026.12.21. A pre-release or
+// build suffix (-rc6, +abc) is ignored.
 func Parse(text string) (parts [3]int, ok bool) {
 	text = strings.TrimPrefix(strings.TrimSpace(text), "v")
 	if cut := strings.IndexAny(text, "-+"); cut >= 0 {

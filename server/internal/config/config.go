@@ -8,6 +8,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 )
 
+// DefaultCatalogURL is MissionFlow's own list of plugins.
+const DefaultCatalogURL = "https://raw.githubusercontent.com/clutchlabsapp/mission-flow-plugins/main/plugins.yaml"
+
 // Config is every setting, read once at startup.
 type Config struct {
 	DatabaseURL string
@@ -34,6 +37,9 @@ type Config struct {
 	// FormsNeedSignIn is FORMS_NEED_SIGN_IN: forms are only for people
 	// signed in, as in the desktop app, where nobody else can reach them.
 	FormsNeedSignIn bool
+	// PluginCatalogURL is where the list of plugins on offer is read from;
+	// empty when PLUGIN_CATALOG_URL is "off".
+	PluginCatalogURL string
 }
 
 // FromEnvironment reads the settings through getenv, usually os.Getenv.
@@ -47,6 +53,12 @@ func FromEnvironment(getenv func(string) string) Config {
 		EventLagSeconds:    max(floatOr(getenv("EVENT_LAG_SECONDS"), 5), 0),
 		EmailLogOnly:       strings.EqualFold(getenv("EMAIL_DELIVERY"), "log"),
 		FormsNeedSignIn:    IsTrue(getenv("FORMS_NEED_SIGN_IN")),
+	}
+	switch catalog := strings.TrimSpace(getenv("PLUGIN_CATALOG_URL")); {
+	case catalog == "":
+		c.PluginCatalogURL = DefaultCatalogURL
+	case !strings.EqualFold(catalog, "off"):
+		c.PluginCatalogURL = catalog
 	}
 	if c.DatabaseURL == "" {
 		c.DatabaseURL = db.DefaultURL
