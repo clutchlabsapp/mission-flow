@@ -24,7 +24,7 @@ Feature: A ticket is refunded
     And I click "Refund" and think better of it
     Then the payment of "45.50 USD" is "Paid"
     And Square has been asked for no refunds
-    When I click "Refund" and confirm "Refund 45.50 USD in full?"
+    When I click "Refund" and confirm "Refund 45.50 USD in full? The payment service gives it back to the payer."
     Then the payment of "45.50 USD" is "Refunded"
     And there is no "Refund" button
     And Square has been asked for one refund of 45.50 USD

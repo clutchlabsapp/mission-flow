@@ -15,7 +15,6 @@ export const VOLUNTEER = 'luis@food.example.org'
 export const COORDINATOR = 'dana@food.example.org'
 export const WAREHOUSE = 'marcus@food.example.org'
 export const DIRECTOR = 'helen@food.example.org'
-export const DEVELOPMENT = 'priyanka@food.example.org'
 
 const DIETS = ['Vegetarian', 'Halal', 'Kosher', 'Diabetic', 'Gluten-free', 'No pork']
 const BANDS = ['Very low', 'Low', 'Moderate']
