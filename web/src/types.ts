@@ -335,6 +335,36 @@ export interface UserPublic {
   mfaRequired?: boolean
   pronouns?: string
   namePronunciation?: string
+  /** The language they chose for themselves; blank means their browser decides. */
+  language?: string
+}
+
+/** A language an administrator offers: its code, the name to show its
+ *  people, and whether it may be chosen yet. A language being translated is
+ *  listed so its progress shows, and left unpickable until it is ready. */
+export interface OfferedLanguage {
+  code: string
+  label: string
+  enabled: boolean
+}
+
+/** One word of the interface as an administrator has rewritten it: the text
+ *  they typed, the English it was translated from, and whether they have
+ *  checked it themselves. The English is kept so a word the app has since
+ *  changed can be shown as out of date rather than quietly wrong. */
+export interface TranslationRow {
+  key: string
+  text: string
+  source: string
+  reviewed: boolean
+}
+
+/** One language's words as the server knows them: the English everything
+ *  here is translated from, one key to its text, and what has been saved
+ *  over it. */
+export interface TranslationWords {
+  source: Record<string, string>
+  saved: TranslationRow[]
 }
 
 /** The signed-in person's two-step sign-in. */
@@ -394,6 +424,10 @@ export interface Branding {
   logoIsSvg: boolean
   logoVersion: string | null
 }
+
+/** A language's labels: screens, then sections, then the words themselves.
+ *  English (i18n/en.ts) sets the shape every other catalog is measured against. */
+export type Catalog = { [key: string]: string | Catalog }
 
 export type TileKind = 'metric' | 'gauge' | 'bar' | 'column' | 'line' | 'pie' | 'donut' | 'table'
 

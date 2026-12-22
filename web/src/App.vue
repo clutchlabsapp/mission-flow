@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { setupPagesFor } from './adminTypes'
 import { api } from './api'
 import { checkForUpdate, desktop } from './desktop'
-import { moved, pinFor, type NavItem, type NavLink } from './nav'
+import { moved, navLabel, pinFor, type NavItem, type NavLink } from './nav'
+import { t } from './i18n.ts'
 import { can, logout, savePins, session } from './session'
 import GlobalSearch from './components/GlobalSearch.vue'
 import { branding, logoUrl, preference, setMode } from './theme'
@@ -112,40 +113,40 @@ async function signOut() {
         <span v-if="!branding.hasLogo">{{ branding.appName }}</span>
       </router-link>
       <template v-if="session.pins.length">
-        <div class="section">Pinned</div>
+        <div class="section">{{ t('nav.pinned') }}</div>
         <div
           v-for="(pin, i) in session.pins" :key="`${pin.type}:${pin.ref}`"
           class="pin" :class="{ dragging: dragFrom === i }" draggable="true"
           @dragstart="dragFrom = i" @dragend="dragFrom = null" @dragover.prevent @drop.prevent="dropOn(i)"
         >
           <router-link
-            v-if="pin.to" :to="pin.to" title="Drag, or press Alt and an arrow key, to reorder"
+            v-if="pin.to" :to="pin.to" :title="t('nav.dragHint')"
             @keydown.alt.up.prevent="movePin(i, i - 1)" @keydown.alt.down.prevent="movePin(i, i + 1)"
-          >{{ pin.title }}</router-link>
-          <a v-else :href="pin.href" target="_blank" rel="noopener">{{ pin.title }}</a>
-          <button type="button" class="unpin" :aria-label="`Unpin ${pin.title}`" title="Unpin" @click="unpin(i)">✕</button>
+          >{{ navLabel(pin) }}</router-link>
+          <a v-else :href="pin.href" target="_blank" rel="noopener">{{ navLabel(pin) }}</a>
+          <button type="button" class="unpin" :aria-label="t('nav.unpin', { title: navLabel(pin) })" :title="t('shell.pin.unpin')" @click="unpin(i)">✕</button>
         </div>
       </template>
       <template v-for="(group, g) in session.nav" :key="g">
-        <div v-if="group.title" class="section">{{ group.title }}</div>
+        <div v-if="group.title" class="section">{{ navLabel(group) }}</div>
         <template v-for="link in group.items" :key="`${link.type}:${link.ref}`">
-          <router-link v-if="link.to" :to="link.to">{{ link.title }}</router-link>
-          <a v-else :href="link.href" target="_blank" rel="noopener">{{ link.title }} <span aria-hidden="true">↗</span></a>
+          <router-link v-if="link.to" :to="link.to">{{ navLabel(link) }}</router-link>
+          <a v-else :href="link.href" target="_blank" rel="noopener">{{ navLabel(link) }} <span aria-hidden="true">↗</span></a>
         </template>
       </template>
       <template v-if="setupPages.length">
-        <div class="section">Setup</div>
+        <div class="section">{{ t('nav.section.setup') }}</div>
         <router-link v-for="p in setupPages" :key="p.path" :to="p.path">
-          {{ p.label }}<span v-if="p.desktop && desktop.update" class="badge text-bg-primary ms-1">Update</span>
+          {{ t(p.key) }}<span v-if="p.desktop && desktop.update" class="badge text-bg-primary ms-1">{{ t('nav.admin.update') }}</span>
         </router-link>
       </template>
-      <div v-if="session.version" class="version">Version {{ session.version }}</div>
+      <div v-if="session.version" class="version">{{ t('shell.version') }} {{ session.version }}</div>
     </nav>
     <div class="main">
       <header class="topbar">
         <button
           class="btn btn-outline-secondary icon-button nav-toggle"
-          :aria-label="navHidden ? 'Show the menu' : 'Menu'" :title="navHidden ? 'Show the menu' : 'Hide the menu'"
+          :aria-label="navHidden ? t('shell.menu.show') : t('shell.menu.label')" :title="navHidden ? t('shell.menu.show') : t('shell.menu.hide')"
           :aria-expanded="!navHidden" @click="toggleNav"
         >☰</button>
         <router-link to="/" class="topbar-brand">
@@ -155,22 +156,22 @@ async function signOut() {
         <button
           v-if="target" class="btn btn-outline-secondary icon-button pin-toggle" :class="{ on: pinnedAt >= 0 }"
           :disabled="pinBusy" :aria-pressed="pinnedAt >= 0"
-          :title="pinError || (pinnedAt >= 0 ? 'Unpin this page' : 'Pin this page to the menu')"
-          :aria-label="pinnedAt >= 0 ? 'Unpin this page' : 'Pin this page to the menu'" @click="togglePin"
+          :title="pinError || (pinnedAt >= 0 ? t('shell.pin.unpin') : t('shell.pin.pin'))"
+          :aria-label="pinnedAt >= 0 ? t('shell.pin.unpin') : t('shell.pin.pin')" @click="togglePin"
         >{{ pinnedAt >= 0 ? '★' : '☆' }}</button>
         <GlobalSearch />
-        <router-link to="/account" class="hide-narrow account-link" title="My account"><strong>{{ session.user.name }}</strong></router-link>
+        <router-link to="/account" class="hide-narrow account-link" :title="t('shell.account')"><strong>{{ session.user.name }}</strong></router-link>
         <div class="btn-row">
-          <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? 'Administrator' : session.user.profileName ?? 'User' }}</span>
+          <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? t('shell.role.admin') : session.user.profileName ?? t('shell.role.user') }}</span>
           <button
             class="btn btn-outline-secondary icon-button"
-            :title="preference.resolved === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
-            :aria-label="preference.resolved === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'"
+            :title="preference.resolved === 'dark' ? t('shell.theme.light') : t('shell.theme.dark')"
+            :aria-label="preference.resolved === 'dark' ? t('shell.theme.light') : t('shell.theme.dark')"
             @click="toggleTheme"
           >
             {{ preference.resolved === 'dark' ? '☀' : '☾' }}
           </button>
-          <button class="btn btn-outline-secondary" @click="signOut">Sign out</button>
+          <button class="btn btn-outline-secondary" @click="signOut">{{ t('shell.signOut') }}</button>
         </div>
       </header>
       <main class="content">

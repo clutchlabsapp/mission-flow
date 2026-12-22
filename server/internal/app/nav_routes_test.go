@@ -47,6 +47,22 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 		t.Errorf("standard = %q", got)
 	}
 
+	// A form that shares its entries with a user group. Entry access belongs
+	// to groups, and a group's people can hold any profile, so the entries
+	// page cannot be put on one profile rather than another.
+	desk := &store.Group{Name: "Front desk"}
+	if err := store.SaveGroup(t.Context(), a.DB, desk); err != nil {
+		t.Fatal(err)
+	}
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", signUp, &made); w.Code != http.StatusOK {
+		t.Fatalf("form = %d %s", w.Code, w.Body)
+	}
+	share := strings.Replace(signUp, `"definition"`, `"accessRules":[{"apiName":"desk","label":"Desk","groups":["`+strings.ToLower(desk.ID)+`"],"access":"read"}],"definition"`, 1)
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, share, nil); w.Code != http.StatusOK {
+		t.Fatalf("share = %d %s", w.Code, w.Body)
+	}
+
 	// The builder offers what each profile can open, saying which can.
 	helpers := &store.Profile{Name: "Helpers"}
 	if err := store.SaveProfile(t.Context(), a.DB, helpers); err != nil {
@@ -68,6 +84,11 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 	}
 	if p := offered["page:home"]; !hasID(p, staff.ID) || !hasID(p, helpers.ID) {
 		t.Errorf("home = %v", p)
+	}
+	// The entries page is offered to every profile, since the group's people
+	// could hold any of them.
+	if p := offered["page:entries"]; !hasID(p, staff.ID) || !hasID(p, helpers.ID) {
+		t.Errorf("entries = %v", p)
 	}
 
 	sidebar := func(profiles, items string) string {
@@ -139,6 +160,46 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 	callAs(t, a, worker, "GET", "/api/nav", "", &mine)
 	if got := titles(mine.Groups); !strings.HasPrefix(got, ":Home") {
 		t.Errorf("after reset = %q", got)
+	}
+}
+
+func TestSidebarKeysTheTitlesItWroteItself(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	// A title the app wrote travels with the key the web looks it up in, so
+	// its words can change with the language the person chose. A name someone
+	// gave a thing has no key, and is shown exactly as they typed it.
+	var mine myNavOut
+	callAs(t, a, admin, "GET", "/api/nav", "", &mine)
+	var keyed []string
+	for _, g := range mine.Groups {
+		if g.TitleKey != "" {
+			keyed = append(keyed, "group:"+g.Title+"="+g.TitleKey)
+		}
+		for _, l := range g.Items {
+			if l.TitleKey != "" {
+				keyed = append(keyed, "link:"+l.Title+"="+l.TitleKey)
+			}
+		}
+	}
+	for _, want := range []string{
+		"link:Home=nav.page.home", "link:Views=nav.page.views", "link:Help=nav.page.help",
+		"group:Objects=nav.group.objects", "group:Analyze=nav.group.analyze",
+	} {
+		if !hasID(keyed, want) {
+			t.Errorf("%s missing from %v", want, keyed)
+		}
+	}
+	// A pin keeps the key of the page it points at, and a record's name is
+	// never looked up.
+	var ada records.Record
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Ada"}}`, &ada)
+	var saved []navLink
+	callAs(t, a, admin, "PUT", "/api/nav/pins", `{"pins":[{"type":"page","ref":"home"},{"type":"record","ref":"person/`+ada.ID+`"}]}`, &saved)
+	if len(saved) != 2 || saved[0].TitleKey != "nav.page.home" || saved[1].TitleKey != "" {
+		t.Errorf("pins = %+v", saved)
 	}
 }
 

@@ -3,6 +3,7 @@ import { holdsAny, type AdminType } from './adminTypes'
 import { api } from './api'
 import type { NavGroupOut, NavItem, NavLink } from './nav'
 import { forgetRecents } from './navigator/recent'
+import { setLanguage } from './i18n'
 import type { ScreenLink } from './pluginScreens'
 import type { MfaChallenge, MfaStatus, ObjectSummary, PermissionSet, UserPublic } from './types'
 
@@ -122,12 +123,15 @@ export async function signedIn(user: UserPublic) {
   await Promise.all([refreshObjects(), refreshMe()])
 }
 
-/** Rereads the person's permissions and two-step sign-in. */
+/** Rereads the person's permissions, two-step sign-in and the language they
+ *  chose. The choice is kept in step with this browser's copy, so the next
+ *  load before signing in already speaks it. */
 export async function refreshMe() {
   const me = await api.get<Me>('/auth/me')
   session.user = me.user
   session.permissions = me.permissions
   session.mfa = me.mfa
+  setLanguage(me.user?.language || null)
 }
 
 export async function logout() {

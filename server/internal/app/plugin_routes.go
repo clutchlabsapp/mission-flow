@@ -38,7 +38,21 @@ func (a *App) pluginScreens(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.Plugins.ScreenLinks(r.Context(), caller)
+	words, err := a.wordsFor(r)
+	if err != nil {
+		return nil, err
+	}
+	links, err := a.Plugins.ScreenLinks(r.Context(), caller)
+	if err != nil {
+		return nil, err
+	}
+	// A screen's title is words the plugin's author wrote, so it is one of
+	// the words an administrator can rewrite. The plugin's name is not: it
+	// is the thing an administrator installs by name.
+	for i := range links {
+		links[i].Title = say(words, screenKey(pluginRoot(links[i].Plugin), links[i].Screen), links[i].Title)
+	}
+	return links, nil
 }
 
 // drawPluginScreen draws a plugin's screen for the caller, first with no

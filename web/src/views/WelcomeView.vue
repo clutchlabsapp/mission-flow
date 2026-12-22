@@ -10,6 +10,7 @@ import { api } from '../api'
 import { desktop } from '../desktop'
 import { signedIn } from '../session'
 import { branding } from '../theme'
+import { t } from '../i18n'
 import type { UserPublic } from '../types'
 
 const router = useRouter()
@@ -26,7 +27,7 @@ const folder = ref('')
 async function createAccount() {
   error.value = ''
   if (password.value !== again.value) {
-    error.value = "The passwords don't match"
+    error.value = t('welcome.mismatch')
     return
   }
   busy.value = true
@@ -70,66 +71,63 @@ async function chooseFolder() {
 
 <template>
   <div class="login wide">
-    <h1>Welcome to {{ branding.appName }}</h1>
+    <h1>{{ t('welcome.title', { app: branding.appName }) }}</h1>
 
     <form v-if="step === 'account'" class="card card-body" @submit.prevent="createAccount">
       <p class="muted">
-        Your data stays on this computer. First, make your account. You'll be the administrator, and can add
-        accounts for other people who use this computer later.
+        {{ t('welcome.firstRun') }}
       </p>
       <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
       <div class="field">
-        <label for="welcome-name">Your name</label>
+        <label for="welcome-name">{{ t('welcome.name') }}</label>
         <input id="welcome-name" v-model="name" class="form-control" autocomplete="name" required autofocus />
       </div>
       <div class="field">
-        <label for="welcome-email">Email</label>
+        <label for="welcome-email">{{ t('welcome.email') }}</label>
         <input id="welcome-email" v-model="email" type="email" class="form-control" autocomplete="email" required />
       </div>
       <div class="field">
-        <label for="welcome-password">Password</label>
+        <label for="welcome-password">{{ t('welcome.password') }}</label>
         <input
           id="welcome-password" v-model="password" type="password" class="form-control"
           autocomplete="new-password" required aria-describedby="welcome-password-help"
         />
-        <div id="welcome-password-help" class="muted">At least 10 characters. A few words in a row is easy to remember.</div>
+        <div id="welcome-password-help" class="muted">{{ t('welcome.passwordWhy') }}</div>
       </div>
       <div class="field">
-        <label for="welcome-again">Password again</label>
+        <label for="welcome-again">{{ t('welcome.passwordAgain') }}</label>
         <input id="welcome-again" v-model="again" type="password" class="form-control" autocomplete="new-password" required />
       </div>
-      <button class="btn btn-primary w-100" :disabled="busy">{{ busy ? 'Setting up…' : 'Create my account' }}</button>
+      <button class="btn btn-primary w-100" :disabled="busy">{{ busy ? t('welcome.busy') : t('welcome.create') }}</button>
     </form>
 
     <div v-else class="card card-body">
-      <h2 class="h5">Keep your data safe</h2>
+      <h2 class="h5">{{ t('welcome.safe') }}</h2>
       <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
 
-      <h3 class="h6 mt-2">1. Save your key</h3>
+      <h3 class="h6 mt-2">1. {{ t('welcome.keyStep') }}</h3>
       <p class="muted">
-        Some information, such as encrypted fields, is locked with a key kept on this computer. Without it, a
-        backup can't be fully read. Save a copy somewhere other than your backups, such as a password manager.
+        {{ t('welcome.keyWhy') }}
       </p>
       <p>
-        <button type="button" class="btn btn-outline-secondary" @click="saveKey">Save key…</button>
-        <span v-if="keySaved" class="ms-2 text-success-emphasis">Saved to {{ keySaved }}</span>
+        <button type="button" class="btn btn-outline-secondary" @click="saveKey">{{ t('welcome.saveKey') }}</button>
+        <span v-if="keySaved" class="ms-2 text-success-emphasis">{{ t('welcome.keySavedTo', { where: keySaved }) }}</span>
       </p>
 
-      <h3 class="h6 mt-2">2. Choose where backups go</h3>
+      <h3 class="h6 mt-2">2. {{ t('welcome.backupStep') }}</h3>
       <p class="muted">
-        Every day MissionFlow saves a backup there and keeps the last 30. A USB drive, or a OneDrive or Dropbox
-        folder, keeps them safe if this computer fails.
+        {{ t('welcome.backupWhy') }}
       </p>
       <p>
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="chooseFolder">
-          {{ busy ? 'Taking the first backup…' : 'Choose a folder…' }}
+          {{ busy ? t('welcome.backingUp') : t('welcome.chooseFolder') }}
         </button>
-        <span v-if="folder" class="ms-2 text-success-emphasis">Backing up to {{ folder }}</span>
+        <span v-if="folder" class="ms-2 text-success-emphasis">{{ t('welcome.backingUpTo', { where: folder }) }}</span>
       </p>
 
-      <p class="muted">You can change both later in Setup › This computer.</p>
+      <p class="muted">{{ t('welcome.later') }}</p>
       <button type="button" class="btn btn-primary w-100" @click="router.push('/')">
-        {{ keySaved && folder ? 'Open MissionFlow' : 'Skip for now and open MissionFlow' }}
+        {{ keySaved && folder ? t('welcome.open', { app: branding.appName }) : t('welcome.openLater', { app: branding.appName }) }}
       </button>
     </div>
   </div>

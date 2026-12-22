@@ -56,6 +56,7 @@ func (a *App) router() *api.Router {
 	a.auditRoutes(router)
 	a.overviewRoutes(router)
 	a.brandingRoutes(router)
+	a.languageRoutes(router)
 	a.importRoutes(router)
 	a.formRoutes(router)
 	a.formEntryRoutes(router)

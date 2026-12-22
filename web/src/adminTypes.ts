@@ -25,27 +25,29 @@ export const ADMIN_TYPES: AdminTypeInfo[] = [
   { id: 'oversight', label: 'Oversight', risk: 'Low', lets: 'Read the audit log, the email send log, and plugins’ logs, code and connection status. It changes nothing.' },
 ]
 
-export interface SetupPage { path: string; label: string; types: AdminType[]; desktop?: boolean }
+export interface SetupPage { path: string; label: string; key: string; types: AdminType[]; desktop?: boolean }
 
 /** Setup's pages in menu order, and the types that open each. */
 export const SETUP_PAGES: SetupPage[] = [
-  { path: '/admin', label: 'Overview', types: ['operations'] },
-  { path: '/admin/objects', label: 'Object Manager', types: ['data'] },
-  { path: '/admin/users', label: 'Users', types: ['users', 'profiles'] },
-  { path: '/admin/profiles', label: 'Profiles', types: ['profiles'] },
-  { path: '/admin/groups', label: 'User groups', types: ['users'] },
-  { path: '/admin/home-pages', label: 'Home pages', types: ['look'] },
-  { path: '/admin/sidebars', label: 'Sidebars', types: ['look'] },
-  { path: '/admin/branding', label: 'Branding', types: ['look'] },
-  { path: '/admin/email', label: 'Email', types: ['email', 'oversight'] },
-  { path: '/admin/tokens', label: 'API Tokens', types: ['users'] },
-  { path: '/admin/forms', label: 'Forms', types: ['forms'] },
-  { path: '/admin/import', label: 'Import', types: ['data'] },
-  { path: '/admin/plugins', label: 'Plugins', types: ['plugins', 'oversight'] },
-  { path: '/admin/jobs', label: 'Scheduled jobs', types: ['operations'] },
-  { path: '/admin/recycle-bin', label: 'Recycle Bin', types: ['data'] },
-  { path: '/admin/audit', label: 'Audit Log', types: ['oversight'] },
-  { path: '/admin/computer', label: 'This computer', types: ['operations'], desktop: true },
+  { path: '/admin', label: 'Overview', key: 'nav.admin.overview', types: ['operations'] },
+  { path: '/admin/objects', label: 'Object Manager', key: 'nav.admin.objects', types: ['data'] },
+  { path: '/admin/users', label: 'Users', key: 'nav.admin.users', types: ['users', 'profiles'] },
+  { path: '/admin/profiles', label: 'Profiles', key: 'nav.admin.profiles', types: ['profiles'] },
+  { path: '/admin/groups', label: 'User groups', key: 'nav.admin.groups', types: ['users'] },
+  { path: '/admin/home-pages', label: 'Home pages', key: 'nav.admin.homePages', types: ['look'] },
+  { path: '/admin/sidebars', label: 'Sidebars', key: 'nav.admin.sidebars', types: ['look'] },
+  { path: '/admin/branding', label: 'Branding', key: 'nav.admin.branding', types: ['look'] },
+  { path: '/admin/languages', label: 'Languages', key: 'nav.admin.languages', types: ['look'] },
+  { path: '/admin/translations', label: 'Translations', key: 'nav.admin.translations', types: ['look'] },
+  { path: '/admin/email', label: 'Email', key: 'nav.admin.email', types: ['email', 'oversight'] },
+  { path: '/admin/tokens', label: 'API Tokens', key: 'nav.admin.tokens', types: ['users'] },
+  { path: '/admin/forms', label: 'Forms', key: 'nav.admin.forms', types: ['forms'] },
+  { path: '/admin/import', label: 'Import', key: 'nav.admin.import', types: ['data'] },
+  { path: '/admin/plugins', label: 'Plugins', key: 'nav.admin.plugins', types: ['plugins', 'oversight'] },
+  { path: '/admin/jobs', label: 'Scheduled jobs', key: 'nav.admin.jobs', types: ['operations'] },
+  { path: '/admin/recycle-bin', label: 'Recycle Bin', key: 'nav.admin.recycleBin', types: ['data'] },
+  { path: '/admin/audit', label: 'Audit Log', key: 'nav.admin.audit', types: ['oversight'] },
+  { path: '/admin/computer', label: 'This computer', key: 'nav.admin.computer', types: ['operations'], desktop: true },
 ]
 
 /** The Setup page an address belongs to: /admin/forms/new is Forms'. */

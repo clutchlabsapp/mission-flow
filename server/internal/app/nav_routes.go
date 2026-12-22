@@ -33,28 +33,56 @@ func (a *App) navRoutes(router *api.Router) {
 }
 
 // navLink is a sidebar link as one person sees it. To is a path in the app;
-// Href an address opened in a new tab.
+// Href an address opened in a new tab. TitleKey, when set, names a title the
+// app itself wrote, which the web renders in the person's language; a title
+// with no key is a name someone gave a thing, and is shown as typed.
 type navLink struct {
-	Type  store.NavItemType `json:"type"`
-	Ref   string            `json:"ref"`
-	Title string            `json:"title"`
-	To    string            `json:"to,omitempty"`
-	Href  string            `json:"href,omitempty"`
+	Type     store.NavItemType `json:"type"`
+	Ref      string            `json:"ref"`
+	Title    string            `json:"title"`
+	TitleKey string            `json:"titleKey,omitempty"`
+	To       string            `json:"to,omitempty"`
+	Href     string            `json:"href,omitempty"`
 }
 
 type navGroupOut struct {
-	Title string    `json:"title"`
-	Items []navLink `json:"items"`
+	Title    string    `json:"title"`
+	TitleKey string    `json:"titleKey,omitempty"`
+	Items    []navLink `json:"items"`
 }
 
-var navPageTitles = map[string]string{"home": "Home", "entries": "Form entries", "views": "Views", "dashboards": "Dashboards", "help": "Help"}
-var navPagePaths = map[string]string{"home": "/", "entries": "/entries", "views": "/views", "dashboards": "/dashboards", "help": "/help"}
+// navPages are the sidebar's own pages: what each is called, where it opens,
+// and the key for the name the app uses. Title is the English a sidebar
+// editor edits; Key is what gets rendered when the person reads another
+// language.
+type navPage struct {
+	Title string
+	Path  string
+	Key   string
+}
+
+var navPages = map[string]navPage{
+	"home":       {Title: "Home", Path: "/", Key: "nav.page.home"},
+	"entries":    {Title: "Form entries", Path: "/entries", Key: "nav.page.entries"},
+	"views":      {Title: "Views", Path: "/views", Key: "nav.page.views"},
+	"dashboards": {Title: "Dashboards", Path: "/dashboards", Key: "nav.page.dashboards"},
+	"help":       {Title: "Help", Path: "/help", Key: "nav.page.help"},
+}
 
 // navReader resolves links for one person, reading each kind of thing once.
 type navReader struct {
 	a      *App
 	ctx    context.Context
 	viewer *auth.Context
+	// profile is set when the reader stands for a profile rather than a
+	// person. Entry access belongs to user groups, and a group's people can
+	// hold any profile, so a profile's people may reach the entries page even
+	// though the profile itself is in no group.
+	profile bool
+	// Words is the language this person asked to read. It is empty for an
+	// administrator building a sidebar, where the names as typed are what
+	// they have to match on.
+	words map[string]string
 
 	schemas    map[string]meta.ObjectSchema
 	ordered    []meta.ObjectSchema
@@ -156,7 +184,8 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 	out := navLink{Type: item.Type, Ref: item.Ref}
 	switch item.Type {
 	case store.NavPage:
-		out.Title, out.To = navPageTitles[item.Ref], navPagePaths[item.Ref]
+		page := navPages[item.Ref]
+		out.Title, out.To, out.TitleKey = page.Title, page.Path, page.Key
 		// Form entries is for those who may see some form's entries.
 		if item.Ref == "entries" {
 			if err := n.load("forms"); err != nil {
@@ -164,7 +193,9 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 			}
 			some := false
 			for _, f := range n.forms {
-				some = some || f.EntriesOpenTo(n.viewer)
+				// A profile is in no group, so its rules never match: ask
+				// instead whether any form lets groups in at all.
+				some = some || f.EntriesOpenTo(n.viewer) || (n.profile && f.SharesWithGroups())
 			}
 			if !some {
 				return nil, nil
@@ -178,7 +209,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		if !ok || !n.viewer.Object(s.APIName).Read {
 			return nil, nil
 		}
-		out.Title, out.To = s.LabelPlural, "/o/"+s.APIName
+		out.Title, out.To = say(n.words, objectRoot(s.APIName)+".labelPlural", s.LabelPlural), "/o/"+s.APIName
 	case store.NavRecord:
 		if err := n.load("objects"); err != nil {
 			return nil, err
@@ -198,7 +229,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		}
 		out.Title, out.To = meta.DisplayString(record.Data[s.NameField]), "/o/"+s.APIName+"/"+record.ID
 		if out.Title == "" {
-			out.Title = s.Label
+			out.Title = say(n.words, objectRoot(s.APIName)+".label", s.Label)
 		}
 	case store.NavView:
 		if err := n.load("views"); err != nil {
@@ -246,7 +277,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		}
 		for _, s := range n.screens {
 			if s.Plugin+"/"+s.Screen == item.Ref {
-				out.Title, out.To = s.Title, "/p/"+s.Plugin+"/"+s.Screen
+				out.Title, out.To = say(n.words, screenKey(pluginRoot(s.Plugin), s.Screen), s.Title), "/p/"+s.Plugin+"/"+s.Screen
 			}
 		}
 		if out.To == "" {
@@ -259,6 +290,9 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 	}
 	if item.Title != nil {
 		out.Title = *item.Title
+		// A name someone typed into the sidebar is their own wording, so
+		// there is no catalog key to render it from.
+		out.TitleKey = ""
 	}
 	return &out, nil
 }
@@ -287,9 +321,9 @@ func (n *navReader) standard() ([]store.NavGroup, error) {
 	groups := []store.NavGroup{}
 	for _, g := range []store.NavGroup{
 		{Items: []store.NavItem{page("home"), page("entries")}},
-		{Title: "Objects", Items: objects},
-		{Title: "Plugins", Items: screens},
-		{Title: "Analyze", Items: []store.NavItem{page("views"), page("dashboards"), page("help")}},
+		{Title: "Objects", Key: "nav.group.objects", Items: objects},
+		{Title: "Plugins", Key: "nav.group.plugins", Items: screens},
+		{Title: "Analyze", Key: "nav.group.analyze", Items: []store.NavItem{page("views"), page("dashboards"), page("help")}},
 	} {
 		if len(g.Items) > 0 {
 			groups = append(groups, g)
@@ -307,7 +341,7 @@ func (n *navReader) groups(groups []store.NavGroup) ([]navGroupOut, error) {
 			return nil, err
 		}
 		if len(links) > 0 {
-			out = append(out, navGroupOut{Title: g.Title, Items: links})
+			out = append(out, navGroupOut{Title: g.Title, TitleKey: g.Key, Items: links})
 		}
 	}
 	return out, nil
@@ -339,7 +373,12 @@ func (a *App) myNav(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	words, err := a.wordsFor(r)
+	if err != nil {
+		return nil, err
+	}
 	reader := a.navReader(r.Context(), caller)
+	reader.words = words
 	var groups []store.NavGroup
 	sidebar, err := store.PageFor(r.Context(), a.DB, store.PageSidebar, caller.ProfileID)
 	if err != nil {
@@ -397,7 +436,13 @@ func (a *App) savePins(r *http.Request) (any, error) {
 	if err := store.SaveUserPins(r.Context(), a.DB, caller.UserID, pins); err != nil {
 		return nil, err
 	}
-	return a.navReader(r.Context(), caller).links(pins)
+	pinsWords, pinsErr := a.wordsFor(r)
+	if pinsErr != nil {
+		return nil, pinsErr
+	}
+	pinsReader := a.navReader(r.Context(), caller)
+	pinsReader.words = pinsWords
+	return pinsReader.links(pins)
 }
 
 // arranger is the caller seeing everything a sidebar could link to, since
@@ -407,11 +452,15 @@ func arranger(caller *auth.Context) *auth.Context {
 	return &auth.Context{UserID: caller.UserID, Name: caller.Name, ProfileID: caller.ProfileID, IsAdmin: true}
 }
 
-// profileViewer is someone with the profile and no more: how the profile's
-// people see the sidebar.
-func profileViewer(p *store.Profile) *auth.Context {
+// profileReader is someone with the profile and no more: how the profile's
+// people see the sidebar. It is marked as a profile, not a person, so the
+// entries page is judged by whether any form shares its entries with a group
+// at all, since a group's people can hold any profile.
+func (a *App) profileReader(ctx context.Context, p *store.Profile) *navReader {
 	id := p.ID
-	return &auth.Context{ProfileID: &id, Permissions: p.Permissions}
+	reader := a.navReader(ctx, &auth.Context{ProfileID: &id, Permissions: p.Permissions})
+	reader.profile = true
+	return reader
 }
 
 type sidebarSummary struct {
@@ -555,7 +604,7 @@ func (a *App) applySidebarInput(r *http.Request, caller *auth.Context, p *store.
 	}
 	readers := make([]*navReader, len(audience))
 	for i := range audience {
-		readers[i] = a.navReader(ctx, profileViewer(&audience[i]))
+		readers[i] = a.profileReader(ctx, &audience[i])
 	}
 	anyone := a.navReader(ctx, arranger(caller))
 	for _, g := range input.Groups {
@@ -653,7 +702,7 @@ func (a *App) sidebarOptions(r *http.Request) (any, error) {
 	}
 	who := map[string][]string{}
 	for i := range profiles {
-		theirs, err := a.navReader(ctx, profileViewer(&profiles[i])).options()
+		theirs, err := a.profileReader(ctx, &profiles[i]).options()
 		if err != nil {
 			return nil, err
 		}
