@@ -138,6 +138,12 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, name string, has
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
+	// Before the headers, so a failure is never cached as the file.
+	tag, err := h.etag(sent, info, content)
+	if err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		return
+	}
 	header := w.Header()
 	// The type is the original's: a browser that asked for JavaScript must
 	// be told it got JavaScript, however it was encoded.
@@ -153,11 +159,6 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, name string, has
 	} else {
 		// index.html above all must be rechecked, or a deploy never arrives.
 		header.Set("Cache-Control", "no-cache")
-	}
-	tag, err := h.etag(sent, info, content)
-	if err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
 	}
 	header.Set("ETag", tag)
 	http.ServeContent(w, r, "", time.Time{}, content)

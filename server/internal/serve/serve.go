@@ -229,44 +229,40 @@ func PrepareFrom(ctx context.Context, log *slog.Logger, getenv func(string) stri
 		return nil, err
 	}
 	log.Info("database open", "engine", database.Flavor)
-	applied, err := migrate.Run(ctx, database, migrate.All())
-	if err == nil {
-		for _, name := range applied {
-			log.Info("migrated", "migration", name)
-		}
-	}
-	var schemas []meta.ObjectSchema
-	if err == nil {
-		schemas, err = store.Schemas(ctx, database)
-	}
-	// Forms' encrypted fields need the key as objects' do.
-	var sealedForms []meta.ObjectSchema
-	if err == nil {
-		sealedForms, err = forms.KeySchemas(ctx, database)
-	}
-	// So do email accounts' passwords and sign-ins.
-	var sealedEmail []meta.ObjectSchema
-	if err == nil {
-		sealedEmail, err = email.KeySchemas(ctx, database)
-	}
-	// And two-step sign-in's secrets.
-	var sealedMFA []meta.ObjectSchema
-	if err == nil {
-		sealedMFA, err = mfa.KeySchemas(ctx, database)
-	}
-	// And plugins' connection keys.
-	var sealedConnections []meta.ObjectSchema
-	if err == nil {
-		sealedConnections, err = connections.KeySchemas(ctx, database)
-	}
-	if err == nil {
-		err = fields.Verify(ctx, database, slices.Concat(schemas, sealedForms, sealedEmail, sealedMFA, sealedConnections))
-	}
+	schemas, err := ready(ctx, database, fields, log)
 	if err != nil {
 		database.Close()
 		return nil, err
 	}
 	return &Prepared{Config: cfg, DB: database, Cipher: fields, Schemas: schemas}, nil
+}
+
+// ready applies new migrations and checks the key, and returns the objects.
+func ready(ctx context.Context, database *db.DB, fields *cipher.Cipher, log *slog.Logger) ([]meta.ObjectSchema, error) {
+	applied, err := migrate.Run(ctx, database, migrate.All())
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range applied {
+		log.Info("migrated", "migration", name)
+	}
+	schemas, err := store.Schemas(ctx, database)
+	if err != nil {
+		return nil, err
+	}
+	// Forms' encrypted fields need the key as objects' do, and so do email
+	// accounts' passwords, two-step sign-in's secrets, and plugins' keys.
+	sealed := slices.Clone(schemas)
+	for _, find := range []func(context.Context, *db.DB) ([]meta.ObjectSchema, error){
+		forms.KeySchemas, email.KeySchemas, mfa.KeySchemas, connections.KeySchemas,
+	} {
+		more, err := find(ctx, database)
+		if err != nil {
+			return nil, err
+		}
+		sealed = append(sealed, more...)
+	}
+	return schemas, fields.Verify(ctx, database, sealed)
 }
 
 // withWebApp serves the web app in front of the API: from WEB_ROOT when it

@@ -10,13 +10,15 @@ import (
 	"fmt"
 	"log/slog"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
-	"golang.org/x/crypto/bcrypt"
 )
 
 var (
@@ -29,18 +31,14 @@ var (
 // Objects is the starter schema, each object after the ones it refers to.
 func Objects() []meta.ObjectSchema {
 	var list []meta.ObjectSchema
-	if err := json.Unmarshal(objectsJSON, &list); err != nil {
-		panic(err)
-	}
+	must.Get(0, json.Unmarshal(objectsJSON, &list))
 	return list
 }
 
 // Layouts is the starter page layout of each starter object.
 func Layouts() map[string]meta.LayoutDef {
 	var layouts map[string]meta.LayoutDef
-	if err := json.Unmarshal(layoutsJSON, &layouts); err != nil {
-		panic(err)
-	}
+	must.Get(0, json.Unmarshal(layoutsJSON, &layouts))
 	return layouts
 }
 
@@ -123,7 +121,6 @@ func (s Seeder) Run(ctx context.Context, admin Admin, onlyIfEmpty bool) (bool, e
 	return true, s.admin(ctx, admin, &adminID, generated)
 }
 
-// profiles adds the starter profiles missing by name.
 // schema loads the starter objects, their layouts, and the starter
 // profiles, skipping any that are already there.
 func (s Seeder) schema(ctx context.Context) error {
@@ -178,6 +175,7 @@ func (s Seeder) Unclaimed(ctx context.Context) error {
 	return err
 }
 
+// profiles adds the starter profiles missing by name.
 func (s Seeder) profiles(ctx context.Context) error {
 	existing, err := store.Profiles(ctx, s.DB)
 	if err != nil {
@@ -208,10 +206,7 @@ func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string, gener
 		}
 		return err
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(admin.Password), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
+	hash := must.Get(bcrypt.GenerateFromPassword([]byte(admin.Password), bcrypt.DefaultCost))
 	user := &store.User{Email: admin.Email, PasswordHash: string(hash), Name: "Administrator",
 		IsAdmin: true, IsActive: true, ProfileID: profileID}
 	if err := store.CreateUser(ctx, s.DB, user); err != nil {
@@ -241,13 +236,9 @@ func (s Seeder) RetireBannedPasswords(ctx context.Context) error {
 			continue
 		}
 		password := auth.NewPassword()
-		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-		if err != nil {
-			return err
-		}
-		u.PasswordHash = string(hash)
+		u.PasswordHash = string(must.Get(bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)))
 		// Together, so a password is never replaced without being shown.
-		err = s.DB.InTx(ctx, func(d *db.DB) error {
+		err := s.DB.InTx(ctx, func(d *db.DB) error {
 			if err := store.UpdateUser(ctx, d, u); err != nil {
 				return err
 			}

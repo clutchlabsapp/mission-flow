@@ -21,6 +21,7 @@ import (
 	"github.com/go-git/go-git/v5/storage/memory"
 	"golang.org/x/mod/semver"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 )
 
@@ -148,6 +149,12 @@ func Fetch(ctx context.Context, repoURL, tag, token string) (Release, error) {
 	if err != nil {
 		return release, unreachable(err)
 	}
+	return read(repo, release)
+}
+
+// read reads the release's tag from a downloaded repository.
+func read(repo *git.Repository, release Release) (Release, error) {
+	tag := release.Tag
 	commit, err := tagCommit(repo, tag)
 	if err != nil {
 		return release, err
@@ -155,7 +162,7 @@ func Fetch(ctx context.Context, repoURL, tag, token string) (Release, error) {
 	release.Commit = commit.Hash.String()
 	tree, err := commit.Tree()
 	if err != nil {
-		return release, err
+		return release, damaged(tag, err)
 	}
 	data, err := readFile(tree, ManifestFile)
 	if err != nil {
@@ -218,6 +225,9 @@ func readCode(tree *object.Tree, folder string) (map[string][]byte, error) {
 		files[name] = data
 		return nil
 	})
+	if err != nil && !api.IsAbort(err) {
+		err = damaged(folder, err)
+	}
 	return files, err
 }
 
@@ -228,10 +238,20 @@ func tagCommit(repo *git.Repository, tag string) (*object.Commit, error) {
 	if err != nil {
 		return nil, fail("The repository has no release %s", tag)
 	}
-	if annotated, err := repo.TagObject(ref.Hash()); err == nil {
-		return annotated.Commit()
+	hash := ref.Hash()
+	if annotated, err := repo.TagObject(hash); err == nil {
+		hash = annotated.Target
 	}
-	return repo.CommitObject(ref.Hash())
+	commit, err := repo.CommitObject(hash)
+	if err != nil {
+		return nil, damaged(tag, err)
+	}
+	return commit, nil
+}
+
+// damaged is a release whose repository was downloaded but can't be read.
+func damaged(what string, err error) error {
+	return fail("The repository's copy of %s can't be read: %v", what, err)
 }
 
 // readFile reads one file from a release, refusing a missing or large one.
@@ -241,14 +261,14 @@ func readFile(tree *object.Tree, name string) ([]byte, error) {
 		return nil, fail("The release has no %s", name)
 	}
 	if err != nil {
-		return nil, err
+		return nil, damaged(name, err)
 	}
 	if file.Size > maxFileSize {
 		return nil, fail("%s is larger than %d KB", name, maxFileSize>>10)
 	}
 	reader, err := file.Reader()
 	if err != nil {
-		return nil, err
+		return nil, damaged(name, err)
 	}
 	defer reader.Close()
 	return io.ReadAll(io.LimitReader(reader, maxFileSize))

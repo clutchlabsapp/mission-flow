@@ -3,11 +3,13 @@ package objects
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
@@ -100,8 +102,7 @@ func (e Encryption) rewrite(ctx context.Context, schema meta.ObjectSchema, field
 			if err != nil || !touched {
 				return sqlq.Frag{}, err
 			}
-			encoded, err := json.Marshal(next)
-			return sqlq.Text("UPDATE records SET data = ? WHERE id = ?", string(encoded), id), err
+			return sqlq.Text("UPDATE records SET data = ? WHERE id = ?", string(must.Get(json.Marshal(next))), id), nil
 		})
 	if err != nil {
 		return changed, err
@@ -117,19 +118,23 @@ func (e Encryption) rewrite(ctx context.Context, schema meta.ObjectSchema, field
 			var priorArg any
 			priorTouched := false
 			var prior map[string]any
-			if json.Unmarshal(rawPrior, &prior) == nil && prior != nil {
+			if len(rawPrior) > 0 {
+				if err := json.Unmarshal(rawPrior, &prior); err != nil {
+					return sqlq.Frag{}, fmt.Errorf("the change feed's event %v can't be read: %w", id, err)
+				}
+			}
+			if prior != nil {
 				var nextPrior map[string]any
 				if nextPrior, priorTouched, err = apply(prior); err != nil {
 					return sqlq.Frag{}, err
 				}
-				encoded, _ := json.Marshal(nextPrior)
-				priorArg = string(encoded)
+				priorArg = string(must.Get(json.Marshal(nextPrior)))
 			}
 			if !dataTouched && !priorTouched {
 				return sqlq.Frag{}, nil
 			}
-			encoded, err := json.Marshal(nextData)
-			return sqlq.Text("UPDATE events SET data = ?, prior = ? WHERE id = ?", string(encoded), priorArg, id), err
+			return sqlq.Text("UPDATE events SET data = ?, prior = ? WHERE id = ?",
+				string(must.Get(json.Marshal(nextData))), priorArg, id), nil
 		})
 	if err != nil {
 		return changed, err
@@ -170,8 +175,8 @@ func (e Encryption) rewrite(ctx context.Context, schema meta.ObjectSchema, field
 			if !touched {
 				return sqlq.Frag{}, nil
 			}
-			encoded, err := json.Marshal(delta)
-			return sqlq.Text("UPDATE field_history SET delta = ? WHERE id = ?", string(encoded), id), err
+			return sqlq.Text("UPDATE field_history SET delta = ? WHERE id = ?",
+				string(must.Get(json.Marshal(delta))), id), nil
 		})
 	return changed + n, err
 }
@@ -210,7 +215,15 @@ func (e Encryption) each(ctx context.Context, query sqlq.Frag, uuidIDs bool,
 		if uuidIDs {
 			r.id = e.Flavor.ID(uuid.ID)
 		}
-		if json.Unmarshal(a, &r.a) == nil && r.a != nil {
+		// Values that can't be read stop the work: carrying on would leave
+		// them under a key about to be thrown away.
+		if len(a) > 0 {
+			if err := json.Unmarshal(a, &r.a); err != nil {
+				rows.Close()
+				return 0, fmt.Errorf("the stored values of %v can't be read: %w", r.id, err)
+			}
+		}
+		if r.a != nil {
 			all = append(all, r)
 		}
 	}

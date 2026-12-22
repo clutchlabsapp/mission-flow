@@ -3,6 +3,7 @@ package forms
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"reflect"
 	"slices"
@@ -292,8 +293,10 @@ func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(ma
 	}
 	for _, e := range entries {
 		var data map[string]any
-		if json.Unmarshal(e.data, &data) != nil {
-			continue
+		// Answers that can't be read stop the work: carrying on would leave
+		// them under a key about to be thrown away.
+		if err := json.Unmarshal(e.data, &data); err != nil {
+			return changed, fmt.Errorf("the answers of an entry can't be read: %w", err)
 		}
 		next, touched, err := fn(data)
 		if err != nil {
@@ -314,7 +317,10 @@ func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(ma
 	}
 	for _, e := range events {
 		var event map[string]any
-		if json.Unmarshal(e.data, &event) != nil || event["formId"] != formID {
+		if err := json.Unmarshal(e.data, &event); err != nil {
+			return changed, fmt.Errorf("the change feed's event %v can't be read: %w", e.id, err)
+		}
+		if event["formId"] != formID {
 			continue
 		}
 		answers, _ := event["answers"].(map[string]any)

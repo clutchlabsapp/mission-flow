@@ -14,7 +14,9 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
@@ -119,49 +121,52 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 	if !p.Cipher.IsConfigured() {
 		return startup.Error("Set ENCRYPTION_KEY to the new key, and the old key as ENCRYPTION_KEY_PREVIOUS, first.")
 	}
-	all, err := forms.List(ctx, p.DB)
+	var changed int
+	// The key check moves to the new key with everything else, so startup no
+	// longer needs the old one.
+	err := p.DB.InTx(ctx, func(d *db.DB) error {
+		var err error
+		if changed, err = rekeyAll(ctx, d, p); err != nil {
+			return err
+		}
+		return p.Cipher.WriteCheck(ctx, d)
+	})
 	if err != nil {
-		return err
-	}
-	tx, err := p.DB.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	changed, err := (objects.Encryption{DB: tx, Flavor: p.DB.Flavor, Cipher: p.Cipher}).Rekey(ctx, p.Schemas)
-	if err != nil {
-		return err
-	}
-	entries, err := forms.Rekey(ctx, tx, p.DB, p.Cipher, all)
-	if err != nil {
-		return err
-	}
-	changed += entries
-	accounts, err := email.Rekey(ctx, tx, p.DB, p.Cipher)
-	if err != nil {
-		return err
-	}
-	changed += accounts
-	secrets, err := mfa.Rekey(ctx, tx, p.DB, p.Cipher)
-	if err != nil {
-		return err
-	}
-	changed += secrets
-	keys, err := connections.Rekey(ctx, tx, p.DB, p.Cipher)
-	if err != nil {
-		return err
-	}
-	changed += keys
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	// The key check moves to the new key too, so startup no longer needs the
-	// old one.
-	if err := p.Cipher.WriteCheck(ctx, p.DB); err != nil {
 		return err
 	}
 	log.Warn(fmt.Sprintf("re-encrypted %d stored row(s) with the current key; ENCRYPTION_KEY_PREVIOUS can now be removed", changed))
 	return nil
+}
+
+// rekeyAll seals every stored secret again under the current key, and counts
+// the rows changed.
+func rekeyAll(ctx context.Context, d *db.DB, p *serve.Prepared) (int, error) {
+	tx, err := d.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	all, err := forms.List(ctx, d)
+	if err != nil {
+		return 0, err
+	}
+	changed, err := (objects.Encryption{DB: tx, Flavor: d.Flavor, Cipher: p.Cipher}).Rekey(ctx, p.Schemas)
+	if err != nil {
+		return 0, err
+	}
+	for _, rekey := range []func(context.Context, *db.Tx, *db.DB, *cipher.Cipher) (int, error){
+		func(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
+			return forms.Rekey(ctx, tx, d, c, all)
+		},
+		email.Rekey, mfa.Rekey, connections.Rekey,
+	} {
+		n, err := rekey(ctx, tx, d, p.Cipher)
+		if err != nil {
+			return 0, err
+		}
+		changed += n
+	}
+	return changed, tx.Commit()
 }
 
 // resetMFA turns off one person's two-step sign-in and signs them out: the
@@ -179,10 +184,13 @@ func resetMFA(ctx context.Context, p *serve.Prepared, email string, log *slog.Lo
 	if user == nil || user.IsPluginUser() {
 		return startup.Error("No one signs in as " + email)
 	}
-	if err := store.ResetMFA(ctx, p.DB, user.ID); err != nil {
-		return err
-	}
-	if err := store.DeleteUserSessions(ctx, p.DB, user.ID); err != nil {
+	err = p.DB.InTx(ctx, func(d *db.DB) error {
+		if err := store.ResetMFA(ctx, d, user.ID); err != nil {
+			return err
+		}
+		return store.DeleteUserSessions(ctx, d, user.ID)
+	})
+	if err != nil {
 		return err
 	}
 	entry := store.AuditEntry{Action: store.AuditMFAReset, TargetType: ptr("user"), TargetID: &user.ID,

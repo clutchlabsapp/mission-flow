@@ -31,6 +31,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Period is how long each code lasts, and Digits how long it is: what every
@@ -92,12 +93,10 @@ func NewSetup(c *cipher.Cipher, issuer, account string) (*Setup, error) {
 	}
 	image, err := key.Image(240, 240)
 	if err != nil {
-		return nil, err
+		return nil, err // too long for a QR code
 	}
 	var encoded bytes.Buffer
-	if err := png.Encode(&encoded, image); err != nil {
-		return nil, err
-	}
+	must.Get(0, png.Encode(&encoded, image))
 	sealed, err := Seal(c, key.Secret())
 	if err != nil {
 		return nil, err
@@ -121,11 +120,7 @@ func Seal(c *cipher.Cipher, secret string) (string, error) {
 	if !Available(c) {
 		return "", ErrNoKey
 	}
-	sealed, err := c.Seal(secret, sealObject, sealField)
-	if err != nil {
-		return "", err
-	}
-	text, _ := sealed.(string)
+	text, _ := must.Get(c.Seal(secret, sealObject, sealField)).(string)
 	return text, nil
 }
 

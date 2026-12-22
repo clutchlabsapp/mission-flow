@@ -33,6 +33,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 )
 
@@ -95,22 +96,9 @@ func FromEnvironment(getenv func(string) string) (*Cipher, error) {
 // length. The id is a fingerprint of the result: enough to tell two keys
 // apart, useless for recovering either.
 func Derive(secret string) *Key {
-	derived, err := hkdf.Key(sha256.New, []byte(secret), []byte("mission-flow"), "field-encryption-v1", 32)
-	if err != nil {
-		panic(err)
-	}
-	block, err := aes.NewCipher(derived)
-	if err != nil {
-		panic(err)
-	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		panic(err)
-	}
-	signing, err := hkdf.Key(sha256.New, []byte(secret), []byte("mission-flow"), "signing-v1", 32)
-	if err != nil {
-		panic(err)
-	}
+	derived := must.Get(hkdf.Key(sha256.New, []byte(secret), []byte("mission-flow"), "field-encryption-v1", 32))
+	aead := must.Get(cipher.NewGCM(must.Get(aes.NewCipher(derived))))
+	signing := must.Get(hkdf.Key(sha256.New, []byte(secret), []byte("mission-flow"), "signing-v1", 32))
 	fingerprint := sha256.Sum256(derived)
 	return &Key{ID: hex.EncodeToString(fingerprint[:4]), aead: aead, signing: signing}
 }
@@ -121,11 +109,7 @@ func (c *Cipher) SigningKey(purpose string) []byte {
 	if !c.IsConfigured() {
 		return nil
 	}
-	key, err := hkdf.Key(sha256.New, c.Current.signing, nil, purpose, 32)
-	if err != nil {
-		panic(err)
-	}
-	return key
+	return must.Get(hkdf.Key(sha256.New, c.Current.signing, nil, purpose, 32))
 }
 
 // IsConfigured is true when encrypted fields can be saved.

@@ -16,7 +16,10 @@ import (
 )
 
 //go:embed paypal square
-var files embed.FS
+var embedded embed.FS
+
+// files is where the plugins are read from; tests replace it.
+var files fs.FS = embedded
 
 // Names are the built-in plugins' folders, in the order they install.
 var Names = []string{"paypal", "square"}

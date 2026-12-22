@@ -24,10 +24,18 @@ func IsBannedPassword(password string) bool {
 	return false
 }
 
+// MaxPasswordBytes is the longest password allowed. An accented letter is
+// two bytes or more.
+const MaxPasswordBytes = 72
+
 // CheckPassword is why a password may not be used, or nil.
 func CheckPassword(password string) error {
 	if utf8.RuneCountInString(password) < MinPasswordLength {
 		return fmt.Errorf("Password must be at least %d characters", MinPasswordLength)
+	}
+	// bcrypt, which stores passwords, takes no more.
+	if len(password) > MaxPasswordBytes {
+		return fmt.Errorf("Password must be %d characters or fewer", MaxPasswordBytes)
 	}
 	if IsBannedPassword(password) {
 		return errors.New("That password is not allowed. Choose another")

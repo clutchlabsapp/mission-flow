@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -40,10 +41,15 @@ func (s Seeder) upgrade(ctx context.Context, u upgrade) error {
 	if _, _, found, err := store.Setting(ctx, s.DB, u.setting, &done); err != nil || found {
 		return err
 	}
-	if err := s.addFields(ctx, u); err != nil {
-		return err
-	}
-	return store.SaveSetting(ctx, s.DB.Write, s.DB, u.setting, true, nil, time.Now())
+	// Together: were the fields saved without the layout, the next start
+	// would find the fields there and never add them to it.
+	return s.DB.InTx(ctx, func(d *db.DB) error {
+		s.DB = d
+		if err := s.addFields(ctx, u); err != nil {
+			return err
+		}
+		return store.SaveSetting(ctx, d.Write, d, u.setting, true, nil, time.Now())
+	})
 }
 
 func (s Seeder) addFields(ctx context.Context, u upgrade) error {
