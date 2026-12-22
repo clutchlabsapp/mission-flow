@@ -111,7 +111,7 @@ onMounted(load)
       recovered — if you lose it, revoke this one and issue another.
     </p>
     <div class="field">
-      <input class="form-control" :value="issued.plaintext" readonly @focus="($event.target as HTMLInputElement).select()" />
+      <input class="form-control" :value="issued.plaintext" readonly :aria-label="`The token “${issued.name}”`" @focus="($event.target as HTMLInputElement).select()" />
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
@@ -123,18 +123,18 @@ onMounted(load)
     <div class="section-title">New token</div>
     <div class="grid cols-3">
       <div class="field">
-        <label>Name <span class="req">*</span></label>
-        <input class="form-control" v-model="draft.name" placeholder="Windmill" />
+        <label for="token-name">Name <span class="req">*</span></label>
+        <input id="token-name" class="form-control" v-model="draft.name" placeholder="Windmill" />
       </div>
       <div class="field">
-        <label>
+        <label for="token-acts-as">
           Acts as <span class="req">*</span>
           <HelpTip
             :text="`The token inherits this user's profile, and every permission check applies to it unchanged. Point it at a limited user — usually one created just for the integration — rather than an administrator. [Permissions](${docs.permissions})`"
             label="Help for Acts as"
           />
         </label>
-        <select class="form-select" v-model="draft.userId">
+        <select id="token-acts-as" class="form-select" v-model="draft.userId">
           <option value="">Choose a user</option>
           <option v-for="user in activeUsers" :key="user.id" :value="user.id">
             {{ user.name }} ({{ user.email }})
@@ -142,8 +142,8 @@ onMounted(load)
         </select>
       </div>
       <div class="field">
-        <label>Expires</label>
-        <input class="form-control" v-model="draft.expiresAt" type="date" />
+        <label for="token-expires">Expires</label>
+        <input id="token-expires" class="form-control" v-model="draft.expiresAt" type="date" />
       </div>
     </div>
     <div v-if="selectedUser?.isAdmin" class="alert alert-warning">
@@ -182,7 +182,7 @@ onMounted(load)
                 label="Help for Last used"
               />
             </th>
-            <th></th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -200,6 +200,7 @@ onMounted(load)
                 type="checkbox"
                 :checked="token.isActive"
                 :disabled="locked(token)"
+                :aria-label="`${token.name} is active`"
                 @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
               />
             </td>

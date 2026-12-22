@@ -126,14 +126,14 @@ defineExpose({ save, reset, busy, detail })
       <div class="section-title">Ownership</div>
       <div class="grid cols-2">
         <div class="field">
-          <label>
+          <label for="record-owner">
             Owner
             <HelpTip
               text="The owner can always edit and delete this record, whatever the object's sharing model says. On a Task, the owner is the person the task is assigned to. Only administrators can change it. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
               label="Help for Owner"
             />
           </label>
-          <select class="form-select" v-model="ownerId">
+          <select id="record-owner" class="form-select" v-model="ownerId">
             <option :value="null">{{ isNew ? 'Me' : 'Unchanged' }}</option>
             <option v-for="user in owners" :key="user.id" :value="user.id">{{ user.name }}</option>
           </select>

@@ -106,7 +106,7 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
     <div class="card"><div class="card-body">
       <div class="toolbar">
         <div class="view-picker">
-          <select v-if="views.length > 1" class="form-select" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
+          <select v-if="views.length > 1" class="form-select" aria-label="View" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
           <strong v-else-if="current">{{ current.name }}</strong>

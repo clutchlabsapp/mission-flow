@@ -101,9 +101,9 @@ async function signOut() {
 </script>
 
 <template>
-  <div v-if="!session.user || route.meta.bare || route.name === 'login'" class="main">
+  <main v-if="!session.user || route.meta.bare || route.name === 'login'" class="main">
     <router-view />
-  </div>
+  </main>
   <div v-else class="layout" :class="{ 'nav-open': navOpen, 'nav-hidden': navHidden }">
     <div v-if="navOpen" class="nav-backdrop" @click="navOpen = false"></div>
     <nav class="sidebar" @keydown.esc="navOpen = false">

@@ -46,7 +46,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>Name</th><th>Tiles</th><th>Shared with</th><th></th></tr>
+          <tr><th>Name</th><th>Tiles</th><th>Shared with</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="dashboard in dashboards" :key="dashboard.id">

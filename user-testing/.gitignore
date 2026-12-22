@@ -1,0 +1,5 @@
+node_modules/
+.runs/
+.snapshots/
+test-results/
+playwright-report/

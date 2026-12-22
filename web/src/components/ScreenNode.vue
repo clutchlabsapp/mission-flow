@@ -10,7 +10,7 @@ defineProps<{ node: ScreenNode }>()
 const screen = inject(screenKey)!
 
 const alertTones: Record<string, string> = { info: 'info', success: 'success', warning: 'warning', danger: 'danger', muted: 'secondary' }
-const textTones: Record<string, string> = { muted: 'text-body-secondary', info: 'text-info-emphasis', success: 'text-success', warning: 'text-warning-emphasis', danger: 'text-danger' }
+const textTones: Record<string, string> = { muted: 'text-body-secondary', info: 'text-info-emphasis', success: 'text-success-emphasis', warning: 'text-warning-emphasis', danger: 'text-danger' }
 const buttonTones: Record<string, string> = { primary: 'btn-primary', danger: 'btn-outline-danger', success: 'btn-outline-success' }
 
 function cell(value: unknown): string {

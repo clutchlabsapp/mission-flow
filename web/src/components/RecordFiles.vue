@@ -133,7 +133,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
       @dragleave="dragging = false"
       @drop.prevent="onDrop"
     >
-      <input class="form-control" ref="picker" type="file" multiple :disabled="busy" @change="upload(($event.target as HTMLInputElement).files)" />
+      <input class="form-control" ref="picker" type="file" multiple aria-label="Choose a file to attach" :disabled="busy" @change="upload(($event.target as HTMLInputElement).files)" />
       <span class="muted">{{ busy ? 'Uploading…' : 'or drop files here' }}</span>
     </div>
 
@@ -146,7 +146,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
             <th style="width: 90px">Size</th>
             <th style="width: 110px">Added</th>
             <th style="width: 140px">By</th>
-            <th style="width: 90px"></th>
+            <th style="width: 90px">Actions</th>
           </tr>
         </thead>
         <tbody>

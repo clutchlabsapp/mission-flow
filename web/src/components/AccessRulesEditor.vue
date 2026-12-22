@@ -101,7 +101,7 @@ function describe(rule: AccessRule): string {
     </p>
     <div class="table-wrap">
       <table v-if="rules.length" class="table table-hover align-middle">
-        <thead><tr><th>Rule</th><th>{{ isForm ? 'Entries' : 'Records' }}</th><th>Shared with</th><th>Access</th><th>Active</th><th></th></tr></thead>
+        <thead><tr><th>Rule</th><th>{{ isForm ? 'Entries' : 'Records' }}</th><th>Shared with</th><th>Access</th><th>Active</th><th>Actions</th></tr></thead>
         <tbody>
           <tr v-for="(rule, index) in rules" :key="rule.apiName">
             <td>{{ rule.label }}</td>

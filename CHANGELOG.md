@@ -11,6 +11,8 @@ you upgrade.
   Oversight, and the Admin profile always has them all. They give no access to
   records. Profiles that hold one follow the Admin profile's two-step sign-in
   setting.
+- Text on buttons now has enough contrast on any accent color. In the dark
+  theme it was white on a light accent, and is now dark.
 - The browser tab shows your logo as its icon, fitted into a square, with a PNG
   copy of an SVG logo for older browsers. Until you
   upload a logo, the MissionFlow logo appears in the tab, the navigation bar,

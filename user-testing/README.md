@@ -1,0 +1,158 @@
+# User testing
+
+Browser tests and seed data that use Mission Flow only through its screens,
+the way real people do. Nothing here imports the server or web code or writes
+to the database: each run starts the built `mission-flow` program on a new,
+empty database and signs in like a person. There are three exceptions. The API
+token test calls the API, since that is all a token is for. And two tests use a
+small program of their own, `server/cmd/usertesting`, which is never shipped:
+
+- **First sign-in** runs the desktop app without its window, because the
+  welcome and *This computer* screens exist only there.
+- **The plugin screen** starts with the sample from `examples/plugins/grants`
+  already installed, because people install plugins from public git addresses,
+  which a test shouldn't depend on.
+
+The plan behind it is the *Organization Models and Seed Data* doc: three
+example organizations (an arts center, a community food bank and a youth
+mentoring program), each with its own objects, reports, public forms,
+people and processes.
+
+## Running it
+
+```sh
+# once: build the app (needs Go, Node and make), then install this folder's tools
+npm run build:app
+npm ci
+
+npm test                  # every model: setup, processes, the small generator
+npx playwright test --project arts-center      # one model's processes
+SEED=12345 npm test       # repeat a run exactly
+RUN_SIZE=full npm test    # a year of data instead of a month
+A11Y=survey npm test      # collect accessibility findings instead of failing
+```
+
+Every run prints its `SEED`. The same seed makes the same people, choices
+and mistakes, so a failure can be repeated exactly. A failed test keeps a
+Playwright trace in `test-results/`; open it with
+`npx playwright show-trace <path>/trace.zip`.
+
+The gift shop test takes a payment through Square's sandbox, which takes
+pretend payments. Set `SQUARE_SANDBOX_TOKEN` to a sandbox access token from
+developer.squareup.com (and `SQUARE_SANDBOX_LOCATION` for a location other
+than the account's main one). The machine running the app must be able to
+reach Square. Without a token, the test stops once the stock is in and is
+marked skipped.
+
+## How a run works
+
+For each model, in order:
+
+1. **Setup** (`models/<model>/setup.spec.ts`): an admin signs in to an empty
+   database and builds the model through Setup: objects, fields, layouts,
+   profiles, users, user groups, access rules on the private objects, views,
+   dashboards, forms, home pages and sidebars. The database is then saved to
+   `.snapshots/` so later tests skip this part.
+2. **Processes** (`models/<model>/processes/`): each acts out one piece of
+   work as the people who do it, signed in with their own profiles, on
+   desktop and on a phone. Each worker starts from a copy of the snapshot.
+3. **Generator** (`models/<model>/generate.spec.ts`): several browsers at
+   once play out a month (or a year) of the organization's work, then check
+   that every report has rows and that its totals match what was entered.
+
+## The models
+
+| Model | Folder | Processes |
+| --- | --- | --- |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center |
+| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs |
+| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install |
+
+## The generator
+
+`models/<model>/generate.spec.ts` plays out the organization's weeks. Each
+staff member works in their own signed-in browser, and public visitors each
+get a fresh device with an address of their own, all at the same time. Each
+week is planned first from the seed (who joins, who signs up, who pays), and
+a ledger keeps count of what should come of it. Then:
+
+1. *Morning:* visitors fill in public forms while staff do their own work
+   (door sales, gifts and grants at the arts center; returning households'
+   visits and incoming food at the food bank; interviews, background
+   checks and check-in calls at the mentoring program).
+2. *Afternoon:* staff work through the new form entries.
+3. *Evening:* at the food bank, new households get their first food, and
+   the volunteer desk marks who came and puts up next week's shifts. At the
+   mentoring program, the admin hands new matches to their specialists,
+   and the program manager follows up safety concerns and closes matches
+   that end.
+
+At the end an admin opens every report and checks it has rows, and that its
+counts and totals match the ledger. The database is saved as
+`.snapshots/<model>-small.sqlite` (or `-full`) for demos and screenshots.
+
+| Size | Weeks | Browsers | Records | Time |
+| --- | --- | --- | --- | --- |
+| `small` (default) | 4 | 4 | 150 to 300 per model | 5 to 12 minutes per model |
+| `full` | 52 | 8 | 2,000 to 3,000 per model | a few hours |
+
+## Accessibility
+
+Every screen a test opens is checked with axe: whether controls have names,
+whether text stands far enough apart from its background, whether the page
+has landmarks, whether hidden things can still be reached by keyboard. A
+violation is a soft failure: the test carries on to its last step, so
+everything after the screen still gets tested, and then fails, listing each
+screen's violations with the rule, the screen, what axe pointed at, why axe
+says it breaks, and the element itself.
+
+Each screen is read in the light theme, then its text contrast again in the
+dark one. Contrast covers text only: axe doesn't measure icons, borders or focus
+outlines, and skips text whose background it can't work out.
+
+To collect the whole list instead of stopping at the first failure, run a
+survey. The survey appends, so start a fresh list:
+
+```sh
+rm -f .runs/a11y.tsv
+A11Y=survey npx playwright test --project arts-center
+grep -v '^#' .runs/a11y.tsv | cut -f1,3 | sort | uniq -c | sort -rn   # which rules, on which screens
+```
+
+Every finding is appended to `.runs/a11y.tsv`, one line per rule, screen and
+element, so the same problem on several screens can be fixed once. The last
+two columns are axe's own reason — the colours and ratio behind a contrast
+complaint, the name a control is missing — and the element as the browser
+sent it, which is what turns a pointer into something to fix. The report
+also records, as `# checked` comment lines, every screen the run read, so a
+file with those lines and no findings means the screens passed rather than
+that axe never ran:
+
+```sh
+grep '^# checked' .runs/a11y.tsv | cut -f2 | sort -u | wc -l   # screens axe read
+grep -cv '^#' .runs/a11y.tsv                                     # findings, header not counted
+```
+
+A clean run is a floor, not a pass: whether a name is the useful one, or
+whether a screen reads well aloud, still takes a person to judge.
+
+## Known failures
+
+Some tests fail because of bugs in Mission Flow that they found. Each is
+logged in the *Bugs found by user testing* doc with how to see it and
+which test catches it. A failing test is fixed by fixing the app, not by
+changing the test.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `lib/server.ts` | Starts the built app on its own database |
+| `lib/random.ts` | The seeded random source and fake-data library |
+| `lib/fixtures.ts` | The running app and random stream each test gets |
+| `lib/generate.ts` | Run sizes, browsers working side by side, the ledger |
+| `lib/people.ts` | Made-up people with messy real-world details |
+| `lib/ui/` | Steps people take in the app: signing in, filling record pages |
+| `lib/admin/` | Setup screens an admin uses: objects, profiles, forms… |
+| `models/<model>/` | One organization: its spec, setup, processes, generator |
+| `.runs/`, `.snapshots/` | Databases made by runs (not committed) |

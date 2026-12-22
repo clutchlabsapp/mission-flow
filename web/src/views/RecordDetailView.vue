@@ -24,6 +24,9 @@ const title = computed(() => {
   return String(record.value.data[detail.value.schema.nameField] ?? 'Record')
 })
 
+/** The page's h1: the record's name, or what it is when the record won't open. */
+const heading = computed(() => title.value || detail.value?.schema.label || 'Record not available')
+
 /** The record's email addresses, which an email from it offers as To. */
 const emailAddresses = computed(() => {
   if (!record.value || !detail.value) return []
@@ -75,22 +78,24 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
 </script>
 
 <template>
-  <div v-if="error" class="alert alert-danger">{{ error }}</div>
-  <template v-if="detail && record && layout">
+  <template v-if="record || error">
     <div class="page-header">
       <div>
-        <div class="sub">{{ detail.schema.label }}</div>
-        <h1>{{ title }}</h1>
-        <div class="sub">Owner: {{ record.ownerName ?? '—' }}</div>
+        <div v-if="detail && record" class="sub">{{ detail.schema.label }}</div>
+        <h1>{{ heading }}</h1>
+        <div v-if="record" class="sub">Owner: {{ record.ownerName ?? '—' }}</div>
       </div>
-      <div class="btn-row">
-        <router-link class="btn btn-outline-secondary" :to="`/o/${detail.schema.apiName}`">Back to list</router-link>
-        <router-link v-if="record.canEdit" class="btn btn-primary" :to="`/o/${detail.schema.apiName}/${record.id}/edit`">
+      <div v-if="record" class="btn-row">
+        <router-link class="btn btn-outline-secondary" :to="`/o/${detail!.schema.apiName}`">Back to list</router-link>
+        <router-link v-if="record.canEdit" class="btn btn-primary" :to="`/o/${detail!.schema.apiName}/${record.id}/edit`">
           Edit
         </router-link>
         <button v-if="record.canDelete" class="btn btn-outline-danger" @click="remove">Delete</button>
       </div>
     </div>
+    <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  </template>
+  <template v-if="detail && record && layout">
 
     <div v-for="section in layout.sections" :key="section.label" class="card"><div class="card-body">
       <div class="section-title">{{ section.label }}</div>
@@ -130,7 +135,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
-            <th></th>
+            <th>Link</th>
           </tr>
         </thead>
         <tbody>

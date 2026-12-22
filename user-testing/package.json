@@ -1,0 +1,20 @@
+{
+  "name": "mission-flow-user-testing",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests and seed data that use Mission Flow only through its screens, as real people do.",
+  "scripts": {
+    "build:app": "cd ../web && npm ci && cd .. && make build && cd server && go build -o ../bin/user-testing ./cmd/usertesting",
+    "test": "playwright test",
+    "test:small": "RUN_SIZE=small playwright test",
+    "test:full": "RUN_SIZE=full playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@faker-js/faker": "10.6.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.15.3",
+    "typescript": "5.7.3"
+  }
+}

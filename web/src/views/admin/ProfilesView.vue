@@ -142,7 +142,7 @@ onMounted(load)
   <div class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>Name</th><th>Description</th><th>Setup</th><th>Users</th><th>Two-step sign-in</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Description</th><th>Setup</th><th>Users</th><th>Two-step sign-in</th><th>Actions</th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
             <td>

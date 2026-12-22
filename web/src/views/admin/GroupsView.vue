@@ -148,7 +148,7 @@ onMounted(load)
     <p v-if="groups.length === 0" class="muted">No groups yet.</p>
     <div v-else class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>Name</th><th>Who's in it</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th>Who's in it</th><th>Actions</th></tr></thead>
         <tbody>
           <tr v-for="group in groups" :key="group.id">
             <td>

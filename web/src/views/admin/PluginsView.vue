@@ -294,15 +294,15 @@ onMounted(load)
     </div>
     <div class="grid cols-3">
       <div class="field span-2">
-        <label>Repository address <span class="req">*</span></label>
-        <input class="form-control" v-model="repository" placeholder="github.com/owner/repository" @keydown.enter="findReleases" />
+        <label for="plugin-repository-address">Repository address <span class="req">*</span></label>
+        <input id="plugin-repository-address" class="form-control" v-model="repository" placeholder="github.com/owner/repository" @keydown.enter="findReleases" />
       </div>
       <div class="field">
-        <label>
+        <label for="plugin-access-token">
           Access token
           <HelpTip text="Only for a private repository: a token that can read it. It is used for this install and not saved." label="Help for Access token" />
         </label>
-        <input class="form-control" v-model="token" type="password" autocomplete="off" placeholder="Public repositories need none" />
+        <input id="plugin-access-token" class="form-control" v-model="token" type="password" autocomplete="off" placeholder="Public repositories need none" />
       </div>
     </div>
     <div class="btn-row">
@@ -334,7 +334,7 @@ onMounted(load)
       <template v-if="preview.objects.length">
       <div class="section-title">It adds {{ preview.objects.length }} {{ preview.objects.length === 1 ? 'object' : 'objects' }}</div>
       <table class="table align-middle">
-        <thead><tr><th>Object</th><th>API name</th><th>Fields</th><th></th></tr></thead>
+        <thead><tr><th>Object</th><th>API name</th><th>Fields</th><th>Actions</th></tr></thead>
         <tbody>
           <tr v-for="o in preview.objects" :key="o.apiName">
             <td>{{ o.label }}</td>
@@ -381,7 +381,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Plugin</th><th>Release</th><th>Repository</th><th>Objects</th><th>Status</th><th></th></tr>
+          <tr><th>Plugin</th><th>Release</th><th>Repository</th><th>Objects</th><th>Status</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <template v-for="p in plugins" :key="p.id">
@@ -491,8 +491,8 @@ onMounted(load)
                   and every record in them are deleted for good, with their files, comments and history. This cannot be undone.
                 </label>
                 <div v-if="removeHow === 'delete'" class="field confirm-field">
-                  <label>Type <code>{{ p.pluginId }}</code> to confirm</label>
-                  <input class="form-control" v-model="confirmText" autocomplete="off" />
+                  <label for="plugin-type-to-confirm">Type <code>{{ p.pluginId }}</code> to confirm</label>
+                  <input id="plugin-type-to-confirm" class="form-control" v-model="confirmText" autocomplete="off" />
                 </div>
                 <div class="btn-row">
                   <button

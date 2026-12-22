@@ -107,10 +107,10 @@ html { font-size: 87.5%; }
   --bs-btn-color: var(--on-brand);
   --bs-btn-bg: var(--brand);
   --bs-btn-border-color: var(--brand);
-  --bs-btn-hover-color: var(--on-brand);
+  --bs-btn-hover-color: var(--on-brand-strong);
   --bs-btn-hover-bg: var(--brand-strong);
   --bs-btn-hover-border-color: var(--brand-strong);
-  --bs-btn-active-color: var(--on-brand);
+  --bs-btn-active-color: var(--on-brand-strong);
   --bs-btn-active-bg: var(--brand-strong);
   --bs-btn-active-border-color: var(--brand-strong);
   --bs-btn-disabled-color: var(--on-brand);

@@ -129,8 +129,8 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div v-for="(section, sectionIndex) in layout.sections" :key="sectionIndex" class="card"><div class="card-body">
       <div class="toolbar">
-        <input class="form-control" v-model="section.label" style="max-width: 260px" />
-        <select class="form-select" v-model.number="section.columns" style="max-width: 130px">
+        <input class="form-control" v-model="section.label" aria-label="Section title" style="max-width: 260px" />
+        <select class="form-select" v-model.number="section.columns" aria-label="Columns in the section" style="max-width: 130px">
           <option :value="1">1 column</option>
           <option :value="2">2 columns</option>
           <option :value="3">3 columns</option>
@@ -161,7 +161,7 @@ watch(() => route.params.object, load, { immediate: true })
         </table>
       </div>
       <div class="btn-row" style="margin-top: 10px">
-        <select class="form-select" style="max-width: 240px" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
+        <select class="form-select" style="max-width: 240px" aria-label="Field to add" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
           <option value="">Add field…</option>
           <option v-for="field in unplacedFields()" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
         </select>
@@ -189,9 +189,10 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div v-for="(list, index) in layout.relatedLists" :key="index" class="related-list-editor">
         <div class="toolbar">
-          <input class="form-control" v-model="list.label" placeholder="Label" style="max-width: 200px" />
+          <input class="form-control" v-model="list.label" placeholder="Label" aria-label="List label" style="max-width: 200px" />
           <select
             class="form-select"
+            aria-label="Child object"
             :value="list.childObject"
             style="max-width: 190px"
             @change="changeChild(list, ($event.target as HTMLSelectElement).value)"
@@ -200,7 +201,7 @@ watch(() => route.params.object, load, { immediate: true })
             <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
           </select>
           <span class="muted">via</span>
-          <select class="form-select" v-model="list.viaField" style="max-width: 200px" :disabled="!list.childObject">
+          <select class="form-select" v-model="list.viaField" aria-label="Lookup on the child" style="max-width: 200px" :disabled="!list.childObject">
             <option value="" disabled>Lookup on the child…</option>
             <option
               v-for="field in backLookups(list.childObject)"

@@ -83,16 +83,16 @@ onMounted(() => {
     <div class="section-title">New object</div>
     <div class="grid cols-3">
       <div class="field">
-        <label>API name <span class="req">*</span></label>
-        <input class="form-control" v-model="draft.apiName" placeholder="grant" />
+        <label for="admin-api-name">API name <span class="req">*</span></label>
+        <input id="admin-api-name" class="form-control" v-model="draft.apiName" placeholder="grant" />
       </div>
       <div class="field">
-        <label>Label <span class="req">*</span></label>
-        <input class="form-control" v-model="draft.label" placeholder="Grant" @input="labelTouched = true" />
+        <label for="admin-label">Label <span class="req">*</span></label>
+        <input id="admin-label" class="form-control" v-model="draft.label" placeholder="Grant" @input="labelTouched = true" />
       </div>
       <div class="field">
-        <label>Plural label</label>
-        <input class="form-control" v-model="draft.labelPlural" placeholder="Grants" @input="pluralTouched = true" />
+        <label for="admin-plural-label">Plural label</label>
+        <input id="admin-plural-label" class="form-control" v-model="draft.labelPlural" placeholder="Grants" @input="pluralTouched = true" />
       </div>
     </div>
     <div class="btn-row">
@@ -105,7 +105,7 @@ onMounted(() => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th></th></tr>
+          <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th>Actions</th></tr>
         </thead>
         <tbody>
           <tr v-for="object in objects" :key="object.apiName">

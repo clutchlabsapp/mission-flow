@@ -276,8 +276,8 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label>View name <span class="req">*</span></label>
-        <input class="form-control" v-model="name" type="text" />
+        <label for="view-name">View name <span class="req">*</span></label>
+        <input id="view-name" class="form-control" v-model="name" type="text" />
       </div>
       <div class="field">
         <label for="view-source">Reads</label>
@@ -305,23 +305,23 @@ watch(() => route.params.id, load, { immediate: true })
       </select>
     </div>
     <div class="field">
-      <label>Description</label>
-      <input class="form-control" v-model="description" type="text" />
+      <label for="view-description">Description</label>
+      <input id="view-description" class="form-control" v-model="description" type="text" />
     </div>
 
     <p v-if="definition.form" class="help muted">
-      Form entries are for administrators, so only administrators can open this view, whoever it is shared with.
+      Only administrators and the profiles chosen under the form's "Who sees entries" can open this view, whoever it is shared with.
     </p>
     <div class="grid cols-2">
       <div class="field">
-        <label>
+        <label for="view-who-can-see-it">
           Who can see it
           <HelpTip
             text="**Only me** keeps the view to yourself. **Everyone** shows it to anyone who can read the object. **Chosen profiles** shows it to the profiles you tick. Administrators can see every view."
             label="Help for visibility"
           />
         </label>
-        <select class="form-select" v-model="visibility">
+        <select id="view-who-can-see-it" class="form-select" v-model="visibility">
           <option value="private">Only me</option>
           <option value="shared">Everyone</option>
           <option value="profiles">Chosen profiles</option>
@@ -441,10 +441,10 @@ watch(() => route.params.id, load, { immediate: true })
       />
     </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
-      <select class="form-select" v-model="sort.field" style="max-width: 200px">
+      <select class="form-select" v-model="sort.field" aria-label="Sort field" style="max-width: 200px">
         <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <select class="form-select" v-model="sort.direction" style="max-width: 140px">
+      <select class="form-select" v-model="sort.direction" aria-label="Sort direction" style="max-width: 140px">
         <option value="asc">Ascending</option>
         <option value="desc">Descending</option>
       </select>
@@ -452,8 +452,8 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" @click="addSort">Add sort</button>
-      <label style="margin: 0 0 0 12px">Row limit</label>
-      <input class="form-control" v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
+      <label for="view-row-limit" style="margin: 0 0 0 12px">Row limit</label>
+      <input id="view-row-limit" class="form-control" v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
     </div>
   </div></div>
 

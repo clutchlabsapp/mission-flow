@@ -1,0 +1,172 @@
+// Filling in and saving records the way staff do: the New and Edit screens,
+// record lookups, repeating rows, and public forms (which use the same boxes).
+import { type Locator, type Page, expect } from '@playwright/test'
+import { escapeRegex, fieldBlock, landed, open } from './basics.ts'
+import { checkA11y } from './accessibility.ts'
+
+/** What goes in one box: text, a number, a tick, a choice's label, the
+ *  labels to tick in a pick-several list, a record to find by typing, or
+ *  rows for a repeating question. */
+export type Value =
+  | string | number | boolean
+  | string[]
+  | { find: string; pick?: string }
+  | Record<string, Value>[]
+
+/** Types `find` into a lookup and picks the match that reads `pick`. */
+export async function lookUp(page: Page, input: Locator, find: string, pick = find) {
+  await input.fill('')
+  await input.pressSequentially(find, { delay: 20 })
+  const match = input.locator('xpath=ancestor::div[contains(@class,"lookup")][1]')
+    .locator('.lookup-results > div:not(.muted)', { hasText: new RegExp(`^\\s*${escapeRegex(pick)}(\\s·|\\s*$)`) }).first()
+  await match.click()
+  await expect(input).toHaveValue(new RegExp(escapeRegex(pick)))
+  await input.blur()
+}
+
+/** Fills each labelled box in `scope` (a record form, a public form, or one
+ *  row of a repeating question). Labels are the ones on screen. */
+export async function fill(page: Page, scope: Locator, values: Record<string, Value>) {
+  for (const [label, value] of Object.entries(values)) {
+    const block = fieldBlock(scope, label, true).first()
+    await expect(block, `no box labelled "${label}"`).toBeVisible()
+    if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
+      for (const label of value as string[]) await block.getByLabel(label, { exact: true }).check()
+      continue
+    }
+    if (Array.isArray(value)) {
+      const rows = block.locator('.repeat-row')
+      for (const [i, row] of (value as Record<string, Value>[]).entries()) {
+        if ((await rows.count()) <= i) await block.getByRole('button', { name: /^Add (a row|another)$/ }).click()
+        await fill(page, rows.nth(i), row)
+      }
+      continue
+    }
+    const lookup = block.locator('.lookup input')
+    if (typeof value === 'object') {
+      await lookUp(page, lookup.first(), value.find, value.pick)
+      continue
+    }
+    const select = block.locator('select')
+    const tickBox = block.locator('input[type=checkbox]')
+    if (await select.count()) await select.first().selectOption({ label: String(value) })
+    else if (typeof value === 'boolean') await tickBox.first().setChecked(value)
+    else await block.locator('input, textarea').first().fill(String(value))
+  }
+}
+
+/** Waits for a record's page to draw after a save: the address changes
+ *  first, and checking the screen sooner finds it half drawn. */
+async function recordShown(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+}
+
+/** Creates a record from its object's New screen and returns its id. */
+export async function newRecord(page: Page, object: string, values: Record<string, Value>): Promise<string> {
+  await open(page, `/o/${object}/new`)
+  const form = page.locator('form.record-form')
+  await fill(page, form, values)
+  await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
+  await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/[0-9A-Fa-f-]{36}$`)))
+  await recordShown(page)
+  await checkA11y(page)
+  return page.url().split('/').pop()!
+}
+
+/** Changes a record from its Edit screen. */
+export async function editRecord(page: Page, object: string, id: string, values: Record<string, Value>) {
+  await open(page, `/o/${object}/${id}/edit`)
+  await fill(page, page.locator('form.record-form'), values)
+  await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
+  await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/${id}$`)))
+  await recordShown(page)
+  await checkA11y(page)
+}
+
+/** What a record's page shows for a field, as text. */
+export async function shown(page: Page, label: string): Promise<string> {
+  return (await fieldBlock(page, label, true).first().locator('xpath=./div').innerText()).trim()
+}
+
+/** A member of the public fills in a form at /f/<slug> and sends it. */
+export async function sendForm(page: Page, slug: string, answers: Record<string, Value>) {
+  await open(page, `/f/${slug}`)
+  const form = page.locator('form.card')
+  await fill(page, form, answers)
+  await form.locator('button[type=submit]').click()
+  await landed(page, () => expect(page.locator('.thanks')).toBeVisible())
+  await checkA11y(page)
+}
+
+/** Writes and sends an email from the record that is open, from its
+ *  Emails card, and waits for it to show in the record's list. */
+export async function emailFromRecord(page: Page, subject: string, message: string, to?: string) {
+  const emails = page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
+  await emails.getByRole('button', { name: 'Write an email' }).click()
+  if (to) await emails.getByLabel('To').fill(to)
+  await expect(emails.getByLabel('To')).not.toHaveValue('')
+  await emails.getByLabel('Subject').fill(subject)
+  await emails.getByLabel('Message').fill(message)
+  await emails.getByRole('button', { name: 'Send' }).click()
+  await landed(page, () => expect(emails.locator('.email-subject', { hasText: subject })).toBeVisible())
+}
+
+/** The records listed under a related list on a record's page, such as a
+ *  shift's "Shift Signups", as table rows, once the list has loaded. */
+export async function related(page: Page, label: string): Promise<Locator> {
+  const title = page.locator('.section-title', { hasText: new RegExp(`^\\s*${escapeRegex(label)} \\(\\d+\\)`) })
+  await expect(title).toBeVisible()
+  return page.locator('.card').filter({ has: title }).locator('tbody tr')
+}
+
+/** One row of a record's History, as the card reads it. */
+export interface HistoryRow {
+  /** When the change happened, in the browser's own format. */
+  when: string
+  /** What changed: a field's label, or Created, Deleted, Owner changed. */
+  what: string
+  from: string
+  to: string
+  /** Who made the change. */
+  by: string
+}
+
+/** A record's own History, newest change first, as the rows read on screen.
+ *  One row per field a change touched, so a change that touched two fields
+ *  is two rows; a create or a delete is one row holding a snapshot of the
+ *  record as "label: value" pairs. A value that was blank reads as an em
+ *  dash, and the date in `when` is the browser's own format, so tests
+ *  compare the other four cells only. */
+export async function history(page: Page): Promise<HistoryRow[]> {
+  const title = page.locator('.section-title', { hasText: /^\s*History/ })
+  await expect(title).toBeVisible()
+  const rows = page.locator('.card').filter({ has: title }).locator('tbody tr')
+  await expect(rows.first(), 'the history card').toBeVisible()
+  const out: HistoryRow[] = []
+  for (const row of await rows.all()) {
+    const cell = (label: string) => row.locator(`td[data-label="${label}"]`).innerText().then((text) => text.trim())
+    out.push({ when: await cell('When'), what: await cell('What'), from: await cell('From'), to: await cell('To'), by: await cell('By') })
+  }
+  return out
+}
+
+/** How many deletes the admin's Recycle Bin holds, none included: other
+ *  tests in the same worker may have left some there. */
+export async function recycleBinSize(page: Page): Promise<number> {
+  await open(page, '/admin/recycle-bin')
+  await expect(page.locator('h1')).toHaveText('Recycle Bin')
+  const rows = page.locator('table tbody tr')
+  await expect(rows.first().or(page.getByText('Nothing has been deleted.')), 'the recycle bin').toBeVisible()
+  return rows.count()
+}
+
+/** The admin's Recycle Bin at /admin/recycle-bin: one row per delete, newest
+ *  first, each offering Restore and Delete for good. */
+export async function recycleBin(page: Page): Promise<Locator> {
+  await open(page, '/admin/recycle-bin')
+  await expect(page.locator('h1')).toHaveText('Recycle Bin')
+  const rows = page.locator('table tbody tr')
+  await expect(rows.first(), 'the recycle bin').toHaveCount(1)
+  return rows
+}

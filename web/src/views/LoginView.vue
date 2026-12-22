@@ -91,12 +91,12 @@ function startOver() {
     <form v-else class="card card-body" @submit.prevent="submit">
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div class="field">
-        <label>Email</label>
-        <input class="form-control" v-model="email" type="email" autocomplete="username" required />
+        <label for="login-email">Email</label>
+        <input id="login-email" class="form-control" v-model="email" type="email" autocomplete="username" required />
       </div>
       <div class="field">
-        <label>Password</label>
-        <input class="form-control" v-model="password" type="password" autocomplete="current-password" required />
+        <label for="login-password">Password</label>
+        <input id="login-password" class="form-control" v-model="password" type="password" autocomplete="current-password" required />
       </div>
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
         {{ busy ? 'Signing in…' : 'Sign in' }}

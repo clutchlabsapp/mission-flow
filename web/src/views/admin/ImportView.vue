@@ -151,25 +151,25 @@ onMounted(async () => {
   <div class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field">
-        <label>Object</label>
-        <select class="form-select" v-model="object" @change="chooseObject">
+        <label for="import-object">Object</label>
+        <select id="import-object" class="form-select" v-model="object" @change="chooseObject">
           <option value="">Choose…</option>
           <option v-for="row in objects" :key="row.apiName" :value="row.apiName">{{ row.labelPlural }}</option>
         </select>
       </div>
       <div class="field">
-        <label>File</label>
-        <input class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
+        <label for="import-file">File</label>
+        <input id="import-file" class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
       </div>
       <div class="field">
-        <label>
+        <label for="import-first-row-is-a-header">
           First row is a header
           <HelpTip
             text="Tick this when row one holds column headings rather than a record. Headings are matched to fields by name, so most of the mapping fills itself in."
             label="Help for the header row"
           />
         </label>
-        <input class="form-check-input" v-model="hasHeader" type="checkbox" @change="read" />
+        <input id="import-first-row-is-a-header" class="form-check-input" v-model="hasHeader" type="checkbox" @change="read" />
       </div>
     </div>
   </div></div>
@@ -203,7 +203,7 @@ onMounted(async () => {
               {{ preview.sample.map((row) => row[index]).filter(Boolean).slice(0, 3).join(' · ') || '—' }}
             </td>
             <td data-label="Field">
-              <select class="form-select" v-model="mapping[index]">
+              <select class="form-select" v-model="mapping[index]" :aria-label="`Field for the column ${column}`">
                 <option value="">Ignore this column</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
                   {{ field.label }}{{ field.required ? ' *' : '' }}
@@ -217,14 +217,14 @@ onMounted(async () => {
 
     <div class="grid cols-2" style="margin-top: 14px">
       <div class="field">
-        <label>
+        <label for="import-update-existing-records">
           Update existing records
           <HelpTip
             text="Choose a field that identifies a record — an email address, a code — and a row whose value already exists updates that record instead of adding another. A value matching two records is reported rather than guessed at. Leave it as **Always create** and every row becomes a new record."
             label="Help for matching"
           />
         </label>
-        <select class="form-select" v-model="matchField">
+        <select id="import-update-existing-records" class="form-select" v-model="matchField">
           <option value="">Always create new records</option>
           <option v-for="field in mappedFields" :key="field.apiName" :value="field.apiName">
             Match on {{ field.label }}

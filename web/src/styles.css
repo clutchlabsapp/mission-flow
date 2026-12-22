@@ -9,6 +9,7 @@
   --brand-strong: #14614f;
   --brand-strong-rgb: 20, 97, 79;
   --on-brand: #ffffff;
+  --on-brand-strong: #ffffff;
 
   --sidebar-bg: #08312a;
   --sidebar-text: rgba(255, 255, 255, 0.82);
@@ -39,6 +40,8 @@ body { background: var(--bg); }
 
 a { color: var(--bs-link-color); text-decoration: none; }
 a:hover { text-decoration: underline; }
+/* A link in the middle of a sentence has to be told apart by more than its colour. */
+p a, .muted a { text-decoration: underline; }
 .btn:hover { text-decoration: none; }
 
 .layout { display: flex; min-height: 100vh; }
