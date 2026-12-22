@@ -9,6 +9,7 @@ import RollupEditor from '../../components/RollupEditor.vue'
 import AccessRulesEditor from '../../components/AccessRulesEditor.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
+import { lookupsPicked } from '../../lookups'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
 import T from '../../components/T.vue'
 import { typeLabel } from '../../fieldTypes'
@@ -215,8 +216,9 @@ async function recalculate() {
   }
 }
 
+const fieldEditor = ref<HTMLElement | null>(null)
 function applyField() {
-  if (!editingField.value || !schema.value) return
+  if (!editingField.value || !schema.value || !lookupsPicked(fieldEditor.value)) return
   const field = editingField.value
   // An emptied number box reads as '', which the server cannot take as a limit.
   if (typeof field.maxRows !== 'number' || field.type !== 'repeat') delete field.maxRows
@@ -401,7 +403,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">{{ t('objectBuilder.addField') }}</button></div>
     </div></div>
 
-    <div v-if="editingField" id="field-editor" class="card"><div class="card-body">
+    <div v-if="editingField" id="field-editor" ref="fieldEditor" class="card"><div class="card-body">
       <div class="section-title">{{ editingIndex >= 0 ? t('objectBuilder.editField') : t('objectBuilder.newField') }}</div>
       <div class="grid cols-3">
         <div class="field">

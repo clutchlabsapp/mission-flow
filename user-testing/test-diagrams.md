@@ -126,6 +126,10 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [The reports add up to everything people entered](#the-reports-add-up-to-everything-people-entered-2)
   - [A match keeps its own history](#a-match-keeps-its-own-history)
     - [A match is made, handed over, checked in on and closed](#a-match-is-made-handed-over-checked-in-on-and-closed)
+  - [Text typed in a lookup box isn't mistaken for a record](#text-typed-in-a-lookup-box-isnt-mistaken-for-a-record)
+    - [A misspelt school is pointed out, and then cleared, picked and emptied](#a-misspelt-school-is-pointed-out-and-then-cleared-picked-and-emptied)
+    - [A visitor to the referral form can't send a school they only typed](#a-visitor-to-the-referral-form-cant-send-a-school-they-only-typed)
+    - [An administrator can't set a default school they only typed](#an-administrator-cant-set-a-default-school-they-only-typed)
   - [The youth who has waited longest is matched](#the-youth-who-has-waited-longest-is-matched)
     - [A match is made and handed to Jamal, and Ana can't see it](#a-match-is-made-and-handed-to-jamal-and-ana-cant-see-it)
     - [A mentor whose checks have expired is refused, so another is chosen](#a-mentor-whose-checks-have-expired-is-refused-so-another-is-chosen)
@@ -1899,7 +1903,7 @@ direction LR
 T_17["And I click #quot;Refund#quot; and think better of it"]:::clicks
 T_18(["Then the payment of #quot;45.50 USD#quot; is #quot;Paid#quot;"]):::chk
 T_19(["And Square has been asked for no refunds"]):::chk
-T_20["When I click #quot;Refund#quot; and confirm #quot;Refund 45.50 USD in full?#quot;"]:::clicks
+T_20["When I click #quot;Refund#quot; and confirm #quot;Refund 45.50 USD in full? The payment service gives it back to the payer.#quot;"]:::clicks
 T_21(["Then the payment of #quot;45.50 USD#quot; is #quot;Refunded#quot;"]):::chk
 T_22(["And there is no #quot;Refund#quot; button"]):::chk
 T_turn3(("↴")):::turn
@@ -4678,6 +4682,233 @@ direction LR
 T_17(["And its history reads, newest first:<br>What: From: To: By<br>Status: Matched: Closed: Nadia Brooks<br>Status: Waiting: Matched: Nadia Brooks<br>Created: —: {youth}: Nadia Brooks"]):::chk
 T_e((Pass)):::ends
 T_17 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## Text typed in a lookup box isn't mistaken for a record
+
+### A misspelt school is pointed out, and then cleared, picked and emptied
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1{{"And I am logged in as the program manager"}}:::login
+T_2[("And a new youth who likes #quot;Art#quot;, {youth}, waiting for 20 days")]:::setup
+T_3>"When I open the Youth Profile #quot;{youth}#quot; to edit"]:::go
+T_4[/"And I clear the #quot;School#quot; box"/]:::form
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I click #quot;Save#quot;"]:::clicks
+T_6(["Then the record shows:<br>School: —"]):::chk
+T_7>"When I open the Youth Profile #quot;{youth}#quot; to edit"]:::go
+T_8[/"And I enter #quot;Rosevelt Hihg#quot; in the #quot;School#quot; box wi…"/]:::form
+T_9(["Then the #quot;School#quot; box says #quot;Nothing is picked yet#quot;"]):::chk
+T_10["When I click #quot;Save#quot;"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then the #quot;School#quot; box says #quot;Nothing is picked yet#quot;"]):::chk
+T_12(["And the record isn't saved"]):::chk
+T_13[/"When I choose #quot;Roosevelt High School#quot; in the #quot;Scho…"/]:::form
+T_14["And I click #quot;Save#quot;"]:::clicks
+T_15(["Then the record shows:<br>School: Roosevelt High School"]):::chk
+T_16>"When I open the Youth Profile #quot;{youth}#quot; to edit"]:::go
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17[/"And I enter #quot;Lincon#quot; in the #quot;School#quot; box without p…"/]:::form
+T_18["And I click #quot;Save#quot;"]:::clicks
+T_19(["Then the #quot;School#quot; box says #quot;Nothing is picked yet#quot;"]):::chk
+T_20(["And the record isn't saved"]):::chk
+T_21[/"When I clear the #quot;School#quot; box"/]:::form
+T_22["And I click #quot;Save#quot;"]:::clicks
+T_turn3(("↴")):::turn
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_22
+T_22 --> T_turn3
+end
+subgraph T_r4[" "]
+direction LR
+T_23(["Then the record shows:<br>School: —"]):::chk
+T_e((Pass)):::ends
+T_23 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T_r4 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A visitor to the referral form can't send a school they only typed
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1[/"When I fill in the #quot;Youth referral#quot; form as a visi…"/]:::form
+T_2(["Then the visitor's #quot;School#quot; box says #quot;Nothing is picked yet#quot;, and nothing is sent"]):::chk
+T_3[/"When I clear the visitor's #quot;School#quot; box, and send…"/]:::form
+T_4(["Then the visitor is thanked"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5{{"When I log in as the program manager"}}:::login
+T_6>"And I open the #quot;Youth referral#quot; entry from {youth}"]:::go
+T_7(["Then the entry says #quot;They'd like this.#quot;"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### An administrator can't set a default school they only typed
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I edit the field #quot;School#quot; of the object #quot;Youth Profile#quot;"]:::clicks
+T_2[/"And I enter #quot;Rosevelt Hihg#quot; in the #quot;Default value#quot;…"/]:::form
+T_3["And I click #quot;Apply#quot;"]:::clicks
+T_4(["Then the #quot;Default value#quot; box says #quot;Nothing is picked yet#quot;"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["And the field isn't applied"]):::chk
+T_6[/"When I clear the #quot;Default value#quot; box"/]:::form
+T_7["And I click #quot;Apply#quot;"]:::clicks
+T_8(["Then the field is applied"]):::chk
+T_9["When I give the question #quot;School#quot; of the #quot;Youth referral#quot; form a default value"]:::clicks
+T_10[/"And I enter #quot;Rosevelt Hihg#quot; in the #quot;Default value#quot;…"/]:::form
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["And I click #quot;Save#quot;"]:::clicks
+T_12(["Then the #quot;Default value#quot; box says #quot;Nothing is picked yet#quot;"]):::chk
+T_13(["And the form isn't saved"]):::chk
+T_14[/"When I clear the #quot;Default value#quot; box"/]:::form
+T_15["And I click #quot;Save#quot;"]:::clicks
+T_16(["Then the form is saved"]):::chk
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
 end

@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
 import FieldInput from './FieldInput.vue'
 import HelpTip from './HelpTip.vue'
+import { lookupsPicked } from '../lookups'
 import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
 import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
@@ -28,6 +29,7 @@ const values = ref<Record<string, unknown>>({})
 const fieldErrors = ref<Record<string, string>>({})
 const error = ref('')
 const busy = ref(false)
+const root = ref<HTMLFormElement | null>(null)
 // Ownership decides who may edit a record, and on Tasks it is the assignee.
 // Only administrators can hand a record to someone else.
 const owners = ref<UserPublic[]>([])
@@ -80,6 +82,7 @@ async function load() {
 
 /** Saves the record. Resolves to it, or to null when the save was refused. */
 async function save(): Promise<RecordDTO | null> {
+  if (!lookupsPicked(root.value)) return null
   busy.value = true
   error.value = ''
   fieldErrors.value = {}
@@ -122,7 +125,7 @@ defineExpose({ save, reset, busy, detail })
 
 <template>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
-  <form v-if="detail && layout" class="record-form" @submit.prevent="save">
+  <form v-if="detail && layout" ref="root" class="record-form" @submit.prevent="save">
     <div v-if="choosesOwner" style="margin-bottom: 22px">
       <div class="section-title">{{ t('recordForm.ownership') }}</div>
       <div class="grid cols-2">

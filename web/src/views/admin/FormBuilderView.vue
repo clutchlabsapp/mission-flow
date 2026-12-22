@@ -17,6 +17,7 @@ import {
   type FormSummary, type LookupChoices, type PaymentPlugin,
 } from '../../types'
 import T from '../../components/T.vue'
+import { lookupsPicked } from '../../lookups'
 import { t } from '../../i18n'
 
 const route = useRoute()
@@ -345,9 +346,12 @@ function cleaned(): FormDefinition {
   }
 }
 
+const editor = ref<HTMLElement | null>(null)
 async function save() {
   error.value = ''
   saved.value = false
+  // Default answers only: what is typed in the preview isn't saved.
+  if (!lookupsPicked(editor.value)) return
   try {
     const body = { name: name.value, slug: slug.value, isActive: isActive.value, accessRules: accessRules.value, definition: cleaned() }
     const form = isNew.value
@@ -393,7 +397,7 @@ watch(() => route.params.id, () => {
 
   <!-- On a wide screen the preview sits beside the editor and stays in view;
        otherwise it follows it. -->
-  <div class="builder"><div class="builder-edit">
+  <div class="builder"><div ref="editor" class="builder-edit">
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">

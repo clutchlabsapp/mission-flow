@@ -1815,6 +1815,7 @@ export const words: Words = {
   'lookupEditor.theseRecords': 'Ces enregistrements',
   'lookupEditor.yes': 'oui',
   'lookupInput.nothingMatches': 'Aucun résultat',
+  'lookupInput.pickOne': 'Rien n’est encore choisi. Choisissez un élément de la liste ou videz cette zone.',
   'lookupInput.search': 'Rechercher…',
   'lookupInput.typeMoreToSee': 'Continuez à taper pour voir d’autres résultats',
   'mfaSetup.account': 'Compte : {issuer} ({account})',

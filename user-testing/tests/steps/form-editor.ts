@@ -1,6 +1,6 @@
 // Changing a public form in Setup.
 import type { Page } from '@playwright/test'
-import { When } from '../../lib/bdd.ts'
+import { Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import { fromMenu, landed, settled } from '../../lib/ui/basics.ts'
 
@@ -41,3 +41,16 @@ When('I remove the last question from the {string} form', async ({ page, model }
   await expect(questions(page)).toHaveCount(length)
   await save(page)
 })
+
+When('I give the question {string} of the {string} form a default value', async ({ page, model }, question: string, form: string) => {
+  await edit(page, form)
+  const index = model.form(form).questions.findIndex((q) => q.label === question)
+  await questions(page).nth(index).getByLabel('Default', { exact: true }).selectOption({ label: 'Value' })
+})
+
+Then("the form isn't saved", async ({ page }) => {
+  await page.waitForLoadState('networkidle')
+  await expect(page.locator('.alert-success')).toHaveCount(0)
+})
+
+Then('the form is saved', ({ page }) => expect(page.locator('.alert-success')).toBeVisible())

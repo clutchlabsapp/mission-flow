@@ -4,6 +4,7 @@ import { api, type ApiError } from '../api'
 import FormFields from './FormFields.vue'
 import { prefilledRows, workForm, type PaymentStatus, type Prefill, type PublicForm, type Related } from '../forms'
 import { followRelated } from '../related'
+import { lookupsPicked } from '../lookups'
 import type { LookupChoices } from '../types'
 import { t } from '../i18n'
 
@@ -76,6 +77,10 @@ async function load() {
 }
 
 async function submit() {
+  if (!lookupsPicked(root.value)) {
+    error.value = t('publicForm.pleaseCheckTheAnswers')
+    return
+  }
   busy.value = true
   error.value = ''
   fieldErrors.value = {}

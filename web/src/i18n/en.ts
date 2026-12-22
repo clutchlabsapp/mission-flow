@@ -1374,6 +1374,7 @@ export const english: Words = {
   'lookupEditor.theseRecords': 'These records',
   'lookupEditor.yes': 'yes',
   'lookupInput.nothingMatches': 'Nothing matches',
+  'lookupInput.pickOne': 'Nothing is picked yet. Pick one from the list, or clear this box.',
   'lookupInput.search': 'Search…',
   'lookupInput.typeMoreToSee': 'Type more to see other matches',
   'mfaSetup.account': 'Account: {issuer} ({account})',

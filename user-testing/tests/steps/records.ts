@@ -66,7 +66,11 @@ Then('the {object} {string} shows:', async ({ page, notes, model }, label: strin
   }).toPass({ timeout: 30_000 })
 })
 
-Then('the record shows:', async ({ page, notes }, table: DataTable) => fieldsRead(page, notes.values(table)))
+Then('the record shows:', async ({ page, notes }, table: DataTable) => {
+  // Its Edit screen has the same labels, and stays up until a save lands.
+  await expect(page.locator('form.record-form')).toHaveCount(0)
+  await fieldsRead(page, notes.values(table))
+})
 
 Then('search finds {int} {object} called {string}', async ({ page, notes, model }, count: number, label: string, name: string) => {
   // An email is filed as an Interaction a moment after it is sent.

@@ -1798,6 +1798,7 @@ export const words: Words = {
   'lookupEditor.theseRecords': '这些记录',
   'lookupEditor.yes': '是',
   'lookupInput.nothingMatches': '没有匹配项',
+  'lookupInput.pickOne': '尚未选择任何项。请从列表中选择一项，或清空此框。',
   'lookupInput.search': '搜索…',
   'lookupInput.typeMoreToSee': '输入更多内容以查看其他匹配项',
   'mfaSetup.account': '账户：{issuer}（{account}）',
