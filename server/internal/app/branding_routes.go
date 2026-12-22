@@ -20,6 +20,7 @@ const MaxLogoBytes = 512 * 1024
 func (a *App) brandingRoutes(router *api.Router) {
 	router.Handle("GET /api/branding", a.branding)
 	router.HandleWriter("GET /api/branding/logo", a.brandingLogo)
+	router.HandleWriter("GET /api/branding/icon", a.brandingIcon)
 	router.Handle("PUT /api/admin/branding", a.updateBranding)
 	router.Handle("POST /api/admin/branding/logo", a.uploadLogo)
 	router.Handle("DELETE /api/admin/branding/logo", a.deleteLogo)
