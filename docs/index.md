@@ -62,6 +62,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Help pages](admin/help-pages.html) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.html) | What's refused, and why |
 | [Branding](admin/branding.html) | Name, logo, colors, light and dark |
+| [Languages](admin/languages.html) | Offering the app in other languages, and writing their words |
 | [Naming rules](admin/naming.html) | Reserved words |
 
 ## [Integrations](integrations/)
