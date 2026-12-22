@@ -15,6 +15,7 @@
 import { createForm } from '../../../lib/admin/forms.ts'
 import { expect, test as base, snapshotOf } from '../../../lib/fixtures.ts'
 import { join } from 'node:path'
+import { said } from '../../../lib/language.ts'
 import { someone } from '../../../lib/people.ts'
 import { ADMIN, RUNS, type Running, startMissionFlow } from '../../../lib/server.ts'
 import { worksEntries } from '../../../lib/spec.ts'
@@ -128,7 +129,7 @@ test('a ticket is refunded', async ({ page, browser, baseURL, rand, square }) =>
     expect(square.refunds, 'nothing asked of Square yet').toEqual([])
 
     page.once('dialog', (dialog) => {
-      expect(dialog.message()).toContain(`Refund ${price} USD in full?`)
+      expect(dialog.message()).toMatch(said(`Refund ${price} USD in full?`))
       return dialog.accept()
     })
     await refund.click()

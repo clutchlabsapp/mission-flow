@@ -39,6 +39,7 @@ saving it is all it takes.
 | [Help pages](help-pages.md) | These guides in the app: who sees them, editing, and updates |
 | [Changing a live schema](changing-a-live-schema.md) | What's refused on an object that holds data, and why |
 | [Branding](branding.md) | The app's name, logo, colors, and the light and dark themes |
+| [Languages](languages.md) | Reading the app in other languages, adding one, and writing its words |
 | [Naming rules](naming.md) | Words the product reserves |
 
 ## Where to start

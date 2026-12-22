@@ -19,6 +19,7 @@
   - [the admin shares out Setup, one part at a time](#the-admin-shares-out-setup-one-part-at-a-time)
   - [a form on a partner’s website](#a-form-on-a-partners-website)
   - [a ticket is refunded](#a-ticket-is-refunded)
+  - [every screen opens in English and in a second language](#every-screen-opens-in-english-and-in-a-second-language)
 - [models/food-bank](#modelsfood-bank)
   - [the food bank's {SIZE} run](#the-food-banks-size-run)
   - [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
@@ -52,6 +53,7 @@
   - [a password that is too long is refused, with the reason](#a-password-that-is-too-long-is-refused-with-the-reason)
   - [staff comment on a person and attach files](#staff-comment-on-a-person-and-attach-files)
   - [an admin installs a plugin from the catalog](#an-admin-installs-a-plugin-from-the-catalog)
+  - [an administrator adds a language of their own](#an-administrator-adds-a-language-of-their-own)
 
 # models/arts-center
 
@@ -733,13 +735,15 @@ direction LR
 T_s((Start)):::ends
 T_0["the admin makes the form and copies its code"]:::act
 T_1["a visitor to the partner’s site sends it, in {each} look"]:::act
-T_2["the front desk has both entries"]:::act
+T_2["a visitor who reads Spanish is told what they missed in Spanish"]:::act
+T_3["the front desk has both entries"]:::act
 T_e((Pass)):::ends
 T_s --> T_0
 T_0 --> T_1
 T_1 -->|"next look"| T_1
 T_1 --> T_2
-T_2 --> T_e
+T_2 --> T_3
+T_3 --> T_e
 end
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
@@ -783,6 +787,31 @@ T_r0 ~~~ T_r1
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## every screen opens in English and in a second language
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin offers the language and finds one of everything"]:::act
+T_1["every screen, in English"]:::act
+T_2["every screen, in the second language"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -1960,6 +1989,45 @@ T_1["they narrow it to one category, then see everything again"]:::act
 T_2["they pick one and check what it adds"]:::act
 T_3["they install it, and both lists say so"]:::act
 T_4["it is still there after a reload; then they take it away"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an administrator adds a language of their own
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["English is all there is, and it cannot be switched off"]:::act
+T_1["they add Swahili, and are told no to Arabic for now"]:::act
+T_2["they write a word by hand"]:::act
+T_3["the rest goes out as a spreadsheet and comes back filled in"]:::act
+T_4["a coordinator reads the app in it"]:::act
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1

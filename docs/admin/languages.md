@@ -1,7 +1,7 @@
 # Languages
 
-People can read MissionFlow in different languages. It comes with English and
-partly finished Spanish, French and Chinese, and you can add any other language
+People can read MissionFlow in different languages. It comes with English,
+Spanish, French and Chinese, and you can add any other language
 that is written left to right. Nothing changes until you switch one on.
 
 Both screens need the **Look and navigation** admin permission type.

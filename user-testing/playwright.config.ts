@@ -44,6 +44,16 @@ export default defineConfig({
       metadata: { model } satisfies ModelMeta,
       use: { ...devices['Pixel 7'] },
     },
+    // The same processes with the app in another of its languages. The four
+    // left out set up languages themselves, or a new install, which is in English.
+    {
+      name: `${model}:language`,
+      testMatch: `${model}/processes/*.spec.ts`,
+      testIgnore: ['**/new-language.spec.ts', '**/form-on-another-site.spec.ts', '**/every-screen.spec.ts', '**/first-sign-in.spec.ts'],
+      dependencies: [`${model}:setup`],
+      metadata: { model, second: true } satisfies ModelMeta,
+      use: desktop,
+    },
     {
       name: `${model}:generate`,
       testMatch: `${model}/generate.spec.ts`,

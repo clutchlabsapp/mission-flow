@@ -1,4 +1,4 @@
-import type { AdminType } from './adminTypes'
+import type { AdminType } from './adminTypes.ts'
 
 export type FieldType =
   | 'text' | 'textarea' | 'email' | 'phone' | 'url'

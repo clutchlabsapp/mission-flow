@@ -4,6 +4,7 @@
 // sign-in and intake does not. Then the guide moves, and it comes off.
 //
 // Varies each run: the group's heading and the link's title.
+import { says } from '../../../lib/language.ts'
 import { expect, test } from '../../../lib/fixtures.ts'
 import { ADMIN } from '../../../lib/server.ts'
 import { type Page } from '@playwright/test'
@@ -34,6 +35,8 @@ test('an admin tidies the warehouse’s sidebar', async ({ page, rand }) => {
   }
   /** What the signed-in person's menu links to, in order. */
   const menu = async (p: Page) => (await p.locator('nav.sidebar > a:not(.brand)').allTextContents()).map((t) => t.replace('↗', '').trim())
+  /** Whether a menu holds these links and no others, in this order. */
+  const holds = (shown: string[], links: string[]) => shown.length === links.length && shown.every((one, i) => says(one, links[i]))
   const usual = SIDEBAR.groups.flatMap((g) => g.items.map((i) => i.title))
 
   await test.step('the admin adds the guide to the warehouse’s sidebar', async () => {
@@ -56,7 +59,7 @@ test('an admin tidies the warehouse’s sidebar', async ({ page, rand }) => {
 
   await test.step('the warehouse lead has the guide in their menu, and intake does not', async () => {
     await signIn(page, WAREHOUSE, PASSWORD)
-    await expect.poll(() => menu(page)).toEqual([...usual, title])
+    await expect.poll(async () => holds(await menu(page), [...usual, title]), `the menu is ${[...usual, title].join(', ')}`).toBe(true)
     const link = page.locator('nav.sidebar a', { hasText: title })
     await expect(link).toHaveAttribute('href', URL)
     await expect(link).toHaveAttribute('target', '_blank')
@@ -75,7 +78,7 @@ test('an admin tidies the warehouse’s sidebar', async ({ page, rand }) => {
     await save()
     await signOut(page)
     await signIn(page, WAREHOUSE, PASSWORD)
-    await expect.poll(() => menu(page)).toEqual(usual)
+    await expect.poll(async () => holds(await menu(page), usual), `the menu is ${usual.join(', ')} again`).toBe(true)
     await signOut(page)
   })
 })

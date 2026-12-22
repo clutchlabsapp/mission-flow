@@ -140,13 +140,17 @@ test(`the mentoring program's ${SIZE} run`, async ({ browser, baseURL, page, ran
       }
 
       const due = running.filter((r) => r.status === 'Active' && r.slot === week % 4 && !(r === quiet && w < 5))
+      // At least one concern in a run, so its report has something to show.
+      // In the last week that takes a call to someone, due one or not.
+      const worry = w === 0 && !ledger.get('concerns') ? due.find((r) => r !== quiet) ?? running.find((r) => r.status === 'Active' && r !== quiet) : undefined
+      if (worry && !due.includes(worry)) due.push(worry)
       const reported: { r: Running; c: CheckIn }[] = []
       const flagged: { r: Running; c: CheckIn }[] = []
       for (const r of due) {
-        if (rand.chance(0.1)) continue // nobody could be reached this month
+        if (rand.chance(0.1) && r !== worry) continue // nobody could be reached this month
         const c: CheckIn = {
           date: when(), spokeWith: rand.pick(['Mentor', 'Youth', 'Guardian']), meetings: rand.int(0, 4), hours: rand.int(0, 10),
-          concern: r !== quiet && (rand.chance(0.08) || (w === 0 && !ledger.get('concerns') && r === due[0])) ? rand.pick(CONCERNS) : undefined,
+          concern: r !== quiet && (rand.chance(0.08) || r === worry) ? rand.pick(CONCERNS) : undefined,
         }
         ledger.add('check-ins')
         if (c.concern) {

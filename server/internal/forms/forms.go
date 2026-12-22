@@ -209,12 +209,10 @@ var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$`)
 
 // Limits on what one form holds.
 const (
-	MaxQuestions     = 200
-	MaxStatuses      = 20
-	MaxStatusLength  = 40
-	DefaultStatus    = "New"
-	defaultThankYou  = "Thank you. Your entry has been received."
-	defaultSubmitBtn = "Submit"
+	MaxQuestions    = 200
+	MaxStatuses     = 20
+	MaxStatusLength = 40
+	DefaultStatus   = "New"
 )
 
 func fail(format string, args ...any) error {
@@ -454,20 +452,22 @@ func checkLayout(questions []Question) error {
 	return nil
 }
 
-// SubmitText is the button's wording.
+// SubmitText is the button's wording, or nothing when the form has none of
+// its own: the page then says it in the visitor's language.
 func (d Definition) SubmitText() string {
 	if d.SubmitLabel != nil && strings.TrimSpace(*d.SubmitLabel) != "" {
 		return *d.SubmitLabel
 	}
-	return defaultSubmitBtn
+	return ""
 }
 
-// ThankYou is what the person sees once their entry is saved.
+// ThankYou is what the person sees once their entry is saved, or nothing
+// when the form leaves it to the page.
 func (d Definition) ThankYou() string {
 	if d.SuccessMessage != nil && strings.TrimSpace(*d.SuccessMessage) != "" {
 		return *d.SuccessMessage
 	}
-	return defaultThankYou
+	return ""
 }
 
 // CheckChange refuses a change that would reread answers already saved: a

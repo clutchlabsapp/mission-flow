@@ -3,6 +3,7 @@
 // itself), and a random stream seeded from the run seed and the test's name.
 import { test as base, expect } from '@playwright/test'
 import { join } from 'node:path'
+import { NAMES, SECOND, readIn } from './language.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
 import { RUNS, SNAPSHOTS, type Running, startMissionFlow } from './server.ts'
 
@@ -11,7 +12,11 @@ export interface ModelMeta {
   model: string
   /** The setup project starts from an empty database; the rest from its snapshot. */
   fresh?: boolean
+  /** Whether the app is read in the run's second language (lib/language.ts). */
+  second?: boolean
 }
+
+const languageOf = (meta: ModelMeta) => meta.second ? { code: SECOND, label: NAMES[SECOND] ?? SECOND } : undefined
 
 export const snapshotOf = (model: string) => join(SNAPSHOTS, `${model}-setup.sqlite`)
 
@@ -19,7 +24,7 @@ export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Runn
   org: [async ({}, use, worker) => {
     const meta = worker.project.metadata as ModelMeta
     const dbFile = join(RUNS, `${worker.project.name.replace(/\W+/g, '-')}-${worker.workerIndex}`, 'mission-flow.sqlite')
-    const running = await startMissionFlow({ dbFile, from: meta.fresh ? undefined : snapshotOf(meta.model) })
+    const running = await startMissionFlow({ dbFile, from: meta.fresh ? undefined : snapshotOf(meta.model), language: languageOf(meta) })
     await use(running)
     await running.stop()
   }, { scope: 'worker' }],
@@ -29,7 +34,8 @@ export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Runn
   // Fails a test when a page throws or logs an error. Failed requests are
   // left out: the screens show those, and some (a 401 before sign-in) are
   // expected.
-  browserErrors: [async ({ page }, use) => {
+  browserErrors: [async ({ page }, use, info) => {
+    if ((info.project.metadata as ModelMeta).second) await readIn(page, SECOND)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
@@ -57,7 +63,7 @@ export const testAlone = (name: string, options: { plugin?: string; throughProxy
       const meta = worker.project.metadata as ModelMeta
       const running = await startMissionFlow({
         dbFile: join(RUNS, `${name}-${worker.project.name.replace(/\W+/g, '-')}-${worker.workerIndex}`, 'mission-flow.sqlite'),
-        from: snapshotOf(meta.model), ...options,
+        from: snapshotOf(meta.model), language: languageOf(meta), ...options,
       })
       await use(running)
       await running.stop()

@@ -14,6 +14,7 @@ import { card, open, settled, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { newRecord } from '../../../lib/ui/records.ts'
 import { PASSWORD } from '../spec.ts'
 import { MANAGER, SPECIALISTS } from '../work.ts'
+import { worded } from '../../../lib/language.ts'
 
 /** A small plain-coloured PNG. */
 function picture(): Buffer {
@@ -75,7 +76,7 @@ test('staff comment on a person and attach files', async ({ page, rand }) => {
     ])
     await expect(file(photo)).toBeVisible()
     await expect(file(note)).toBeVisible()
-    await expect(file(photo).locator('td[data-label="By"]')).toHaveText('Nadia Brooks')
+    await expect(file(photo).locator(`td${worded('data-label', 'By')}`)).toHaveText('Nadia Brooks')
     await settled(page)
     await file(photo).getByRole('link').click()
     const viewer = page.getByRole('dialog', { name: photo })

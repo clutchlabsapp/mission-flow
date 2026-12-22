@@ -59,7 +59,7 @@ test('user groups share the heavy loads', async ({ page, rand }) => {
     await open(page, `/o/foodDonation/${id}`)
     const alert = page.locator('.alert.alert-danger')
     await expect(alert, `${load.name} refuses to open`).toBeVisible()
-    expect(await alert.innerText(), 'the reason on screen').toContain('You do not have access')
+    await expect(alert, 'the reason on screen').toContainText('You do not have access')
   }
 
   let ids: string[] = []

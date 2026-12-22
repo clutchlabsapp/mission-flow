@@ -12,6 +12,7 @@ import { expect, test } from '../../../lib/fixtures.ts'
 import { type Someone, someone } from '../../../lib/people.ts'
 import { isoDate, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { newRecord, shown } from '../../../lib/ui/records.ts'
+import { says } from '../../../lib/language.ts'
 import { dashboardNames, openDashboard, tile, tileComplaint, tileFigure, tileMeasure, tileTitles } from '../../../lib/ui/dashboards.ts'
 import { openView, viewTotal } from '../../../lib/ui/views.ts'
 import { PASSWORD } from '../spec.ts'
@@ -84,7 +85,7 @@ test('the front desk reads the dashboards', async ({ page, rand }) => {
     expect(ending).toBeGreaterThanOrEqual(1)
     // A chart tile draws a shape, not a number: it says what it counts but
     // shows no figure of its own.
-    expect(await tileMeasure(page, 'Members by plan')).toBe('records')
+    expect(says(await tileMeasure(page, 'Members by plan'), 'records'), 'it counts records').toBe(true)
     await expect(tile(page, 'Members by plan').locator('.tile-metric')).toHaveCount(0)
     await openView(page, 'Memberships ending in the next 30 days')
     expect(ending, 'the tile and the view count the same memberships').toBe(await viewTotal(page))
@@ -110,7 +111,7 @@ test('the front desk reads the dashboards', async ({ page, rand }) => {
     expect(names.sort(), 'Membership and Development are shared with them, Classes is not').toEqual(['Development', 'Membership'])
     await openDashboard(page, 'Membership')
     expect(await tileComplaint(page, 'Revenue by source')).toBe('')
-    expect(await tileMeasure(page, 'Revenue by source')).toBe('sum of amount')
+    expect(says(await tileMeasure(page, 'Revenue by source'), 'sum of amount'), 'it adds up the amounts').toBe(true)
     expect(await tileFigure(page, 'Ending in 30 days'), 'the same tile for another profile').toBe(ending)
     await signOut(page)
   })

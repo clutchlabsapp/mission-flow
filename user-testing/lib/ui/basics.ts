@@ -3,6 +3,7 @@
 import { type Dialog, type Locator, type Page, expect } from '@playwright/test'
 import { checkA11y } from './accessibility.ts'
 import { code, saveKey } from '../phone.ts'
+import { complete, labels } from '../language.ts'
 
 /** The `.field` block whose own label starts with `label`, or with
  *  `exact` is just `label` (with its * and ? marks), so "Mentor" is not
@@ -10,8 +11,9 @@ import { code, saveKey } from '../phone.ts'
  *  side in one of these, as record pages do. */
 export function fieldBlock(scope: Page | Locator, label: string, exact = false): Locator {
   const page = 'page' in scope ? scope.page() : scope
-  const pattern = exact ? `^\\s*${escapeRegex(label)}(\\s*[*?])*\\s*$` : `^\\s*${escapeRegex(label)}(\\s|\\*|$)`
-  return scope.locator('.field').filter({ has: page.locator('xpath=./label').filter({ hasText: new RegExp(pattern) }) })
+  const all = (text: string) => `^\\s*${text}(\\s*[*?])*\\s*$`
+  const pattern = [exact ? all(escapeRegex(label)) : `^\\s*${escapeRegex(label)}(\\s|\\*|$)`, ...labels(label).map(all)].join('|')
+  return scope.locator('.field').filter({ has: page.locator('xpath=./label').filter({ hasText: complete(new RegExp(pattern)) }) })
 }
 
 /** The text box, list or paragraph box in a labelled `.field`. */

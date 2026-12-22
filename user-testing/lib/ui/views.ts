@@ -1,6 +1,7 @@
 // Reading views the way staff do: open one by name from the Views list,
 // then read its groups' counts and totals.
 import { type Locator, type Page, expect } from '@playwright/test'
+import { says } from '../language.ts'
 import { escapeRegex, open } from './basics.ts'
 import { checkA11y } from './accessibility.ts'
 
@@ -48,7 +49,7 @@ export async function groupSum(page: Page, heading: string): Promise<number | nu
 export async function cell(page: Page, row: string, column: string): Promise<string> {
   const headers = (await page.locator('table thead th').allInnerTexts()).map((h) => h.trim())
   // Headings show in capitals, so compare them without case.
-  const at = headers.findIndex((h) => h.replace(/\s*[▲▼↑↓]\s*$/, '').toLowerCase() === column.toLowerCase())
+  const at = headers.findIndex((h) => says(h.replace(/\s*[▲▼↑↓]\s*$/, ''), column))
   expect(at, `the view has a ${column} column`).toBeGreaterThanOrEqual(0)
   const line = page.locator('tbody tr', { hasText: row }).first()
   await expect(line, `the view has a row for ${row}`).toBeVisible()

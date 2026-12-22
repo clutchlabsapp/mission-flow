@@ -26,8 +26,10 @@ test('a household’s year at the pantry', async ({ page, browser, baseURL, rand
   const today = new Date()
   const jan1 = new Date(Date.UTC(today.getUTCFullYear(), 0, 1))
   const daysIn = Math.floor((today.getTime() - jan1.getTime()) / DAY)
-  // Visits this year, oldest first, a few days apart where the year allows.
-  const thisYear = Array.from({ length: rand.int(2, 4) }, () => new Date(jan1.getTime() + rand.int(0, daysIn) * DAY))
+  // Visits this year, oldest first, each on a day of its own: a second row
+  // for a day is how the visit entered twice is told.
+  const days = rand.some(Array.from({ length: daysIn + 1 }, (_, i) => i), Math.min(2, daysIn + 1), 4)
+  const thisYear = days.map((day) => new Date(jan1.getTime() + day * DAY))
     .sort((a, b) => a.getTime() - b.getTime())
     .map((date) => ({ date, pounds: poundsFor(rand, h) }))
   const lastYear = { date: new Date(Date.UTC(today.getUTCFullYear() - 1, 11, rand.int(1, 28))), pounds: poundsFor(rand, h) }

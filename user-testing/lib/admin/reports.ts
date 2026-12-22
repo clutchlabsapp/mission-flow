@@ -3,11 +3,12 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { box, card, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { DashboardSpec, ViewSpec } from '../spec.ts'
+import { worded } from '../language.ts'
 
 async function shareWith(page: Page, scope: Locator, profiles: string[] | undefined) {
   if (!profiles?.length) return
   await box(scope, 'Who can see it').selectOption('profiles')
-  const list = scope.locator('.field', { has: page.locator('xpath=./label[normalize-space()="Profiles"]') })
+  const list = scope.locator('.field', { has: page.locator('xpath=./label').filter({ hasText: /^\s*Profiles\s*$/ }) })
   for (const profile of profiles) {
     await list.locator('label', { hasText: new RegExp(`^\\s*${escapeRegex(profile)}\\s*$`) }).locator('input').check()
   }
@@ -26,7 +27,7 @@ export async function createView(page: Page, view: ViewSpec): Promise<string> {
   await shareWith(page, page.locator('.card').first(), view.sharedWith)
 
   const columns = card(page, 'Columns')
-  for (const token of await columns.locator('.field-token button[title=Remove]').all().then((all) => all.reverse())) {
+  for (const token of await columns.locator(`.field-token button${worded('title', 'Remove')}`).all().then((all) => all.reverse())) {
     await token.click()
   }
   for (const column of view.columns) {

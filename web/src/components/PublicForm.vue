@@ -93,7 +93,7 @@ async function submit() {
       window.location.assign(reply.payment.redirectUrl)
       return
     }
-    thanks.value = reply.message
+    thanks.value = reply.message || t('formBuilder.thankYouYourEntry')
     // The thanks replaces the form, so bring its top into view: on another
     // site the form may sit anywhere down the page.
     if (root.value && root.value.getBoundingClientRect().top < 0) root.value.scrollIntoView({ block: 'start' })
@@ -147,7 +147,7 @@ watch(() => props.slug, load, { immediate: true })
     <div v-else-if="paid" class="card card-body">
       <template v-if="paid.status === 'completed'">
         <h1>{{ t('publicForm.paidThankYou') }}</h1>
-        <p class="thanks">{{ t('publicForm.for', { amount: paid.amount, currency: paid.currency, description: paid.description, message: paid.message ?? '' }) }}</p>
+        <p class="thanks">{{ t('publicForm.for', { amount: paid.amount, currency: paid.currency, description: paid.description, message: paid.message || t('formBuilder.thankYouYourEntry') }) }}</p>
       </template>
       <template v-else>
         <h1>{{ paid.description }}</h1>

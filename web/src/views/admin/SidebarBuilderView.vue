@@ -7,7 +7,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
-import { moved, navTypeLabels, sameItem, type NavGroup, type NavItem, type NavItemType, type SidebarDef, type SidebarOption } from '../../nav'
+import { moved, navLabel, navTypeLabels, sameItem, type NavGroup, type NavItem, type NavItemType, type SidebarDef, type SidebarOption } from '../../nav'
 import { refreshNav } from '../../session'
 import { useUnsavedGuard } from '../../unsaved'
 import { t } from '../../i18n'
@@ -39,6 +39,10 @@ function show(s: SidebarDef | undefined) {
   markSaved()
 }
 
+// The standard sidebar's headings start in the words of whoever sets it up.
+// From then on they are the organization's own.
+const headings: Record<string, string> = { Objects: 'nav.group.objects', Plugins: 'nav.group.plugins', Analyze: 'nav.group.analyze' } // not words: matched to the server's
+
 async function load() {
   error.value = ''
   saved.value = ''
@@ -50,7 +54,7 @@ async function load() {
     ])
     profiles.value = p
     allOptions.value = o.options
-    standard.value = o.standard
+    standard.value = o.standard.map((g) => ({ ...g, title: headings[g.title] ? t(headings[g.title]) : g.title }))
     others.value = list.filter((x) => x.id !== id.value)
     const mine = list.find((x) => x.id === id.value)
     if (id.value && !mine) { error.value = t('sidebarBuilder.sidebarNotFound'); return }
@@ -80,7 +84,11 @@ const options = computed(() =>
   audience.value.length ? allOptions.value.filter((o) => o.profiles.some((p) => audience.value.includes(p.toUpperCase()))) : allOptions.value,
 )
 const optionFor = (item: NavItem) => allOptions.value.find((o) => sameItem(o, item))
-const labelOf = (item: NavItem) => (item.type === 'link' ? item.title ?? item.ref : optionFor(item)?.title)
+const labelOf = (item: NavItem) => {
+  if (item.type === 'link') return item.title ?? item.ref
+  const o = optionFor(item)
+  return o && navLabel(o)
+}
 // The profiles that will see the sidebar but can't open this link.
 function shutOut(item: NavItem): string {
   const o = optionFor(item)
@@ -278,7 +286,7 @@ watch(id, (now, before) => { if (before && now !== before) load() })
           </template>
           <select v-else v-model="adding.ref" class="form-select form-select-sm" :aria-label="t('sidebarBuilder.which', { toLowerCase: navTypeLabels[adding.type].toLowerCase() })">
             <option value="" disabled>{{ addChoices.length ? t('sidebarBuilder.choose') : t('sidebarBuilder.allOfThemAre') }}</option>
-            <option v-for="o in addChoices" :key="o.ref" :value="o.ref">{{ o.title }}</option>
+            <option v-for="o in addChoices" :key="o.ref" :value="o.ref">{{ navLabel(o) }}</option>
           </select>
           <div class="btn-row">
             <button class="btn btn-sm btn-primary" type="button" :disabled="adding.type === 'link' ? !linkOK : !adding.ref" @click="add">{{ t('sidebarBuilder.add') }}</button>
@@ -302,8 +310,8 @@ watch(id, (now, before) => { if (before && now !== before) load() })
         <p v-if="!hidden.length" class="muted small">{{ t('sidebarBuilder.everythingItsProfilesCanOpen') }}</p>
         <ul class="nav-hidden-list">
           <li v-for="o in hidden" :key="`${o.type}:${o.ref}`">
-            <span>{{ o.title }} <span class="muted">· {{ navTypeLabels[o.type] }}</span></span>
-            <button class="btn btn-sm btn-outline-secondary" type="button" :aria-label="t('sidebarBuilder.add2', { title: o.title })" @click="addHidden(o)">{{ t('sidebarBuilder.add') }}</button>
+            <span>{{ navLabel(o) }} <span class="muted">· {{ navTypeLabels[o.type] }}</span></span>
+            <button class="btn btn-sm btn-outline-secondary" type="button" :aria-label="t('sidebarBuilder.add2', { title: navLabel(o) })" @click="addHidden(o)">{{ t('sidebarBuilder.add') }}</button>
           </li>
         </ul>
       </div></div>

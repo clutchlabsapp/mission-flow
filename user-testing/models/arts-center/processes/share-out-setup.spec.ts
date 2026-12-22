@@ -40,7 +40,7 @@ test('the admin shares out Setup, one part at a time', async ({ page: admin, bro
   info.annotations.push({ type: 'varies', description: order.join(', ') })
 
   const types = card(admin, 'Admin permission types')
-  const box = (type: string) => types.locator('label.admin-type', { has: admin.locator(`xpath=./span[starts-with(normalize-space(), "${type} ")]`) }).locator('input')
+  const box = (type: string) => types.locator('label.admin-type', { has: admin.locator('span').filter({ hasText: new RegExp(`^\\s*${type}(\\s|$)`) }) }).locator('input')
   // The helper, at a computer of their own while the admin works.
   const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = info.project.use
   const device = await browser.newContext({ baseURL, viewport, userAgent, isMobile, hasTouch, deviceScaleFactor })
@@ -74,7 +74,9 @@ test('the admin shares out Setup, one part at a time', async ({ page: admin, bro
 
       for (const path of TYPES[type]) {
         await open(page, path)
-        expect(new URL(page.url()).pathname, `${path} opens`).toBe(path)
+        // Translations goes on to the first language there is to translate.
+        const at = new URL(page.url()).pathname
+        expect(at === path || (path === '/admin/translations' && at.startsWith(`${path}/`)), `${path} opens, not ${at}`).toBe(true)
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
         await expect(page.locator('.alert-danger'), `${path} has no error`).toHaveCount(0)
       }

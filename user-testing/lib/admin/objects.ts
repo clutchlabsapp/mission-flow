@@ -3,6 +3,7 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { apiNameFrom, box, card, escapeRegex, landed, open, tick } from '../ui/basics.ts'
 import type { AccessRuleSpec, FieldSpec, ObjectSpec, RelatedListSpec, RollupSpec, RuleSpec } from '../spec.ts'
+import { worded } from '../language.ts'
 
 export async function createObject(page: Page, object: ObjectSpec) {
   if (!object.existing) {
@@ -73,9 +74,9 @@ export async function addField(page: Page, field: FieldSpec) {
   if (field.options) {
     for (const option of field.options) {
       await editor.getByRole('button', { name: 'Add value' }).click()
-      const row = editor.locator('.toolbar').filter({ has: page.locator('input[placeholder=value]') }).last()
-      await row.locator('input[placeholder=value]').fill(apiNameFrom(option))
-      await row.locator('input[placeholder=Label]').fill(option)
+      const row = editor.locator('.toolbar').filter({ has: page.locator(`input${worded('placeholder', 'value')}`) }).last()
+      await row.locator(`input${worded('placeholder', 'value')}`).fill(apiNameFrom(option))
+      await row.locator(`input${worded('placeholder', 'Label')}`).fill(option)
     }
   }
   await editor.getByRole('button', { name: 'Apply' }).click()

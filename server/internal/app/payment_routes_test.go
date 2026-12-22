@@ -105,7 +105,7 @@ func TestAFormTakesAPaymentBeforeItConfirms(t *testing.T) {
 		"provider":"sendgrid","secret":"SG.key"}`, &account)
 
 	form := func(payment string) string {
-		return `{"name":"Gala","slug":"gala","definition":{"title":"Gala","sections":[{"fields":[
+		return `{"name":"Gala","slug":"gala","definition":{"title":"Gala","successMessage":"See you there.","sections":[{"fields":[
 			{"apiName":"email","label":"Email","type":"email"},
 			{"apiName":"gift","label":"Gift","type":"currency"}]}],
 			"confirmationEmail":{"accountId":"` + account.ID + `","toQuestion":"email","subject":"Thanks","body":"See you there."},
@@ -172,7 +172,7 @@ func TestAFormTakesAPaymentBeforeItConfirms(t *testing.T) {
 	callAs(t, a, nil, "GET", back+"/return", "", nil)
 	status = paymentStatus{}
 	callAs(t, a, nil, "GET", back, "", &status)
-	if status.Status != actions.Completed || status.Message == "" || status.RedirectURL != "" {
+	if status.Status != actions.Completed || status.Message != "See you there." || status.RedirectURL != "" {
 		t.Fatalf("paid: %+v", status)
 	}
 	if queued(t, a) != 1 {
@@ -259,7 +259,7 @@ func TestACalculatedTotalIsChargedAndZeroIsFree(t *testing.T) {
 	var account emailAccountView
 	callAs(t, a, admin, "POST", "/api/admin/email/accounts", `{"name":"Office","fromAddress":"hello@example.org",
 		"provider":"sendgrid","secret":"SG.key"}`, &account)
-	if w := callAs(t, a, admin, "POST", "/api/admin/forms", `{"name":"Fee","slug":"fee","definition":{"title":"Fee",
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", `{"name":"Fee","slug":"fee","definition":{"title":"Fee","successMessage":"See you there.",
 		"sections":[{"fields":[{"apiName":"email","label":"Email","type":"email"},
 			{"apiName":"member","label":"Member","type":"checkbox"},
 			{"apiName":"total","label":"Total","type":"formula","formula":"IF(member, 0, 25)","formulaReturnType":"currency"}]}],
@@ -284,7 +284,7 @@ func TestACalculatedTotalIsChargedAndZeroIsFree(t *testing.T) {
 	}
 	var free reply
 	callAs(t, a, nil, "POST", "/api/forms/fee/submit", `{"values":{"email":"cy@example.org","member":true}}`, &free)
-	if free.Payment != nil || free.Message == "" || len(processor.orders) != 1 || confirmations() != 1 {
+	if free.Payment != nil || free.Message != "See you there." || len(processor.orders) != 1 || confirmations() != 1 {
 		t.Errorf("a member: %+v, orders %v, %d emails", free, processor.orders, confirmations())
 	}
 }

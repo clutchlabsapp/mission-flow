@@ -21,6 +21,7 @@ import { figure, groupCount, groupSum, openView, viewTotal } from '../../../lib/
 import { PASSWORD } from '../spec.ts'
 import { RESCUE } from '../starter.ts'
 import { CATEGORIES, type Load, WAREHOUSE, aDonor, donorName, logLoad } from '../work.ts'
+import { worded } from '../../../lib/language.ts'
 
 test('a deleted food load comes back from the recycle bin', async ({ page, rand }) => {
   const donors = [aDonor(rand), aDonor(rand)]
@@ -113,9 +114,9 @@ test('a deleted food load comes back from the recycle bin', async ({ page, rand 
     await expect(gone, 'the mistaken delete').toHaveCount(1)
     await expect(goneForGood, 'the load to throw away').toHaveCount(1)
     // The bin names the record, its object, and who deleted it.
-    await expect(gone.locator('td[data-label="Record"]')).toHaveText(mistaken.name)
-    await expect(gone.locator('td[data-label="Object"]')).toHaveText('Food Donation')
-    await expect(gone.locator('td[data-label="By"]'), 'the person who deleted it').toHaveText('Administrator')
+    await expect(gone.locator(`td${worded('data-label', 'Record')}`)).toHaveText(mistaken.name)
+    await expect(gone.locator(`td${worded('data-label', 'Object')}`)).toHaveText('Food Donation')
+    await expect(gone.locator(`td${worded('data-label', 'By')}`), 'the person who deleted it').toHaveText('Administrator')
     // The newest delete is on top, so the load deleted second comes first.
     const rows = await bin.allInnerTexts()
     expect(rows[0], 'the newest delete').toContain(purged.name)

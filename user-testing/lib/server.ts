@@ -5,6 +5,7 @@ import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { phoneFile } from './phone.ts'
 
@@ -89,10 +90,11 @@ export interface Running {
  *  git addresses, which a test shouldn't depend on. `standIn` is the address
  *  of a pretend service that plugins' web requests go to instead of the web.
  *  `throughProxy` reads the plugin catalog through the machine's proxy when
- *  it has one, which the app itself never does. Both run the tests' own
+ *  it has one, which the app itself never does. `language` is what the
+ *  install reads in unless someone chooses otherwise. Both stand-ins run the tests' own
  *  server (server/cmd/usertesting/serve.go) in place of the app. */
-export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy }: {
-  dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean
+export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, language }: {
+  dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean; language?: { code: string; label: string }
 }): Promise<Running> {
   checkBuilt()
   mkdirSync(dirname(dbFile), { recursive: true })
@@ -102,6 +104,12 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
     copyFileSync(from, dbFile)
     // The two-step sign-in keys people set up on this database.
     if (existsSync(`${from}.phone.json`)) copyFileSync(`${from}.phone.json`, `${dbFile}.phone.json`)
+  }
+  if (language) {
+    const db = new DatabaseSync(dbFile)
+    const value = { default: language.code, offered: [{ code: 'en', label: 'English', enabled: true }, { ...language, enabled: true }] }
+    db.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES ('languages', ?)").run(JSON.stringify(value))
+    db.close()
   }
   const port = await freePort()
   const env = {

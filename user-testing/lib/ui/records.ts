@@ -3,6 +3,7 @@
 import { type Locator, type Page, expect } from '@playwright/test'
 import { escapeRegex, fieldBlock, landed, open } from './basics.ts'
 import { checkA11y } from './accessibility.ts'
+import { says, worded } from '../language.ts'
 
 /** What goes in one box: text, a number, a tick, a choice's label, the
  *  labels to tick in a pick-several list, a record to find by typing, or
@@ -132,6 +133,10 @@ export interface HistoryRow {
   by: string
 }
 
+/** What a line says when it is not about one field. They read the same to a
+ *  test in any language. */
+const EVENTS = ['Created', 'Deleted', 'Owner changed']
+
 /** A record's own History, newest change first, as the rows read on screen.
  *  One row per field a change touched, so a change that touched two fields
  *  is two rows; a create or a delete is one row holding a snapshot of the
@@ -145,8 +150,9 @@ export async function history(page: Page): Promise<HistoryRow[]> {
   await expect(rows.first(), 'the history card').toBeVisible()
   const out: HistoryRow[] = []
   for (const row of await rows.all()) {
-    const cell = (label: string) => row.locator(`td[data-label="${label}"]`).innerText().then((text) => text.trim())
-    out.push({ when: await cell('When'), what: await cell('What'), from: await cell('From'), to: await cell('To'), by: await cell('By') })
+    const cell = (label: string) => row.locator(`td${worded('data-label', label)}`).innerText().then((text) => text.trim())
+    const what = await cell('What')
+    out.push({ when: await cell('When'), what: EVENTS.find((one) => says(what, one)) ?? what, from: await cell('From'), to: await cell('To'), by: await cell('By') })
   }
   return out
 }

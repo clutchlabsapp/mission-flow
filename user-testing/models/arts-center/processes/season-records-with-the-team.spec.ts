@@ -59,7 +59,7 @@ test('the exhibition team reads the season records', async ({ page, rand }) => {
     await open(page, `/o/exhibition/${id}`)
     const alert = page.locator('.alert.alert-danger')
     await expect(alert, `${title} refuses to open`).toBeVisible()
-    expect(await alert.innerText(), 'the reason on screen').toContain('You do not have access')
+    await expect(alert, 'the reason on screen').toContainText('You do not have access')
   }
 
   /** Signs in as `email` and checks which of the two records they may read. */

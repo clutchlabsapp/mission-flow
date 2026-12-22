@@ -25,7 +25,7 @@ total as they type.*
 | Link | The form is at `/f/` followed by this, such as `/f/volunteer`. Lowercase letters, numbers, and dashes. Changing it breaks links already shared |
 | Open | Untick to stop taking entries. The link then says the form is closed |
 | Title, Introduction | The heading and the words under it |
-| Button wording, Message after sending | Default to *Submit* and *Thank you. Your entry has been received.* |
+| Button wording, Message after sending | Default to *Submit* and *Thank you. Your entry has been received.*, in the visitor's [language](languages.md) |
 
 ![The form builder: name and link, what people see, the first question, and a live preview](../images/form-builder.png)
 

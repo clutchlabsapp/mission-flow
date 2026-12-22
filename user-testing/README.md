@@ -3,9 +3,11 @@
 Browser tests and seed data that use Mission Flow only through its screens,
 the way real people do. Nothing here imports the server or web code or writes
 to the database: each run starts the built `mission-flow` program on a new,
-empty database and signs in like a person. There are four exceptions. The API
-token test calls the API, since that is all a token is for. And three tests use a
-small program of their own, `server/cmd/usertesting`, which is never shipped:
+empty database and signs in like a person. There are five exceptions. The API
+token test calls the API, since that is all a token is for. The [second
+language](#a-second-language) reads the app's own word lists, and sets the
+language before the app starts. And three tests use a small program of their
+own, `server/cmd/usertesting`, which is never shipped:
 
 - **First sign-in** runs the desktop app without its window, because the
   welcome and *This computer* screens exist only there.
@@ -32,7 +34,9 @@ npm ci
 
 npm test                  # every model: setup, processes, the small generator
 npx playwright test --project arts-center      # one model's processes
+npx playwright test --project '*:language'     # every model's processes in the second language
 SEED=12345 npm test       # repeat a run exactly
+SECOND_LANGUAGE=fr npm test   # choose the second language
 RUN_SIZE=full npm test    # a year of data instead of a month
 A11Y=survey npm test      # collect accessibility findings instead of failing
 ```
@@ -65,7 +69,8 @@ For each model, in order:
    `.snapshots/` so later tests skip this part.
 2. **Processes** (`models/<model>/processes/`): each acts out one piece of
    work as the people who do it, signed in with their own profiles, on
-   desktop and on a phone. Each worker starts from a copy of the snapshot.
+   desktop and on a phone, in English, then on desktop in the run's [second
+   language](#a-second-language). Each worker starts from a copy of the snapshot.
 3. **Generator** (`models/<model>/generate.spec.ts`): several browsers at
    once play out a month (or a year) of the organization's work, then check
    that every report has rows and that its totals match what was entered.
@@ -74,9 +79,9 @@ For each model, in order:
 
 | Model | Folder | Processes |
 | --- | --- | --- |
-| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center; the admin shares out Setup one part at a time; a form goes on a partner’s website; a ticket is refunded |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center; the admin shares out Setup one part at a time; a form goes on a partner’s website; a ticket is refunded; every screen opens in English and in a second language |
 | Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs; “today” follows the organization’s time zone |
-| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog |
+| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog; an administrator adds a language of their own |
 
 ## The generator
 
@@ -105,6 +110,25 @@ counts and totals match the ledger. The database is saved as
 | --- | --- | --- | --- | --- |
 | `small` (default) | 4 | 4 | 150 to 300 per model | 5 to 12 minutes per model |
 | `full` | 52 | 8 | 2,000 to 3,000 per model | a few hours |
+
+## A second language
+
+Each run picks one of the languages the app comes with, besides English, from
+its seed, and prints it. The `<model>:language` projects run the same processes
+with the app in that language. The tests stay written in English: `lib/language.ts`
+has every step look for the app's own words in the second language as well.
+The English stays in the search because an organization's own names, such as
+its fields and forms, aren't translated. So these runs show that the work can
+be done in the language, not that every word is translated.
+
+Leftover English is `every-screen.spec.ts`'s job. It opens every screen in the
+app's router in both languages, at desktop and phone size, and fails if any of
+the app's own words are still in English. A new screen fails it until the test
+has an address for it.
+
+Four tests set up their own language or start on a new install, so they run
+in English only: the new language, the form on a partner's website, every
+screen, and first sign-in.
 
 ## Accessibility
 
@@ -160,6 +184,7 @@ changing the test.
 | `lib/server.ts` | Starts the built app on its own database |
 | `lib/random.ts` | The seeded random source and fake-data library |
 | `lib/fixtures.ts` | The running app and random stream each test gets |
+| `lib/language.ts` | The run's second language, and finding its words on screen |
 | `lib/generate.ts` | Run sizes, browsers working side by side, the ledger |
 | `lib/people.ts` | Made-up people with messy real-world details |
 | `lib/ui/` | Steps people take in the app: signing in, filling record pages |

@@ -61,7 +61,7 @@ func TestFormsAreBuiltByAdminsAndFilledInByAnyone(t *testing.T) {
 		}
 	}
 	if w := callAs(t, a, nil, "GET", "/api/forms/sign-up", "", &page); w.Code != 200 || page.Title != "Join us" ||
-		page.SubmitLabel != "Submit" || page.Statuses != nil || page.Sections[0].Fields[0].Label != "Your name" ||
+		page.SubmitLabel != "" || page.Statuses != nil || page.Sections[0].Fields[0].Label != "Your name" ||
 		!page.Sections[0].Fields[0].Required || *page.Sections[0].Fields[2].HiddenWhen != "NOT(rich)" {
 		t.Fatalf("page: %d %s", w.Code, w.Body)
 	}

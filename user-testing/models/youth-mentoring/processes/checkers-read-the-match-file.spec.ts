@@ -77,7 +77,7 @@ test('the recruitment checkers read the match file', async ({ page, rand }) => {
     await open(page, `/o/match/${matchId}`)
     const alert = page.locator('.alert.alert-danger')
     await expect(alert, 'the match refuses to open').toBeVisible()
-    expect(await alert.innerText(), 'the reason on screen').toContain('You do not have access')
+    await expect(alert, 'the reason on screen').toContainText('You do not have access')
     await signOut(page)
   }
 
