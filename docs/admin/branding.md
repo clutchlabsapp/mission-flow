@@ -27,8 +27,9 @@ than one server.
 
 The logo is also the browser tab's icon. MissionFlow fits it into a square
 without stretching or cropping it, so a wide logo looks small there. The
-Branding page shows a preview at the size a tab uses. Safari before version 26
-doesn't show SVG tab icons, so upload a PNG if that matters to you.
+Branding page shows a preview at the size a tab uses. When you upload an SVG,
+MissionFlow also makes a PNG copy, for older browsers that can't show an SVG in
+a tab.
 
 To go back to the MissionFlow logo and the app's name, use **Remove logo**.
 
