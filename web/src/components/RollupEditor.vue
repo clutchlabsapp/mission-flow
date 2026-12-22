@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api } from '../api'
-import { session } from '../session'
+import { useSetupObjects } from '../setupObjects'
 import FilterRows from './FilterRows.vue'
 import HelpTip from './HelpTip.vue'
 import { valueType, type FieldDef, type ObjectSchema, type RollupDef, type RollupFunction } from '../types'
@@ -31,8 +31,10 @@ const RECORD_DATES = [
 /** Every other object's saved definition; this object's own is the draft. */
 const others = ref<ObjectSchema[]>([])
 const error = ref('')
-Promise.all(session.objects.filter((o) => o.apiName !== props.parent.apiName)
-  .map((o) => api.get<ObjectSchema>(`/admin/objects/${o.apiName}`)))
+const { objects: setupObjects, loaded: objectsLoaded } = useSetupObjects()
+objectsLoaded
+  .then(() => Promise.all(setupObjects.value.filter((o) => o.apiName !== props.parent.apiName)
+    .map((o) => api.get<ObjectSchema>(`/admin/objects/${o.apiName}`))))
   .then((list) => { others.value = list })
   .catch((e) => { error.value = (e as Error).message })
 

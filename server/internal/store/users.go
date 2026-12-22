@@ -29,7 +29,8 @@ type User struct {
 	ProfileName *string
 	Permissions meta.PermissionSet
 	// MFAEnabled is two-step sign-in set up; MFARequired is the profile
-	// asking for it.
+	// asking for it, or the Admin profile for anyone holding an admin
+	// permission type.
 	MFAEnabled  bool
 	MFARequired bool
 	// Pronouns and NamePronunciation are what the person says about
@@ -40,10 +41,13 @@ type User struct {
 
 // PublicUser is a user as the API shows one: never the password hash.
 type PublicUser struct {
-	ID                string  `json:"id"`
-	Email             string  `json:"email"`
-	Name              string  `json:"name"`
-	IsAdmin           bool    `json:"isAdmin"`
+	ID      string `json:"id"`
+	Email   string `json:"email"`
+	Name    string `json:"name"`
+	IsAdmin bool   `json:"isAdmin"`
+	// HoldsAdmin is any admin permission type: only someone who can edit
+	// profiles may change this person.
+	HoldsAdmin        bool    `json:"holdsAdmin,omitempty"`
 	IsActive          bool    `json:"isActive"`
 	ProfileID         *string `json:"profileID,omitempty"`
 	ProfileName       *string `json:"profileName,omitempty"`
@@ -53,14 +57,17 @@ type PublicUser struct {
 	NamePronunciation string  `json:"namePronunciation"`
 }
 
+// HoldsAdmin is whether the user holds any admin permission type.
+func (u *User) HoldsAdmin() bool { return u.IsAdmin || u.Permissions.HoldsAdmin() }
+
 func (u *User) Public() PublicUser {
-	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, IsActive: u.IsActive,
+	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, HoldsAdmin: u.HoldsAdmin(), IsActive: u.IsActive,
 		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired,
 		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation}
 }
 
 const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
-	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, '')
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), ` + adminRequiresMFA + `, COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, '')
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -81,8 +88,9 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	var id, profileID db.NullID
 	var profileName sql.NullString
 	var permissions []byte
+	var adminMFA bool
 	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
-		&u.MFAEnabled, &u.MFARequired, &u.Pronouns, &u.NamePronunciation)
+		&u.MFAEnabled, &u.MFARequired, &adminMFA, &u.Pronouns, &u.NamePronunciation)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -99,6 +107,11 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 		if err := json.Unmarshal(permissions, &u.Permissions); err != nil {
 			return nil, err
 		}
+	}
+	if u.IsAdmin {
+		u.Permissions.AdminTypes = meta.AdminTypes()
+	} else if u.Permissions.HoldsAdmin() {
+		u.MFARequired = adminMFA
 	}
 	return &u, nil
 }
@@ -235,6 +248,15 @@ func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
 		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
 	return err
+}
+
+// OtherActiveAdmins is how many people besides this one are on the Admin
+// profile and can sign in.
+func OtherActiveAdmins(ctx context.Context, d *db.DB, userID string) (int, error) {
+	var n int
+	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE kind = $1 AND is_admin = $2 AND is_active = $2 AND id <> $3`,
+		UserKindPerson, true, d.ID(userID)).Scan(&n)
+	return n, err
 }
 
 // DeleteUserSessions signs a user out everywhere.

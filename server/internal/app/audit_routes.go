@@ -6,6 +6,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -16,7 +17,7 @@ func (a *App) auditRoutes(router *api.Router) {
 }
 
 func (a *App) auditLog(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	values := r.URL.Query()
@@ -29,7 +30,7 @@ func (a *App) auditLog(r *http.Request) (any, error) {
 }
 
 func (a *App) auditActions(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	return store.AuditActions(r.Context(), a.DB)

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
@@ -34,7 +35,7 @@ type pluginCatalog struct {
 // pluginCatalog lists the plugins the catalog offers. ?refresh=true
 // downloads it again now.
 func (a *App) pluginCatalog(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
 		return nil, err
 	}
 	out := pluginCatalog{Plugins: []catalogEntry{}}

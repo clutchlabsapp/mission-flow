@@ -40,7 +40,7 @@ anywhere.
 Use the arrow keys and Enter, or select a result. It shows only records,
 fields, and pages you're allowed to see.
 
-**Administrators** can also jump straight into Setup. "Person fields", "person
+**People who can open Setup** can also jump straight into their parts of it. "Person fields", "person
 layout", or "person validation rules" open those parts of Object Manager.
 Typing a field's name, such as "person email", opens that field's settings. And
 you can find users, profiles, and forms by name.

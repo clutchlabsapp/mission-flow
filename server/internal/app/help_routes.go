@@ -72,10 +72,11 @@ func (a *App) entryOf(p help.Page, shipped map[string]help.Shipped) helpEntry {
 	}
 }
 
-// readable is the pages the caller may read: administrators see all; others
+// readable is the pages the caller may read: anyone with an admin permission
+// type sees all; others
 // none that are for administrators, nor any page under one.
 func readable(pages []help.Page, caller *auth.Context) []help.Page {
-	if caller.IsAdmin {
+	if caller.HoldsAdmin() {
 		return pages
 	}
 	byID := make(map[string]help.Page, len(pages))

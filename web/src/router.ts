@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteLocationGeneric, RouteRecordRaw } from 'vue-router'
+import { opensSetup, setupPagesFor } from './adminTypes'
 import { loadSession, session } from './session'
 import { desktop } from './desktop'
 
@@ -30,32 +31,32 @@ const routes: RouteRecordRaw[] = [
   // Saved reports were the same thing under another name.
   { path: '/reports', redirect: '/views' },
   { path: '/reports/:id', redirect: (to: RouteLocationGeneric) => `/views/${to.params.id}` },
-  { path: '/admin', name: 'admin', component: () => import('./views/admin/AdminOverviewView.vue'), meta: { admin: true } },
-  { path: '/admin/objects', name: 'admin-objects', component: () => import('./views/admin/AdminHomeView.vue'), meta: { admin: true } },
-  { path: '/admin/objects/:object', name: 'admin-object', component: () => import('./views/admin/ObjectBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue'), meta: { admin: true } },
-  { path: '/admin/groups', name: 'admin-groups', component: () => import('./views/admin/GroupsView.vue'), meta: { admin: true } },
-  { path: '/admin/jobs', name: 'admin-jobs', component: () => import('./views/admin/JobsView.vue'), meta: { admin: true } },
-  { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue'), meta: { admin: true } },
-  { path: '/admin/sidebars', name: 'admin-sidebars', component: () => import('./views/admin/SidebarsView.vue'), meta: { admin: true } },
-  { path: '/admin/sidebars/new', name: 'admin-sidebar-new', component: () => import('./views/admin/SidebarBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/sidebars/:id', name: 'admin-sidebar', component: () => import('./views/admin/SidebarBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/home-pages', name: 'admin-home-pages', component: () => import('./views/admin/HomePagesView.vue'), meta: { admin: true } },
-  { path: '/admin/home-pages/new', name: 'admin-home-page-new', component: () => import('./views/admin/HomePageBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/home-pages/:id', name: 'admin-home-page', component: () => import('./views/admin/HomePageBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue'), meta: { admin: true } },
-  { path: '/admin/plugins', name: 'admin-plugins', component: () => import('./views/admin/PluginsView.vue'), meta: { admin: true } },
-  { path: '/admin/email', name: 'admin-email', component: () => import('./views/admin/EmailView.vue'), meta: { admin: true } },
-  { path: '/admin/tokens', name: 'admin-tokens', component: () => import('./views/admin/ApiTokensView.vue'), meta: { admin: true } },
-  { path: '/admin/forms', name: 'admin-forms', component: () => import('./views/admin/FormListView.vue'), meta: { admin: true } },
-  { path: '/admin/forms/new', name: 'admin-form-new', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
+  { path: '/admin', name: 'admin', component: () => import('./views/admin/AdminOverviewView.vue') },
+  { path: '/admin/objects', name: 'admin-objects', component: () => import('./views/admin/AdminHomeView.vue') },
+  { path: '/admin/objects/:object', name: 'admin-object', component: () => import('./views/admin/ObjectBuilderView.vue') },
+  { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue') },
+  { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue') },
+  { path: '/admin/groups', name: 'admin-groups', component: () => import('./views/admin/GroupsView.vue') },
+  { path: '/admin/jobs', name: 'admin-jobs', component: () => import('./views/admin/JobsView.vue') },
+  { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue') },
+  { path: '/admin/sidebars', name: 'admin-sidebars', component: () => import('./views/admin/SidebarsView.vue') },
+  { path: '/admin/sidebars/new', name: 'admin-sidebar-new', component: () => import('./views/admin/SidebarBuilderView.vue') },
+  { path: '/admin/sidebars/:id', name: 'admin-sidebar', component: () => import('./views/admin/SidebarBuilderView.vue') },
+  { path: '/admin/home-pages', name: 'admin-home-pages', component: () => import('./views/admin/HomePagesView.vue') },
+  { path: '/admin/home-pages/new', name: 'admin-home-page-new', component: () => import('./views/admin/HomePageBuilderView.vue') },
+  { path: '/admin/home-pages/:id', name: 'admin-home-page', component: () => import('./views/admin/HomePageBuilderView.vue') },
+  { path: '/admin/branding', name: 'admin-branding', component: () => import('./views/admin/BrandingView.vue') },
+  { path: '/admin/plugins', name: 'admin-plugins', component: () => import('./views/admin/PluginsView.vue') },
+  { path: '/admin/email', name: 'admin-email', component: () => import('./views/admin/EmailView.vue') },
+  { path: '/admin/tokens', name: 'admin-tokens', component: () => import('./views/admin/ApiTokensView.vue') },
+  { path: '/admin/forms', name: 'admin-forms', component: () => import('./views/admin/FormListView.vue') },
+  { path: '/admin/forms/new', name: 'admin-form-new', component: () => import('./views/admin/FormBuilderView.vue') },
   { path: '/admin/forms/:id/entries', redirect: (to: RouteLocationGeneric) => `/entries/${to.params.id}` },
-  { path: '/admin/forms/:id', name: 'admin-form', component: () => import('./views/admin/FormBuilderView.vue'), meta: { admin: true } },
-  { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue'), meta: { admin: true } },
-  { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue'), meta: { admin: true } },
-  { path: '/admin/computer', name: 'admin-computer', component: () => import('./views/admin/ComputerView.vue'), meta: { admin: true } },
-  { path: '/admin/audit', name: 'admin-audit', component: () => import('./views/admin/AuditLogView.vue'), meta: { admin: true } },
+  { path: '/admin/forms/:id', name: 'admin-form', component: () => import('./views/admin/FormBuilderView.vue') },
+  { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue') },
+  { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue') },
+  { path: '/admin/computer', name: 'admin-computer', component: () => import('./views/admin/ComputerView.vue') },
+  { path: '/admin/audit', name: 'admin-audit', component: () => import('./views/admin/AuditLogView.vue') },
 ]
 
 export const router = createRouter({
@@ -86,6 +87,8 @@ export const router = createRouter({
   },
 })
 
+const setupPath = /^\/admin(\/|$)/i
+
 router.beforeEach(async (to) => {
   // A public form is for strangers: nobody's session is looked up.
   // In the desktop app forms are for people signed in.
@@ -96,6 +99,12 @@ router.beforeEach(async (to) => {
   if (to.name === 'welcome' && !desktop.on) return { name: 'login' }
   if (to.meta.public && !(desktop.on && to.meta.bare)) return true
   if (!session.user) return { name: 'login', query: { redirect: to.fullPath } }
-  if (to.meta.admin && !session.user.isAdmin) return { name: 'home' }
+  if (setupPath.test(to.path)) {
+    const held = session.permissions?.adminTypes ?? []
+    if (opensSetup(held, to.path)) return true
+    // Setup itself opens on the first page the person has.
+    const first = to.name === 'admin' ? setupPagesFor(held, desktop.on)[0] : undefined
+    return first ? { path: first.path } : { name: 'home' }
+  }
   return true
 })

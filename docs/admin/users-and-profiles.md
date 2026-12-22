@@ -19,6 +19,9 @@ install:
 A profile can also allow **Refund payments**, for giving back payments made
 on forms. See [Taking payments](payments.md#refunds).
 
+A profile can also open parts of Setup. See
+[Admin permission types](#admin-permission-types).
+
 Editing a profile takes effect the next time each of its users loads a page.
 You can't delete a profile that users have. Move them to another profile first.
 
@@ -29,7 +32,8 @@ them to another profile takes that away. There's no separate administrator
 setting.
 
 The Admin profile is built in, so you can't rename or delete it. It has no
-permissions to set, because administrators skip them all.
+permissions to set, because administrators skip them all. It always holds every
+[admin permission type](#admin-permission-types), and none can be taken off it.
 
 It requires [two-step sign-in](#require-two-step-sign-in) from the start. Each
 administrator sets it up the first time they sign in. You can untick
@@ -39,6 +43,51 @@ administrator's password opens everything.
 On a server without `ENCRYPTION_KEY`, two-step sign-in can't be set up, so
 administrators sign in with their password alone. **Setup › Overview** warns
 about this. Set the key, and they set it up at their next sign-in.
+
+### Admin permission types
+
+To let someone run part of Setup without making them an administrator, tick
+**admin permission types** on their profile. A profile can hold any mix of them.
+
+| Type | Risk | What it opens |
+| --- | --- | --- |
+| Profiles | Full admin | Create and edit profiles, these types included, and give people any profile |
+| Plugins and payments | Full admin | Install plugins, turn them on and off, and save connection keys |
+| Users and access | High | Add people, turn them off, reset passwords and two-step sign-in, and manage user groups and API tokens |
+| Data model | High | Objects, fields, page layouts, access rules on objects, importing, and the recycle bin |
+| Email | High | The accounts email is sent from, and the send log |
+| Forms | Medium | Forms, their confirmations and payments, and who sees their entries |
+| Operations | Medium | The Setup overview, scheduled jobs, the time zone, and the desktop app's backups and updates |
+| Look and navigation | Low | Home pages, sidebars, and branding |
+| Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
+
+**They open Setup, not records.** Which records someone sees still comes from
+their profile's [permissions](permissions.md) and from
+[access rules](access-rules.md). For example:
+
+- Someone with Forms can build a form but sees its entries only if an access
+  rule shares them.
+- Someone with Data model sees every deletion in the recycle bin, but not the
+  name of a record they couldn't have opened.
+- An import saves only what the person's own profile lets them save.
+
+**Users and access can't touch administrators.** Changing anyone who holds a
+type, making an API token for them, or giving someone a profile that holds a
+type also takes the Profiles type. Someone with only Profiles can change which
+profile a person has, and nothing else about them.
+
+**Two of these are as good as full admin.** Someone with Profiles can give
+their own profile every other type, and a plugin's code can do a great deal.
+Someone with Users and access can also join a group that sees private records.
+Give these to people you'd trust as administrators.
+
+**Two-step sign-in follows the Admin profile.** If the Admin profile requires
+it, so does every profile that holds a type. There's one switch, on the Admin
+profile.
+
+Three things stay with the Admin profile alone: deleting form entries, editing
+[help pages](help-pages.md), and saving a copy of the desktop app's encryption
+key.
 
 ### Require two-step sign-in
 
@@ -58,7 +107,8 @@ Moving someone onto a profile that requires it works the same way. Two-step
 sign-in needs the server's `ENCRYPTION_KEY`, so the box can't be ticked until
 it's [set](../install/configuration.md).
 
-The setting is per profile. An administrator with no profile can't be required
+The setting is per profile, except that profiles holding an
+[admin permission type](#admin-permission-types) follow the Admin profile. An administrator with no profile can't be required
 to use it, but can still turn it on for themselves.
 
 MissionFlow doesn't add new objects to existing profiles by itself. After
@@ -99,7 +149,8 @@ You set who owns a record on the record, not here. Administrators get an
 the person it's assigned to.
 
 You can't move yourself off the Admin profile or deactivate yourself. That
-stops an organization from locking itself out of its own Setup.
+stops an organization from locking itself out of its own Setup. For the same
+reason, nobody can move or deactivate the last active administrator.
 
 People stay signed in for 14 days unless you change `SESSION_TTL_DAYS`.
 

@@ -141,6 +141,10 @@ func replay(t *testing.T, a *App, r *http.Request, handler func(a *App) http.Han
 	swept[route+" "+kind] = true
 	options := dbtest.SweepOptions{Name: route + " as " + kind, MaySwallow: append(bestEffort, mayCarryOn[route]...),
 		Parallel: true, MayKeep: append([]string{"plugin_logs"}, mayKeep[route]...)}
+	if r.Header.Get("Authorization") != "" {
+		// When the token was last used is saved before the request runs.
+		options.MayKeep = append(options.MayKeep, "api_tokens")
+	}
 	work := func(d *db.DB) dbtest.Outcome {
 		log := &lockedBuffer{}
 		got, _ := send(a.onDatabase(d, log), r, body)
@@ -243,7 +247,9 @@ func refuses(t *testing.T, a *App, before *dbtest.Snapshot, options dbtest.Sweep
 		})
 	}
 	if len(body) > 0 {
-		try("broken body", !mayIgnoreBody[route], r, body[:len(body)-1])
+		// Reading and deleting take no body, so one sent is not looked at.
+		reads := r.Method != http.MethodGet && r.Method != http.MethodDelete && !mayIgnoreBody[route]
+		try("broken body", reads, r, body[:len(body)-1])
 		try("body of another type", false, r, []byte("[7]"))
 	}
 	if r.Method != http.MethodGet {

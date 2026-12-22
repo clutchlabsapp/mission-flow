@@ -9,6 +9,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -21,15 +22,24 @@ func (a *App) groupRoutes(router *api.Router) {
 	router.Handle("DELETE /api/admin/groups/{id}", a.deleteGroup)
 }
 
+// adminGroups is every group. Data model and Forms pick groups for access
+// rules, so they get the names without who is in them.
 func (a *App) adminGroups(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	caller, err := auth.RequireType(r, meta.AdminUsers, meta.AdminData, meta.AdminForms)
+	if err != nil {
 		return nil, err
 	}
-	return store.Groups(r.Context(), a.DB)
+	groups, err := store.Groups(r.Context(), a.DB)
+	if !caller.Can(meta.AdminUsers) {
+		for i := range groups {
+			groups[i].Users, groups[i].Groups = []string{}, []string{}
+		}
+	}
+	return groups, err
 }
 
 func (a *App) findGroup(r *http.Request) (*store.Group, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminUsers); err != nil {
 		return nil, err
 	}
 	group, err := store.GroupByID(r.Context(), a.DB, r.PathValue("id"))
@@ -82,7 +92,7 @@ func groupDetail(g *store.Group) map[string]any {
 }
 
 func (a *App) createGroup(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminUsers); err != nil {
 		return nil, err
 	}
 	var group store.Group

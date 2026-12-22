@@ -9,6 +9,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/files"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -20,6 +21,8 @@ const MaxLogoBytes = 512 * 1024
 func (a *App) brandingRoutes(router *api.Router) {
 	router.Handle("GET /api/branding", a.branding)
 	router.HandleWriter("GET /api/branding/logo", a.brandingLogo)
+	router.HandleWriter("GET /api/branding/icon", a.brandingIcon)
+	router.HandleWriter("GET /api/branding/icon.png", a.brandingIconPNG)
 	router.Handle("PUT /api/admin/branding", a.together((*App).updateBranding))
 	router.Handle("POST /api/admin/branding/logo", a.together((*App).uploadLogo))
 	router.Handle("DELETE /api/admin/branding/logo", a.together((*App).deleteLogo))
@@ -50,7 +53,7 @@ func (a *App) brandingLogo(w http.ResponseWriter, r *http.Request) (any, error) 
 }
 
 func (a *App) updateBranding(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	var input struct {
@@ -119,9 +122,10 @@ func hexColour(value, label string) (string, error) {
 	return "#" + digits, nil
 }
 
-// uploadLogo takes a multipart "file". The bytes decide the type.
+// uploadLogo takes a multipart "file". The bytes decide the type. An SVG can
+// come with an "icon", the same logo drawn as a PNG by the browser.
 func (a *App) uploadLogo(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	part, header, err := r.FormFile("file")
@@ -143,7 +147,13 @@ func (a *App) uploadLogo(r *http.Request) (any, error) {
 	if !strings.HasPrefix(kind, "image/") {
 		return nil, api.Fail(http.StatusBadRequest, "The logo must be a PNG, JPEG, GIF, WebP or SVG image")
 	}
-	if err := store.SaveLogo(r.Context(), a.DB, logo, kind); err != nil {
+	var icon []byte
+	if strings.HasPrefix(kind, "image/svg") {
+		if icon, err = uploadedIcon(r); err != nil {
+			return nil, err
+		}
+	}
+	if err := store.SaveLogo(r.Context(), a.DB, logo, kind, icon); err != nil {
 		return nil, err
 	}
 	b, err := store.CurrentBranding(r.Context(), a.DB)
@@ -151,10 +161,10 @@ func (a *App) uploadLogo(r *http.Request) (any, error) {
 }
 
 func (a *App) deleteLogo(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
-	if err := store.SaveLogo(r.Context(), a.DB, nil, ""); err != nil {
+	if err := store.SaveLogo(r.Context(), a.DB, nil, "", nil); err != nil {
 		return nil, err
 	}
 	b, err := store.CurrentBranding(r.Context(), a.DB)

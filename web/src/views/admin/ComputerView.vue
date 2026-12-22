@@ -6,6 +6,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { checkForUpdate, desktop } from '../../desktop'
+import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
 
 interface Backup { name: string; path: string; size: number; taken: string }
@@ -135,7 +136,8 @@ function size(bytes: number) {
       </div>
     </div></section>
 
-    <section class="card mb-3"><div class="card-body">
+    <!-- The key opens every encrypted field in a backup. -->
+    <section v-if="session.user?.isAdmin" class="card mb-3"><div class="card-body">
       <h2 class="h5">
         Encryption key
         <HelpTip text="Encrypted fields, saved email passwords and two-step sign-in are locked with this key. Backups don't include it, so a stolen backup can't reveal them." />

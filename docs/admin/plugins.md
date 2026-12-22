@@ -187,8 +187,9 @@ For a plugin with logic, **Code** shows its files as installed, and **Log**
 shows the latest lines its code logged and any failures, newest first. Each
 plugin keeps its last 500 lines.
 
-Only administrators can install, turn on and off, remove, and delete
-plugins. The [audit log](audit-log.md) records each one, with the repository
+Installing, turning on and off, removing, and deleting plugins takes the
+**Plugins and payments** [admin permission type](users-and-profiles.md#admin-permission-types).
+**Oversight** can read their code, logs, and connection status. The [audit log](audit-log.md) records each one, with the repository
 and commit.
 
 ## Writing a plugin
@@ -417,13 +418,13 @@ export const verify = {
 }
 ```
 
-**Saving keys.** An administrator opens the plugin's **Connections** under
+**Saving keys.** Someone with the Plugins and payments type opens the plugin's **Connections** under
 Setup › Plugins. Saving keys needs:
 
-- Two-step sign-in turned on, and the administrator's password and a code
+- Two-step sign-in turned on, and that person's password and a code
   from their app each time.
-- An email account set up to send, because every administrator is emailed
-  when keys are saved or removed.
+- An email account set up to send, because everyone who holds the Plugins
+  and payments type, administrators included, is emailed when keys are saved or removed.
 
 If the new keys belong to a different account than before, MissionFlow says
 so and asks again before saving. This stops someone quietly swapping in keys

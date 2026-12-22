@@ -18,7 +18,8 @@ type Profile struct {
 	Name        string             `json:"name"`
 	Description *string            `json:"description,omitempty"`
 	Permissions meta.PermissionSet `json:"permissions"`
-	// RequireMFA makes the profile's people use two-step sign-in.
+	// RequireMFA makes the profile's people use two-step sign-in. On a profile
+	// with an admin permission type it follows the Admin profile's.
 	RequireMFA bool `json:"requireMfa"`
 	// Builtin is BuiltinAdmin for the Admin profile, which cannot be deleted
 	// or renamed; "" for the rest.
@@ -26,8 +27,19 @@ type Profile struct {
 	UserCount int    `json:"userCount"`
 }
 
-const profileQuery = `SELECT p.id, p.name, p.description, p.permissions, p.require_mfa, COALESCE(p.builtin, ''),
+const profileQuery = `SELECT p.id, p.name, p.description, p.permissions, p.require_mfa, ` + adminRequiresMFA + `, COALESCE(p.builtin, ''),
 	(SELECT COUNT(*) FROM users u WHERE u.profile_id = p.id) FROM profiles p `
+
+// adminRequiresMFA is the Admin profile's two-step sign-in setting, which
+// covers every profile holding an admin permission type.
+const adminRequiresMFA = `COALESCE((SELECT require_mfa FROM profiles WHERE builtin = '` + BuiltinAdmin + `'), FALSE)`
+
+// AdminRequiresMFA is that setting, for a profile not saved yet.
+func AdminRequiresMFA(ctx context.Context, d *db.DB) (bool, error) {
+	var required bool
+	err := d.Read.QueryRowContext(ctx, `SELECT `+adminRequiresMFA).Scan(&required)
+	return required, err
+}
 
 // BuiltinAdmin marks the Admin profile. Being on it is what makes someone an
 // administrator.
@@ -78,14 +90,23 @@ func scanProfile(row interface{ Scan(...any) error }) (*Profile, error) {
 	var id db.NullID
 	var description sql.NullString
 	var permissions []byte
-	if err := row.Scan(&id, &p.Name, &description, &permissions, &p.RequireMFA, &p.Builtin, &p.UserCount); err != nil {
+	var adminMFA bool
+	if err := row.Scan(&id, &p.Name, &description, &permissions, &p.RequireMFA, &adminMFA, &p.Builtin, &p.UserCount); err != nil {
 		return nil, err
 	}
 	p.ID = id.ID
 	if description.Valid {
 		p.Description = &description.String
 	}
-	return &p, json.Unmarshal(permissions, &p.Permissions)
+	if err := json.Unmarshal(permissions, &p.Permissions); err != nil {
+		return nil, err
+	}
+	if p.IsAdmin() {
+		p.Permissions.AdminTypes = meta.AdminTypes()
+	} else if p.Permissions.HoldsAdmin() {
+		p.RequireMFA = adminMFA
+	}
+	return &p, nil
 }
 
 // ErrProfileNameTaken is a second profile with a name already in use.

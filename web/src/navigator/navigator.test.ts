@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { ADMIN_TYPES } from '../adminTypes.ts'
 import { score } from './match.ts'
 import { COVERED_ROUTES, NOT_DESTINATIONS, contextActions, destinations, rank } from './destinations.ts'
 import type { Inputs, NavigationData } from './destinations.ts'
@@ -18,6 +19,7 @@ const navigation: NavigationData = {
 }
 const admin: Inputs = {
   isAdmin: true,
+  adminTypes: ADMIN_TYPES.map((t) => t.id),
   objects: [
     { apiName: 'person', label: 'Person', labelPlural: 'People', permission: full },
     { apiName: 'transaction', label: 'Transaction', labelPlural: 'Transactions', permission: full },
@@ -27,7 +29,7 @@ const admin: Inputs = {
   navigation,
   here: null,
 }
-const user: Inputs = { ...admin, isAdmin: false, navigation: { ...navigation, forms: [], users: [], profiles: [], fields: [] } }
+const user: Inputs = { ...admin, isAdmin: false, adminTypes: [], navigation: { ...navigation, forms: [], users: [], profiles: [], fields: [] } }
 
 const top = (query: string, inputs = admin) => rank(query, inputs)[0]?.destination.label
 
@@ -52,6 +54,18 @@ test('the obvious result comes first', () => {
   assert.equal(top('person email'), 'Person › Email')
 })
 
+test('an admin permission type opens only its own part of Setup', () => {
+  const builder: Inputs = { ...user, adminTypes: ['forms'], navigation: { ...navigation, users: [], profiles: [], fields: [], forms: [{ id: 'f1', name: 'Volunteer sign up', canEdit: true, noEntries: true }] } }
+  const labels = destinations(builder).map((d) => d.label)
+  for (const shown of ['Forms', 'New form', 'Volunteer sign up']) assert.ok(labels.includes(shown), shown)
+  for (const hidden of ['Object Manager', 'Setup overview', 'Users', 'Person fields', 'Volunteer sign up entries', 'Form entries']) {
+    assert.ok(!labels.includes(hidden), hidden)
+  }
+  const onRecord = { name: 'record-detail', params: { object: 'person', id: 'r1' } }
+  assert.ok(!contextActions({ ...builder, here: onRecord }).some((d) => d.label.includes('Object Manager')))
+  assert.ok(contextActions({ ...builder, adminTypes: ['data'], here: onRecord }).some((d) => d.label.includes('Object Manager')))
+})
+
 test('people see only what they may open', () => {
   const labels = destinations(user).map((d) => d.label)
   for (const hidden of ['Object Manager', 'Users', 'Person fields', 'Maya Shah', 'Secrets', 'Volunteer sign up']) {
@@ -74,7 +88,7 @@ test('the page you are on offers its actions', () => {
   const labels = contextActions(onRecord).map((d) => d.label)
   assert.deepEqual(labels.slice(0, 3), ['Edit this record', 'View history', 'New Person'])
   assert.ok(labels.includes('Open People in Object Manager'))
-  assert.ok(!contextActions({ ...onRecord, isAdmin: false }).some((d) => d.label.includes('Object Manager')))
+  assert.ok(!contextActions({ ...onRecord, isAdmin: false, adminTypes: [] }).some((d) => d.label.includes('Object Manager')))
   assert.equal(top('edit', onRecord), 'Edit this record')
   const onView: Inputs = { ...admin, here: { name: 'view-run', params: { id: 'v1' } } }
   assert.equal(contextActions(onView)[0]?.to, '/views/v1/edit')

@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../api'
 import FieldValue from '../components/FieldValue.vue'
 import LookupInput from '../components/LookupInput.vue'
-import { session } from '../session'
+import { can, session } from '../session'
 import type { EntryPayment, FieldDef, FormEntry, FormSummary } from '../types'
 
 const route = useRoute()
@@ -215,7 +215,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
       </div>
       <div class="btn-row">
         <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">Open the form</a>
-        <router-link v-if="session.user?.isAdmin" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit form</router-link>
+        <router-link v-if="can('forms')" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit form</router-link>
         <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">Report on entries</router-link>
       </div>
     </div>

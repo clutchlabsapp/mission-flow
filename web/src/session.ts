@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { holdsAny, type AdminType } from './adminTypes'
 import { api } from './api'
 import type { NavGroupOut, NavItem, NavLink } from './nav'
 import { forgetRecents } from './navigator/recent'
@@ -32,6 +33,10 @@ export const session = reactive<SessionState>({
   pins: [],
   mfa: null,
 })
+
+/** Whether the signed-in person holds any of these admin permission types.
+ *  Administrators hold them all. */
+export const can = (...types: AdminType[]) => holdsAny(session.permissions?.adminTypes ?? [], types)
 
 interface Me { user: UserPublic; permissions: PermissionSet; mfa: MfaStatus }
 

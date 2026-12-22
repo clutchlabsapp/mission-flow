@@ -1,6 +1,7 @@
 /** Everything the search box can jump to: pages, objects, views, setup
  *  screens, fields, people and the actions that fit the page you are on.
  *  Only what the person may open is listed; the server still checks. */
+import { holdsAny, opensSetup, type AdminType } from '../adminTypes.ts'
 import { score } from './match.ts'
 
 /** The short tag beside a result, which tells apart things with the same
@@ -31,7 +32,7 @@ export interface ObjectInfo {
 
 export interface ScreenInfo { plugin: string; pluginName: string; screen: string; title: string }
 
-export interface NavigationItem { id: string; name: string; objectApiName?: string; detail?: string; canEdit?: boolean }
+export interface NavigationItem { id: string; name: string; objectApiName?: string; detail?: string; canEdit?: boolean; noEntries?: boolean }
 
 /** What GET /api/navigation returns. */
 export interface NavigationData {
@@ -51,7 +52,10 @@ export interface NavigationData {
 export interface Here { name: string; params: Record<string, string> }
 
 export interface Inputs {
+  /** On the Admin profile, which may change every record. */
   isAdmin: boolean
+  /** The parts of Setup the person holds. */
+  adminTypes: AdminType[]
   /** In the desktop app, which adds its own setup page. */
   desktop?: boolean
   objects: ObjectInfo[]
@@ -118,10 +122,11 @@ const PAGES: Page[] = [
 /** Everything the person may jump to, apart from the actions for the page
  *  they are on. */
 export function destinations(inputs: Inputs): Destination[] {
-  const { isAdmin, navigation } = inputs
+  const { adminTypes, navigation } = inputs
+  const holds = (...types: AdminType[]) => holdsAny(adminTypes, types)
   const out: Destination[] = []
   for (const page of PAGES) {
-    if (page.admin && !isAdmin) continue
+    if (page.admin && !opensSetup(adminTypes, page.path)) continue
     if (page.desktop && !inputs.desktop) continue
     out.push({
       key: `page:${page.path}`, label: page.label, to: page.path, keywords: page.keywords,
@@ -138,7 +143,7 @@ export function destinations(inputs: Inputs): Destination[] {
         keywords: [`create ${o.label}`, `add ${o.label}`],
       })
     }
-    if (isAdmin) out.push(...objectSetup(o))
+    if (holds('data')) out.push(...objectSetup(o))
   }
 
   for (const s of inputs.screens) {
@@ -164,15 +169,16 @@ export function destinations(inputs: Inputs): Destination[] {
     out.push({ key: `help:${h.id}`, label: h.name, to: `/help/${h.id}`, tag: 'Help', keywords: ['help', 'how to'] })
   }
   // Forms are those whose entries the person may see.
-  if (navigation.forms.length) {
+  const withEntries = navigation.forms.filter((f) => !f.noEntries)
+  if (withEntries.length) {
     out.push({ key: 'page:/entries', label: 'Form entries', to: '/entries', tag: 'Page', keywords: ['submissions', 'responses', 'forms'] })
   }
-  for (const f of navigation.forms) {
+  for (const f of withEntries) {
     out.push({ key: `form-entries:${f.id}`, label: `${f.name} entries`, to: `/entries/${f.id}`, tag: 'Form', keywords: ['submissions', 'responses'] })
   }
-  if (!isAdmin) return out
-
+  // The rest are Setup's. The server sends each only to who may open it.
   for (const f of navigation.forms) {
+    if (!holds('forms')) break
     out.push({ key: `form:${f.id}`, label: f.name, to: `/admin/forms/${f.id}`, tag: 'Form', keywords: ['form'] })
   }
   for (const p of navigation.homePages ?? []) {
@@ -226,7 +232,7 @@ export function contextActions(inputs: Inputs): Destination[] {
   const act = (key: string, label: string, to: string, keywords: string[] = []) =>
     out.push({ key: `here:${key}`, label, to, tag: 'Action', action: true, keywords })
   const setup = (o: ObjectInfo) => {
-    if (!inputs.isAdmin) return
+    if (!inputs.adminTypes.includes('data')) return
     act('object-manager', `Open ${o.labelPlural} in Object Manager`, `/admin/objects/${o.apiName}`, ['setup', 'fields', 'object manager'])
     act('layout', `Edit ${o.label} page layout`, `/admin/objects/${o.apiName}/layout`, ['layout', 'setup'])
   }
@@ -265,7 +271,7 @@ export function contextActions(inputs: Inputs): Destination[] {
       if (inputs.navigation?.dashboards.find((d) => d.id === id)?.canEdit) act('edit', 'Edit this dashboard', `/dashboards/${id}/edit`, ['change', 'tiles'])
       break
     case 'admin-form':
-      act('entries', 'See this form’s entries', `/entries/${id}`, ['submissions', 'responses'])
+      if (!inputs.navigation?.forms.find((f) => f.id === id)?.noEntries) act('entries', 'See this form’s entries', `/entries/${id}`, ['submissions', 'responses'])
       break
     case 'form-entries':
       if (inputs.navigation?.forms.find((f) => f.id === id)?.canEdit) act('edit', 'Edit this form', `/admin/forms/${id}`, ['change', 'questions'])

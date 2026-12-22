@@ -5,6 +5,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
@@ -42,7 +43,7 @@ type overviewOut struct {
 }
 
 func (a *App) overview(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()

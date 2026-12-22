@@ -14,6 +14,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
@@ -76,7 +77,18 @@ func (r *Running) signedIn(req *http.Request) error {
 	return err
 }
 
-// admin allows an administrator in the app's window.
+// operator allows whoever looks after backups and updates, in the app's
+// window.
+func (r *Running) operator(req *http.Request) error {
+	if err := r.window(req); err != nil {
+		return err
+	}
+	_, err := auth.RequireType(req, meta.AdminOperations)
+	return err
+}
+
+// admin allows an administrator in the app's window. Only they may save the
+// encryption key, which opens every encrypted field in a backup.
 func (r *Running) admin(req *http.Request) error {
 	if err := r.window(req); err != nil {
 		return err
@@ -247,7 +259,7 @@ type backupsOut struct {
 
 // backups describes this computer's backups.
 func (r *Running) backups(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	s := r.settings.Load()
@@ -269,7 +281,7 @@ func (r *Running) backups(req *http.Request) (any, error) {
 // chooseBackupFolder asks for the folder daily backups go to, and takes the
 // first backup there.
 func (r *Running) chooseBackupFolder(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	folder, err := r.shell.ChooseFolder("Choose where MissionFlow saves its daily backups")
@@ -292,7 +304,7 @@ func (r *Running) chooseBackupFolder(req *http.Request) (any, error) {
 
 // backUpNow takes a backup without waiting for the day's.
 func (r *Running) backUpNow(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	folder := r.settings.Load().BackupFolder
@@ -313,7 +325,7 @@ type restoreOut struct {
 // restore asks for a backup, checks it, and restarts the app to put it in
 // place of the database.
 func (r *Running) restore(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	backup, err := r.shell.ChooseFile("Choose the backup to restore")
@@ -380,7 +392,7 @@ func (r *Running) updateOut() updateOut {
 
 // updateStatus says whether a newer release is out.
 func (r *Running) updateStatus(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	return r.updateOut(), nil
@@ -388,7 +400,7 @@ func (r *Running) updateStatus(req *http.Request) (any, error) {
 
 // checkNow looks for a newer release now.
 func (r *Running) checkNow(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	if _, err := r.checkForUpdate(req.Context()); err != nil {
@@ -400,7 +412,7 @@ func (r *Running) checkNow(req *http.Request) (any, error) {
 // update backs up, downloads the newest release, and installs it, which
 // closes the app and opens the new version.
 func (r *Running) update(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
+	if err := r.operator(req); err != nil {
 		return nil, err
 	}
 	status := r.updateOut()

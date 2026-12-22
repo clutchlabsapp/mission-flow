@@ -122,7 +122,7 @@ type previewLookup struct {
 // previewChoices is lookupChoices for a form as it stands in the builder,
 // saved or not, so the preview offers what the form will.
 func (a *App) previewChoices(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminForms); err != nil {
 		return nil, err
 	}
 	var input previewLookup

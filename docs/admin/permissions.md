@@ -7,7 +7,9 @@ The three layers that decide what a user can see and change.
 The server checks all three layers, and a user must pass every one.
 
 Administrators skip all three. There's no way to hide anything from an
-administrator, which is why few people should be one.
+administrator, which is why few people should be one. To let someone run part of
+Setup without skipping permissions, use
+[admin permission types](users-and-profiles.md#admin-permission-types).
 
 ### Layer 1: object permissions
 

@@ -6,6 +6,15 @@ you upgrade.
 
 ## Unreleased
 
+- Admin permission types: a profile can open parts of Setup without making its
+  people administrators. There are nine, from Profiles down to a read-only
+  Oversight, and the Admin profile always has them all. They give no access to
+  records. Profiles that hold one follow the Admin profile's two-step sign-in
+  setting.
+- The browser tab shows your logo as its icon, fitted into a square, with a PNG
+  copy of an SVG logo for older browsers. Until you
+  upload a logo, the MissionFlow logo appears in the tab, the navigation bar,
+  the sign-in page and public forms.
 - Fixed: when the database fails partway through a change, the change is
   undone completely and reported. Before, some were left half made: a
   password reset could leave old sign-ins working, two-step sign-in could be

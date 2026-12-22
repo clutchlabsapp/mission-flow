@@ -29,7 +29,9 @@ same way you would a person's.
 
 > A token issued for an administrator can do everything an administrator can,
 > including changing the schema. Point tokens at a limited user unless you have
-> a specific reason not to.
+> a specific reason not to. Making one takes the Users and access
+> [admin permission type](../admin/users-and-profiles.md#admin-permission-types), and the
+> Profiles type as well if the user holds any admin permission type.
 
 **The full token is shown once.** MissionFlow stores only a scrambled form of
 it that can't be turned back, so you can't recover a lost token. Issue a new

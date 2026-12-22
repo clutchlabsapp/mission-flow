@@ -12,7 +12,7 @@ const error = ref('')
 
 async function load() {
   views.value = await api.get<SavedView[]>('/views')
-  if (views.value.some((v) => v.definition.form) && !forms.value.length) forms.value = await api.get<FormSummary[]>('/admin/forms')
+  if (views.value.some((v) => v.definition.form) && !forms.value.length) forms.value = await api.get<FormSummary[]>('/entry-forms')
 }
 
 /// Grouped by object, or by form for views of its entries, which is how

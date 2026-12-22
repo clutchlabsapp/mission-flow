@@ -236,7 +236,7 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 			return nil, err
 		}
 		p, ok := n.pages[item.Ref]
-		if !ok || (p.AdminOnly && !n.viewer.IsAdmin) {
+		if !ok || (p.AdminOnly && !n.viewer.HoldsAdmin()) {
 			return nil, nil
 		}
 		out.Title, out.To = p.Title, "/help/"+p.Slug
@@ -400,6 +400,13 @@ func (a *App) savePins(r *http.Request) (any, error) {
 	return a.navReader(r.Context(), caller).links(pins)
 }
 
+// arranger is the caller seeing everything a sidebar could link to, since
+// they arrange it for other people. Each person's own sidebar still leaves
+// out what they can't open.
+func arranger(caller *auth.Context) *auth.Context {
+	return &auth.Context{UserID: caller.UserID, Name: caller.Name, ProfileID: caller.ProfileID, IsAdmin: true}
+}
+
 // profileViewer is someone with the profile and no more: how the profile's
 // people see the sidebar.
 func profileViewer(p *store.Profile) *auth.Context {
@@ -423,7 +430,7 @@ func summarizeSidebar(p store.Page) sidebarSummary {
 }
 
 func (a *App) listSidebars(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	pages, err := store.Pages(r.Context(), a.DB, store.PageSidebar)
@@ -438,7 +445,7 @@ func (a *App) listSidebars(r *http.Request) (any, error) {
 }
 
 func (a *App) findSidebar(r *http.Request) (*store.Page, *auth.Context, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminLook)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -458,7 +465,7 @@ func (a *App) showSidebar(r *http.Request) (any, error) {
 }
 
 func (a *App) createSidebar(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminLook)
 	if err != nil {
 		return nil, err
 	}
@@ -550,7 +557,7 @@ func (a *App) applySidebarInput(r *http.Request, caller *auth.Context, p *store.
 	for i := range audience {
 		readers[i] = a.navReader(ctx, profileViewer(&audience[i]))
 	}
-	anyone := a.navReader(ctx, caller)
+	anyone := a.navReader(ctx, arranger(caller))
 	for _, g := range input.Groups {
 		if len(g.Items) > maxNavGroupItems {
 			return api.Fail(http.StatusBadRequest, "A group can have up to 100 links")
@@ -629,12 +636,13 @@ type sidebarOptionsOut struct {
 
 // sidebarOptions is everything a sidebar can link to, and who can open each.
 func (a *App) sidebarOptions(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminLook)
 	if err != nil {
 		return nil, err
 	}
 	ctx := r.Context()
-	everything := a.navReader(ctx, caller)
+	// Whoever arranges sidebars may not read every object themselves.
+	everything := a.navReader(ctx, arranger(caller))
 	links, err := everything.options()
 	if err != nil {
 		return nil, err

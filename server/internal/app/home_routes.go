@@ -7,6 +7,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -39,7 +40,7 @@ func summarizeHomePage(p store.Page) homePageSummary {
 }
 
 func (a *App) listHomePages(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	pages, err := store.Pages(r.Context(), a.DB, store.PageHome)
@@ -54,7 +55,7 @@ func (a *App) listHomePages(r *http.Request) (any, error) {
 }
 
 func (a *App) findHomePage(r *http.Request) (*store.Page, *auth.Context, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminLook)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -86,7 +87,7 @@ type homePageInput struct {
 }
 
 func (a *App) createHomePage(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminLook)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +224,7 @@ type homeOut struct {
 }
 
 // myHome is the caller's home page, holding only what they may see. Nil
-// when there is no page for them. An administrator can ask for any page
+// when there is no page for them. Whoever sets up home pages can ask for any
 // with ?page=, to see it before giving it to anyone.
 func (a *App) myHome(r *http.Request) (any, error) {
 	caller, err := auth.Require(r)
@@ -232,7 +233,7 @@ func (a *App) myHome(r *http.Request) (any, error) {
 	}
 	var p *store.Page
 	if id := r.URL.Query().Get("page"); id != "" {
-		if !caller.IsAdmin {
+		if !caller.Can(meta.AdminLook) {
 			return nil, errForbidden
 		}
 		if p, err = store.PageByID(r.Context(), a.DB, store.PageHome, id); err == nil && p == nil {
