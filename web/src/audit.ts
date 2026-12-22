@@ -53,6 +53,8 @@ const LABELS: Record<string, string> = {
   'plugin.turned_on': 'Plugin turned on',
   'plugin.turned_off': 'Plugin turned off',
   'plugin.screen_access': 'Plugin screen access changed',
+  'plugin.endpoint_on': 'Plugin endpoint turned on',
+  'plugin.endpoint_off': 'Plugin endpoint turned off',
   'view.exported': 'Exported CSV',
   'homePage.created': 'Home page created',
   'homePage.updated': 'Home page changed',

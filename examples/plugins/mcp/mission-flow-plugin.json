@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "mcp",
+  "name": "AI Assistant Tools",
+  "version": "1.0.0",
+  "description": "Lets an AI assistant look things up in MissionFlow over MCP, and add tasks and notes if you allow it.",
+  "author": "MissionFlow",
+  "minMissionFlowVersion": "v2026.12.21",
+  "permissions": [
+    "records.read:person",
+    "records.read:group",
+    "records.read:initiative",
+    "records.read:participation",
+    "records.write:task",
+    "records.write:interaction"
+  ],
+  "setup": {},
+  "logic": { "entry": "logic/index.ts" },
+  "endpoints": [
+    { "id": "read", "title": "Look things up", "methods": ["POST"] },
+    { "id": "write", "title": "Look things up, and add tasks and notes", "methods": ["POST"], "write": true }
+  ]
+}

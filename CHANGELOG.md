@@ -1,20 +1,29 @@
 # Changelog
 
-MissionFlow's releases, newest first. Versions are major.minor.patch. Until
-1.0.0, a minor release (0.2.0) may change how things work, and a patch release
-(0.1.1) only fixes them. Read the notes before you upgrade to a new minor
-release.
+MissionFlow's releases, newest first. A version is the release's date, such as
+v2026.12.21. The date doesn't say how much changed, so read the notes before
+you upgrade.
 
 ## Unreleased
 
+- Versions are now dates, such as v2026.12.21, instead of 0.1.0. A plugin's
+  `minMissionFlowVersion` is written the same way.
+- Browse plugins: Setup › Plugins lists plugins from a public catalog, with
+  the exact code that was reviewed. `PLUGIN_CATALOG_URL` changes or turns off
+  the list.
+- Plugin endpoints: a plugin can answer calls from other systems at its own web
+  address. Callers use an API token, and the plugin does only what that token's
+  user can, or an endpoint can be public and read-only. Each starts off, and
+  an administrator turns it on under Setup › Plugins. Two new sample plugins
+  use them: a public list of events, and tools for AI assistants over MCP.
 - Form entries use access rules instead of profiles. A form's entries are
   private to administrators; its rules share them with groups, all of them
   or those matching filters on status, date or answers, read only or able
   to change their status. This adds a database migration (0020), which
   drops each form's old list of profiles.
 
-- Forms can take payments through a payment plugin, a fixed amount or the
-  amount the person enters. MissionFlow checks each payment with the service
+- Forms can take payments through a payment plugin, a fixed amount, the
+  amount the person enters, or a calculated total (zero means nothing to pay). MissionFlow checks each payment with the service
   itself, holds mismatches for an administrator, and keeps only the
   service's id and amount. Staff with the new Refund payments permission can
   refund from the entry.

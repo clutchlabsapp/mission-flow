@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import PluginConnections from './PluginConnections.vue'
+import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
+import PluginEndpoints from './PluginEndpoints.vue'
 import { docs } from '../../help'
 import { refreshObjects } from '../../session'
 
@@ -16,6 +18,7 @@ interface Manifest {
   permissions?: string[]
   logic?: Logic
   screens?: Screen[]
+  endpoints?: { id: string; title: string; access?: 'token' | 'public'; write?: boolean }[]
   connections?: { id: string; label: string; hosts: string[] }[]
   payments?: { connection: string; currencies: string[] }
 }
@@ -107,9 +110,21 @@ async function findReleases() {
   tag.value = found.releases[0]
 }
 
-async function check() {
+async function check(commit = '') {
   preview.value = (await step(() =>
-    api.post<Preview>('/admin/plugins/preview', { repository: repository.value, tag: tag.value, token: token.value }))) ?? null
+    api.post<Preview>('/admin/plugins/preview', { repository: repository.value, tag: tag.value, token: token.value, commit }))) ?? null
+}
+
+// A plugin picked from the catalog goes straight to the same check, and is
+// refused if its release is no longer the commit the catalog lists.
+const installCard = ref<HTMLElement | null>(null)
+async function pick(entry: CatalogEntry) {
+  reset()
+  repository.value = entry.repo
+  releases.value = [entry.version]
+  tag.value = entry.version
+  installCard.value?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  await check(entry.commit)
 }
 
 async function install() {
@@ -199,15 +214,20 @@ function moments(m: Manifest): string[] {
     ...(logic.events ?? []).map((o) => `Is told when ${o} records change`),
     ...(logic.schedules ?? []).map((s) => `Runs “${s.name}” every ${s.every}`),
     ...(m.screens ?? []).map((s) => `Adds the screen “${s.title}”, for ${audience(s)}${s.fetch ? ', which reaches the web' : ''}`),
+    ...(m.endpoints ?? []).map((e) => `Can answer calls from other systems at “${e.title}”, once you turn it on: ${callers(e)}`),
     ...(m.connections ?? []).map((c) => `Connects to ${c.label} at ${c.hosts.join(', ')}, with keys an administrator saves`),
     ...(m.payments ? [`Takes payments on forms in ${m.payments.currencies.join(', ')}`] : []),
   ]
 }
 
+const callers = (e: { access?: string; write?: boolean }) =>
+  e.access === 'public' ? 'anyone, without a token, and only to read'
+    : `anyone with an API token, ${e.write ? 'to read and change records' : 'only to read'}`
+
 const audience = (s: Screen) => (s.audience === 'everyone' ? 'everyone signed in' : 'administrators only')
 
-// An installed plugin's code, log, screens or connections, opened below its row.
-type Panel = 'code' | 'log' | 'screens' | 'connections'
+// An installed plugin's code, log, screens, endpoints or connections, opened below its row.
+type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'connections'
 const opened = ref<{ id: string; kind: Panel } | null>(null)
 const openedSources = ref<Record<string, string>>({})
 const openedLogs = ref<LogLine[]>([])
@@ -219,7 +239,7 @@ async function open(p: Installed, kind: Panel) {
     opened.value = null
     return
   }
-  if (kind === 'connections') {
+  if (kind === 'connections' || kind === 'endpoints') {
     opened.value = { id: p.id, kind }
     return
   }
@@ -265,9 +285,11 @@ onMounted(load)
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
-  <div class="card"><div class="card-body">
+  <PluginCatalog :busy="busy" :installed="plugins" @pick="pick" />
+
+  <div ref="installCard" class="card"><div class="card-body">
     <div class="section-title">
-      Install a plugin
+      Install a plugin from its address
       <HelpTip :text="`A plugin is a git repository with a mission-flow-plugin.json file. [How plugins work](${docs.plugins})`" label="Help for plugins" />
     </div>
     <div class="grid cols-3">
@@ -289,7 +311,7 @@ onMounted(load)
         <select class="form-select release-select" v-model="tag" aria-label="Release" @change="preview = null">
           <option v-for="r in releases" :key="r" :value="r">{{ r }}</option>
         </select>
-        <button class="btn btn-outline-secondary" :disabled="busy" @click="check">Check what it adds</button>
+        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">Check what it adds</button>
       </template>
     </div>
 
@@ -390,6 +412,7 @@ onMounted(load)
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">Code</button>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">Log</button>
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">Screens</button>
+                  <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">Endpoints</button>
                   <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">Connections</button>
                 </template>
                 <template v-if="p.isActive">
@@ -415,6 +438,9 @@ onMounted(load)
               </div>
               <div v-else-if="opened.kind === 'connections'" class="opened">
                 <PluginConnections :plugin-id="p.pluginId" />
+              </div>
+              <div v-else-if="opened.kind === 'endpoints'" class="opened">
+                <PluginEndpoints :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'screens'" class="opened screens">
                 <div v-for="s in openedScreens" :key="s.id">

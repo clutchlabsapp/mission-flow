@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "eventlist",
+  "name": "Upcoming Events",
+  "version": "1.0.0",
+  "description": "A public list of upcoming events, to show on your website.",
+  "author": "MissionFlow",
+  "minMissionFlowVersion": "v2026.12.21",
+  "permissions": ["records.read:initiative"],
+  "setup": {},
+  "logic": { "entry": "logic/index.ts" },
+  "endpoints": [
+    { "id": "upcoming", "title": "Upcoming events", "access": "public" }
+  ]
+}

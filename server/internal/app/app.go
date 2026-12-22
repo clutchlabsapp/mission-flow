@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"io/fs"
 	"log/slog"
 	"time"
@@ -43,6 +44,9 @@ type App struct {
 	MFALimiter *ratelimit.Limiter
 	// SearchLimiter caps app-wide searches per user.
 	SearchLimiter *ratelimit.Limiter
+	// EndpointLimiter caps calls to plugins' endpoints, per token or, on a
+	// public one, per client address.
+	EndpointLimiter *ratelimit.Limiter
 	// Email sends what is queued in the outbox, and SignIns holds Office 365
 	// and Gmail sign-ins; both nil until the server starts sending.
 	Email   *email.Worker
@@ -52,6 +56,8 @@ type App struct {
 	HelpDocs fs.FS
 	// PluginSource is where plugin releases are read from.
 	PluginSource plugins.Source
+	// FetchCatalog downloads the list of plugins on offer.
+	FetchCatalog func(ctx context.Context, url string) ([]byte, error)
 	// Plugins runs installed plugins' logic.
 	Plugins *pluginrun.Runner
 	// Jobs runs background work on schedules admins can change; nil until
@@ -79,6 +85,10 @@ const (
 	SearchLimit   = 60
 	SearchWindow  = time.Minute
 	SearchTimeout = 5 * time.Second
+	// Each call to a plugin's endpoint runs its code, so a caller gets
+	// about one a second.
+	EndpointLimit  = 60
+	EndpointWindow = time.Minute
 )
 
 // New is an app over an open database.
@@ -95,8 +105,10 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		SignInEmailLimiter:   &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
 		MFALimiter:           &ratelimit.Limiter{Limit: MFALimit, Window: SignInWindow},
 		SearchLimiter:        &ratelimit.Limiter{Limit: SearchLimit, Window: SearchWindow},
+		EndpointLimiter:      &ratelimit.Limiter{Limit: EndpointLimit, Window: EndpointWindow},
 		HelpDocs:             help.Docs(),
 		PluginSource:         plugins.Git{},
+		FetchCatalog:         plugins.FetchCatalog,
 	}
 	a.Plugins = &pluginrun.Runner{DB: database, Cipher: fields, Log: log,
 		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction}

@@ -21,6 +21,7 @@ shell or set them wherever you start the server.
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), saved [email](../admin/email.md) passwords and sign-ins, and [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in), which can't be used without it. At least 32 characters. `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 | `FORMS_NEED_SIGN_IN` | `false` | `true` makes every [form](../admin/forms.md) open only to signed-in people. The [desktop app](desktop.md) always sets it |
+| `PLUGIN_CATALOG_URL` | MissionFlow's own list | Where the list under [Browse plugins](../admin/plugins.md#browsing-plugins) comes from. `off` turns it off |
 | `WEB_ROOT` | unset | A folder of built web app files to serve instead of the ones built into the server. Unset, the server serves its own; with neither, it serves the API alone |
 
 Command-line flags can also set the port, and the address the server listens

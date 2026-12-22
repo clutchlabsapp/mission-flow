@@ -517,7 +517,8 @@ lists a repository's version tags with go-git; `Fetch` clones one tag at depth
 1 into memory, records the commit it resolves to, and reads
 `mission-flow-plugin.json` and the files it lists, within size limits. Only
 `https` addresses are accepted, and a token is sent as the password for
-private repositories and not stored. The app reaches git through the `Source`
+private repositories and not stored. `catalog.go` reads the list of plugins on
+offer; the runner keeps the last copy in its private state. The app reaches git through the `Source`
 interface, so tests use a stand-in.
 
 `Installer.Plan` parses each object file, requires the `<id>__` prefix,
@@ -598,6 +599,24 @@ out one at a time, each with the state the last answer gave; typed changes
 wait 300 ms. Each answer updates only inputs the person has not changed
 since that request went out, so typing is never overwritten.
 
+### Plugin endpoints
+
+`callEndpoint` answers `/api/plugins/{plugin}/{endpoint}`. It finds an endpoint
+that is on, checks the caller, the rate limit, the method and the body size,
+and only then calls `Runner.Endpoint`, which runs `endpoints.<id>(request,
+context)`. A token endpoint needs `auth.Context.IsToken()`: a session cookie
+never counts, so another site can't use a signed-in browser. Its code gets the
+same `Intersect` caller and `onScreen` as a screen, with read-only hosts unless
+the manifest says `write`. A public endpoint drops any caller, acts as the
+plugin's own `Caller`, and always gets read-only hosts.
+
+`requestHeaders`, `responseHeaders` and `responseTypes` are allow lists, and
+every answer carries a CSP that sandboxes it. On is kept in `plugin_state` as
+`endpoints.<id>`, holding the endpoint's `Grant()`: who may call it and whether
+it writes. If a new release changes that, the values no longer match and the
+endpoint is off. Calls are lines in `plugin_logs` with the hook `calls.<id>`,
+kept and trimmed apart from the lines the code logs.
+
 ## Help pages
 
 `make build-docs` (and the Dockerfile) copies `docs/` into
@@ -629,10 +648,11 @@ deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
 
 ## Versions
 
-`server/internal/version` holds the release number, `Number`, as
-major.minor.patch, and `Commit`, which `make build` and the Dockerfile stamp
-with `-ldflags -X`. `mission-flow version`, `/health` (signed in only) and the startup log
-report it; the web app's `package.json` carries the same number, and a test
-fails if the two differ. To release, raise `Number` and `web/package.json`
-together, add the release to `CHANGELOG.md`, and `make push`, which tags the
-image with the number as well as `latest`.
+`server/internal/version` holds the release number, `Number`, as its date
+(year.month.day, no leading zeros), and `Commit`, which `make build` and the
+Dockerfile stamp with `-ldflags -X`. `mission-flow version`, `/health` (signed
+in only) and the startup log report it; the web app's `package.json` carries the same number, and a test
+fails if the two differ. Publishing a GitHub release builds the
+image and installers with the number in its tag. Add each release to
+`CHANGELOG.md`. Raise `Number` and `web/package.json` together when a plugin
+needs something newer, because builds without a tag report that number.

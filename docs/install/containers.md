@@ -236,6 +236,7 @@ default, so an empty file, or none, is fine to start with.
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `EVENT_RETENTION_DAYS`, `EVENT_LAG_SECONDS` | `7`, `5` | The [event feed](../integrations/events.md) |
 | `EMAIL_DELIVERY` | unset | `log` to log [email](../admin/email.md) instead of sending it |
+| `PLUGIN_CATALOG_URL` | MissionFlow's own list | Where the list under [Browse plugins](../admin/plugins.md#browsing-plugins) comes from. `off` turns it off |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), saved email passwords, and [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in), at least 32 characters. Keep a copy off the server |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 
@@ -254,17 +255,17 @@ From the folder holding the compose file:
 
 ## Choosing a version
 
-Each release has a number, major.minor.patch, such as `0.1.0`. We publish the
-image as `clutchlabsapp/mission-flow:0.1.0` and as `latest`. The running
+Each release is numbered by its date, such as `v2026.12.21`. We publish the
+image as `clutchlabsapp/mission-flow:v2026.12.21` and as `latest`. The running
 release shows at the bottom of the navigation, and in the answer at `/health`
 for people signed in.
 
-Until 1.0.0, a minor release (`0.2.0`) may change how things work, and a patch
-release (`0.1.1`) only fixes them. To upgrade only when you choose, put a
+The date doesn't say how much changed, so read the changelog before you
+upgrade. To upgrade only when you choose, put a
 release in the compose file instead of `latest`:
 
 ```yaml
-    image: clutchlabsapp/mission-flow:0.1.0
+    image: clutchlabsapp/mission-flow:v2026.12.21
 ```
 
 Then read what changed in the

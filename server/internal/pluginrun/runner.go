@@ -64,6 +64,9 @@ type Runner struct {
 	key []byte
 	// fetchLimit counts screens' web requests.
 	fetchLimit *ratelimit.Limiter
+	// tokenCalls and publicCalls limit endpoint calls running at once.
+	callsOnce               sync.Once
+	tokenCalls, publicCalls chan struct{}
 	// tokens adds connections' keys to requests.
 	tokens *connections.Tokens
 

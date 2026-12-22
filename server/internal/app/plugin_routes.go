@@ -18,6 +18,7 @@ import (
 // if it is no longer the commit that was shown.
 func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/plugins", a.adminPlugins)
+	router.Handle("GET /api/admin/plugin-catalog", a.pluginCatalog)
 	router.Handle("POST /api/admin/plugins/releases", a.pluginReleases)
 	router.Handle("POST /api/admin/plugins/preview", a.previewPlugin)
 	router.Handle("POST /api/admin/plugins/install", a.installPlugin)
@@ -150,7 +151,8 @@ type pluginRequest struct {
 	Repository string `json:"repository"`
 	Tag        string `json:"tag"`
 	Token      string `json:"token"`
-	// Commit is the one the administrator was shown, when installing.
+	// Commit is the one the administrator was shown, when installing, or
+	// the one the catalog lists, when checking a plugin picked from it.
 	Commit string `json:"commit"`
 }
 
@@ -240,6 +242,10 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 		return nil, err
 	}
 	release := plan.Release
+	if req.Commit != "" && release.Commit != req.Commit {
+		return nil, api.Fail(http.StatusConflict, "The release "+req.Tag+" is no longer the code the catalog lists, so it "+
+			"was not checked. Tell whoever keeps the catalog")
+	}
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
 		Objects: plan.Objects, Reinstall: plan.Reinstall, Sources: release.Code.Sources,
 		Limits: pluginLimits{PublicAddressesOnly: true, DownloadMB: plugins.MaxDownload >> 20,

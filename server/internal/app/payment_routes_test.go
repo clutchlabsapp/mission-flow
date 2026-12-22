@@ -222,3 +222,47 @@ func TestAPaymentThatDoesntMatchTellsTheAdministrators(t *testing.T) {
 		t.Errorf("through another form: %d", w.Code)
 	}
 }
+
+func TestACalculatedTotalIsChargedAndZeroIsFree(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, IsAdmin: true}
+	processor := &shop{orders: map[string]map[string]string{}}
+	installShop(t, a, shopPaymentLogic, processor)
+	c, _ := connections.Candidate(shopManifest.Connections[0], "shop", nil, map[string]string{"key": "k-1", "mode": "sandbox"})
+	c.AccountID = "ACC1"
+	if err := a.Plugins.Connections().Save(t.Context(), c, adaID); err != nil {
+		t.Fatal(err)
+	}
+	var account emailAccountView
+	callAs(t, a, admin, "POST", "/api/admin/email/accounts", `{"name":"Office","fromAddress":"hello@example.org",
+		"provider":"sendgrid","secret":"SG.key"}`, &account)
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", `{"name":"Fee","slug":"fee","definition":{"title":"Fee",
+		"sections":[{"fields":[{"apiName":"email","label":"Email","type":"email"},
+			{"apiName":"member","label":"Member","type":"checkbox"},
+			{"apiName":"total","label":"Total","type":"formula","formula":"IF(member, 0, 25)","formulaReturnType":"currency"}]}],
+		"confirmationEmail":{"accountId":"`+account.ID+`","toQuestion":"email","subject":"Thanks","body":"See you there."},
+		"payment":{"pluginId":"shop","currency":"USD","amountQuestion":"total","description":"Fee"}}}`, nil); w.Code != http.StatusOK {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	type reply struct {
+		Message string       `json:"message"`
+		Payment *paymentLink `json:"payment"`
+	}
+	confirmations := func() (n int) {
+		a.DB.Read.QueryRow(`SELECT COUNT(*) FROM email_messages`).Scan(&n)
+		return n
+	}
+
+	// A total sent with the form is ignored: the server's own is charged.
+	var pays reply
+	callAs(t, a, nil, "POST", "/api/forms/fee/submit", `{"values":{"email":"bo@example.org","member":false,"total":0}}`, &pays)
+	if pays.Payment == nil || processor.orders["ORDER-A"]["amount"] != "25.00" || confirmations() != 0 {
+		t.Fatalf("someone who pays: %+v, orders %v, %d emails", pays, processor.orders, confirmations())
+	}
+	var free reply
+	callAs(t, a, nil, "POST", "/api/forms/fee/submit", `{"values":{"email":"cy@example.org","member":true}}`, &free)
+	if free.Payment != nil || free.Message == "" || len(processor.orders) != 1 || confirmations() != 1 {
+		t.Errorf("a member: %+v, orders %v, %d emails", free, processor.orders, confirmations())
+	}
+}

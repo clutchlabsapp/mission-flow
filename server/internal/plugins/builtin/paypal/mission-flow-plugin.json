@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Takes payments on MissionFlow forms through PayPal Checkout.",
   "author": "MissionFlow",
-  "minMissionFlowVersion": "0.1.0",
+  "minMissionFlowVersion": "v2026.12.21",
   "logic": {
     "entry": "logic/index.ts"
   },

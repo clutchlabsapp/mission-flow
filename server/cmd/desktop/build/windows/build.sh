@@ -3,7 +3,7 @@
 # for the window), from the repository root, after `make build-web
 # build-docs`, with makensis installed:
 #
-#   server/cmd/desktop/build/windows/build.sh 0.1.0 dist
+#   server/cmd/desktop/build/windows/build.sh 2026.12.21 dist
 #
 # The installer is not signed yet, so Windows shows a SmartScreen warning.
 set -euo pipefail

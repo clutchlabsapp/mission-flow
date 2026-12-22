@@ -3,7 +3,7 @@
 # .dmg people install from and the .zip the app's updater downloads.
 # Runs on a Mac, from the repository root, after `make build-web build-docs`:
 #
-#   server/cmd/desktop/build/mac/bundle.sh 0.1.0 dist
+#   server/cmd/desktop/build/mac/bundle.sh 2026.12.21 dist
 #
 # The app is not signed with an Apple Developer ID yet, only "ad hoc", which
 # Apple silicon needs before it will run anything.

@@ -30,7 +30,12 @@ const leaving = ref(false)
 const willPay = computed(() => {
   const p = form.value?.payment
   if (!p) return ''
-  const what = p.amount ? `${p.amount} ${p.currency}` : `the amount you enter, in ${p.currency}`
+  const from = questions.value.find((q) => q.apiName === p.amountQuestion)
+  if (from?.type === 'formula' && !p.minimum && worked.value.values[from.apiName] === 0) return 'There\'s nothing to pay.'
+  const what = p.amount ? `${p.amount} ${p.currency}`
+    : from?.type === 'formula' && visible.value.has(from.apiName) ? `the amount under “${from.label}”, in ${p.currency}`
+      : from?.type === 'formula' ? `the amount worked out from your answers, in ${p.currency}`
+        : `the amount you enter, in ${p.currency}`
   return `Once you send this, you'll go to a secure page to pay ${what} for ${p.description}.`
 })
 

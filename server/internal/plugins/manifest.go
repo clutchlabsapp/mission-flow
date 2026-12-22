@@ -45,7 +45,7 @@ type Manifest struct {
 	Author      string `json:"author,omitempty"`
 	Homepage    string `json:"homepage,omitempty"`
 	// MinMissionFlowVersion is the oldest MissionFlow the plugin works
-	// with, such as 0.1.0. A newer one is assumed to work too.
+	// with, such as v2026.12.21. A newer one is assumed to work too.
 	MinMissionFlowVersion string `json:"minMissionFlowVersion,omitempty"`
 	// Permissions are what the plugin's logic may do, such as
 	// records.read:person. They are shown to the administrator before
@@ -56,6 +56,8 @@ type Manifest struct {
 	Logic *Logic `json:"logic,omitempty"`
 	// Screens are pages the plugin's logic draws, listed in the navigation.
 	Screens []Screen `json:"screens,omitempty"`
+	// Endpoints are web addresses the plugin's logic answers.
+	Endpoints []Endpoint `json:"endpoints,omitempty"`
 	// Connections are outside services the plugin's logic reaches with keys
 	// an administrator saves.
 	Connections []Connection `json:"connections,omitempty"`
@@ -170,6 +172,103 @@ const (
 // screen.
 func (s Screen) ForEveryone() bool { return s.Audience == AudienceEveryone }
 
+// Endpoint is a web address other systems can call, answered by the
+// function endpoints.<id> in the plugin's logic. It is at
+// /api/plugins/<plugin>/<id>, and stays off until an administrator turns it
+// on.
+type Endpoint struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	// Access is who may call it: holders of an API token, the default, or
+	// anyone.
+	Access string `json:"access,omitempty"`
+	// Methods are the HTTP methods it answers; GET alone when none are
+	// listed.
+	Methods []string `json:"methods,omitempty"`
+	// Write lets the code change records, send email and keep values for
+	// the token's user. Without it the code only reads. A public endpoint
+	// never writes.
+	Write bool `json:"write,omitempty"`
+}
+
+// Who may call an endpoint.
+const (
+	AccessToken  = "token"
+	AccessPublic = "public"
+)
+
+// endpointMethods are the methods an endpoint may answer.
+var endpointMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+// IsPublic is true when anyone may call the endpoint, without a token.
+func (e Endpoint) IsPublic() bool { return e.Access == AccessPublic }
+
+// Answers are the methods the endpoint answers.
+func (e Endpoint) Answers() []string {
+	if len(e.Methods) == 0 {
+		return []string{"GET"}
+	}
+	return e.Methods
+}
+
+// Grant is what an administrator allows by turning the endpoint on: who may
+// call it and whether it writes. A release that changes either needs
+// turning on again.
+func (e Endpoint) Grant() string {
+	switch {
+	case e.IsPublic():
+		return "public"
+	case e.Write:
+		return "token write"
+	}
+	return "token read"
+}
+
+// FindEndpoint is the plugin's endpoint with the id, or nil.
+func (m Manifest) FindEndpoint(id string) *Endpoint {
+	for i := range m.Endpoints {
+		if m.Endpoints[i].ID == id {
+			return &m.Endpoints[i]
+		}
+	}
+	return nil
+}
+
+// checkEndpoints: each has a title, known methods, and, when anyone may
+// call it, only reads.
+func (m Manifest) checkEndpoints() error {
+	if len(m.Endpoints) > 0 && m.Logic == nil {
+		return fail("A plugin's endpoints are answered by its logic: add logic with an entry file")
+	}
+	if len(m.Endpoints) > 20 {
+		return fail("A plugin can have up to 20 endpoints")
+	}
+	seen := map[string]bool{}
+	for _, e := range m.Endpoints {
+		switch {
+		case !namePattern.MatchString(e.ID):
+			return fail("An endpoint's id must be letters, numbers and underscores, starting with a letter")
+		case seen[e.ID]:
+			return fail("The endpoint '%s' is listed twice", e.ID)
+		case strings.TrimSpace(e.Title) == "" || len(e.Title) > 60:
+			return fail("The endpoint '%s' needs a title of up to 60 characters", e.ID)
+		case e.Access != "" && e.Access != AccessToken && e.Access != AccessPublic:
+			return fail("The endpoint '%s' has access '%s': use token or public", e.ID, e.Access)
+		case e.IsPublic() && e.Write:
+			return fail("The endpoint '%s' is public, so it can't write", e.ID)
+		case e.IsPublic() && !slices.Equal(e.Answers(), []string{"GET"}):
+			return fail("The endpoint '%s' is public, so it can only answer GET", e.ID)
+		}
+		for _, method := range e.Methods {
+			if !slices.Contains(endpointMethods, method) {
+				return fail("The endpoint '%s' lists the method '%s': use GET, POST, PUT, PATCH or DELETE", e.ID, method)
+			}
+		}
+		seen[e.ID] = true
+	}
+	return nil
+}
+
 // Logic is a plugin's code: an entry file, inside a folder of the
 // repository, and the moments MissionFlow calls what it exports.
 type Logic struct {
@@ -241,7 +340,7 @@ func (m Manifest) Check() error {
 	case !versionPattern.MatchString(m.Version):
 		return fail("The version must look like 1.2.3")
 	case m.MinMissionFlowVersion != "" && !versionValid(m.MinMissionFlowVersion):
-		return fail("minMissionFlowVersion must look like 0.1.0")
+		return fail("minMissionFlowVersion must look like v2026.12.21")
 	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
 		return fail("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Screens) > 0 && m.Logic == nil:
@@ -277,6 +376,9 @@ func (m Manifest) Check() error {
 			return fail("The screen '%s' makes web requests, which needs an http permission", screen.ID)
 		}
 		seen[screen.ID] = true
+	}
+	if err := m.checkEndpoints(); err != nil {
+		return err
 	}
 	if err := m.checkConnections(); err != nil {
 		return err

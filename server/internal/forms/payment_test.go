@@ -45,7 +45,8 @@ func TestAPaymentIsCheckedWhenTheFormIsSaved(t *testing.T) {
 }
 
 func TestTheAmountComesFromTheAnswerWithinLimits(t *testing.T) {
-	p := Payment{AmountQuestion: "gift", Minimum: "5", Maximum: "500"}
+	d := withAmount(t).Definition
+	d.Payment = &Payment{AmountQuestion: "gift", Minimum: "5", Maximum: "500"}
 	cases := map[any]string{
 		25.5:       "25.50",
 		"100":      "100.00",
@@ -59,7 +60,7 @@ func TestTheAmountComesFromTheAnswerWithinLimits(t *testing.T) {
 		float64(5): "5.00",
 	}
 	for answer, want := range cases {
-		got, err := p.AmountFor(meta.Data{"gift": answer})
+		got, err := d.PaymentAmount(meta.Data{"gift": answer})
 		if err != nil {
 			got = reason(err)
 		}
@@ -67,8 +68,53 @@ func TestTheAmountComesFromTheAnswerWithinLimits(t *testing.T) {
 			t.Errorf("%v: got %q, want %q", answer, got, want)
 		}
 	}
-	fixed := Payment{Amount: "25"}
-	if got, err := fixed.AmountFor(meta.Data{"gift": 1000.0}); err != nil || got != "25.00" {
+	d.Payment = &Payment{Amount: "25"}
+	if got, err := d.PaymentAmount(meta.Data{"gift": 1000.0}); err != nil || got != "25.00" {
 		t.Errorf("fixed: %q %v", got, err)
+	}
+}
+
+func TestTheAmountCanBeACalculation(t *testing.T) {
+	f := withAmount(t)
+	fields := &f.Definition.Sections[0].Fields
+	money, source := meta.TypeCurrency, "gift * 1.03"
+	total := Question{FieldDef: meta.FieldDef{APIName: "total", Label: "Total", Type: meta.TypeFormula, Formula: &source, FormulaReturnType: &money}}
+	*fields = append(*fields, total)
+	f.Definition.Payment = &Payment{PluginID: "shop", Currency: "USD", AmountQuestion: "total", Minimum: "5", Description: "Tickets"}
+	if err := Validate(f); err != nil {
+		t.Fatal(err)
+	}
+	// Only the server's own working out counts, not a total sent with the form.
+	for gift, want := range map[any]string{10.55: "10.87", nil: "least you can pay is 5", 0.0: "least you can pay is 5", 1.0: "least you can pay is 5"} {
+		data := Calculate(f.Definition, map[string]any{"gift": gift, "total": 1.0}, nil)
+		got, err := f.Definition.PaymentAmount(data)
+		if err != nil {
+			got = reason(err)
+		}
+		if !strings.Contains(got, want) {
+			t.Errorf("%v: got %q, want %q", gift, got, want)
+		}
+	}
+	// With no minimum, a total of zero is nothing to pay; one below is wrong.
+	f.Definition.Payment.Minimum = ""
+	for total, want := range map[float64]string{0: "", 0.004: "", -5: "less than zero"} {
+		got, err := f.Definition.PaymentAmount(meta.Data{"total": total})
+		if err != nil {
+			got = reason(err)
+		}
+		if (want == "") != (got == "") || !strings.Contains(got, want) {
+			t.Errorf("a total of %v: got %q, want %q", total, got, want)
+		}
+	}
+	if _, err := f.Definition.PaymentAmount(meta.Data{"gift": 0.0}); !strings.Contains(reason(err), "worked out yet") {
+		t.Errorf("a calculation that failed: %v", err)
+	}
+	// A calculation shown as anything else is not an amount.
+	percent := meta.TypePercent
+	for _, kind := range []*meta.FieldType{nil, &percent} {
+		(*fields)[len(*fields)-1].FormulaReturnType = kind
+		if got := reason(Validate(f)); !strings.Contains(got, "shown as money") {
+			t.Errorf("shown as %v: %q", kind, got)
+		}
 	}
 }

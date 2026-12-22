@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -259,5 +260,89 @@ func TestPluginScreenRoutes(t *testing.T) {
 	}
 	if w := callAs(t, a, person, "GET", "/api/admin/plugins/grants/screens", "", nil); w.Code != http.StatusForbidden {
 		t.Errorf("a person read screen access: %d", w.Code)
+	}
+}
+
+const catalogYAML = `format: 1
+plugins:
+  - id: grants
+    name: Grants
+    summary: Track grants.
+    author: Acme
+    category: fundraising
+    repo: github.com/acme/grants
+    version: v1.0.0
+    commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    requires: v2026.12.21
+  - id: later
+    name: Later
+    repo: github.com/acme/later
+    version: v2.0.0
+    commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    requires: v2099.1.1
+`
+
+func TestThePluginCatalog(t *testing.T) {
+	a := testApp(t, config.Config{PluginCatalogURL: "https://example.com/plugins.yaml"})
+	seedAda(t, a, "x")
+	source := &fakePlugins{commit: strings.Repeat("a", 40)}
+	a.PluginSource = source
+	fetched, text, failure := 0, catalogYAML, error(nil)
+	a.FetchCatalog = func(context.Context, string) ([]byte, error) { fetched++; return []byte(text), failure }
+	admin := &auth.Context{UserID: adaID, IsAdmin: true}
+	const path = "/api/admin/plugin-catalog"
+	list := func(query string) (out pluginCatalog) {
+		t.Helper()
+		if w := callAs(t, a, admin, "GET", path+query, "", &out); w.Code != http.StatusOK {
+			t.Fatalf("catalog = %d %s", w.Code, w.Body)
+		}
+		return out
+	}
+	if w := callAs(t, a, &auth.Context{UserID: adaID}, "GET", path, "", nil); w.Code != http.StatusForbidden || fetched != 0 {
+		t.Errorf("not an admin = %d, fetched %d", w.Code, fetched)
+	}
+	first := list("")
+	if len(first.Plugins) != 2 || !first.Plugins[0].Supported || first.Plugins[1].Supported || first.Plugins[0].Installed != "" || first.CheckedAt == nil {
+		t.Fatalf("catalog = %+v", first)
+	}
+	// Kept for a day, and still there when it can't be downloaded.
+	list("")
+	if fetched != 1 {
+		t.Errorf("downloaded %d times", fetched)
+	}
+	failure = errors.New("no answer")
+	if got := list("?refresh=true"); len(got.Plugins) != 2 || got.Problem != "no answer" || fetched != 2 {
+		t.Errorf("after a failure = %+v", got)
+	}
+	failure = nil
+
+	// The check refuses code that is not what the catalog lists.
+	check := `{"repository": "https://github.com/acme/grants", "tag": "v1.0.0", "commit": "` + strings.Repeat("a", 40) + `"}`
+	source.commit = strings.Repeat("c", 40)
+	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/preview", check, nil); w.Code != http.StatusConflict {
+		t.Errorf("a moved release = %d", w.Code)
+	}
+	source.commit = strings.Repeat("a", 40)
+	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/preview", check, nil); w.Code != http.StatusOK {
+		t.Errorf("the listed release = %d %s", w.Code, w.Body)
+	}
+	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/install", check, nil); w.Code != http.StatusOK {
+		t.Fatalf("install = %d %s", w.Code, w.Body)
+	}
+	if got := list("").Plugins[0]; got.Installed != "v1.0.0" || got.Update {
+		t.Errorf("installed = %+v", got)
+	}
+	text = strings.Replace(catalogYAML, "v1.0.0", "v2026.12.22", 1)
+	if got := list("?refresh=true").Plugins[0]; !got.Update {
+		t.Errorf("a newer release = %+v", got)
+	}
+	text = strings.Replace(catalogYAML, "acme/grants", "other/grants", 1)
+	if got := list("?refresh=true").Plugins[0]; got.Taken == "" || got.Installed != "" {
+		t.Errorf("another plugin with the same id = %+v", got)
+	}
+
+	a.Config.PluginCatalogURL = ""
+	if got := list("?refresh=true"); !got.Off || fetched != 4 {
+		t.Errorf("turned off = %+v, fetched %d", got, fetched)
 	}
 }

@@ -113,6 +113,10 @@ func (i Installer) forget(ctx context.Context, pluginID string) error {
 	return nil
 }
 
+// EndpointKeys starts the plugin_state keys that say which endpoints an
+// administrator turned on. Plugin code cannot reach them.
+const EndpointKeys = "endpoints."
+
 // Loaded is an installed plugin's code, ready to run.
 type Loaded struct {
 	Manifest Manifest
