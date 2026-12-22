@@ -153,7 +153,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
           <tr v-for="file in attached" :key="file.id">
             <td data-label="Name">
               <a :href="downloadUrl(file)" target="_blank" rel="noopener" @click="openViewer(file, $event)">
-                <img v-if="isImage(file)" :src="downloadUrl(file)" :alt="file.filename" class="file-thumb" />
+                <img v-if="isImage(file)" :src="downloadUrl(file)" alt="" class="file-thumb" />
                 {{ file.filename }}
               </a>
               <div v-if="file.attachedElsewhere > 0" class="muted shared-note">

@@ -352,3 +352,33 @@ func TestThePluginCatalog(t *testing.T) {
 		t.Errorf("turned off = %+v, fetched %d", got, fetched)
 	}
 }
+
+// noObjects offers the fake plugin without its object, as a plugin that
+// only answers calls from other systems is.
+type noObjects struct{ *fakePlugins }
+
+func (f noObjects) Fetch(ctx context.Context, repoURL, tag, token string) (plugins.Release, error) {
+	release, err := f.fakePlugins.Fetch(ctx, repoURL, tag, token)
+	release.Manifest.Setup.Objects, release.Files = nil, nil
+	return release, err
+}
+
+// The page counts a plugin's objects, so none is an empty list, never null.
+func TestAPluginWithNoObjectsHasAnEmptyList(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	commit := strings.Repeat("a", 40)
+	a.PluginSource = noObjects{&fakePlugins{commit: commit}}
+	admin := &auth.Context{UserID: adaID, Email: "ada@example.com", IsAdmin: true}
+	body := `{"repository": "github.com/acme/grants", "tag": "v1.0.0", "commit": "` + commit + `"}`
+	for _, step := range []struct{ method, path, body string }{
+		{"POST", "/api/admin/plugins/preview", body},
+		{"POST", "/api/admin/plugins/install", body},
+		{"GET", "/api/admin/plugins", ""},
+	} {
+		w := callAs(t, a, admin, step.method, step.path, step.body, nil)
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"objects":[]`) {
+			t.Errorf("%s %s = %d %s", step.method, step.path, w.Code, w.Body)
+		}
+	}
+}

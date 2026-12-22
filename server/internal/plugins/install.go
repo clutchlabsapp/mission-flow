@@ -89,7 +89,13 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 	if err := json.Unmarshal(manifest, &p.Manifest); err != nil {
 		return p, err
 	}
-	return p, json.Unmarshal(objects, &p.Objects)
+	if err := json.Unmarshal(objects, &p.Objects); err != nil {
+		return p, err
+	}
+	if p.Objects == nil { // a plugin with none was saved as null
+		p.Objects = []string{}
+	}
+	return p, nil
 }
 
 // List is every plugin installed, removed ones too, by name.
@@ -123,7 +129,8 @@ func (i Installer) Find(ctx context.Context, pluginID string) (*Installed, error
 // well formed, carry the plugin's prefix, and not clash with objects that
 // are already here.
 func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
-	plan := Plan{Release: release}
+	// Not nil, which would reach the page as null: a plugin may add no objects.
+	plan := Plan{Release: release, Objects: []PlannedObject{}}
 	m := release.Manifest
 	previous, err := i.Find(ctx, m.ID)
 	if err != nil {
@@ -246,7 +253,7 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 }
 
 func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) (Installed, error) {
-	var done []string
+	done := []string{}
 	for _, planned := range plan.Objects {
 		var err error
 		if planned.Restored {

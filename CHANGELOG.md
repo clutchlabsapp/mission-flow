@@ -13,6 +13,10 @@ you upgrade.
   setting.
 - Text on buttons now has enough contrast on any accent color. In the dark
   theme it was white on a light accent, and is now dark.
+- Links in comments are underlined, and a photo's name is no longer read twice
+  by screen readers in a record's files.
+- Fixed: a plugin that adds no objects can be installed. Checking what it adds
+  broke the Plugins page, which stopped every plugin in the catalog.
 - The browser tab shows your logo as its icon, fitted into a square, with a PNG
   copy of an SVG logo for older browsers. Until you
   upload a logo, the MissionFlow logo appears in the tab, the navigation bar,
