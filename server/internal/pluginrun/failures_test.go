@@ -32,6 +32,7 @@ export function onEvent() {}
 const screen = {
   render: (state: any) => state === "junk" ? 7 : [{ type: "text", text: "hi" }],
   junk: () => "junk",
+  huge: () => "x".repeat(70000),
   fails: () => { throw new Error("no") },
 }
 export const screens = { team: screen, admin: screen }

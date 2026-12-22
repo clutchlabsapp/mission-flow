@@ -86,13 +86,17 @@ func ParseCatalog(data []byte) ([]CatalogEntry, error) {
 
 // FetchCatalog downloads the list, from a public address only.
 func FetchCatalog(ctx context.Context, url string) ([]byte, error) {
+	return fetchCatalog(ctx, url, netguard.Transport())
+}
+
+func fetchCatalog(ctx context.Context, url string, over http.RoundTripper) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, catalogTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{Transport: netguard.Capped(netguard.Transport(), maxCatalogSize)}
+	client := &http.Client{Transport: netguard.Capped(over, maxCatalogSize)}
 	response, err := client.Do(req)
 	if err != nil {
 		return nil, err

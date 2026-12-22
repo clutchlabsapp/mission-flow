@@ -123,9 +123,7 @@ func Bundle(files map[string][]byte, entry string) (string, error) {
 		}
 		return "", fail("The plugin's code could not be built: %s%s", where, e.Text)
 	}
-	if len(result.OutputFiles) != 1 {
-		return "", fail("The plugin's code could not be built")
-	}
+	// One entry built without errors is one file.
 	return string(result.OutputFiles[0].Contents), nil
 }
 

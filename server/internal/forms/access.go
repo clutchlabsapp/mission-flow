@@ -1,7 +1,6 @@
 package forms
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -125,11 +124,7 @@ func (d Definition) CheckAccessRules(rules []meta.AccessRule) error {
 			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s' must give read or edit access", rule.Label))
 		}
 		if err := CheckReport(meta.ViewDef{Filters: rule.Filters}, schema); err != nil {
-			var abort api.Abort
-			if errors.As(err, &abort) {
-				return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s': %s", rule.Label, abort.Reason))
-			}
-			return err
+			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s': %s", rule.Label, err))
 		}
 	}
 	return nil

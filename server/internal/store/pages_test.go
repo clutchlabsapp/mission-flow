@@ -19,7 +19,7 @@ func TestHomeItemsAreChecked(t *testing.T) {
 	if items[1].Ref != "person" || items[1].Rows != 0 {
 		t.Errorf("new record = %+v", items[1])
 	}
-	for _, bad := range []string{`[{"type":"chart","ref":"x"}]`, `[{"type":"view"}]`, `[{"type":"dashboard","ref":"nope"}]`} {
+	for _, bad := range []string{`[{"type":"chart","ref":"x"}]`, `[{"ref":"x"}]`, `[{"type":"view"}]`, `[{"type":"dashboard","ref":"nope"}]`} {
 		if json.Unmarshal([]byte(bad), &items) == nil {
 			t.Errorf("%s was accepted", bad)
 		}

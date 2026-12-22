@@ -121,3 +121,24 @@ func TestABrokenFormulaFieldIsBlank(t *testing.T) {
 		t.Errorf("read %v from text that isn't a formula", paths)
 	}
 }
+
+func TestOddFormulasSayWhatIsWrong(t *testing.T) {
+	for source, want := range map[string]string{"* 2": "unexpected operator", ", 2": "unexpected ','", "(1": "expected ')'"} {
+		if _, err := Parse(source); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", source, err, want)
+		}
+	}
+	if _, err := EvaluateExpr(nil, Context{}); err == nil {
+		t.Error("worked out nothing")
+	}
+	if _, err := applyBinary("%", 1.0, 2.0); err == nil {
+		t.Error("worked out an operator that doesn't exist")
+	}
+	gone := "gone"
+	person := meta.ObjectSchema{APIName: "person", Label: "Person", Fields: []meta.FieldDef{{APIName: "team", Type: meta.TypeReference, ReferenceTo: &gone}}}
+	for path, want := range map[string]string{"name": "not a relationship path", "team.name": "unknown object"} {
+		if _, err := Resolve(path, person, nil); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", path, err, want)
+		}
+	}
+}

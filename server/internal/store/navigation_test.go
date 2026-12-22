@@ -30,6 +30,7 @@ func TestNavItemsAreChecked(t *testing.T) {
 		`[{"type":"screen","ref":"grants"}]`,
 		`[{"type":"dashboard","ref":"nope"}]`,
 		`[{"type":"object"}]`,
+		`[{"ref":"home"}]`,
 		`[{"type":"link","ref":"https://example.org","title":"` + strings.Repeat("x", 201) + `"}]`,
 		`[{"type":"link","ref":"https://example.org/` + strings.Repeat("x", 2000) + `","title":"x"}]`,
 	} {
