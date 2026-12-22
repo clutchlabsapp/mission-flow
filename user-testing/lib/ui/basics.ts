@@ -35,6 +35,9 @@ export function card(page: Page, title: string | RegExp): Locator {
  *  recovery codes. */
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login')
+  // The page is checked once it has drawn, not while it is still loading.
+  await expect(page.locator('input[type=email]')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await checkA11y(page)
   await page.locator('input[type=email]').fill(email)
   await page.locator('input[type=password]').fill(password)

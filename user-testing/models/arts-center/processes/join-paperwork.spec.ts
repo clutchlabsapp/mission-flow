@@ -64,7 +64,8 @@ test('a new member’s paperwork, from confirmation to their files', async ({ pa
     await savePdfTo(page, 'member', name.split(' ')[0], name)
     await page.getByRole('link', { name: 'Open the record' }).click()
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-    expect(hasFile(await recordFiles(page), pdf.filename), `${pdf.filename} is in the member's files`).toBe(true)
+    // The record's file list fills in a moment after its page opens.
+    await expect.poll(async () => hasFile(await recordFiles(page), pdf.filename), { message: `${pdf.filename} is in the member's files` }).toBe(true)
   })
 
   await test.step('front desk prints the day’s other joins as one PDF', async () => {

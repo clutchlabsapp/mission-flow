@@ -57,7 +57,8 @@ test('a household’s year at the pantry', async ({ page, browser, baseURL, rand
     expect(pdf.pages).toBe(1)
     await savePdfTo(page, 'household', h.full, h.name)
     await open(page, `/o/household/${id}`)
-    expect(hasFile(await recordFiles(page), pdf.filename), `${pdf.filename} is in the household's files`).toBe(true)
+    // The record's file list fills in a moment after its page opens.
+    await expect.poll(async () => hasFile(await recordFiles(page), pdf.filename), { message: `${pdf.filename} is in the household's files` }).toBe(true)
     await signOut(page)
   })
 

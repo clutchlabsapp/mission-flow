@@ -71,7 +71,8 @@ test('a mentor’s application file', async ({ page, browser, baseURL, rand }) =
     expect(pdf.pages).toBe(1)
     await savePdfTo(page, 'mentorApplication', m.full, applicationName(m))
     await open(page, `/o/mentorApplication/${appId}`)
-    expect(hasFile(await recordFiles(page), pdf.filename), `${pdf.filename} is in the application's files`).toBe(true)
+    // The record's file list fills in a moment after its page opens.
+    await expect.poll(async () => hasFile(await recordFiles(page), pdf.filename), { message: `${pdf.filename} is in the application's files` }).toBe(true)
   })
 
   await test.step('recruitment notes how the mentor wants to be addressed', async () => {
