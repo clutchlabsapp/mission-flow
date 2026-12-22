@@ -6,7 +6,7 @@ import PluginConnections from './PluginConnections.vue'
 import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
 import { docs } from '../../help'
-import { refreshObjects } from '../../session'
+import { can, refreshObjects } from '../../session'
 
 interface Manifest {
   id: string
@@ -285,9 +285,9 @@ onMounted(load)
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
-  <PluginCatalog :busy="busy" :installed="plugins" @pick="pick" />
+  <PluginCatalog v-if="can('plugins')" :busy="busy" :installed="plugins" @pick="pick" />
 
-  <div ref="installCard" class="card"><div class="card-body">
+  <div v-if="can('plugins')" ref="installCard" class="card"><div class="card-body">
     <div class="section-title">
       Install a plugin from its address
       <HelpTip :text="`A plugin is a git repository with a mission-flow-plugin.json file. [How plugins work](${docs.plugins})`" label="Help for plugins" />
@@ -397,7 +397,7 @@ onMounted(load)
             </td>
             <td>
               <template v-for="(name, n) in p.objects" :key="name">
-                <router-link v-if="p.isActive" :to="`/admin/objects/${name}`">{{ name }}</router-link>
+                <router-link v-if="p.isActive && can('data')" :to="`/admin/objects/${name}`">{{ name }}</router-link>
                 <span v-else class="muted">{{ name }}</span><span v-if="n < p.objects.length - 1">, </span>
               </template>
             </td>
@@ -415,7 +415,8 @@ onMounted(load)
                   <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">Endpoints</button>
                   <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">Connections</button>
                 </template>
-                <template v-if="p.isActive">
+                <template v-if="!can('plugins')" />
+                <template v-else-if="p.isActive">
                   <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">Turn off</button>
                   <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">Turn on</button>
                   <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
@@ -453,10 +454,10 @@ onMounted(load)
                       Who else can open it. With no profile ticked, everyone signed in can. Administrators always can.
                     </p>
                     <label v-for="pr in profiles" :key="pr.id" class="form-check">
-                      <input class="form-check-input" type="checkbox" :value="pr.id" v-model="s.profiles" />
+                      <input class="form-check-input" type="checkbox" :value="pr.id" v-model="s.profiles" :disabled="!can('plugins')" />
                       {{ pr.name }}
                     </label>
-                    <div class="btn-row">
+                    <div v-if="can('plugins')" class="btn-row">
                       <button class="btn btn-primary" :disabled="busy" @click="saveScreen(p, s)">Save</button>
                     </div>
                   </template>

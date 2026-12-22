@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
+import { can } from '../../session'
 import { docs } from '../../help'
 
 // A plugin's endpoints: web addresses other systems call. Each starts off,
@@ -75,8 +76,10 @@ onMounted(() => attempt(load))
         {{ e.write ? 'It can also use the plugin\'s permissions to change records and send email.' : 'It only reads.' }}
       </div>
     </div>
+    <template v-if="can('plugins')">
     <button v-if="e.on" class="btn btn-outline-secondary" :disabled="busy" :aria-label="`Turn off ${e.title}`" @click="set(e, false)">Turn off</button>
     <button v-else class="btn btn-primary" :disabled="busy" :aria-label="`Turn on ${e.title}`" @click="set(e, true)">Turn on</button>
+    </template>
   </div>
 
   <div class="section-title">Recent calls</div>

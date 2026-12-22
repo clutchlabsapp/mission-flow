@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
+import { can } from '../../session'
 
 // A plugin's connections to outside services, such as a payment processor.
 // Saving keys asks for the admin's password and two-step code, and every
@@ -121,7 +122,7 @@ onMounted(() => step(load))
         <span v-else class="muted">Not set up. The plugin can't reach {{ c.hosts.join(', ') }} until keys are saved.</span>
       </p>
 
-      <div class="form-grid">
+      <div v-if="can('plugins')" class="form-grid">
         <div v-for="f in c.fields" :key="f.key" class="field">
           <label :for="`${c.id}-${f.key}`">{{ f.label }}<span v-if="f.optional" class="muted"> (optional)</span></label>
           <select v-if="f.options?.length" :id="`${c.id}-${f.key}`" class="form-select" v-model="values[c.id][f.key]">
@@ -155,7 +156,7 @@ onMounted(() => step(load))
         </div>
       </div>
 
-      <div class="btn-row">
+      <div v-if="can('plugins')" class="btn-row">
         <button class="btn btn-primary" :disabled="busy || !password || !code" @click="save(c)">Save keys</button>
         <button v-if="c.saved" class="btn btn-outline-danger" :disabled="busy" @click="remove(c)">Remove keys</button>
       </div>
@@ -169,7 +170,7 @@ onMounted(() => step(load))
       </div>
     </div>
 
-    <div v-if="list.length" class="confirm">
+    <div v-if="list.length && can('plugins')" class="confirm">
       <p class="muted small">
         Saving keys needs your password and a code from your two-step sign-in app. Every administrator is emailed when keys change.
       </p>
