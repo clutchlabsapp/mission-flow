@@ -69,7 +69,7 @@ export const COVERED_ROUTES = [
   'entries', 'form-entries', 'plugin-screen', 'help', 'account',
   'admin', 'admin-objects', 'admin-object', 'admin-layout',
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
-  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-jobs', 'admin-branding', 'admin-languages',
+  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-jobs', 'admin-branding', 'admin-languages', 'admin-translations', 'admin-translations-language',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
   'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer',
 ]
@@ -105,6 +105,7 @@ const PAGES: Page[] = [
   { path: '/admin/profiles', label: 'Profiles', keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
   { path: '/admin/branding', label: 'Branding', keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },
   { path: '/admin/languages', label: 'Languages', keywords: [...SETUP, 'language', 'languages', 'spanish', 'translation', 'translate', 'locale'], admin: true },
+  { path: '/admin/translations', label: 'Translations', keywords: [...SETUP, 'translations', 'words', 'wording', 'localize', 'localisation'], admin: true },
   { path: '/admin/email', label: 'Email', keywords: [...SETUP, 'mail', 'smtp', 'outbox', 'gmail', 'office 365'], admin: true },
   { path: '/admin/tokens', label: 'API Tokens', keywords: [...SETUP, 'tokens', 'api keys', 'integrations'], admin: true },
   { path: '/admin/forms', label: 'Forms', keywords: [...SETUP, 'public forms', 'surveys', 'sign up'], admin: true },

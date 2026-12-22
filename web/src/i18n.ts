@@ -21,6 +21,13 @@ const catalogs: Record<string, Catalog> = { en: english, es: spanish, fr: french
 let edits: Record<string, string> = {}
 let editsFor = ''
 
+// The words this build does not carry in its catalog: a plugin's text, an
+// object's labels and fields, which the server holds and the browser cannot
+// see until it asks. They arrive with the offered list, as the English they
+// are written from, so the coverage bar measures the whole set of words a
+// language would have to speak, not only the ones this app wrote.
+let inventory: Record<string, string> = {}
+
 /** What the person chose for themselves, which beats the browser's setting. */
 export const language = reactive<{ chosen: string | null; inUse: string }>({
   chosen: readStoredLanguage(),
@@ -50,14 +57,57 @@ export const paths = (catalog: Catalog, prefix = ''): string[] =>
   Object.entries(catalog).flatMap(([name, value]) =>
     typeof value === 'string' ? [`${prefix}${name}`] : paths(value, `${prefix}${name}.`))
 
-/** How far a language has come: the English labels it has words for, out of
- *  all of them. Words an administrator saved for this install count with the
- *  ones this build ships, since a person reading that language really does
- *  see them. The administrator's language screen draws this as a bar, so
- *  the work left in a language is visible while it is being written. */
+/** Every word a language would have to speak: the labels this build wrote,
+ *  and the words the server holds for plugins and objects. The second set is
+ *  only known once the language list has been read, so a screen opened before
+ *  that measures the smaller set rather than nothing. */
+export function known(): string[] {
+  const all = new Set(paths(english))
+  for (const key in inventory) all.add(key)
+  return [...all]
+}
+
+/** Every word a catalog holds, keyed as `nav.page.home`: the shape the server
+ *  keeps its saved words in, and the shape a translations screen lists. */
+export function flatten(catalog: Catalog, prefix = ''): Record<string, string> {
+  const words: Record<string, string> = {}
+  for (const [name, value] of Object.entries(catalog)) {
+    if (typeof value === 'string') words[`${prefix}${name}`] = value
+    else Object.assign(words, flatten(value, `${prefix}${name}.`))
+  }
+  return words
+}
+
+/** Does the language in use have a shipped word for a key? A word the app
+ *  carries in itself is not something the server knows about, and a translations
+ *  screen has to tell it apart from a hole. */
+export function shipped(key: string) {
+  const words = catalogs[language.inUse]
+  if (!words) return false
+  let value: unknown = words
+  for (const part of key.split('.')) {
+    if (!value || typeof value !== 'object') return false
+    value = (value as Record<string, unknown>)[part]
+  }
+  return typeof value === 'string'
+}
+
+/** The English an administrator is translating from: what this build wrote
+ *  for each of its own keys, and what the server says for the words it holds.
+ *  A translations screen shows both sets side by side, since neither is
+ *  something the other can see. */
+export function englishWords(): Record<string, string> {
+  return { ...flatten(english), ...inventory }
+}
+
+/** How far a language has come: the words it has, out of all of them. Words
+ *  an administrator saved for this install count with the ones this build
+ *  ships, since a person reading that language really does see them. The
+ *  administrator's language screen draws this as a bar, so the work left in
+ *  a language is visible while it is being written. */
 export function progress(code: string): { done: number; total: number } {
   const catalog = catalogs[code]
-  const all = paths(english)
+  const all = known()
   if (!catalog) return { done: 0, total: all.length }
   const saved = editsFor === code ? edits : {}
   return {
@@ -131,9 +181,14 @@ export async function sync() {
       default: string
       offered: OfferedLanguage[]
       words?: Record<string, string>
+      inventory?: Record<string, string>
     }>('/languages')
     offered.default = listed.default ?? ''
     offered.languages = listed.offered ?? []
+    // The words this build cannot see for itself: an install's plugins and
+    // objects. They arrive whatever language was asked for, since they are
+    // the English they are written from.
+    inventory = listed.inventory ?? {}
     // Held with the language they were asked for: a language this page later
     // settles on without reading again falls back to the words this build
     // ships, rather than wearing another language's edits.

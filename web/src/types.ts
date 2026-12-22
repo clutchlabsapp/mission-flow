@@ -344,6 +344,24 @@ export interface OfferedLanguage {
   enabled: boolean
 }
 
+/** One word of the interface as an administrator has rewritten it: the text
+ *  they typed, the English it was translated from, and whether they have
+ *  checked it themselves. The English is kept so a word the app has since
+ *  changed can be shown as out of date rather than quietly wrong. */
+export interface TranslationRow {
+  key: string
+  text: string
+  source: string
+  reviewed: boolean
+}
+
+/** One language's words as the server knows them: the English everything
+ *  here is translated from, and what has been saved over it. */
+export interface TranslationWords {
+  source: { key: string; text: string }[]
+  saved: TranslationRow[]
+}
+
 /** The signed-in person's two-step sign-in. */
 export interface MfaStatus {
   /** False on a server without ENCRYPTION_KEY: it cannot be set up. */
