@@ -6,7 +6,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../api'
 import HomeBlockCard from '../components/HomeBlockCard.vue'
 import { layoutColumns } from '../home'
-import { session } from '../session'
+import { can, session } from '../session'
 import type { HomeOut } from '../types'
 
 const route = useRoute()
@@ -44,7 +44,7 @@ watch(preview, load, { immediate: true })
     </div>
     <div class="page-header">
       <h1>{{ home.name }}</h1>
-      <router-link v-if="session.user?.isAdmin && !preview" class="btn btn-outline-secondary" :to="`/admin/home-pages/${home.id}`">
+      <router-link v-if="can('look') && !preview" class="btn btn-outline-secondary" :to="`/admin/home-pages/${home.id}`">
         Edit page
       </router-link>
     </div>
@@ -59,7 +59,7 @@ watch(preview, load, { immediate: true })
   <template v-else-if="loaded && !error">
     <div class="page-header">
       <h1>Welcome, {{ session.user?.name }}</h1>
-      <router-link v-if="session.user?.isAdmin" class="btn btn-outline-secondary" to="/admin/home-pages">Set up home pages</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages">Set up home pages</router-link>
     </div>
     <div class="grid cols-3">
       <router-link v-for="o in objects" :key="o.apiName" class="card card-body" :to="`/o/${o.apiName}`">

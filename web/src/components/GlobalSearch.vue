@@ -60,6 +60,7 @@ const searchesRecords = computed(() => !actionsOnly.value && (query.value.length
 
 const inputs = computed<Inputs>(() => ({
   isAdmin: !!session.user?.isAdmin,
+  adminTypes: session.permissions?.adminTypes ?? [],
   desktop: desktop.on,
   objects: session.objects,
   screens: session.screens,

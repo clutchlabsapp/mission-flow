@@ -1,3 +1,5 @@
+import type { AdminType } from './adminTypes'
+
 export type FieldType =
   | 'text' | 'textarea' | 'email' | 'phone' | 'url'
   | 'number' | 'currency' | 'percent'
@@ -323,6 +325,8 @@ export interface UserPublic {
   email: string
   name: string
   isAdmin: boolean
+  /** Holds an admin permission type: only Profiles may change them. */
+  holdsAdmin?: boolean
   isActive: boolean
   profileID?: string | null
   profileName?: string | null
@@ -370,6 +374,8 @@ export interface PermissionSet {
   fields: Record<string, FieldAccess>
   /** Give back payments made on forms whose entries they see. */
   refundPayments?: boolean
+  /** The parts of Setup the profile opens. */
+  adminTypes?: AdminType[]
 }
 
 export type ThemeMode = 'light' | 'dark' | 'system'
