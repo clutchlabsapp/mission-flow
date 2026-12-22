@@ -15,7 +15,7 @@ import (
 func (a *App) layoutRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/layouts", a.adminLayouts)
 	router.Handle("GET /api/admin/layouts/{object}", a.adminLayout)
-	router.Handle("PUT /api/admin/layouts/{object}", a.saveLayout)
+	router.Handle("PUT /api/admin/layouts/{object}", a.together((*App).saveLayout))
 }
 
 func (a *App) adminLayouts(r *http.Request) (any, error) {

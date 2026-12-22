@@ -48,9 +48,7 @@ var standardUser = &auth.Context{UserID: adaID, Permissions: meta.PermissionSet{
 func getAs(t *testing.T, a *App, caller *auth.Context, path string, into any) int {
 	t.Helper()
 	r := auth.With(httptest.NewRequest("GET", path, nil), caller)
-	w := httptest.NewRecorder()
-	// Past Authenticate, which would replace the caller set here.
-	a.router().ServeHTTP(w, r)
+	w := serve(t, a, r)
 	if into != nil && w.Code == http.StatusOK {
 		if err := json.Unmarshal(w.Body.Bytes(), into); err != nil {
 			t.Fatal(err)

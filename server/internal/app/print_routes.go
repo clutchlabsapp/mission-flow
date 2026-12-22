@@ -10,6 +10,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/document"
 	"github.com/clutchlabsapp/mission-flow/server/internal/document/pdf"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
@@ -152,8 +153,14 @@ func (a *App) saveEntryPDF(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	attached, err := a.newRecordService(caller).Attach(r.Context(), *schema, input.RecordID,
-		records.Upload{Bytes: data, Filename: entryFilename(*f, *e), DeclaredType: "application/pdf"})
+	var attached records.Attached
+	err = a.DB.InTx(r.Context(), func(d *db.DB) error {
+		service := a.newRecordService(caller)
+		service.DB = d
+		attached, err = service.Attach(r.Context(), *schema, input.RecordID,
+			records.Upload{Bytes: data, Filename: entryFilename(*f, *e), DeclaredType: "application/pdf"})
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -168,22 +175,30 @@ func (a *App) saveEntryPDF(r *http.Request) (any, error) {
 
 // formLabels names lookup answers the way the form showed them to the
 // person filling it in, so a PDF sent to them tells them nothing new.
-func (a *App) formLabels(ctx context.Context, f forms.Form, e forms.Entry) map[string]string {
+func (a *App) formLabels(ctx context.Context, f forms.Form, e forms.Entry) (map[string]string, error) {
 	labels := map[string]string{}
 	reader := a.lookupReader()
 	for _, p := range f.Definition.Pickers() {
 		schema, err := a.lookupSchema(ctx, p)
-		if err != nil {
+		if api.IsAbort(err) {
 			continue
+		}
+		if err != nil {
+			return nil, err
 		}
 		for _, c := range picks(p, e.Data) {
 			if labels[c.id] != "" {
 				continue
 			}
-			if record, err := reader.Get(ctx, schema, c.id); err == nil {
-				labels[c.id] = choiceLabel(p, schema, record)
+			record, err := reader.Get(ctx, schema, c.id)
+			if api.IsAbort(err) {
+				continue
 			}
+			if err != nil {
+				return nil, err
+			}
+			labels[c.id] = choiceLabel(p, schema, record)
 		}
 	}
-	return labels
+	return labels, nil
 }

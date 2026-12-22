@@ -3,6 +3,7 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 )
@@ -68,4 +69,18 @@ func describe(err error, release bool) (int, errorBody) {
 		body.Reason = err.Error()
 	}
 	return http.StatusInternalServerError, body
+}
+
+// IsNotFound is whether an error says the thing asked for doesn't exist,
+// rather than that looking for it failed.
+func IsNotFound(err error) bool {
+	var abort Abort
+	return errors.As(err, &abort) && abort.Status == http.StatusNotFound
+}
+
+// IsAbort is whether an error is an answer for the caller, such as "not
+// found" or "not allowed", rather than something going wrong.
+func IsAbort(err error) bool {
+	var abort Abort
+	return errors.As(err, &abort)
 }

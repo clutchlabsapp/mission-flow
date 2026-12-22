@@ -185,7 +185,7 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 	if by != nil {
 		editor = d.ID(*by)
 	}
-	return inTx(ctx, d, func(tx *sql.Tx) error {
+	return inTx(ctx, d, func(tx *db.Tx) error {
 		if p.ID != "" {
 			_, err := tx.ExecContext(ctx, `UPDATE help_pages SET slug = $1, title = $2, body = $3, admin_only = $4,
 				updated_at = $5, updated_by = $6 WHERE id = $7`,
@@ -202,7 +202,7 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 	})
 }
 
-func insert(ctx context.Context, tx *sql.Tx, d *db.DB, p Page, editor any, now time.Time) error {
+func insert(ctx context.Context, tx *db.Tx, d *db.DB, p Page, editor any, now time.Time) error {
 	var parent, source, hash any
 	if p.ParentID != nil {
 		parent = d.ID(*p.ParentID)
@@ -216,7 +216,7 @@ func insert(ctx context.Context, tx *sql.Tx, d *db.DB, p Page, editor any, now t
 	return err
 }
 
-func siblingCount(ctx context.Context, tx *sql.Tx, d *db.DB, parent *string) (int, error) {
+func siblingCount(ctx context.Context, tx *db.Tx, d *db.DB, parent *string) (int, error) {
 	var count int
 	var err error
 	if parent == nil {
@@ -247,7 +247,7 @@ func Move(ctx context.Context, d *db.DB, p *Page, parent *string, position int) 
 	}
 	position = min(max(position, 0), len(siblings))
 	siblings = slices.Insert(siblings, position, p.ID)
-	err = inTx(ctx, d, func(tx *sql.Tx) error {
+	err = inTx(ctx, d, func(tx *db.Tx) error {
 		var parentArg any
 		if parent != nil {
 			parentArg = d.ID(*parent)
@@ -311,7 +311,7 @@ func Reset(ctx context.Context, d *db.DB, p *Page, shipped Shipped, by *string) 
 	return err
 }
 
-func inTx(ctx context.Context, d *db.DB, body func(*sql.Tx) error) error {
+func inTx(ctx context.Context, d *db.DB, body func(*db.Tx) error) error {
 	tx, err := d.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err

@@ -2,7 +2,6 @@ package forms
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"time"
 
@@ -33,7 +32,7 @@ func EventData(form Form, entry Entry) meta.Data {
 	}
 }
 
-func feed(ctx context.Context, tx *sql.Tx, d *db.DB, kind change, form Form, entry Entry, actor auth.Actor, prior meta.Data) error {
+func feed(ctx context.Context, tx *db.Tx, d *db.DB, kind change, form Form, entry Entry, actor auth.Actor, prior meta.Data) error {
 	data, err := json.Marshal(EventData(form, entry))
 	if err != nil {
 		return err

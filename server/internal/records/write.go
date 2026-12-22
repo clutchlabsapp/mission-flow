@@ -2,7 +2,6 @@ package records
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net/http"
 	"strings"
@@ -24,7 +23,7 @@ import (
 // later than that is stepped over. Nothing here can stop a slow write, but
 // one that outruns the window is logged, because the remedy (a longer
 // EVENT_LAG_SECONDS) is the operator's.
-func (s *Service) Write(ctx context.Context, what string, body func(tx *sql.Tx) error) error {
+func (s *Service) Write(ctx context.Context, what string, body func(tx *db.Tx) error) error {
 	started := time.Now()
 	tx, err := s.DB.Write.BeginTx(ctx, nil)
 	if err != nil {
@@ -61,7 +60,7 @@ func (s *Service) writable(schema meta.ObjectSchema, input meta.Data) meta.Data 
 // administrator may give it an owner other than themselves.
 func (s *Service) Create(ctx context.Context, schema meta.ObjectSchema, input meta.Data, ownerID *string) (Record, error) {
 	var id string
-	err := s.Write(ctx, "create on "+schema.APIName, func(tx *sql.Tx) error {
+	err := s.Write(ctx, "create on "+schema.APIName, func(tx *db.Tx) error {
 		var err error
 		id, err = s.CreateIn(ctx, tx, schema, input, ownerID)
 		return err
@@ -129,7 +128,7 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 // Update changes the fields given and leaves the rest. An administrator or
 // a modifyAll holder may also reassign the record.
 func (s *Service) Update(ctx context.Context, schema meta.ObjectSchema, id string, input meta.Data, ownerID *string) (Record, error) {
-	err := s.Write(ctx, "save on "+schema.APIName, func(tx *sql.Tx) error {
+	err := s.Write(ctx, "save on "+schema.APIName, func(tx *db.Tx) error {
 		return s.UpdateIn(ctx, tx, schema, id, input, ownerID)
 	})
 	if err != nil {

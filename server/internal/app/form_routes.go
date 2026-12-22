@@ -2,12 +2,12 @@ package app
 
 import (
 	"context"
-	"database/sql"
 	"net/http"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -184,7 +184,7 @@ func (a *App) updateForm(r *http.Request) (any, error) {
 	// Entries already in follow a field switched to encrypted or back, in
 	// the same transaction as the form.
 	encrypt, decrypt := forms.Toggled(previous, f.Definition)
-	reseal := func(tx *sql.Tx) error {
+	reseal := func(tx *db.Tx) error {
 		_, err := forms.Reseal(r.Context(), tx, a.DB, a.Cipher, f.ID, encrypt, decrypt)
 		return err
 	}
@@ -344,7 +344,11 @@ func (a *App) confirmEntry(ctx context.Context, f forms.Form, entry forms.Entry,
 	m := email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: to,
 		Subject: c.Subject, Body: c.Body, FormID: &f.ID, EntryID: &entry.ID}
 	if c.AttachPDF {
-		data, err := a.printEntries(ctx, f, []forms.Entry{entry}, a.formLabels(ctx, f, entry))
+		labels, err := a.formLabels(ctx, f, entry)
+		var data []byte
+		if err == nil {
+			data, err = a.printEntries(ctx, f, []forms.Entry{entry}, labels)
+		}
 		if err != nil {
 			a.Log.Error("form confirmation's PDF not made; sending it without", "form", f.Slug, "error", err)
 		} else {

@@ -59,7 +59,9 @@ func (a *App) navigation(r *http.Request) (any, error) {
 		return nil, err
 	}
 	for _, v := range views {
-		if a.viewReadable(ctx, v.Definition, caller) && viewVisible(v, caller) {
+		if open, err := a.canOpenView(ctx, &v, caller); err != nil {
+			return nil, err
+		} else if open {
 			out.Views = append(out.Views, navigationItem{
 				ID: v.ID, Name: v.Name, ObjectAPIName: v.ObjectAPIName, CanEdit: summarizeView(v, caller).CanEdit,
 			})

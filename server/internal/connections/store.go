@@ -278,7 +278,7 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 
 // Rekey seals every connection's keys again under the current key, inside
 // the caller's transaction, and counts the connections it rewrote.
-func Rekey(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
+func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT id, plugin_id, connection_id, secrets FROM plugin_connections`)
 	if err != nil {
 		return 0, err

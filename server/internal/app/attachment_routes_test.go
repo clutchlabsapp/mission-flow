@@ -26,8 +26,7 @@ func upload(t *testing.T, a *App, caller *auth.Context, path, filename, content,
 	form.Close()
 	r := httptest.NewRequest("POST", path, &body)
 	r.Header.Set("Content-Type", form.FormDataContentType())
-	w := httptest.NewRecorder()
-	a.router().ServeHTTP(w, auth.With(r, caller))
+	w := serve(t, a, auth.With(r, caller))
 	return w
 }
 
@@ -68,8 +67,7 @@ func TestFilesCanBeUploadedListedDownloadedAndRemoved(t *testing.T) {
 	}
 	r := auth.With(httptest.NewRequest("GET", "/api/files/"+attached.FileID, nil), admin)
 	r.Header.Set("If-None-Match", h.Get("ETag"))
-	w = httptest.NewRecorder()
-	a.router().ServeHTTP(w, r)
+	w = serve(t, a, r)
 	if w.Code != http.StatusNotModified || w.Body.Len() != 0 {
 		t.Errorf("cached = %d", w.Code)
 	}

@@ -54,7 +54,7 @@ func Sync(ctx context.Context, d *db.DB, shipped []Shipped) (Synced, error) {
 		return done, err
 	}
 	now := time.Now()
-	err = inTx(ctx, d, func(tx *sql.Tx) error {
+	err = inTx(ctx, d, func(tx *db.Tx) error {
 		for _, s := range shipped {
 			page, found := bySource[s.Source]
 			if found {

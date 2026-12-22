@@ -4,7 +4,6 @@ package migrate
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"time"
 
@@ -20,7 +19,7 @@ type Migration struct {
 
 // Tx is one migration's transaction: it runs whole or not at all.
 type Tx struct {
-	*sql.Tx
+	*db.Tx
 	DB *db.DB
 }
 

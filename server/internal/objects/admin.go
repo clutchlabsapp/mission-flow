@@ -105,6 +105,17 @@ func (a Admin) others(ctx context.Context, apiName string) ([]meta.ObjectSchema,
 // Create saves a new object, with its indexes, search entries and default
 // view.
 func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
+	return a.together(ctx, func(a Admin) error { return a.create(ctx, schema) })
+}
+
+// together runs an action's saves as one, all kept or none.
+func (a Admin) together(ctx context.Context, action func(a Admin) error) error {
+	return a.DB.InTx(ctx, func(d *db.DB) error {
+		return action(Admin{DB: d, Cipher: a.Cipher, Log: a.Log})
+	})
+}
+
+func (a Admin) create(ctx context.Context, schema meta.ObjectSchema) error {
 	others, err := a.others(ctx, schema.APIName)
 	if err != nil {
 		return err
@@ -121,6 +132,8 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 	}
 	if _, err := a.Find(ctx, schema.APIName); err == nil {
 		return api.Fail(http.StatusConflict, fmt.Sprintf("An object named '%s' already exists", schema.APIName))
+	} else if !api.IsNotFound(err) {
+		return err
 	}
 	encoded, err := json.Marshal(schema)
 	if err != nil {
@@ -144,7 +157,15 @@ func (a Admin) Create(ctx context.Context, schema meta.ObjectSchema) error {
 // has its stored values converted in the same transaction as the schema,
 // so the two never disagree about what is stored. It returns what changed,
 // for the audit log.
-func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (changed map[string]any, err error) {
+	err = a.together(ctx, func(a Admin) error {
+		changed, err = a.update(ctx, schema)
+		return err
+	})
+	return changed, err
+}
+
+func (a Admin) update(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
 	found, err := a.Find(ctx, schema.APIName)
 	if err != nil {
 		return nil, err
@@ -259,12 +280,22 @@ func (a Admin) listOnParents(ctx context.Context, previous *meta.ObjectSchema, s
 	return nil
 }
 
+// syncIndexes brings an object's indexes in line once its save is
+// committed: Postgres can't build them inside a transaction. Indexes only
+// make searches faster, and Reindex builds any that are missing, so failing
+// to is logged and does not undo the save.
+func (a Admin) syncIndexes(ctx context.Context, schema meta.ObjectSchema, active bool) {
+	a.DB.AfterCommit(func(d *db.DB) {
+		if _, err := SyncIndexes(ctx, d, schema, active, a.Log); err != nil {
+			a.Log.Warn("could not check an object's indexes", "object", schema.APIName, "error", err)
+		}
+	})
+}
+
 // afterSave brings indexes and search in line with the schema, and makes
 // sure the object has a list view to open on.
 func (a Admin) afterSave(ctx context.Context, schema meta.ObjectSchema) error {
-	if _, err := SyncIndexes(ctx, a.DB, schema, true, a.Log); err != nil {
-		return err
-	}
+	a.syncIndexes(ctx, schema, true)
 	if err := (records.SearchIndex{Flavor: a.DB.Flavor}).Rebuild(ctx, a.DB.Write, schema); err != nil {
 		return err
 	}
@@ -274,6 +305,10 @@ func (a Admin) afterSave(ctx context.Context, schema meta.ObjectSchema) error {
 // Deactivate hides an object rather than dropping it, so its records stay
 // recoverable. An object other objects look up cannot go.
 func (a Admin) Deactivate(ctx context.Context, apiName string) error {
+	return a.together(ctx, func(a Admin) error { return a.deactivate(ctx, apiName) })
+}
+
+func (a Admin) deactivate(ctx context.Context, apiName string) error {
 	found, err := a.Find(ctx, apiName)
 	if err != nil {
 		return err
@@ -302,8 +337,8 @@ func (a Admin) Deactivate(ctx context.Context, apiName string) error {
 		return err
 	}
 	// Nothing queries an inactive object, so its indexes are dead weight.
-	_, err = SyncIndexes(ctx, a.DB, found.Schema, false, a.Log)
-	return err
+	a.syncIndexes(ctx, found.Schema, false)
+	return nil
 }
 
 // Erase deletes an object for good: its definition, layouts, list views
@@ -311,7 +346,18 @@ func (a Admin) Deactivate(ctx context.Context, apiName string) error {
 // record with what hangs off it. Nothing can bring it back. An object
 // another object looks up, active or not, cannot be erased. It returns how
 // many records went.
-func (a Admin) Erase(ctx context.Context, apiName string) (int, error) {
+func (a Admin) Erase(ctx context.Context, apiName string) (erased int, err error) {
+	err = a.together(ctx, func(a Admin) error {
+		erased, err = a.erase(ctx, apiName)
+		return err
+	})
+	if err != nil {
+		return 0, err
+	}
+	return erased, nil
+}
+
+func (a Admin) erase(ctx context.Context, apiName string) (int, error) {
 	found, err := a.Find(ctx, apiName)
 	if err != nil {
 		return 0, err
@@ -342,15 +388,16 @@ func (a Admin) Erase(ctx context.Context, apiName string) (int, error) {
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
 	if len(dependents) > 0 {
 		return 0, api.Fail(http.StatusConflict, strings.Join(dependents, ", ")+" still reference this object")
 	}
 	if counting := RollupsCounting(apiName, others); len(counting) > 0 {
 		return 0, api.Fail(http.StatusConflict, strings.Join(counting, ", ")+" still count these records")
 	}
-	if _, err := SyncIndexes(ctx, a.DB, found.Schema, false, a.Log); err != nil {
-		return 0, err
-	}
+	a.syncIndexes(ctx, found.Schema, false)
 	views, err := store.Views(ctx, a.DB, apiName)
 	if err != nil {
 		return 0, err
@@ -412,7 +459,15 @@ func (a Admin) dropTiles(ctx context.Context, gone map[string]bool) error {
 
 // Restore brings back an inactive object with the definition given, and its
 // records with it. If the definition cannot be saved, it stays inactive.
-func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (changed map[string]any, err error) {
+	err = a.together(ctx, func(a Admin) error {
+		changed, err = a.restore(ctx, schema)
+		return err
+	})
+	return changed, err
+}
+
+func (a Admin) restore(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
 	found, err := a.Find(ctx, schema.APIName)
 	if err != nil {
 		return nil, err
@@ -420,19 +475,12 @@ func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (map[strin
 	if found.IsActive {
 		return nil, api.Fail(http.StatusConflict, fmt.Sprintf("'%s' is already active", schema.APIName))
 	}
-	setActive := func(active bool) error {
-		_, err := a.DB.Write.ExecContext(ctx, `UPDATE object_definitions SET is_active = $1, updated_at = $2 WHERE api_name = $3`,
-			active, a.DB.Time(time.Now()), schema.APIName)
-		return err
-	}
-	if err := setActive(true); err != nil {
+	if _, err := a.DB.Write.ExecContext(ctx, `UPDATE object_definitions SET is_active = $1, updated_at = $2 WHERE api_name = $3`,
+		true, a.DB.Time(time.Now()), schema.APIName); err != nil {
 		return nil, err
 	}
-	detail, err := a.Update(ctx, schema)
+	detail, err := a.update(ctx, schema)
 	if err != nil {
-		if undo := setActive(false); undo != nil {
-			return nil, errors.Join(err, undo)
-		}
 		return nil, err
 	}
 	// Its roll-ups missed whatever changed while it was out of use.

@@ -60,7 +60,7 @@ func mfaApp(t *testing.T) (*App, http.Handler) {
 	a := testApp(t, config.Config{SessionTTLDays: 14})
 	hash, _ := bcrypt.GenerateFromPassword([]byte(adaPassword), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
-	return a, a.Handler()
+	return a, outer(t, a)
 }
 
 func signIn(t *testing.T, handler http.Handler) (*http.Cookie, map[string]string) {

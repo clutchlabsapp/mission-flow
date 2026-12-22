@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -27,7 +28,7 @@ func (a *App) mfaRoutes(router *api.Router) {
 	router.HandleWriter("POST /api/auth/mfa/confirm", a.confirmMFA)
 	router.Handle("POST /api/auth/mfa/disable", a.disableMFA)
 	router.Handle("POST /api/auth/mfa/recovery-codes", a.renewRecoveryCodes)
-	router.Handle("POST /api/admin/users/{id}/reset-mfa", a.resetUserMFA)
+	router.Handle("POST /api/admin/users/{id}/reset-mfa", a.together((*App).resetUserMFA))
 }
 
 // mfaChallengeResponse is the password step's answer when a code is needed.
@@ -305,34 +306,49 @@ func (a *App) confirmMFA(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, api.Fail(http.StatusBadRequest, "That code is not right. Check the time on your phone and try the newest code")
 	}
 	codes, hashes := mfa.NewRecoveryCodes()
-	if err := store.EnableMFA(ctx, a.DB, user.ID, stored.Pending, step, hashes); errors.Is(err, store.ErrMFAChanged) {
+	response := confirmResponse{RecoveryCodes: codes}
+	// All or nothing: were it left on after an error, the person would never
+	// have seen their recovery codes.
+	err = a.DB.InTx(ctx, func(d *db.DB) error {
+		return a.on(d).turnOnMFA(w, r, user, viaTicket, func() error {
+			return store.EnableMFA(ctx, d, user.ID, stored.Pending, step, hashes)
+		})
+	})
+	if errors.Is(err, store.ErrMFAChanged) {
 		return nil, api.Fail(http.StatusConflict, "Two-step sign-in was set up again elsewhere. Start again")
-	} else if err != nil {
+	}
+	if err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditMFAEnabled, AuditOptions{ActorEmail: user.Email, Target: "user", TargetID: user.ID,
 		Detail: map[string]any{"replaced": stored.Enabled()}})
-	response := confirmResponse{RecoveryCodes: codes}
 	if viaTicket {
-		if err := store.DeleteUserSessions(ctx, a.DB, user.ID); err != nil {
-			return nil, err
-		}
-		if _, err := a.startSession(w, r, user); err != nil {
-			return nil, err
-		}
 		public := user.Public()
 		public.MFAEnabled = true
 		response.User = &public
-		return response, nil
-	}
-	// Signed in already: keep this session, end the rest, so one stolen
-	// before does not outlive the change.
-	if cookie, err := r.Cookie(auth.CookieName); err == nil {
-		if err := store.DeleteOtherSessions(ctx, a.DB, user.ID, cookie.Value); err != nil {
-			return nil, err
-		}
 	}
 	return response, nil
+}
+
+// turnOnMFA saves two-step sign-in and ends the sessions from before it.
+// Someone signing in gets a new one; someone signed in already keeps
+// theirs, so one stolen before does not outlive the change.
+func (a *App) turnOnMFA(w http.ResponseWriter, r *http.Request, user *store.User, signingIn bool, save func() error) error {
+	if err := save(); err != nil {
+		return err
+	}
+	if signingIn {
+		if err := store.DeleteUserSessions(r.Context(), a.DB, user.ID); err != nil {
+			return err
+		}
+		_, err := a.startSession(w, r, user)
+		return err
+	}
+	cookie, err := r.Cookie(auth.CookieName)
+	if err != nil {
+		return nil
+	}
+	return store.DeleteOtherSessions(r.Context(), a.DB, user.ID, cookie.Value)
 }
 
 // disableMFA turns the user's own two-step sign-in off, unless their

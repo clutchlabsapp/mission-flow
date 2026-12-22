@@ -2,7 +2,6 @@ package records
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -144,7 +143,7 @@ func (s *Service) Restore(ctx context.Context, batch string) (int, error) {
 		return 0, err
 	}
 	count := 0
-	err := s.Write(ctx, "restore", func(tx *sql.Tx) error {
+	err := s.Write(ctx, "restore", func(tx *db.Tx) error {
 		rows, err := s.batch(ctx, tx, batch)
 		if err != nil {
 			return err
@@ -213,7 +212,7 @@ func (s *Service) Purge(ctx context.Context, batch string) (int, error) {
 		return 0, err
 	}
 	count := 0
-	err := s.Write(ctx, "purge", func(tx *sql.Tx) error {
+	err := s.Write(ctx, "purge", func(tx *db.Tx) error {
 		rows, err := s.batch(ctx, tx, batch)
 		if err != nil {
 			return err

@@ -14,8 +14,8 @@ import (
 // API tokens, the bearer credentials integrations use, for administrators.
 func (a *App) tokenRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/tokens", a.adminTokens)
-	router.Handle("POST /api/admin/tokens", a.createToken)
-	router.Handle("PATCH /api/admin/tokens/{id}", a.updateToken)
+	router.Handle("POST /api/admin/tokens", a.together((*App).createToken))
+	router.Handle("PATCH /api/admin/tokens/{id}", a.together((*App).updateToken))
 	router.Handle("DELETE /api/admin/tokens/{id}", a.revokeToken)
 }
 

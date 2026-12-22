@@ -287,6 +287,8 @@ func TestThePluginCatalog(t *testing.T) {
 	seedAda(t, a, "x")
 	source := &fakePlugins{commit: strings.Repeat("a", 40)}
 	a.PluginSource = source
+	holdReplays = true
+	defer func() { holdReplays = false }()
 	fetched, text, failure := 0, catalogYAML, error(nil)
 	a.FetchCatalog = func(context.Context, string) ([]byte, error) { fetched++; return []byte(text), failure }
 	admin := &auth.Context{UserID: adaID, IsAdmin: true}
@@ -340,6 +342,10 @@ func TestThePluginCatalog(t *testing.T) {
 	if got := list("?refresh=true").Plugins[0]; got.Taken == "" || got.Installed != "" {
 		t.Errorf("another plugin with the same id = %+v", got)
 	}
+
+	holdReplays, fetched = false, 3
+	list("?refresh=true")
+	holdReplays, fetched = true, 4
 
 	a.Config.PluginCatalogURL = ""
 	if got := list("?refresh=true"); !got.Off || fetched != 4 {

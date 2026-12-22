@@ -16,10 +16,10 @@ import (
 // Defining objects, for administrators.
 func (a *App) objectRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/objects", a.adminObjects)
-	router.Handle("POST /api/admin/objects", a.createObject)
+	router.Handle("POST /api/admin/objects", a.together((*App).createObject))
 	router.Handle("GET /api/admin/objects/{object}", a.adminObject)
-	router.Handle("PUT /api/admin/objects/{object}", a.updateObject)
-	router.Handle("DELETE /api/admin/objects/{object}", a.deactivateObject)
+	router.Handle("PUT /api/admin/objects/{object}", a.together((*App).updateObject))
+	router.Handle("DELETE /api/admin/objects/{object}", a.together((*App).deactivateObject))
 	router.Handle("POST /api/admin/objects/validate-formula", a.validateFormula)
 	router.Handle("POST /api/admin/objects/{object}/reindex", a.reindexObject)
 	router.Handle("POST /api/admin/objects/{object}/fields/{field}/recount", a.recountRollup)

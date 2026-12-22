@@ -17,7 +17,7 @@ import (
 // Files on records: list, upload, remove, and download.
 func (a *App) attachmentRoutes(router *api.Router) {
 	router.Handle("GET /api/records/{object}/{id}/attachments", a.listAttachments)
-	router.Handle("POST /api/records/{object}/{id}/attachments", a.uploadAttachment)
+	router.Handle("POST /api/records/{object}/{id}/attachments", a.together((*App).uploadAttachment))
 	router.Handle("DELETE /api/records/{object}/{id}/attachments/{attachmentId}", a.detachAttachment)
 	router.HandleWriter("GET /api/files/{fileId}", a.downloadFile)
 }

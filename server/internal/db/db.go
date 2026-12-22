@@ -36,8 +36,10 @@ const DefaultURL = "sqlite://mission-flow.sqlite"
 // are the same pool.
 type DB struct {
 	Flavor Flavor
-	Read   *sql.DB
-	Write  *sql.DB
+	Read   *Pool
+	Write  *Pool
+	// after is what waits for the transaction to commit, inside InTx.
+	after *[]func(*DB)
 }
 
 // SQLitePath is the file a SQLite URL points at, or "" when the URL is not
@@ -86,27 +88,33 @@ func SQLiteURI(path string) string {
 	return (&url.URL{Scheme: "file", Path: slashed}).String()
 }
 
-func openSQLite(ctx context.Context, path string) (*DB, error) {
-	if err := requireWritableFolder(path); err != nil {
-		return nil, err
-	}
+// SQLiteDSNs are the connection strings for a file's reading and writing
+// pools. A writer takes its lock as its transaction begins.
+func SQLiteDSNs(path string) (read, write string) {
 	query := url.Values{}
 	for _, pragma := range sqlitePragmas {
 		query.Add("_pragma", pragma)
 	}
-	dsn := SQLiteURI(path) + "?" + query.Encode()
+	read = SQLiteURI(path) + "?" + query.Encode()
+	return read, read + "&_txlock=immediate"
+}
 
-	write, err := sql.Open("sqlite", dsn+"&_txlock=immediate")
+func openSQLite(ctx context.Context, path string) (*DB, error) {
+	if err := requireWritableFolder(path); err != nil {
+		return nil, err
+	}
+	readDSN, writeDSN := SQLiteDSNs(path)
+	write, err := sql.Open("sqlite", writeDSN)
 	if err != nil {
 		return nil, err
 	}
 	write.SetMaxOpenConns(1)
-	read, err := sql.Open("sqlite", dsn)
+	read, err := sql.Open("sqlite", readDSN)
 	if err != nil {
 		write.Close()
 		return nil, err
 	}
-	d := &DB{Flavor: SQLite, Read: read, Write: write}
+	d := &DB{Flavor: SQLite, Read: &Pool{DB: read}, Write: &Pool{DB: write}}
 	// The writer connects first, so WAL is switched on before any reader opens.
 	if err := write.PingContext(ctx); err != nil {
 		d.Close()
@@ -124,7 +132,8 @@ func openPostgres(ctx context.Context, databaseURL string) (*DB, error) {
 		pool.Close()
 		return nil, fmt.Errorf("connecting to Postgres: %w", err)
 	}
-	return &DB{Flavor: Postgres, Read: pool, Write: pool}, nil
+	both := &Pool{DB: pool}
+	return &DB{Flavor: Postgres, Read: both, Write: both}, nil
 }
 
 // requireWritableFolder fails with a plain explanation when SQLite could not

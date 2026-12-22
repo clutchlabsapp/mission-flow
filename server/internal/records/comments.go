@@ -2,7 +2,6 @@ package records
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -149,7 +148,7 @@ func (s *Service) PostComment(ctx context.Context, schema meta.ObjectSchema, rec
 		body = relabel(body, mention, *label)
 	}
 	id := db.NewID()
-	err = s.Write(ctx, "comment", func(tx *sql.Tx) error {
+	err = s.Write(ctx, "comment", func(tx *db.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO record_comments (id, object_api_name, record_id, body, author_id, created_at)
 			VALUES ($1, $2, $3, $4, $5, $6)`, s.DB.Flavor.ID(id), schema.APIName, s.DB.Flavor.ID(record.ID), body,
 			s.DB.Flavor.ID(s.Caller.UserID), s.DB.Flavor.Time(time.Now())); err != nil {
@@ -190,7 +189,7 @@ func (s *Service) DeleteComment(ctx context.Context, schema meta.ObjectSchema, r
 	if !found[0].CanDelete {
 		return api.Fail(http.StatusForbidden, "Only the author or an administrator can delete a comment")
 	}
-	return s.Write(ctx, "comment deletion", func(tx *sql.Tx) error {
+	return s.Write(ctx, "comment deletion", func(tx *db.Tx) error {
 		return removeComments(ctx, tx, sqlq.Q(`id = `, sqlq.Arg(s.DB.Flavor.ID(commentID))))
 	})
 }

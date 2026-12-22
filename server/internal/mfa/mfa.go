@@ -298,7 +298,7 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 
 // Rekey seals every stored secret, in use or pending, again under the
 // current key, and reports how many rows changed.
-func Rekey(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
+func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT id, mfa_secret, mfa_pending FROM users
 		WHERE mfa_secret IS NOT NULL OR mfa_pending IS NOT NULL`)
 	if err != nil {

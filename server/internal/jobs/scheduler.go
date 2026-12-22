@@ -407,6 +407,7 @@ func (s *Scheduler) Update(ctx context.Context, id string, change Change) (Statu
 		return Status{}, ErrUnknownJob
 	}
 	st := s.states[id]
+	before := *st
 	retime := false
 	if change.Paused != nil && *change.Paused != st.paused {
 		st.paused = *change.Paused
@@ -426,6 +427,10 @@ func (s *Scheduler) Update(ctx context.Context, id string, change Change) (Statu
 	status := s.status(job, st)
 	s.mu.Unlock()
 	if err := s.saveSettings(ctx, id, row, now); err != nil {
+		// Not saved, so not changed.
+		s.mu.Lock()
+		st.paused, st.custom, st.next, st.stored = before.paused, before.custom, before.next, before.stored
+		s.mu.Unlock()
 		return Status{}, err
 	}
 	s.poke()

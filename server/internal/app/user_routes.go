@@ -18,12 +18,12 @@ import (
 // Users and profiles, for administrators.
 func (a *App) userRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/users", a.adminUsers)
-	router.Handle("POST /api/admin/users", a.createUser)
-	router.Handle("PATCH /api/admin/users/{id}", a.updateUser)
+	router.Handle("POST /api/admin/users", a.together((*App).createUser))
+	router.Handle("PATCH /api/admin/users/{id}", a.together((*App).updateUser))
 	router.Handle("GET /api/admin/profiles", a.adminProfiles)
-	router.Handle("POST /api/admin/profiles", a.createProfile)
+	router.Handle("POST /api/admin/profiles", a.together((*App).createProfile))
 	router.Handle("GET /api/admin/profiles/{id}", a.adminProfile)
-	router.Handle("PUT /api/admin/profiles/{id}", a.updateProfile)
+	router.Handle("PUT /api/admin/profiles/{id}", a.together((*App).updateProfile))
 	router.Handle("DELETE /api/admin/profiles/{id}", a.deleteProfile)
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
+	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -47,12 +48,10 @@ func (a *App) receiveWebhook(r *http.Request) (any, error) {
 	err = a.Plugins.Webhook(r.Context(), r.PathValue("plugin"), r.PathValue("connection"), r.PathValue("token"),
 		r.Header, string(body))
 	if err != nil {
-		var abort api.Abort
-		if errors.As(err, &abort) {
+		// Anything else is an error answer, so the service sends it again.
+		if !errors.Is(err, pluginrun.ErrCheckLater) {
 			return nil, err
 		}
-		// The call was taken; checking failed, and the scheduled check
-		// will try again.
 		a.Log.Warn("webhook check failed", "plugin", r.PathValue("plugin"), "error", err)
 	}
 	return map[string]bool{"received": true}, nil
@@ -166,7 +165,7 @@ func (a *App) savePluginConnection(r *http.Request) (any, error) {
 	}
 	account, err := a.Plugins.VerifyConnection(ctx, p.PluginID, candidate)
 	if err != nil {
-		return nil, api.Fail(http.StatusBadRequest, err.Error())
+		return nil, err
 	}
 	if saved != nil && saved.AccountID != account.ID && input.ConfirmAccount != account.ID {
 		// Nothing is saved: the screen asks the administrator to confirm.

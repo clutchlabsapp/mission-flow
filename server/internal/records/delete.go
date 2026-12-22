@@ -2,7 +2,6 @@ package records
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net/http"
 	"sort"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
@@ -18,7 +18,7 @@ import (
 // rule to the records that point at it, all in one transaction: a
 // restrict anywhere down the tree undoes the cascades made before it.
 func (s *Service) Delete(ctx context.Context, schema meta.ObjectSchema, id string) error {
-	return s.Write(ctx, "delete on "+schema.APIName, func(tx *sql.Tx) error {
+	return s.Write(ctx, "delete on "+schema.APIName, func(tx *db.Tx) error {
 		return s.DeleteIn(ctx, tx, schema, id)
 	})
 }

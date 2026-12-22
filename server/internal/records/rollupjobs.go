@@ -256,7 +256,7 @@ func (w RollupWorker) step(ctx context.Context) (bool, error) {
 	var recovered []string
 	for _, id := range ids {
 		service := w.Service()
-		err := service.Write(ctx, "roll-up recount on "+job.Object, func(tx *sql.Tx) error {
+		err := service.Write(ctx, "roll-up recount on "+job.Object, func(tx *db.Tx) error {
 			return service.recount(ctx, tx, schema, id, only)
 		})
 		var failure api.ValidationFailure

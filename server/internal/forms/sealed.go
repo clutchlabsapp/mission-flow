@@ -2,7 +2,6 @@ package forms
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"maps"
 	"reflect"
@@ -205,7 +204,7 @@ func OpenEvent(c *cipher.Cipher, form Form, event meta.Data) meta.Data {
 // them, when fields are switched to encrypted or back; give it the
 // transaction the form is saved on, so the two always agree. It returns how
 // many stored rows changed.
-func Reseal(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher, formID string, encrypt, decrypt []string) (int, error) {
+func Reseal(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher, formID string, encrypt, decrypt []string) (int, error) {
 	return restore(ctx, tx, d, formID, func(data map[string]any) (map[string]any, bool, error) {
 		opened, openedTouched, err := rewrite(data, decrypt, func(value any, name string) (any, error) {
 			return c.Open(value, sealedAs(formID), name), nil
@@ -222,7 +221,7 @@ func Reseal(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher, formID 
 
 // Rekey moves every answer sealed under the previous key onto the current
 // one. An answer no loaded key opens is left as it is.
-func Rekey(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher, all []Form) (int, error) {
+func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher, all []Form) (int, error) {
 	changed := 0
 	for _, form := range all {
 		names := form.Definition.Encrypted()
@@ -253,7 +252,7 @@ func Rekey(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher, all []Fo
 // change-feed copy of them, writing back the ones it changes. Rows are read
 // in full first: an engine may not take a write while a read on the same
 // transaction is open.
-func restore(ctx context.Context, tx *sql.Tx, d *db.DB, formID string, fn func(map[string]any) (map[string]any, bool, error)) (int, error) {
+func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(map[string]any) (map[string]any, bool, error)) (int, error) {
 	type stored struct {
 		id   any
 		data []byte

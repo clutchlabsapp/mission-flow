@@ -246,10 +246,14 @@ func (s Seeder) RetireBannedPasswords(ctx context.Context) error {
 			return err
 		}
 		u.PasswordHash = string(hash)
-		if err := store.UpdateUser(ctx, s.DB, u); err != nil {
-			return err
-		}
-		if err := store.DeleteUserSessions(ctx, s.DB, u.ID); err != nil {
+		// Together, so a password is never replaced without being shown.
+		err = s.DB.InTx(ctx, func(d *db.DB) error {
+			if err := store.UpdateUser(ctx, d, u); err != nil {
+				return err
+			}
+			return store.DeleteUserSessions(ctx, d, u.ID)
+		})
+		if err != nil {
 			return err
 		}
 		s.Log.Warn("an administrator had a password that is no longer allowed, so it was replaced. "+

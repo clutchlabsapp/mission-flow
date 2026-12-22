@@ -2,7 +2,6 @@ package forms
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -119,7 +118,7 @@ func TestEncryptedAnswersAreStoredSealedAndFollowTheForm(t *testing.T) {
 	if strings.Join(encrypt, ",") != "email" || strings.Join(decrypt, ",") != "name" {
 		t.Fatalf("toggled %v %v", encrypt, decrypt)
 	}
-	err = Save(ctx, d, &form, func(tx *sql.Tx) error {
+	err = Save(ctx, d, &form, func(tx *db.Tx) error {
 		n, err := Reseal(ctx, tx, d, old, form.ID, encrypt, decrypt)
 		if n != 2 {
 			t.Errorf("resealed %d rows", n)

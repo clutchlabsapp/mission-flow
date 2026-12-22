@@ -226,9 +226,25 @@ func lookupsPlaced(schema meta.ObjectSchema, prefix string, placed map[string]bo
 	return true
 }
 
-// Install carries out a plan. If an object fails part way, the objects
-// already added are taken away again and nothing is recorded.
-func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) (Installed, error) {
+// together runs an action's saves as one, all kept or none.
+func (i Installer) together(ctx context.Context, action func(i Installer) error) error {
+	return i.DB.InTx(ctx, func(d *db.DB) error {
+		inside := i
+		inside.DB, inside.Objects.DB = d, d
+		return action(inside)
+	})
+}
+
+// Install carries out a plan. If any part fails, nothing is added.
+func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) (p Installed, err error) {
+	err = i.together(ctx, func(i Installer) error {
+		p, err = i.install(ctx, plan, installedBy)
+		return err
+	})
+	return p, err
+}
+
+func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) (Installed, error) {
 	var done []string
 	for _, planned := range plan.Objects {
 		var err error
@@ -238,7 +254,7 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 			err = i.Objects.Create(ctx, planned.schema)
 		}
 		if err != nil {
-			return Installed{}, errors.Join(fmt.Errorf("%s: %w", planned.APIName, err), i.deactivate(ctx, done))
+			return Installed{}, fmt.Errorf("%s: %w", planned.APIName, err)
 		}
 		done = append(done, planned.APIName)
 	}
@@ -263,12 +279,9 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now))
 	}
 	if err != nil {
-		return p, errors.Join(err, i.deactivate(ctx, done))
+		return p, err
 	}
-	if err := i.saveCode(ctx, r.Manifest, r.Code); err != nil {
-		return p, errors.Join(err, i.deactivate(ctx, done), i.markRemoved(ctx, p.PluginID))
-	}
-	return p, nil
+	return p, i.saveCode(ctx, r.Manifest, r.Code)
 }
 
 // SetEnabled turns an installed plugin on or off.
@@ -303,20 +316,24 @@ func (i Installer) SetEnabled(ctx context.Context, pluginID string, on bool) (In
 	return *p, nil
 }
 
-// markRemoved records a plugin as removed, after an install that failed
-// part way.
-func (i Installer) markRemoved(ctx context.Context, pluginID string) error {
-	_, err := i.DB.Write.ExecContext(ctx, `UPDATE plugins SET is_active = $1 WHERE plugin_id = $2`, false, pluginID)
-	return err
-}
-
 // Remove takes a plugin away, in one of two ways. Hiding deactivates its
 // objects and keeps their records, so installing it again brings them back.
 // Erasing deletes its objects and every record in them for good, and forgets
 // the plugin; a hidden plugin can be erased later. Either way, an object of
 // the organization's own that looks up one of the plugin's objects stops it.
 // It returns how many records were erased.
-func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Installed, int, error) {
+func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (p Installed, erased int, err error) {
+	err = i.together(ctx, func(i Installer) error {
+		p, erased, err = i.remove(ctx, pluginID, erase)
+		return err
+	})
+	if err != nil {
+		return p, 0, err
+	}
+	return p, erased, nil
+}
+
+func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Installed, int, error) {
 	p, err := i.Find(ctx, pluginID)
 	if err != nil {
 		return Installed{}, 0, err
@@ -352,6 +369,9 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 		others = append(others, schema)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return *p, 0, err
+	}
 	for _, schema := range others {
 		if slices.Contains(p.Objects, schema.APIName) {
 			continue
@@ -384,8 +404,10 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 	}
 	erased := 0
 	for _, name := range slices.Backward(p.Objects) {
-		if _, err := i.Objects.Find(ctx, name); err != nil {
+		if _, err := i.Objects.Find(ctx, name); api.IsNotFound(err) {
 			continue // already gone
+		} else if err != nil {
+			return *p, erased, err
 		}
 		n, err := i.Objects.Erase(ctx, name)
 		erased += n
@@ -404,15 +426,19 @@ func (i Installer) Remove(ctx context.Context, pluginID string, erase bool) (Ins
 // deactivate takes objects away, the last added first, so an object goes
 // before the objects it looks up. One already inactive is skipped.
 func (i Installer) deactivate(ctx context.Context, names []string) error {
-	var errs []error
 	for _, name := range slices.Backward(names) {
 		found, err := i.Objects.Find(ctx, name)
-		if err != nil || !found.IsActive {
+		if api.IsNotFound(err) || (err == nil && !found.IsActive) {
 			continue
 		}
-		errs = append(errs, i.Objects.Deactivate(ctx, name))
+		if err != nil {
+			return err
+		}
+		if err := i.Objects.Deactivate(ctx, name); err != nil {
+			return err
+		}
 	}
-	return errors.Join(errs...)
+	return nil
 }
 
 func conflict(format string, args ...any) error {

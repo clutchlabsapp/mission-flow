@@ -20,9 +20,9 @@ import (
 // related lists on a record's page and the typeahead behind lookup fields.
 func (a *App) recordRoutes(router *api.Router) {
 	router.Handle("GET /api/records/{object}", a.listRecords)
-	router.Handle("POST /api/records/{object}", a.createRecord)
+	router.Handle("POST /api/records/{object}", a.together((*App).createRecord))
 	router.Handle("GET /api/records/{object}/{id}", a.getRecord)
-	router.Handle("PATCH /api/records/{object}/{id}", a.updateRecord)
+	router.Handle("PATCH /api/records/{object}/{id}", a.together((*App).updateRecord))
 	router.Handle("DELETE /api/records/{object}/{id}", a.deleteRecord)
 	router.Handle("GET /api/records/{object}/{id}/related", a.relatedRecords)
 	router.Handle("GET /api/lookup/{object}", a.lookup)
@@ -47,7 +47,11 @@ func (a *App) recordService(r *http.Request) (*records.Service, meta.ObjectSchem
 // installed plugins' checks before each save.
 func (a *App) newRecordService(caller *auth.Context) *records.Service {
 	if a.Plugins != nil {
-		return a.Plugins.Service(caller)
+		service := a.Plugins.Service(caller)
+		// The runner has the server's database; this app's may be a
+		// transaction (see together).
+		service.DB = a.DB
+		return service
 	}
 	return &records.Service{
 		DB: a.DB, Cipher: a.Cipher, Caller: caller, Log: a.Log,

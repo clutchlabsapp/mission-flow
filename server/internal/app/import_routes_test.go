@@ -26,8 +26,7 @@ func postForm(t *testing.T, a *App, caller *auth.Context, path, content string, 
 	form.Close()
 	r := httptest.NewRequest("POST", path, &body)
 	r.Header.Set("Content-Type", form.FormDataContentType())
-	w := httptest.NewRecorder()
-	a.router().ServeHTTP(w, auth.With(r, caller))
+	w := serve(t, a, auth.With(r, caller))
 	if into != nil && w.Code < 300 {
 		if err := json.Unmarshal(w.Body.Bytes(), into); err != nil {
 			t.Fatal(err)

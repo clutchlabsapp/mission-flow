@@ -90,7 +90,7 @@ func (s *Service) Attach(ctx context.Context, schema meta.ObjectSchema, recordID
 	}
 	var result Attached
 	var fileID string
-	err := s.Write(ctx, "file upload", func(tx *sql.Tx) error {
+	err := s.Write(ctx, "file upload", func(tx *db.Tx) error {
 		row, err := s.editable(ctx, tx, schema, recordID)
 		if err != nil {
 			return err
@@ -126,7 +126,7 @@ func (s *Service) Attach(ctx context.Context, schema meta.ObjectSchema, recordID
 // the last link to them does, so no file is kept alive by nothing.
 func (s *Service) Detach(ctx context.Context, schema meta.ObjectSchema, recordID, attachmentID string) (StoredFile, error) {
 	var file StoredFile
-	err := s.Write(ctx, "file removal", func(tx *sql.Tx) error {
+	err := s.Write(ctx, "file removal", func(tx *db.Tx) error {
 		if !validID(recordID) || !validID(attachmentID) {
 			return errAttachmentNotFound
 		}
@@ -297,7 +297,7 @@ func (s *Service) editable(ctx context.Context, q sqlq.Querier, schema meta.Obje
 
 // storeFile keeps the bytes, or finds them already kept. Two uploads of the
 // same bytes at once both land on the one row.
-func (s *Service) storeFile(ctx context.Context, tx *sql.Tx, upload Upload) (StoredFile, bool, error) {
+func (s *Service) storeFile(ctx context.Context, tx *db.Tx, upload Upload) (StoredFile, bool, error) {
 	digest := files.Digest(upload.Bytes)
 	result, err := tx.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (sha256) DO NOTHING`,
@@ -321,7 +321,7 @@ func (s *Service) storeFile(ctx context.Context, tx *sql.Tx, upload Upload) (Sto
 
 // link puts the file on the record, last in its list; false when it was
 // already there.
-func (s *Service) link(ctx context.Context, tx *sql.Tx, schema meta.ObjectSchema, recordID, fileID string, role AttachmentRole) (bool, error) {
+func (s *Service) link(ctx context.Context, tx *db.Tx, schema meta.ObjectSchema, recordID, fileID string, role AttachmentRole) (bool, error) {
 	var count, existing int
 	err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(CASE WHEN file_id = $3 THEN 1 END)
 		FROM file_links WHERE object_api_name = $1 AND record_id = $2`,
@@ -338,7 +338,7 @@ func (s *Service) link(ctx context.Context, tx *sql.Tx, schema meta.ObjectSchema
 
 // fileEvent tells the event feed a file came or went. It names the file,
 // never its bytes.
-func (s *Service) fileEvent(ctx context.Context, tx *sql.Tx, kind string, schema meta.ObjectSchema, row Stored, file StoredFile) error {
+func (s *Service) fileEvent(ctx context.Context, tx *db.Tx, kind string, schema meta.ObjectSchema, row Stored, file StoredFile) error {
 	data, err := jsonMarshal(map[string]any{
 		"filename": file.Filename, "contentType": file.ContentType, "size": file.Size,
 		"sha256": file.SHA256, "fileId": file.ID,

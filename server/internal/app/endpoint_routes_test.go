@@ -35,13 +35,13 @@ func installSample(t *testing.T, a *App, folder string) {
 }
 
 // outside makes a request from outside: only its headers say who it is.
-func outside(a *App, method, path, body string, headers ...string) *httptest.ResponseRecorder {
+func outside(t *testing.T, a *App, method, path, body string, headers ...string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
 	for i := 0; i < len(headers); i += 2 {
 		r.Header.Set(headers[i], headers[i+1])
 	}
 	w := httptest.NewRecorder()
-	a.Handler().ServeHTTP(w, r)
+	outer(t, a).ServeHTTP(w, r)
 	return w
 }
 
@@ -79,7 +79,7 @@ func TestThePublicEventsPlugin(t *testing.T) {
 		}
 	}
 	const path = "/api/plugins/eventlist/upcoming"
-	if w := outside(a, "GET", path, ""); w.Code != http.StatusNotFound {
+	if w := outside(t, a, "GET", path, ""); w.Code != http.StatusNotFound {
 		t.Errorf("before it is turned on = %d", w.Code)
 	}
 	const admins = "/api/admin/plugins/eventlist/endpoints"
@@ -92,7 +92,7 @@ func TestThePublicEventsPlugin(t *testing.T) {
 	if w := callAs(t, a, admin, "PUT", admins+"/upcoming", `{"on":true,"access":"public"}`, nil); w.Code != http.StatusOK {
 		t.Fatalf("turn on = %d %s", w.Code, w.Body)
 	}
-	w := outside(a, "GET", path, "", "Origin", "https://www.example.org")
+	w := outside(t, a, "GET", path, "", "Origin", "https://www.example.org")
 	if w.Code != http.StatusOK || w.Body.String() != `{"events":[{"name":"Gala","startDate":"`+soon+`","endDate":null}]}` {
 		t.Errorf("events = %d %s", w.Code, w.Body)
 	}
@@ -101,16 +101,16 @@ func TestThePublicEventsPlugin(t *testing.T) {
 		!strings.Contains(h.Get("Content-Security-Policy"), "sandbox") || h.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("headers = %v", h)
 	}
-	if w := outside(a, "POST", path, "{}"); w.Code != http.StatusMethodNotAllowed || w.Header().Get("Allow") != "GET" {
+	if w := outside(t, a, "POST", path, "{}"); w.Code != http.StatusMethodNotAllowed || w.Header().Get("Allow") != "GET" {
 		t.Errorf("POST = %d %v", w.Code, w.Header())
 	}
 
 	// A caller past the limit waits; another address does not.
 	a.EndpointLimiter.Limit = 3
-	if w := outside(a, "GET", path, ""); w.Code != http.StatusOK {
+	if w := outside(t, a, "GET", path, ""); w.Code != http.StatusOK {
 		t.Errorf("within the limit = %d", w.Code)
 	}
-	if w := outside(a, "GET", path, ""); w.Code != http.StatusTooManyRequests || w.Header().Get("Retry-After") == "" {
+	if w := outside(t, a, "GET", path, ""); w.Code != http.StatusTooManyRequests || w.Header().Get("Retry-After") == "" {
 		t.Errorf("past the limit = %d", w.Code)
 	}
 
@@ -121,7 +121,7 @@ func TestThePublicEventsPlugin(t *testing.T) {
 		t.Errorf("list = %+v", list)
 	}
 	callAs(t, a, admin, "PUT", "/api/admin/plugins/eventlist/enabled", `{"enabled":false}`, nil)
-	if w := outside(a, "GET", path, ""); w.Code != http.StatusNotFound {
+	if w := outside(t, a, "GET", path, ""); w.Code != http.StatusNotFound {
 		t.Errorf("with the plugin off = %d", w.Code)
 	}
 }
@@ -146,21 +146,20 @@ func TestTheMCPPlugin(t *testing.T) {
 
 	// No token, a made-up one, or only a browser session: refused.
 	session := httptest.NewRequest("POST", path+"read", strings.NewReader("{}"))
-	w := httptest.NewRecorder()
-	a.router().ServeHTTP(w, auth.With(session, admin))
+	w := serve(t, a, auth.With(session, admin))
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("a browser session = %d", w.Code)
 	}
-	if w := outside(a, "POST", path+"read", "{}"); w.Code != http.StatusUnauthorized || w.Header().Get("WWW-Authenticate") != "Bearer" {
+	if w := outside(t, a, "POST", path+"read", "{}"); w.Code != http.StatusUnauthorized || w.Header().Get("WWW-Authenticate") != "Bearer" {
 		t.Errorf("no token = %d %v", w.Code, w.Header())
 	}
-	if w := outside(a, "POST", path+"read", "{}", "Authorization", "Bearer mf_nope"); w.Code != http.StatusUnauthorized {
+	if w := outside(t, a, "POST", path+"read", "{}", "Authorization", "Bearer mf_nope"); w.Code != http.StatusUnauthorized {
 		t.Errorf("a made-up token = %d", w.Code)
 	}
-	if w := outside(a, "POST", path+"read", strings.Repeat("a", 300<<10), "Authorization", token); w.Code != http.StatusRequestEntityTooLarge {
+	if w := outside(t, a, "POST", path+"read", strings.Repeat("a", 300<<10), "Authorization", token); w.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("a large body = %d", w.Code)
 	}
-	if w := outside(a, "POST", path+"read", `{"jsonrpc":"2.0","method":"notifications/initialized"}`, "Authorization", token); w.Code != http.StatusAccepted || w.Body.Len() != 0 {
+	if w := outside(t, a, "POST", path+"read", `{"jsonrpc":"2.0","method":"notifications/initialized"}`, "Authorization", token); w.Code != http.StatusAccepted || w.Body.Len() != 0 {
 		t.Errorf("a notification = %d %s", w.Code, w.Body)
 	}
 
@@ -174,7 +173,7 @@ func TestTheMCPPlugin(t *testing.T) {
 	}
 	call := func(endpoint, method, params string) answer {
 		t.Helper()
-		w := outside(a, "POST", path+endpoint, `{"jsonrpc":"2.0","id":1,"method":"`+method+`","params":`+params+`}`, "Authorization", token)
+		w := outside(t, a, "POST", path+endpoint, `{"jsonrpc":"2.0","id":1,"method":"`+method+`","params":`+params+`}`, "Authorization", token)
 		var out answer
 		if err := json.Unmarshal(w.Body.Bytes(), &out); w.Code != http.StatusOK || err != nil {
 			t.Fatalf("%s = %d %s", method, w.Code, w.Body)

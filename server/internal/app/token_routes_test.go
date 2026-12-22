@@ -35,7 +35,7 @@ func TestTokenRoutes(t *testing.T) {
 	r := httptest.NewRequest("GET", "/api/auth/me", nil)
 	r.Header.Set("Authorization", "Bearer "+created.Plaintext)
 	w := httptest.NewRecorder()
-	a.Handler().ServeHTTP(w, r)
+	outer(t, a).ServeHTTP(w, r)
 	if w.Code != http.StatusOK {
 		t.Errorf("bearer = %d %s", w.Code, w.Body)
 	}

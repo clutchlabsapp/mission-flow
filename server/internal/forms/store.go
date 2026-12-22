@@ -95,7 +95,7 @@ func SlugTaken(ctx context.Context, d *db.DB, slug, exceptID string) (bool, erro
 // Save inserts a form without an id, giving it one, or updates one with.
 // Anything in also runs on the same transaction, after the form is written,
 // such as rewriting its entries for a change of encryption.
-func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) error {
+func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) error {
 	Normalize(&f.Definition)
 	definition, err := json.Marshal(f.Definition)
 	if err != nil {
@@ -117,7 +117,7 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*sql.Tx) error) e
 		}
 		f.ID, f.CreatedAt = db.NewID(), &now
 	}
-	err = inTx(ctx, d, func(tx *sql.Tx) error {
+	err = inTx(ctx, d, func(tx *db.Tx) error {
 		var err error
 		if inserting {
 			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
@@ -292,7 +292,7 @@ func Submit(ctx context.Context, d *db.DB, form Form, data meta.Data) (Entry, er
 	if err != nil {
 		return entry, err
 	}
-	err = inTx(ctx, d, func(tx *sql.Tx) error {
+	err = inTx(ctx, d, func(tx *db.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO form_entries (id, form_id, status, data, submitted_at)
 			VALUES ($1, $2, $3, $4, $5)`, d.ID(entry.ID), d.ID(form.ID), entry.Status, string(encoded), d.Time(entry.SubmittedAt)); err != nil {
 			return err
@@ -310,7 +310,7 @@ func SetStatus(ctx context.Context, d *db.DB, form Form, entry *Entry, status st
 	}
 	prior := meta.Data{"status": entry.Status}
 	now := time.Now()
-	return inTx(ctx, d, func(tx *sql.Tx) error {
+	return inTx(ctx, d, func(tx *db.Tx) error {
 		var by any
 		if actor.ID != nil {
 			by = d.ID(*actor.ID)
@@ -326,7 +326,7 @@ func SetStatus(ctx context.Context, d *db.DB, form Form, entry *Entry, status st
 
 // DeleteEntry removes an entry for good.
 func DeleteEntry(ctx context.Context, d *db.DB, form Form, entry Entry, actor auth.Actor) error {
-	return inTx(ctx, d, func(tx *sql.Tx) error {
+	return inTx(ctx, d, func(tx *db.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM form_entries WHERE id = $1`, d.ID(entry.ID)); err != nil {
 			return err
 		}
@@ -334,7 +334,7 @@ func DeleteEntry(ctx context.Context, d *db.DB, form Form, entry Entry, actor au
 	})
 }
 
-func inTx(ctx context.Context, d *db.DB, body func(*sql.Tx) error) error {
+func inTx(ctx context.Context, d *db.DB, body func(*db.Tx) error) error {
 	tx, err := d.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err

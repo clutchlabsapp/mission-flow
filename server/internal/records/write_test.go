@@ -2,7 +2,6 @@ package records
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -127,7 +127,7 @@ func TestWriteRollsBackEveryRecordTogether(t *testing.T) {
 	ctx := context.Background()
 	s := f.as(meID, nil)
 	before := countRows(t, f, `SELECT COUNT(*) FROM records`)
-	err := s.Write(ctx, "batch", func(tx *sql.Tx) error {
+	err := s.Write(ctx, "batch", func(tx *db.Tx) error {
 		if _, err := s.CreateIn(ctx, tx, f.schemas["account"], meta.Data{"name": "First"}, nil); err != nil {
 			return err
 		}

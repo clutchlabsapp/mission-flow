@@ -87,7 +87,7 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 
 // startEvents points a plugin's events at the latest change, so it hears
 // only of changes from now on.
-func (i Installer) startEvents(ctx context.Context, tx *sql.Tx, pluginID string) error {
+func (i Installer) startEvents(ctx context.Context, tx *db.Tx, pluginID string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, pluginID, EventCursorKey); err != nil {
 		return err
 	}

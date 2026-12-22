@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -223,7 +224,8 @@ func (a *App) queueEmail(ctx context.Context, m *email.Message) error {
 	if err := email.Queue(ctx, a.DB.Write, a.DB.Flavor, m); err != nil {
 		return err
 	}
-	a.Email.Wake()
+	// Once it is saved, or the worker wakes to find nothing.
+	a.DB.AfterCommit(func(*db.DB) { a.Email.Wake() })
 	return nil
 }
 
@@ -348,12 +350,18 @@ func (a *App) adminEmailMessages(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"messages": a.emailMessageViews(r.Context(), messages[:min(len(messages), pageSize)]),
-		"more": len(messages) > pageSize}, nil
+	views, err := a.emailMessageViews(r.Context(), messages[:min(len(messages), pageSize)])
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"messages": views, "more": len(messages) > pageSize}, nil
 }
 
-func (a *App) emailMessageViews(ctx context.Context, messages []email.Message) []emailMessageView {
-	accounts, _ := a.emailStore().Accounts(ctx)
+func (a *App) emailMessageViews(ctx context.Context, messages []email.Message) ([]emailMessageView, error) {
+	accounts, err := a.emailStore().Accounts(ctx)
+	if err != nil {
+		return nil, err
+	}
 	names := map[string]string{}
 	for _, account := range accounts {
 		names[account.ID] = account.Name
@@ -365,7 +373,7 @@ func (a *App) emailMessageViews(ctx context.Context, messages []email.Message) [
 			views[i].AccountName = names[*m.AccountID]
 		}
 	}
-	return views
+	return views, nil
 }
 
 func (a *App) retryEmailMessage(r *http.Request) (any, error) {

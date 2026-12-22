@@ -10,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // A view can read a form's entries instead of an object's records; see
@@ -22,15 +23,24 @@ func (a *App) formViewRoutes(router *api.Router) {
 
 // viewReadable is whether the caller may run a view's definition: read its
 // object, or see its form's entries.
-func (a *App) viewReadable(ctx context.Context, definition meta.ViewDef, caller *auth.Context) bool {
+func (a *App) viewReadable(ctx context.Context, definition meta.ViewDef, caller *auth.Context) (bool, error) {
 	if definition.Form == nil {
-		return caller.Object(definition.ObjectAPIName).Read
+		return caller.Object(definition.ObjectAPIName).Read, nil
 	}
 	if caller.IsAdmin {
-		return true
+		return true, nil
 	}
 	f, err := forms.ByID(ctx, a.DB, definition.Form.ID)
-	return err == nil && f != nil && f.EntriesOpenTo(caller)
+	return f != nil && f.EntriesOpenTo(caller), err
+}
+
+// canOpenView is whether the caller can see a saved view and read what it
+// shows.
+func (a *App) canOpenView(ctx context.Context, v *store.SavedView, caller *auth.Context) (bool, error) {
+	if v == nil || !viewVisible(*v, caller) {
+		return false, nil
+	}
+	return a.viewReadable(ctx, v.Definition, caller)
 }
 
 // viewForm is the form a view reads, and every field its view can use.
@@ -98,7 +108,10 @@ func (a *App) formViewResult(ctx context.Context, caller *auth.Context, definiti
 	if err != nil {
 		return viewResult{}, err
 	}
-	labels := a.labelLines(ctx, caller, schema, definition.SummarizeBy, result.Records, summary)
+	labels, err := a.labelLines(ctx, caller, schema, definition.SummarizeBy, result.Records, summary)
+	if err != nil {
+		return viewResult{}, err
+	}
 	columns := make([]meta.FieldDef, 0, len(definition.Columns))
 	for _, name := range definition.Columns {
 		if field, ok := schema.Field(name); ok {
@@ -112,7 +125,7 @@ func (a *App) formViewResult(ctx context.Context, caller *auth.Context, definiti
 // the groups' when grouped by a lookup, as the caller sees them; by id. One
 // that is gone keeps its id.
 func (a *App) labelLines(ctx context.Context, caller *auth.Context, schema meta.ObjectSchema, groupedBy []string,
-	lines []records.Record, summary *records.Summary) map[string]string {
+	lines []records.Record, summary *records.Summary) (map[string]string, error) {
 	all := append([]records.Record{}, lines...)
 	if summary != nil {
 		for _, g := range summary.Groups {
@@ -121,17 +134,22 @@ func (a *App) labelLines(ctx context.Context, caller *auth.Context, schema meta.
 	}
 	service := a.newRecordService(caller)
 	labels := map[string]string{}
-	name := func(object, id string) string {
+	name := func(object, id string) (string, error) {
 		if label, seen := labels[id]; seen {
-			return label
+			return label, nil
 		}
 		labels[id] = id
-		if target, err := a.schema(ctx, object); err == nil {
-			if record, err := service.Get(ctx, *target, id); err == nil {
+		target, err := a.schema(ctx, object)
+		if err == nil {
+			var record records.Record
+			if record, err = service.Get(ctx, *target, id); err == nil {
 				labels[id] = meta.DisplayString(record.Data[target.NameField])
 			}
 		}
-		return labels[id]
+		if err != nil && !api.IsAbort(err) {
+			return "", err
+		}
+		return labels[id], nil
 	}
 	for _, field := range schema.Fields {
 		if field.Type != meta.TypeReference || field.ReferenceTo == nil {
@@ -139,7 +157,11 @@ func (a *App) labelLines(ctx context.Context, caller *auth.Context, schema meta.
 		}
 		for _, line := range all {
 			if id, ok := line.Data[field.APIName].(string); ok && id != "" {
-				line.References[field.APIName] = records.Ref{ID: id, Label: name(*field.ReferenceTo, id)}
+				label, err := name(*field.ReferenceTo, id)
+				if err != nil {
+					return nil, err
+				}
+				line.References[field.APIName] = records.Ref{ID: id, Label: label}
 			}
 		}
 		if summary == nil {
@@ -151,12 +173,14 @@ func (a *App) labelLines(ctx context.Context, caller *auth.Context, schema meta.
 			}
 			for _, g := range summary.Groups {
 				if key := g.Keys[level]; key != nil {
-					name(*field.ReferenceTo, *key)
+					if _, err := name(*field.ReferenceTo, *key); err != nil {
+						return nil, err
+					}
 				}
 			}
 		}
 	}
-	return labels
+	return labels, nil
 }
 
 // formViewQuery is the page and the clicked sort a list screen asks for.

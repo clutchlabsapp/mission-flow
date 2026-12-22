@@ -22,7 +22,7 @@ import (
 // against the person looking, so nobody sees a link they could not open.
 func (a *App) navRoutes(router *api.Router) {
 	router.Handle("GET /api/nav", a.myNav)
-	router.Handle("PUT /api/nav/pins", a.savePins)
+	router.Handle("PUT /api/nav/pins", a.together((*App).savePins))
 	router.Handle("GET /api/admin/sidebars", a.listSidebars)
 	router.Handle("POST /api/admin/sidebars", a.createSidebar)
 	router.Handle("GET /api/admin/sidebar-options", a.sidebarOptions)
@@ -204,8 +204,11 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 			return nil, err
 		}
 		v, ok := n.views[item.Ref]
-		if !ok || !viewVisible(v, n.viewer) || !n.a.viewReadable(n.ctx, v.Definition, n.viewer) {
+		if !ok {
 			return nil, nil
+		}
+		if open, err := n.a.canOpenView(n.ctx, &v, n.viewer); err != nil || !open {
+			return nil, err
 		}
 		out.Title, out.To = v.Name, "/views/"+v.ID
 	case store.NavDashboard:
@@ -563,7 +566,7 @@ func (a *App) applySidebarInput(r *http.Request, caller *auth.Context, p *store.
 				return err
 			}
 			if !ok {
-				return api.Fail(http.StatusBadRequest, a.cannotOpen(ctx, len(readers) > 0, item))
+				return a.cannotOpen(ctx, len(readers) > 0, item)
 			}
 		}
 	}
@@ -592,17 +595,21 @@ func opens(anyone *navReader, readers []*navReader, item store.NavItem) (bool, e
 }
 
 // cannotOpen says why a link can't be in a sidebar.
-func (a *App) cannotOpen(ctx context.Context, forProfiles bool, item store.NavItem) string {
-	s, _ := store.Schema(ctx, a.DB, item.Ref)
+func (a *App) cannotOpen(ctx context.Context, forProfiles bool, item store.NavItem) error {
+	s, err := store.Schema(ctx, a.DB, item.Ref)
+	if err != nil {
+		return err
+	}
+	refuse := func(why string) error { return api.Fail(http.StatusBadRequest, why) }
 	switch {
 	case item.Type == store.NavObject && s == nil:
-		return "There is no object '" + item.Ref + "'"
+		return refuse("There is no object '" + item.Ref + "'")
 	case item.Type == store.NavObject:
-		return "None of the profiles using this sidebar can read " + s.LabelPlural
+		return refuse("None of the profiles using this sidebar can read " + s.LabelPlural)
 	case forProfiles:
-		return "The sidebar names a " + string(item.Type) + " that none of its profiles can open, or that was deleted"
+		return refuse("The sidebar names a " + string(item.Type) + " that none of its profiles can open, or that was deleted")
 	default:
-		return "The sidebar names a " + string(item.Type) + " that does not exist"
+		return refuse("The sidebar names a " + string(item.Type) + " that does not exist")
 	}
 }
 

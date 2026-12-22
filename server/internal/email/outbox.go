@@ -130,7 +130,7 @@ type Executor interface {
 }
 
 type beginner interface {
-	BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
+	BeginTx(ctx context.Context, opts *sql.TxOptions) (*db.Tx, error)
 }
 
 // Queue puts a message in the outbox, due now, through exec: the database,

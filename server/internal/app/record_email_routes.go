@@ -64,7 +64,7 @@ func (a *App) recordEmails(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.emailMessageViews(r.Context(), messages), nil
+	return a.emailMessageViews(r.Context(), messages)
 }
 
 // sendRecordEmail queues a message written from a record, from an account

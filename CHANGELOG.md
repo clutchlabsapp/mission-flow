@@ -6,6 +6,16 @@ you upgrade.
 
 ## Unreleased
 
+- Fixed: when the database fails partway through a change, the change is
+  undone completely and reported. Before, some were left half made: a
+  password reset could leave old sign-ins working, two-step sign-in could be
+  on without its recovery codes being shown, and a plugin that failed to
+  install could block trying again.
+- Fixed: a payment service whose notice can't be saved is told so, and sends
+  it again. A payment is no longer marked expired without asking the service,
+  and a refund that went through but couldn't be saved can be tried again.
+- Fixed: email whose result couldn't be saved is sent again after 10 minutes,
+  not only after a restart.
 - Versions are now dates, such as v2026.12.21, instead of 0.1.0. A plugin's
   `minMissionFlowVersion` is written the same way.
 - Browse plugins: Setup › Plugins lists plugins from a public catalog, with

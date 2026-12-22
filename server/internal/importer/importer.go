@@ -2,7 +2,6 @@ package importer
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -179,7 +178,7 @@ func (im Importer) Run(ctx context.Context, rows [][]string, mapping Mapping, dr
 	result := Result{DryRun: dryRun, Problems: []Problem{}}
 	if !dryRun {
 		for i, row := range rows {
-			err := im.Service.Write(ctx, "import row", func(tx *sql.Tx) error {
+			err := im.Service.Write(ctx, "import row", func(tx *db.Tx) error {
 				return im.row(ctx, tx, row, mapping, &result)
 			})
 			im.failed(err, firstLine+i, &result)

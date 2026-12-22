@@ -43,18 +43,21 @@ func (w *Worker) Wake() {
 	}
 }
 
-// Recover puts back messages a stopped server left mid-send. It runs once,
-// when the server starts.
+// Recover puts back messages left mid-send, by a server that stopped or
+// a result that couldn't be saved.
 func (w *Worker) Recover(ctx context.Context) {
 	if n, err := w.Outbox.Recover(ctx, w.Now().Add(-10*time.Minute)); err != nil {
 		w.Log.Warn("could not requeue interrupted email", "error", err)
 	} else if n > 0 {
-		w.Log.Warn("requeued email a stopped server left mid-send; it may arrive twice", "count", n)
+		w.Log.Warn("requeued email left mid-send; it may arrive twice", "count", n)
 	}
 }
 
 // Send sends every due message, a batch at a time. The scheduler runs it.
 func (w *Worker) Send(ctx context.Context) error {
+	// Nothing else sends, so a message still marked as being sent is one
+	// whose result couldn't be saved.
+	w.Recover(ctx)
 	for ctx.Err() == nil {
 		n, err := w.send(ctx)
 		if err != nil || n < batchSize {
@@ -84,7 +87,10 @@ func (w *Worker) send(ctx context.Context) (int, error) {
 			break
 		}
 		claimed, err := w.Outbox.Claim(ctx, m.ID, w.Now())
-		if err != nil || !claimed {
+		if err != nil {
+			return 0, err
+		}
+		if !claimed {
 			continue
 		}
 		m.Attempts++

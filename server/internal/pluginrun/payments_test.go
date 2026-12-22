@@ -64,6 +64,9 @@ func (p *processor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/orders":
 		json.NewDecoder(r.Body).Decode(&p.started)
 		json.NewEncoder(w).Encode(map[string]string{"id": "ORDER-1", "redirect": p.redirect})
+	case r.URL.Path == "/orders/ORDER-1/refund" && p.status == "refunded":
+		w.WriteHeader(http.StatusConflict)
+		w.Write([]byte(`already refunded`))
 	case r.URL.Path == "/orders/ORDER-1/refund":
 		p.status = "refunded"
 		w.Write([]byte(`{"status":"refunded"}`))

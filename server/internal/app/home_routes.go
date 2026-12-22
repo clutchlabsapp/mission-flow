@@ -267,7 +267,10 @@ func (a *App) homeItemFor(r *http.Request, caller *auth.Context, item store.Home
 	switch item.Type {
 	case store.HomeView:
 		v, err := store.ViewByID(ctx, a.DB, item.Ref)
-		if err != nil || v == nil || !viewVisible(*v, caller) || !a.viewReadable(ctx, v.Definition, caller) {
+		if err != nil {
+			return nil, err
+		}
+		if open, err := a.canOpenView(ctx, v, caller); err != nil || !open {
 			return nil, err
 		}
 		out.Name, out.Object = v.Name, v.ObjectAPIName

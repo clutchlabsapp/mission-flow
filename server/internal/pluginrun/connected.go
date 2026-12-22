@@ -3,10 +3,11 @@ package pluginrun
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
@@ -110,15 +111,15 @@ func (r *Runner) VerifyConnection(ctx context.Context, pluginID string, candidat
 	function := "verify." + candidate.ConnectionID
 	raw, err := r.run(ctx, l, function, function, nil, r.connectionHosts(l, candidate.ConnectionID), ActionTime)
 	if err != nil {
-		return Account{}, fmt.Errorf("the keys couldn't be checked: %s", message(err))
+		return Account{}, api.Fail(http.StatusBadRequest, "the keys couldn't be checked: "+message(err))
 	}
 	var account Account
 	if json.Unmarshal(raw, &account) != nil || strings.TrimSpace(account.ID) == "" {
-		return Account{}, errors.New("the plugin didn't say which account the keys belong to")
+		return Account{}, api.Fail(http.StatusBadRequest, "the plugin didn't say which account the keys belong to")
 	}
 	account.ID, account.Name = strings.TrimSpace(account.ID), strings.TrimSpace(account.Name)
 	if len(account.ID) > 200 || len(account.Name) > 200 {
-		return Account{}, errors.New("the plugin gave an account id or name over 200 characters")
+		return Account{}, api.Fail(http.StatusBadRequest, "the plugin gave an account id or name over 200 characters")
 	}
 	return account, nil
 }
@@ -140,9 +141,9 @@ func (r *Runner) find(ctx context.Context, pluginID string, off bool) (*plugins.
 			continue
 		}
 		if !l.Enabled && !off {
-			return nil, fmt.Errorf("the plugin '%s' is turned off", pluginID)
+			return nil, api.Fail(http.StatusConflict, fmt.Sprintf("the plugin '%s' is turned off", pluginID))
 		}
 		return l, nil
 	}
-	return nil, fmt.Errorf("the plugin '%s' isn't installed or has no logic", pluginID)
+	return nil, api.Fail(http.StatusConflict, fmt.Sprintf("the plugin '%s' isn't installed or has no logic", pluginID))
 }

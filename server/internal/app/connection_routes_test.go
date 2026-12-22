@@ -234,8 +234,7 @@ export const webhooks = {
 	post := func(token, signature, body string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", "/api/hooks/shop/pay/"+token, strings.NewReader(body))
 		r.Header.Set("X-Sig", signature)
-		w := httptest.NewRecorder()
-		a.router().ServeHTTP(w, r)
+		w := serve(t, a, r)
 		return w
 	}
 	if w := post("wrong", "1", `{"order":"O-1"}`); w.Code != http.StatusNotFound {

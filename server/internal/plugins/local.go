@@ -88,7 +88,15 @@ func ReadRelease(fsys fs.FS, url string) (Release, error) {
 // Update replaces an installed plugin's manifest and code with a new
 // release from the same place, keeping whether it is on. It only updates
 // plugins that add no objects, so nothing about records changes.
-func (i Installer) Update(ctx context.Context, release Release) (Installed, error) {
+func (i Installer) Update(ctx context.Context, release Release) (p Installed, err error) {
+	err = i.together(ctx, func(i Installer) error {
+		p, err = i.update(ctx, release)
+		return err
+	})
+	return p, err
+}
+
+func (i Installer) update(ctx context.Context, release Release) (Installed, error) {
 	p, err := i.Find(ctx, release.Manifest.ID)
 	if err != nil {
 		return Installed{}, err

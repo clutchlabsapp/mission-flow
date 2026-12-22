@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -84,7 +85,10 @@ func (a *App) Audit(r *http.Request, action string, options AuditOptions) {
 	}
 	ip := a.ClientIP(r)
 	entry.IP = &ip
-	if err := store.WriteAudit(r.Context(), a.DB, entry); err != nil {
-		a.Log.Warn("could not write audit entry", "action", action, "error", err)
-	}
+	// After the action is saved, so the log never lists one that was undone.
+	a.DB.AfterCommit(func(d *db.DB) {
+		if err := store.WriteAudit(r.Context(), d, entry); err != nil {
+			a.Log.Warn("could not write audit entry", "action", action, "error", err)
+		}
+	})
 }

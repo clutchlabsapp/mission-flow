@@ -41,7 +41,7 @@ func TestSigningInAndOut(t *testing.T) {
 	a := testApp(t, config.Config{SessionTTLDays: 14, Production: true})
 	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
-	handler := a.Handler()
+	handler := outer(t, a)
 
 	wrong := send(handler, "POST", "/api/auth/login", `{"email":"ada@example.com","password":"nope"}`)
 	if wrong.Code != 401 || wrong.Body.String() != `{"error":true,"reason":"Invalid email or password","errors":[]}` {
@@ -81,7 +81,7 @@ func TestADeactivatedUserCannotSignIn(t *testing.T) {
 	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
 	seedAda(t, a, string(hash))
 	a.DB.Write.Exec(`UPDATE users SET is_active = $1`, false)
-	if got := send(a.Handler(), "POST", "/api/auth/login", `{"email":"ada@example.com","password":"correct-horse-9"}`); got.Code != 401 {
+	if got := send(outer(t, a), "POST", "/api/auth/login", `{"email":"ada@example.com","password":"correct-horse-9"}`); got.Code != 401 {
 		t.Error(got.Code)
 	}
 }

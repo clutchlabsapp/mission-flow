@@ -82,7 +82,7 @@ func (r *Runner) payments(ctx context.Context, pluginID string) (*plugins.Loaded
 		return nil, nil, err
 	}
 	if l.Manifest.Payments == nil {
-		return nil, nil, fmt.Errorf("the %s plugin doesn't take payments", l.Manifest.Name)
+		return nil, nil, api.Fail(http.StatusConflict, fmt.Sprintf("the %s plugin doesn't take payments", l.Manifest.Name))
 	}
 	return l, l.Manifest.FindConnection(l.Manifest.Payments.Connection), nil
 }
@@ -189,6 +189,10 @@ func (r *Runner) CheckPayment(ctx context.Context, a *actions.Action, by string)
 	}
 	store := r.Actions()
 	l, def, err := r.payments(ctx, a.PluginID)
+	if err != nil && !api.IsAbort(err) {
+		// Not knowing is no reason to give up on a payment.
+		return err
+	}
 	if err != nil {
 		return r.expireIfDue(ctx, a, err.Error(), by)
 	}
@@ -294,6 +298,10 @@ func (r *Runner) RefundPayment(ctx context.Context, a *actions.Action, by string
 		err = json.Unmarshal(raw, &answer)
 	}
 	if err != nil {
+		// It may have been refunded before, in a try that couldn't be saved.
+		if check := r.CheckPayment(ctx, a, by); check == nil && a.Status == actions.Refunded {
+			return nil
+		}
 		return api.Fail(http.StatusBadGateway, "The refund didn't go through: "+message(err))
 	}
 	store := r.Actions()
@@ -319,10 +327,15 @@ func (r *Runner) Webhook(ctx context.Context, pluginID, connectionID, token stri
 	if saved == nil {
 		return errNoWebhook
 	}
-	l, err := r.loaded(ctx, pluginID)
+	installed, err := r.Installed(ctx)
 	if err != nil {
+		return err
+	}
+	at := slices.IndexFunc(installed, func(l *plugins.Loaded) bool { return l.Manifest.ID == pluginID && l.Enabled })
+	if at < 0 {
 		return errNoWebhook
 	}
+	l := installed[at]
 	function := "webhooks." + connectionID
 	flat := map[string]string{}
 	for key := range headers {
@@ -362,8 +375,15 @@ func (r *Runner) Webhook(ctx context.Context, pluginID, connectionID, token stri
 			}
 		}
 	}
-	return errors.Join(errs...)
+	if len(errs) > 0 {
+		return errors.Join(ErrCheckLater, errors.Join(errs...))
+	}
+	return nil
 }
+
+// ErrCheckLater is a webhook that was understood, but whose payments could
+// not all be checked: the scheduled check tries those again.
+var ErrCheckLater = errors.New("the payments will be checked again")
 
 // ActionsJob is the scheduled job that checks waiting actions.
 const ActionsJob = "plugin.actions"

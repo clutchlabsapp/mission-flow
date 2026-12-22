@@ -16,7 +16,7 @@ func TestBrandingRoutes(t *testing.T) {
 	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
 
 	w := httptest.NewRecorder()
-	a.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/api/branding", nil))
+	outer(t, a).ServeHTTP(w, httptest.NewRequest("GET", "/api/branding", nil))
 	if w.Code != http.StatusOK {
 		t.Errorf("signed out = %d", w.Code)
 	}
@@ -41,7 +41,7 @@ func TestBrandingRoutes(t *testing.T) {
 		t.Fatalf("logo = %d %s", w.Code, w.Body)
 	}
 	w = httptest.NewRecorder()
-	a.Handler().ServeHTTP(w, httptest.NewRequest("GET", "/api/branding/logo", nil))
+	outer(t, a).ServeHTTP(w, httptest.NewRequest("GET", "/api/branding/logo", nil))
 	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/png" {
 		t.Errorf("logo read = %d %v", w.Code, w.Header())
 	}

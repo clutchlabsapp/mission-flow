@@ -50,7 +50,7 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 		editor = d.ID(*by)
 	}
 	var name string
-	err := inTx(ctx, d, func(tx *sql.Tx) error {
+	err := inTx(ctx, d, func(tx *db.Tx) error {
 		var err error
 		if name, err = freeImageName(ctx, tx, docs, filename, ext); err != nil {
 			return err
@@ -75,7 +75,7 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 
 // freeImageName is the file's name, tidied for an address, with -2, -3 and
 // on when it is taken.
-func freeImageName(ctx context.Context, tx *sql.Tx, docs fs.FS, filename, ext string) (string, error) {
+func freeImageName(ctx context.Context, tx *db.Tx, docs fs.FS, filename, ext string) (string, error) {
 	base := files.SafeName(filename)
 	stem := strings.Trim(nonWord.ReplaceAllString(strings.ToLower(strings.TrimSuffix(base, path.Ext(base))), "-"), "-")
 	if stem == "" {

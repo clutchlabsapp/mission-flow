@@ -18,8 +18,7 @@ import (
 func callAs(t *testing.T, a *App, caller *auth.Context, method, path, body string, into any) *httptest.ResponseRecorder {
 	t.Helper()
 	r := auth.With(httptest.NewRequest(method, path, strings.NewReader(body)), caller)
-	w := httptest.NewRecorder()
-	a.router().ServeHTTP(w, r)
+	w := serve(t, a, r)
 	if into != nil && w.Code == http.StatusOK {
 		if err := json.Unmarshal(w.Body.Bytes(), into); err != nil {
 			t.Fatal(err)
@@ -104,8 +103,7 @@ func TestRecordRoutesEnforceAccess(t *testing.T) {
 		}
 	}
 	r := httptest.NewRequest("GET", "/api/records/person", nil)
-	w := httptest.NewRecorder()
-	a.router().ServeHTTP(w, r)
+	w := serve(t, a, r)
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("signed out: %d", w.Code)
 	}

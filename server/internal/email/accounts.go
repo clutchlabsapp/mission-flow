@@ -369,7 +369,7 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 
 // Rekey seals every secret again under the current key, inside the caller's
 // transaction, and counts the accounts it rewrote.
-func Rekey(ctx context.Context, tx *sql.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
+func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT id, secret, refresh_token FROM email_accounts`)
 	if err != nil {
 		return 0, err
