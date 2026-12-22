@@ -14,6 +14,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
@@ -185,10 +186,7 @@ func (r *Running) saveURL(req *http.Request, site http.Handler) (any, error) {
 		strings.HasPrefix(target.Path, "/api/desktop") {
 		return nil, api.Fail(http.StatusBadRequest, "That isn't one of MissionFlow's addresses")
 	}
-	inner, err := http.NewRequestWithContext(req.Context(), http.MethodGet, target.RequestURI(), nil)
-	if err != nil {
-		return nil, err
-	}
+	inner := must.Get(http.NewRequestWithContext(req.Context(), http.MethodGet, target.RequestURI(), nil))
 	inner.Host = req.Host
 	inner.Header.Set("Cookie", req.Header.Get("Cookie"))
 	answer := httptest.NewRecorder()
@@ -260,7 +258,9 @@ func (r *Running) backups(req *http.Request) (any, error) {
 	}
 	if s.BackupFolder != "" {
 		if found, err := Backups(s.BackupFolder); err == nil {
-			out.Backups = found
+			out.Backups = append(out.Backups, found...)
+		} else if out.LastBackupError == "" {
+			out.LastBackupError = "MissionFlow can't read the backup folder: " + err.Error()
 		}
 	}
 	return out, nil
@@ -273,14 +273,19 @@ func (r *Running) chooseBackupFolder(req *http.Request) (any, error) {
 		return nil, err
 	}
 	folder, err := r.shell.ChooseFolder("Choose where MissionFlow saves its daily backups")
-	if err != nil || folder == "" {
+	if err != nil {
+		return nil, err
+	}
+	if folder == "" {
 		return r.backups(req)
+	}
+	// The backup comes first, so a folder that doesn't work never replaces
+	// one that does.
+	if _, err := r.backUp(req.Context(), folder); err != nil {
+		return nil, api.Fail(http.StatusUnprocessableEntity, "MissionFlow can't save backups there: "+err.Error())
 	}
 	if _, err := r.settings.Update(func(s *Settings) { s.BackupFolder = folder }); err != nil {
 		return nil, err
-	}
-	if _, err := r.backUp(req.Context(), folder); err != nil {
-		return nil, api.Fail(http.StatusUnprocessableEntity, "MissionFlow can't save backups there: "+err.Error())
 	}
 	return r.backups(req)
 }

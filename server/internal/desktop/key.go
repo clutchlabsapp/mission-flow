@@ -15,21 +15,22 @@ import (
 // values unreadable; the app stops and says where the key belongs instead.
 func LoadKey(p Paths) (key string, created bool, err error) {
 	saved, err := os.ReadFile(p.Key)
-	if err == nil {
-		return strings.TrimSpace(string(saved)), false, nil
-	}
-	if !os.IsNotExist(err) {
+	if err != nil && !os.IsNotExist(err) {
 		return "", false, err
+	}
+	// An empty file, left by a disk that filled up, is no key.
+	if key := strings.TrimSpace(string(saved)); key != "" {
+		return key, false, nil
 	}
 	if exists(p.Database) {
 		return "", false, startup.Error(fmt.Sprintf("The encryption key is missing. MissionFlow keeps it in %s; "+
 			"put the key file you saved back there, then open MissionFlow again.", p.Key))
 	}
 	key = keys.Generate()
-	if err := os.WriteFile(p.Key, []byte(key+"\n"), 0o600); err != nil {
-		return "", false, err
+	if err = writeAtomically(p.Key, []byte(key+"\n")); err == nil {
+		err = hide(p.Key)
 	}
-	if err := hide(p.Key); err != nil {
+	if err != nil {
 		return "", false, err
 	}
 	return key, true, nil

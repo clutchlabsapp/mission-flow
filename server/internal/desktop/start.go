@@ -6,7 +6,6 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -72,10 +71,10 @@ type Running struct {
 // relaunchSelf starts this program again once it has quit.
 func relaunchSelf() error {
 	executable, err := appExecutable()
-	if err != nil {
-		return err
+	if err == nil {
+		err = Relaunch(executable)
 	}
-	return Relaunch(executable)
+	return err
 }
 
 // Start opens the database in the person's data folder and serves the app
@@ -94,7 +93,8 @@ func Start(ctx context.Context, p Paths, shell Shell, log *slog.Logger) (*Runnin
 
 	aside, err := applyRestore(p, time.Now())
 	if err != nil {
-		return nil, fmt.Errorf("could not restore the backup: %w", err)
+		log.Error("the backup couldn't be put in place", "error", err)
+		r.RestoreError = "That backup couldn't be put in place, so MissionFlow kept the data you had: " + err.Error()
 	}
 	getenv := environment(p, key)
 	prepared, err := serve.PrepareFrom(ctx, log, getenv)
@@ -150,6 +150,9 @@ func environment(p Paths, key string) func(string) string {
 	return func(name string) string { return values[name] }
 }
 
+// bind takes a port; tests replace it.
+var bind = net.Listen
+
 // listen takes the port used last time, or the preferred one, or any free
 // one, and remembers it.
 func (r *Running) listen() (net.Listener, error) {
@@ -159,17 +162,24 @@ func (r *Running) listen() (net.Listener, error) {
 		ports = append(ports, saved)
 	}
 	for _, port := range append(ports, PreferredPort, 0) {
-		listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+		listener, err := bind("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
 		if err != nil {
 			continue
 		}
 		chosen := listener.Addr().(*net.TCPAddr).Port
 		if chosen != saved {
-			r.settings.Update(func(s *Settings) { s.Port = chosen })
+			r.remember(func(s *Settings) { s.Port = chosen })
 		}
 		return listener, nil
 	}
 	return nil, errors.New("could not find a free port on 127.0.0.1")
+}
+
+// remember saves settings the app can do without; a failure is logged.
+func (r *Running) remember(change func(*Settings)) {
+	if _, err := r.settings.Update(change); err != nil {
+		r.log.Warn("could not save this computer's settings", "error", err)
+	}
 }
 
 // Stop ends the server and closes the database.
@@ -229,7 +239,7 @@ func (r *Running) backUp(ctx context.Context, folder string) (Backup, error) {
 	r.busy.Lock()
 	defer r.busy.Unlock()
 	backup, err := BackUp(ctx, r.prepared.DB, folder, time.Now())
-	r.settings.Update(func(s *Settings) {
+	r.remember(func(s *Settings) {
 		if err != nil {
 			s.LastBackupError = err.Error()
 			return
@@ -259,6 +269,6 @@ func (r *Running) checkForUpdate(ctx context.Context) (*Release, error) {
 		r.log.Warn("could not check for a new version", "error", err)
 		return nil, err
 	}
-	r.settings.Update(func(s *Settings) { s.LastUpdateCheck, s.Latest = time.Now(), release })
+	r.remember(func(s *Settings) { s.LastUpdateCheck, s.Latest = time.Now(), release })
 	return release, nil
 }

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Settings are this computer's choices, kept beside the database rather than
@@ -52,11 +54,7 @@ func (f *settingsFile) Update(change func(*Settings)) (Settings, error) {
 	defer f.mu.Unlock()
 	s := f.load()
 	change(&s)
-	data, err := json.MarshalIndent(s, "", "  ")
-	if err != nil {
-		return s, err
-	}
-	return s, writeAtomically(f.path, data)
+	return s, writeAtomically(f.path, must.Get(json.MarshalIndent(s, "", "  ")))
 }
 
 // writeAtomically replaces a file whole.
@@ -66,7 +64,17 @@ func writeAtomically(path string, data []byte) error {
 	}
 	partial := path + ".partial"
 	if err := os.WriteFile(partial, data, 0o600); err != nil {
+		os.Remove(partial)
 		return err
 	}
-	return os.Rename(partial, path)
+	return finish(partial, path)
+}
+
+// finish gives a file written in full its real name, or removes it.
+func finish(partial, path string) error {
+	if err := os.Rename(partial, path); err != nil {
+		os.Remove(partial)
+		return err
+	}
+	return nil
 }

@@ -178,7 +178,7 @@ func Download(ctx context.Context, client *http.Client, release *Release, folder
 		os.Remove(partial)
 		return "", err
 	}
-	return path, os.Rename(partial, path)
+	return path, finish(partial, path)
 }
 
 // checksumFor finds a file's SHA-256 in sha256sum's output.
