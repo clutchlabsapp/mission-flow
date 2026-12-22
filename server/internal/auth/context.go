@@ -17,9 +17,11 @@ const CookieName = "mf_session"
 // Context is the caller's identity. A token acts as its user, so everything
 // downstream treats the two the same.
 type Context struct {
-	UserID  string
-	Name    string
-	Email   string
+	UserID string
+	Name   string
+	Email  string
+	// IsAdmin is someone on the Admin profile: every admin permission type,
+	// and every record.
 	IsAdmin bool
 	// ProfileID is the user's profile, for views shared with named profiles.
 	ProfileID   *string
@@ -57,6 +59,15 @@ func (c *Context) Object(apiName string) meta.ObjectPermission {
 	return c.Permissions.Object(apiName)
 }
 
+// Can is whether the caller holds any of the admin permission types.
+// Administrators hold them all.
+func (c *Context) Can(types ...meta.AdminType) bool {
+	return c.IsAdmin || c.Permissions.HasAdmin(types...)
+}
+
+// HoldsAdmin is whether the caller holds any admin permission type at all.
+func (c *Context) HoldsAdmin() bool { return c.IsAdmin || c.Permissions.HoldsAdmin() }
+
 // FieldAccess is the caller's access to a field. Administrators edit all.
 func (c *Context) FieldAccess(object, field string) meta.FieldAccess {
 	if c.IsAdmin {
@@ -86,7 +97,26 @@ func Require(r *http.Request) (*Context, error) {
 	return nil, api.Fail(http.StatusUnauthorized, "Not signed in")
 }
 
-// RequireAdmin is the caller if they are an administrator, or a 401 or 403.
+// RequireType is the caller if they hold any of the admin permission types,
+// or a 401 or 403.
+func RequireType(r *http.Request, types ...meta.AdminType) (*Context, error) {
+	caller, err := Require(r)
+	if err != nil {
+		return nil, err
+	}
+	if !caller.Can(types...) {
+		return nil, NeedsType(types[0])
+	}
+	return caller, nil
+}
+
+// NeedsType is the refusal of someone without an admin permission type.
+func NeedsType(t meta.AdminType) error {
+	return api.Fail(http.StatusForbidden, "This needs the "+t.Label()+" admin permission type")
+}
+
+// RequireAdmin is the caller if they are on the Admin profile, or a 401 or
+// 403: for the few things no admin permission type covers.
 func RequireAdmin(r *http.Request) (*Context, error) {
 	caller, err := Require(r)
 	if err != nil {
