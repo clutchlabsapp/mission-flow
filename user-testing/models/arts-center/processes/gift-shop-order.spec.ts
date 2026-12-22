@@ -22,7 +22,7 @@ import { fill, newRecord, shown } from '../../../lib/ui/records.ts'
 import { connectSquare, payOnSquare, squareKeys, turnOnTwoStep } from '../../../lib/ui/square.ts'
 import { visitor } from '../../../lib/ui/visitor.ts'
 import { createForm } from '../../../lib/admin/forms.ts'
-import { PASSWORD } from '../spec.ts'
+import { DESK_GROUP, PASSWORD } from '../spec.ts'
 
 const FRONT_DESK = [{ name: 'Rosa', email: 'rosa@arts.example.org' }, { name: 'Sam', email: 'sam@arts.example.org' }]
 
@@ -64,7 +64,7 @@ test('a gift shop order is paid for online', async ({ page, browser, baseURL, ra
         { label: 'Amount to pay', name: 'amountToPay', type: 'currency', hidden: true, defaultFormula: 'quantity * item.price' },
       ],
       statuses: ['New', 'Logged'],
-      entryProfiles: ['Front Desk'],
+      entryRules: [{ label: 'The desk works the orders', groups: [DESK_GROUP], access: 'Read and edit' }],
       payment: { plugin: 'Square', currency: 'USD', description: 'Gift shop order', amountQuestion: 'Amount to pay' },
     })
     await signOut(page)

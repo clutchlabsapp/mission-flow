@@ -1,6 +1,8 @@
 // Setup › Forms: a public form's questions, record lookups, calculations
-// and rules, its statuses, and the profiles that process its entries.
+// and rules, its statuses, and the access rules that let user groups work
+// its entries.
 import { type Locator, type Page, expect } from '@playwright/test'
+import { addAccessRule } from './objects.ts'
 import { card, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { FormSpec, QuestionSpec } from '../spec.ts'
 
@@ -79,9 +81,9 @@ export async function createForm(page: Page, form: FormSpec): Promise<string> {
     while ((await rows.count()) > form.statuses.length) await rows.last().getByRole('button', { name: 'Remove' }).click()
     for (const [i, status] of form.statuses.entries()) await rows.nth(i).locator('input').fill(status)
   }
-  for (const profile of form.entryProfiles ?? []) {
-    await card(page, 'Who sees entries').getByLabel(profile, { exact: true }).check()
-  }
+  // Entries belong to the person who filled the form in, so a group has to
+  // be told it may work them, exactly as a private object's records do.
+  for (const rule of form.entryRules ?? []) await addAccessRule(page, rule)
   if (form.confirmation) {
     const c = form.confirmation
     const email = card(page, 'Confirmation email')

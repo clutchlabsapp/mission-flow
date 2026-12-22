@@ -11,6 +11,8 @@ export const PASSWORD = 'Mentoring-staff-1!'
 export const READER_GROUP = 'Match readers'
 export const CHECKER_GROUP = 'Recruitment checkers'
 export const MATCH_RULE = 'Checkers read the match file'
+/** The specialists themselves, whom the report form's rule shares with. */
+export const SUPPORT_GROUP = 'Match support team'
 
 export const INTERESTS = ['Sports', 'Art', 'Music', 'Science', 'Reading', 'Gaming', 'Cooking', 'Outdoors']
 
@@ -198,12 +200,17 @@ export const youthMentoring: ModelSpec = {
   // who makes matches and, inside it, the recruitment checkers: Tess is in the
   // group inside, so the rule that shares with the outer group reaches her
   // through that nesting. The inner group comes first so the outer one's list
-  // of groups to go inside it offers it.
+  // of groups to go inside it offers it. The support team holds the two
+  // specialists, and is what the report form's rule shares entries with.
   userGroups: [
     { name: CHECKER_GROUP, description: 'Checks a mentor file against a match', members: ['Tess Lindqvist'] },
     {
       name: READER_GROUP, description: 'Everyone who may read a match before its specialist takes it',
       members: ['Nadia Brooks'], groups: [CHECKER_GROUP],
+    },
+    {
+      name: SUPPORT_GROUP, description: 'The specialists who each take their own matches',
+      members: ['Jamal Reed', 'Ana Souza'],
     },
   ],
 
@@ -303,7 +310,7 @@ export const youthMentoring: ModelSpec = {
         { label: 'I agree to background checks', name: 'consent', type: 'checkbox', required: true },
       ],
       statuses: ['New', 'Applied', 'Done'],
-      entryProfiles: ['Recruitment'],
+      entryRules: [{ label: 'Checkers read applications', groups: [CHECKER_GROUP], access: 'Read and edit' }],
       confirmation: {
         account: 'Mentoring program', to: 'Email', subject: 'Thank you for applying to mentor',
         message: 'We have your application; a copy is attached. We will call you to set up an interview.',
@@ -324,7 +331,7 @@ export const youthMentoring: ModelSpec = {
         { label: 'Why are you referring them?', name: 'reason', type: 'textarea', required: true },
       ],
       statuses: ['New', 'Enrolled', 'Done'],
-      entryProfiles: ['Program Staff'],
+      entryRules: [{ label: 'Staff read referrals', groups: [READER_GROUP], access: 'Read and edit' }],
     },
     {
       name: 'Monthly mentor report', slug: 'mentor-report', title: 'Monthly mentor report',
@@ -338,7 +345,9 @@ export const youthMentoring: ModelSpec = {
         { label: 'Tell us about it', name: 'details', type: 'textarea', required: true, shownWhen: 'concerns = "Yes"' },
       ],
       statuses: ['New', 'Logged', 'Done'],
-      entryProfiles: ['Match Support'],
+      entryRules: [
+        { label: 'Support reads the reports', groups: [SUPPORT_GROUP, READER_GROUP], access: 'Read and edit' },
+      ],
     },
   ],
 

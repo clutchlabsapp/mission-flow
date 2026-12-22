@@ -14,6 +14,10 @@ export const HEAVY_LOAD = 200
 export const OUTER_GROUP = 'Food drive helpers'
 export const INNER_GROUP = 'Weekend shift crew'
 export const HEAVY_RULE = 'Heavy loads go to the drive helpers'
+/** The desk that takes a household's pre-registration, and the form rule
+ *  that shares its entries with it. Grace Kim is in no drive group, so she
+ *  needs a group of her own before a rule can reach her. */
+export const INTAKE_GROUP = 'Intake desk'
 
 export const foodBank: ModelSpec = {
   name: 'Food bank',
@@ -214,6 +218,7 @@ export const foodBank: ModelSpec = {
       name: OUTER_GROUP, description: 'Reads the heavy loads a drive brings in',
       members: ['Dana Whitfield'], groups: [INNER_GROUP],
     },
+    { name: INTAKE_GROUP, description: 'Registers a household the day it asks for food', members: ['Grace Kim'] },
   ],
 
   views: [
@@ -326,7 +331,7 @@ export const foodBank: ModelSpec = {
         { label: 'I agree to the safety rules', name: 'safety', type: 'checkbox', required: true },
       ],
       statuses: ['New', 'Signed up', 'Done'],
-      entryProfiles: ['Volunteer Manager'],
+      entryRules: [{ label: 'Coordinators work the sign-ups', groups: [OUTER_GROUP], access: 'Read and edit' }],
       confirmation: {
         account: 'Food bank', to: 'Email', subject: 'Thanks for volunteering',
         message: 'We have your sign-up. A copy is attached, with the safety rules you agreed to. See you at your shift.',
@@ -349,7 +354,7 @@ export const foodBank: ModelSpec = {
         { label: 'People in the household', name: 'size', type: 'formula', formula: '1 + COUNT(household)', shownAs: 'Number' },
       ],
       statuses: ['New', 'Registered', 'Done'],
-      entryProfiles: ['Pantry Staff'],
+      entryRules: [{ label: 'Intake works the registrations', groups: [INTAKE_GROUP], access: 'Read and edit' }],
     },
   ],
 

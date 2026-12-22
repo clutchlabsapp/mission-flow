@@ -11,6 +11,10 @@ export const ATTENDANCE_BAR = 100
 export const TEAM_GROUP = 'Exhibition team'
 export const LEADERSHIP_GROUP = 'Arts leadership'
 export const SEASON_RULE = 'Leadership reads the season'
+/** The desk at the door, whom the two public forms share their entries with.
+ *  It is separate from the season groups: being in it opens form entries,
+ *  not the exhibition records. */
+export const DESK_GROUP = 'Front desk team'
 
 export const artsCenter: ModelSpec = {
   name: 'Arts center',
@@ -196,7 +200,8 @@ export const artsCenter: ModelSpec = {
         'Shop Items': 'r', 'Stock Deliveries': 'cre', 'Shop Orders': 'cre',
         // Reading the season records is what an access rule shares, so the front
         // desk can open Exhibitions but still sees only the records a rule
-        // reaches them for - which is none, as they are in no group.
+        // reaches them for - which is none, as the group they are in shares
+        // form entries, not records.
         Exhibitions: 'r',
       },
     },
@@ -233,6 +238,10 @@ export const artsCenter: ModelSpec = {
     {
       name: 'Arts leadership', description: 'Everyone who leads a program',
       members: ['Priya Nair'], groups: ['Exhibition team'],
+    },
+    {
+      name: DESK_GROUP, description: 'The two who take joins and class registrations',
+      members: ['Rosa Delgado', 'Sam Okafor'],
     },
   ],
 
@@ -362,7 +371,7 @@ export const artsCenter: ModelSpec = {
         },
       ],
       statuses: ['New', 'Member created', 'Done'],
-      entryProfiles: ['Front Desk'],
+      entryRules: [{ label: 'The desk works the joins', groups: [DESK_GROUP], access: 'Read and edit' }],
       confirmation: {
         account: 'Arts center', to: 'Email', subject: 'Welcome to Riverside Arts Center',
         message: 'Thank you for joining. A copy of what you sent us is attached; the front desk will be in touch about payment.',
@@ -384,7 +393,7 @@ export const artsCenter: ModelSpec = {
         { label: 'Fee', type: 'formula', shownAs: 'Amount of money', formula: 'course.fee * IF(member, 0.9, 1)' },
       ],
       statuses: ['New', 'Enrolled', 'Waitlisted', 'Done'],
-      entryProfiles: ['Front Desk'],
+      entryRules: [{ label: 'The desk works the registrations', groups: [DESK_GROUP], access: 'Read and edit' }],
     },
   ],
 

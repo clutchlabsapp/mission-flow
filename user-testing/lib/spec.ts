@@ -181,8 +181,10 @@ export interface FormSpec {
   title: string
   questions: QuestionSpec[]
   statuses?: string[]
-  /** Profiles that see and process its entries. */
-  entryProfiles?: string[]
+  /** Access rules naming the user groups that may see and move its entries.
+   *  A person gets that access when they are in one of the groups, or in a
+   *  group inside one of them; the groups must already exist in Setup. */
+  entryRules?: AccessRuleSpec[]
   /** An email to each person who fills it in. */
   confirmation?: ConfirmationSpec
   payment?: PaymentSpec

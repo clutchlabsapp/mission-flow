@@ -4,9 +4,10 @@
 // access rule shares the loads of at least 200 lb with the outer one: the
 // volunteer in the inner group reads a heavy load they did not log, as does
 // the volunteer coordinator in the outer group, while a load under the line
-// stays hidden from both. The intake coordinator, in no group at all, reads
-// neither, although their profile allows them to read food donations. Switch
-// the rule off and the heavy load is hidden from the group members too.
+// stays hidden from both. The intake coordinator, in the intake group and no
+// drive group, reads neither, although their profile allows them to read
+// food donations. Switch the rule off and the heavy load is hidden from
+// the group members too.
 //
 // Varies each run: the two donors, the two weights either side of the 200
 // lb line, and which of the two group members reads first.
@@ -78,7 +79,7 @@ test('user groups share the heavy loads', async ({ page, rand }) => {
     }
   })
 
-  await test.step('the intake coordinator, in no group, reads neither load', async () => {
+  await test.step('the intake coordinator, in the intake group only, reads neither load', async () => {
     await signIn(page, INTAKE, PASSWORD)
     for (const [i, load] of loads.entries()) await hidesLoad(load, ids[i])
     await signOut(page)

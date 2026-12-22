@@ -3,7 +3,8 @@
 // who can open it. An access rule set up with the model shares the records of at
 // least 100 visitors with the leadership group, and the development director sits
 // in the group inside that one: they read the bigger record and not the smaller,
-// while the front desk, who may open Exhibitions but is in no group, reads neither.
+// while the front desk, who may open Exhibitions but is only in the desk group
+// that no record rule shares with, reads neither.
 // A second rule, added at the object while this test runs, shares every season record
 // with the inner group alone: the development director now reads both, and the
 // front desk still reads none.
@@ -90,7 +91,7 @@ test('the exhibition team reads the season records', async ({ page, rand }) => {
     await reads(DEVELOPMENT, [true, false])
   })
 
-  await test.step('the front desk, in no group, reads neither', async () => {
+  await test.step('the front desk, in the desk group only, reads neither', async () => {
     await reads(FRONT_DESK, [false, false])
   })
 
