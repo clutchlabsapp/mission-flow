@@ -116,12 +116,10 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # Runs on our own Mac, as GitHub's are often all busy and it gives up after
-  # about 15 minutes. Start the runner there with ./run.sh; the build waits up
-  # to 24 hours for it. This repository is public, so stop the runner after the
-  # release, and never use it in a workflow that pull requests can start.
+  # The 90 minutes count only once a Mac is found. GitHub gives up looking after
+  # about 15, and release-mac-retry.yml then asks again.
   mac:
-    runs-on: [self-hosted, macOS]
+    runs-on: macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
