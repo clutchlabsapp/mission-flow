@@ -6,6 +6,7 @@ you upgrade.
 
 ## Unreleased
 
+- Links in lists on help pages are underlined, like those in paragraphs.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in
