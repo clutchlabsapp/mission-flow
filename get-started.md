@@ -10,7 +10,9 @@ There are two ways to run MissionFlow:
 - **The desktop app**, for one office on one computer. It installs like any other program and opens in its own window. Nobody can reach it from another computer, so it's the simplest way to start.
 - **A server**, for several computers, or for people outside your office filling in forms. You run it with Docker.
 
-Both have the same objects, views, dashboards, plugins, and email.
+Both have the same objects, views, dashboards, plugins, languages, and email.
+
+**MissionFlow is in prerelease.** This site describes the newest prerelease. The steps below say where to get it.
 
 ## The desktop app
 
@@ -19,14 +21,14 @@ It runs on Windows 10 and 11, and on Macs with macOS 13 Ventura or later. The [d
 The desktop app differs from a server in a few ways:
 
 - Only people signed in on that computer can use it. Each person who uses the computer can have their own account.
-- Forms work only for people signed in there. Public form links and forms on other websites need a server.
+- Forms work only for people signed in there. Public form links, forms on other websites, and taking payments from the public need a server.
 - It makes its own encryption key at the first start, and keeps it in a hidden file in your home folder.
 - It backs itself up every day, to a folder you choose, and keeps the newest 30 copies.
 - It checks for new versions once a day, and an admin can update it from **Setup › This computer**.
 
 ### Install it
 
-Download the installer for your computer from the [latest release](https://github.com/clutchlabsapp/mission-flow/releases/latest). The installers aren't signed by Microsoft or Apple yet, so each system warns you the first time.
+Download the installer for your computer from the newest release on the [releases page](https://github.com/clutchlabsapp/mission-flow/releases), under **Assets**. The installers aren't signed by Microsoft or Apple yet, so each system warns you the first time.
 
 **Windows:**
 
@@ -65,6 +67,8 @@ On a server, MissionFlow is one program that runs in Docker. Docker downloads th
    mkdir mission-flow && cd mission-flow
    curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
    ```
+
+   This file installs the last full release, which is older than what this site describes. For the prerelease, open `docker-compose.yml` and change `clutchlabsapp/mission-flow:latest` to `clutchlabsapp/mission-flow:prerelease`.
 
 2. Make an encryption key. MissionFlow uses it for two-step sign-in and for any fields you choose to encrypt:
 

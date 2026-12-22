@@ -8,7 +8,7 @@ GitHub Pages builds it with Jekyll from this branch's top folder.
 | Path | What it is |
 | --- | --- |
 | `index.md` | The home page, in plain markdown. Its front matter says how each part of it is laid out |
-| `get-started.md`, `license.md` | The two pages written only for the site |
+| `get-started.md`, `compare.md`, `ai-use.md`, `license.md` | The pages written only for the site |
 | `docs/`, `changelog.md`, `_data/docs_nav.json` | Copied from `main`. Don't edit them here |
 | `_layouts/` | The page frames: `default` (top bar and footer), `home` (turns `index.md` into the home page), `page`, and `doc` (with the docs sidebar) |
 | `assets/` | The site's CSS, JavaScript, and WEBP icons |

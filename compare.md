@@ -17,6 +17,7 @@ MissionFlow next to three CRMs that nonprofits often look at: Salesforce, HubSpo
 - Importing from a spreadsheet, and exporting to one
 - Control over who can see and change what
 - Two-step sign-in
+- The app in more than one language
 - A history of changes to records
 
 ## Where they differ
@@ -31,13 +32,13 @@ MissionFlow next to three CRMs that nonprofits often look at: Salesforce, HubSpo
 | **Who holds your data** | You | Salesforce | HubSpot | Zoho |
 | **Add your own fields and record types** | Both, from the browser | Both | Fields on any plan. New record types on Enterprise plans only | Fields on any plan. New record types on paid plans |
 | **Forms anyone can fill in** | Yes, on their own page or on your website | Through add-ons | Yes | Yes |
-| **Taking donations online** | No. It records gifts but doesn't take payments | Through add-ons | Through add-ons | Through add-ons |
+| **Taking payments and donations online** | Yes, on a form, through your PayPal or Square account. One-time payments only | Through add-ons | Yes, on a form, through Stripe or HubSpot's own payments | Through Zoho Forms, a separate product, or other add-ons |
 | **Newsletters and bulk email** | No | Through a paid add-on | Yes | Yes, on paid plans, up to a daily limit |
 | **Built-in automation** | No. Connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Yes |
 | **API for other systems** | Yes, with a feed of every change | Yes | Yes | Yes |
 | **On a phone** | Every screen works in the phone's browser | Mobile app | Mobile app | Mobile app |
 | **What you need to set it up** | Docker on a server, or the desktop installer | Often a Salesforce consultant | An account. There's nothing to install | An account. There's nothing to install |
 
-If you need bulk email or built-in automation, the other three have them and MissionFlow doesn't, though an automation platform can fill the second gap. None of the four takes donations online by itself, and MissionFlow can't do it with an add-on either.
+If you need bulk email or built-in automation, the other three have them and MissionFlow doesn't, though an automation platform can fill the second gap. If you need monthly gifts that repeat by themselves, MissionFlow doesn't take those.
 
 We checked this table in December 2026. Prices and plans change, so check each company's own site before you decide.
