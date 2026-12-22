@@ -17,7 +17,11 @@ const BLOCK = 'Waitlisted students by course'
 
 /** A small teal square. */
 const LOGO = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR42mOQrs/+jw8zDA8FAK0XfsHQFCE9AAAAAElFTkSuQmCC', 'base64')
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGOQrs/GihiGlgQAaz9BQZX/SYkAAAAASUVORK5CYII=', 'base64')
+
+/** Where the logo comes from: the one uploaded, or Mission Flow's own. */
+const UPLOADED = /^\/api\/branding\/logo/
+const BUILT_IN = /^\/logo(-dark)?\.svg$/
 
 test('an admin rebrands the center', async ({ page, rand }) => {
   const appName = `${rand.pick(['Riverbend', 'Lantern', 'Old Mill'])} Arts ${rand.int(10, 99)}`
@@ -60,7 +64,7 @@ test('an admin rebrands the center', async ({ page, rand }) => {
     await expect(colours.first()).not.toHaveValue(before.colours[0])
     await saveWith(page, 'Save', 'Everyone sees this')
     await page.getByLabel('Upload a logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: LOGO })
-    await landed(page, () => expect(page.getByAltText('Current logo')).toBeVisible())
+    await landed(page, () => expect(page.getByAltText('Current logo')).toHaveAttribute('src', UPLOADED))
     await settled(page)
   })
 
@@ -74,7 +78,8 @@ test('an admin rebrands the center', async ({ page, rand }) => {
   await test.step('the sign-in screen and the front desk see the new look', async () => {
     await page.goto('/login')
     await expect(page.getByRole('heading', { level: 1, name: appName })).toBeVisible()
-    await expect(page.getByAltText(appName)).toBeVisible()
+    await expect(page.locator('.login-logo')).toHaveAttribute('src', UPLOADED)
+    await expect(page.locator('link[rel=icon][type="image/png"]'), 'the browser tab’s icon').toHaveAttribute('href', /^\/api\/branding\/icon/)
     await signIn(page, FRONT_DESK, PASSWORD)
     await expect(page.getByRole('heading', { level: 2, name: heading })).toBeVisible()
     await expect(page.getByRole('heading', { level: 2, name: BLOCK })).toHaveCount(0)
@@ -89,7 +94,7 @@ test('an admin rebrands the center', async ({ page, rand }) => {
     await saveHome()
     await open(page, '/admin/branding')
     await page.getByRole('button', { name: 'Remove logo' }).click()
-    await expect(page.getByAltText('Current logo')).toHaveCount(0)
+    await expect(page.getByAltText('Current logo')).toHaveAttribute('src', BUILT_IN)
     await name.fill(before.name)
     for (const [i, colour] of before.colours.entries()) {
       await colours.nth(i).fill(colour)
@@ -99,6 +104,6 @@ test('an admin rebrands the center', async ({ page, rand }) => {
     await signOut(page)
     await page.goto('/login')
     await expect(page.getByRole('heading', { level: 1, name: before.name, exact: true })).toBeVisible()
-    await expect(page.locator('.login-logo')).toHaveCount(0)
+    await expect(page.locator('.login-logo')).toHaveAttribute('src', BUILT_IN)
   })
 })

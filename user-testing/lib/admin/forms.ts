@@ -103,7 +103,7 @@ export async function createForm(page: Page, form: FormSpec): Promise<string> {
     await payment.locator('#pay-currency').selectOption(p.currency)
     await payment.locator('#pay-description').fill(p.description)
     if (p.amountQuestion) {
-      await payment.getByLabel('The amount they enter in a question').check()
+      await payment.getByLabel('The amount in a question').check()
       await payment.locator('#pay-question').selectOption({ label: p.amountQuestion })
     } else {
       await payment.getByLabel('A fixed amount').check()
