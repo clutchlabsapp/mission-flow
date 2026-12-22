@@ -281,7 +281,9 @@ label .req { color: var(--danger); }
 /* --- branding ------------------------------------------------------------- */
 
 .sidebar .brand {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--sidebar-strong);
 }
 .sidebar .brand:hover { text-decoration: none; }
@@ -291,6 +293,12 @@ label .req { color: var(--danger); }
   max-height: 40px;
   object-fit: contain;
 }
+.brand-logo + span { min-width: 0; overflow-wrap: anywhere; }
+/* MissionFlow's own square logo, whose file sets no size. */
+.brand-logo.default-logo { width: 32px; height: 32px; flex: none; }
+.login-logo.default-logo { width: 72px; height: 72px; }
+.topbar-brand .default-logo { width: 26px; height: 26px; }
+.logo-preview .default-logo { width: 40px; height: 40px; }
 
 .icon-button {
   width: 30px;
@@ -334,6 +342,8 @@ label .req { color: var(--danger); }
   margin-bottom: 12px;
 }
 .logo-preview img { max-height: 48px; max-width: 220px; object-fit: contain; }
+.tab-preview { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.tab-preview img { width: 16px; height: 16px; }
 .logo-preview .name { color: var(--sidebar-strong); font-weight: 600; }
 
 .login {
@@ -380,6 +390,7 @@ label .req { color: var(--danger); }
   .topbar-brand {
     display: flex;
     align-items: center;
+    gap: 8px;
     font-weight: 600;
     color: var(--text);
     margin-right: auto;

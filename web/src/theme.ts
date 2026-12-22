@@ -10,6 +10,7 @@ export const branding = reactive<Branding>({
   light: { accent: '#1b7f6b', sidebar: '#08312a' },
   dark: { accent: '#3dbb9e', sidebar: '#101c1a' },
   hasLogo: false,
+  logoIsSvg: false,
   logoVersion: null,
 })
 
@@ -19,7 +20,38 @@ export const preference = reactive<{ mode: ThemeMode | null; resolved: 'light' |
   resolved: 'light',
 })
 
-export const logoUrl = () => (branding.hasLogo ? `/api/branding/logo?v=${branding.logoVersion}` : null)
+/** The logo to show on the navigation bar or on the page itself: the one
+ *  uploaded, or MissionFlow's own in the version that suits what is behind it. */
+export function logoUrl(on: 'sidebar' | 'page'): string {
+  if (branding.hasLogo) return `/api/branding/logo?v=${branding.logoVersion}`
+  const dark = on === 'page' ? preference.resolved === 'dark' : !isLight(branding[preference.resolved].sidebar)
+  return dark ? '/logo-dark.svg' : '/logo.svg'
+}
+
+/** The browser tab's icon: the logo fitted into a square. */
+export const iconUrl = () => (branding.hasLogo ? `/api/branding/icon?v=${branding.logoVersion}` : '/logo.svg')
+
+/** Every browser can show the PNG. An SVG logo is offered beside it, for the
+ *  browsers that can show one, since it is sharper. */
+function applyIcon() {
+  const png = branding.hasLogo ? `/api/branding/icon.png?v=${branding.logoVersion}` : '/logo.png'
+  setIcon('image/png', png)
+  setIcon('image/svg+xml', !branding.hasLogo || branding.logoIsSvg ? iconUrl() : null)
+}
+
+function setIcon(type: string, href: string | null) {
+  let link = document.querySelector<HTMLLinkElement>(`link[rel="icon"][type="${type}"]`)
+  if (!href) return link?.remove()
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'icon'
+    link.type = type
+    link.href = href
+    document.head.append(link)
+  } else if (link.getAttribute('href') !== href) {
+    link.setAttribute('href', href)
+  }
+}
 
 function readStoredMode(): ThemeMode | null {
   try {
@@ -131,6 +163,7 @@ export function previewTheme(light: Palette, dark: Palette) {
 export function applyBranding(next: Branding) {
   Object.assign(branding, next)
   applyTheme()
+  applyIcon()
 }
 
 export async function loadBranding() {
