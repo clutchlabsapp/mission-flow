@@ -62,7 +62,7 @@ test('last year’s households are imported', async ({ page, rand }) => {
     for (const h of families) {
       await open(page, '/o/person')
       await page.getByRole('main').getByPlaceholder('Search…').fill(h.last)
-      await expect(page.getByText('1 record(s)')).toBeVisible()
+      await expect(page.getByText('1 record', { exact: true })).toBeVisible()
       await page.getByRole('main').locator('tbody').getByRole('link').first().click()
       await page.waitForURL(/\/o\/person\/[0-9A-Fa-f-]{36}$/)
       ids.push(page.url().split('/').pop()!)
@@ -104,7 +104,7 @@ test('last year’s households are imported', async ({ page, rand }) => {
     await fromMenu(page, 'Households')
     await expect(page).toHaveURL(/\/o\/household$/)
     await page.getByRole('main').getByPlaceholder('Search…').fill(`-${tag}`)
-    await expect(page.getByText(`${families.length} record(s)`)).toBeVisible()
+    await expect(page.getByText(new RegExp(`^${families.length} records?$`))).toBeVisible()
     for (const h of families) await expect(page.locator('tbody tr', { hasText: h.name })).toHaveCount(1)
     await settled(page)
     const h = families[wrong]

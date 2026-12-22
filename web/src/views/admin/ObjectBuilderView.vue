@@ -11,6 +11,7 @@ import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
 import T from '../../components/T.vue'
+import { typeLabel } from '../../fieldTypes'
 import { t } from '../../i18n'
 
 const { objects: setupObjects } = useSetupObjects()
@@ -377,7 +378,7 @@ watch(() => route.params.object, load, { immediate: true })
               </td>
               <td class="muted">{{ field.apiName }}</td>
               <td>
-                {{ field.type }}
+                {{ typeLabel(field.type) }}
                 <span v-if="field.referenceTo" class="badge rounded-pill bg-body-secondary text-body-secondary">→ {{ field.referenceTo }}</span>
                 <span v-if="field.rollup" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('objectBuilder.of', { function: field.rollup.function, object: field.rollup.object }) }}</span>
               </td>
@@ -420,7 +421,7 @@ watch(() => route.params.object, load, { immediate: true })
             />
           </label>
           <select id="object-type" class="form-select" v-model="editingField.type" :disabled="editingIndex >= 0">
-            <option v-for="type in fieldTypes" :key="type" :value="type">{{ type }}</option>
+            <option v-for="type in fieldTypes" :key="type" :value="type">{{ typeLabel(type) }}</option>
           </select>
         </div>
       </div>
@@ -586,7 +587,7 @@ watch(() => route.params.object, load, { immediate: true })
           <input class="form-control" v-model="column.apiName" placeholder="apiName" style="max-width: 150px" />
           <input class="form-control" v-model="column.label" :placeholder="t('objectBuilder.label')" style="max-width: 180px" />
           <select class="form-select" v-model="column.type" style="max-width: 150px">
-            <option v-for="type in columnTypes" :key="type" :value="type">{{ type }}</option>
+            <option v-for="type in columnTypes" :key="type" :value="type">{{ typeLabel(type) }}</option>
           </select>
           <input
             v-if="column.type === 'picklist' || column.type === 'multipicklist'"

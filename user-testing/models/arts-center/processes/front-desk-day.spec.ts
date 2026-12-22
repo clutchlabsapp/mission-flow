@@ -54,7 +54,7 @@ test('the front desk starts the day', async ({ page, rand }) => {
     await expect(page).toHaveURL(/\/o\/member$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeVisible()
     await page.getByRole('main').getByPlaceholder('Search…').fill(adult.full)
-    await expect(page.getByText('1 record(s)')).toBeVisible()
+    await expect(page.getByText('1 record', { exact: true })).toBeVisible()
     await settled(page)
     await page.getByRole('main').getByRole('link', { name: adult.full }).first().click()
     await expect(page.getByRole('heading', { level: 1, name: adult.full })).toBeVisible()

@@ -30,7 +30,7 @@ export async function groupCount(page: Page, heading: string): Promise<number> {
 
 /** How many records the open view matched, from the count under its name. */
 export async function viewTotal(page: Page): Promise<number> {
-  const text = await page.getByText(/^\s*\d+ record\(s\)(\s|$)/).first().innerText()
+  const text = await page.getByText(/^\s*\d+ records?(\s|$)/).first().innerText()
   return Number(text.match(/\d+/)![0])
 }
 
