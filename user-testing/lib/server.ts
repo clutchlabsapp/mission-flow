@@ -86,8 +86,14 @@ export interface Running {
 /** Starts Mission Flow on `dbFile`, made empty first unless `from` names a
  *  snapshot to start from. `plugin` is the folder of a plugin to install
  *  first, turned off as the built-in ones are: people install from public
- *  git addresses, which a test shouldn't depend on. */
-export async function startMissionFlow({ dbFile, from, plugin }: { dbFile: string; from?: string; plugin?: string }): Promise<Running> {
+ *  git addresses, which a test shouldn't depend on. `standIn` is the address
+ *  of a pretend service that plugins' web requests go to instead of the web.
+ *  `throughProxy` reads the plugin catalog through the machine's proxy when
+ *  it has one, which the app itself never does. Both run the tests' own
+ *  server (server/cmd/usertesting/serve.go) in place of the app. */
+export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy }: {
+  dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean
+}): Promise<Running> {
   checkBuilt()
   mkdirSync(dirname(dbFile), { recursive: true })
   for (const suffix of ['', '-wal', '-shm', '.phone.json']) rmSync(dbFile + suffix, { force: true })
@@ -112,7 +118,9 @@ export async function startMissionFlow({ dbFile, from, plugin }: { dbFile: strin
     // Visitors send X-Forwarded-For with an address of their own (see
     // lib/ui/visitor.ts), so each counts against form limits like a phone.
     TRUSTED_PROXY: 'true',
+    ...(standIn ? { WEB_STAND_IN: standIn } : {}),
   }
+  const ownServer = !!standIn || (!!throughProxy && !!(process.env.HTTPS_PROXY || process.env.https_proxy))
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
   if (plugin) execFileSync(TESTING, ['install-plugin', plugin], { env, cwd, stdio: ['ignore', 'ignore', 'pipe'] })
@@ -123,7 +131,8 @@ export async function startMissionFlow({ dbFile, from, plugin }: { dbFile: strin
   const start = async () => {
     // The server's log goes next to its database: <db>.log.
     const log = openSync(`${dbFile}.log`, 'a')
-    server = spawn(APP, ['serve', '--hostname', '127.0.0.1'], { env, cwd, stdio: ['ignore', log, log] })
+    const [program, args] = ownServer ? [TESTING, ['serve', String(port)]] : [APP, ['serve', '--hostname', '127.0.0.1']]
+    server = spawn(program, args, { env, cwd, stdio: ['ignore', log, log] })
     closeSync(log)
     for (let i = 0; ; i++) {
       try {

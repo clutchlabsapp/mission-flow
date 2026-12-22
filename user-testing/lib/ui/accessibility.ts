@@ -73,26 +73,29 @@ async function showIn(page: Page, theme: 'light' | 'dark') {
 /** Runs axe over the screen as it has settled, in the light theme and then,
  *  for contrast, in the dark one. What it finds fails the test once the test
  *  has run to its end. In a survey run, writes the screen and its findings to
- *  REPORT instead. */
-export async function checkA11y(page: Page) {
+ *  REPORT instead. `ours` is false for another website that shows one of our
+ *  forms: it has no dark theme to follow. */
+export async function checkA11y(page: Page, ours = true) {
   // Frozen only while axe reads, then thawed, so the rest of the test runs
   // on the screen as a person has it.
   const freeze = await page.addStyleTag({ content: FROZEN })
   let light: Findings
-  let dark: Findings
+  let dark: Findings = []
   try {
     light = (await new AxeBuilder({ page }).analyze()).violations
-    try {
-      await showIn(page, 'dark')
-      dark = (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations
-    } finally {
-      await showIn(page, 'light')
+    if (ours) {
+      try {
+        await showIn(page, 'dark')
+        dark = (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations
+      } finally {
+        await showIn(page, 'light')
+      }
     }
   } finally {
     await freeze.evaluate((tag) => (tag as Element).remove()).catch(() => {})
   }
   report(page.url(), light)
-  report(page.url(), dark, ' (dark theme)')
+  if (ours) report(page.url(), dark, ' (dark theme)')
 }
 
 /** Fails the test for what axe found, or notes it in a survey run. */

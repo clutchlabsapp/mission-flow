@@ -48,4 +48,20 @@ export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Runn
   },
 })
 
+/** The same test, on a server of its own: for work that changes the whole
+ *  app, such as its plugins or its time zone, which the model's other tests
+ *  don't expect. `name` tells its database from the others'. */
+export const testAlone = (name: string, options: { plugin?: string; throughProxy?: boolean } = {}) =>
+  test.extend<{}, { org: Running }>({
+    org: [async ({}, use, worker) => {
+      const meta = worker.project.metadata as ModelMeta
+      const running = await startMissionFlow({
+        dbFile: join(RUNS, `${name}-${worker.project.name.replace(/\W+/g, '-')}-${worker.workerIndex}`, 'mission-flow.sqlite'),
+        from: snapshotOf(meta.model), ...options,
+      })
+      await use(running)
+      await running.stop()
+    }, { scope: 'worker' }],
+  })
+
 export { expect }

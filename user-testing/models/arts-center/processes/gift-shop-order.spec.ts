@@ -4,7 +4,8 @@
 // delivery of the item, and its page adds them up. A customer orders half
 // of the stock on the order page and pays on Square's checkout page; the
 // front desk sees the payment on the entry, logs the order with Square's id
-// for the payment, and the item's stock goes down by what was sold.
+// for the payment, and the item's stock goes down by what was sold. Then the
+// administrator refunds the payment.
 //
 // The payment goes through Square's sandbox, which takes pretend payments.
 // It needs a sandbox access token in SQUARE_SANDBOX_TOKEN (and, optionally,
@@ -16,7 +17,7 @@
 import { expect, test } from '../../../lib/fixtures.ts'
 import { someone } from '../../../lib/people.ts'
 import { ADMIN } from '../../../lib/server.ts'
-import { isoDate, open, signIn, signOut } from '../../../lib/ui/basics.ts'
+import { isoDate, landed, open, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { entry, openEntries } from '../../../lib/ui/entries.ts'
 import { fill, newRecord, shown } from '../../../lib/ui/records.ts'
 import { connectSquare, payOnSquare, squareKeys, turnOnTwoStep } from '../../../lib/ui/square.ts'
@@ -141,6 +142,19 @@ test('a gift shop order is paid for online', async ({ page, browser, baseURL, ra
     await open(page, `/o/shopItem/${itemId}`)
     expect(await shown(page, 'Sold')).toBe(String(half))
     expect(await shown(page, 'In stock')).toBe(String(stock - half))
+    await signOut(page)
+  })
+
+  await test.step('the administrator gives the money back, and Square takes the refund', async () => {
+    await signIn(page, ADMIN.email, ADMIN.password)
+    await openEntries(page, form.name)
+    await entry(page, customer.full).first().getByRole('button', { name: 'View' }).click()
+    const payment = page.locator('.payment').first()
+    page.once('dialog', (dialog) => dialog.accept())
+    await payment.getByRole('button', { name: 'Refund', exact: true }).click()
+    // Square finishes a refund a moment after it is asked, so either is right.
+    await payment.locator('summary').click()
+    await landed(page, () => expect(payment.locator('.steps')).toContainText(/Refunded|Refund asked for/, { timeout: 30_000 }))
     await signOut(page)
   })
 })

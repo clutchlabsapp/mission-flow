@@ -16,6 +16,9 @@
   - [the front desk starts the day](#the-front-desk-starts-the-day)
   - [an admin rebrands the center](#an-admin-rebrands-the-center)
   - [the education director reworks a view and a dashboard](#the-education-director-reworks-a-view-and-a-dashboard)
+  - [the admin shares out Setup, one part at a time](#the-admin-shares-out-setup-one-part-at-a-time)
+  - [a form on a partner’s website](#a-form-on-a-partners-website)
+  - [a ticket is refunded](#a-ticket-is-refunded)
 - [models/food-bank](#modelsfood-bank)
   - [the food bank's {SIZE} run](#the-food-banks-size-run)
   - [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
@@ -30,6 +33,7 @@
   - [last year’s households are imported](#last-years-households-are-imported)
   - [an admin checks the nightly jobs](#an-admin-checks-the-nightly-jobs)
   - [an admin tidies the warehouse’s sidebar](#an-admin-tidies-the-warehouses-sidebar)
+  - [today follows the organization’s time zone](#today-follows-the-organizations-time-zone)
 - [models/youth-mentoring](#modelsyouth-mentoring)
   - [the mentoring program's {SIZE} run](#the-mentoring-programs-size-run)
   - [an admin sets up the mentoring program](#an-admin-sets-up-the-mentoring-program)
@@ -45,6 +49,9 @@
   - [an admin changes the referral form](#an-admin-changes-the-referral-form)
   - [first sign-in on a fresh install](#first-sign-in-on-a-fresh-install)
   - [an admin turns on a plugin and staff use its screen](#an-admin-turns-on-a-plugin-and-staff-use-its-screen)
+  - [a password that is too long is refused, with the reason](#a-password-that-is-too-long-is-refused-with-the-reason)
+  - [staff comment on a person and attach files](#staff-comment-on-a-person-and-attach-files)
+  - [an admin installs a plugin from the catalog](#an-admin-installs-a-plugin-from-the-catalog)
 
 # models/arts-center
 
@@ -371,11 +378,13 @@ T_5["the administrator connects Square"]:::act
 T_6["a customer orders {half} on the order page and pays on Square"]:::act
 T_7["the front desk sees the payment and logs the order"]:::act
 T_8["the item shows what was sold and what is left"]:::act
+T_9["the administrator gives the money back, and Square takes the refund"]:::act
 T_e((Pass)):::ends
 T_5 --> T_6
 T_6 --> T_7
 T_7 --> T_8
-T_8 --> T_e
+T_8 --> T_9
+T_9 --> T_e
 end
 T_r0 ~~~ T_r1
 end
@@ -678,6 +687,102 @@ T_0 --> T_1
 T_1 --> T_2
 T_2 --> T_e
 end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## the admin shares out Setup, one part at a time
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin adds a helper whose profile gives nothing"]:::act
+T_1["with {type}, the helper opens those pages and no others"]:::act
+T_2["none of it shows them a record"]:::act
+T_3["the admin takes the last one back, and Setup is gone"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 -->|"next type"| T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a form on a partner’s website
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin makes the form and copies its code"]:::act
+T_1["a visitor to the partner’s site sends it, in {each} look"]:::act
+T_2["the front desk has both entries"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 -->|"next look"| T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a ticket is refunded
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin connects Square and makes the ticket form"]:::act
+T_1["{who} buys a ticket"]:::act
+T_2["the front desk sees the payment, but can’t refund it"]:::act
+T_3["the admin lets the front desk refund payments"]:::act
+T_4["they start a refund and think better of it, then give it back"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 -->|"next who"| T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["it stays refunded, and the other ticket stays paid"]:::act
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -1206,6 +1311,33 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## today follows the organization’s time zone
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin logs two loads and makes a view of today’s"]:::act
+T_1["in UTC, the view shows the load of today’s date there"]:::act
+T_2["the admin sets the time zone to {place}, and the view follows"]:::act
+T_3["set back to UTC, it shows the first again"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 # models/youth-mentoring
 
 ## the mentoring program's {SIZE} run
@@ -1720,6 +1852,125 @@ T_6["turned off, the plugin takes its screen with it"]:::act
 T_e((Pass)):::ends
 T_5 --> T_6
 T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## a password that is too long is refused, with the reason
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin types a password of {N} characters, and is told why not"]:::act
+T_1["{N} accented letters are too long as well"]:::act
+T_2["exactly 72 characters is fine"]:::act
+T_3["resetting it to one that is too long is refused"]:::act
+T_4["the coordinator signs in with all 72"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["the admin turns the account off again"]:::act
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## staff comment on a person and attach files
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the manager comments on a volunteer, mentioning someone else"]:::act
+T_1["they attach a photo and a note, and open the photo"]:::act
+T_2["the comment shows on the page of the person it mentions"]:::act
+T_3["{specialist}, who may only read people, sees both and answers"]:::act
+T_4["the manager deletes their comment and the files"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin installs a plugin from the catalog
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin opens the catalog"]:::act
+T_1["they narrow it to one category, then see everything again"]:::act
+T_2["they pick one and check what it adds"]:::act
+T_3["they install it, and both lists say so"]:::act
+T_4["it is still there after a reload; then they take it away"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1
 end

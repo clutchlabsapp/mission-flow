@@ -1,9 +1,10 @@
 // The user tests' own program (user-testing/ at the top of the repository).
-// It is never shipped. It does two things the tests need and the app
+// It is never shipped. It does three things the tests need and the app
 // rightly won't do for them:
 //
 //	usertesting desktop <folder>         the desktop app without its window
 //	usertesting install-plugin <folder>  installs a plugin from a folder, turned off
+//	usertesting serve <port>             the server, with its way out to the web changed (serve.go)
 package main
 
 import (
@@ -24,7 +25,7 @@ import (
 
 func main() {
 	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "usage: usertesting desktop|install-plugin <folder>")
+		fmt.Fprintln(os.Stderr, "usage: usertesting desktop|install-plugin <folder>, or serve <port>")
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -36,6 +37,8 @@ func main() {
 		err = runDesktop(ctx, os.Args[2], log)
 	case "install-plugin":
 		err = installPlugin(ctx, os.Args[2], log)
+	case "serve":
+		err = runServer(ctx, os.Args[2], log)
 	default:
 		err = fmt.Errorf("unknown command %s", os.Args[1])
 	}

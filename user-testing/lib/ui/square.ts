@@ -50,7 +50,8 @@ export async function connectSquare(page: Page, email: string, password: string,
   // Square checks the keys first. Keys for a different account than last
   // time ask to confirm the switch.
   const saved = page.getByText(/Connected to/).first()
-  const switching = page.getByRole('button', { name: /^Switch to / })
+  // Not the button at the top that switches to the dark theme.
+  const switching = page.getByRole('button', { name: /^Switch to (?!the (dark|light) theme)/ })
   await landed(page, () => expect(saved.or(switching)).toBeVisible({ timeout: 30_000 }))
   if (await switching.isVisible()) {
     await switching.click()

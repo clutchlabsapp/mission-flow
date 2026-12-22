@@ -3,8 +3,8 @@
 Browser tests and seed data that use Mission Flow only through its screens,
 the way real people do. Nothing here imports the server or web code or writes
 to the database: each run starts the built `mission-flow` program on a new,
-empty database and signs in like a person. There are three exceptions. The API
-token test calls the API, since that is all a token is for. And two tests use a
+empty database and signs in like a person. There are four exceptions. The API
+token test calls the API, since that is all a token is for. And three tests use a
 small program of their own, `server/cmd/usertesting`, which is never shipped:
 
 - **First sign-in** runs the desktop app without its window, because the
@@ -12,6 +12,11 @@ small program of their own, `server/cmd/usertesting`, which is never shipped:
 - **The plugin screen** starts with the sample from `examples/plugins/grants`
   already installed, because people install plugins from public git addresses,
   which a test shouldn't depend on.
+
+- **The refund** runs the server with plugins' web requests sent to a pretend
+  Square on the same machine (`lib/square-stand-in.ts`), so it needs no token.
+  The app itself won't reach a private address. Our Square plugin is the real
+  one.
 
 The plan behind it is the *Organization Models and Seed Data* doc: three
 example organizations (an arts center, a community food bank and a youth
@@ -44,6 +49,11 @@ than the account's main one). The machine running the app must be able to
 reach Square. Without a token, the test stops once the stock is in and is
 marked skipped.
 
+The catalog test downloads the real plugin catalog and installs one of its
+plugins, picked at random, so it needs the internet. It fails if the catalog
+offers a plugin that can't be installed. Where `HTTPS_PROXY` is set, it runs
+the tests' own server, which goes through that proxy; the app never does.
+
 ## How a run works
 
 For each model, in order:
@@ -64,9 +74,9 @@ For each model, in order:
 
 | Model | Folder | Processes |
 | --- | --- | --- |
-| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center |
-| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs |
-| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center; the admin shares out Setup one part at a time; a form goes on a partner’s website; a ticket is refunded |
+| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs; “today” follows the organization’s time zone |
+| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog |
 
 ## The generator
 
