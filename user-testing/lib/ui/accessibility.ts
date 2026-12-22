@@ -5,6 +5,9 @@
 // not a pass: whether a name is the useful one, or whether a screen reads
 // well aloud, still takes a person to judge.
 //
+// Each screen is read in the light theme, then its text contrast again in
+// the dark one: the colours are all that differs between the two.
+//
 // A screen that breaks a rule is a soft failure: the test carries on to
 // its end, so the steps after it still get tested and every screen's
 // problems are reported, and then fails. `A11Y=survey npm test` writes
@@ -60,21 +63,42 @@ function describe(where: string, found: Findings): string {
   return lines.join('\n')
 }
 
-/** Runs axe over the screen as it has settled. What it finds fails the test
- *  once the test has run to its end. In a survey run, writes the screen and
- *  its findings to REPORT instead. */
+/** Shows the screen in the light or dark theme, the way a person's device
+ *  asks for it, and waits for the app to follow. */
+async function showIn(page: Page, theme: 'light' | 'dark') {
+  await page.emulateMedia({ colorScheme: theme })
+  await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme, { timeout: 5_000 })
+}
+
+/** Runs axe over the screen as it has settled, in the light theme and then,
+ *  for contrast, in the dark one. What it finds fails the test once the test
+ *  has run to its end. In a survey run, writes the screen and its findings to
+ *  REPORT instead. */
 export async function checkA11y(page: Page) {
   // Frozen only while axe reads, then thawed, so the rest of the test runs
   // on the screen as a person has it.
   const freeze = await page.addStyleTag({ content: FROZEN })
-  let found: Findings
+  let light: Findings
+  let dark: Findings
   try {
-    found = (await new AxeBuilder({ page }).analyze()).violations
+    light = (await new AxeBuilder({ page }).analyze()).violations
+    try {
+      await showIn(page, 'dark')
+      dark = (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations
+    } finally {
+      await showIn(page, 'light')
+    }
   } finally {
     await freeze.evaluate((tag) => (tag as Element).remove()).catch(() => {})
   }
+  report(page.url(), light)
+  report(page.url(), dark, ' (dark theme)')
+}
+
+/** Fails the test for what axe found, or notes it in a survey run. */
+function report(url: string, found: Findings, theme = '') {
   if (!SURVEY) {
-    expect.soft(found.length, describe(page.url(), found)).toBe(0)
+    expect.soft(found.length, describe(url + theme, found)).toBe(0)
     return
   }
   mkdirSync(join(HERE, '.runs'), { recursive: true })
@@ -82,7 +106,7 @@ export async function checkA11y(page: Page) {
   try {
     writeFileSync(REPORT, HEADER, { flag: 'wx' })
   } catch {}
-  const where = screen(page.url())
+  const where = screen(url) + theme
   if (!seen.has(where)) {
     seen.add(where)
     appendFileSync(REPORT, `# checked\t${where}\n`)

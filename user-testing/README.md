@@ -106,6 +106,10 @@ everything after the screen still gets tested, and then fails, listing each
 screen's violations with the rule, the screen, what axe pointed at, why axe
 says it breaks, and the element itself.
 
+Each screen is read in the light theme, then its text contrast again in the
+dark one. Contrast covers text only: axe doesn't measure icons, borders or focus
+outlines, and skips text whose background it can't work out.
+
 To collect the whole list instead of stopping at the first failure, run a
 survey. The survey appends, so start a fresh list:
 

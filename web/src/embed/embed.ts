@@ -26,7 +26,7 @@ import { createApp } from 'vue'
 import PublicForm from '../components/PublicForm.vue'
 import { apiConfig } from '../api'
 import { readPrefill } from '../forms'
-import { derive } from '../theme'
+import { derive } from '../colours'
 import type { Branding } from '../types'
 
 // Everything is fetched from the server this script came from.

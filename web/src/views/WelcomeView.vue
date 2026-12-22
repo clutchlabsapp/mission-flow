@@ -112,7 +112,7 @@ async function chooseFolder() {
       </p>
       <p>
         <button type="button" class="btn btn-outline-secondary" @click="saveKey">Save key…</button>
-        <span v-if="keySaved" class="ms-2 text-success">Saved to {{ keySaved }}</span>
+        <span v-if="keySaved" class="ms-2 text-success-emphasis">Saved to {{ keySaved }}</span>
       </p>
 
       <h3 class="h6 mt-2">2. Choose where backups go</h3>
@@ -124,7 +124,7 @@ async function chooseFolder() {
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="chooseFolder">
           {{ busy ? 'Taking the first backup…' : 'Choose a folder…' }}
         </button>
-        <span v-if="folder" class="ms-2 text-success">Backing up to {{ folder }}</span>
+        <span v-if="folder" class="ms-2 text-success-emphasis">Backing up to {{ folder }}</span>
       </p>
 
       <p class="muted">You can change both later in Setup › This computer.</p>
