@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
-import { session } from '../../session'
+import { useSetupObjects } from '../../setupObjects'
 import FieldInput from '../../components/FieldInput.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import RollupEditor from '../../components/RollupEditor.vue'
@@ -10,6 +10,8 @@ import AccessRulesEditor from '../../components/AccessRulesEditor.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
+
+const { objects: setupObjects } = useSetupObjects()
 
 const route = useRoute()
 const schema = ref<ObjectSchema | null>(null)
@@ -519,7 +521,7 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="field">
           <label>References</label>
           <select class="form-select" v-model="editingField.referenceTo as string">
-            <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
+            <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
           </select>
         </div>
         <div class="field">

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useId, watch } from 'vue'
 import { api } from '../api'
-import { session } from '../session'
+import { useSetupObjects } from '../setupObjects'
 import FieldChecklist from './FieldChecklist.vue'
 import HelpTip from './HelpTip.vue'
 import Lightbox from './Lightbox.vue'
-import type { FieldDef, FilterOperator, FormLookup, LookupFilter, ObjectDetail } from '../types'
+import type { FieldDef, FilterOperator, FormLookup, LookupFilter, ObjectSchema } from '../types'
 
 // The form-builder controls for a record lookup, a question or a field of
 // repeating rows: which object it looks up, which records it offers, which
@@ -32,7 +32,8 @@ const options = computed(() => all.value.map((f) => ({ value: f.apiName, label: 
 function setPicked(key: 'show' | 'expose', names: string[]) {
   props.field.lookup = { ...props.field.lookup, [key]: names.length || key === 'show' ? names : undefined }
 }
-const objectLabel = (object?: string) => session.objects.find((o) => o.apiName === object)?.label ?? 'record'
+const { objects: setupObjects } = useSetupObjects()
+const objectLabel = (object?: string) => setupObjects.value.find((o) => o.apiName === object)?.label ?? 'record'
 
 // How a rule may compare a field of each kind; the server allows the same.
 const opWords: Partial<Record<FilterOperator, string>> = {
@@ -116,9 +117,9 @@ function useObjectFields() {
     private: cache.private,
     async load(object?: string) {
       if (!object || cache.of[object]) return
-      const detail = await api.get<ObjectDetail>(`/metadata/objects/${object}`)
-      cache.of[object] = detail.schema.fields.filter((f) => !f.encrypted && f.type !== 'repeat')
-      cache.private[object] = detail.schema.sharingModel === 'private'
+      const schema = await api.get<ObjectSchema>(`/admin/objects/${object}`)
+      cache.of[object] = schema.fields.filter((f) => !f.encrypted && f.type !== 'repeat')
+      cache.private[object] = schema.sharingModel === 'private'
     },
   }
 }
@@ -129,10 +130,10 @@ function useObjectFields() {
     <div class="field">
       <label :for="`${idPrefix}-object`">Records of</label>
       <select :id="`${idPrefix}-object`" class="form-select" v-model="field.referenceTo" :disabled="locked">
-        <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
+        <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
       </select>
       <div v-if="field.referenceTo && fields.private[field.referenceTo]" class="help">
-        {{ session.objects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'These records' }} are private. People
+        {{ setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'These records' }} are private. People
         signed in are offered the ones they own or an access rule shares with them. Visitors who aren't signed in are offered none.
       </div>
     </div>
@@ -180,7 +181,7 @@ function useObjectFields() {
       </div>
     </div>
 
-    <Lightbox :open="open" :title="`Only offer ${session.objects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'records'} where`" wide @close="open = false">
+    <Lightbox :open="open" :title="`Only offer ${setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'records'} where`" wide @close="open = false">
       <div v-for="(rule, n) in draft.rules" :key="n" class="rule-row">
         <span class="rule-number">{{ n + 1 }}</span>
         <select class="form-select" v-model="rule.field" :aria-label="`Rule ${n + 1} field`" @change="changedField(rule)">

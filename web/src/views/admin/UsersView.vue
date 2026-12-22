@@ -3,12 +3,15 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
-import type { UserPublic } from '../../types'
+import { can } from '../../session'
+import type { PermissionSet, UserPublic } from '../../types'
 
 interface ProfileDTO {
   id: string
   name: string
-  userCount: number
+  /** Only someone who can edit profiles may give it. */
+  holdsAdmin?: boolean
+  permissions?: PermissionSet
 }
 
 const route = useRoute()
@@ -16,6 +19,10 @@ const users = ref<UserPublic[]>([])
 const profiles = ref<ProfileDTO[]>([])
 const error = ref('')
 const creating = ref(false)
+// Users and access changes people; Profiles gives out the profiles that hold
+// admin permission types, and may change those who have one.
+const locked = (user: UserPublic) => !!user.holdsAdmin && !can('profiles')
+const canGive = (p: ProfileDTO) => can('profiles') || !p.holdsAdmin
 const draft = ref({ email: '', name: '', password: '', profileId: '' })
 
 async function load() {
@@ -79,12 +86,12 @@ onMounted(() => {
 <template>
   <div class="page-header">
     <h1>Users</h1>
-    <button class="btn btn-primary" @click="creating = !creating">New User</button>
+    <button v-if="can('users')" class="btn btn-primary" @click="creating = !creating">New User</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-  <div v-if="creating" class="card"><div class="card-body">
+  <div v-if="creating && can('users')" class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field"><label>Email</label><input class="form-control" v-model="draft.email" type="email" /></div>
       <div class="field"><label>Name</label><input class="form-control" v-model="draft.name" /></div>
@@ -93,7 +100,7 @@ onMounted(() => {
         <label>Profile</label>
         <select class="form-select" v-model="draft.profileId">
           <option value="">None</option>
-          <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
+          <option v-for="profile in profiles.filter(canGive)" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </select>
       </div>
     </div>
@@ -113,7 +120,7 @@ onMounted(() => {
             <th>
               Profile
               <HelpTip
-                text="The bundle of permissions this person carries. **Admin** makes them an administrator: they skip every permission and see Setup, so keep it rare. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
+                text="The bundle of permissions this person carries. **Admin** makes them an administrator: they skip every permission and see all of Setup, so keep it rare. A profile can also open just parts of Setup, with admin permission types. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
                 label="Help for Profile"
               />
             </th>
@@ -146,14 +153,15 @@ onMounted(() => {
               <select
                 class="form-select"
                 :value="user.profileID ?? ''"
+                :disabled="locked(user)" :aria-label="`Profile for ${user.name}`"
                 @change="update(user, { profileId: ($event.target as HTMLSelectElement).value || null })"
               >
                 <option value="">None</option>
-                <option v-for="profile in profiles" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
+                <option v-for="profile in profiles" :key="profile.id" :value="profile.id" :disabled="!canGive(profile)">{{ profile.name }}</option>
               </select>
             </td>
             <td>
-              <input class="form-check-input" type="checkbox" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
+              <input class="form-check-input" type="checkbox" :disabled="locked(user) || !can('users')" :aria-label="`${user.name} is active`" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
             </td>
             <td>
               <span
@@ -162,7 +170,8 @@ onMounted(() => {
               >{{ user.mfaEnabled ? 'On' : user.mfaRequired ? 'Not set up' : 'Off' }}</span>
             </td>
             <td class="right">
-              <div class="btn-row" style="justify-content: flex-end; flex-wrap: nowrap">
+              <span v-if="locked(user)" class="muted small">Needs the Profiles type to change</span>
+              <div v-else-if="can('users')" class="btn-row" style="justify-content: flex-end; flex-wrap: nowrap">
                 <button v-if="user.mfaEnabled" class="btn btn-outline-secondary" @click="resetMfa(user)">Reset two-step</button>
                 <button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button>
               </div>
