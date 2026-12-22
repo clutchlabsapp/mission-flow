@@ -63,7 +63,7 @@ function startOver() {
 
 <template>
   <div class="login" :class="{ wide: challenge?.mfa === 'enroll' }">
-    <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="login-logo" />
+    <img :src="logoUrl('page')" :alt="branding.appName" class="login-logo" :class="{ 'default-logo': !branding.hasLogo }" />
     <h1>{{ branding.appName }}</h1>
 
     <div v-if="challenge?.mfa === 'enroll'" class="card card-body">

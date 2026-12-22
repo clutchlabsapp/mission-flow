@@ -20,6 +20,8 @@ const MaxLogoBytes = 512 * 1024
 func (a *App) brandingRoutes(router *api.Router) {
 	router.Handle("GET /api/branding", a.branding)
 	router.HandleWriter("GET /api/branding/logo", a.brandingLogo)
+	router.HandleWriter("GET /api/branding/icon", a.brandingIcon)
+	router.HandleWriter("GET /api/branding/icon.png", a.brandingIconPNG)
 	router.Handle("PUT /api/admin/branding", a.updateBranding)
 	router.Handle("POST /api/admin/branding/logo", a.uploadLogo)
 	router.Handle("DELETE /api/admin/branding/logo", a.deleteLogo)
@@ -119,7 +121,8 @@ func hexColour(value, label string) (string, error) {
 	return "#" + digits, nil
 }
 
-// uploadLogo takes a multipart "file". The bytes decide the type.
+// uploadLogo takes a multipart "file". The bytes decide the type. An SVG can
+// come with an "icon", the same logo drawn as a PNG by the browser.
 func (a *App) uploadLogo(r *http.Request) (any, error) {
 	if _, err := auth.RequireAdmin(r); err != nil {
 		return nil, err
@@ -143,7 +146,13 @@ func (a *App) uploadLogo(r *http.Request) (any, error) {
 	if !strings.HasPrefix(kind, "image/") {
 		return nil, api.Fail(http.StatusBadRequest, "The logo must be a PNG, JPEG, GIF, WebP or SVG image")
 	}
-	if err := store.SaveLogo(r.Context(), a.DB, logo, kind); err != nil {
+	var icon []byte
+	if strings.HasPrefix(kind, "image/svg") {
+		if icon, err = uploadedIcon(r); err != nil {
+			return nil, err
+		}
+	}
+	if err := store.SaveLogo(r.Context(), a.DB, logo, kind, icon); err != nil {
 		return nil, err
 	}
 	b, err := store.CurrentBranding(r.Context(), a.DB)
@@ -154,7 +163,7 @@ func (a *App) deleteLogo(r *http.Request) (any, error) {
 	if _, err := auth.RequireAdmin(r); err != nil {
 		return nil, err
 	}
-	if err := store.SaveLogo(r.Context(), a.DB, nil, ""); err != nil {
+	if err := store.SaveLogo(r.Context(), a.DB, nil, "", nil); err != nil {
 		return nil, err
 	}
 	b, err := store.CurrentBranding(r.Context(), a.DB)
