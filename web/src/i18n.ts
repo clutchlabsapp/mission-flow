@@ -109,12 +109,16 @@ export function englishWords(): Record<string, string> {
  *  administrator's language screen draws this as a bar, so the work left in
  *  a language is visible while it is being written. */
 export function progress(code: string): { done: number; total: number } {
-  const catalog = catalogs[code]
   const all = known()
-  if (!catalog) return { done: 0, total: all.length }
+  // English is the language this app is written in, and the server's words
+  // arrive as English, so every word is already there for it. The others have
+  // to earn each one, from this build's catalog or an administrator's edit.
+  const has = code === 'en'
+    ? (key: string) => englishWords()[key] !== undefined
+    : (key: string) => lookup(catalogs[code], key) !== undefined
   const saved = editsFor === code ? edits : {}
   return {
-    done: all.filter((key) => lookup(catalog, key) !== undefined || saved[key] !== undefined).length,
+    done: all.filter((key) => has(key) || saved[key] !== undefined).length,
     total: all.length,
   }
 }
