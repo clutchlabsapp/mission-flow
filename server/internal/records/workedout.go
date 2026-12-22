@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
@@ -168,9 +169,7 @@ func (s *Service) workedOut(ctx context.Context, schema meta.ObjectSchema, query
 			switch {
 			case isFormula(schema, filter.Field):
 				field, _ := schema.Field(filter.Field)
-				if results[j], err = MatchFilter(filter, values[filter.Field], field); err != nil {
-					return Page{}, nil, err
-				}
+				results[j] = must.Get(MatchFilter(filter, values[filter.Field], field)) // its date was checked above
 			case logic == "":
 				results[j] = true // the database applied it
 			default:
@@ -178,9 +177,7 @@ func (s *Service) workedOut(ctx context.Context, schema meta.ObjectSchema, query
 				flag++
 			}
 		}
-		if ok, err := MatchFilters(results, logic); err != nil {
-			return Page{}, nil, err
-		} else if !ok {
+		if !must.Get(MatchFilters(results, logic)) { // CheckLogic passed it above
 			continue
 		}
 		lines = append(lines, Record{ID: row.ID, Data: values})

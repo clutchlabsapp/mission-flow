@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Run answers a view: its rows, its groups, or both. A view showing only
@@ -33,10 +34,7 @@ func (s *Service) Run(ctx context.Context, schema meta.ObjectSchema, query ListQ
 	if !definition.HasTotals() {
 		return page, nil, nil
 	}
-	where, err := s.Where(schema, query)
-	if err != nil {
-		return Page{}, nil, err
-	}
+	where := must.Get(s.Where(schema, query)) // the page above was read with it
 	summary, err := s.Summarizer(schema).Run(ctx, s.DB.Read, definition, where)
 	if err != nil {
 		return Page{}, nil, err

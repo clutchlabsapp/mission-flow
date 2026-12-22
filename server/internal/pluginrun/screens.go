@@ -381,9 +381,7 @@ func (r *Runner) signingKey(ctx context.Context) ([]byte, error) {
 	}
 	if raw == nil {
 		fresh := make([]byte, 32)
-		if _, err := rand.Read(fresh); err != nil {
-			return nil, err
-		}
+		must.Get(rand.Read(fresh))
 		encoded := must.Get(json.Marshal(hex.EncodeToString(fresh)))
 		if _, err := r.claimState(ctx, screenOwner, screenKey, nil, encoded); err != nil {
 			return nil, err

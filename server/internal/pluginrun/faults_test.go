@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/actions"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -22,6 +23,13 @@ func TestNoPaymentIsLostWhenTheDatabaseFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.set("completed", "25.00")
+	// Old enough for the scheduled check to ask about it.
+	if _, err := f.d.Write.Exec(`UPDATE plugin_actions SET updated_at = $1`, f.d.Time(time.Now().Add(-5*time.Minute))); err != nil {
+		t.Fatal(err)
+	}
+	if due, err := f.runner.Actions().Due(ctx, 5); err != nil || len(due) != 1 {
+		t.Fatalf("%d payments are due, %v", len(due), err)
+	}
 	webhook := func(r *Runner) error {
 		err := r.Webhook(ctx, "shop", "pay", c.WebhookToken(), http.Header{}, `{"order":"ORDER-1"}`)
 		if errors.Is(err, errNoWebhook) {

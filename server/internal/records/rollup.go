@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
@@ -256,10 +257,8 @@ func (s *Service) saveRollups(ctx context.Context, tx sqlq.Querier, schema meta.
 	for key, value := range values {
 		existing[key] = value
 	}
-	validator, err := s.validator(ctx, tx, schema)
-	if err != nil {
-		return err
-	}
+	// It can only fail reading the objects, which recount already has.
+	validator := must.Get(s.validator(ctx, tx, schema))
 	after, err := validator.Validate(ctx, meta.Data{}, existing, row.ID, s.user())
 	if err == nil {
 		after, err = s.beforeSave(ctx, validator, schema, row.ID, before, after)

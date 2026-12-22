@@ -12,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
@@ -311,10 +312,7 @@ func (s *Service) storeFile(ctx context.Context, tx *db.Tx, upload Upload) (Stor
 	if err != nil {
 		return StoredFile{}, false, err
 	}
-	inserted, err := result.RowsAffected()
-	if err != nil {
-		return StoredFile{}, false, err
-	}
+	inserted := must.Get(result.RowsAffected()) // both drivers know it already
 	var id db.NullID
 	if err := tx.QueryRowContext(ctx, `SELECT id FROM files WHERE sha256 = $1`, digest).Scan(&id); err != nil {
 		return StoredFile{}, false, err

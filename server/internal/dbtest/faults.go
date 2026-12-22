@@ -551,9 +551,10 @@ func (r *faultyRows) Next(into []driver.Value) error {
 	if r.first != nil {
 		copy(into, r.first)
 		r.first = nil
-		return r.firstErr
-	}
-	if err := r.Rows.Next(into[:len(r.Rows.Columns())]); err != nil {
+		if r.firstErr != nil {
+			return r.firstErr
+		}
+	} else if err := r.Rows.Next(into[:len(r.Rows.Columns())]); err != nil {
 		return err
 	}
 	for i, value := range into {

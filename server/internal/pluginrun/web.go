@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
@@ -90,10 +91,7 @@ func request(ctx context.Context, hosts []string, raw string, options fetchOptio
 	if options.Body != "" {
 		body = strings.NewReader(options.Body)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
-	if err != nil {
-		return nil, err
-	}
+	req := must.Get(http.NewRequestWithContext(ctx, method, u.String(), body)) // both were just checked
 	for name, value := range options.Headers {
 		req.Header.Set(name, value)
 	}

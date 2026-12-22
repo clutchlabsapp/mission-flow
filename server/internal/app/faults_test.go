@@ -37,8 +37,9 @@ var aroundReplays func() (restore func())
 
 // bestEffort is what any request may carry on without: an audit entry,
 // whose failure is logged instead; indexes, which only make searches
-// faster; and clearing out expired sessions, which are refused anyway.
-var bestEffort = []string{"DELETE FROM user_sessions WHERE expires_at", "INTO audit_log", "CREATE INDEX", "DROP INDEX", "FROM sqlite_master"}
+// faster; clearing out expired sessions, which are refused anyway; and what
+// a plugin logged, whose loss is in the server's log.
+var bestEffort = []string{"plugin_logs", "DELETE FROM user_sessions WHERE expires_at", "INTO audit_log", "CREATE INDEX", "DROP INDEX", "FROM sqlite_master"}
 
 // mayLog is what a request may log and carry on without, once the thing it
 // was asked to do is saved.

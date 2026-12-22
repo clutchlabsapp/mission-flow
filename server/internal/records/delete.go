@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
@@ -130,10 +131,8 @@ func (d deletion) followLookups(ctx context.Context, parent meta.ObjectSchema, i
 
 // clear empties the lookup on every child, logging each as an update.
 func (d deletion) clear(ctx context.Context, child meta.ObjectSchema, field meta.FieldDef, where sqlq.Frag, children []Stored) error {
-	without, err := d.s.dialect().WithoutKey(field.APIName)
-	if err != nil {
-		return err
-	}
+	// followLookups has already refused a name that can't go into SQL.
+	without := must.Get(d.s.dialect().WithoutKey(field.APIName))
 	if _, err := sqlq.Q("UPDATE records SET data = ", without, ", updated_at = ", sqlq.Arg(d.s.DB.Flavor.Time(d.at)),
 		" WHERE ", where).Exec(ctx, d.tx); err != nil {
 		return err

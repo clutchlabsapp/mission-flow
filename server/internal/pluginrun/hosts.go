@@ -355,21 +355,25 @@ func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.
 		}
 	}
 	_, err = r.DB.Write.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
-		VALUES ($1, $2, $3, $4, $5)`, r.DB.ID(db.NewID()), pluginID, key, string(value), now)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (plugin_id, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		r.DB.ID(db.NewID()), pluginID, key, string(value), now)
 	return err
 }
 
 // claimState moves a value from old to new only if no one else has, so two
 // servers never both run the same schedule or event.
 func (r *Runner) claimState(ctx context.Context, pluginID, key string, old, new json.RawMessage) (bool, error) {
+	var result sql.Result
+	var err error
 	if old == nil {
-		if err := r.setState(ctx, pluginID, key, new, "", 0); err != nil {
-			return false, nil // another server made it first
-		}
-		return true, nil
-	}
-	result, err := r.DB.Write.ExecContext(ctx, `UPDATE plugin_state SET value = $1, updated_at = $2
+		result, err = r.DB.Write.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at)
+			VALUES ($1, $2, $3, $4, $5) ON CONFLICT (plugin_id, key) DO NOTHING`,
+			r.DB.ID(db.NewID()), pluginID, key, string(new), r.DB.Time(time.Now()))
+	} else {
+		result, err = r.DB.Write.ExecContext(ctx, `UPDATE plugin_state SET value = $1, updated_at = $2
 		WHERE plugin_id = $3 AND key = $4 AND value = $5`, string(new), r.DB.Time(time.Now()), pluginID, key, string(old))
+	}
 	if err != nil {
 		return false, err
 	}

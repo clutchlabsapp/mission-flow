@@ -111,11 +111,6 @@ func checkRollup(field meta.FieldDef, schema meta.ObjectSchema, graph map[string
 		if _, err := query.Clause(filter); err != nil {
 			return fail("Roll-up '%s': %s", field.Label, reason(err))
 		}
-		if filter.Op.IsRelativeDate() {
-			if err := records.CheckDateFilter(filter, target, records.IsSystemField(filter.Field)); err != nil {
-				return fail("Roll-up '%s': %s", field.Label, reason(err))
-			}
-		}
 	}
 	if want := RollupResultType(*rollup, graph); rollup.ResultType != want {
 		return fail("Roll-up '%s' gives %s, not %s", field.Label, want, rollup.ResultType)

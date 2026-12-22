@@ -50,11 +50,6 @@ func checkAccessRules(schema meta.ObjectSchema) error {
 			if _, err := query.Clause(filter); err != nil {
 				return fail("Access rule '%s': %s", rule.Label, reason(err))
 			}
-			if filter.Op.IsRelativeDate() {
-				if err := records.CheckDateFilter(filter, target, records.IsSystemField(filter.Field)); err != nil {
-					return fail("Access rule '%s': %s", rule.Label, reason(err))
-				}
-			}
 		}
 	}
 	return nil
