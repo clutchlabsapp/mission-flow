@@ -16,6 +16,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/app"
 	"github.com/clutchlabsapp/mission-flow/server/internal/serve"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
@@ -110,6 +111,12 @@ func Start(ctx context.Context, p Paths, shell Shell, log *slog.Logger) (*Runnin
 		return nil, err
 	}
 	r.prepared = prepared
+	// Whoever opens the app signs in, however it closed last time and
+	// whatever a restored backup held.
+	if err := store.DeleteAllSessions(ctx, prepared.DB); err != nil {
+		prepared.DB.Close()
+		return nil, err
+	}
 	handler, site, err := serve.Boot(ctx, prepared, nil, log)
 	if err != nil {
 		prepared.DB.Close()
@@ -182,11 +189,15 @@ func (r *Running) remember(change func(*Settings)) {
 	}
 }
 
-// Stop ends the server and closes the database.
+// Stop ends the server, signs everyone out and closes the database.
 func (r *Running) Stop() {
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	r.server.Shutdown(shutdown)
+	// The next start does this too, so a failure here isn't the last word.
+	if err := store.DeleteAllSessions(shutdown, r.prepared.DB); err != nil {
+		r.log.Warn("could not sign everyone out", "error", err)
+	}
 	r.prepared.DB.Close()
 }
 

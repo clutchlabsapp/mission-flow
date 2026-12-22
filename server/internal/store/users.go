@@ -170,6 +170,12 @@ func DeleteExpiredSessions(ctx context.Context, d *db.DB) error {
 	return err
 }
 
+// DeleteAllSessions signs everyone out.
+func DeleteAllSessions(ctx context.Context, d *db.DB) error {
+	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions`)
+	return err
+}
+
 // The kinds of user. A plugin's user exists only so its changes have an
 // author: only the plugin installer makes one, and it can never sign in,
 // hold a session or token, or be edited as a person.

@@ -179,6 +179,8 @@ export interface Desktop {
   /** The folder the person picks for backups. */
   backups: string
   stop(): Promise<void>
+  /** Closes the app and opens it again on the same data. `enter` changes. */
+  reopen(): Promise<void>
 }
 
 /** Starts the desktop app on a new, empty data folder: the real desktop
@@ -187,20 +189,23 @@ export async function startDesktop(folder: string): Promise<Desktop> {
   checkBuilt()
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
-  const log = openSync(join(folder, 'desktop.log'), 'a')
-  const app = spawn(TESTING, ['desktop', folder], { stdio: ['ignore', 'pipe', log] })
-  closeSync(log)
-  const enter = await new Promise<string>((done, fail) => {
-    let said = ''
-    app.stdout!.on('data', (chunk) => {
-      said += chunk
-      if (said.includes('\n')) done(said.split('\n')[0])
+  let app: ChildProcess
+  const open = () => {
+    const log = openSync(join(folder, 'desktop.log'), 'a')
+    app = spawn(TESTING, ['desktop', folder], { stdio: ['ignore', 'pipe', log] })
+    closeSync(log)
+    return new Promise<string>((done, fail) => {
+      let said = ''
+      app.stdout!.on('data', (chunk) => {
+        said += chunk
+        if (said.includes('\n')) done(said.split('\n')[0])
+      })
+      app.once('error', fail)
+      app.once('exit', (code) => fail(new Error(`The desktop app stopped (${code}): see ${folder}/desktop.log`)))
     })
-    app.once('error', fail)
-    app.once('exit', (code) => fail(new Error(`The desktop app stopped (${code}): see ${folder}/desktop.log`)))
-  })
-  return {
-    enter,
+  }
+  const desktop: Desktop = {
+    enter: await open(),
     saved: join(folder, 'saved'),
     backups: join(folder, 'backups'),
     stop: () => new Promise<void>((done) => {
@@ -208,5 +213,10 @@ export async function startDesktop(folder: string): Promise<Desktop> {
       app.once('exit', () => done())
       app.kill('SIGTERM')
     }),
+    async reopen() {
+      await desktop.stop()
+      desktop.enter = await open()
+    },
   }
+  return desktop
 }

@@ -47,6 +47,8 @@ you upgrade.
   a server error. Accented letters count as two or more.
 - Fixed: changing the encryption key stops at a value it can't read, instead
   of skipping it, and saves everything or nothing.
+- Fixed in the desktop app: closing it signs everyone out, so opening it again
+  always asks for a sign-in. It used to stay signed in for two weeks.
 - Fixed in the desktop app: a restore that fails always leaves your data where
   it was, an empty key file no longer means running without encryption, and a
   backup folder that can't be used doesn't replace the one that works.

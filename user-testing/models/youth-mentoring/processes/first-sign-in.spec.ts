@@ -2,7 +2,8 @@
 // a new chapter installs the desktop app on one computer. It has no
 // accounts yet, so it welcomes them: they make theirs, save a copy of the
 // key, and pick a folder for backups. Later they look at This computer in
-// Setup, take a backup by hand, and find the welcome is over.
+// Setup, take a backup by hand, and find the welcome is over. Closing the app
+// signs them out, so opening it again asks them to sign in.
 //
 // The welcome and This computer exist only in the desktop app, so this runs
 // the desktop app itself, on an empty folder, in place of the shared server.
@@ -71,14 +72,24 @@ test('first sign-in on a fresh install', async ({ page, rand }, info) => {
       await settled(page)
     })
 
-    await test.step('the welcome is over: they sign out and back in like anyone', async () => {
-      await signOut(page)
-      await page.goto(home())
+    const signBackIn = async () => {
       await page.waitForURL((url) => url.pathname === '/login')
       await page.locator('input[type=email]').fill(email)
       await page.locator('input[type=password]').fill(PASSWORD)
       await page.locator('form button').click()
       await expect(page.getByRole('heading', { level: 1, name: `Welcome, ${person.full}` })).toBeVisible()
+    }
+
+    await test.step('the welcome is over: they sign out and back in like anyone', async () => {
+      await signOut(page)
+      await page.goto(home())
+      await signBackIn()
+    })
+
+    await test.step('they close the app without signing out, and opening it asks them to sign in', async () => {
+      await app.reopen()
+      await page.goto(app.enter)
+      await signBackIn()
     })
   } finally {
     await app.stop()
