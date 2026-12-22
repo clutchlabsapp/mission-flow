@@ -20,10 +20,13 @@ Failures people actually hit, and what fixes each one.
 | Sign-in page loads but login fails with a network error | API isn't running | Check `curl http://localhost:8080/health` in another terminal |
 | Login says "Invalid email or password" after seeding | Different `ADMIN_EMAIL` or `ADMIN_PASSWORD` values were exported when you seeded | Run seed again with `--email` and `--password` |
 | Password must be at least 10 characters | Seed or user creation with a short password | Use a longer one |
+| Password must be 72 characters or fewer | A longer password than MissionFlow can store. Accented letters and emoji count as two or more | Use a shorter one |
 | First build seems slow | Go is downloading modules | Give it a minute or two. Later builds take seconds |
 | Everything is empty after a restart | You removed the Docker volume or deleted the SQLite file | Nothing to run. When the server starts, it sets up an empty database with tables, the starter schema, and an administrator |
 | Server stops with "These fields are encrypted" | Encrypted fields exist and `ENCRYPTION_KEY` isn't set | Set it to the key they were encrypted with. See [Encrypted fields](../admin/fields.html#the-key) |
 | Server stops with "ENCRYPTION_KEY is not the key…" | A different key from the one the fields were encrypted with | Set the original key. To change keys, follow [Changing the key](../admin/fields.html#changing-the-key) |
+| `rekey` stops with "can't be read" | A stored value isn't what MissionFlow saved, such as one damaged on disk or edited by hand. Nothing was changed | Leave `ENCRYPTION_KEY_PREVIOUS` set, fix or restore the row the message names, then run `rekey` again |
+| `go test` can't find `examples/plugins/events` or `mcp` | Those sample plugins are in their own repositories | Run `git submodule update --init` |
 | Server stops with "ENCRYPTION_KEY is … characters; it must be at least 32" | The key is too short | Make one with `go run . generate-key` (in `server/`) |
 
 ### Starting over

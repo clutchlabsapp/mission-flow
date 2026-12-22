@@ -20,6 +20,28 @@ you upgrade.
   copy of an SVG logo for older browsers. Until you
   upload a logo, the MissionFlow logo appears in the tab, the navigation bar,
   the sign-in page and public forms.
+- Fixed: when the database fails partway through a change, the change is
+  undone completely and reported. Before, some were left half made: a
+  password reset could leave old sign-ins working, two-step sign-in could be
+  on without its recovery codes being shown, and a plugin that failed to
+  install could block trying again.
+- Fixed: a payment service whose notice can't be saved is told so, and sends
+  it again. A payment is no longer marked expired without asking the service,
+  and a refund that went through but couldn't be saved can be tried again.
+- Fixed: email whose result couldn't be saved is sent again after 10 minutes,
+  not only after a restart.
+- Fixed: an import could count one row as both imported and failed, and a
+  sign-in that failed could still use up its two-step code or recovery code.
+- Fixed: a form's formulas treated a record that couldn't be read as blank.
+  The form now reports the problem. A formula answer too large for a number is
+  left blank, as other formulas that fail are, instead of becoming infinity.
+- Fixed: a password over 72 characters is refused with the reason, instead of
+  a server error. Accented letters count as two or more.
+- Fixed: changing the encryption key stops at a value it can't read, instead
+  of skipping it, and saves everything or nothing.
+- Fixed in the desktop app: a restore that fails always leaves your data where
+  it was, an empty key file no longer means running without encryption, and a
+  backup folder that can't be used doesn't replace the one that works.
 - Versions are now dates, such as v2026.12.21, instead of 0.1.0. A plugin's
   `minMissionFlowVersion` is written the same way.
 - Browse plugins: Setup › Plugins lists plugins from a public catalog, with
@@ -29,7 +51,8 @@ you upgrade.
   address. Callers use an API token, and the plugin does only what that token's
   user can, or an endpoint can be public and read-only. Each starts off, and
   an administrator turns it on under Setup › Plugins. Two new sample plugins
-  use them: a public list of events, and tools for AI assistants over MCP.
+  use them: a public list of events, and tools for AI assistants over MCP. Both
+  have their own repositories.
 - Form entries use access rules instead of profiles. A form's entries are
   private to administrators; its rules share them with groups, all of them
   or those matching filters on status, date or answers, read only or able

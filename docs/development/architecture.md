@@ -85,7 +85,7 @@ is dropped rather than silently left behind.
 Request
   └─ App.Authenticate   session cookie or bearer token → user +
       │                  profile permissions
-      └─ auth.Require / auth.RequireAdmin
+      └─ auth.Require / auth.RequireType / auth.RequireAdmin
           └─ route handler   parses input, loads ObjectSchema from the database
               └─ records.Service    object + field + row-level access
                   └─ records.Validator  coercion, field rules, uniqueness,
@@ -119,6 +119,14 @@ Administrators are the people on the built-in Admin profile (`profiles.builtin
 two can't disagree. The Admin profile requires two-step sign-in, except on a
 server without `ENCRYPTION_KEY`, where it can't be set up. There the password
 step lets administrators in rather than locking every one of them out.
+
+Admin permission types (`meta/admin_types.go`) open parts of Setup to other
+profiles. They are stored in the profile's permissions as `adminTypes`. Each
+route under `/api/admin/` names the types that may use it with
+`auth.RequireType`, which administrators always pass; `auth.RequireAdmin` is
+for the few that stay with the Admin profile. `adminRoutes` in
+`app/admin_types_test.go` lists every one of those routes with its types, and a
+route missing from it fails the test.
 
 ## The three logs
 
@@ -531,8 +539,8 @@ interface, so tests use a stand-in.
 orders the objects so each comes after the plugin objects it looks up, and
 runs `objects.Validate` on all of them before anything is written.
 `Install` creates each object with `objects.Admin` (or `Restore`s one a
-removed copy left), deactivates what it added if one fails, and writes a
-`plugins` row. The install route fetches again and refuses if the tag now
+removed copy left) and writes a `plugins` row, all in one transaction, so an
+install that fails leaves nothing behind. The install route fetches again and refuses if the tag now
 resolves to a different commit than the preview showed. `Remove` deactivates
 the objects in reverse order and keeps the row, so a reinstall from the same
 repository restores them with their records; with `erase` it deletes the
@@ -651,6 +659,41 @@ place, so both are recoverable.
 
 Deleting a *record* honours each child lookup's `deleteConstraint`: `cascade`
 deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
+
+## When the database fails
+
+An action that saves in several steps keeps all of them or none.
+`db.DB.InTx` runs the action with a `*db.DB` that is one transaction: its
+reads and writes all go through it, and a transaction begun inside it is a
+savepoint. Everything in the action must use the `DB` it is given. On SQLite
+the original's one writer is busy until it ends, so using that waits forever.
+`AfterCommit` holds work until the save is final: audit entries, waking the
+email worker, and index changes, which Postgres can't make in a transaction.
+
+Most routes that save in steps, or save and read back, are wrapped in
+`a.together` where they are registered. A route that calls another service or
+draws a plugin's screen must not be, because nothing else can write meanwhile.
+
+`dbtest.Sweep` tests this. It runs a piece of work again and again on copies
+of a database, failing its first database call, then its second, and so on.
+Each run must report the failure, change nothing, not panic, and give back
+its connections. In `internal/app`, the tests' `serve` does this for every
+request, once per route and kind of caller, so a new route's test covers its
+failures too. A request that is refused is replayed as well, because a failure
+must not turn into a different refusal. What may fail quietly is listed with its reason
+in `faults_test.go`. Background jobs may save part of their work, so their
+sweeps check that the next run finishes it.
+
+Every error the server passes on, and every request or setting it refuses, has
+a test, apart from the desktop app's window and what the test helpers
+themselves report. Add one with each new error. Most packages keep them in
+`failures_test.go` (something broke) and `refusals_test.go` (the input was
+wrong). For an error that can't happen, such as encoding a list of strings,
+use `must.Do` or `must.Get`, which panic, instead of a branch no test can
+reach.
+
+Sweeps run on SQLite only. To run the other tests on Postgres, set
+`TEST_DATABASE_URL`.
 
 ## Versions
 

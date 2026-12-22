@@ -167,6 +167,8 @@ start rather than run without them.
 2. Re-encrypt everything with the new key, including encrypted form answers and
    two-step sign-in secrets:
    `docker compose run --rm mission-flow rekey`
+   It changes everything or nothing. If it meets a value it can't read, it
+   stops, names it, and leaves the old key in use.
 3. Remove `ENCRYPTION_KEY_PREVIOUS` and restart.
 
 ### What encryption doesn't protect
