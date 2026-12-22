@@ -80,7 +80,7 @@ before anyone else can reach the server:
 cd server && go run . seed --email you@example.org --password "a-long-passphrase"
 ```
 
-Passwords must be at least 10 characters. `make seed` is safe to run again,
+Passwords must be 10 to 72 characters. `make seed` is safe to run again,
 because it skips anything that already exists.
 
 ## 5. Start the API

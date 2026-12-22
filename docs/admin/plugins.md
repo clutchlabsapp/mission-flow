@@ -22,7 +22,12 @@ when installing it. None of it runs in anyone's browser.
 
 MissionFlow's own repository has sample plugins in the folder
 `examples/plugins`. `grants` has objects, logic, and a screen, and is the best
-place to start writing one. `events` and `mcp` have endpoints.
+place to start writing one. Two more have endpoints, and each has its own
+repository: [`events`](https://github.com/clutchlabsapp/mf-plugins-events)
+lists upcoming events for your website, and
+[`mcp`](https://github.com/clutchlabsapp/mf-plugins-mcp) gives AI assistants
+tools. `examples/plugins` links to them, and `git submodule update --init`
+fills in their folders.
 
 **Setup › Plugins** installs and removes them, and turns them on and off.
 

@@ -79,7 +79,7 @@ is dropped rather than silently left behind.
 Request
   └─ App.Authenticate   session cookie or bearer token → user +
       │                  profile permissions
-      └─ auth.Require / auth.RequireAdmin
+      └─ auth.Require / auth.RequireType / auth.RequireAdmin
           └─ route handler   parses input, loads ObjectSchema from the database
               └─ records.Service    object + field + row-level access
                   └─ records.Validator  coercion, field rules, uniqueness,
@@ -113,6 +113,14 @@ Administrators are the people on the built-in Admin profile (`profiles.builtin
 two can't disagree. The Admin profile requires two-step sign-in, except on a
 server without `ENCRYPTION_KEY`, where it can't be set up. There the password
 step lets administrators in rather than locking every one of them out.
+
+Admin permission types (`meta/admin_types.go`) open parts of Setup to other
+profiles. They are stored in the profile's permissions as `adminTypes`. Each
+route under `/api/admin/` names the types that may use it with
+`auth.RequireType`, which administrators always pass; `auth.RequireAdmin` is
+for the few that stay with the Admin profile. `adminRoutes` in
+`app/admin_types_test.go` lists every one of those routes with its types, and a
+route missing from it fails the test.
 
 ## The three logs
 

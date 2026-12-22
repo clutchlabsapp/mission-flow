@@ -35,8 +35,8 @@ validation rule, or a hidden-when rule), a value reads as *no* when it's
 `FALSE`, 0, blank, or the text *false*, *no*, or *0*. Anything else reads as
 *yes*.
 
-**When a formula fails**, for example by dividing by zero or doing sums with
-text, a formula field or form calculation is left blank. A validation rule
+**When a formula fails**, for example by dividing by zero, doing sums with
+text, or giving a number too large to store, a formula field or form calculation is left blank. A validation rule
 blocks the save with a message saying it couldn't be worked out.
 
 ## Operators

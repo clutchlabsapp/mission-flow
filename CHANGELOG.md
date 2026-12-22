@@ -27,8 +27,9 @@ you upgrade.
   not only after a restart.
 - Fixed: an import could count one row as both imported and failed, and a
   sign-in that failed could still use up its two-step code or recovery code.
-- Fixed: a form's formulas treated a record that couldn't be read as blank,
-  and an answer too large for a number became infinity. Both now say so.
+- Fixed: a form's formulas treated a record that couldn't be read as blank.
+  The form now reports the problem. A formula answer too large for a number is
+  left blank, as other formulas that fail are, instead of becoming infinity.
 - Fixed: a password over 72 characters is refused with the reason, instead of
   a server error. Accented letters count as two or more.
 - Fixed: changing the encryption key stops at a value it can't read, instead
@@ -45,7 +46,8 @@ you upgrade.
   address. Callers use an API token, and the plugin does only what that token's
   user can, or an endpoint can be public and read-only. Each starts off, and
   an administrator turns it on under Setup › Plugins. Two new sample plugins
-  use them: a public list of events, and tools for AI assistants over MCP.
+  use them: a public list of events, and tools for AI assistants over MCP. Both
+  have their own repositories.
 - Form entries use access rules instead of profiles. A form's entries are
   private to administrators; its rules share them with groups, all of them
   or those matching filters on status, date or answers, read only or able

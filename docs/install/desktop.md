@@ -88,14 +88,17 @@ Once a day, while MissionFlow is open, it saves a copy of the database to the
 folder you chose and keeps the newest 30. A USB drive, or a OneDrive, Dropbox or
 iCloud Drive folder, keeps the copies safe if the computer fails.
 
-In **Setup › This computer** an admin can:
+In **Setup › This computer** administrators, and people whose profile has the
+[Operations type](../admin/users-and-profiles.md#admin-permission-types), can:
 
-- **Change folder**: send backups somewhere else.
+- **Change folder**: send backups somewhere else. If MissionFlow can't save
+  to the new folder, it keeps using the old one.
 - **Back up now**: take one straight away.
 - **Restore a backup**: go back to an earlier copy. MissionFlow restarts with
   the backup, and keeps the data it replaced in a `before-restore-<date>`
   folder inside the data folder. If the backup can't be opened with this
-  computer's key, MissionFlow puts the old data back and says so.
+  computer's key, or can't be put in place, MissionFlow keeps the old data
+  and says so.
 
 ## The encryption key
 
@@ -105,9 +108,10 @@ way a lost backup alone can't reveal encrypted fields, but a backup without its
 key can't be fully read either.
 
 **Setup › This computer › Save a copy of the key** saves it as a text file.
+Only people on the Admin profile can.
 Keep it somewhere other than your backups, such as a password manager.
 
-If the key file is deleted, MissionFlow won't open and says where to put it
+If the key file is deleted or empty, MissionFlow won't open and says where to put it
 back. Never make a new one for an existing database.
 
 ## Moving to a new computer
