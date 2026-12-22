@@ -10,9 +10,6 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
-// catalogFor is how long a downloaded catalog is used before asking again.
-const catalogFor = 24 * time.Hour
-
 // catalogKey keeps the last catalog downloaded, beside the screens' key,
 // where no plugin can reach it.
 const catalogKey = "plugins.catalog"
@@ -23,9 +20,20 @@ type keptCatalog struct {
 	Text      string    `json:"text"`
 }
 
-// Catalog is the list of plugins on offer, and when it was downloaded. It
-// is downloaded at most once a day, and only when someone looks. If that
-// fails, the copy from before is used, and problem says why.
+// Kept is a value MissionFlow keeps for itself, or nil.
+func (r *Runner) Kept(ctx context.Context, key string) (json.RawMessage, error) {
+	return r.state(ctx, screenOwner, key)
+}
+
+// Keep saves a value MissionFlow keeps for itself.
+func (r *Runner) Keep(ctx context.Context, key string, value json.RawMessage) error {
+	return r.setState(ctx, screenOwner, key, value, "", 0)
+}
+
+// Catalog is the list of plugins on offer, and when it was downloaded. The
+// copy kept is used at once; a daily job asks for it again, as someone
+// looking for the first time does. If that fails, the copy from before is
+// used, and problem says why.
 func (r *Runner) Catalog(ctx context.Context, url string, refresh bool,
 	fetch func(context.Context, string) ([]byte, error)) (entries []plugins.CatalogEntry, checkedAt time.Time, problem error, err error) {
 	var kept keptCatalog
@@ -38,7 +46,7 @@ func (r *Runner) Catalog(ctx context.Context, url string, refresh bool,
 			kept = keptCatalog{}
 		}
 	}
-	if refresh || time.Since(kept.CheckedAt) >= catalogFor {
+	if refresh || kept.Text == "" {
 		text, failure := fetch(ctx, url)
 		if failure == nil {
 			entries, failure = plugins.ParseCatalog(text)

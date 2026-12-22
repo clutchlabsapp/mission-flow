@@ -19,14 +19,14 @@ export interface CatalogEntry {
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
 import { t } from '../../i18n'
 
-// Plugins on offer in the catalog. Nothing is downloaded until someone
-// opens it. Picking one starts the usual check before installing.
+// Plugins on offer in the catalog, from the copy the server keeps and
+// renews each day. Picking one starts the usual check before installing.
 interface Catalog { off: boolean; plugins: CatalogEntry[]; checkedAt: string | null; problem?: string }
 
 const props = defineProps<{ busy: boolean; installed: unknown[] }>()
@@ -50,6 +50,7 @@ async function load(refresh = false) {
 }
 // Installing or removing a plugin changes what the list says about it.
 watch(() => props.installed, () => { if (catalog.value) load() })
+onMounted(() => load())
 
 const categories = computed(() =>
   [...new Set((catalog.value?.plugins ?? []).map((p) => p.category).filter(Boolean))].sort())
@@ -64,9 +65,8 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
       <HelpTip :text="t('pluginCatalog.aListOfPlugins', { plugins: docs.plugins })" :label="t('pluginCatalog.helpForBrowsingPlugins')" />
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
-    <button v-if="!catalog" class="btn btn-outline-secondary" :disabled="loading" @click="load()">
-      {{ loading ? t('pluginCatalog.loading') : t('pluginCatalog.showPlugins') }}
-    </button>
+    <div v-if="!catalog && loading" class="muted">{{ t('pluginCatalog.loading') }}</div>
+    <template v-else-if="!catalog" />
     <div v-else-if="catalog.off" class="muted">{{ t('pluginCatalog.theCatalogIsTurned') }}</div>
     <template v-else>
       <div v-if="catalog.problem" class="alert alert-warning">
@@ -86,8 +86,10 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
             <a :href="p.repo" target="_blank" rel="noopener">{{ label(p.repo) }}</a>
           </div>
         </div>
-        <span v-if="p.installed && !p.update" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginCatalog.installed') }}</span>
-        <span v-else-if="p.installed" class="muted small">{{ t('pluginCatalog.isInstalled', { installed: p.installed }) }}<br>{{ t('pluginCatalog.toUpdateRemoveIt') }}</span>
+        <button v-if="p.update && p.supported" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.seeTheUpdateTo', { name: p.name })" @click="emit('pick', p)">
+          {{ t('pluginCatalog.seeTheUpdate') }}
+        </button>
+        <span v-else-if="p.installed && !p.update" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginCatalog.installed') }}</span>
         <span v-else-if="p.taken" class="muted small">{{ t('pluginCatalog.clashesWithBothUse', { taken: p.taken, id: p.id }) }}</span>
         <span v-else-if="!p.supported" class="muted small">{{ t('pluginCatalog.needsMissionflow', { requires: p.requires ?? '' }) }}</span>
         <button v-else class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.checkWhatAdds', { name: p.name })" @click="emit('pick', p)">

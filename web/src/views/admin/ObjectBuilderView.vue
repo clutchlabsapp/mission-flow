@@ -116,9 +116,22 @@ const lookupExample = computed(() => {
   return lookup ? `${lookup.apiName}.name` : 'lookupField.name'
 })
 
+/** The plugin this object came with, and the parts only its updates change. */
+interface Owner { name: string; known: boolean; fields: string[]; rules: string[] }
+const owner = ref<Owner | null>(null)
+const locked = (field: FieldDef) => owner.value?.fields.includes(field.apiName) ?? false
+const lockedRule = (rule: ValidationRule) => owner.value?.rules.includes(rule.apiName) ?? false
+
 async function load() {
   error.value = ''
-  schema.value = await api.get<ObjectSchema>(`/admin/objects/${route.params.object}`)
+  renaming.value = null
+  const object = route.params.object
+  const [found, plugin] = await Promise.all([
+    api.get<ObjectSchema>(`/admin/objects/${object}`),
+    api.get<Owner | null>(`/admin/objects/${object}/plugin`),
+  ])
+  owner.value = plugin
+  schema.value = found
   schema.value.accessRules ??= []
   saved.value = JSON.parse(JSON.stringify(schema.value))
   markSaved()
@@ -132,7 +145,7 @@ function openFromLink() {
   if (!schema.value || schema.value.apiName !== route.params.object) return
   const index = schema.value.fields.findIndex((f) => f.apiName === route.query.field)
   const wanted = index >= 0 ? index : route.query.new === 'field' ? -1 : null
-  if (wanted === null) return
+  if (wanted === null || (wanted >= 0 && locked(schema.value.fields[wanted]))) return
   const already = editingField.value && editingIndex.value === wanted && wanted >= 0
   if (!already) {
     // The link stays on this page, so nothing asked before it came; a
@@ -156,11 +169,23 @@ function fieldChanged() {
 }
 watch(() => [route.query.field, route.query.new], openFromLink)
 
+/** What this save deletes, by name: the server takes a field that is only
+ *  missing as a mistake, such as a page left open while someone added it. */
+function deleting(): string[] {
+  return (saved.value?.fields ?? []).flatMap((was) => {
+    const now = schema.value!.fields.find((f) => f.apiName === was.apiName)
+    if (!now) return [was.apiName]
+    return (was.fields ?? []).filter((c) => !now.fields?.some((n) => n.apiName === c.apiName)).map((c) => `${was.apiName}.${c.apiName}`)
+  })
+}
+
 async function save() {
   error.value = ''
   notice.value = ''
   try {
-    schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}`, schema.value)
+    const gone = deleting()
+    const query = gone.length ? `?deleteFields=${encodeURIComponent(gone.join(','))}` : ''
+    schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}${query}`, schema.value)
     saved.value = JSON.parse(JSON.stringify(schema.value))
     markSaved()
     notice.value = t('objectBuilder.savedTheChangeIs')
@@ -231,9 +256,47 @@ function applyField() {
   editingField.value = null
 }
 
+const isSaved = (field: FieldDef) => !!saved.value?.fields.some((f) => f.apiName === field.apiName)
+
 function removeField(index: number) {
-  if (!confirm(t('objectBuilder.removeThisFieldStored'))) return
+  const field = schema.value!.fields[index]
+  if (isSaved(field) && !confirm(t('objectBuilder.removeThisFieldDeletes', { label: field.label }))) return
   schema.value!.fields.splice(index, 1)
+}
+
+/** A column already saved keeps its name, and takes its values with it. */
+const savedColumn = (column: FieldDef) => !!saved.value?.fields
+  .find((f) => f.apiName === editingField.value?.apiName)?.fields?.some((c) => c.apiName === column.apiName)
+const columnNames = ref<Set<FieldDef>>(new Set())
+watch(editingField, (field) => { columnNames.value = new Set((field?.fields ?? []).filter(savedColumn)) })
+function removeColumn(index: number) {
+  const column = editingField.value!.fields![index]
+  if (columnNames.value.has(column) && !confirm(t('objectBuilder.removeThisFieldDeletes', { label: column.label }))) return
+  editingField.value!.fields!.splice(index, 1)
+}
+
+/** Renaming happens at once, not with the draft: the values move too. */
+const renaming = ref<{ field: FieldDef; to: string } | null>(null)
+const busy = ref(false)
+function startRename(field: FieldDef) {
+  error.value = ''
+  notice.value = ''
+  renaming.value = { field, to: field.apiName }
+  nextTick(() => document.getElementById('field-new-name')?.focus())
+}
+async function rename() {
+  const { field, to } = renaming.value!
+  error.value = ''
+  busy.value = true
+  try {
+    await api.post(`/admin/objects/${route.params.object}/fields/${field.apiName}/rename`, { apiName: to })
+    await load()
+    notice.value = t('objectBuilder.renamedTo', { from: field.apiName, to })
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    busy.value = false
+  }
 }
 
 function addPicklistValue() {
@@ -298,17 +361,21 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
+    <div v-if="owner" class="alert alert-secondary">
+      {{ t('objectBuilder.cameWithThePlugin', { name: owner.name }) }}
+      <template v-if="!owner.known">{{ t('objectBuilder.whichFieldsAreYours') }}</template>
+    </div>
 
     <div class="card"><div class="card-body">
       <div class="section-title">{{ t('objectBuilder.properties') }}</div>
       <div class="grid cols-3">
         <div class="field">
           <label for="object-label">{{ t('objectBuilder.label') }}</label>
-          <input id="object-label" class="form-control" v-model="schema.label" />
+          <input id="object-label" class="form-control" v-model="schema.label" :disabled="!!owner" />
         </div>
         <div class="field">
           <label for="object-plural-label">{{ t('objectBuilder.pluralLabel') }}</label>
-          <input id="object-plural-label" class="form-control" v-model="schema.labelPlural" />
+          <input id="object-plural-label" class="form-control" v-model="schema.labelPlural" :disabled="!!owner" />
         </div>
         <div class="field">
           <label for="object-name-field">
@@ -318,7 +385,7 @@ watch(() => route.params.object, load, { immediate: true })
               :label="t('objectBuilder.helpForNameField')"
             />
           </label>
-          <select id="object-name-field" class="form-select" v-model="schema.nameField">
+          <select id="object-name-field" class="form-select" v-model="schema.nameField" :disabled="!!owner">
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
@@ -358,7 +425,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div class="field span-all">
           <label for="object-description">{{ t('objectBuilder.description') }}</label>
-          <input id="object-description" class="form-control" v-model="schema.description as string" />
+          <input id="object-description" class="form-control" v-model="schema.description as string" :disabled="!!owner" />
         </div>
       </div>
     </div></div>
@@ -389,8 +456,10 @@ watch(() => route.params.object, load, { immediate: true })
                 </span>
               </td>
               <td class="right">
-                <div class="btn-row" style="justify-content: flex-end">
+                <span v-if="locked(field)" class="muted small">{{ t('objectBuilder.partOf', { name: owner!.name }) }}</span>
+                <div v-else class="btn-row" style="justify-content: flex-end">
                   <button class="btn btn-outline-secondary" @click="editField(index)">{{ t('objectBuilder.edit') }}</button>
+                  <button v-if="isSaved(field)" class="btn btn-outline-secondary" @click="startRename(field)">{{ t('objectBuilder.rename') }}</button>
                   <button class="btn btn-outline-danger" @click="removeField(index)">{{ t('objectBuilder.remove') }}</button>
                 </div>
               </td>
@@ -400,6 +469,20 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">{{ t('objectBuilder.addField') }}</button></div>
     </div></div>
+
+    <form v-if="renaming" class="card" @submit.prevent="rename"><div class="card-body">
+      <div class="section-title">{{ t('objectBuilder.renameField', { label: renaming.field.label }) }}</div>
+      <p v-if="dirty" class="alert alert-warning">{{ t('objectBuilder.saveOrDiscardFirst') }}</p>
+      <div class="field" style="max-width: 360px">
+        <label for="field-new-name">{{ t('objectBuilder.newApiName') }}</label>
+        <input id="field-new-name" class="form-control" v-model.trim="renaming.to" autocomplete="off" />
+      </div>
+      <p>{{ t('objectBuilder.renamingMovesItsValues') }}</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" type="submit" :disabled="busy || dirty || !renaming.to || renaming.to === renaming.field.apiName">{{ t('objectBuilder.renameField2') }}</button>
+        <button class="btn btn-outline-secondary" type="button" :disabled="busy" @click="renaming = null">{{ t('objectBuilder.cancel') }}</button>
+      </div>
+    </div></form>
 
     <div v-if="editingField" id="field-editor" class="card"><div class="card-body">
       <div class="section-title">{{ editingIndex >= 0 ? t('objectBuilder.editField') : t('objectBuilder.newField') }}</div>
@@ -584,7 +667,7 @@ watch(() => route.params.object, load, { immediate: true })
           {{ t('objectBuilder.eachRowOfThis') }}
         </p>
         <div v-for="(column, index) in editingField.fields ?? []" :key="index" class="toolbar" style="flex-wrap: wrap">
-          <input class="form-control" v-model="column.apiName" placeholder="apiName" style="max-width: 150px" />
+          <input class="form-control" v-model="column.apiName" placeholder="apiName" :disabled="columnNames.has(column)" style="max-width: 150px" />
           <input class="form-control" v-model="column.label" :placeholder="t('objectBuilder.label')" style="max-width: 180px" />
           <select class="form-select" v-model="column.type" style="max-width: 150px">
             <option v-for="type in columnTypes" :key="type" :value="type">{{ typeLabel(type) }}</option>
@@ -598,7 +681,7 @@ watch(() => route.params.object, load, { immediate: true })
             @change="setColumnChoices(column, ($event.target as HTMLInputElement).value)"
           />
           <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> {{ t('objectBuilder.required2') }}</label>
-          <button class="btn btn-outline-secondary" @click="editingField.fields!.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
+          <button class="btn btn-outline-secondary" @click="removeColumn(index)">{{ t('objectBuilder.remove') }}</button>
         </div>
         <div class="toolbar">
           <button class="btn btn-outline-secondary" @click="addColumn">{{ t('objectBuilder.addField') }}</button>
@@ -644,7 +727,8 @@ watch(() => route.params.object, load, { immediate: true })
               <td>{{ rule.errorMessage }}</td>
               <td>{{ rule.active ? t('objectBuilder.yes') : t('objectBuilder.no') }}</td>
               <td class="right">
-                <div class="btn-row" style="justify-content: flex-end">
+                <span v-if="lockedRule(rule)" class="muted small">{{ t('objectBuilder.partOf', { name: owner!.name }) }}</span>
+                <div v-else class="btn-row" style="justify-content: flex-end">
                   <button class="btn btn-outline-secondary" @click="editRule(index)">{{ t('objectBuilder.edit') }}</button>
                   <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
                 </div>

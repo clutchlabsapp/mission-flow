@@ -65,6 +65,8 @@ var adminRoutes = map[string][]meta.AdminType{
 
 	"GET /api/admin/plugins":                                  {pl, ov},
 	"GET /api/admin/plugin-catalog":                           {pl},
+	"GET /api/admin/plugin-updates":                           {pl, ov},
+	"POST /api/admin/plugins/check-updates":                   {pl},
 	"POST /api/admin/plugins/releases":                        {pl},
 	"POST /api/admin/plugins/preview":                         {pl},
 	"POST /api/admin/plugins/install":                         {pl},
@@ -84,6 +86,9 @@ var adminRoutes = map[string][]meta.AdminType{
 	"GET /api/admin/objects/{object}":                         {da, pf, fo},
 	"PUT /api/admin/objects/{object}":                         {da},
 	"DELETE /api/admin/objects/{object}":                      {da},
+	"GET /api/admin/objects/{object}/plugin":                  {da},
+	"DELETE /api/admin/objects/{object}/fields/{field}":       {da},
+	"POST /api/admin/objects/{object}/fields/{field}/rename":  {da},
 	"POST /api/admin/objects/validate-formula":                {da},
 	"POST /api/admin/objects/{object}/reindex":                {da},
 	"POST /api/admin/objects/{object}/fields/{field}/recount": {da},

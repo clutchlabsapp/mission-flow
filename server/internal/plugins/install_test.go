@@ -240,7 +240,7 @@ func TestPluginObjectsAreCheckedFirst(t *testing.T) {
 	}
 }
 
-func ptr(s string) *string { return &s }
+func ptr[T any](v T) *T { return &v }
 
 const adminID = "0F8FAD5B-D9CB-469F-A165-70867728950E"
 

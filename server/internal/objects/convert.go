@@ -220,3 +220,9 @@ func (a Admin) allDefinitions(ctx context.Context) (map[string]meta.ObjectSchema
 	}
 	return graph, rows.Err()
 }
+
+// Misfits finds the records whose values stop a field becoming to, the
+// first few of them, and how many there are in all. It changes nothing.
+func (a Admin) Misfits(ctx context.Context, previous meta.ObjectSchema, from, to meta.FieldDef) ([]Misfit, int, error) {
+	return Encryption{DB: a.DB.Read, Flavor: a.DB.Flavor, Cipher: a.Cipher}.misfits(ctx, previous, from, to)
+}

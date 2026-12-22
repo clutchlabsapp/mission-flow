@@ -39,6 +39,9 @@ type Installed struct {
 	InstalledBy *string    `json:"installedBy,omitempty"`
 	CreatedAt   *time.Time `json:"createdAt,omitempty"`
 	UpdatedAt   *time.Time `json:"updatedAt,omitempty"`
+	// shipped is its objects as its release defined them; nil when it was
+	// installed before that was kept.
+	shipped []meta.ObjectSchema
 }
 
 // PlannedObject is one object a plugin would add.
@@ -49,7 +52,11 @@ type PlannedObject struct {
 	// Restored is an object a removed copy of the plugin left behind, which
 	// comes back with its records.
 	Restored bool `json:"restored"`
-	schema   meta.ObjectSchema
+	// Updated is an object already here, from the release before.
+	Updated bool `json:"updated"`
+	// schema is the object as it will be saved, with what the
+	// administrators added to it; shipped is as the release has it.
+	schema, shipped meta.ObjectSchema
 }
 
 // Plan is what installing a release would do, checked in full before
@@ -59,8 +66,18 @@ type Plan struct {
 	Objects []PlannedObject
 	// Reinstall is a plugin that was installed before and removed.
 	Reinstall bool
-	// Enabled installs it turned on.
+	// Update is a newer release of a plugin that is installed, From the
+	// release before.
+	Update bool
+	From   string
+	// Enabled installs it turned on. An update leaves that as it was.
 	Enabled bool
+	// Changes are what it does to objects already here, and Problems what
+	// stops it until someone deals with them.
+	Changes  []Change
+	Problems []Problem
+	// dropped are the objects the release no longer has.
+	dropped []string
 }
 
 // Installer installs and removes plugins.
@@ -70,17 +87,18 @@ type Installer struct {
 }
 
 const pluginColumns = `id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active,
-	is_enabled, installed_by, created_at, updated_at`
+	is_enabled, installed_by, created_at, updated_at, shipped`
 
 func (i Installer) scan(scan func(...any) error) (Installed, error) {
 	var (
 		p                 Installed
 		id, installedBy   db.NullID
 		manifest, objects []byte
+		shipped           []byte
 		created, updated  db.NullTime
 	)
 	err := scan(&id, &p.PluginID, &p.Name, &p.Version, &p.RepositoryURL, &p.Tag, &p.Commit, &manifest, &objects,
-		&p.IsActive, &p.Enabled, &installedBy, &created, &updated)
+		&p.IsActive, &p.Enabled, &installedBy, &created, &updated, &shipped)
 	if err != nil {
 		return p, err
 	}
@@ -91,6 +109,11 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 	}
 	if err := json.Unmarshal(objects, &p.Objects); err != nil {
 		return p, err
+	}
+	if shipped != nil {
+		if err := json.Unmarshal(shipped, &p.shipped); err != nil {
+			return p, err
+		}
 	}
 	if p.Objects == nil { // a plugin with none was saved as null
 		p.Objects = []string{}
@@ -130,7 +153,7 @@ func (i Installer) Find(ctx context.Context, pluginID string) (*Installed, error
 // are already here.
 func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 	// Not nil, which would reach the page as null: a plugin may add no objects.
-	plan := Plan{Release: release, Objects: []PlannedObject{}}
+	plan := Plan{Release: release, Objects: []PlannedObject{}, Changes: []Change{}, Problems: []Problem{}}
 	m := release.Manifest
 	previous, err := i.Find(ctx, m.ID)
 	if err != nil {
@@ -138,19 +161,24 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 	}
 	if previous != nil {
 		if previous.IsActive {
-			return plan, conflict("%s is already installed", previous.Name)
+			if previous.RepositoryURL != release.URL || !Newer(release.Tag, previous.Tag) {
+				return plan, conflict("%s is already installed", previous.Name)
+			}
+			plan.Update, plan.From, plan.Enabled = true, previous.Tag, previous.Enabled
+			return i.planUpdate(ctx, plan, *previous)
 		}
 		if previous.RepositoryURL != release.URL {
 			return plan, conflict("A plugin with the id '%s' was installed before from %s. Only that repository can install it again",
 				m.ID, previous.RepositoryURL)
 		}
 		plan.Reinstall = true
+		return i.planUpdate(ctx, plan, *previous)
 	}
 	wanted, err := parseObjects(release)
 	if err != nil {
 		return plan, err
 	}
-	saved, err := i.Objects.List(ctx)
+	saved, err := i.savedNames(ctx)
 	if err != nil {
 		return plan, err
 	}
@@ -159,17 +187,9 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 		return plan, err
 	}
 	for _, schema := range wanted {
-		planned := PlannedObject{APIName: schema.APIName, Label: schema.Label, FieldCount: len(schema.Fields), schema: schema}
-		var before *meta.ObjectSchema
-		if idx := slices.IndexFunc(saved, func(s objects.Summary) bool { return s.APIName == schema.APIName }); idx >= 0 {
-			if saved[idx].IsActive || previous == nil || !slices.Contains(previous.Objects, schema.APIName) {
-				return plan, conflict("An object named '%s' already exists", schema.APIName)
-			}
-			found, err := i.Objects.Find(ctx, schema.APIName)
-			if err != nil {
-				return plan, err
-			}
-			before, planned.Restored = &found.Schema, true
+		planned := PlannedObject{APIName: schema.APIName, Label: schema.Label, FieldCount: len(schema.Fields), schema: schema, shipped: schema}
+		if saved[schema.APIName] {
+			return plan, conflict("An object named '%s' already exists", schema.APIName)
 		}
 		// It may look up objects already here and the plugin's own objects
 		// planned before it.
@@ -177,12 +197,25 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 		for _, p := range plan.Objects {
 			others = append(others, p.schema)
 		}
-		if err := objects.Validate(schema, before, others); err != nil {
+		if err := objects.Validate(schema, nil, others); err != nil {
 			return plan, fail("%s: %s", schema.APIName, reason(err))
 		}
 		plan.Objects = append(plan.Objects, planned)
 	}
 	return plan, nil
+}
+
+// savedNames is every object here, in use or not.
+func (i Installer) savedNames(ctx context.Context) (map[string]bool, error) {
+	saved, err := i.Objects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]bool{}
+	for _, s := range saved {
+		names[s.APIName] = true
+	}
+	return names, nil
 }
 
 // parseObjects reads a release's object files, in an order where each
@@ -246,6 +279,20 @@ func (i Installer) together(ctx context.Context, action func(i Installer) error)
 // Install carries out a plan. If any part fails, nothing is added.
 func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) (p Installed, err error) {
 	err = i.together(ctx, func(i Installer) error {
+		if plan.Update || plan.Reinstall {
+			// Checked again now nothing else can change: a record or a
+			// custom field may be new since the plan was shown.
+			enabled := plan.Enabled
+			if plan, err = i.Plan(ctx, plan.Release); err != nil {
+				return err
+			}
+			if !plan.Update {
+				plan.Enabled = enabled
+			}
+			if len(plan.Problems) > 0 {
+				return api.Fail(http.StatusConflict, fmt.Sprintf("%s can't be installed yet: %s", plan.Release.Manifest.Name, plan.Problems[0].Message))
+			}
+		}
 		p, err = i.install(ctx, plan, installedBy)
 		return err
 	})
@@ -253,43 +300,58 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 }
 
 func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) (Installed, error) {
-	done := []string{}
+	done, shipped := []string{}, []meta.ObjectSchema{}
 	for _, planned := range plan.Objects {
 		var err error
-		if planned.Restored {
-			_, err = i.Objects.Restore(ctx, planned.schema)
-		} else {
+		switch {
+		case planned.Restored:
+			_, err = i.Objects.RestoreFromPlugin(ctx, planned.schema)
+		case planned.Updated:
+			_, err = i.Objects.UpdateFromPlugin(ctx, planned.schema)
+		default:
 			err = i.Objects.Create(ctx, planned.schema)
 		}
 		if err != nil {
 			return Installed{}, fmt.Errorf("%s: %w", planned.APIName, err)
 		}
-		done = append(done, planned.APIName)
+		done, shipped = append(done, planned.APIName), append(shipped, planned.shipped)
+	}
+	for _, name := range slices.Backward(plan.dropped) {
+		if _, err := i.Objects.Erase(ctx, name); err != nil && !api.IsNotFound(err) {
+			return Installed{}, fmt.Errorf("%s: %w", name, err)
+		}
 	}
 	r := plan.Release
 	p := Installed{PluginID: r.Manifest.ID, Name: r.Manifest.Name, Version: r.Manifest.Version, RepositoryURL: r.URL,
-		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, Enabled: plan.Enabled, InstalledBy: installedBy}
+		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, Enabled: plan.Enabled, InstalledBy: installedBy, shipped: shipped}
 	manifest := must.Get(json.Marshal(p.Manifest))
 	names := must.Get(json.Marshal(p.Objects))
+	asShipped := string(must.Get(json.Marshal(shipped)))
 	now := time.Now()
 	p.UpdatedAt = &now
-	var err error
-	if plan.Reinstall {
+	previous, err := i.Find(ctx, p.PluginID)
+	if err != nil {
+		return p, err
+	}
+	if previous != nil {
+		if p.ID, p.CreatedAt = previous.ID, previous.CreatedAt; plan.Update {
+			installedBy, p.InstalledBy = previous.InstalledBy, previous.InstalledBy
+		}
 		_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET name = $2, version = $3, tag = $4, commit_hash = $5,
-			manifest = $6, objects = $7, is_active = $8, is_enabled = $9, installed_by = $10, updated_at = $11 WHERE plugin_id = $1`,
+			manifest = $6, objects = $7, is_active = $8, is_enabled = $9, installed_by = $10, updated_at = $11, shipped = $12 WHERE plugin_id = $1`,
 			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true, p.Enabled,
-			idArg(i.DB, installedBy), i.DB.Time(now))
+			idArg(i.DB, installedBy), i.DB.Time(now), asShipped)
 	} else {
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = i.DB.Write.ExecContext(ctx, `INSERT INTO plugins (`+pluginColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)`,
 			i.DB.ID(p.ID), p.PluginID, p.Name, p.Version, p.RepositoryURL, p.Tag, p.Commit, string(manifest), string(names),
-			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now))
+			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now), asShipped)
 	}
 	if err != nil {
 		return p, err
 	}
-	return p, i.saveCode(ctx, r.Manifest, r.Code)
+	return p, i.saveCode(ctx, r.Manifest, r.Code, plan.Update)
 }
 
 // SetEnabled turns an installed plugin on or off.

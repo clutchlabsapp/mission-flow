@@ -112,3 +112,14 @@ func fetchCatalog(ctx context.Context, url string, over http.RoundTripper) ([]by
 func Newer(tag, than string) bool {
 	return semver.Compare(releaseVersion(tag), releaseVersion(than)) > 0
 }
+
+// Newest is the newest of a repository's releases, given newest first. A
+// trial release, such as v2.0.0-rc1, counts only for someone on one.
+func Newest(tags []string, installed string) string {
+	for _, tag := range tags {
+		if semver.Prerelease(releaseVersion(tag)) == "" || semver.Prerelease(releaseVersion(installed)) != "" {
+			return tag
+		}
+	}
+	return ""
+}

@@ -60,6 +60,10 @@ var mayCarryOn = map[string][]string{
 	// Someone coming back from paying is sent on to their form. What the
 	// return couldn't check or send, the scheduled check does or the log says.
 	"GET /api/forms/{slug}/payments/{action}/return": {""},
+	// A damaged copy of a release is as good as none: the next check gets it
+	// again.
+	"GET /api/admin/plugin-updates":         {"SELECT value FROM plugin_state"},
+	"POST /api/admin/plugins/check-updates": {"SELECT value FROM plugin_state"},
 	// Each row's failure is in the result.
 	"POST /api/admin/import/{object}/run": {""},
 	// One damaged entry is listed without its details, not the whole log lost.
@@ -75,6 +79,8 @@ var mayCarryOn = map[string][]string{
 var mayKeep = map[string][]string{
 	// The downloaded catalog is kept however the rest goes.
 	"GET /api/admin/plugin-catalog": {"plugin_state"},
+	// So is each release found.
+	"POST /api/admin/plugins/check-updates": {"plugin_state"},
 	// The two-step code is used up.
 	"PUT /api/admin/plugins/{id}/connections/{connection}": {"users"},
 	// The money has gone back, whatever happens next.
@@ -275,6 +281,7 @@ func refuses(t *testing.T, a *App, before *dbtest.Snapshot, options dbtest.Sweep
 var mayIgnoreBody = map[string]bool{
 	"POST /api/admin/recycle-bin/{id}/restore": true,
 	"POST /api/views/{id}/exported":            true,
+	"POST /api/admin/plugins/check-updates":    true,
 }
 
 // onDatabase is the same app over another database, with its own memory.

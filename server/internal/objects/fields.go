@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -72,10 +73,10 @@ func (a Admin) renameField(ctx context.Context, object, from, to string) error {
 		return err
 	}
 	if formula.ReadsAsWord(to) {
-		return fail("'%s' means something else in a formula, so it can't name a field", to)
+		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' means something else in a formula, so it can't name a field", to))
 	}
 	if to == from {
-		return fail("'%s' already has that name", field.Label)
+		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' already has that name", field.Label))
 	}
 	if _, taken := found.Schema.Field(to); taken {
 		return api.Fail(http.StatusConflict, fmt.Sprintf("This object already has a field named '%s'", to))
@@ -201,4 +202,26 @@ func lostColumns(before, after meta.FieldDef) func(place, any) (any, error) {
 		}
 		return next, nil
 	}
+}
+
+// Deletes names everything whose values saving a new definition would
+// delete: fields, and columns of repeating sections as section.column.
+func Deletes(previous, schema meta.ObjectSchema) []string {
+	var names []string
+	for _, field := range previous.Fields {
+		next, kept := schema.Field(field.APIName)
+		if !kept {
+			names = append(names, field.APIName)
+			continue
+		}
+		if field.Type != meta.TypeRepeat || next.Type != meta.TypeRepeat {
+			continue
+		}
+		for _, column := range field.Fields {
+			if !slices.ContainsFunc(next.Fields, func(f meta.FieldDef) bool { return f.APIName == column.APIName }) {
+				names = append(names, field.APIName+"."+column.APIName)
+			}
+		}
+	}
+	return names
 }

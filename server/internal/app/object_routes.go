@@ -2,6 +2,8 @@ package app
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -20,6 +22,9 @@ func (a *App) objectRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/objects/{object}", a.adminObject)
 	router.Handle("PUT /api/admin/objects/{object}", a.together((*App).updateObject))
 	router.Handle("DELETE /api/admin/objects/{object}", a.together((*App).deactivateObject))
+	router.Handle("GET /api/admin/objects/{object}/plugin", a.objectPlugin)
+	router.Handle("DELETE /api/admin/objects/{object}/fields/{field}", a.together((*App).deleteField))
+	router.Handle("POST /api/admin/objects/{object}/fields/{field}/rename", a.together((*App).renameField))
 	router.Handle("POST /api/admin/objects/validate-formula", a.validateFormula)
 	router.Handle("POST /api/admin/objects/{object}/reindex", a.reindexObject)
 	router.Handle("POST /api/admin/objects/{object}/fields/{field}/recount", a.together((*App).recountRollup))
@@ -94,6 +99,20 @@ func (a *App) updateObject(r *http.Request) (any, error) {
 	if schema.APIName != r.PathValue("object") {
 		return nil, api.Fail(http.StatusBadRequest, "An object's API name cannot be changed")
 	}
+	current, err := admin.Find(r.Context(), schema.APIName)
+	if err != nil {
+		return nil, err
+	}
+	owner, err := a.pluginInstaller().Owner(r.Context(), schema.APIName)
+	if err != nil {
+		return nil, err
+	}
+	if err := owner.CheckChange(current.Schema, schema); err != nil {
+		return nil, err
+	}
+	if err := confirmDeletes(r, objects.Deletes(current.Schema, schema)); err != nil {
+		return nil, err
+	}
 	detail, err := admin.Update(r.Context(), schema)
 	if err != nil {
 		return nil, err
@@ -103,9 +122,80 @@ func (a *App) updateObject(r *http.Request) (any, error) {
 	return found.Schema, err
 }
 
+// confirmDeletes refuses to save a definition that leaves fields out unless
+// ?deleteFields= names each one. Saving deletes their values for good, and
+// a page opened before someone added a field leaves it out without knowing.
+func confirmDeletes(r *http.Request, names []string) error {
+	named := strings.Split(r.URL.Query().Get("deleteFields"), ",")
+	for _, name := range names {
+		if !slices.Contains(named, name) {
+			return api.Fail(http.StatusConflict, "Saving this would delete the field '"+name+"' and its values in every record. "+
+				"If that is what you want, name it in deleteFields; if not, reload and make your changes again")
+		}
+	}
+	return nil
+}
+
+// fieldChange is what deleting and renaming a field share: the caller may,
+// and the field is not a plugin's.
+func (a *App) fieldChange(r *http.Request) (admin objects.Admin, object, field string, err error) {
+	if admin, err = a.objectAdmin(r); err != nil {
+		return
+	}
+	object, field = r.PathValue("object"), r.PathValue("field")
+	owner, err := a.pluginInstaller().Owner(r.Context(), object)
+	if err == nil {
+		err = owner.CheckField(field)
+	}
+	return
+}
+
+// deleteField takes one field and its values away for good.
+func (a *App) deleteField(r *http.Request) (any, error) {
+	admin, object, field, err := a.fieldChange(r)
+	if err != nil {
+		return nil, err
+	}
+	detail, err := admin.DeleteField(r.Context(), object, field)
+	if err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditObjectUpdated, AuditOptions{Target: "object", TargetID: object, Detail: detail})
+	found, err := admin.Find(r.Context(), object)
+	return found.Schema, err
+}
+
+// renameField gives a field a new API name, moving its values.
+func (a *App) renameField(r *http.Request) (any, error) {
+	admin, object, field, err := a.fieldChange(r)
+	if err != nil {
+		return nil, err
+	}
+	var input struct {
+		APIName string `json:"apiName"`
+	}
+	if err := api.DecodeRequired(r, &input, "apiName"); err != nil {
+		return nil, err
+	}
+	if err := admin.RenameField(r.Context(), object, field, input.APIName); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditObjectUpdated, AuditOptions{Target: "object", TargetID: object,
+		Detail: map[string]any{"renamedField": field, "to": input.APIName}})
+	found, err := admin.Find(r.Context(), object)
+	return found.Schema, err
+}
+
 func (a *App) deactivateObject(r *http.Request) (any, error) {
 	admin, err := a.objectAdmin(r)
 	if err != nil {
+		return nil, err
+	}
+	owner, err := a.pluginInstaller().Owner(r.Context(), r.PathValue("object"))
+	if err != nil {
+		return nil, err
+	}
+	if err := owner.CheckDeactivate(); err != nil {
 		return nil, err
 	}
 	if err := admin.Deactivate(r.Context(), r.PathValue("object")); err != nil {

@@ -531,3 +531,97 @@ func (a Admin) keep(ctx context.Context, table, column string, id, value any, ch
 	_, err := sqlq.Text("UPDATE "+table+" SET "+column+" = ? WHERE id = ?", string(must.Get(json.Marshal(value))), id).Exec(ctx, a.DB.Write)
 	return err
 }
+
+// PartOf is whether what uses the field is defined by s itself, as a
+// plugin's object is by its release.
+func (u Use) PartOf(s meta.ObjectSchema) bool {
+	if u.object != s.APIName {
+		return false
+	}
+	switch u.Kind {
+	case UseName:
+		return true
+	case UseFormula, UseRollup, UseLookup:
+		_, ok := s.Field(u.element)
+		return ok
+	case UseRule:
+		for _, rule := range s.ValidationRules {
+			if rule.APIName == u.element {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// UsesOf is everything that works something out from a field, given the
+// objects as they would be after a change.
+func (a Admin) UsesOf(ctx context.Context, object, field string, graph map[string]meta.ObjectSchema) ([]Use, error) {
+	return a.usesOf(ctx, object, field, graph)
+}
+
+// UsesOfObject is everything that needs an object: lookups to it and
+// roll-ups of it on the objects that would be left, forms that pick from
+// it, and list views people made of it.
+func (a Admin) UsesOfObject(ctx context.Context, object string, graph map[string]meta.ObjectSchema) ([]Use, error) {
+	var uses []Use
+	for _, name := range sortedNames(graph) {
+		s := graph[name]
+		if name == object {
+			continue
+		}
+		for _, f := range s.ReferenceFields() {
+			if f.ReferenceTo != nil && *f.ReferenceTo == object {
+				uses = append(uses, Use{Kind: UseLookup, Label: f.Label, On: s.LabelPlural, object: name, element: f.APIName})
+			}
+		}
+		for _, f := range s.RollupFields() {
+			if f.Rollup.Object == object {
+				uses = append(uses, Use{Kind: UseRollup, Label: f.Label, On: s.LabelPlural, object: name, element: f.APIName})
+			}
+		}
+	}
+	views, err := a.storedJSON(ctx, `SELECT id, object_api_name, name, definition FROM views WHERE object_api_name = $1 AND is_default = $2 ORDER BY name, id`, object, false)
+	if err != nil {
+		return nil, err
+	}
+	for _, v := range views {
+		uses = append(uses, Use{Kind: UseView, Label: v.name})
+	}
+	forms, err := a.storedJSON(ctx, formDefinitions)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range forms {
+		var definition any
+		if err := json.Unmarshal(row.raw, &definition); err != nil {
+			return nil, err
+		}
+		if looksUp(definition, object) {
+			uses = append(uses, Use{Kind: UseForm, Label: row.name})
+		}
+	}
+	return uses, nil
+}
+
+// looksUp is whether a question anywhere in a form picks from the object.
+func looksUp(part any, object string) bool {
+	switch v := part.(type) {
+	case []any:
+		for _, item := range v {
+			if looksUp(item, object) {
+				return true
+			}
+		}
+	case map[string]any:
+		if v["referenceTo"] == object {
+			return true
+		}
+		for _, item := range v {
+			if looksUp(item, object) {
+				return true
+			}
+		}
+	}
+	return false
+}
