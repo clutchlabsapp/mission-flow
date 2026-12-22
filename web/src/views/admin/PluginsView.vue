@@ -442,6 +442,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+/* What opens under a row keeps to the width of the screen, while the table
+   itself scrolls sideways on a phone. */
+.table-wrap { container-type: inline-size; }
+td[colspan] > * { position: sticky; left: 10px; max-width: calc(100cqw - 20px); }
 .release-select { width: auto; }
 .preview { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bs-border-color); }
 .remove-panel { padding: 8px 4px; display: grid; gap: 10px; }

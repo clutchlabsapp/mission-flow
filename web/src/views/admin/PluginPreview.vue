@@ -20,7 +20,7 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
   <div class="muted small">
     <span v-if="preview.manifest.author">{{ t('plugins.by', { author: preview.manifest.author }) }} </span>
     <a v-if="preview.manifest.homepage" :href="preview.manifest.homepage" target="_blank" rel="noopener">{{ t('plugins.homepage') }}</a>
-    <span v-if="preview.manifest.homepage"> · </span>
+    <template v-if="preview.manifest.homepage">{{ ' · ' }}</template>
     <T k="plugins.atCommit" :args="{ repository: label(preview.repository), tag: preview.tag }"><template #code><code>{{ short(preview.commit) }}</code></template></T>
   </div>
 
@@ -29,30 +29,30 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
   </div>
 
   <div v-if="preview.problems.length" class="alert alert-warning">
-      <p>{{ preview.update ? t('pluginUpdate.cantBeInstalledUntil', { tag: preview.tag }) : t('pluginUpdate.cantComeBackUntil') }}</p>
-      <PluginProblems :problems="preview.problems" @solved="emit('solved', $event)" />
-    </div>
-    <template v-if="preview.update">
-      <div class="section-title">{{ t('pluginUpdate.whatChanges', { from: preview.from!, tag: preview.tag }) }}</div>
-      <ul v-if="preview.changes.length" class="plain-list">
-        <li v-for="(c, n) in preview.changes" :key="n">{{ changeText(c, preview.limits) }}</li>
-      </ul>
-      <p v-else>{{ t('pluginUpdate.nothingInYourSetup') }}</p>
-      <p>{{ t('pluginUpdate.yourRecordsKeysAnd') }} <template v-if="rewrites(preview.changes)">{{ t('pluginUpdate.itCouldLockThe') }}</template></p>
-    </template>
-    <template v-else-if="preview.objects.length">
-  <div class="section-title">{{ t('plugins.itAddsObjects', { count: preview.objects.length }) }}</div>
-  <table class="table align-middle">
-    <thead><tr><th>{{ t('plugins.object') }}</th><th>{{ t('plugins.apiName') }}</th><th>{{ t('plugins.fields') }}</th><th>{{ t('plugins.actions') }}</th></tr></thead>
-    <tbody>
-      <tr v-for="o in preview.objects" :key="o.apiName">
-        <td>{{ o.label }}</td>
-        <td><code>{{ o.apiName }}</code></td>
-        <td>{{ o.fieldCount }}</td>
-        <td class="muted small">{{ o.restored ? t('plugins.comesBackWithIts') : t('plugins.new') }}</td>
-      </tr>
-    </tbody>
-  </table>
+    <p>{{ preview.update ? t('pluginUpdate.cantBeInstalledUntil', { tag: preview.tag }) : t('pluginUpdate.cantComeBackUntil') }}</p>
+    <PluginProblems :problems="preview.problems" @solved="emit('solved', $event)" />
+  </div>
+  <template v-if="preview.update">
+    <div class="section-title">{{ t('pluginUpdate.whatChanges', { from: preview.from!, tag: preview.tag }) }}</div>
+    <ul v-if="preview.changes.length" class="plain-list">
+      <li v-for="(c, n) in preview.changes" :key="n">{{ changeText(c, preview.limits) }}</li>
+    </ul>
+    <p v-else>{{ t('pluginUpdate.nothingInYourSetup') }}</p>
+    <p>{{ t('pluginUpdate.yourRecordsKeysAnd') }} <template v-if="rewrites(preview.changes)">{{ t('pluginUpdate.itCouldLockThe') }}</template></p>
+  </template>
+  <template v-else-if="preview.objects.length">
+    <div class="section-title">{{ t('plugins.itAddsObjects', { count: preview.objects.length }) }}</div>
+    <table class="table align-middle">
+      <thead><tr><th>{{ t('plugins.object') }}</th><th>{{ t('plugins.apiName') }}</th><th>{{ t('plugins.fields') }}</th><th>{{ t('plugins.actions') }}</th></tr></thead>
+      <tbody>
+        <tr v-for="o in preview.objects" :key="o.apiName">
+          <td>{{ o.label }}</td>
+          <td><code>{{ o.apiName }}</code></td>
+          <td>{{ o.fieldCount }}</td>
+          <td class="muted small">{{ o.restored ? t('plugins.comesBackWithIts') : t('plugins.new') }}</td>
+        </tr>
+      </tbody>
+    </table>
   </template>
   <template v-if="preview.manifest.logic && !preview.update">
     <div class="section-title">{{ t('plugins.itRunsCode') }}</div>

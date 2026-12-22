@@ -33,8 +33,8 @@ test('an admin installs a plugin from the catalog', async ({ page, rand }) => {
   await test.step('the admin opens the catalog', async () => {
     await signIn(page, ADMIN.email, ADMIN.password)
     await open(page, '/admin/plugins')
-    await catalog.getByRole('button', { name: 'Show plugins' }).click()
     await expect(catalog.getByText(/^\s*Downloaded /)).toBeVisible(DOWNLOAD)
+    // What was downloaded is kept, so it shows at once from here on.
     await expect(catalog.locator('.alert'), 'the catalog downloaded').toHaveCount(0)
     await settled(page)
   })
@@ -85,7 +85,6 @@ test('an admin installs a plugin from the catalog', async ({ page, rand }) => {
     await page.getByRole('button', { name: 'Hide it' }).click()
     await landed(page, () => expect(page.locator('.alert-success')).toContainText(`Removed ${name}`))
     await expect(row().locator('.badge')).toHaveText('Removed')
-    await catalog.getByRole('button', { name: 'Show plugins' }).click()
     await expect(offer().getByRole('button', { name: `Check what ${name} adds` }), 'on offer again').toBeVisible(DOWNLOAD)
     await signOut(page)
   })

@@ -54,6 +54,7 @@
   - [staff comment on a person and attach files](#staff-comment-on-a-person-and-attach-files)
   - [an admin installs a plugin from the catalog](#an-admin-installs-a-plugin-from-the-catalog)
   - [an administrator adds a language of their own](#an-administrator-adds-a-language-of-their-own)
+  - [an admin updates a plugin whose new release clashes with their field](#an-admin-updates-a-plugin-whose-new-release-clashes-with-their-field)
 
 # models/arts-center
 
@@ -2039,6 +2040,51 @@ end
 subgraph T_r1[" "]
 direction LR
 T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin updates a plugin whose new release clashes with their field
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin installs the plugin from its address"]:::act
+T_1["its fields are locked; they add three of their own"]:::act
+T_2["staff write a grant"]:::act
+T_3["the admin renames one of their fields and deletes another"]:::act
+T_4["the new release clashes with their field, and the plugin list says so"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["they give their field another name, or delete it and confirm"]:::act
+T_6["they see what changes, and update"]:::act
+T_7["the grant is as they left it, with what changed"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
 end
 T_r0 ~~~ T_r1
 end

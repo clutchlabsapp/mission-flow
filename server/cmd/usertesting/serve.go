@@ -22,12 +22,15 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/serve"
 )
 
-// The app reaches only public addresses, directly, which leaves two things
+// The app reaches only public addresses, directly, which leaves three things
 // a test can't do with it. This server is the app with those changed:
 //
 //   - WEB_STAND_IN is the address of a pretend service on this machine.
 //     Every web request a plugin makes goes there instead, whatever host it
 //     asked for, so nothing a payment test does reaches the real service.
+//   - PLUGIN_RELEASES is a folder with a plugin's releases, each in a folder
+//     named by its tag. Every plugin address leads to them, so a test can
+//     publish a newer one.
 //   - The plugin catalog and plugins' repositories are read through the
 //     proxy the environment names, for machines with no other way out.
 func runServer(ctx context.Context, port string, log *slog.Logger) error {
@@ -48,6 +51,10 @@ func runServer(ctx context.Context, port string, log *slog.Logger) error {
 			return err
 		}
 		handler.Plugins.HTTP = &http.Client{Transport: sentTo{to}}
+	}
+
+	if folder := os.Getenv("PLUGIN_RELEASES"); folder != "" {
+		handler.PluginSource = releasesIn(folder)
 	}
 
 	proxied := &http.Transport{Proxy: http.ProxyFromEnvironment, TLSHandshakeTimeout: 10 * time.Second}

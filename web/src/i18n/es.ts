@@ -2175,7 +2175,7 @@ export const words: Words = {
   'plugins.install': 'Instalar',
   'plugins.installAPluginFrom': 'Instalar un complemento desde su dirección',
   'plugins.installAgain': 'Instalar de nuevo',
-  'plugins.installPluginsOnlyFrom': 'Instala complementos solo de personas en las que confíes. MissionFlow fija este commit exacto, así que los cambios posteriores del repositorio solo te llegan al instalar de nuevo. Descarga versiones solo desde direcciones públicas, de hasta {downloadMB} MB.',
+  'plugins.installPluginsOnlyFrom': 'Instala complementos solo de personas en las que confíes. MissionFlow fija este commit exacto, así que los cambios posteriores del repositorio solo te llegan al actualizar. Descarga versiones solo desde direcciones públicas, de hasta {downloadMB} MB.',
   'plugins.installed': 'Instalado',
   'plugins.installedItsObjectsAre': 'Se instaló {name} {version}. Sus objetos están en el Gestor de objetos y en la navegación.',
   'plugins.isToldWhenRecords': 'Recibe un aviso cuando cambian los registros de {o}',

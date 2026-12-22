@@ -1711,7 +1711,7 @@ export const english: Words = {
   'plugins.install': 'Install',
   'plugins.installAPluginFrom': 'Install a plugin from its address',
   'plugins.installAgain': 'Install again',
-  'plugins.installPluginsOnlyFrom': 'Install plugins only from people you trust. MissionFlow pins this exact commit, so later changes to the repository reach you only when you install again. It downloads releases only from public addresses, up to {downloadMB} MB.',
+  'plugins.installPluginsOnlyFrom': 'Install plugins only from people you trust. MissionFlow pins this exact commit, so later changes to the repository reach you only when you update. It downloads releases only from public addresses, up to {downloadMB} MB.',
   'plugins.installed': 'Installed',
   'plugins.installedItsObjectsAre': 'Installed {name} {version}. Its objects are in the Object Manager and the navigation.',
   'plugins.isToldWhenRecords': 'Is told when {o} records change',

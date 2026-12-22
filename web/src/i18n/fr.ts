@@ -2175,7 +2175,7 @@ export const words: Words = {
   'plugins.install': 'Installer',
   'plugins.installAPluginFrom': 'Installer une extension depuis son adresse',
   'plugins.installAgain': 'Réinstaller',
-  'plugins.installPluginsOnlyFrom': 'N’installez que des extensions de personnes de confiance. MissionFlow retient ce commit précis : les changements ultérieurs du dépôt ne vous parviennent que si vous réinstallez. Il ne télécharge que depuis des adresses publiques, jusqu’à {downloadMB} Mo.',
+  'plugins.installPluginsOnlyFrom': 'N’installez que des extensions de personnes de confiance. MissionFlow retient ce commit précis : les changements ultérieurs du dépôt ne vous parviennent que lors d’une mise à jour. Il ne télécharge que depuis des adresses publiques, jusqu’à {downloadMB} Mo.',
   'plugins.installed': 'Installée',
   'plugins.installedItsObjectsAre': '{name} {version} est installée. Ses objets sont dans le Gestionnaire d’objets et la navigation.',
   'plugins.isToldWhenRecords': 'Est prévenue quand des enregistrements {o} changent',

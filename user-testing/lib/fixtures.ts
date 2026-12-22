@@ -16,7 +16,7 @@ export interface ModelMeta {
   second?: boolean
 }
 
-const languageOf = (meta: ModelMeta) => meta.second ? { code: SECOND, label: NAMES[SECOND] ?? SECOND } : undefined
+export const languageOf = (meta: ModelMeta) => meta.second ? { code: SECOND, label: NAMES[SECOND] ?? SECOND } : undefined
 
 export const snapshotOf = (model: string) => join(SNAPSHOTS, `${model}-setup.sqlite`)
 

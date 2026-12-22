@@ -2155,7 +2155,7 @@ export const words: Words = {
   'plugins.install': '安装',
   'plugins.installAPluginFrom': '通过地址安装插件',
   'plugins.installAgain': '重新安装',
-  'plugins.installPluginsOnlyFrom': '只安装您信任的人提供的插件。MissionFlow 会固定此提交，因此只有重新安装时才会获得仓库后来的更改。它只从公共地址下载版本，最大 {downloadMB} MB。',
+  'plugins.installPluginsOnlyFrom': '只安装您信任的人提供的插件。MissionFlow 会固定此提交，因此只有更新时才会获得仓库后来的更改。它只从公共地址下载版本，最大 {downloadMB} MB。',
   'plugins.installed': '已安装',
   'plugins.installedItsObjectsAre': '已安装 {name} {version}。其对象位于对象管理器和导航中。',
   'plugins.isToldWhenRecords': '在{o}记录更改时收到通知',

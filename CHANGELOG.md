@@ -6,6 +6,18 @@ you upgrade.
 
 ## Unreleased
 
+- Plugins update in place. Setup › Plugins says when one has a new release,
+  shows what would change, and updates it with one button, keeping its records,
+  keys and settings. If something is in the way, such as a field of yours with
+  the same name, it says so and offers to rename or delete it.
+- The fields, rules and object names that come with a plugin are locked, so
+  nobody can break its screens by changing them. You can still add your own.
+- Changed: removing a field now deletes its values from every record, after a
+  warning. Before, they stayed in the database out of sight.
+- A field's API name can be changed. Its values, and everything in MissionFlow
+  that uses the field, move with it.
+- Browse plugins opens straight away, from a list renewed each day, and sits
+  below the plugins you have.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in
