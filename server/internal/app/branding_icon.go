@@ -3,8 +3,10 @@ package app
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"image"
 	"image/png"
+	"io"
 	"net/http"
 	"strings"
 
@@ -26,8 +28,10 @@ const (
 	// maxIconPixels is the largest logo decoded to make the icon. A small
 	// file can unpack into a huge image.
 	maxIconPixels = 40_000_000
-	// defaultIcon is the MissionFlow logo, part of the web app.
-	defaultIcon = "/logo.svg"
+	// defaultIcon and defaultIconPNG are the MissionFlow logo, part of the
+	// web app.
+	defaultIcon    = "/logo.svg"
+	defaultIconPNG = "/logo.png"
 )
 
 // brandingIcon is the browser tab's icon: the logo fitted into a square, or
@@ -35,6 +39,16 @@ const (
 // version is cached hard, as the logo's is; the plain one, which the page
 // asks for before it knows the branding, is rechecked.
 func (a *App) brandingIcon(w http.ResponseWriter, r *http.Request) (any, error) {
+	return a.sendIcon(w, r, false)
+}
+
+// brandingIconPNG is the same icon, always as a PNG, for browsers that can't
+// show an SVG in a tab.
+func (a *App) brandingIconPNG(w http.ResponseWriter, r *http.Request) (any, error) {
+	return a.sendIcon(w, r, true)
+}
+
+func (a *App) sendIcon(w http.ResponseWriter, r *http.Request, asPNG bool) (any, error) {
 	b, err := store.CurrentBranding(r.Context(), a.DB)
 	if err != nil {
 		return nil, err
@@ -42,8 +56,21 @@ func (a *App) brandingIcon(w http.ResponseWriter, r *http.Request) (any, error) 
 	headers := w.Header()
 	headers.Set("Cache-Control", "no-cache")
 	if b.Logo == nil || b.LogoType == nil {
-		http.Redirect(w, r, defaultIcon, http.StatusFound)
+		target := defaultIcon
+		if asPNG {
+			target = defaultIconPNG
+		}
+		http.Redirect(w, r, target, http.StatusFound)
 		return api.Written{}, nil
+	}
+	var saved []byte
+	if asPNG && b.Public().LogoIsSVG {
+		if saved, err = store.LogoIcon(r.Context(), a.DB); err != nil {
+			return nil, err
+		}
+		if saved == nil {
+			return nil, api.Fail(http.StatusNotFound, "This SVG logo was uploaded without a PNG. Upload it again in Setup › Branding to make one")
+		}
 	}
 	version := *b.Public().LogoVersion
 	tag := `"icon-` + version + `"`
@@ -55,12 +82,40 @@ func (a *App) brandingIcon(w http.ResponseWriter, r *http.Request) (any, error) 
 		w.WriteHeader(http.StatusNotModified)
 		return api.Written{}, nil
 	}
-	icon, kind := squareIcon(b.Logo, *b.LogoType)
+	icon, kind := saved, "image/png"
+	if saved == nil {
+		icon, kind = squareIcon(b.Logo, *b.LogoType)
+	}
 	headers.Set("Content-Type", kind)
 	headers.Set("Content-Security-Policy", "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox")
 	headers.Set("X-Content-Type-Options", "nosniff")
 	w.Write(icon)
 	return api.Written{}, nil
+}
+
+// uploadedIcon reads the PNG sent with an SVG logo, or nil when there is none.
+// It is redrawn, so only a real picture of the right size is ever stored.
+func uploadedIcon(r *http.Request) ([]byte, error) {
+	part, _, err := r.FormFile("icon")
+	if errors.Is(err, http.ErrMissingFile) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer part.Close()
+	sent, err := io.ReadAll(io.LimitReader(part, MaxLogoBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(sent) > MaxLogoBytes {
+		return nil, api.Fail(http.StatusRequestEntityTooLarge, "The icon must be under 512 KB")
+	}
+	icon, kind := squareIcon(sent, "")
+	if kind != "image/png" {
+		return nil, api.Fail(http.StatusBadRequest, "The icon must be a PNG image")
+	}
+	return icon, nil
 }
 
 // squareIcon fits a logo into a square without stretching or cropping it,

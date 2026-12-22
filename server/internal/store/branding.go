@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -42,6 +43,7 @@ type PublicBranding struct {
 	Light       Palette   `json:"light"`
 	Dark        Palette   `json:"dark"`
 	HasLogo     bool      `json:"hasLogo"`
+	LogoIsSVG   bool      `json:"logoIsSvg"`
 	// LogoVersion changes with the logo, so the image can be cached hard.
 	LogoVersion *string `json:"logoVersion,omitempty"`
 }
@@ -51,6 +53,7 @@ func (b *Branding) Public() PublicBranding {
 	if p.HasLogo {
 		version := strconv.FormatInt(b.UpdatedAt.Unix(), 10)
 		p.LogoVersion = &version
+		p.LogoIsSVG = b.LogoType != nil && strings.HasPrefix(*b.LogoType, "image/svg")
 	}
 	return p
 }
@@ -99,11 +102,36 @@ func SaveBranding(ctx context.Context, d *db.DB, b *Branding) error {
 		brandingSetting{AppName: b.AppName, DefaultMode: b.DefaultMode, Light: b.Light, Dark: b.Dark}, nil, time.Now())
 }
 
-// SaveLogo writes the logo, or removes it when logo is nil.
-func SaveLogo(ctx context.Context, d *db.DB, logo []byte, contentType string) error {
-	if logo == nil {
-		_, err := d.Write.ExecContext(ctx, `DELETE FROM settings WHERE name = $1`, "logo")
+// SaveLogo writes the logo, or removes it when logo is nil. The icon is an
+// SVG logo drawn as a PNG, for browsers that can't show an SVG in a tab; it
+// is nil for other logos. The two change together, so neither outlives the
+// logo it belongs to.
+func SaveLogo(ctx context.Context, d *db.DB, logo []byte, contentType string, icon []byte) error {
+	tx, err := d.Write.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
-	return SaveSetting(ctx, d.Write, d, "logo", logoSetting{Type: contentType}, logo, time.Now())
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE name IN ($1, $2)`, "logo", "logo_icon"); err != nil {
+		return err
+	}
+	now := time.Now()
+	if logo != nil {
+		if err := SaveSetting(ctx, tx, d, "logo", logoSetting{Type: contentType}, logo, now); err != nil {
+			return err
+		}
+	}
+	if logo != nil && icon != nil {
+		if err := SaveSetting(ctx, tx, d, "logo_icon", logoSetting{Type: "image/png"}, icon, now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// LogoIcon is the PNG saved with an SVG logo, or nil.
+func LogoIcon(ctx context.Context, d *db.DB) ([]byte, error) {
+	var kind logoSetting
+	data, _, _, err := Setting(ctx, d, "logo_icon", &kind)
+	return data, err
 }

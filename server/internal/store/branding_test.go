@@ -15,7 +15,7 @@ func TestBranding(t *testing.T) {
 	// The colours and the logo are saved apart, so saving the colours from
 	// a copy read before the logo was uploaded keeps the logo.
 	stale := b
-	if err := SaveLogo(ctx, d, []byte("\x89PNG"), "image/png"); err != nil {
+	if err := SaveLogo(ctx, d, []byte("\x89PNG"), "image/png", nil); err != nil {
 		t.Fatal(err)
 	}
 	stale.AppName, stale.Light.Accent, stale.DefaultMode = "Acme", "#123456", ThemeDark
@@ -28,10 +28,24 @@ func TestBranding(t *testing.T) {
 		public.LogoVersion == nil || public.Light.Accent != "#123456" || string(read.Logo) != "\x89PNG" || *read.LogoType != "image/png" {
 		t.Errorf("read = %+v, %v", public, err)
 	}
-	if err := SaveLogo(ctx, d, nil, ""); err != nil {
+	if err := SaveLogo(ctx, d, nil, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	if read, _ := CurrentBranding(ctx, d); read.Public().HasLogo || read.AppName != "Acme" {
 		t.Errorf("after removing the logo = %+v", read.Public())
+	}
+	// An SVG's PNG goes when the logo it was drawn from does.
+	if err := SaveLogo(ctx, d, []byte("<svg/>"), "image/svg+xml", []byte("png")); err != nil {
+		t.Fatal(err)
+	}
+	read, _ = CurrentBranding(ctx, d)
+	if icon, err := LogoIcon(ctx, d); err != nil || string(icon) != "png" || !read.Public().LogoIsSVG {
+		t.Errorf("icon = %q, %v", icon, err)
+	}
+	if err := SaveLogo(ctx, d, []byte("<svg/>"), "image/svg+xml", nil); err != nil {
+		t.Fatal(err)
+	}
+	if icon, err := LogoIcon(ctx, d); err != nil || icon != nil {
+		t.Errorf("a replaced logo kept its old icon: %q, %v", icon, err)
 	}
 }
