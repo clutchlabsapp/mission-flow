@@ -57,6 +57,15 @@ func TestKeysGoOnRequestsOnlyToTheConnectionsHosts(t *testing.T) {
 		t.Errorf("keys went elsewhere: %v %q", err, elsewhere.Header.Get("Authorization"))
 	}
 
+	empty := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("{}")) }))
+	defer empty.Close()
+	silent := def
+	silent.Auth.TokenURL = empty.URL
+	req, _ = http.NewRequest(http.MethodGet, server.URL+"/orders", nil)
+	if err := (&Tokens{Client: empty.Client()}).Authorize(ctx, silent, c, req); err == nil {
+		t.Error("an answer with no token in it passed for one")
+	}
+
 	c.secrets["secret"] = "wrong"
 	req, _ = http.NewRequest(http.MethodGet, server.URL+"/orders", nil)
 	if err := tokens.Authorize(ctx, def, c, req); err == nil {

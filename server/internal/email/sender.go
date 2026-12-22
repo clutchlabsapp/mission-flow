@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/wneessen/go-mail"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Sender hands one message to the account's provider.
@@ -79,9 +81,7 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 	msg.Subject(m.Subject)
 	msg.SetBodyString(mail.TypeTextPlain, m.Body)
 	for _, a := range m.Attachments {
-		if err := msg.AttachReader(a.Filename, bytes.NewReader(a.Data), mail.WithFileContentType(mail.ContentType(a.ContentType))); err != nil {
-			return PermanentError{err}
-		}
+		must.Do(msg.AttachReader(a.Filename, bytes.NewReader(a.Data), mail.WithFileContentType(mail.ContentType(a.ContentType))))
 	}
 	err = client.DialAndSendWithContext(ctx, msg)
 	var refused *mail.SendError

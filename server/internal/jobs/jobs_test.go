@@ -1,8 +1,11 @@
 package jobs
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -115,7 +118,7 @@ func TestJobsRunOnScheduleAndRememberWhatAdminsSet(t *testing.T) {
 	if sent.Load() != 2 || swept.Load() != 1 {
 		t.Fatalf("paused and rescheduled: sent %d, swept %d", sent.Load(), swept.Load())
 	}
-	if err := s.RunNow(ctx, "email.send"); err != nil {
+	if _, err := s.RunNow(ctx, "email.send"); err != nil {
 		t.Fatal(err)
 	}
 	tick(s)
@@ -146,7 +149,7 @@ func TestJobsRunOnScheduleAndRememberWhatAdminsSet(t *testing.T) {
 	if got, _ := s.Update(ctx, "upkeep", Change{Reset: true}); got.Custom || got.Schedule.Seconds != 3600 {
 		t.Fatalf("reset: %+v", got)
 	}
-	if err := s.RunNow(ctx, "nothing"); !errors.Is(err, ErrUnknownJob) {
+	if _, err := s.RunNow(ctx, "nothing"); !errors.Is(err, ErrUnknownJob) {
 		t.Fatalf("unknown job: %v", err)
 	}
 }
@@ -160,5 +163,22 @@ func TestACrashingJobIsRecordedAsFailed(t *testing.T) {
 	tick(s)
 	if got, _ := s.Get(ctx, "bad"); got.LastStatus != "failed" || got.LastError != "the job crashed: oops" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// A job still runs when its place can't be saved; the log says so.
+func TestAJobWhosePlaceCannotBeSavedIsLogged(t *testing.T) {
+	ctx := context.Background()
+	d := testDB(t)
+	var log bytes.Buffer
+	s := &Scheduler{DB: d, Log: slog.New(slog.NewTextHandler(&log, nil)), Sources: []Source{func(context.Context) ([]Job, error) {
+		return []Job{{ID: "a", Name: "A", Default: Every(time.Minute), RunAtStart: true, Run: func(context.Context) error { return d.Close() }}}, nil
+	}}}
+	tick(s)
+	if !strings.Contains(log.String(), "a job's run could not be saved") {
+		t.Errorf("log: %s", log.String())
+	}
+	if _, err := (&Scheduler{DB: d}).Get(ctx, "a"); err == nil {
+		t.Error("found a job with the database gone")
 	}
 }

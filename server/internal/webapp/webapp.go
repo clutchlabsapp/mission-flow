@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 //go:embed all:site
@@ -25,8 +27,8 @@ var embedded embed.FS
 // Built is the web app embedded in the binary, or nil when the binary was
 // built without one.
 func Built() fs.FS {
-	site, err := fs.Sub(embedded, "site")
-	if err != nil || !hasIndex(site) {
+	site := must.Get(fs.Sub(embedded, "site"))
+	if !hasIndex(site) {
 		return nil
 	}
 	return site

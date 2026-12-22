@@ -107,6 +107,9 @@ func TestKeysAreSealedAndKeptWhenLeftBlank(t *testing.T) {
 	// Rekey moves the keys to a new encryption key.
 	rotating := &cipher.Cipher{Current: cipher.Derive(strings.Repeat("n", 40)), Previous: cipher.Derive(strings.Repeat("k", 40))}
 	tx, _ := d.Write.BeginTx(ctx, nil)
+	if _, err := Rekey(ctx, tx, d, &cipher.Cipher{Previous: rotating.Previous}); err == nil {
+		t.Error("moved the keys to no key")
+	}
 	n, err := Rekey(ctx, tx, d, rotating)
 	if err != nil || n != 1 {
 		t.Fatalf("rekey = %d, %v", n, err)

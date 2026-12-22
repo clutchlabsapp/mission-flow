@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -664,9 +665,7 @@ func (a *App) sidebarOptions(r *http.Request) (any, error) {
 		}
 		out.Options = append(out.Options, sidebarOption{navLink: l, Profiles: holders})
 	}
-	if out.Standard, err = everything.standard(); err != nil {
-		return nil, err
-	}
+	out.Standard = must.Get(everything.standard()) // all it reads was read above
 	return out, nil
 }
 

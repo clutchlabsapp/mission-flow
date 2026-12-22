@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
@@ -108,12 +109,9 @@ func (a *App) personWithAddress(ctx context.Context, person meta.ObjectSchema, a
 		if field.Type != meta.TypeEmail || field.Encrypted {
 			continue
 		}
-		value, err := query.Expression(field.APIName)
-		if err != nil {
-			return "", err
-		}
+		value := must.Get(query.Expression(field.APIName)) // a saved field
 		var id db.NullID
-		err = sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(person.APIName),
+		err := sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(person.APIName),
 			" AND deleted_at IS NULL AND LOWER(", value, ") = ", sqlq.Arg(strings.ToLower(strings.TrimSpace(address))),
 			" ORDER BY created_at LIMIT 1").QueryRow(ctx, a.DB.Read).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {

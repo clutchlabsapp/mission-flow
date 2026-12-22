@@ -22,7 +22,7 @@ func (a *App) objectRoutes(router *api.Router) {
 	router.Handle("DELETE /api/admin/objects/{object}", a.together((*App).deactivateObject))
 	router.Handle("POST /api/admin/objects/validate-formula", a.validateFormula)
 	router.Handle("POST /api/admin/objects/{object}/reindex", a.reindexObject)
-	router.Handle("POST /api/admin/objects/{object}/fields/{field}/recount", a.recountRollup)
+	router.Handle("POST /api/admin/objects/{object}/fields/{field}/recount", a.together((*App).recountRollup))
 	router.Handle("GET /api/admin/encryption", a.encryptionStatus)
 }
 

@@ -222,17 +222,11 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 	// valid JavaScript and cannot break out of the call.
 	name := must.Get(json.Marshal(call.Function))
 	quoted := must.Get(json.Marshal(string(args)))
-	promise, err := js.Eval("invoke.js", qjs.Code(invoke+"("+string(name)+", "+string(quoted)+")"))
+	settled, err := js.Eval("invoke.js", qjs.Code(invoke+"("+string(name)+", "+string(quoted)+")"))
 	if err != nil {
 		return result, failure(err)
 	}
-	// Eval settles a promise itself; await one only if it comes back.
-	settled := promise
-	if promise.IsPromise() {
-		if settled, err = promise.Await(); err != nil {
-			return result, failure(err)
-		}
-	}
+	// Eval waits for the promise, so this is what it settled to.
 	out := settled.String()
 	if len(out) > MaxResult {
 		return result, &Error{Message: fmt.Sprintf("The plugin answered with more than %d MB", MaxResult>>20)}

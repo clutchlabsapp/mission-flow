@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -256,10 +257,7 @@ func describeAccount(id, name string) string {
 // reconfirmingUser is the administrator saving keys, who must be a person
 // with two-step sign-in on: their password and a code are asked for again.
 func (a *App) reconfirmingUser(r *http.Request) (*store.User, error) {
-	caller, err := auth.RequireAdmin(r)
-	if err != nil {
-		return nil, err
-	}
+	caller := must.Get(auth.RequireAdmin(r)) // installedPlugin has checked
 	if caller.TokenID != nil {
 		return nil, api.Fail(http.StatusForbidden, "Connection keys are saved by a person, in the app, not with an API token")
 	}

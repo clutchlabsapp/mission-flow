@@ -21,9 +21,9 @@ import (
 // form_entry_routes.go.
 func (a *App) formRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/forms", a.adminForms)
-	router.Handle("POST /api/admin/forms", a.createForm)
+	router.Handle("POST /api/admin/forms", a.together((*App).createForm))
 	router.Handle("GET /api/admin/forms/{id}", a.adminForm)
-	router.Handle("PUT /api/admin/forms/{id}", a.updateForm)
+	router.Handle("PUT /api/admin/forms/{id}", a.together((*App).updateForm))
 	router.Handle("DELETE /api/admin/forms/{id}", a.deleteForm)
 	router.Handle("GET /api/forms/{slug}", a.publicForm)
 	router.Handle("POST /api/forms/{slug}/submit", a.submitForm)

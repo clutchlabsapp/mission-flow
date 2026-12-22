@@ -14,8 +14,15 @@ type shell struct {
 }
 
 func (s *shell) SaveFile(title, name string, content []byte) (string, error) {
-	path, err := runtime.SaveFileDialog(s.ctx, runtime.SaveDialogOptions{Title: title, DefaultFilename: name,
-		CanCreateDirectories: true})
+	return save(content, func() (string, error) {
+		return runtime.SaveFileDialog(s.ctx, runtime.SaveDialogOptions{Title: title, DefaultFilename: name,
+			CanCreateDirectories: true})
+	})
+}
+
+// save writes content where the person chooses, or nowhere if they cancel.
+func save(content []byte, choose func() (string, error)) (string, error) {
+	path, err := choose()
 	if err != nil || path == "" {
 		return "", err
 	}

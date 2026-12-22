@@ -438,23 +438,24 @@ func (s *Scheduler) Update(ctx context.Context, id string, change Change) (Statu
 }
 
 // RunNow runs a job straight away, once, even if it is paused.
-func (s *Scheduler) RunNow(ctx context.Context, id string) error {
+func (s *Scheduler) RunNow(ctx context.Context, id string) (Status, error) {
 	s.init()
 	if err := s.load(ctx, false); err != nil {
-		return err
+		return Status{}, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if _, ok := s.jobs[id]; !ok {
-		return ErrUnknownJob
+	job, ok := s.jobs[id]
+	if !ok {
+		return Status{}, ErrUnknownJob
 	}
 	st := s.states[id]
 	if st.running {
-		return ErrRunning
+		return Status{}, ErrRunning
 	}
 	st.once, st.next = true, s.now()
 	s.poke()
-	return nil
+	return s.status(job, st), nil
 }
 
 // Soon asks for a job to run as soon as it can, such as email sending when

@@ -25,7 +25,7 @@ func (a *App) emailRoutes(router *api.Router) {
 	router.Handle("POST /api/admin/email/accounts/{id}/sign-in", a.beginEmailSignIn)
 	router.HandleWriter("GET "+emailSignInPath, a.finishEmailSignIn)
 	router.Handle("GET /api/admin/email/messages", a.adminEmailMessages)
-	router.Handle("POST /api/admin/email/messages/{id}/retry", a.retryEmailMessage)
+	router.Handle("POST /api/admin/email/messages/{id}/retry", a.together((*App).retryEmailMessage))
 }
 
 // emailSignInPath is where Microsoft and Google send an administrator back
@@ -393,7 +393,7 @@ func (a *App) retryEmailMessage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	a.Email.Wake()
+	a.DB.AfterCommit(func(*db.DB) { a.Email.Wake() })
 	m, err := a.outbox().Message(r.Context(), r.PathValue("id"))
 	return m, err
 }

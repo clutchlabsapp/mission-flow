@@ -178,9 +178,14 @@ func (im Importer) Run(ctx context.Context, rows [][]string, mapping Mapping, dr
 	result := Result{DryRun: dryRun, Problems: []Problem{}}
 	if !dryRun {
 		for i, row := range rows {
+			before := result
 			err := im.Service.Write(ctx, "import row", func(tx *db.Tx) error {
 				return im.row(ctx, tx, row, mapping, &result)
 			})
+			if err != nil {
+				// The row was counted before its save was refused.
+				result = before
+			}
 			im.failed(err, firstLine+i, &result)
 		}
 		return result, nil

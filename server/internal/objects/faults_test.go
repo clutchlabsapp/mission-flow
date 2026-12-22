@@ -199,3 +199,11 @@ func TestRulesNeedNamesThatWork(t *testing.T) {
 		t.Error("took a filter that compares in no known way")
 	}
 }
+
+func TestAnObjectThatMakesNoSenseIsNotMade(t *testing.T) {
+	d := migrated(t)
+	admin := Admin{DB: d, Cipher: &cipher.Cipher{}, Log: quiet}
+	if err := admin.Create(context.Background(), meta.ObjectSchema{APIName: "thing", Label: "Thing", LabelPlural: "Things", NameField: "nope"}); err == nil {
+		t.Error("made an object named by a field it doesn't have")
+	}
+}

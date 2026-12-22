@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -48,10 +49,16 @@ func (a *App) ClaimAsAdmin(w http.ResponseWriter, r *http.Request, email, name, 
 		return nil, err
 	}
 	user := &store.User{Email: email, PasswordHash: hash, Name: name, IsAdmin: true, IsActive: true, ProfileID: &adminID}
-	if err := store.CreateUser(ctx, a.DB, user); err != nil {
-		return nil, err
-	}
-	if _, err := a.startSession(w, r, user); err != nil {
+	// Together: an account without the sign-in would be told "already set up"
+	// when they try again.
+	err = a.DB.InTx(ctx, func(d *db.DB) error {
+		if err := store.CreateUser(ctx, d, user); err != nil {
+			return err
+		}
+		_, err := a.on(d).startSession(w, r, user)
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
 	return user, nil

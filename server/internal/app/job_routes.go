@@ -82,10 +82,7 @@ func (a *App) runJob(r *http.Request) (any, error) {
 		return nil, err
 	}
 	id := r.PathValue("id")
-	if err := s.RunNow(r.Context(), id); err != nil {
-		return nil, jobFailure(err)
-	}
-	status, err := s.Get(r.Context(), id)
+	status, err := s.RunNow(r.Context(), id)
 	if err != nil {
 		return nil, jobFailure(err)
 	}

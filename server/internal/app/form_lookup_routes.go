@@ -141,11 +141,8 @@ func (a *App) previewChoices(r *http.Request) (any, error) {
 	if err := forms.CheckLookups(input.Definition, schemas); err != nil {
 		return nil, err
 	}
-	schema, err := a.lookupSchema(r.Context(), p)
-	if err != nil {
-		return nil, err
-	}
-	return a.findChoices(r.Context(), auth.From(r), input.Definition, p, schema, input.lookupRequest)
+	// CheckLookups has seen that every object looked up is there.
+	return a.findChoices(r.Context(), auth.From(r), input.Definition, p, schemas[*p.ReferenceTo], input.lookupRequest)
 }
 
 // findChoices is the records that match what was typed and pass the

@@ -227,3 +227,11 @@ func TestAnythingOddIsAnErrorNotACrash(t *testing.T) {
 		}
 	}
 }
+
+func TestACallThatIsAlreadyOverDoesNotStart(t *testing.T) {
+	ctx, stop := context.WithCancel(context.Background())
+	stop()
+	if _, err := Run(ctx, Call{Bundle: `globalThis.__plugin = { x: () => 1 }`, Function: "x", Time: time.Second}); err == nil {
+		t.Error("ran after its time was over")
+	}
+}

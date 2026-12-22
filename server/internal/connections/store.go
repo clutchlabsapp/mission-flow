@@ -212,10 +212,7 @@ func (s Store) Save(ctx context.Context, c *Connection, by string) error {
 	if !s.Cipher.IsConfigured() {
 		return ErrNeedsKey
 	}
-	sealed, err := s.Cipher.Seal(c.secrets, sealObject, sealField(c.PluginID, c.ConnectionID))
-	if err != nil {
-		return err
-	}
+	sealed := must.Get(s.Cipher.Seal(c.secrets, sealObject, sealField(c.PluginID, c.ConnectionID)))
 	settings := must.Get(json.Marshal(c.Settings))
 	if c.webhookToken == "" {
 		c.webhookToken = newToken()
@@ -224,13 +221,13 @@ func (s Store) Save(ctx context.Context, c *Connection, by string) error {
 	c.UpdatedBy, c.UpdatedAt = &by, &now
 	if c.ID == "" {
 		c.ID, c.CreatedAt = db.NewID(), &now
-		_, err = s.DB.Write.ExecContext(ctx, `INSERT INTO plugin_connections (`+columns+`)
+		_, err := s.DB.Write.ExecContext(ctx, `INSERT INTO plugin_connections (`+columns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
 			s.DB.ID(c.ID), c.PluginID, c.ConnectionID, string(settings), sealed, c.AccountID, c.AccountName,
 			c.webhookToken, s.DB.ID(by), s.DB.Time(now))
 		return err
 	}
-	_, err = s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET settings = $1, secrets = $2, account_id = $3,
+	_, err := s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET settings = $1, secrets = $2, account_id = $3,
 		account_name = $4, updated_by = $5, updated_at = $6 WHERE id = $7`,
 		string(settings), sealed, c.AccountID, c.AccountName, s.DB.ID(by), s.DB.Time(now), s.DB.ID(c.ID))
 	return err

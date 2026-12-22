@@ -41,3 +41,18 @@ func TestTheWrongKeyIsCaught(t *testing.T) {
 		t.Error("the previous key still opens the check during a rotation:", err)
 	}
 }
+
+func TestTheCheckNeedsAKey(t *testing.T) {
+	if err := (&Cipher{}).WriteCheck(context.Background(), nil); err != ErrNoKey {
+		t.Errorf("wrote a check with no key: %v", err)
+	}
+	short := func(name string) string {
+		if name == "ENCRYPTION_KEY_PREVIOUS" {
+			return "short"
+		}
+		return secret
+	}
+	if _, err := FromEnvironment(short); err == nil {
+		t.Error("a short previous key was accepted")
+	}
+}

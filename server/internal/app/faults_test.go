@@ -65,6 +65,8 @@ var mayCarryOn = map[string][]string{
 	// One damaged entry is listed without its details, not the whole log lost.
 	"GET /api/admin/audit":    {"FROM audit_log a"},
 	"GET /api/admin/overview": {"FROM audit_log a"},
+	// A secret under the old key still opens, and moves at the next sign-in.
+	"POST /api/auth/mfa/verify": {"SET mfa_secret"},
 	// A saved catalog that can't be read is downloaded again.
 	"GET /api/admin/plugin-catalog": {"SELECT value FROM plugin_state"},
 }
@@ -121,7 +123,18 @@ func replay(t *testing.T, a *App, r *http.Request, handler func(a *App) http.Han
 	}
 	before := dbtest.Take(t, a.DB)
 	w, route := send(a, r, body)
-	if w.Code >= 400 || holdReplays || strings.Contains(w.Body.String(), `"isError":true`) {
+	if holdReplays || w.Code >= 500 || strings.Contains(w.Body.String(), `"isError":true`) {
+		return w
+	}
+	if w.Code == http.StatusTooManyRequests {
+		// Attempts are counted in memory, which a replay starts afresh.
+		return w
+	}
+	if w.Code >= 400 {
+		refused(t, a, before, route+" as "+kind, func(d *db.DB, log io.Writer) *httptest.ResponseRecorder {
+			got, _ := send(a.onDatabase(d, log), r, body)
+			return got
+		}, mayCarryOn[route])
 		return w
 	}
 	first := !swept[route+" "+kind]
@@ -158,6 +171,30 @@ func replay(t *testing.T, a *App, r *http.Request, handler func(a *App) http.Han
 		before.SweepNew(t, options, work)
 	}
 	return w
+}
+
+// refused replays a request that is turned down: with the database failing,
+// the answer is that the server failed, not that the caller was wrong.
+func refused(t *testing.T, a *App, before *dbtest.Snapshot, name string, send func(d *db.DB, log io.Writer) *httptest.ResponseRecorder, allowed []string) {
+	t.Helper()
+	if aroundReplays != nil {
+		defer aroundReplays()()
+	}
+	before.SweepNew(t, dbtest.SweepOptions{Name: name + ", refused",
+		// A refusal undoes its own part of a save, then the whole.
+		MaySwallow: append(append([]string{"SAVEPOINT nested"}, bestEffort...), allowed...), Parallel: true,
+		// When a token was last used, and the check the key is told by.
+		MayKeep: []string{"plugin_logs", "api_tokens", "settings"}}, func(d *db.DB) dbtest.Outcome {
+		log := &lockedBuffer{}
+		got := send(d, log)
+		outcome := dbtest.Outcome{Failed: got.Code >= 500}
+		if strings.Contains(log.String(), "msg=panic") {
+			outcome.Problem = "it panicked: " + log.String()
+		} else if got.Code < 400 {
+			outcome.Problem = "it was accepted: " + got.Body.String()
+		}
+		return outcome
+	})
 }
 
 // lockedBuffer is a log that background work may write to as well.
@@ -238,7 +275,7 @@ var mayIgnoreBody = map[string]bool{
 func (a *App) onDatabase(d *db.DB, log io.Writer) *App {
 	copied := New(a.Config, d, a.Cipher, slog.New(slog.NewTextHandler(log, nil)))
 	copied.PluginSource, copied.FetchCatalog = a.PluginSource, a.FetchCatalog
-	copied.HelpDocs = a.HelpDocs
+	copied.HelpDocs, copied.FormGuard = a.HelpDocs, a.FormGuard
 	copied.Plugins.HTTP = a.Plugins.HTTP
 	if a.Jobs != nil {
 		copied.Jobs = &jobs.Scheduler{DB: d, Log: copied.Log, Zone: a.Jobs.Zone, Sources: a.Jobs.Sources}

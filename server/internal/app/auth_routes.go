@@ -15,6 +15,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -84,13 +85,7 @@ func (a *App) startSession(w http.ResponseWriter, r *http.Request, user *store.U
 
 // unknownUserHash is a hash of nothing anyone can type, at the cost real
 // passwords are hashed with.
-var unknownUserHash = func() []byte {
-	hash, err := bcrypt.GenerateFromPassword([]byte(auth.NewSessionToken()), bcrypt.DefaultCost)
-	if err != nil {
-		panic(err)
-	}
-	return hash
-}()
+var unknownUserHash = must.Get(bcrypt.GenerateFromPassword([]byte(auth.NewSessionToken()), bcrypt.DefaultCost))
 
 // checkPassword is the first step of signing in: the user whose email and
 // password were sent, or why not.

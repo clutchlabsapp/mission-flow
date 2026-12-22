@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -61,11 +62,9 @@ func (a *App) mfaChallenge(user *store.User) (*mfaChallengeResponse, error) {
 		// out of the Setup screens that explain it. Setup warns instead.
 		return nil, nil
 	}
-	ticket, err := mfa.Ticket{Purpose: purpose, UserID: user.ID, Expires: time.Now().Add(mfa.TicketLifetime),
-		Password: mfa.PasswordFingerprint(user.PasswordHash)}.Sign(a.Cipher)
-	if err != nil {
-		return nil, err
-	}
+	// Available has seen that there is a key to sign with.
+	ticket := must.Get(mfa.Ticket{Purpose: purpose, UserID: user.ID, Expires: time.Now().Add(mfa.TicketLifetime),
+		Password: mfa.PasswordFingerprint(user.PasswordHash)}.Sign(a.Cipher))
 	return &mfaChallengeResponse{MFA: purpose, Ticket: ticket}, nil
 }
 
@@ -123,16 +122,23 @@ func (a *App) verifyMFA(w http.ResponseWriter, r *http.Request) (any, error) {
 		retryAfter(w, err)
 		return nil, err
 	}
-	used, err := a.checkCode(r, user, input.Code, true)
+	// The code is used up only if the person is signed in with it.
+	var used string
+	err = a.DB.InTx(r.Context(), func(d *db.DB) error {
+		inside := a.on(d)
+		var err error
+		if used, err = inside.checkCode(r, user, input.Code, true); err != nil || used == "" {
+			return err
+		}
+		_, err = inside.startSession(w, r, user)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
 	if used == "" {
 		a.Audit(r, store.AuditMFAFailed, AuditOptions{ActorEmail: user.Email})
 		return nil, api.Fail(http.StatusUnauthorized, "That code is not right. Check the time on your phone, or use a recovery code")
-	}
-	if _, err := a.startSession(w, r, user); err != nil {
-		return nil, err
 	}
 	return user.Public(), nil
 }

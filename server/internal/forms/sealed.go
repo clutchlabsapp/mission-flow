@@ -211,9 +211,7 @@ func Reseal(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher, formID s
 		opened, openedTouched, err := rewrite(data, decrypt, func(value any, name string) (any, error) {
 			return c.Open(value, sealedAs(formID), name), nil
 		})
-		if err != nil {
-			return nil, false, err
-		}
+		must.Do(err) // opening never fails: what no key opens stays as it is
 		sealed, sealedTouched, err := rewrite(opened, encrypt, func(value any, name string) (any, error) {
 			return c.Seal(value, sealedAs(formID), name)
 		})

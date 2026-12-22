@@ -51,14 +51,6 @@ func main() {
 	if err == nil {
 		running, err = desktop.Start(ctx, paths, shell, log)
 	}
-	// The first page: the app, or why it couldn't start.
-	var first http.Handler
-	if err != nil {
-		log.Error("could not start", "error", err)
-		first = problem(err)
-	} else {
-		first = enter(running.Enter)
-	}
 
 	app := &options.App{
 		Title:     "MissionFlow",
@@ -68,7 +60,7 @@ func main() {
 		MinHeight: 480,
 		// The app's own background, so the window isn't white while it loads.
 		BackgroundColour: &options.RGBA{R: 247, G: 249, B: 248, A: 255},
-		AssetServer:      &assetserver.Options{Handler: first},
+		AssetServer:      &assetserver.Options{Handler: first(running, err, log)},
 		Menu:             appMenu(shell),
 		OnStartup:        func(ctx context.Context) { shell.ctx = ctx },
 		OnShutdown: func(context.Context) {
@@ -90,10 +82,27 @@ func main() {
 			},
 		}
 	}
-	if err := wails.Run(app); err != nil {
-		log.Error("the window failed", "error", err)
+	if !show(wails.Run, app, log) {
 		os.Exit(1)
 	}
+}
+
+// first is the window's first page: the app, or why it couldn't start.
+func first(running *desktop.Running, err error, log *slog.Logger) http.Handler {
+	if err != nil {
+		log.Error("could not start", "error", err)
+		return problem(err)
+	}
+	return enter(running.Enter)
+}
+
+// show runs the window until it closes, and is whether it worked.
+func show(run func(*options.App) error, app *options.App, log *slog.Logger) bool {
+	if err := run(app); err != nil {
+		log.Error("the window failed", "error", err)
+		return false
+	}
+	return true
 }
 
 // openLog writes the app's log to MissionFlow.log in its data folder,

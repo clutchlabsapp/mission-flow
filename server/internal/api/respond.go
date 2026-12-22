@@ -89,6 +89,7 @@ func WriteJSON(w http.ResponseWriter, status int, value any) {
 	encoder := json.NewEncoder(&buffer)
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(value); err != nil {
+		slog.Error("an answer could not be written as JSON", "error", err)
 		status = http.StatusInternalServerError
 		buffer.Reset()
 		buffer.WriteString(`{"error":true,"reason":"` + genericReason + `","errors":[]}`)

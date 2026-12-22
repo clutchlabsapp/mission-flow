@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
@@ -110,10 +111,8 @@ func (t *Tokens) oauth(ctx context.Context, def plugins.Connection, c *Connectio
 		return cached.value, nil
 	}
 	form := url.Values{"grant_type": {"client_credentials"}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, def.Auth.TokenURL, strings.NewReader(form.Encode()))
-	if err != nil {
-		return "", err
-	}
+	// The manifest's check has seen that the address is one.
+	req := must.Get(http.NewRequestWithContext(ctx, http.MethodPost, def.Auth.TokenURL, strings.NewReader(form.Encode())))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 	req.SetBasicAuth(c.value(def.Auth.Username), c.value(def.Auth.Password))

@@ -97,10 +97,7 @@ func NewSetup(c *cipher.Cipher, issuer, account string) (*Setup, error) {
 	}
 	var encoded bytes.Buffer
 	must.Do(png.Encode(&encoded, image))
-	sealed, err := Seal(c, key.Secret())
-	if err != nil {
-		return nil, err
-	}
+	sealed := must.Get(Seal(c, key.Secret())) // there is a key: checked above
 	return &Setup{Secret: group(key.Secret()), URL: key.URL(), Issuer: issuer, Account: account, Sealed: sealed,
 		QR: "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())}, nil
 }
