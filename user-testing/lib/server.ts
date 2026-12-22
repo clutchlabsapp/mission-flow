@@ -81,6 +81,8 @@ export interface Running {
   dbFile: string
   /** Stops the app, copies its database to `to`, and starts it again. */
   snapshot(to: string): Promise<void>
+  /** Stops the app and starts it again on the same database. */
+  restart(): Promise<void>
   stop(): Promise<void>
 }
 
@@ -165,6 +167,10 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
       copyFileSync(dbFile, to)
       rmSync(`${to}.phone.json`, { force: true })
       if (existsSync(`${dbFile}.phone.json`)) copyFileSync(`${dbFile}.phone.json`, `${to}.phone.json`)
+      await start()
+    },
+    async restart() {
+      await halt()
       await start()
     },
     stop: halt,

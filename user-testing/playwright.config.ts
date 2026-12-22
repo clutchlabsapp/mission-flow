@@ -1,19 +1,27 @@
 import { defineConfig, devices } from '@playwright/test'
+import { defineBddProject } from 'playwright-bdd'
 import type { ModelMeta } from './lib/fixtures.ts'
+import { SIZE } from './lib/generate.ts'
 
-/** The models, built in this order. Each has a setup project, which an
+/** The models, built in this order. Each has a setup feature, which an
  *  admin runs through the screens on an empty database and saves as a
- *  snapshot, then its process tests and its generator, which start from it. */
+ *  snapshot, then its process features and its generator, which start from it. */
 const MODELS = ['arts-center', 'food-bank', 'youth-mentoring']
 
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } }
+const MINUTE = 60_000
+
+/** A project that runs the features in tests/<model> whose tags match. */
+const features = (name: string, model: string, tags: string) =>
+  defineBddProject({ name, features: `tests/${model}/*.feature`, steps: ['tests/steps/*.ts', 'lib/fixtures.ts'], tags })
+
+const PROCESSES = 'not @setup and not @generator'
 
 export default defineConfig({
-  testDir: './models',
   globalSetup: './lib/global-setup.ts',
   outputDir: './test-results',
   // A process acts out a whole piece of work, so give it room.
-  timeout: 5 * 60_000,
+  timeout: 10 * MINUTE,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: process.env.CI ? 2 : 4,
@@ -25,40 +33,36 @@ export default defineConfig({
   },
   projects: MODELS.flatMap((model) => [
     {
-      name: `${model}:setup`,
-      testMatch: `${model}/setup.spec.ts`,
+      ...features(`${model}:setup`, model, '@setup'),
       metadata: { model, fresh: true } satisfies ModelMeta,
+      timeout: 15 * MINUTE,
       use: desktop,
     },
     {
-      name: model,
-      testMatch: `${model}/processes/*.spec.ts`,
+      ...features(model, model, PROCESSES),
       dependencies: [`${model}:setup`],
       metadata: { model } satisfies ModelMeta,
       use: desktop,
     },
     {
-      name: `${model}:phone`,
-      testMatch: `${model}/processes/*.spec.ts`,
+      ...features(`${model}:phone`, model, PROCESSES),
       dependencies: [`${model}:setup`],
       metadata: { model } satisfies ModelMeta,
       use: { ...devices['Pixel 7'] },
     },
-    // The same processes with the app in another of its languages. The four
+    // The same processes with the app in another of its languages. The ones
     // left out set up languages themselves, or a new install, which is in English.
     {
-      name: `${model}:language`,
-      testMatch: `${model}/processes/*.spec.ts`,
-      testIgnore: ['**/new-language.spec.ts', '**/form-on-another-site.spec.ts', '**/every-screen.spec.ts', '**/first-sign-in.spec.ts'],
+      ...features(`${model}:language`, model, `${PROCESSES} and not @english-only`),
       dependencies: [`${model}:setup`],
       metadata: { model, second: true } satisfies ModelMeta,
       use: desktop,
     },
     {
-      name: `${model}:generate`,
-      testMatch: `${model}/generate.spec.ts`,
+      ...features(`${model}:generate`, model, '@generator'),
       dependencies: [`${model}:setup`],
       metadata: { model } satisfies ModelMeta,
+      timeout: SIZE === 'full' ? 6 * 60 * MINUTE : 25 * MINUTE,
       use: desktop,
     },
   ]),

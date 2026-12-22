@@ -33,7 +33,7 @@ npm run build:app
 npm ci
 
 npm test                  # every model: setup, processes, the small generator
-npx playwright test --project arts-center      # one model's processes
+npx bddgen && npx playwright test --project arts-center      # one model's processes
 npx playwright test --project '*:language'     # every model's processes in the second language
 SEED=12345 npm test       # repeat a run exactly
 SECOND_LANGUAGE=fr npm test   # choose the second language
@@ -58,20 +58,58 @@ plugins, picked at random, so it needs the internet. It fails if the catalog
 offers a plugin that can't be installed. Where `HTTPS_PROXY` is set, it runs
 the tests' own server, which goes through that proxy; the app never does.
 
+## How the tests are written
+
+The tests are plain English sentences in `tests/<model>/*.feature`, run with
+[playwright-bdd](https://github.com/vitalets/playwright-bdd). `npm test` turns
+them into Playwright tests in `.features-gen/` first. After changing one, run
+`npx bddgen` before calling `npx playwright test` yourself; it also lists any
+sentence that no step matches.
+
+```gherkin
+Given a new person, {member}
+And I am logged in as the front desk
+When I create a new Supporter, {member}
+And I edit the Person "{member}":
+  | City | Riverside |
+Then the record shows:
+  | City | Riverside |
+```
+
+- **Given** and **When** do something, **Then** checks something.
+- `{member}` is a made-up person, new for every scenario. `{member.first}`,
+  `{member.email}` and so on are parts of them. `{n}` is a number that keeps
+  names apart.
+- Dates read as people say them: `today`, `in 7 days`, `10 days ago`.
+- People are named by role ("the front desk"), or by name where two share one.
+- Names, amounts and other details change with the seed. The path a scenario
+  takes doesn't: a different path is a different scenario.
+
+The steps behind the sentences are in `tests/steps/`, one file per kind of
+work. Look there before writing a new one: most work on records, forms and
+views already has a sentence. `lib/` does the clicking.
+
+### Diagrams
+
+`npm run diagrams` draws every scenario as a flowchart in
+[`test-diagrams.md`](test-diagrams.md). `scripts/diagrams.cjs` picks each
+step's color from how its sentence starts, so start new sentences like the ones
+there: "I open the", "I fill in", "I edit the".
+
 ## How a run works
 
 For each model, in order:
 
-1. **Setup** (`models/<model>/setup.spec.ts`): an admin signs in to an empty
+1. **Setup** (`tests/<model>/setup.feature`): an admin signs in to an empty
    database and builds the model through Setup: objects, fields, layouts,
    profiles, users, user groups, access rules on the private objects, views,
    dashboards, forms, home pages and sidebars. The database is then saved to
    `.snapshots/` so later tests skip this part.
-2. **Processes** (`models/<model>/processes/`): each acts out one piece of
+2. **Processes** (the other features in `tests/<model>/`): each acts out one piece of
    work as the people who do it, signed in with their own profiles, on
    desktop and on a phone, in English, then on desktop in the run's [second
    language](#a-second-language). Each worker starts from a copy of the snapshot.
-3. **Generator** (`models/<model>/generate.spec.ts`): several browsers at
+3. **Generator** (`tests/<model>/generate.feature`): several browsers at
    once play out a month (or a year) of the organization's work, then check
    that every report has rows and that its totals match what was entered.
 
@@ -79,13 +117,13 @@ For each model, in order:
 
 | Model | Folder | Processes |
 | --- | --- | --- |
-| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center; the admin shares out Setup one part at a time; a form goes on a partner’s website; a ticket is refunded; every screen opens in English and in a second language |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center; the admin shares out Setup one part at a time; a form goes on a partner’s website; a ticket is refunded; records that update each other can't go round for ever; every screen opens in English and in a second language |
 | Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs; “today” follows the organization’s time zone |
 | Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog; an administrator adds a language of their own |
 
 ## The generator
 
-`models/<model>/generate.spec.ts` plays out the organization's weeks. Each
+`models/<model>/play.ts` plays out the organization's weeks. Each
 staff member works in their own signed-in browser, and public visitors each
 get a fresh device with an address of their own, all at the same time. Each
 week is planned first from the seed (who joins, who signs up, who pays), and
@@ -121,13 +159,13 @@ The English stays in the search because an organization's own names, such as
 its fields and forms, aren't translated. So these runs show that the work can
 be done in the language, not that every word is translated.
 
-Leftover English is `every-screen.spec.ts`'s job. It opens every screen in the
+Leftover English is `every-screen.feature`'s job. It opens every screen in the
 app's router in both languages, at desktop and phone size, and fails if any of
 the app's own words are still in English. A new screen fails it until the test
 has an address for it.
 
-Four tests set up their own language or start on a new install, so they run
-in English only: the new language, the form on a partner's website, every
+Four features set up their own language or start on a new install, so they are
+tagged `@english-only`: the new language, the form on a partner's website, every
 screen, and first sign-in.
 
 ## Accessibility
@@ -181,13 +219,19 @@ changing the test.
 
 | Path | What it holds |
 | --- | --- |
+| `tests/<model>/` | The features: what is tested, in plain English |
+| `tests/steps/` | The steps behind their sentences |
+| `scripts/diagrams.cjs` | Draws the features as flowcharts |
 | `lib/server.ts` | Starts the built app on its own database |
 | `lib/random.ts` | The seeded random source and fake-data library |
 | `lib/fixtures.ts` | The running app and random stream each test gets |
 | `lib/language.ts` | The run's second language, and finding its words on screen |
 | `lib/generate.ts` | Run sizes, browsers working side by side, the ledger |
+| `lib/bdd.ts`, `lib/notes.ts` | The kinds of word a sentence can hold, and what a scenario remembers |
+| `lib/models.ts` | Finds a model's people, objects and forms by the names features use |
+| `lib/records.ts` | Records opened, made and read by name |
 | `lib/people.ts` | Made-up people with messy real-world details |
 | `lib/ui/` | Steps people take in the app: signing in, filling record pages |
 | `lib/admin/` | Setup screens an admin uses: objects, profiles, forms… |
-| `models/<model>/` | One organization: its spec, setup, processes, generator |
+| `models/<model>/` | One organization: its spec, starter data, everyday work and generator |
 | `.runs/`, `.snapshots/` | Databases made by runs (not committed) |

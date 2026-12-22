@@ -94,3 +94,7 @@ export class Ledger {
 export function dayOf(weeksAgo: number, day = 0): Date {
   return new Date(Date.now() - (weeksAgo * 7 - day) * 86_400_000)
 }
+
+/** What a model's generator needs: browsers, the app's address, the run's
+ *  own luck, and the ledger to add to. */
+export interface Play { browser: Browser; url: string; rand: Rand; ledger: Ledger }
