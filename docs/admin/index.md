@@ -9,7 +9,9 @@ source: "docs/admin/README.md"
 # Administrator guide
 
 Reference for the people who set the system up. You edit everything here under
-**Setup** in the left nav, which only administrators see.
+**Setup** in the left nav. Administrators see all of it. Other people see the parts
+their profile's [admin permission types](users-and-profiles.html#admin-permission-types)
+open.
 
 Changes take effect on the next page load. There's no migration to run, no
 restart, and no deploy. An object definition is a row in the database, and
@@ -26,7 +28,7 @@ saving it is all it takes.
 | [Validation rules](validation-rules.html) | Conditions that block a save, and how to write them |
 | [Page layouts](layouts.html) | Sections, field placement, list columns, and related lists |
 | [Permissions](permissions.html) | Object, field, and record-ownership access |
-| [Users and profiles](users-and-profiles.html) | Accounts, profiles, and ownership |
+| [Users and profiles](users-and-profiles.html) | Accounts, profiles, admin permission types, and ownership |
 | [Groups and access rules](access-rules.html) | Groups of people, and sharing a private object's records with them |
 | [Views](views.html) | List screens and reports in one: filters, totals, summaries, form entries, and who sees them |
 | [Home pages](home-pages.html) | The first screen after signing in: layouts, what goes on them, and a page for each profile |

@@ -12,9 +12,10 @@ source: "docs/admin/importing.md"
 It's how you move your records in from a spreadsheet, or from whatever system
 you're leaving.
 
-Only administrators can import. An import writes to every field at once and can
-change thousands of records in one go, and a profile's field permissions weren't
-built to hold that back.
+Importing takes the **Data model**
+[admin permission type](users-and-profiles.html#admin-permission-types), because one import
+can change thousands of records. It also follows the person's own permissions:
+a row they couldn't have saved by hand fails.
 
 ## Choosing the file
 

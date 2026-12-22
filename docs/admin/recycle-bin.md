@@ -11,8 +11,10 @@ source: "docs/admin/recycle-bin.md"
 Deleting a record hides it. The record stays in the database, marked with the
 time it was deleted. So a deleted record vanishes from every list, search, and
 report without anything being erased. **Setup › Recycle Bin** shows those
-deleted records. Only administrators can open it, and nobody else can see a
-deleted record.
+deleted records. Administrators can open it, and so can people with the
+**Data model** [admin permission type](users-and-profiles.html#admin-permission-types),
+who don't see the names of records they couldn't have opened. Nobody else can
+see a deleted record.
 
 ![The recycle bin](../images/admin-recycle-bin.png)
 

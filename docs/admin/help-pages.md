@@ -18,7 +18,9 @@ The User guide and the front page are for everyone. Everything else starts as
 **administrators only**: installation, this Administrator guide, integrations,
 and architecture. Tick or untick **Only administrators see this page** when
 editing a page. It covers the pages under it too. Administrators see an
-*admins* tag on those pages in the list.
+*admins* tag on those pages in the list. People whose profile holds an
+[admin permission type](users-and-profiles.html#admin-permission-types) can read them too, but
+not change them.
 
 ## Finding a page
 

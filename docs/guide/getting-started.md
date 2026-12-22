@@ -130,7 +130,8 @@ than records.
 **Dashboards** are pages of figures built from those views: totals, charts, and
 progress bars. See [Dashboards](dashboards.html).
 
-**Setup** appears only if you're an administrator.
+**Setup** appears only if you're an administrator, or your profile lets you run
+part of it. You see just the parts you can use.
 
 You won't find Memberships or Participations in the nav. They connect two
 records together, so you create them from the record they belong to. See
