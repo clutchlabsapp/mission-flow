@@ -12,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // A question or row field can be encrypted, as an object's field can: its
@@ -305,7 +306,7 @@ func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(ma
 		if !touched {
 			continue
 		}
-		encoded, _ := json.Marshal(next)
+		encoded := must.Get(json.Marshal(next))
 		if _, err := tx.ExecContext(ctx, `UPDATE form_entries SET data = $1 WHERE id = $2`, string(encoded), e.id); err != nil {
 			return changed, err
 		}
@@ -335,7 +336,7 @@ func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(ma
 			continue
 		}
 		event["answers"] = next
-		encoded, _ := json.Marshal(event)
+		encoded := must.Get(json.Marshal(event))
 		if _, err := tx.ExecContext(ctx, `UPDATE events SET data = $1 WHERE id = $2`, string(encoded), e.id); err != nil {
 			return changed, err
 		}

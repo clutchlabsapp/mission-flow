@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
@@ -44,7 +45,7 @@ func (r *Runner) Catalog(ctx context.Context, url string, refresh bool,
 		}
 		if failure == nil {
 			kept = keptCatalog{URL: url, CheckedAt: time.Now().UTC(), Text: string(text)}
-			raw, _ := json.Marshal(kept)
+			raw := must.Get(json.Marshal(kept))
 			return entries, kept.CheckedAt, nil, r.setState(ctx, screenOwner, catalogKey, raw, "", 0)
 		}
 		problem = failure

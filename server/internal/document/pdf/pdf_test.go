@@ -5,6 +5,7 @@ import (
 	"image"
 	colour "image/color"
 	"image/png"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -74,10 +75,7 @@ func TestBadPicturesAreLeftOut(t *testing.T) {
 }
 
 func TestWrapKeepsEveryWord(t *testing.T) {
-	r, err := newRenderer(document.Document{})
-	if err != nil {
-		t.Fatal(err)
-	}
+	r := newRenderer(document.Document{})
 	text := "one two\n\nthree " + strings.Repeat("w", 400) + " four"
 	lines := r.wrap(bodyFont, text, 120)
 	squash := func(s string) string { return strings.Join(strings.Fields(s), "") }
@@ -90,6 +88,26 @@ func TestWrapKeepsEveryWord(t *testing.T) {
 	for _, line := range lines {
 		if w := r.measure(bodyFont, line); w > 120 {
 			t.Errorf("%q is %v wide", line, w)
+		}
+	}
+}
+
+type oddBlock struct{ document.Block }
+
+func TestWhatCannotBeDrawnIsAnError(t *testing.T) {
+	doc := document.Document{Blocks: []document.Block{oddBlock{}}}
+	if err := Render(doc, io.Discard); err == nil {
+		t.Error("drew a block it doesn't know")
+	}
+	// A GIF that says its size and then stops.
+	cut := append([]byte("GIF89a"), 1, 0, 1, 0, 0, 0, 0)
+	if _, _, _, err := picture(cut); err == nil {
+		t.Error("read a picture that stops partway")
+	}
+	r := newRenderer(document.Document{})
+	for _, text := range []string{"\x00", "\xff\xfe", "日本", "\U0001F600", "\u202e"} {
+		if r.measure(bodyFont, text) < 0 {
+			t.Errorf("%q has no width", text)
 		}
 	}
 }

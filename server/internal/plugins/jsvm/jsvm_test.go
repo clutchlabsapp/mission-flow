@@ -176,8 +176,19 @@ func TestCapMemorySetsAMaximum(t *testing.T) {
 	if err != nil || len(again) != len(out) {
 		t.Fatalf("recapping changed the size: %d vs %d, %v", len(again), len(out), err)
 	}
-	if _, err := capMemory([]byte("nope"), 1); err == nil {
-		t.Fatal("want an error for a non-module")
+	if _, err := capMemory(quickjsWasm, 1); err == nil {
+		t.Error("capped below what the module starts with")
+	}
+	head := "\x00asm\x01\x00\x00\x00"
+	long := strings.Repeat("\xff", 11)
+	for name, module := range map[string]string{
+		"not a module": "nope", "no sections": head, "a cut-off size": head + "\x01\x80", "an endless size": head + "\x01" + long,
+		"a cut-off section": head + "\x01\x05a", "no memory count": head + "\x05\x00", "two memories": head + "\x05\x03\x02\x00\x01",
+		"a cut-off memory": head + "\x05\x02\x01\x00",
+	} {
+		if _, err := capMemory([]byte(module), 1); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
 	}
 }
 
@@ -189,5 +200,30 @@ func TestAValidationErrorBecomesItsFieldErrors(t *testing.T) {
 	}
 	if string(result.Value) != `{"$validation":[{"field":"amount","message":"Too high"}]}` {
 		t.Fatalf("got %s", result.Value)
+	}
+}
+
+func TestAnythingOddIsAnErrorNotACrash(t *testing.T) {
+	big := strings.Repeat("a", MaxResult+1)
+	hosts := map[string]Host{
+		"unwritable": func(context.Context, json.RawMessage) (any, error) { return make(chan int), nil },
+		"huge":       func(context.Context, json.RawMessage) (any, error) { return big, nil },
+	}
+	if _, err := run(t, "", "x", []any{make(chan int)}, nil); err == nil {
+		t.Error("arguments that aren't JSON were accepted")
+	}
+	for name, code := range map[string]string{
+		"broken code":           `this is not JavaScript`,
+		"a host's odd answer":   `globalThis.__plugin = { x: () => __mf.call("unwritable") }`,
+		"a host's huge answer":  `globalThis.__plugin = { x: () => __mf.call("huge") }`,
+		"a huge answer":         `globalThis.__plugin = { x: () => "a".repeat(5 << 20) }`,
+		"a rejected promise":    `globalThis.__plugin = { x: () => Promise.reject(new Error("no")) }`,
+		"a circular answer":     `globalThis.__plugin = { x: () => { const a = {}; a.a = a; return a } }`,
+		"a promise of circular": `globalThis.__plugin = { x: async () => { const a = {}; a.a = a; return a } }`,
+		"no plugin":             ``,
+	} {
+		if result, err := run(t, code, "x", nil, hosts); err == nil {
+			t.Errorf("%s was accepted: %.80s", name, result.Value)
+		}
 	}
 }

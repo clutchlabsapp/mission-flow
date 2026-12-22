@@ -122,17 +122,14 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return "", err
 	}
-	encoded, err := jsonMarshal(sealed)
-	if err != nil {
-		return "", err
-	}
+	encoded := jsonMarshal(sealed)
 	id := db.NewID()
 	now := s.DB.Flavor.Time(time.Now())
 	caller := s.DB.Flavor.ID(s.Caller.UserID)
 	if _, err := tx.ExecContext(ctx, `INSERT INTO records
 		(id, object_api_name, data, owner_id, created_by, updated_by, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $5, $6, $6)`,
-		s.DB.Flavor.ID(id), schema.APIName, string(encoded), s.DB.Flavor.ID(owner), caller, now); err != nil {
+		s.DB.Flavor.ID(id), schema.APIName, encoded, s.DB.Flavor.ID(owner), caller, now); err != nil {
 		return "", err
 	}
 	if err := (SearchIndex{Flavor: s.DB.Flavor}).Record(ctx, tx, id, schema, values); err != nil {
@@ -196,16 +193,13 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return err
 	}
-	encoded, err := jsonMarshal(sealed)
-	if err != nil {
-		return err
-	}
+	encoded := jsonMarshal(sealed)
 	var ownerArg any
 	if owner != nil {
 		ownerArg = s.DB.Flavor.ID(*owner)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE records SET data = $1, owner_id = $2, updated_by = $3, updated_at = $4
-		WHERE id = $5`, string(encoded), ownerArg, s.DB.Flavor.ID(s.Caller.UserID),
+		WHERE id = $5`, encoded, ownerArg, s.DB.Flavor.ID(s.Caller.UserID),
 		s.DB.Flavor.Time(time.Now()), s.DB.Flavor.ID(row.ID)); err != nil {
 		return err
 	}

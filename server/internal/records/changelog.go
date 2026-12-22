@@ -46,23 +46,16 @@ func (l ChangeLog) Record(ctx context.Context, change *Change) error {
 }
 
 func (l ChangeLog) event(ctx context.Context, at time.Time, change *Change, data, prior meta.Data) error {
-	encoded, err := jsonMarshal(data)
-	if err != nil {
-		return err
-	}
+	encoded := jsonMarshal(data)
 	var priorArg any
 	if prior != nil {
-		raw, err := jsonMarshal(prior)
-		if err != nil {
-			return err
-		}
-		priorArg = string(raw)
+		priorArg = jsonMarshal(prior)
 	}
-	_, err = l.DB.ExecContext(ctx, `INSERT INTO events
+	_, err := l.DB.ExecContext(ctx, `INSERT INTO events
 		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior, via_plugin)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		l.Flavor.Time(at), change.Object, string(change.Kind), l.Flavor.ID(change.RecordID),
-		string(change.Actor.Kind), l.idArg(change.Actor.ID), l.idArg(change.OwnerID), string(encoded), priorArg,
+		string(change.Actor.Kind), l.idArg(change.Actor.ID), l.idArg(change.OwnerID), encoded, priorArg,
 		change.Actor.Via)
 	return err
 }
@@ -96,15 +89,12 @@ func (l ChangeLog) history(ctx context.Context, at time.Time, change *Change, da
 		}
 	}
 	for _, r := range rows {
-		delta, err := jsonMarshal(r.delta)
-		if err != nil {
-			return err
-		}
+		delta := jsonMarshal(r.delta)
 		if _, err := l.DB.ExecContext(ctx, `INSERT INTO field_history
 			(changed_at, object_api_name, record_id, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 			l.Flavor.Time(at), change.Object, l.Flavor.ID(change.RecordID), r.changeType, r.field,
-			string(delta), string(change.Actor.Kind), l.idArg(change.Actor.ID), change.Actor.Via); err != nil {
+			delta, string(change.Actor.Kind), l.idArg(change.Actor.ID), change.Actor.Via); err != nil {
 			return err
 		}
 	}

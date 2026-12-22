@@ -18,6 +18,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Provider is the service an account sends through.
@@ -312,11 +313,11 @@ func (s Store) Save(ctx context.Context, a *Account) error {
 	if err != nil {
 		return err
 	}
-	settings, _ := json.Marshal(a.Settings)
+	settings := must.Get(json.Marshal(a.Settings))
 	if a.AllowedProfiles == nil {
 		a.AllowedProfiles = []string{}
 	}
-	profiles, _ := json.Marshal(a.AllowedProfiles)
+	profiles := must.Get(json.Marshal(a.AllowedProfiles))
 	now := time.Now()
 	if a.ID == "" {
 		a.ID, a.CreatedAt = db.NewID(), &now

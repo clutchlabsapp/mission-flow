@@ -12,6 +12,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // TileKind is how a tile draws its view's numbers.
@@ -151,20 +152,15 @@ func SaveDashboard(ctx context.Context, d *db.DB, b *Dashboard) error {
 	if b.Tiles == nil {
 		b.Tiles = []Tile{}
 	}
-	tiles, err := json.Marshal(b.Tiles)
-	if err != nil {
-		return err
-	}
+	tiles := must.Get(json.Marshal(b.Tiles))
 	profileIDs := make([]string, len(b.VisibleToProfiles))
 	for i, profile := range b.VisibleToProfiles {
 		profileIDs[i] = strings.ToUpper(profile)
 	}
 	b.VisibleToProfiles = profileIDs
-	profiles, err := json.Marshal(profileIDs)
-	if err != nil {
-		return err
-	}
+	profiles := must.Get(json.Marshal(profileIDs))
 	now := time.Now()
+	var err error
 	if b.ID == "" {
 		var createdBy any
 		if b.CreatedBy != nil {

@@ -17,6 +17,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -135,10 +136,7 @@ func (a Admin) create(ctx context.Context, schema meta.ObjectSchema) error {
 	} else if !api.IsNotFound(err) {
 		return err
 	}
-	encoded, err := json.Marshal(schema)
-	if err != nil {
-		return err
-	}
+	encoded := must.Get(json.Marshal(schema))
 	now := a.DB.Time(time.Now())
 	if _, err := a.DB.Write.ExecContext(ctx, `INSERT INTO object_definitions (id, api_name, schema, is_active, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $5)`, a.DB.ID(db.NewID()), schema.APIName, string(encoded), true, now); err != nil {
@@ -202,10 +200,7 @@ func (a Admin) update(ctx context.Context, schema meta.ObjectSchema) (map[string
 	if err := a.refuseIfViewsUse(ctx, schema, toEncrypt); err != nil {
 		return nil, err
 	}
-	encoded, err := json.Marshal(schema)
-	if err != nil {
-		return nil, err
-	}
+	encoded := must.Get(json.Marshal(schema))
 	tx, err := a.DB.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err

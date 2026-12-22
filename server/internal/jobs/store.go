@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // read is every saved job's state.
@@ -59,10 +60,7 @@ func (s *Scheduler) saveRun(ctx context.Context, id string, st state) error {
 func (s *Scheduler) saveSettings(ctx context.Context, id string, st state, at time.Time) error {
 	var schedule any
 	if st.custom != nil {
-		raw, err := json.Marshal(st.custom)
-		if err != nil {
-			return err
-		}
+		raw := must.Get(json.Marshal(st.custom))
 		schedule = string(raw)
 	}
 	_, err := s.DB.Write.ExecContext(ctx, `INSERT INTO scheduled_jobs (job_id, paused, schedule, next_run, updated_at)

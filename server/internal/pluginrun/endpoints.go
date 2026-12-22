@@ -12,6 +12,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
 )
@@ -132,7 +133,7 @@ func (r *Runner) SetEndpoint(ctx context.Context, pluginID string, e plugins.End
 	if on {
 		grant = e.Grant()
 	}
-	raw, _ := json.Marshal(grant)
+	raw := must.Get(json.Marshal(grant))
 	return r.setState(ctx, pluginID, plugins.EndpointKeys+e.ID, raw, "", 0)
 }
 

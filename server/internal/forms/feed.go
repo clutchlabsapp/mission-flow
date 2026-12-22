@@ -9,6 +9,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // EventObject is what entry changes are filed under in the change feed,
@@ -33,22 +34,16 @@ func EventData(form Form, entry Entry) meta.Data {
 }
 
 func feed(ctx context.Context, tx *db.Tx, d *db.DB, kind change, form Form, entry Entry, actor auth.Actor, prior meta.Data) error {
-	data, err := json.Marshal(EventData(form, entry))
-	if err != nil {
-		return err
-	}
+	data := must.Get(json.Marshal(EventData(form, entry)))
 	var priorArg, actorArg any
 	if prior != nil {
-		raw, err := json.Marshal(prior)
-		if err != nil {
-			return err
-		}
+		raw := must.Get(json.Marshal(prior))
 		priorArg = string(raw)
 	}
 	if actor.ID != nil {
 		actorArg = d.ID(*actor.ID)
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO events
+	_, err := tx.ExecContext(ctx, `INSERT INTO events
 		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior)
 		VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8)`,
 		d.Time(time.Now()), EventObject, string(kind), d.ID(entry.ID), string(actor.Kind), actorArg, string(data), priorArg)

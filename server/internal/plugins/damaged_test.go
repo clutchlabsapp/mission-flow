@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"context"
 	"errors"
 	"io"
 	"io/fs"
@@ -117,6 +118,14 @@ func TestAFolderMissingAnythingIsNotRead(t *testing.T) {
 		broken[name] = &fstest.MapFile{Data: []byte(text)}
 		if _, err := ReadRelease(broken, "builtin:x"); err == nil {
 			t.Errorf("read a plugin with a broken %s", name)
+		}
+	}
+}
+
+func TestACatalogAddressThatCannotBeAskedIsAnError(t *testing.T) {
+	for _, url := range []string{"http://%zz", "http://127.0.0.1:1/plugins.yaml"} {
+		if _, err := FetchCatalog(context.Background(), url); err == nil {
+			t.Errorf("%s answered", url)
 		}
 	}
 }

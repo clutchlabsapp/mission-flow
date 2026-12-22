@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Schema is an active object's definition, or nil if there is none. Read on
@@ -121,10 +122,7 @@ func Layouts(ctx context.Context, d *db.DB) ([]LayoutSummary, error) {
 
 // SaveLayout replaces an object's default layout, or makes its first.
 func SaveLayout(ctx context.Context, d *db.DB, objectAPIName, name string, layout meta.LayoutDef) error {
-	encoded, err := json.Marshal(layout)
-	if err != nil {
-		return err
-	}
+	encoded := must.Get(json.Marshal(layout))
 	now := d.Time(time.Now())
 	result, err := d.Write.ExecContext(ctx, `UPDATE page_layouts SET definition = $1, updated_at = $2
 		WHERE id = (SELECT id FROM page_layouts WHERE object_api_name = $3 ORDER BY is_default DESC LIMIT 1)`,

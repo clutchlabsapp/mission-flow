@@ -27,17 +27,13 @@ export function isBlank(value: unknown): boolean {
 }
 
 const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
-const special = /^[+-]?(inf|infinity|nan)$/i
 
-// parseFloat as Go's strconv.ParseFloat reads text: no surrounding spaces,
-// no empty string, and Inf or NaN spelled out.
+// parseNumber reads text as the server does: no surrounding spaces, no
+// empty string, and nothing too large to be a number.
 export function parseNumber(text: string): number | null {
-  if (decimal.test(text)) return Number(text)
-  if (special.test(text)) {
-    if (/nan/i.test(text)) return NaN
-    return text.startsWith('-') ? -Infinity : Infinity
-  }
-  return null
+  if (!decimal.test(text)) return null
+  const value = Number(text)
+  return Number.isFinite(value) ? value : null
 }
 
 export function doubleValue(value: unknown): number | null {

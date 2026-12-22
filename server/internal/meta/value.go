@@ -37,7 +37,8 @@ func DoubleValue(value any) (float64, bool) {
 		return v, true
 	case string:
 		n, err := strconv.ParseFloat(v, 64)
-		return n, err == nil
+		// The words "NaN" and "infinity" parse, but are no numbers here.
+		return n, err == nil && !math.IsNaN(n) && !math.IsInf(n, 0)
 	default:
 		return 0, false
 	}

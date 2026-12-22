@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -57,5 +58,12 @@ func TestThePortComesFromOnePlace(t *testing.T) {
 	}
 	if got := ParseOptions([]string{"--port", "1234"}, env("9000")).Port; got != 1234 {
 		t.Errorf("an argument should still win, got %d", got)
+	}
+}
+
+func TestAnAddressThatIsNotOneFails(t *testing.T) {
+	var out strings.Builder
+	if Run(Options{Host: "%zz", Port: 1}, &out) != 1 || !strings.Contains(out.String(), "unreachable") {
+		t.Fatalf("got %q", out.String())
 	}
 }

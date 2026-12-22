@@ -23,6 +23,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
@@ -215,10 +216,7 @@ func (s Store) Save(ctx context.Context, c *Connection, by string) error {
 	if err != nil {
 		return err
 	}
-	settings, err := json.Marshal(c.Settings)
-	if err != nil {
-		return err
-	}
+	settings := must.Get(json.Marshal(c.Settings))
 	if c.webhookToken == "" {
 		c.webhookToken = newToken()
 	}

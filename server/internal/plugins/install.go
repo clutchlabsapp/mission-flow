@@ -14,6 +14,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -261,8 +262,8 @@ func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) 
 	r := plan.Release
 	p := Installed{PluginID: r.Manifest.ID, Name: r.Manifest.Name, Version: r.Manifest.Version, RepositoryURL: r.URL,
 		Tag: r.Tag, Commit: r.Commit, Manifest: r.Manifest, Objects: done, IsActive: true, Enabled: plan.Enabled, InstalledBy: installedBy}
-	manifest, _ := json.Marshal(p.Manifest)
-	names, _ := json.Marshal(p.Objects)
+	manifest := must.Get(json.Marshal(p.Manifest))
+	names := must.Get(json.Marshal(p.Objects))
 	now := time.Now()
 	p.UpdatedAt = &now
 	var err error

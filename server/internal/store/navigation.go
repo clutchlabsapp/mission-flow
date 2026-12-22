@@ -12,6 +12,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // NavItemType is what a sidebar link opens.
@@ -160,10 +161,7 @@ func SaveUserPins(ctx context.Context, d *db.DB, userID string, pins []NavItem) 
 	if pins == nil {
 		pins = []NavItem{}
 	}
-	raw, err := json.Marshal(pins)
-	if err != nil {
-		return err
-	}
-	_, err = d.Write.ExecContext(ctx, `UPDATE users SET pins = $1 WHERE id = $2`, string(raw), d.ID(userID))
+	raw := must.Get(json.Marshal(pins))
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET pins = $1 WHERE id = $2`, string(raw), d.ID(userID))
 	return err
 }

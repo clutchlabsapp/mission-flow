@@ -31,14 +31,14 @@ var (
 // Objects is the starter schema, each object after the ones it refers to.
 func Objects() []meta.ObjectSchema {
 	var list []meta.ObjectSchema
-	must.Get(0, json.Unmarshal(objectsJSON, &list))
+	must.Do(json.Unmarshal(objectsJSON, &list))
 	return list
 }
 
 // Layouts is the starter page layout of each starter object.
 func Layouts() map[string]meta.LayoutDef {
 	var layouts map[string]meta.LayoutDef
-	must.Get(0, json.Unmarshal(layoutsJSON, &layouts))
+	must.Do(json.Unmarshal(layoutsJSON, &layouts))
 	return layouts
 }
 

@@ -7,15 +7,15 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
-
 	"os"
 	"path/filepath"
 	"strings"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
-
-	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 	_ "modernc.org/sqlite"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
+	"github.com/clutchlabsapp/mission-flow/server/internal/startup"
 )
 
 // Flavor is which engine is behind the connection.
@@ -104,16 +104,10 @@ func openSQLite(ctx context.Context, path string) (*DB, error) {
 		return nil, err
 	}
 	readDSN, writeDSN := SQLiteDSNs(path)
-	write, err := sql.Open("sqlite", writeDSN)
-	if err != nil {
-		return nil, err
-	}
+	// Opening only names the driver; the ping below is what connects.
+	write := must.Get(sql.Open("sqlite", writeDSN))
 	write.SetMaxOpenConns(1)
-	read, err := sql.Open("sqlite", readDSN)
-	if err != nil {
-		write.Close()
-		return nil, err
-	}
+	read := must.Get(sql.Open("sqlite", readDSN))
 	d := &DB{Flavor: SQLite, Read: &Pool{DB: read}, Write: &Pool{DB: write}}
 	// The writer connects first, so WAL is switched on before any reader opens.
 	if err := write.PingContext(ctx); err != nil {

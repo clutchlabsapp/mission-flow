@@ -15,6 +15,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
 
@@ -97,17 +98,11 @@ func SlugTaken(ctx context.Context, d *db.DB, slug, exceptID string) (bool, erro
 // such as rewriting its entries for a change of encryption.
 func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) error {
 	Normalize(&f.Definition)
-	definition, err := json.Marshal(f.Definition)
-	if err != nil {
-		return err
-	}
+	definition := must.Get(json.Marshal(f.Definition))
 	if f.AccessRules == nil {
 		f.AccessRules = []meta.AccessRule{}
 	}
-	rules, err := json.Marshal(f.AccessRules)
-	if err != nil {
-		return err
-	}
+	rules := must.Get(json.Marshal(f.AccessRules))
 	now := time.Now()
 	inserting := f.ID == ""
 	var createdBy any
@@ -117,7 +112,7 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) er
 		}
 		f.ID, f.CreatedAt = db.NewID(), &now
 	}
-	err = inTx(ctx, d, func(tx *db.Tx) error {
+	err := inTx(ctx, d, func(tx *db.Tx) error {
 		var err error
 		if inserting {
 			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
@@ -288,11 +283,8 @@ func EntryByID(ctx context.Context, d *db.DB, formID, id string) (*Entry, error)
 // change feed, in one transaction.
 func Submit(ctx context.Context, d *db.DB, form Form, data meta.Data) (Entry, error) {
 	entry := Entry{ID: db.NewID(), FormID: form.ID, Status: form.Definition.Statuses[0], Data: data, SubmittedAt: time.Now()}
-	encoded, err := json.Marshal(data)
-	if err != nil {
-		return entry, err
-	}
-	err = inTx(ctx, d, func(tx *db.Tx) error {
+	encoded := must.Get(json.Marshal(data))
+	err := inTx(ctx, d, func(tx *db.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO form_entries (id, form_id, status, data, submitted_at)
 			VALUES ($1, $2, $3, $4, $5)`, d.ID(entry.ID), d.ID(form.ID), entry.Status, string(encoded), d.Time(entry.SubmittedAt)); err != nil {
 			return err

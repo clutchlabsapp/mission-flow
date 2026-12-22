@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -70,7 +71,7 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 		if err != nil {
 			return err
 		}
-		sources, _ := json.Marshal(code.Sources)
+		sources := must.Get(json.Marshal(code.Sources))
 		now := i.DB.Time(time.Now())
 		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
 			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {

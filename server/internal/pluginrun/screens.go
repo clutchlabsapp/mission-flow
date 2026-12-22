@@ -18,6 +18,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
 )
@@ -205,7 +206,7 @@ func (r *Runner) SetScreenProfiles(ctx context.Context, pluginID, screenID strin
 	if !s.ForEveryone() {
 		return api.Fail(http.StatusBadRequest, "Only administrators can open this screen; the plugin does not offer it to others")
 	}
-	raw, _ := json.Marshal(profiles)
+	raw := must.Get(json.Marshal(profiles))
 	return r.setState(ctx, l.Manifest.ID, screenProfilesKey(screenID), raw, "", 0)
 }
 
@@ -383,7 +384,7 @@ func (r *Runner) signingKey(ctx context.Context) ([]byte, error) {
 		if _, err := rand.Read(fresh); err != nil {
 			return nil, err
 		}
-		encoded, _ := json.Marshal(hex.EncodeToString(fresh))
+		encoded := must.Get(json.Marshal(hex.EncodeToString(fresh)))
 		if _, err := r.claimState(ctx, screenOwner, screenKey, nil, encoded); err != nil {
 			return nil, err
 		}

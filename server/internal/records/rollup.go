@@ -275,12 +275,9 @@ func (s *Service) saveRollups(ctx context.Context, tx sqlq.Querier, schema meta.
 	if err != nil {
 		return err
 	}
-	encoded, err := jsonMarshal(sealed)
-	if err != nil {
-		return err
-	}
+	encoded := jsonMarshal(sealed)
 	if _, err := tx.ExecContext(ctx, `UPDATE records SET data = $1, updated_at = $2 WHERE id = $3`,
-		string(encoded), s.DB.Flavor.Time(time.Now()), s.DB.Flavor.ID(row.ID)); err != nil {
+		encoded, s.DB.Flavor.Time(time.Now()), s.DB.Flavor.ID(row.ID)); err != nil {
 		return err
 	}
 	if err := (SearchIndex{Flavor: s.DB.Flavor}).Record(ctx, tx, row.ID, schema, after); err != nil {

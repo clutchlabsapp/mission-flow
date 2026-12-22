@@ -86,8 +86,8 @@ func (d Dialect) ArrayContains(key, value string) (sqlq.Frag, error) {
 		return sqlq.Frag{}, err
 	}
 	if d.Flavor == db.Postgres {
-		encoded, _ := jsonMarshal([]string{value})
-		return sqlq.Text("(data -> '"+key+"') @> ?::jsonb", string(encoded)), nil
+		encoded := jsonMarshal([]string{value})
+		return sqlq.Text("(data -> '"+key+"') @> ?::jsonb", encoded), nil
 	}
 	return sqlq.Text("EXISTS (SELECT 1 FROM json_each(records.data, '$."+key+"') WHERE json_each.value = ?)", value), nil
 }

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Status is where an action is.
@@ -155,19 +156,13 @@ func (s Store) Create(ctx context.Context, a *Action) error {
 	now := s.now()
 	a.Status, a.CreatedAt, a.UpdatedAt, a.Version = Created, now, now, 1
 	a.Steps = []Step{{At: now, Status: Created}}
-	expected, err := json.Marshal(a.Expected)
-	if err != nil {
-		return err
-	}
-	steps, err := json.Marshal(a.Steps)
-	if err != nil {
-		return err
-	}
+	expected := must.Get(json.Marshal(a.Expected))
+	steps := must.Get(json.Marshal(a.Steps))
 	var expires any
 	if a.ExpiresAt != nil {
 		expires = s.DB.Time(*a.ExpiresAt)
 	}
-	_, err = s.DB.Write.ExecContext(ctx, `INSERT INTO plugin_actions (id, plugin_id, connection_id, account_id, kind,
+	_, err := s.DB.Write.ExecContext(ctx, `INSERT INTO plugin_actions (id, plugin_id, connection_id, account_id, kind,
 		status, expected, form_id, entry_id, form_version, code, steps, expires_at, version, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, $14, $14)`,
 		s.DB.ID(a.ID), a.PluginID, a.ConnectionID, a.AccountID, a.Kind, string(a.Status), string(expected),
@@ -276,16 +271,10 @@ func (s Store) Move(ctx context.Context, a *Action, c Change) error {
 			next.Steps = append(next.Steps[:1:1], next.Steps[len(next.Steps)-maxSteps+1:]...)
 		}
 	}
-	steps, err := json.Marshal(next.Steps)
-	if err != nil {
-		return err
-	}
+	steps := must.Get(json.Marshal(next.Steps))
 	var actual any
 	if next.Actual != nil {
-		raw, err := json.Marshal(next.Actual)
-		if err != nil {
-			return err
-		}
+		raw := must.Get(json.Marshal(next.Actual))
 		actual = string(raw)
 	}
 	result, err := s.DB.Write.ExecContext(ctx, `UPDATE plugin_actions SET status = $1, external_id = $2,

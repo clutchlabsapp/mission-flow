@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Group is a named set of people, and of other groups, that access rules
@@ -118,8 +119,8 @@ func SaveGroup(ctx context.Context, d *db.DB, g *Group) error {
 	if err := usersExist(ctx, d, g.Users); err != nil {
 		return err
 	}
-	users, _ := json.Marshal(g.Users)
-	groups, _ := json.Marshal(g.Groups)
+	users := must.Get(json.Marshal(g.Users))
+	groups := must.Get(json.Marshal(g.Groups))
 	now := d.Time(time.Now())
 	if g.ID == "" {
 		g.ID = db.NewID()
@@ -201,7 +202,7 @@ func DeleteGroup(ctx context.Context, d *db.DB, id string) error {
 		if len(kept) == len(other.Groups) {
 			continue
 		}
-		raw, _ := json.Marshal(kept)
+		raw := must.Get(json.Marshal(kept))
 		if _, err := tx.ExecContext(ctx, `UPDATE user_groups SET subgroups = $1 WHERE id = $2`, string(raw), d.ID(other.ID)); err != nil {
 			return err
 		}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // ViewVisibility is who besides its maker may open a view.
@@ -123,20 +124,14 @@ func SaveView(ctx context.Context, d *db.DB, v *SavedView) error {
 	}
 	defer tx.Rollback()
 	now := time.Now()
-	definition, err := json.Marshal(v.Definition)
-	if err != nil {
-		return err
-	}
+	definition := must.Get(json.Marshal(v.Definition))
 	// Profile ids are kept uppercase, as ids are everywhere, so they compare.
 	profileIDs := make([]string, len(v.VisibleToProfiles))
 	for i, profile := range v.VisibleToProfiles {
 		profileIDs[i] = strings.ToUpper(profile)
 	}
 	v.VisibleToProfiles = profileIDs
-	profiles, err := json.Marshal(v.VisibleToProfiles)
-	if err != nil {
-		return err
-	}
+	profiles := must.Get(json.Marshal(v.VisibleToProfiles))
 	v.ObjectAPIName = v.Definition.ObjectAPIName
 	if v.IsDefault {
 		if _, err := tx.ExecContext(ctx, `UPDATE views SET is_default = $1 WHERE object_api_name = $2`,

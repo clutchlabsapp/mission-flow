@@ -25,6 +25,7 @@ import (
 	_ "golang.org/x/image/webp"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/document"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 const (
@@ -105,14 +106,10 @@ type renderer struct {
 
 // Render draws doc as a PDF onto w.
 func Render(doc document.Document, w io.Writer) error {
-	r, err := newRenderer(doc)
-	if err != nil {
-		return err
-	}
-	return r.render(w)
+	return newRenderer(doc).render(w)
 }
 
-func newRenderer(doc document.Document) (*renderer, error) {
+func newRenderer(doc document.Document) *renderer {
 	if doc.Size.Width <= 0 || doc.Size.Height <= 0 {
 		doc.Size = document.Letter
 	}
@@ -120,9 +117,7 @@ func newRenderer(doc document.Document) (*renderer, error) {
 	gp.Start(gopdf.Config{Unit: gopdf.UnitPT, PageSize: gopdf.Rect{W: doc.Size.Width, H: doc.Size.Height}})
 	missing := gopdf.TtfOption{OnGlyphNotFoundSubstitute: func(rune) rune { return '?' }}
 	for family, data := range map[string][]byte{"regular": goregular.TTF, "bold": gobold.TTF, "italic": goitalic.TTF} {
-		if err := gp.AddTTFFontDataWithOption(family, data, missing); err != nil {
-			return nil, fmt.Errorf("loading the %s font: %w", family, err)
-		}
+		must.Do(gp.AddTTFFontDataWithOption(family, data, missing)) // the fonts are built in
 	}
 	return &renderer{
 		gp:     gp,
@@ -131,7 +126,7 @@ func newRenderer(doc document.Document) (*renderer, error) {
 		bottom: doc.Size.Height - margin,
 		left:   margin,
 		width:  doc.Size.Width - 2*margin,
-	}, nil
+	}
 }
 
 func (r *renderer) render(w io.Writer) error {
@@ -195,11 +190,8 @@ func (r *renderer) measure(f font, text string) float64 {
 		return 0
 	}
 	r.setFont(f)
-	w, err := r.gp.MeasureTextWidth(text)
-	if err != nil {
-		return 0
-	}
-	return w
+	// A character the font lacks counts as "?", so any text has a width.
+	return must.Get(r.gp.MeasureTextWidth(text))
 }
 
 // clean keeps text that prints: tabs become spaces, and other control
@@ -482,9 +474,7 @@ func picture(data []byte) (gopdf.ImageHolder, float64, float64, error) {
 			return nil, 0, 0, err
 		}
 		var out bytes.Buffer
-		if err := png.Encode(&out, decoded); err != nil {
-			return nil, 0, 0, err
-		}
+		must.Do(png.Encode(&out, decoded))
 		data = out.Bytes()
 	}
 	holder, err := gopdf.ImageHolderByBytes(data)

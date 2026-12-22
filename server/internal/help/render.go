@@ -11,6 +11,8 @@ import (
 	"github.com/yuin/goldmark/extension"
 	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/text"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // ImagePath is where the app serves help images, by name.
@@ -50,9 +52,7 @@ func Render(body, base string) string {
 		return ast.WalkContinue, nil
 	})
 	var out bytes.Buffer
-	if err := markdown.Renderer().Render(&out, source, doc); err != nil {
-		return ""
-	}
+	must.Do(markdown.Renderer().Render(&out, source, doc)) // only a failing writer stops it
 	return out.String()
 }
 

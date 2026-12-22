@@ -96,7 +96,7 @@ func NewSetup(c *cipher.Cipher, issuer, account string) (*Setup, error) {
 		return nil, err // too long for a QR code
 	}
 	var encoded bytes.Buffer
-	must.Get(0, png.Encode(&encoded, image))
+	must.Do(png.Encode(&encoded, image))
 	sealed, err := Seal(c, key.Secret())
 	if err != nil {
 		return nil, err

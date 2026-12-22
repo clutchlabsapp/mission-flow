@@ -251,11 +251,17 @@ export function evaluateExpr(expr: Expr, context: Context): Value {
         return truthy(evaluateExpr(expr.right, context))
       }
       const left = evaluateExpr(expr.left, context)
-      return applyBinary(expr.op, left, evaluateExpr(expr.right, context))
+      return finite(applyBinary(expr.op, left, evaluateExpr(expr.right, context)))
     }
     case 'call':
-      return callFunction(expr.name, expr.args, context)
+      return finite(callFunction(expr.name, expr.args, context))
   }
+}
+
+/** finite refuses an answer too large to be a number. */
+function finite(value: Value): Value {
+  if (typeof value === 'number' && !Number.isFinite(value)) throw typeError('the number is too large')
+  return value
 }
 
 /**

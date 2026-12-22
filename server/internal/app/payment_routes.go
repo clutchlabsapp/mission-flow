@@ -17,6 +17,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -86,7 +87,7 @@ func (a *App) paymentsOpen(ctx context.Context, pluginID string) error {
 
 // formVersion is a fingerprint of the form as it was when someone paid.
 func formVersion(f forms.Form) string {
-	raw, _ := json.Marshal(f.Definition)
+	raw := must.Get(json.Marshal(f.Definition))
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:8])
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // HomeLayouts are the column arrangements a home page can have. Each name
@@ -309,10 +310,7 @@ func SavePage(ctx context.Context, d *db.DB, p *Page) error {
 		}
 		layout, content = &p.Layout, p.Regions
 	}
-	raw, err := json.Marshal(content)
-	if err != nil {
-		return err
-	}
+	raw := must.Get(json.Marshal(content))
 	tx, err := d.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err

@@ -20,6 +20,8 @@ import (
 	"time"
 
 	"github.com/fastschema/qjs"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 //go:embed quickjs.wasm
@@ -40,15 +42,9 @@ const (
 )
 
 var (
-	capped     []byte
-	cappedErr  error
-	cappedOnce sync.Once
+	// wasm is the interpreter, which is built in, with its memory capped.
+	wasm = sync.OnceValue(func() []byte { return must.Get(capMemory(quickjsWasm, MemoryPages)) })
 )
-
-func wasm() ([]byte, error) {
-	cappedOnce.Do(func() { capped, cappedErr = capMemory(quickjsWasm, MemoryPages) })
-	return capped, cappedErr
-}
 
 // Host is a function the plugin may call. It receives the arguments as a
 // JSON array and returns anything that encodes to JSON. An error becomes an
@@ -139,7 +135,7 @@ var invoke = strings.ReplaceAll(`(async (name, args) => {
 
 // Run makes the call in a new interpreter, which is thrown away after.
 func Run(ctx context.Context, call Call) (result Result, err error) {
-	code, err := wasm()
+	args, err := json.Marshal(orEmpty(call.Args))
 	if err != nil {
 		return result, err
 	}
@@ -170,7 +166,7 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 		CloseOnContextDone: true,
 		MemoryLimit:        48 << 20,
 		MaxStackSize:       1 << 20,
-		QuickJSWasmBytes:   code,
+		QuickJSWasmBytes:   wasm(),
 		Stdout:             io.Discard,
 		Stderr:             io.Discard,
 	})
@@ -218,20 +214,14 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 		return this.Context().NewString(string(encoded)), nil
 	})
 
-	if _, err := js.Eval("prelude.js", qjs.Code(prelude)); err != nil {
-		return result, err
-	}
+	must.Get(js.Eval("prelude.js", qjs.Code(prelude)))
 	if _, err := js.Eval("plugin.js", qjs.Code(call.Bundle)); err != nil {
 		return result, failure(err)
 	}
-	args, err := json.Marshal(orEmpty(call.Args))
-	if err != nil {
-		return result, err
-	}
 	// The name and arguments go in as JSON string literals, which are
 	// valid JavaScript and cannot break out of the call.
-	name, _ := json.Marshal(call.Function)
-	quoted, _ := json.Marshal(string(args))
+	name := must.Get(json.Marshal(call.Function))
+	quoted := must.Get(json.Marshal(string(args)))
 	promise, err := js.Eval("invoke.js", qjs.Code(invoke+"("+string(name)+", "+string(quoted)+")"))
 	if err != nil {
 		return result, failure(err)

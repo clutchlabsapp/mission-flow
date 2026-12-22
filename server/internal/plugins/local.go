@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // BuiltinScheme starts the address of a plugin that comes with
@@ -107,7 +108,7 @@ func (i Installer) update(ctx context.Context, release Release) (Installed, erro
 	if len(p.Objects) > 0 || len(release.Manifest.Setup.Objects) > 0 {
 		return *p, api.Fail(http.StatusConflict, p.Name+" adds objects, so it can't be updated in place")
 	}
-	manifest, _ := json.Marshal(release.Manifest)
+	manifest := must.Get(json.Marshal(release.Manifest))
 	now := time.Now()
 	if _, err := i.DB.Write.ExecContext(ctx, `UPDATE plugins SET name = $2, version = $3, tag = $4, commit_hash = $5,
 		manifest = $6, updated_at = $7 WHERE plugin_id = $1`, p.PluginID, release.Manifest.Name, release.Manifest.Version,

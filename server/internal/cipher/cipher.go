@@ -157,10 +157,7 @@ func (c *Cipher) Seal(value any, object, field string) (any, error) {
 	if !c.IsConfigured() {
 		return nil, ErrNoKey
 	}
-	plain, err := json.Marshal(value)
-	if err != nil {
-		return nil, err
-	}
+	plain := must.Get(json.Marshal(value))
 	nonce := make([]byte, c.Current.aead.NonceSize())
 	rand.Read(nonce)
 	sealed := c.Current.aead.Seal(nonce, nonce, plain, []byte(object+"."+field))

@@ -84,11 +84,20 @@ func EvaluateExpr(expr Expr, context Context) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return applyBinary(e.op, left, right)
+		return finite(applyBinary(e.op, left, right))
 	case call:
-		return callFunction(e.name, e.args, context)
+		return finite(callFunction(e.name, e.args, context))
 	}
 	return nil, syntaxError("unknown expression")
+}
+
+// finite refuses an answer too large to be a number, which could not be
+// saved or sent.
+func finite(value any, err error) (any, error) {
+	if n, ok := value.(float64); ok && (math.IsNaN(n) || math.IsInf(n, 0)) {
+		return nil, typeError("the number is too large")
+	}
+	return value, err
 }
 
 // Truthy is how a value reads as a condition: booleans and yes/no words as

@@ -343,13 +343,10 @@ func (s *Service) link(ctx context.Context, tx *db.Tx, schema meta.ObjectSchema,
 // fileEvent tells the event feed a file came or went. It names the file,
 // never its bytes.
 func (s *Service) fileEvent(ctx context.Context, tx *db.Tx, kind string, schema meta.ObjectSchema, row Stored, file StoredFile) error {
-	data, err := jsonMarshal(map[string]any{
+	data := jsonMarshal(map[string]any{
 		"filename": file.Filename, "contentType": file.ContentType, "size": file.Size,
 		"sha256": file.SHA256, "fileId": file.ID,
 	})
-	if err != nil {
-		return err
-	}
 	actor := s.Caller.Actor()
 	var actorID, ownerID any
 	if actor.ID != nil {
@@ -358,11 +355,11 @@ func (s *Service) fileEvent(ctx context.Context, tx *db.Tx, kind string, schema 
 	if row.OwnerID != nil {
 		ownerID = s.DB.Flavor.ID(*row.OwnerID)
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO events
+	_, err := tx.ExecContext(ctx, `INSERT INTO events
 		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, via_plugin)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 		s.DB.Flavor.Time(time.Now()), schema.APIName, kind, s.DB.Flavor.ID(row.ID),
-		string(actor.Kind), actorID, ownerID, string(data), actor.Via)
+		string(actor.Kind), actorID, ownerID, data, actor.Via)
 	return err
 }
 

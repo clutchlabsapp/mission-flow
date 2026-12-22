@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
 
 // Profile is a named permission set that users are given.
@@ -100,18 +101,15 @@ func SaveProfile(ctx context.Context, d *db.DB, p *Profile) error {
 	if clash > 0 {
 		return ErrProfileNameTaken
 	}
-	encoded, err := json.Marshal(p.Permissions)
-	if err != nil {
-		return err
-	}
+	encoded := must.Get(json.Marshal(p.Permissions))
 	now := d.Time(time.Now())
 	if p.ID == "" {
 		p.ID = db.NewID()
-		_, err = d.Write.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, require_mfa, created_at, updated_at)
+		_, err := d.Write.ExecContext(ctx, `INSERT INTO profiles (id, name, description, permissions, require_mfa, created_at, updated_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $6)`, d.ID(p.ID), p.Name, p.Description, string(encoded), p.RequireMFA, now)
 		return err
 	}
-	_, err = d.Write.ExecContext(ctx, `UPDATE profiles SET name = $1, description = $2, permissions = $3, require_mfa = $4, updated_at = $5
+	_, err := d.Write.ExecContext(ctx, `UPDATE profiles SET name = $1, description = $2, permissions = $3, require_mfa = $4, updated_at = $5
 		WHERE id = $6`, p.Name, p.Description, string(encoded), p.RequireMFA, now, d.ID(p.ID))
 	return err
 }
