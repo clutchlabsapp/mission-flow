@@ -293,7 +293,13 @@ func (a *App) submitForm(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
-	data, err := forms.Answers(f.Definition, input.Values, input.Prefill, a.formRecords(r.Context(), auth.From(r)))
+	lookUp, lookUpFailed := a.formRecords(r.Context(), auth.From(r))
+	data, err := forms.Answers(f.Definition, input.Values, input.Prefill, lookUp)
+	// A record that couldn't be read counts as blank in a formula, which
+	// could make a total wrong, so the entry is not taken.
+	if failed := lookUpFailed(); failed != nil {
+		return nil, failed
+	}
 	if err != nil {
 		return nil, err
 	}

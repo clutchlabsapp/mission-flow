@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"strings"
 	"sync"
@@ -62,6 +63,24 @@ func (s *shop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// remember makes replays leave the shop's orders as they were.
+func (s *shop) remember(t *testing.T) {
+	aroundReplays = func() func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		before := map[string]map[string]string{}
+		for id, order := range s.orders {
+			before[id] = maps.Clone(order)
+		}
+		return func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			s.orders = before
+		}
+	}
+	t.Cleanup(func() { aroundReplays = nil })
+}
+
 func (s *shop) pay(id, amount string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -74,6 +93,7 @@ func TestAFormTakesAPaymentBeforeItConfirms(t *testing.T) {
 	seedAda(t, a, "x")
 	admin := &auth.Context{UserID: adaID, IsAdmin: true}
 	processor := &shop{orders: map[string]map[string]string{}}
+	processor.remember(t)
 	installShop(t, a, shopPaymentLogic, processor)
 	c, _ := connections.Candidate(shopManifest.Connections[0], "shop", nil, map[string]string{"key": "k-1", "mode": "sandbox"})
 	c.AccountID = "ACC1"
@@ -193,6 +213,7 @@ func TestAPaymentThatDoesntMatchTellsTheAdministrators(t *testing.T) {
 	a.DB.Write.Exec(`UPDATE users SET is_admin = $1`, true)
 	admin := &auth.Context{UserID: adaID, IsAdmin: true}
 	processor := &shop{orders: map[string]map[string]string{}}
+	processor.remember(t)
 	installShop(t, a, shopPaymentLogic, processor)
 	c, _ := connections.Candidate(shopManifest.Connections[0], "shop", nil, map[string]string{"key": "k-1", "mode": "sandbox"})
 	c.AccountID = "ACC1"
@@ -228,6 +249,7 @@ func TestACalculatedTotalIsChargedAndZeroIsFree(t *testing.T) {
 	seedAda(t, a, "x")
 	admin := &auth.Context{UserID: adaID, IsAdmin: true}
 	processor := &shop{orders: map[string]map[string]string{}}
+	processor.remember(t)
 	installShop(t, a, shopPaymentLogic, processor)
 	c, _ := connections.Candidate(shopManifest.Connections[0], "shop", nil, map[string]string{"key": "k-1", "mode": "sandbox"})
 	c.AccountID = "ACC1"

@@ -20,9 +20,9 @@ import (
 // related lists on a record's page and the typeahead behind lookup fields.
 func (a *App) recordRoutes(router *api.Router) {
 	router.Handle("GET /api/records/{object}", a.listRecords)
-	router.Handle("POST /api/records/{object}", a.together((*App).createRecord))
+	router.Handle("POST /api/records/{object}", a.createRecord)
 	router.Handle("GET /api/records/{object}/{id}", a.getRecord)
-	router.Handle("PATCH /api/records/{object}/{id}", a.together((*App).updateRecord))
+	router.Handle("PATCH /api/records/{object}/{id}", a.updateRecord)
 	router.Handle("DELETE /api/records/{object}/{id}", a.deleteRecord)
 	router.Handle("GET /api/records/{object}/{id}/related", a.relatedRecords)
 	router.Handle("GET /api/lookup/{object}", a.lookup)

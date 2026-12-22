@@ -155,13 +155,16 @@ func (a *App) findChoices(ctx context.Context, viewer *auth.Context, definition 
 	if reader == nil {
 		return lookupReply{Choices: []lookupChoice{}}, nil
 	}
-	read := a.formRecords(ctx, viewer)
+	read, readFailed := a.formRecords(ctx, viewer)
 	values := forms.Values(definition, input.Values, input.Prefill, read)
 	var row map[string]any
 	if p.In != nil {
 		row = forms.RowValues(definition, input.Values, input.Prefill, read, p.In.APIName, input.Row)
 	}
 	filters, logic := p.Query(values, row)
+	if failed := readFailed(); failed != nil {
+		return lookupReply{}, failed
+	}
 	if input.ID != "" {
 		if _, err := uuid.Parse(input.ID); err != nil {
 			return lookupReply{Choices: []lookupChoice{}}, nil
@@ -196,9 +199,11 @@ func (a *App) findChoices(ctx context.Context, viewer *auth.Context, definition 
 // formRecords reads, as the system, the records a form's lookups picked,
 // for what they let its formulas read. A record that cannot be read, or
 // that viewer may not see, reads as none; a submission naming it is
-// refused by checkLookups anyway.
-func (a *App) formRecords(ctx context.Context, viewer *auth.Context) forms.Records {
+// refused by checkLookups anyway. The second function says whether reading
+// any of them went wrong, which must not pass for a blank answer.
+func (a *App) formRecords(ctx context.Context, viewer *auth.Context) (forms.Records, func() error) {
 	all := a.lookupReader()
+	var failed error
 	var schemas map[string]meta.ObjectSchema
 	return func(object, id string) map[string]any {
 		if _, err := uuid.Parse(id); err != nil {
@@ -207,6 +212,7 @@ func (a *App) formRecords(ctx context.Context, viewer *auth.Context) forms.Recor
 		if schemas == nil {
 			found, err := all.Schemas(ctx)
 			if err != nil {
+				failed = err
 				return nil
 			}
 			schemas = found
@@ -221,10 +227,13 @@ func (a *App) formRecords(ctx context.Context, viewer *auth.Context) forms.Recor
 		}
 		record, err := reader.Get(ctx, schema, id)
 		if err != nil {
+			if !api.IsAbort(err) {
+				failed = err
+			}
 			return nil
 		}
 		return record.Data
-	}
+	}, func() error { return failed }
 }
 
 // choiceLabel is the record as the form shows it: its chosen fields, as
@@ -340,8 +349,11 @@ func (a *App) lookupLabels(ctx context.Context, caller *auth.Context, f forms.Fo
 	service := a.newRecordService(caller)
 	for _, p := range f.Definition.Pickers() {
 		schema, err := a.lookupSchema(ctx, p)
-		if err != nil {
+		if api.IsAbort(err) {
 			continue
+		}
+		if err != nil {
+			return nil, err
 		}
 		for _, e := range entries {
 			for _, c := range picks(p, e.Data) {
@@ -349,8 +361,11 @@ func (a *App) lookupLabels(ctx context.Context, caller *auth.Context, f forms.Fo
 					continue
 				}
 				record, err := service.Get(ctx, schema, c.id)
-				if err != nil {
+				if api.IsAbort(err) {
 					continue
+				}
+				if err != nil {
+					return nil, err
 				}
 				labels[c.id] = meta.DisplayString(record.Data[schema.NameField])
 			}

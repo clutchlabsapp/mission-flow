@@ -125,6 +125,10 @@ func (s *Service) Comments(ctx context.Context, schema meta.ObjectSchema, record
 // PostComment adds a comment to a record the caller can read. Every
 // mention must name a record the caller can read too.
 func (s *Service) PostComment(ctx context.Context, schema meta.ObjectSchema, recordID, body string) (Comment, error) {
+	return together(ctx, s, func(s *Service) (Comment, error) { return s.postComment(ctx, schema, recordID, body) })
+}
+
+func (s *Service) postComment(ctx context.Context, schema meta.ObjectSchema, recordID, body string) (Comment, error) {
 	record, err := s.Get(ctx, schema, recordID)
 	if err != nil {
 		return Comment{}, err

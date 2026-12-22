@@ -9,7 +9,7 @@ import (
 // The comment feed on a record.
 func (a *App) commentRoutes(router *api.Router) {
 	router.Handle("GET /api/records/{object}/{id}/comments", a.listComments)
-	router.Handle("POST /api/records/{object}/{id}/comments", a.together((*App).postComment))
+	router.Handle("POST /api/records/{object}/{id}/comments", a.postComment)
 	router.Handle("DELETE /api/records/{object}/{id}/comments/{commentId}", a.deleteComment)
 }
 

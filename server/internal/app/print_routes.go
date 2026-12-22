@@ -10,7 +10,6 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
-	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/document"
 	"github.com/clutchlabsapp/mission-flow/server/internal/document/pdf"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
@@ -153,14 +152,8 @@ func (a *App) saveEntryPDF(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var attached records.Attached
-	err = a.DB.InTx(r.Context(), func(d *db.DB) error {
-		service := a.newRecordService(caller)
-		service.DB = d
-		attached, err = service.Attach(r.Context(), *schema, input.RecordID,
-			records.Upload{Bytes: data, Filename: entryFilename(*f, *e), DeclaredType: "application/pdf"})
-		return err
-	})
+	attached, err := a.newRecordService(caller).Attach(r.Context(), *schema, input.RecordID,
+		records.Upload{Bytes: data, Filename: entryFilename(*f, *e), DeclaredType: "application/pdf"})
 	if err != nil {
 		return nil, err
 	}

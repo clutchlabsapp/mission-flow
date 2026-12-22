@@ -78,6 +78,10 @@ type Attached struct {
 // orphan nobody can read or delete. The same file twice on one record is
 // one attachment.
 func (s *Service) Attach(ctx context.Context, schema meta.ObjectSchema, recordID string, upload Upload) (Attached, error) {
+	return together(ctx, s, func(s *Service) (Attached, error) { return s.attach(ctx, schema, recordID, upload) })
+}
+
+func (s *Service) attach(ctx context.Context, schema meta.ObjectSchema, recordID string, upload Upload) (Attached, error) {
 	if len(upload.Bytes) == 0 {
 		return Attached{}, api.Fail(http.StatusBadRequest, "The file is empty")
 	}

@@ -59,16 +59,36 @@ func (s *Service) writable(schema meta.ObjectSchema, input meta.Data) meta.Data 
 // Create saves a new record and returns it as the caller sees it. Only an
 // administrator may give it an owner other than themselves.
 func (s *Service) Create(ctx context.Context, schema meta.ObjectSchema, input meta.Data, ownerID *string) (Record, error) {
-	var id string
-	err := s.Write(ctx, "create on "+schema.APIName, func(tx *db.Tx) error {
+	return together(ctx, s, func(s *Service) (Record, error) {
+		var id string
+		err := s.Write(ctx, "create on "+schema.APIName, func(tx *db.Tx) error {
+			var err error
+			id, err = s.CreateIn(ctx, tx, schema, input, ownerID)
+			return err
+		})
+		if err != nil {
+			return Record{}, err
+		}
+		return s.Get(ctx, schema, id)
+	})
+}
+
+// together makes a save and reading it back one action: were only the
+// reading to fail, the caller would think nothing was saved and save again.
+func together[T any](ctx context.Context, s *Service, action func(s *Service) (T, error)) (T, error) {
+	var result T
+	err := s.DB.InTx(ctx, func(d *db.DB) error {
+		inside := *s
+		inside.DB = d
 		var err error
-		id, err = s.CreateIn(ctx, tx, schema, input, ownerID)
+		result, err = action(&inside)
 		return err
 	})
 	if err != nil {
-		return Record{}, err
+		var none T
+		return none, err
 	}
-	return s.Get(ctx, schema, id)
+	return result, nil
 }
 
 // CreateIn is Create inside a transaction the caller runs, returning the
@@ -128,13 +148,15 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 // Update changes the fields given and leaves the rest. An administrator or
 // a modifyAll holder may also reassign the record.
 func (s *Service) Update(ctx context.Context, schema meta.ObjectSchema, id string, input meta.Data, ownerID *string) (Record, error) {
-	err := s.Write(ctx, "save on "+schema.APIName, func(tx *db.Tx) error {
-		return s.UpdateIn(ctx, tx, schema, id, input, ownerID)
+	return together(ctx, s, func(s *Service) (Record, error) {
+		err := s.Write(ctx, "save on "+schema.APIName, func(tx *db.Tx) error {
+			return s.UpdateIn(ctx, tx, schema, id, input, ownerID)
+		})
+		if err != nil {
+			return Record{}, err
+		}
+		return s.Get(ctx, schema, id)
 	})
-	if err != nil {
-		return Record{}, err
-	}
-	return s.Get(ctx, schema, id)
 }
 
 // UpdateIn is Update inside a transaction the caller runs.

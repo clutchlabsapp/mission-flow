@@ -7,7 +7,10 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -28,10 +31,21 @@ var swept = map[string]bool{}
 // holdReplays is for a test whose stand-ins count what they are asked.
 var holdReplays bool
 
+// aroundReplays, when a test sets it, notes what its stand-ins remember and
+// returns a function that puts it back after a request's replays.
+var aroundReplays func() (restore func())
+
 // bestEffort is what any request may carry on without: an audit entry,
 // whose failure is logged instead; indexes, which only make searches
 // faster; and clearing out expired sessions, which are refused anyway.
 var bestEffort = []string{"DELETE FROM user_sessions WHERE expires_at", "INTO audit_log", "CREATE INDEX", "DROP INDEX", "FROM sqlite_master"}
+
+// mayLog is what a request may log and carry on without, once the thing it
+// was asked to do is saved.
+var mayLog = []string{
+	"form confirmation not sent", "form confirmation not queued", "form confirmation's PDF not made",
+	"payment's form not found", "payment check on return failed",
+}
 
 // mayCarryOn is what one route may carry on without, and why.
 var mayCarryOn = map[string][]string{
@@ -42,8 +56,16 @@ var mayCarryOn = map[string][]string{
 	// keys: the replays share a payment service that has already refunded, and
 	// asking it settles a refund that seemed to fail.
 	"POST /api/entry-forms/{id}/entries/{entry}/payments/{action}/refund": {"FROM forms", "FROM plugin_connections"},
+	// Someone coming back from paying is sent on to their form. What the
+	// return couldn't check or send, the scheduled check does or the log says.
+	"GET /api/forms/{slug}/payments/{action}/return": {""},
 	// Each row's failure is in the result.
 	"POST /api/admin/import/{object}/run": {""},
+	// One damaged entry is listed without its details, not the whole log lost.
+	"GET /api/admin/audit":    {"FROM audit_log a"},
+	"GET /api/admin/overview": {"FROM audit_log a"},
+	// A saved catalog that can't be read is downloaded again.
+	"GET /api/admin/plugin-catalog": {"SELECT value FROM plugin_state"},
 }
 
 // mayKeep is what a failed request may still change.
@@ -79,16 +101,15 @@ func replay(t *testing.T, a *App, r *http.Request, handler func(a *App) http.Han
 	if r.Body != nil {
 		body, _ = io.ReadAll(r.Body)
 	}
-	var route string
-	send := func(a *App) *httptest.ResponseRecorder {
+	send := func(a *App, r *http.Request, body []byte) (*httptest.ResponseRecorder, string) {
 		again := r.Clone(r.Context())
 		again.Body = io.NopCloser(bytes.NewReader(body))
 		w := httptest.NewRecorder()
 		handler(a).ServeHTTP(w, again)
-		if route = again.Pattern; route == "" {
-			route = r.Method + " " + r.URL.Path
+		if again.Pattern == "" {
+			return w, r.Method + " " + r.URL.Path
 		}
-		return w
+		return w, again.Pattern
 	}
 	kind := "nobody"
 	if len(r.Cookies()) > 0 || r.Header.Get("Authorization") != "" {
@@ -98,26 +119,118 @@ func replay(t *testing.T, a *App, r *http.Request, handler func(a *App) http.Han
 		kind = map[bool]string{true: "administrator", false: "user"}[caller.IsAdmin]
 	}
 	before := dbtest.Take(t, a.DB)
-	w := send(a)
-	if w.Code >= 300 || holdReplays || swept[route+" "+kind] {
+	w, route := send(a, r, body)
+	if w.Code >= 400 || holdReplays || strings.Contains(w.Body.String(), `"isError":true`) {
 		return w
 	}
+	first := !swept[route+" "+kind]
 	swept[route+" "+kind] = true
 	options := dbtest.SweepOptions{Name: route + " as " + kind, MaySwallow: append(bestEffort, mayCarryOn[route]...),
-		MayKeep: append([]string{"plugin_logs"}, mayKeep[route]...)}
-	before.Sweep(t, options, func(d *db.DB) dbtest.Outcome {
-		log := &bytes.Buffer{}
-		got := send(a.onDatabase(d, log))
-		outcome := dbtest.Outcome{Failed: got.Code >= 400}
+		Parallel: true, MayKeep: append([]string{"plugin_logs"}, mayKeep[route]...)}
+	work := func(d *db.DB) dbtest.Outcome {
+		log := &lockedBuffer{}
+		got, _ := send(a.onDatabase(d, log), r, body)
+		said := got.Body.String()
+		outcome := dbtest.Outcome{
+			// An MCP tool's failure is a result that says so.
+			Failed: got.Code >= 400 || strings.Contains(said, `"isError":true`),
+			Partly: strings.Contains(said, "Your entry was saved, but"),
+			Noted: slices.ContainsFunc(mayLog, func(message string) bool {
+				return strings.Contains(log.String(), message)
+			}),
+		}
 		switch {
 		case strings.Contains(log.String(), "msg=panic"):
 			outcome.Problem = "it panicked: " + log.String()
-		case outcome.Failed && got.Code < 500:
+		case got.Code >= 400 && got.Code < 500:
 			outcome.Problem = "answered " + http.StatusText(got.Code) + ", as if the caller were at fault: " + got.Body.String()
 		}
 		return outcome
-	})
+	}
+	if aroundReplays != nil {
+		defer aroundReplays()()
+	}
+	if first {
+		refuses(t, a, before, options, route, r, body, send)
+		before.Sweep(t, options, work)
+	} else {
+		before.SweepNew(t, options, work)
+	}
 	return w
+}
+
+// lockedBuffer is a log that background work may write to as well.
+type lockedBuffer struct {
+	mu   sync.Mutex
+	text bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.text.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.text.String()
+}
+
+var anID = regexp.MustCompile(`[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}`)
+
+type sender func(a *App, r *http.Request, body []byte) (*httptest.ResponseRecorder, string)
+
+// refuses sends a request that worked again with something wrong with it:
+// a broken body, ids that name nothing, or someone without permission. Each
+// must be turned down as the caller's mistake, never a server error, and
+// change nothing.
+func refuses(t *testing.T, a *App, before *dbtest.Snapshot, options dbtest.SweepOptions, route string,
+	r *http.Request, body []byte, send sender) {
+	t.Helper()
+	name := options.Name
+	try := func(what string, must bool, r *http.Request, body []byte) {
+		t.Helper()
+		options.Name = name + ", " + what
+		before.Refuses(t, options, func(d *db.DB) dbtest.Outcome {
+			log := &lockedBuffer{}
+			got, _ := send(a.onDatabase(d, log), r, body)
+			outcome := dbtest.Outcome{Failed: got.Code >= 400}
+			if got.Code >= 500 || strings.Contains(log.String(), "msg=panic") {
+				outcome.Problem = "answered " + got.Body.String() + log.String()
+			} else if must && !outcome.Failed {
+				outcome.Problem = "was accepted: " + got.Body.String()
+			}
+			return outcome
+		})
+	}
+	if len(body) > 0 {
+		try("broken body", !mayIgnoreBody[route], r, body[:len(body)-1])
+		try("body of another type", false, r, []byte("[7]"))
+	}
+	if r.Method != http.MethodGet {
+		try("no body", false, r, nil)
+	}
+	for _, at := range anID.FindAllStringIndex(r.URL.Path, -1) {
+		for what, id := range map[string]string{"unknown id": "00000000-0000-4000-8000-000000000001", "nonsense id": "nonsense"} {
+			other := r.Clone(r.Context())
+			other.URL.Path = r.URL.Path[:at[0]] + id + r.URL.Path[at[1]:]
+			try(what, false, other, body)
+		}
+	}
+	signedOut := r.Clone(auth.With(r, nil).Context())
+	signedOut.Header.Del("Cookie")
+	signedOut.Header.Del("Authorization")
+	try("signed out", false, signedOut, body)
+	if auth.From(r) != nil {
+		try("someone with no permissions", false, auth.With(r, &auth.Context{UserID: "00000000-0000-4000-8000-000000000002", Name: "Nobody"}), body)
+	}
+}
+
+// mayIgnoreBody is routes that don't read what they are sent.
+var mayIgnoreBody = map[string]bool{
+	"POST /api/admin/recycle-bin/{id}/restore": true,
+	"POST /api/views/{id}/exported":            true,
 }
 
 // onDatabase is the same app over another database, with its own memory.
