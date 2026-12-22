@@ -337,7 +337,11 @@ func (a *App) previewHelp(r *http.Request) (any, error) {
 	}
 	base := help.BaseOf("", input.Slug)
 	if input.PageID != "" {
-		if p, err := help.ByID(r.Context(), a.DB, input.PageID); err == nil && p != nil {
+		p, err := help.ByID(r.Context(), a.DB, input.PageID)
+		if err != nil {
+			return nil, err
+		}
+		if p != nil {
 			base = help.BaseOf(p.Source, input.Slug)
 		}
 	}

@@ -191,6 +191,10 @@ func TestSMTPSendsWithASignIn(t *testing.T) {
 	if _, err := signIns.AccessToken(ctx, revoked); err != ErrSignInExpired {
 		t.Errorf("a withdrawn sign-in: %v", err)
 	}
+	var permanent PermanentError
+	if err := sender.Send(ctx, revoked, message()); !errors.As(err, &permanent) {
+		t.Errorf("sending with a withdrawn sign-in: %v", err)
+	}
 }
 
 func TestSignedInAs(t *testing.T) {

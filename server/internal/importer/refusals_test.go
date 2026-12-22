@@ -2,6 +2,7 @@ package importer
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -20,7 +21,18 @@ func TestMoreImportsAreRefused(t *testing.T) {
 	_, err := ReadFile(nil)
 	want(err, "no rows")
 
-	service, _ := setup(t)
+	service, schemas := setup(t)
+	for range 2 {
+		if _, err := service.Create(context.Background(), schemas["company"], meta.Data{"name": "Acme"}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	name := "name"
+	result, err := (Importer{Service: service, Schema: schemas["company"]}).Run(context.Background(), [][]string{{"Acme"}},
+		Mapping{Columns: map[int]string{0: "name"}, MatchField: &name}, false)
+	if err != nil || !strings.Contains(fmt.Sprintf("%+v", result), "matches more than one record") {
+		t.Errorf("two matches: %+v %v", result, err)
+	}
 	secret := meta.ObjectSchema{APIName: "person", LabelPlural: "People", Fields: []meta.FieldDef{
 		{APIName: "code", Label: "Code", Type: meta.TypeText, Encrypted: true}}}
 	im := Importer{Service: service, Schema: secret}

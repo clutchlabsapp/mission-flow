@@ -12,7 +12,6 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -112,6 +111,14 @@ const prelude = `(() => {
   Object.defineProperty(globalThis, "__mf", { value: Object.freeze({ call }), enumerable: false });
 })();`
 
+// stopped says why the interpreter panicked.
+func stopped(ctx context.Context, limit time.Duration, why any) error {
+	if ctx.Err() != nil {
+		return &Error{Message: fmt.Sprintf("The plugin took longer than %s", limit)}
+	}
+	return &Error{Message: fmt.Sprintf("The plugin stopped: %v", why)}
+}
+
 // Validation is the key of the result a call gives when the plugin threw
 // the kit's ValidationError: its value is the list of field errors.
 const Validation = "$validation"
@@ -150,11 +157,7 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 	// interpreter; anything else that panics is reported the same way.
 	defer func() {
 		if r := recover(); r != nil {
-			if ctx.Err() != nil {
-				err = &Error{Message: fmt.Sprintf("The plugin took longer than %s", limit)}
-			} else {
-				err = &Error{Message: fmt.Sprintf("The plugin stopped: %v", r)}
-			}
+			err = stopped(ctx, limit, r)
 		}
 	}()
 
@@ -188,10 +191,7 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 		return this.Context().NewUndefined(), nil
 	})
 	js.SetFunc("__mf_host", func(this *qjs.This) (*qjs.Value, error) {
-		args := this.Args()
-		if len(args) != 2 {
-			return nil, errors.New("bad host call")
-		}
+		args := this.Args() // two, from the prelude above
 		name := args[0].String()
 		host, ok := call.Hosts[name]
 		if !ok {

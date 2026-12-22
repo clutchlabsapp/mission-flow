@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/app"
+	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
@@ -29,5 +32,18 @@ func TestUpkeepPrunesOldEvents(t *testing.T) {
 	d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM events`).Scan(&n)
 	if n != 0 {
 		t.Fatal("the old event was not pruned")
+	}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	s := scheduler(&Prepared{DB: d, Config: config.Config{EventRetentionDays: 7}}, app.New(config.Config{}, d, &cipher.Cipher{}, log))
+	list, err := s.Sources[0](ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, job := range list {
+		if job.ID == upkeepJob {
+			if err := job.Run(ctx); err != nil {
+				t.Error(err)
+			}
+		}
 	}
 }

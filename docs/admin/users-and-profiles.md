@@ -87,7 +87,7 @@ profiles can share. See [Sidebars](sidebars.md).
 
 | Action | Notes |
 | --- | --- |
-| New User | Email, name, password (at least 10 characters), and profile. Choose **Admin** to make them an administrator |
+| New User | Email, name, password (10 to 72 characters), and profile. Choose **Admin** to make them an administrator |
 | Change profile | Takes effect right away. Moving someone onto a profile that requires two-step sign-in signs them out if they haven't set it up |
 | Active | Unchecking signs the user out and blocks sign-in |
 | Reset password | Sets a new one and signs the user out of every session |

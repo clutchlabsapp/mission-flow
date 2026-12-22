@@ -14,6 +14,11 @@ func TestMoreAccountsAndMessagesAreRefused(t *testing.T) {
 		t.Errorf("no name: %v", err)
 	}
 	account = smtpAccount()
+	account.Provider = ""
+	if err := account.Check(); err == nil || !strings.Contains(err.Error(), "a provider") {
+		t.Errorf("no provider: %v", err)
+	}
+	account = smtpAccount()
 	account.Settings.Port = 70000
 	if err := account.Check(); err == nil || !strings.Contains(err.Error(), "port") {
 		t.Errorf("port: %v", err)

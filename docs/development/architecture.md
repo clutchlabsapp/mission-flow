@@ -664,10 +664,19 @@ draws a plugin's screen must not be, because nothing else can write meanwhile.
 of a database, failing its first database call, then its second, and so on.
 Each run must report the failure, change nothing, not panic, and give back
 its connections. In `internal/app`, the tests' `serve` does this for every
-request that succeeds, once per route and kind of caller, so a new route's
-test covers its failures too. What may fail quietly is listed with its reason
+request, once per route and kind of caller, so a new route's test covers its
+failures too. A request that is refused is replayed as well, because a failure
+must not turn into a different refusal. What may fail quietly is listed with its reason
 in `faults_test.go`. Background jobs may save part of their work, so their
 sweeps check that the next run finishes it.
+
+Every error the server passes on, and every request or setting it refuses, has
+a test, apart from the desktop app's window and what the test helpers
+themselves report. Add one with each new error. Most packages keep them in
+`failures_test.go` (something broke) and `refusals_test.go` (the input was
+wrong). For an error that can't happen, such as encoding a list of strings,
+use `must.Do` or `must.Get`, which panic, instead of a branch no test can
+reach.
 
 Sweeps run on SQLite only. To run the other tests on Postgres, set
 `TEST_DATABASE_URL`.

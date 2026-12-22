@@ -16,6 +16,17 @@ you upgrade.
   and a refund that went through but couldn't be saved can be tried again.
 - Fixed: email whose result couldn't be saved is sent again after 10 minutes,
   not only after a restart.
+- Fixed: an import could count one row as both imported and failed, and a
+  sign-in that failed could still use up its two-step code or recovery code.
+- Fixed: a form's formulas treated a record that couldn't be read as blank,
+  and an answer too large for a number became infinity. Both now say so.
+- Fixed: a password over 72 characters is refused with the reason, instead of
+  a server error. Accented letters count as two or more.
+- Fixed: changing the encryption key stops at a value it can't read, instead
+  of skipping it, and saves everything or nothing.
+- Fixed in the desktop app: a restore that fails always leaves your data where
+  it was, an empty key file no longer means running without encryption, and a
+  backup folder that can't be used doesn't replace the one that works.
 - Versions are now dates, such as v2026.12.21, instead of 0.1.0. A plugin's
   `minMissionFlowVersion` is written the same way.
 - Browse plugins: Setup › Plugins lists plugins from a public catalog, with

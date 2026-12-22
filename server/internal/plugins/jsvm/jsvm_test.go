@@ -228,6 +228,17 @@ func TestAnythingOddIsAnErrorNotACrash(t *testing.T) {
 	}
 }
 
+func TestAHostThatPanicsIsAnError(t *testing.T) {
+	_, err := run(t, `globalThis.__plugin = { x: () => __mf.call("boom") }`, "x", nil,
+		map[string]Host{"boom": func(context.Context, json.RawMessage) (any, error) { panic("the host broke") }})
+	if err == nil || !strings.Contains(err.Error(), "the host broke") {
+		t.Errorf("a panic became %v", err)
+	}
+	if err := stopped(context.Background(), time.Second, "a bug"); err.Error() != "The plugin stopped: a bug" {
+		t.Errorf("the interpreter's own panic became %v", err)
+	}
+}
+
 func TestACallThatIsAlreadyOverDoesNotStart(t *testing.T) {
 	ctx, stop := context.WithCancel(context.Background())
 	stop()

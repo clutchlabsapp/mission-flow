@@ -3,11 +3,30 @@ package connections
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
+
+// A sign-in address that sends the keys elsewhere is not followed.
+func TestASignInIsNotRedirected(t *testing.T) {
+	followed := false
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/token" {
+			followed = true
+		}
+		http.Redirect(w, r, "/elsewhere", http.StatusTemporaryRedirect)
+	}))
+	defer server.Close()
+	def := plugins.Connection{ID: "p", Label: "Pay", Hosts: []string{mustHost(t, server.URL)},
+		Auth: plugins.ConnectionAuth{Kind: plugins.AuthOAuth2, Username: "id", Password: "secret", TokenURL: server.URL + "/token"}}
+	req, _ := http.NewRequest("GET", server.URL, nil)
+	if err := (&Tokens{Client: server.Client()}).Authorize(context.Background(), def, &Connection{}, req); err == nil || followed {
+		t.Errorf("signed in by redirect: %v, followed %v", err, followed)
+	}
+}
 
 func TestConnectionsMissionFlowCannotUseAreRefused(t *testing.T) {
 	def := plugins.Connection{ID: "pay", Hosts: []string{"example.com"}, Fields: []plugins.ConnectionField{{Key: "key", Label: "Key", Secret: true}}, Auth: plugins.ConnectionAuth{Kind: "cookie"}}
