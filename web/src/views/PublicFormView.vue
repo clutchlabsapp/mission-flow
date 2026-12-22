@@ -22,7 +22,7 @@ function named(form: { title: string }) {
 
 <template>
   <div class="public-form">
-    <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="login-logo" />
+    <img :src="logoUrl('page')" :alt="branding.appName" class="login-logo" :class="{ 'default-logo': !branding.hasLogo }" />
     <PublicForm :slug="slug" :prefill="prefill" :payment="payment" :cancelled="cancelled" @loaded="named" />
   </div>
 </template>

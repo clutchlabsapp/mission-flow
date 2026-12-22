@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
-import { applyBranding, branding, logoUrl, previewTheme } from '../../theme'
+import { applyBranding, branding, iconUrl, logoUrl, previewTheme } from '../../theme'
 import type { Branding, Palette, ThemeMode } from '../../types'
 
 const draft = reactive<{ appName: string; defaultMode: ThemeMode; light: Palette; dark: Palette }>({
@@ -153,14 +153,15 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
       <label>
         Logo
         <HelpTip
-          text="PNG, JPEG, GIF, WebP or SVG, up to 512 KB. It sits on the navigation bar, so a wide image with a transparent background works best. Stored in the database, so it travels with your backups."
+          text="PNG, JPEG, GIF, WebP or SVG, up to 512 KB. It sits on the navigation bar, so a wide image with a transparent background works best. The browser tab shows it too, fitted into a small square. Without one, both show the MissionFlow logo. Stored in the database, so it travels with your backups."
           label="Help for Logo"
         />
       </label>
       <div class="logo-preview">
-        <img v-if="logoUrl()" :src="logoUrl()!" alt="Current logo" />
-        <span v-else class="name">{{ draft.appName }}</span>
+        <img :src="logoUrl('sidebar')" alt="Current logo" :class="{ 'default-logo': !branding.hasLogo }" />
+        <span v-if="!branding.hasLogo" class="name">{{ draft.appName }}</span>
       </div>
+      <div class="tab-preview muted"><img :src="iconUrl()" alt="" /> As the browser tab's icon</div>
       <div class="btn-row">
         <input class="form-control" ref="logoInput" type="file" accept="image/*" style="max-width: 260px" @change="uploadLogo" />
         <button v-if="branding.hasLogo" class="btn btn-outline-danger" @click="removeLogo">Remove logo</button>

@@ -105,8 +105,8 @@ async function signOut() {
     <div v-if="navOpen" class="nav-backdrop" @click="navOpen = false"></div>
     <nav class="sidebar" @keydown.esc="navOpen = false">
       <router-link to="/" class="brand">
-        <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" class="brand-logo" />
-        <span v-else>{{ branding.appName }}</span>
+        <img :src="logoUrl('sidebar')" :alt="branding.hasLogo ? branding.appName : ''" class="brand-logo" :class="{ 'default-logo': !branding.hasLogo }" />
+        <span v-if="!branding.hasLogo">{{ branding.appName }}</span>
       </router-link>
       <template v-if="session.pins.length">
         <div class="section">Pinned</div>
@@ -162,8 +162,8 @@ async function signOut() {
           :aria-expanded="!navHidden" @click="toggleNav"
         >☰</button>
         <router-link to="/" class="topbar-brand">
-          <img v-if="logoUrl()" :src="logoUrl()!" :alt="branding.appName" />
-          <span v-else>{{ branding.appName }}</span>
+          <img :src="logoUrl('page')" :class="{ 'default-logo': !branding.hasLogo }" :alt="branding.hasLogo ? branding.appName : ''" />
+          <span v-if="!branding.hasLogo">{{ branding.appName }}</span>
         </router-link>
         <button
           v-if="target" class="btn btn-outline-secondary icon-button pin-toggle" :class="{ on: pinnedAt >= 0 }"

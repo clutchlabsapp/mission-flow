@@ -19,7 +19,21 @@ export const preference = reactive<{ mode: ThemeMode | null; resolved: 'light' |
   resolved: 'light',
 })
 
-export const logoUrl = () => (branding.hasLogo ? `/api/branding/logo?v=${branding.logoVersion}` : null)
+/** The logo to show on the navigation bar or on the page itself: the one
+ *  uploaded, or MissionFlow's own in the version that suits what is behind it. */
+export function logoUrl(on: 'sidebar' | 'page'): string {
+  if (branding.hasLogo) return `/api/branding/logo?v=${branding.logoVersion}`
+  const dark = on === 'page' ? preference.resolved === 'dark' : !isLight(branding[preference.resolved].sidebar)
+  return dark ? '/logo-dark.svg' : '/logo.svg'
+}
+
+/** The browser tab's icon: the logo fitted into a square. */
+export const iconUrl = () => (branding.hasLogo ? `/api/branding/icon?v=${branding.logoVersion}` : '/logo.svg')
+
+function applyIcon() {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (link && link.getAttribute('href') !== iconUrl()) link.setAttribute('href', iconUrl())
+}
 
 function readStoredMode(): ThemeMode | null {
   try {
@@ -131,6 +145,7 @@ export function previewTheme(light: Palette, dark: Palette) {
 export function applyBranding(next: Branding) {
   Object.assign(branding, next)
   applyTheme()
+  applyIcon()
 }
 
 export async function loadBranding() {
