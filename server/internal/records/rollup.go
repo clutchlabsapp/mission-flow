@@ -28,6 +28,38 @@ import (
 // systemActor is who a roll-up's change is logged as.
 var systemActor = auth.Actor{Kind: auth.ActorSystem}
 
+// cascade is everything one save sets off: a parent's new totals can move
+// the totals of its own parents, and so on.
+//
+// Objects can look each other up, so a cascade can come back to a record it
+// has already saved. Two things make sure it ends. Every save in it is
+// stamped with the same time, so a roll-up that picks the record changed
+// last sees each record move once and then hold still, where a new time on
+// every save would have two records overtake each other for ever. And one
+// that keeps coming back to a record all the same, which takes a plugin
+// that changes the record on every save, is refused.
+type cascade struct {
+	at time.Time
+	// saved is how many times each record, by id, is on the way from the
+	// first save to this one.
+	saved map[string]int
+}
+
+// maxCascadeReturns is how many times a cascade may come back to a record.
+// Roll-ups on their own settle long before.
+const maxCascadeReturns = 50
+
+type cascadeKey struct{}
+
+// inCascade is the cascade ctx is part of, or a new one.
+func inCascade(ctx context.Context) (context.Context, *cascade) {
+	if c, ok := ctx.Value(cascadeKey{}).(*cascade); ok {
+		return ctx, c
+	}
+	c := &cascade{at: time.Now(), saved: map[string]int{}}
+	return context.WithValue(ctx, cascadeKey{}, c), c
+}
+
 // rollupLink is one roll-up on a parent object.
 type rollupLink struct {
 	parent meta.ObjectSchema
@@ -250,6 +282,15 @@ func (s *Service) pickedValue(ctx context.Context, q sqlq.Querier, rollup meta.R
 // is the system's change. A rule that stops it stops the child's save too,
 // with a message saying which record it was.
 func (s *Service) saveRollups(ctx context.Context, tx sqlq.Querier, schema meta.ObjectSchema, row Stored, before, values meta.Data) error {
+	ctx, cascade := inCascade(ctx)
+	if cascade.saved[row.ID] >= maxCascadeReturns {
+		return api.ValidationFailure{Errors: []api.FieldError{{Message: fmt.Sprintf(
+			"This change can't be saved: the totals on %s and the records they count keep changing each other. "+
+				"Ask an administrator to check the roll-ups on %s, and any plugin that changes those records.",
+			schema.LabelPlural, schema.LabelPlural)}}}
+	}
+	cascade.saved[row.ID]++
+	defer func() { cascade.saved[row.ID]-- }()
 	existing := meta.Data{}
 	for key, value := range before {
 		existing[key] = value
@@ -276,7 +317,7 @@ func (s *Service) saveRollups(ctx context.Context, tx sqlq.Querier, schema meta.
 	}
 	encoded := jsonMarshal(sealed)
 	if _, err := tx.ExecContext(ctx, `UPDATE records SET data = $1, updated_at = $2 WHERE id = $3`,
-		encoded, s.DB.Flavor.Time(time.Now()), s.DB.Flavor.ID(row.ID)); err != nil {
+		encoded, s.DB.Flavor.Time(cascade.at), s.DB.Flavor.ID(row.ID)); err != nil {
 		return err
 	}
 	if err := (SearchIndex{Flavor: s.DB.Flavor}).Record(ctx, tx, row.ID, schema, after); err != nil {

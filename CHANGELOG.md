@@ -6,6 +6,10 @@ you upgrade.
 
 ## Unreleased
 
+- Fixed: roll-ups on two objects that each take the other's record changed last
+  could set each other off for ever. The save never finished, and nobody else
+  could save until the server restarted. They now settle, and a save that a
+  plugin keeps from settling is refused with the reason.
 - Links in lists on help pages are underlined, like those in paragraphs.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
