@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -95,7 +96,7 @@ type endpointList struct {
 // pluginEndpoints lists an installed plugin's endpoints, with their recent
 // calls.
 func (a *App) pluginEndpoints(r *http.Request) (any, error) {
-	p, err := a.installedPlugin(r)
+	p, err := a.installedPluginFor(r, meta.AdminPlugins, meta.AdminOversight)
 	if err != nil {
 		return nil, err
 	}

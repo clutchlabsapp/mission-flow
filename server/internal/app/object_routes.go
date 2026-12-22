@@ -27,14 +27,24 @@ func (a *App) objectRoutes(router *api.Router) {
 }
 
 func (a *App) objectAdmin(r *http.Request) (objects.Admin, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	return a.objectAdminFor(r, meta.AdminData)
+}
+
+// objectReader is for the pages that need to know the objects without
+// changing them: profiles set access to them, and forms look them up.
+func (a *App) objectReader(r *http.Request) (objects.Admin, error) {
+	return a.objectAdminFor(r, meta.AdminData, meta.AdminProfiles, meta.AdminForms)
+}
+
+func (a *App) objectAdminFor(r *http.Request, types ...meta.AdminType) (objects.Admin, error) {
+	if _, err := auth.RequireType(r, types...); err != nil {
 		return objects.Admin{}, err
 	}
 	return objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log}, nil
 }
 
 func (a *App) adminObjects(r *http.Request) (any, error) {
-	admin, err := a.objectAdmin(r)
+	admin, err := a.objectReader(r)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +52,7 @@ func (a *App) adminObjects(r *http.Request) (any, error) {
 }
 
 func (a *App) adminObject(r *http.Request) (any, error) {
-	admin, err := a.objectAdmin(r)
+	admin, err := a.objectReader(r)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +163,7 @@ type formulaResult struct {
 
 // validateFormula lets the admin screen show a mistake before saving.
 func (a *App) validateFormula(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminData)
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +196,7 @@ func (a *App) validateFormula(r *http.Request) (any, error) {
 // encryptionStatus lets the field editor say a key is missing before an
 // administrator ticks the box, not after they save.
 func (a *App) encryptionStatus(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminData, meta.AdminForms); err != nil {
 		return nil, err
 	}
 	return map[string]any{"configured": a.Cipher.IsConfigured(), "minimumKeyLength": cipher.MinimumKeyLength}, nil

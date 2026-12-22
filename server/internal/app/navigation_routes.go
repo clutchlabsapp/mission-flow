@@ -6,6 +6,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -21,12 +22,14 @@ type navigationItem struct {
 	Detail        string `json:"detail,omitempty"`
 	// CanEdit is whether a view or dashboard may be changed by the caller.
 	CanEdit bool `json:"canEdit,omitempty"`
+	// NoEntries is a form the caller may edit but not see the entries of.
+	NoEntries bool `json:"noEntries,omitempty"`
 }
 
 // navigation lists the named pages behind the search box's "go to"
 // results: views, dashboards and help pages the caller may open, and for
-// admins forms, users, profiles, home pages, sidebars and every object's
-// fields. Objects and
+// admins the users, profiles, groups, home pages, sidebars and fields their
+// admin permission types open. Objects and
 // plugin screens the web app already has. Each list goes through the same
 // checks as the page it leads to, so nothing appears that would not open.
 type navigation struct {
@@ -81,67 +84,75 @@ func (a *App) navigation(r *http.Request) (any, error) {
 	for _, p := range pages {
 		out.Help = append(out.Help, navigationItem{ID: p.Slug, Name: p.Title})
 	}
-	// Forms are those whose entries the caller may see; administrators
-	// may also edit them.
 	all, err := forms.List(ctx, a.DB)
 	if err != nil {
 		return nil, err
 	}
 	for _, f := range all {
-		if f.EntriesOpenTo(caller) {
-			out.Forms = append(out.Forms, navigationItem{ID: f.ID, Name: f.Name, CanEdit: caller.IsAdmin})
+		// Whoever builds forms may edit one without seeing its entries.
+		sees, edits := f.EntriesOpenTo(caller), caller.Can(meta.AdminForms)
+		if sees || edits {
+			out.Forms = append(out.Forms, navigationItem{ID: f.ID, Name: f.Name, CanEdit: edits, NoEntries: !sees})
 		}
 	}
-	if !caller.IsAdmin {
-		return out, nil
-	}
-	users, err := store.Users(ctx, a.DB)
-	if err != nil {
-		return nil, err
-	}
-	for _, u := range users {
-		detail := u.Email
-		if !u.IsActive {
-			detail += " · inactive"
-		}
-		out.Users = append(out.Users, navigationItem{ID: u.ID, Name: u.Name, Detail: detail})
-	}
-	profiles, err := store.Profiles(ctx, a.DB)
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range profiles {
-		out.Profiles = append(out.Profiles, navigationItem{ID: p.ID, Name: p.Name})
-	}
-	groups, err := store.Groups(ctx, a.DB)
-	if err != nil {
-		return nil, err
-	}
-	for _, g := range groups {
-		out.Groups = append(out.Groups, navigationItem{ID: g.ID, Name: g.Name})
-	}
-	for _, kind := range []store.PageKind{store.PageHome, store.PageSidebar} {
-		pages, err := store.Pages(ctx, a.DB, kind)
+	// The rest are Setup's, each for the types that open its page.
+	if caller.Can(meta.AdminUsers, meta.AdminProfiles) {
+		users, err := store.Users(ctx, a.DB)
 		if err != nil {
 			return nil, err
 		}
-		into := &out.HomePages
-		if kind == store.PageSidebar {
-			into = &out.Sidebars
-		}
-		for _, p := range pages {
-			*into = append(*into, navigationItem{ID: p.ID, Name: p.Name})
+		for _, u := range users {
+			detail := u.Email
+			if !u.IsActive {
+				detail += " · inactive"
+			}
+			out.Users = append(out.Users, navigationItem{ID: u.ID, Name: u.Name, Detail: detail})
 		}
 	}
-	schemas, err := store.Schemas(ctx, a.DB)
-	if err != nil {
-		return nil, err
+	if caller.Can(meta.AdminProfiles) {
+		profiles, err := store.Profiles(ctx, a.DB)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range profiles {
+			out.Profiles = append(out.Profiles, navigationItem{ID: p.ID, Name: p.Name})
+		}
 	}
-	for _, schema := range schemas {
-		for _, field := range schema.Fields {
-			out.Fields = append(out.Fields, navigationItem{
-				ID: field.APIName, Name: field.Label, ObjectAPIName: schema.APIName, Detail: string(field.Type),
-			})
+	if caller.Can(meta.AdminUsers) {
+		groups, err := store.Groups(ctx, a.DB)
+		if err != nil {
+			return nil, err
+		}
+		for _, g := range groups {
+			out.Groups = append(out.Groups, navigationItem{ID: g.ID, Name: g.Name})
+		}
+	}
+	if caller.Can(meta.AdminLook) {
+		for _, kind := range []store.PageKind{store.PageHome, store.PageSidebar} {
+			pages, err := store.Pages(ctx, a.DB, kind)
+			if err != nil {
+				return nil, err
+			}
+			into := &out.HomePages
+			if kind == store.PageSidebar {
+				into = &out.Sidebars
+			}
+			for _, p := range pages {
+				*into = append(*into, navigationItem{ID: p.ID, Name: p.Name})
+			}
+		}
+	}
+	if caller.Can(meta.AdminData) {
+		schemas, err := store.Schemas(ctx, a.DB)
+		if err != nil {
+			return nil, err
+		}
+		for _, schema := range schemas {
+			for _, field := range schema.Fields {
+				out.Fields = append(out.Fields, navigationItem{
+					ID: field.APIName, Name: field.Label, ObjectAPIName: schema.APIName, Detail: string(field.Type),
+				})
+			}
 		}
 	}
 	return out, nil

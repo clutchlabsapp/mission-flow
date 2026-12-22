@@ -19,7 +19,7 @@ func (a *App) importRoutes(router *api.Router) {
 
 // importFile is the admin, the object, and the uploaded file's rows.
 func (a *App) importFile(r *http.Request) (*auth.Context, meta.ObjectSchema, [][]string, string, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminData)
 	if err != nil {
 		return nil, meta.ObjectSchema{}, nil, "", err
 	}

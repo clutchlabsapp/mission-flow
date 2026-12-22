@@ -10,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -82,8 +83,11 @@ func (a *App) siteOrigin(r *http.Request) string {
 	return scheme + "://" + host
 }
 
+// adminEmailAccounts is every account. Forms picks one for confirmations, so
+// it gets their names and addresses without how they are set up.
 func (a *App) adminEmailAccounts(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	caller, err := auth.RequireType(r, meta.AdminEmail, meta.AdminOversight, meta.AdminForms)
+	if err != nil {
 		return nil, err
 	}
 	accounts, err := a.emailStore().Accounts(r.Context())
@@ -93,6 +97,10 @@ func (a *App) adminEmailAccounts(r *http.Request) (any, error) {
 	views := make([]emailAccountView, len(accounts))
 	for i, account := range accounts {
 		views[i] = emailAccountJSON(account)
+		if !caller.Can(meta.AdminEmail, meta.AdminOversight) {
+			views[i] = emailAccountView{ID: account.ID, Name: account.Name, FromAddress: account.FromAddress, FromName: account.FromName,
+				Provider: account.Provider, AllowedProfiles: []string{}, IsActive: account.IsActive, IsReady: account.IsReady()}
+		}
 	}
 	return map[string]any{
 		"accounts":    views,
@@ -147,7 +155,7 @@ func (a *App) applyEmailAccount(ctx context.Context, account *email.Account, inp
 }
 
 func (a *App) createEmailAccount(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminEmail)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +176,7 @@ func (a *App) createEmailAccount(r *http.Request) (any, error) {
 }
 
 func (a *App) findEmailAccount(r *http.Request) (*email.Account, *auth.Context, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminEmail)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -289,9 +297,9 @@ func (a *App) finishEmailSignIn(w http.ResponseWriter, r *http.Request) (any, er
 		return api.Written{}, nil
 	}
 	failed := func(reason string) (any, error) { return back(url.Values{"signInError": {reason}}) }
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminEmail)
 	if err != nil {
-		return failed("Sign in to MissionFlow as an administrator, then try again.")
+		return failed("Sign in to MissionFlow as someone who can set up email, then try again.")
 	}
 	params := r.URL.Query()
 	if a.SignIns == nil {
@@ -332,7 +340,7 @@ type emailMessageView struct {
 }
 
 func (a *App) adminEmailMessages(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminEmail, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	query := r.URL.Query()
@@ -369,7 +377,7 @@ func (a *App) emailMessageViews(ctx context.Context, messages []email.Message) [
 }
 
 func (a *App) retryEmailMessage(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminEmail); err != nil {
 		return nil, err
 	}
 	if m, err := a.outbox().Message(r.Context(), r.PathValue("id")); err != nil || m == nil {

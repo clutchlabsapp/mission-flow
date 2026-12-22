@@ -19,7 +19,7 @@ func (a *App) layoutRoutes(router *api.Router) {
 }
 
 func (a *App) adminLayouts(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminData); err != nil {
 		return nil, err
 	}
 	return store.Layouts(r.Context(), a.DB)
@@ -27,7 +27,7 @@ func (a *App) adminLayouts(r *http.Request) (any, error) {
 
 // adminLayout is the object's saved layout, or the one it has until one is.
 func (a *App) adminLayout(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminData); err != nil {
 		return nil, err
 	}
 	schema, err := a.schema(r.Context(), r.PathValue("object"))
@@ -54,7 +54,7 @@ func (a *App) generatedLayout(ctx context.Context, schema meta.ObjectSchema) (me
 }
 
 func (a *App) saveLayout(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminData); err != nil {
 		return nil, err
 	}
 	schema, err := a.schema(r.Context(), r.PathValue("object"))

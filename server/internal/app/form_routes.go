@@ -16,7 +16,7 @@ import (
 )
 
 // Forms are built by administrators and filled in by anyone with the link.
-// Entries are kept apart from records. Administrators see them, and so do
+// Entries are kept apart from records. The Admin profile sees them, and so do
 // the groups each form's access rules share them with; see
 // form_entry_routes.go.
 func (a *App) formRoutes(router *api.Router) {
@@ -43,7 +43,8 @@ func summarizeForm(f forms.Form, entries int) formSummary {
 }
 
 func (a *App) adminForms(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	// Home pages can hold a form, so whoever builds those picks from them.
+	if _, err := auth.RequireType(r, meta.AdminForms, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	all, err := forms.List(r.Context(), a.DB)
@@ -62,7 +63,7 @@ func (a *App) adminForms(r *http.Request) (any, error) {
 }
 
 func (a *App) findForm(r *http.Request) (*forms.Form, *auth.Context, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminForms)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -141,7 +142,7 @@ func (a *App) applyForm(ctx context.Context, f *forms.Form, input formInput) err
 }
 
 func (a *App) createForm(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminForms)
 	if err != nil {
 		return nil, err
 	}

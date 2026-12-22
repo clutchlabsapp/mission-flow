@@ -17,6 +17,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -33,7 +34,7 @@ func (a *App) paymentRoutes(router *api.Router) {
 
 // paymentPlugins are the plugins a form can take payments through.
 func (a *App) paymentPlugins(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminForms); err != nil {
 		return nil, err
 	}
 	if a.Plugins == nil {

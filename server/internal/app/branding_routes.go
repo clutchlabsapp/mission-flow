@@ -9,6 +9,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/files"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -52,7 +53,7 @@ func (a *App) brandingLogo(w http.ResponseWriter, r *http.Request) (any, error) 
 }
 
 func (a *App) updateBranding(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	var input struct {
@@ -124,7 +125,7 @@ func hexColour(value, label string) (string, error) {
 // uploadLogo takes a multipart "file". The bytes decide the type. An SVG can
 // come with an "icon", the same logo drawn as a PNG by the browser.
 func (a *App) uploadLogo(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	part, header, err := r.FormFile("file")
@@ -160,7 +161,7 @@ func (a *App) uploadLogo(r *http.Request) (any, error) {
 }
 
 func (a *App) deleteLogo(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
 	if err := store.SaveLogo(r.Context(), a.DB, nil, "", nil); err != nil {

@@ -67,7 +67,7 @@ type screenAccess struct {
 // pluginScreenAccess lists an installed plugin's screens and who may open
 // each.
 func (a *App) pluginScreenAccess(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	// Who may open a screen can be set before the plugin is turned on.
@@ -94,7 +94,7 @@ func (a *App) pluginScreenAccess(r *http.Request) (any, error) {
 // setPluginScreenAccess narrows a screen for everyone to chosen profiles,
 // or opens it to every signed-in person again.
 func (a *App) setPluginScreenAccess(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
 		return nil, err
 	}
 	var input struct {
@@ -127,7 +127,7 @@ func (a *App) setPluginScreenAccess(r *http.Request) (any, error) {
 // pluginLogs are what an installed plugin's code logged, and its failures,
 // newest first.
 func (a *App) pluginLogs(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	return pluginrun.Logs(r.Context(), a.DB, r.PathValue("id"), 200)
@@ -135,7 +135,7 @@ func (a *App) pluginLogs(r *http.Request) (any, error) {
 
 // pluginSources are an installed plugin's code files as written.
 func (a *App) pluginSources(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	return a.pluginInstaller().Sources(r.Context(), r.PathValue("id"))
@@ -157,7 +157,7 @@ type pluginRequest struct {
 }
 
 func (a *App) adminPlugins(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	return a.pluginInstaller().List(r.Context())
@@ -166,7 +166,7 @@ func (a *App) adminPlugins(r *http.Request) (any, error) {
 // readPluginRequest checks the caller and the repository address.
 func readPluginRequest(r *http.Request, required ...string) (*auth.Context, pluginRequest, error) {
 	var req pluginRequest
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminPlugins)
 	if err != nil {
 		return nil, req, err
 	}
@@ -281,7 +281,7 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 
 // enablePlugin turns an installed plugin on or off.
 func (a *App) enablePlugin(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
 		return nil, err
 	}
 	var input struct {
@@ -304,7 +304,7 @@ func (a *App) enablePlugin(r *http.Request) (any, error) {
 }
 
 func (a *App) removePlugin(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
 		return nil, err
 	}
 	// ?erase=true deletes the plugin's objects and their records for good;
