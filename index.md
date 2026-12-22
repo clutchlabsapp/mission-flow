@@ -28,15 +28,13 @@ You won't need a programmer or a database expert. You can run it for free, for a
 
 ### Built-in features
 
-- Keep track of people and how they're connected
+- Keep track of people's details, communications, and how they're connected
 - Follow gifts and pledges from pledged to received
 - Organize and track events and appeals
-- Keep calls, emails, tasks, and files on each person's record
-- Collect sign-ups and more with public forms, and take payments on them
-- Generate PDFs from form entries
+- Collect sign-ups, take payments, and generate PDFs with public forms
 - Find and summarize what you need with views and dashboards
 - Add your own objects, fields, formulas, roll-ups, and page layouts
-- Read the app in English, Spanish, French, or Chinese, or add another language
+- Use the app in English, Spanish, French, or Chinese, or add another language
 - Secure your data with two-step sign-ins, encrypted fields, and a full history of changes
 - Integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
 - [And much more](#tour)
@@ -107,12 +105,6 @@ MissionFlow gives each audience what it needs without being overwhelming
 ![](/docs/images/access-rules.png)
 
 Keep an object private, then share some of its records with a user group, such as active mentoring matches with your program specialists. Read only, or read and edit.
-
-### [Admin permission types](/docs/admin/users-and-profiles.html#admin-permission-types)
-
-![](/docs/images/admin-permission-types.png)
-
-Share the running of Setup. Let one person build forms and another look after branding, without making either an administrator. Each type says how much risk it carries.
 
 ### [Dashboards](/docs/guide/dashboards.html)
 
