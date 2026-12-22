@@ -11,6 +11,10 @@ you upgrade.
 
 ## Unreleased
 
+- The browser tab shows your logo as its icon, fitted into a square, with a PNG
+  copy of an SVG logo for older browsers. Until you
+  upload a logo, the MissionFlow logo appears in the tab, the navigation bar,
+  the sign-in page and public forms.
 - Versions are now dates, such as v2026.12.21, instead of 0.1.0. A plugin's
   `minMissionFlowVersion` is written the same way.
 - Browse plugins: Setup › Plugins lists plugins from a public catalog, with

@@ -31,7 +31,7 @@ more.
 | `views`, `dashboards` | Saved [views](../admin/views.html) and the dashboards drawn from them |
 | `forms`, `form_entries` | [Forms](../admin/forms.html) anyone can fill in, and the entries they collect |
 | `pages` | [Home pages](../admin/home-pages.html) and [sidebars](../admin/sidebars.html). Each profile points at its own |
-| `settings` | App-wide settings by name: the branding (name and colors), the logo, and one value encrypted with `ENCRYPTION_KEY` so startup can tell the right key from a wrong one. See [Encrypted fields](../admin/fields.html#encrypted-fields) |
+| `settings` | App-wide settings by name: the branding (name and colors), the logo, a PNG copy of an SVG logo for the browser tab, and one value encrypted with `ENCRYPTION_KEY` so startup can tell the right key from a wrong one. See [Encrypted fields](../admin/fields.html#encrypted-fields) |
 | `help_pages` | The in-app [help pages](../admin/help-pages.html) |
 | `email_accounts`, `email_messages` | [Email](../admin/email.html) sending accounts, and the outbox and send log |
 | `plugins`, `plugin_state`, `plugin_logs` | Installed [plugins](../admin/plugins.html) and their code, the data they keep, and their logs |

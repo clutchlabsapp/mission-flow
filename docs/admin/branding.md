@@ -18,9 +18,9 @@ See [Theming, for developers](#theming-for-developers) below.
 ## Changing the name and logo
 
 **App name** appears in the browser tab, on the sign-in screen, and in the
-navigation bar whenever there's no logo. It can be up to 60 characters.
+navigation bar beside the MissionFlow logo. It can be up to 60 characters.
 
-**Logo** replaces the name in the navigation bar. It can be a PNG, JPEG, GIF,
+**Logo** replaces the name and the MissionFlow logo in the navigation bar. It can be a PNG, JPEG, GIF,
 WebP, or SVG image, up to 512 KB (kilobytes). It sits on the navigation color,
 so a wide image with a see-through background usually works best. MissionFlow
 shrinks it to fit 40 pixels tall. The same image appears above the sign-in
@@ -31,7 +31,13 @@ MissionFlow stores the image in the database rather than on disk, so it
 travels with your backups and needs no shared folder when the app runs on more
 than one server.
 
-To go back to the name alone, use **Remove logo**.
+The logo is also the browser tab's icon. MissionFlow fits it into a square
+without stretching or cropping it, so a wide logo looks small there. The
+Branding page shows a preview at the size a tab uses. When you upload an SVG,
+MissionFlow also makes a PNG copy, for older browsers that can't show an SVG in
+a tab.
+
+To go back to the MissionFlow logo and the app's name, use **Remove logo**.
 
 ## Choosing colors
 
