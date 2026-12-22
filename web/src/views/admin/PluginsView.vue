@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import PluginConnections from './PluginConnections.vue'
+import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
 import { docs } from '../../help'
 import { refreshObjects } from '../../session'
@@ -109,9 +110,21 @@ async function findReleases() {
   tag.value = found.releases[0]
 }
 
-async function check() {
+async function check(commit = '') {
   preview.value = (await step(() =>
-    api.post<Preview>('/admin/plugins/preview', { repository: repository.value, tag: tag.value, token: token.value }))) ?? null
+    api.post<Preview>('/admin/plugins/preview', { repository: repository.value, tag: tag.value, token: token.value, commit }))) ?? null
+}
+
+// A plugin picked from the catalog goes straight to the same check, and is
+// refused if its release is no longer the commit the catalog lists.
+const installCard = ref<HTMLElement | null>(null)
+async function pick(entry: CatalogEntry) {
+  reset()
+  repository.value = entry.repo
+  releases.value = [entry.version]
+  tag.value = entry.version
+  installCard.value?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  await check(entry.commit)
 }
 
 async function install() {
@@ -272,9 +285,11 @@ onMounted(load)
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
-  <div class="card"><div class="card-body">
+  <PluginCatalog :busy="busy" :installed="plugins" @pick="pick" />
+
+  <div ref="installCard" class="card"><div class="card-body">
     <div class="section-title">
-      Install a plugin
+      Install a plugin from its address
       <HelpTip :text="`A plugin is a git repository with a mission-flow-plugin.json file. [How plugins work](${docs.plugins})`" label="Help for plugins" />
     </div>
     <div class="grid cols-3">
@@ -296,7 +311,7 @@ onMounted(load)
         <select class="form-select release-select" v-model="tag" aria-label="Release" @change="preview = null">
           <option v-for="r in releases" :key="r" :value="r">{{ r }}</option>
         </select>
-        <button class="btn btn-outline-secondary" :disabled="busy" @click="check">Check what it adds</button>
+        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">Check what it adds</button>
       </template>
     </div>
 

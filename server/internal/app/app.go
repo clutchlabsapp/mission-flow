@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"io/fs"
 	"log/slog"
 	"time"
@@ -55,6 +56,8 @@ type App struct {
 	HelpDocs fs.FS
 	// PluginSource is where plugin releases are read from.
 	PluginSource plugins.Source
+	// FetchCatalog downloads the list of plugins on offer.
+	FetchCatalog func(ctx context.Context, url string) ([]byte, error)
 	// Plugins runs installed plugins' logic.
 	Plugins *pluginrun.Runner
 	// Jobs runs background work on schedules admins can change; nil until
@@ -105,6 +108,7 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		EndpointLimiter:      &ratelimit.Limiter{Limit: EndpointLimit, Window: EndpointWindow},
 		HelpDocs:             help.Docs(),
 		PluginSource:         plugins.Git{},
+		FetchCatalog:         plugins.FetchCatalog,
 	}
 	a.Plugins = &pluginrun.Runner{DB: database, Cipher: fields, Log: log,
 		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction}

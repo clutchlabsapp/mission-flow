@@ -52,6 +52,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
       EVENT_LAG_SECONDS: ${EVENT_LAG_SECONDS:-5}
+      # Where the list of plugins on offer comes from; off turns it off.
+      PLUGIN_CATALOG_URL: ${PLUGIN_CATALOG_URL:-}
       # The key for encrypted fields: at least 32 characters. Make one with
       #   docker compose run --rm mission-flow generate-key
       # and keep a copy off this server — without it encrypted values are lost.

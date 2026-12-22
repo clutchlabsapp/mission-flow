@@ -38,7 +38,34 @@ Built-in plugins can be turned off, but not removed.
 
 ![Checking what a plugin adds before installing it](../images/plugins-preview.png)
 
+## Browsing plugins
+
+**Browse plugins** under **Setup › Plugins** lists plugins MissionFlow's makers
+have looked at. Select **Check what it adds** on one to see everything it
+would add and do. Then select **Install**, as in step 5 below.
+
+The list names one release of each plugin and its exact commit. If the
+release's code has changed since it was listed, MissionFlow refuses it. A
+plugin already installed shows **Installed**, or says when the list has a newer
+release.
+
+A plugin's `id` is its namespace: `grants` starts the name of everything Grant
+Tracking adds, such as `grants__grant`. No two plugins on the list share one.
+If a plugin you installed from somewhere else already uses an `id`, the list
+says so before you try.
+
+MissionFlow downloads the list from
+[GitHub](https://github.com/clutchlabsapp/mission-flow-plugins) when someone
+opens it, at most once a day, and keeps the last copy. **Download again** gets
+it now. To use another list, or none, set
+[`PLUGIN_CATALOG_URL`](../install/configuration.md).
+
+A plugin on the list still runs its own code, so read what it asks to do. To
+add yours, follow the steps in that repository.
+
 ## Installing a plugin
+
+To install a plugin that isn't on the list:
 
 1. Paste the repository address, such as `github.com/owner/repository`. Only
    `https` addresses work.
@@ -191,7 +218,7 @@ top level:
 | `name` | What administrators see, up to 80 characters |
 | `version` | Like `1.2.0`. It must match the release's tag |
 | `description`, `author`, `homepage` | Optional, shown before installing |
-| `minMissionFlowVersion` | Optional: the oldest MissionFlow it works with, such as `0.1.0`. An older MissionFlow refuses to install it |
+| `minMissionFlowVersion` | Optional: the oldest MissionFlow it works with, such as `v2026.12.21`. An older MissionFlow refuses to install it |
 | `permissions` | Optional: what its logic may do beyond its own objects. See [Trust](#trust) |
 | `setup.objects` | The object files, as paths in the repository |
 | `logic` | Optional: its code. See [Logic](#logic) |

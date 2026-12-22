@@ -6,12 +6,12 @@ import (
 	"testing"
 )
 
-func TestTheVersionIsMajorMinorPatch(t *testing.T) {
+func TestTheVersionIsADate(t *testing.T) {
 	if _, ok := Parse(Number); !ok {
-		t.Fatalf("%q is not major.minor.patch", Number)
+		t.Fatalf("%q is not year.month.day", Number)
 	}
 	for text, want := range map[string]bool{
-		"0.1.0": true, "v1.20.3": true, "0.1.0-beta.1": true, "1.0": false, "01.0.0": false, "a.b.c": false, "": false,
+		"0.1.0": true, "v1.20.3": true, "0.1.0-beta.1": true, "v2026.12.21-rc6": true, "2026.01.05": false, "1.0": false, "01.0.0": false, "a.b.c": false, "": false,
 	} {
 		if _, ok := Parse(text); ok != want {
 			t.Errorf("Parse(%q) = %v", text, ok)
@@ -21,7 +21,8 @@ func TestTheVersionIsMajorMinorPatch(t *testing.T) {
 
 func TestAtLeast(t *testing.T) {
 	for minimum, want := range map[string]bool{
-		"0.0.1": true, Number: true, "v" + Number: true, "0.1.1": false, "0.2.0": false, "1.0.0": false, "nonsense": false,
+		"0.0.1": true, Number: true, "v" + Number: true, "v" + Number + "-rc1": true,
+		"0.1.0": true, "2026.2.28": true, "2026.9.30": true, "v2099.1.1": false, "nonsense": false,
 	} {
 		if AtLeast(minimum) != want {
 			t.Errorf("AtLeast(%q) = %v", minimum, !want)

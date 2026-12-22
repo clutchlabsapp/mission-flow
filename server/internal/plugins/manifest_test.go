@@ -50,8 +50,8 @@ func TestManifestsAreChecked(t *testing.T) {
 		"public post":    {`"setup":`, `"logic":{"entry":"logic/index.ts"},"endpoints":[{"id":"a","title":"X","access":"public","methods":["POST"]}],"setup":`, "only answer GET"},
 		"method":         {`"setup":`, `"logic":{"entry":"logic/index.ts"},"endpoints":[{"id":"a","title":"X","methods":["get"]}],"setup":`, "lists the method"},
 		"unknown":        {`"setup":`, `"sneaky":true,"setup":`, "not valid"},
-		"too new":        {`"setup":`, `"minMissionFlowVersion":"99.0.0","setup":`, "needs MissionFlow 99.0.0"},
-		"bad minimum":    {`"setup":`, `"minMissionFlowVersion":"soon","setup":`, "look like 0.1.0"},
+		"too new":        {`"setup":`, `"minMissionFlowVersion":"v2099.1.1","setup":`, "needs MissionFlow v2099.1.1"},
+		"bad minimum":    {`"setup":`, `"minMissionFlowVersion":"soon","setup":`, "look like v2026.12.21"},
 	}
 	if _, err := ParseManifest([]byte(strings.Replace(goodManifest, `"setup":`, `"minMissionFlowVersion":"0.0.1","setup":`, 1))); err != nil {
 		t.Errorf("an older minimum: %v", err)

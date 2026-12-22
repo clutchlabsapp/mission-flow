@@ -40,7 +40,7 @@ VERSION_PKG := github.com/clutchlabsapp/mission-flow/server/internal/version
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null)
 # The release number: the commit's release tag (v1.2.3 gives 1.2.3) if it has
 # one, else the number in the server's version package. Or set it:
-#   make push APP_VERSION=1.2.3
+#   make push APP_VERSION=2026.12.21
 APP_VERSION ?= $(or $(patsubst v%,%,$(shell git describe --tags --exact-match --match 'v[0-9]*' 2>/dev/null)),$(shell sed -n 's/^var Number = "\(.*\)"/\1/p' server/internal/version/version.go))
 
 build: build-web build-docs
@@ -67,7 +67,7 @@ docs-screenshots: build-web build-docs
 
 # --- the image --------------------------------------------------------------
 # Builds the image people pull from Docker Hub, and publishes it:
-#   make push                                       # clutchlabsapp/mission-flow:latest and :0.1.0, the release
+#   make push                                       # clutchlabsapp/mission-flow:latest and :2026.12.21, the release
 #   make push APP_IMAGE=yourname/mission-flow:1.0   # under another name
 # Running it is docs/docker-compose.example.yml; see docs/install/containers.md.
 APP_IMAGE ?= clutchlabsapp/mission-flow:latest

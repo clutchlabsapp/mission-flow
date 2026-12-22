@@ -148,8 +148,8 @@ repository root:
 
 ```bash
 make build-web build-docs
-server/cmd/desktop/build/windows/build.sh 0.1.0 dist   # on Linux or a Mac, with NSIS's makensis
-server/cmd/desktop/build/mac/bundle.sh 0.1.0 dist      # on a Mac, with Xcode's command line tools
+server/cmd/desktop/build/windows/build.sh 2026.12.21 dist   # on Linux or a Mac, with NSIS's makensis
+server/cmd/desktop/build/mac/bundle.sh 2026.12.21 dist      # on a Mac, with Xcode's command line tools
 ```
 
 The app's code is in `server/cmd/desktop` (the window) and

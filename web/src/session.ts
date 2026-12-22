@@ -12,7 +12,7 @@ interface SessionState {
   /** Screens that installed plugins add to the navigation. */
   screens: ScreenLink[]
   loaded: boolean
-  /** The server's release, such as 0.1.0. */
+  /** The server's release, such as 2026.12.21. */
   version: string
   /** The sidebar's groups, for this person's profile, and their pins. */
   nav: NavGroupOut[]
