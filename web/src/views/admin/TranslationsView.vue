@@ -63,7 +63,7 @@ const filter = reactive({
  *  change it, so a row stays where it was while it is being written. */
 function stateOf(key: string) {
   const kept = stored[key]
-  if (!kept || !kept.text) return shipped(key) ? 'included' : 'missing'
+  if (!kept || !kept.text) return shipped(key, code.value) ? 'included' : 'missing'
   if (kept.source && kept.source !== (source[key] ?? '')) return 'outdated'
   return kept.reviewed ? 'reviewed' : 'machine'
 }
@@ -85,7 +85,7 @@ const shown = computed(() =>
  *  written here, or carried by this build of the app. */
 const written = computed(() => {
   const all = draft.value.length
-  const done = draft.value.filter((one) => one.text || shipped(one.key)).length
+  const done = draft.value.filter((one) => one.text || shipped(one.key, code.value)).length
   return { done, total: all }
 })
 

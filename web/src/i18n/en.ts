@@ -126,6 +126,7 @@ export const catalog: Catalog = {
     ready: 'Words in place',
     readyWhy: 'How much of the app this language has words for. Anything it is missing shows in English, so a partly translated screen stays readable.',
     wordsOf: '{done} of {total}',
+    writeWords: 'Write its words',
     englishLocked: 'English is the language the app is written in, so it stays on offer and cannot be switched off.',
     saved: 'Saved. People see the new words the next time they load the app.',
     revert: 'Revert',

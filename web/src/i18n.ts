@@ -78,11 +78,14 @@ export function flatten(catalog: Catalog, prefix = ''): Record<string, string> {
   return words
 }
 
-/** Does the language in use have a shipped word for a key? A word the app
+/** Does one language have a word this build carries for a key? A word the app
  *  carries in itself is not something the server knows about, and a translations
- *  screen has to tell it apart from a hole. */
-export function shipped(key: string) {
-  const words = catalogs[language.inUse]
+ *  screen has to tell it apart from a hole. The language is asked for by code
+ *  there, not taken from the one the screen is being read in: an administrator
+ *  writing Spanish in an English interface still wants to know which Spanish
+ *  words this build already has. */
+export function shipped(key: string, code = language.inUse) {
+  const words = catalogs[code]
   if (!words) return false
   let value: unknown = words
   for (const part of key.split('.')) {

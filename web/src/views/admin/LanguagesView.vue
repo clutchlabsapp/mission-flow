@@ -129,6 +129,9 @@ onBeforeUnmount(() => {
         <div class="name">{{ one.label }} <span class="muted">({{ one.code }})</span></div>
         <div class="bar"><div class="fill" :style="{ width: barWidth(one) }"></div></div>
         <div class="count">{{ t('languages.wordsOf', progress(one.code)) }}</div>
+        <div v-if="one.code !== 'en'" class="muted">
+          <router-link :to="`/admin/translations/${one.code}`">{{ t('languages.writeWords') }}</router-link>
+        </div>
       </div>
 
       <div class="grid cols-2">
