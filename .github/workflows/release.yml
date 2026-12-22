@@ -116,9 +116,11 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The 90 minutes count only once a Mac is found. GitHub gives up looking after
+  # about 15, and release-mac-retry.yml then asks again.
   mac:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -147,24 +149,47 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # Attaches the installers to the release, with SHA256SUMS: the desktop
-  # app's updater checks every download against it before installing.
-  desktop-assets:
-    needs: [windows, mac]
+  # Each installer is attached as soon as it's built, so neither waits for the
+  # other. They take turns, because both add to the release's SHA256SUMS: the
+  # desktop app's updater checks every download against it before installing.
+  attach-windows:
+    needs: windows
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: attach-${{ github.event.release.tag_name }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
+          name: windows
           path: dist
-          merge-multiple: true
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: |
-          cd dist
-          sha256sum MissionFlow-* > SHA256SUMS
-          cat SHA256SUMS
-          gh release upload "$TAG" MissionFlow-* SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+        run: .github/scripts/attach-installers.sh "$TAG" "$GITHUB_REPOSITORY" dist
+
+  attach-mac:
+    needs: mac
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: attach-${{ github.event.release.tag_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: mac
+          path: dist
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: .github/scripts/attach-installers.sh "$TAG" "$GITHUB_REPOSITORY" dist
