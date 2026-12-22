@@ -82,6 +82,25 @@ export async function open(page: Page, url: string) {
   await checkA11y(page)
 }
 
+/** Follows a link in the menu, which a phone keeps behind a button. */
+export async function fromMenu(page: Page, link: string) {
+  if ((page.viewportSize()?.width ?? 1280) <= 600) await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  const to = page.locator('nav.sidebar').getByRole('link', { name: link, exact: true })
+  const address = await to.getAttribute('href')
+  await to.click()
+  await page.waitForURL((url) => url.pathname === address)
+  await settled(page)
+}
+
+/** Waits for a screen reached by a click to fill in, then checks it as
+ *  `open` does. */
+export async function settled(page: Page) {
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await fitsTheScreen(page)
+  await checkA11y(page)
+}
+
 /** On a phone, a screen must not scroll sideways. */
 export async function fitsTheScreen(page: Page) {
   const width = page.viewportSize()?.width ?? 1280

@@ -1,9 +1,17 @@
 # User testing
 
 Browser tests and seed data that use Mission Flow only through its screens,
-the way real people do. Nothing here imports the server or web code, calls
-the API directly or writes to the database: each run starts the built
-`mission-flow` program on a new, empty database and signs in like a person.
+the way real people do. Nothing here imports the server or web code or writes
+to the database: each run starts the built `mission-flow` program on a new,
+empty database and signs in like a person. There are three exceptions. The API
+token test calls the API, since that is all a token is for. And two tests use a
+small program of their own, `server/cmd/usertesting`, which is never shipped:
+
+- **First sign-in** runs the desktop app without its window, because the
+  welcome and *This computer* screens exist only there.
+- **The plugin screen** starts with the sample from `examples/plugins/grants`
+  already installed, because people install plugins from public git addresses,
+  which a test shouldn't depend on.
 
 The plan behind it is the *Organization Models and Seed Data* doc: three
 example organizations (an arts center, a community food bank and a youth
@@ -13,7 +21,7 @@ people and processes.
 ## Running it
 
 ```sh
-# once: build the app, then install this folder's tools
+# once: build the app (needs Go, Node and make), then install this folder's tools
 npm run build:app
 npm ci
 
@@ -56,9 +64,9 @@ For each model, in order:
 
 | Model | Folder | Processes |
 | --- | --- | --- |
-| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online |
-| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads |
-| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file |
+| Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center |
+| Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs |
+| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install |
 
 ## The generator
 

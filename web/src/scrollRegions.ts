@@ -4,7 +4,8 @@
 // card's title, which a screen reader reads out on reaching it. A wrap that
 // fits gets none of that, so it adds no extra stop to the Tab order.
 // Watching the whole page means every table gets this, current and future.
-const SELECTOR = '.table-wrap'
+// Help pages hold plain tables and code samples that scroll by themselves.
+const SELECTOR = '.table-wrap, .help-content table, .help-content pre'
 const MARK = 'data-scroll-region'
 
 // Both the wrap and what it holds are watched: rows arriving or a column
@@ -19,8 +20,10 @@ const sizes = new ResizeObserver((entries) => {
 function nameOf(wrap: HTMLElement): string {
   const card = wrap.closest('.card')
   const title = card?.querySelector('.section-title, h2, h3')?.textContent?.trim()
+    || wrap.closest('.help-main')?.querySelector('h2')?.textContent?.trim()
     || document.querySelector('h1')?.textContent?.trim()
-  return title ? `${title} table` : 'Table'
+  const kind = wrap.matches('pre') ? 'code' : 'table'
+  return title ? `${title} ${kind}` : kind
 }
 
 function update(wrap: HTMLElement) {
@@ -28,7 +31,8 @@ function update(wrap: HTMLElement) {
   if (scrolls && !wrap.hasAttribute(MARK)) {
     wrap.setAttribute(MARK, '')
     wrap.setAttribute('tabindex', '0')
-    wrap.setAttribute('role', 'region')
+    // A table that scrolls by itself must stay a table to a screen reader.
+    if (!wrap.matches('table')) wrap.setAttribute('role', 'region')
     wrap.setAttribute('aria-label', nameOf(wrap))
   } else if (!scrolls && wrap.hasAttribute(MARK)) {
     for (const a of [MARK, 'tabindex', 'role', 'aria-label']) wrap.removeAttribute(a)

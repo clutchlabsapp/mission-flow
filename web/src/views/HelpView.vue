@@ -200,7 +200,7 @@ const remove = () => act(async () => {
       </nav>
     </aside>
 
-    <main class="help-main">
+    <div class="help-main">
       <HelpEditor
         v-if="editing" :key="editing + (page?.id ?? '')" :page="editing === 'edit' ? page : null" :parent-id="parentForNew"
         :pages="pages" @saved="saved" @cancel="editing = null"
@@ -234,7 +234,7 @@ const remove = () => act(async () => {
         There is no help page at this address.
         <router-link to="/help">Go to the first page</router-link>
       </div>
-    </main>
+    </div>
   </div>
 </template>
 

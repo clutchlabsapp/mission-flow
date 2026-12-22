@@ -171,8 +171,8 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
   <div class="card"><div class="card-body">
     <h2 class="section-title">Colours</h2>
     <div class="field">
-      <label>Start from a preset</label>
-      <div class="preset-row">
+      <div id="branding-presets" class="label">Start from a preset</div>
+      <div class="preset-row" role="group" aria-labelledby="branding-presets">
         <button v-for="preset in presets" :key="preset.name" class="btn btn-outline-secondary preset" @click="usePreset(preset)">
           <span class="dot" :style="{ background: preset.light.sidebar }"></span>
           <span class="dot" :style="{ background: preset.light.accent }"></span>
@@ -193,15 +193,15 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
             />
           </label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.light.accent" type="color" @input="preview" />
-            <input class="form-control" v-model="draft.light.accent" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.light.accent" type="color" aria-label="Accent, light theme: pick a colour" @input="preview" />
+            <input class="form-control" v-model="draft.light.accent" type="text" aria-label="Accent, light theme: colour code" @change="preview" />
           </div>
         </div>
         <div class="field">
           <label>Navigation bar</label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.light.sidebar" type="color" @input="preview" />
-            <input class="form-control" v-model="draft.light.sidebar" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.light.sidebar" type="color" aria-label="Navigation bar, light theme: pick a colour" @input="preview" />
+            <input class="form-control" v-model="draft.light.sidebar" type="text" aria-label="Navigation bar, light theme: colour code" @change="preview" />
           </div>
         </div>
       </div>
@@ -217,15 +217,15 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
             />
           </label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.dark.accent" type="color" @input="preview" />
-            <input class="form-control" v-model="draft.dark.accent" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.dark.accent" type="color" aria-label="Accent, dark theme: pick a colour" @input="preview" />
+            <input class="form-control" v-model="draft.dark.accent" type="text" aria-label="Accent, dark theme: colour code" @change="preview" />
           </div>
         </div>
         <div class="field">
           <label>Navigation bar</label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.dark.sidebar" type="color" @input="preview" />
-            <input class="form-control" v-model="draft.dark.sidebar" type="text" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.dark.sidebar" type="color" aria-label="Navigation bar, dark theme: pick a colour" @input="preview" />
+            <input class="form-control" v-model="draft.dark.sidebar" type="text" aria-label="Navigation bar, dark theme: colour code" @change="preview" />
           </div>
         </div>
       </div>

@@ -106,7 +106,7 @@ onMounted(load)
       recovered — if you lose it, revoke this one and issue another.
     </p>
     <div class="field">
-      <input class="form-control" :value="issued.plaintext" readonly @focus="($event.target as HTMLInputElement).select()" />
+      <input class="form-control" :value="issued.plaintext" readonly :aria-label="`The token “${issued.name}”`" @focus="($event.target as HTMLInputElement).select()" />
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
@@ -190,6 +190,7 @@ onMounted(load)
                 class="form-check-input"
                 type="checkbox"
                 :checked="token.isActive"
+                :aria-label="`${token.name} is active`"
                 @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
               />
             </td>

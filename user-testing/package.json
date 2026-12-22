@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Browser tests and seed data that use Mission Flow only through its screens, as real people do.",
   "scripts": {
-    "build:app": "cd ../server && go build -o ../bin/mission-flow . && cd ../web && npm ci && npm run build",
+    "build:app": "cd ../web && npm ci && cd .. && make build && cd server && go build -o ../bin/user-testing ./cmd/usertesting",
     "test": "playwright test",
     "test:small": "RUN_SIZE=small playwright test",
     "test:full": "RUN_SIZE=full playwright test",

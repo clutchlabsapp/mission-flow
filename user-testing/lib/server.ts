@@ -12,6 +12,9 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const HERE = join(ROOT, 'user-testing')
 /** The built program and web app; `npm run build:app` makes both. */
 export const APP = process.env.MF_BIN ?? join(ROOT, 'bin/mission-flow')
+/** A program only these tests use (server/cmd/usertesting): it runs the
+ *  desktop app without its window, and puts a sample plugin in place. */
+export const TESTING = process.env.MF_TESTING_BIN ?? join(ROOT, 'bin/user-testing')
 export const WEB_ROOT = process.env.MF_WEB_ROOT ?? join(ROOT, 'web/dist')
 /** Databases of runs in progress, and the copies tests start from. */
 export const RUNS = join(HERE, '.runs')
@@ -23,6 +26,7 @@ export const ADMIN = { name: 'Admin', email: 'admin@example.org', password: 'Use
 export function checkBuilt() {
   for (const [path, hint] of [
     [APP, 'cd server && go build -o ../bin/mission-flow .'],
+    [TESTING, 'cd server && go build -o ../bin/user-testing ./cmd/usertesting'],
     [join(WEB_ROOT, 'index.html'), 'cd web && npm run build'],
   ]) {
     if (!existsSync(path)) throw new Error(`Missing ${path}. Run \`${hint}\` first, or \`npm run build:app\`.`)
@@ -80,8 +84,10 @@ export interface Running {
 }
 
 /** Starts Mission Flow on `dbFile`, made empty first unless `from` names a
- *  snapshot to start from. */
-export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?: string }): Promise<Running> {
+ *  snapshot to start from. `plugin` is the folder of a plugin to install
+ *  first, turned off as the built-in ones are: people install from public
+ *  git addresses, which a test shouldn't depend on. */
+export async function startMissionFlow({ dbFile, from, plugin }: { dbFile: string; from?: string; plugin?: string }): Promise<Running> {
   checkBuilt()
   mkdirSync(dirname(dbFile), { recursive: true })
   for (const suffix of ['', '-wal', '-shm', '.phone.json']) rmSync(dbFile + suffix, { force: true })
@@ -109,6 +115,7 @@ export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?
   }
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
+  if (plugin) execFileSync(TESTING, ['install-plugin', plugin], { env, cwd, stdio: ['ignore', 'ignore', 'pipe'] })
   const baseURL = `http://127.0.0.1:${port}`
   phoneFile(baseURL, `${dbFile}.phone.json`)
 
@@ -144,5 +151,45 @@ export async function startMissionFlow({ dbFile, from }: { dbFile: string; from?
       await start()
     },
     stop: halt,
+  }
+}
+
+export interface Desktop {
+  /** The address the app's window opens first. */
+  enter: string
+  /** Where the window saves files. */
+  saved: string
+  /** The folder the person picks for backups. */
+  backups: string
+  stop(): Promise<void>
+}
+
+/** Starts the desktop app on a new, empty data folder: the real desktop
+ *  server, with a stand-in for its window whose dialogs answer at once. */
+export async function startDesktop(folder: string): Promise<Desktop> {
+  checkBuilt()
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(folder, { recursive: true })
+  const log = openSync(join(folder, 'desktop.log'), 'a')
+  const app = spawn(TESTING, ['desktop', folder], { stdio: ['ignore', 'pipe', log] })
+  closeSync(log)
+  const enter = await new Promise<string>((done, fail) => {
+    let said = ''
+    app.stdout!.on('data', (chunk) => {
+      said += chunk
+      if (said.includes('\n')) done(said.split('\n')[0])
+    })
+    app.once('error', fail)
+    app.once('exit', (code) => fail(new Error(`The desktop app stopped (${code}): see ${folder}/desktop.log`)))
+  })
+  return {
+    enter,
+    saved: join(folder, 'saved'),
+    backups: join(folder, 'backups'),
+    stop: () => new Promise<void>((done) => {
+      if (app.exitCode !== null) return done()
+      app.once('exit', () => done())
+      app.kill('SIGTERM')
+    }),
   }
 }

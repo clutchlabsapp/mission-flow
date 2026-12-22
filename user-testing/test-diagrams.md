@@ -13,6 +13,9 @@
   - [a new member’s paperwork, from confirmation to their files](#a-new-members-paperwork-from-confirmation-to-their-files)
   - [a member signs up for a class at a discount](#a-member-signs-up-for-a-class-at-a-discount)
   - [the exhibition team reads the season records](#the-exhibition-team-reads-the-season-records)
+  - [the front desk starts the day](#the-front-desk-starts-the-day)
+  - [an admin rebrands the center](#an-admin-rebrands-the-center)
+  - [the education director reworks a view and a dashboard](#the-education-director-reworks-a-view-and-a-dashboard)
 - [models/food-bank](#modelsfood-bank)
   - [the food bank's {SIZE} run](#the-food-banks-size-run)
   - [an admin sets up the food bank](#an-admin-sets-up-the-food-bank)
@@ -24,6 +27,9 @@
   - [a household’s year at the pantry](#a-households-year-at-the-pantry)
   - [a deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
   - [a volunteer shift from signup to hours](#a-volunteer-shift-from-signup-to-hours)
+  - [last year’s households are imported](#last-years-households-are-imported)
+  - [an admin checks the nightly jobs](#an-admin-checks-the-nightly-jobs)
+  - [an admin tidies the warehouse’s sidebar](#an-admin-tidies-the-warehouses-sidebar)
 - [models/youth-mentoring](#modelsyouth-mentoring)
   - [the mentoring program's {SIZE} run](#the-mentoring-programs-size-run)
   - [an admin sets up the mentoring program](#an-admin-sets-up-the-mentoring-program)
@@ -35,6 +41,10 @@
   - [a match’s numbers keep themselves](#a-matchs-numbers-keep-themselves)
   - [a mentor applies and is approved](#a-mentor-applies-and-is-approved)
   - [a month of check-ins with a safety flag](#a-month-of-check-ins-with-a-safety-flag)
+  - [an integration gets an API token](#an-integration-gets-an-api-token)
+  - [an admin changes the referral form](#an-admin-changes-the-referral-form)
+  - [first sign-in on a fresh install](#first-sign-in-on-a-fresh-install)
+  - [an admin turns on a plugin and staff use its screen](#an-admin-turns-on-a-plugin-and-staff-use-its-screen)
 
 # models/arts-center
 
@@ -569,6 +579,109 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## the front desk starts the day
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the front desk signs in to their own home page"]:::act
+T_1["they add a person, then sell them a membership from the home page"]:::act
+T_2["they find the new member in the Members list"]:::act
+T_3["an old bookmark to the reports still lands on Views"]:::act
+T_4["they look up #quot;{question}#quot; in the help"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin rebrands the center
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin starts from the Setup overview"]:::act
+T_1["they give the app a new name, colours and logo"]:::act
+T_2["they reword a block on the front desk’s home page"]:::act
+T_3["the sign-in screen and the front desk see the new look"]:::act
+T_4["the board changes its mind and the admin puts it all back"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## the education director reworks a view and a dashboard
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["they make a view of every course, and a dashboard that counts them"]:::act
+T_1["they edit the view to show only classes of {places} or more"]:::act
+T_2["they edit the dashboard to match"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 # models/food-bank
 
 ## the food bank's {SIZE} run
@@ -988,6 +1101,111 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## last year’s households are imported
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin adds the church and imports the contacts"]:::act
+T_1["they note each contact’s id for the households file"]:::act
+T_2["a check of the households finds the misspelt church, and saves nothing"]:::act
+T_3["the admin corrects the file, checks it again, and imports it"]:::act
+T_4["the audit log has the import, by whom and from which file"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["intake finds the families in the Households list"]:::act
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin checks the nightly jobs
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin looks over the jobs"]:::act
+T_1["they run the clean-up now, and it finishes"]:::act
+T_2["they move it to {newSchedule}"]:::act
+T_3["they pause it, then set it going again"]:::act
+T_4["they put it back on its own schedule"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin tidies the warehouse’s sidebar
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin adds the guide to the warehouse’s sidebar"]:::act
+T_1["the warehouse lead has the guide in their menu, and intake does not"]:::act
+T_2["the guide moves, and the admin takes it off again"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 # models/youth-mentoring
 
 ## the mentoring program's {SIZE} run
@@ -1385,6 +1603,126 @@ end
 T_r0 ~~~ T_r1
 end
 style T_2 fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an integration gets an API token
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin issues a token that acts as the program manager"]:::act
+T_1["the tool reads what the program manager may, and nothing more"]:::act
+T_2["paused, the token stops working; ticked again, it works"]:::act
+T_3["revoked, it is gone"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin changes the referral form
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["the admin adds a question to the referral form"]:::act
+T_1["a counselor refers a young person and answers it"]:::act
+T_2["the program manager reads the answer"]:::act
+T_3["the admin takes the question off again"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## first sign-in on a fresh install
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Start desktop (join(RUNS, #96;desktop-${info.project.name.replace(/\W+/g, '-')}-${info.workerIndex}#96;))"]:::act
+T_1["try { await test.step('the app opens on its welcome, and catches a mistyped pas…"]:::act
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## an admin turns on a plugin and staff use its screen
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef act fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0["Mission Flow refuses a plugin from inside the building"]:::act
+T_1["the admin turns the plugin on and opens its screen to program staff"]:::act
+T_2["they let program staff read the plugin’s records: its screen shows people only what they may see"]:::act
+T_3["they add two funders and the grants"]:::act
+T_4["the admin sees every grant on the plugin’s screen"]:::act
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["program staff may open the screen; match support may not"]:::act
+T_6["turned off, the plugin takes its screen with it"]:::act
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333

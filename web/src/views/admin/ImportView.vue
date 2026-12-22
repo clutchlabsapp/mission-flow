@@ -203,7 +203,7 @@ onMounted(async () => {
               {{ preview.sample.map((row) => row[index]).filter(Boolean).slice(0, 3).join(' · ') || '—' }}
             </td>
             <td data-label="Field">
-              <select class="form-select" v-model="mapping[index]">
+              <select class="form-select" v-model="mapping[index]" :aria-label="`Field for the column ${column}`">
                 <option value="">Ignore this column</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
                   {{ field.label }}{{ field.required ? ' *' : '' }}
