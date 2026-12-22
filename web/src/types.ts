@@ -385,6 +385,7 @@ export interface Branding {
   light: Palette
   dark: Palette
   hasLogo: boolean
+  logoIsSvg: boolean
   logoVersion: string | null
 }
 

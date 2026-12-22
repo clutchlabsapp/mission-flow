@@ -10,6 +10,7 @@ export const branding = reactive<Branding>({
   light: { accent: '#1b7f6b', sidebar: '#08312a' },
   dark: { accent: '#3dbb9e', sidebar: '#101c1a' },
   hasLogo: false,
+  logoIsSvg: false,
   logoVersion: null,
 })
 
@@ -30,9 +31,26 @@ export function logoUrl(on: 'sidebar' | 'page'): string {
 /** The browser tab's icon: the logo fitted into a square. */
 export const iconUrl = () => (branding.hasLogo ? `/api/branding/icon?v=${branding.logoVersion}` : '/logo.svg')
 
+/** Every browser can show the PNG. An SVG logo is offered beside it, for the
+ *  browsers that can show one, since it is sharper. */
 function applyIcon() {
-  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  if (link && link.getAttribute('href') !== iconUrl()) link.setAttribute('href', iconUrl())
+  const png = branding.hasLogo ? `/api/branding/icon.png?v=${branding.logoVersion}` : '/logo.png'
+  setIcon('image/png', png)
+  setIcon('image/svg+xml', !branding.hasLogo || branding.logoIsSvg ? iconUrl() : null)
+}
+
+function setIcon(type: string, href: string | null) {
+  let link = document.querySelector<HTMLLinkElement>(`link[rel="icon"][type="${type}"]`)
+  if (!href) return link?.remove()
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'icon'
+    link.type = type
+    link.href = href
+    document.head.append(link)
+  } else if (link.getAttribute('href') !== href) {
+    link.setAttribute('href', href)
+  }
 }
 
 function readStoredMode(): ThemeMode | null {
