@@ -144,14 +144,10 @@ func TestTranslationRoutes(t *testing.T) {
 		}
 	}
 	// The list carries the words the server owns: an object's label, its
-	// plural, and the label of each of its fields. They come back in key
-	// order so the screen is stable.
+	// plural, and the label of each of its fields, keyed by the api name
+	// they came from so renaming a label never moves a translation.
 	var listed translationsBody
 	callAs(t, a, admin, "GET", "/api/admin/translations/es", "", &listed)
-	have := map[string]string{}
-	for _, one := range listed.Source {
-		have[one.Key] = one.Text
-	}
 	for _, want := range []struct{ key, text string }{
 		{"object.person.label", "Person"},
 		{"object.person.labelPlural", "People"},
@@ -159,14 +155,8 @@ func TestTranslationRoutes(t *testing.T) {
 		{"object.person.field.name.label", "Name"},
 		{"object.group.label", "Group"},
 	} {
-		if have[want.key] != want.text {
-			t.Errorf("source %s = %q", want.key, have[want.key])
-		}
-	}
-	for i := 1; i < len(listed.Source); i++ {
-		if listed.Source[i-1].Key > listed.Source[i].Key {
-			t.Errorf("source not sorted at %d", i)
-			break
+		if listed.Source[want.key] != want.text {
+			t.Errorf("source %s = %q", want.key, listed.Source[want.key])
 		}
 	}
 	// A word the server owns but does not have is a typo, refused; a word the
@@ -218,6 +208,13 @@ func TestTranslationRoutes(t *testing.T) {
 	}
 	if len(asked.Words) != 1 || asked.Words["object.person.field.salary.label"] != "Wage" {
 		t.Errorf("asked = %+v", asked.Words)
+	}
+	// The words to translate ride in too, whatever the language asked for,
+	// as a key -> English map: the web app joins its own catalog onto it, and
+	// a list of pairs would not join.
+	if asked.Inventory["object.person.label"] != "Person" {
+		t.Errorf("inventory = %d words, person = %q",
+			len(asked.Inventory), asked.Inventory["object.person.label"])
 	}
 	// The words are not only read back to the admin who typed them: they
 	// answer a person's own screens. A saved label and plural come through

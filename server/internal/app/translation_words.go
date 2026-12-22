@@ -11,35 +11,12 @@ package app
 import (
 	"context"
 	"net/http"
-	"sort"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
-
-// translationWord is one word that can be rewritten: its key and the English
-// the app currently shows for it.
-type translationWord struct {
-	Key  string `json:"key"`
-	Text string `json:"text"`
-}
-
-// translationInventory is every plugin and object word that can be edited,
-// sorted by key so the same list comes back in the same order.
-func (a *App) translationInventory(ctx context.Context) ([]translationWord, error) {
-	all, err := a.translationWords(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]translationWord, 0, len(all))
-	for key, text := range all {
-		out = append(out, translationWord{Key: key, Text: text})
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	return out, nil
-}
 
 // translationWords lists every plugin and object word that can be edited,
 // with the English the app currently shows for it. A language's saved edits

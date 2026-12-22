@@ -46,11 +46,11 @@ type languagesOut struct {
 	// request asked for no language, or for English, which has no edits.
 	Words map[string]string `json:"words"`
 	// Inventory is every word the server holds: a plugin's text, an object's
-	// labels and fields. The app's own words are not in it, because it has
-	// those already. It comes back whatever the language asked for, since
-	// the words are English and the list is what the coverage bar and the
-	// admin's translations screen measure against.
-	Inventory []translationWord `json:"inventory"`
+	// labels and fields, as a key -> English map the app lays its own words
+	// beside. It comes back whatever the language asked for, since the words
+	// are English and the list is what the coverage bar and the admin's
+	// translations screen measure against.
+	Inventory map[string]string `json:"inventory"`
 }
 
 func (a *App) languages(r *http.Request) (any, error) {
@@ -69,7 +69,7 @@ func (a *App) languagesOut(r *http.Request) (any, error) {
 	for _, one := range in.Offered {
 		out.Offered = append(out.Offered, languageOut{Code: one.Code, Label: one.Label, Enabled: one.Enabled})
 	}
-	inventory, err := a.translationInventory(r.Context())
+	inventory, err := a.translationWords(r.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +169,7 @@ func (a *App) translations(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	inventory, err := a.translationInventory(r.Context())
+	inventory, err := a.translationWords(r.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +189,7 @@ func (a *App) translations(r *http.Request) (any, error) {
 // translationsBody is the GET's answer: the words there are to translate,
 // and the words someone has already chosen.
 type translationsBody struct {
-	Source []translationWord    `json:"source"`
+	Source map[string]string      `json:"source"`
 	Saved  []store.TranslationRow `json:"saved"`
 }
 
