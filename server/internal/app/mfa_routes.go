@@ -9,6 +9,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -392,7 +393,8 @@ func (a *App) renewRecoveryCodes(r *http.Request) (any, error) {
 // for a lost phone. They are signed out; if their profile requires it, they
 // set it up again when they next sign in.
 func (a *App) resetUserMFA(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	caller, err := auth.RequireType(r, meta.AdminUsers)
+	if err != nil {
 		return nil, err
 	}
 	ctx := r.Context()
@@ -402,6 +404,9 @@ func (a *App) resetUserMFA(r *http.Request) (any, error) {
 	}
 	if user == nil || user.IsPluginUser() {
 		return nil, api.Fail(http.StatusNotFound, "User not found")
+	}
+	if err := checkMayChange(caller, user); err != nil {
+		return nil, err
 	}
 	if err := store.ResetMFA(ctx, a.DB, user.ID); err != nil {
 		return nil, err

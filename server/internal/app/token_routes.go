@@ -8,6 +8,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -21,23 +22,25 @@ func (a *App) tokenRoutes(router *api.Router) {
 
 // tokenView is a token as the admin screen shows it: never its secret.
 type tokenView struct {
-	ID          string    `json:"id"`
-	Name        string    `json:"name"`
-	Prefix      string    `json:"prefix"`
-	UserID      string    `json:"userId"`
-	UserName    *string   `json:"userName,omitempty"`
-	UserIsAdmin bool      `json:"userIsAdmin"`
-	IsActive    bool      `json:"isActive"`
-	ExpiresAt   *api.Time `json:"expiresAt,omitempty"`
-	LastUsedAt  *api.Time `json:"lastUsedAt,omitempty"`
-	CreatedAt   *api.Time `json:"createdAt,omitempty"`
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Prefix      string  `json:"prefix"`
+	UserID      string  `json:"userId"`
+	UserName    *string `json:"userName,omitempty"`
+	UserIsAdmin bool    `json:"userIsAdmin"`
+	// UserHoldsAdmin is a token whose user holds an admin permission type.
+	UserHoldsAdmin bool      `json:"userHoldsAdmin,omitempty"`
+	IsActive       bool      `json:"isActive"`
+	ExpiresAt      *api.Time `json:"expiresAt,omitempty"`
+	LastUsedAt     *api.Time `json:"lastUsedAt,omitempty"`
+	CreatedAt      *api.Time `json:"createdAt,omitempty"`
 }
 
 func (a *App) tokenView(t store.APIToken, users map[string]store.User) tokenView {
 	view := tokenView{ID: t.ID, Name: t.Name, Prefix: t.Prefix, UserID: t.UserID, IsActive: t.IsActive,
 		ExpiresAt: api.TimeOf(t.ExpiresAt), LastUsedAt: api.TimeOf(t.LastUsedAt), CreatedAt: api.TimeOf(t.CreatedAt)}
 	if user, ok := users[t.UserID]; ok {
-		view.UserName, view.UserIsAdmin = &user.Name, user.IsAdmin
+		view.UserName, view.UserIsAdmin, view.UserHoldsAdmin = &user.Name, user.IsAdmin, user.HoldsAdmin()
 	}
 	return view
 }
@@ -52,7 +55,7 @@ func (a *App) usersByID(r *http.Request) (map[string]store.User, error) {
 }
 
 func (a *App) adminTokens(r *http.Request) (any, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminUsers); err != nil {
 		return nil, err
 	}
 	tokens, err := store.Tokens(r.Context(), a.DB)
@@ -79,7 +82,7 @@ func checkExpiry(expires *time.Time) error {
 
 // createToken returns the plaintext once; only its hash is kept.
 func (a *App) createToken(r *http.Request) (any, error) {
-	caller, err := auth.RequireAdmin(r)
+	caller, err := auth.RequireType(r, meta.AdminUsers)
 	if err != nil {
 		return nil, err
 	}
@@ -108,6 +111,9 @@ func (a *App) createToken(r *http.Request) (any, error) {
 	if !user.IsActive {
 		return nil, api.Fail(http.StatusBadRequest, "Cannot issue a token for a deactivated user")
 	}
+	if err := checkMayChange(caller, user); err != nil {
+		return nil, err
+	}
 	plaintext, hash, prefix := auth.NewAPIToken()
 	token := store.APIToken{Name: name, Prefix: prefix, UserID: user.ID, ExpiresAt: input.ExpiresAt, CreatedBy: &caller.UserID}
 	if err := store.CreateToken(r.Context(), a.DB, &token, hash); err != nil {
@@ -121,15 +127,28 @@ func (a *App) createToken(r *http.Request) (any, error) {
 	}, nil
 }
 
+// findToken is the token in the path, if the caller may change whoever it
+// acts as.
 func (a *App) findToken(r *http.Request) (*store.APIToken, error) {
-	if _, err := auth.RequireAdmin(r); err != nil {
+	caller, err := auth.RequireType(r, meta.AdminUsers)
+	if err != nil {
 		return nil, err
 	}
 	token, err := store.TokenByID(r.Context(), a.DB, r.PathValue("id"))
-	if err == nil && token == nil {
-		err = api.Fail(http.StatusNotFound, "Token not found")
+	if err != nil {
+		return nil, err
 	}
-	return token, err
+	if token == nil {
+		return nil, api.Fail(http.StatusNotFound, "Token not found")
+	}
+	user, err := store.UserByID(r.Context(), a.DB, token.UserID)
+	if err == nil && user != nil {
+		err = checkMayChange(caller, user)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return token, nil
 }
 
 // updateToken renames, pauses or resumes a token, or changes its expiry;
