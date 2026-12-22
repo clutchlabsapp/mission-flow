@@ -356,9 +356,10 @@ export interface TranslationRow {
 }
 
 /** One language's words as the server knows them: the English everything
- *  here is translated from, and what has been saved over it. */
+ *  here is translated from, one key to its text, and what has been saved
+ *  over it. */
 export interface TranslationWords {
-  source: { key: string; text: string }[]
+  source: Record<string, string>
   saved: TranslationRow[]
 }
 

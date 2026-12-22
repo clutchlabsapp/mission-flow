@@ -95,7 +95,9 @@ async function load(to: string) {
   try {
     const read = await api.get<TranslationWords>(`/admin/translations/${to}`)
     source = {}
-    for (const one of read.source ?? []) source[one.key] = one.text
+    // The server answers with the English of every word it can name, one
+    // key to its text, so the screen reads it as a pair rather than a list.
+    for (const [key, text] of Object.entries(read.source ?? {})) source[key] = text
     // The words this build wrote for itself: a plugin's text and an object's
     // labels come from the server, and the app's own labels only this browser
     // knows, so the list is both.
