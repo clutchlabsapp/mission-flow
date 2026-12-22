@@ -3,7 +3,7 @@ import { holdsAny, type AdminType } from './adminTypes'
 import { api } from './api'
 import type { NavGroupOut, NavItem, NavLink } from './nav'
 import { forgetRecents } from './navigator/recent'
-import { setLanguage } from './i18n'
+import { forgetWords, language, setLanguage } from './i18n'
 import type { ScreenLink } from './pluginScreens'
 import type { MfaChallenge, MfaStatus, ObjectSummary, PermissionSet, UserPublic } from './types'
 
@@ -58,6 +58,7 @@ export async function loadSession() {
     loadVersion()
     session.permissions = me.permissions
     session.mfa = me.mfa
+    await follow(me.user)
     await refreshObjects()
   } catch {
     session.user = null
@@ -116,11 +117,19 @@ export async function verifyCode(ticket: string, code: string) {
   await signedIn(await api.post<UserPublic>('/auth/mfa/verify', { ticket, code }))
 }
 
+/** Reads the app in the language the person chose, here as on any other
+ *  computer they sign in on. */
+async function follow(user: UserPublic) {
+  if ((user.language || null) !== language.chosen) await setLanguage(user.language || null)
+}
+
 /** Loads what a newly signed-in person sees. */
 export async function signedIn(user: UserPublic) {
   session.user = user
   loadVersion()
-  await Promise.all([refreshObjects(), refreshMe()])
+  // Their language first: the objects and the menu are answered in it.
+  await refreshMe()
+  await refreshObjects()
 }
 
 /** Rereads the person's permissions, two-step sign-in and the language they
@@ -131,11 +140,12 @@ export async function refreshMe() {
   session.user = me.user
   session.permissions = me.permissions
   session.mfa = me.mfa
-  setLanguage(me.user?.language || null)
+  await follow(me.user)
 }
 
 export async function logout() {
   await api.post('/auth/logout')
+  forgetWords()
   // What was opened lately stays with the person, not the computer.
   try {
     forgetRecents(window.localStorage)

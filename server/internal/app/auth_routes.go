@@ -261,8 +261,8 @@ func (a *App) updateMe(r *http.Request) (any, error) {
 		code := strings.TrimSpace(*input.Language)
 		// Blank is not choosing: the browser's own setting decides again.
 		// Anything else is one of the languages this install offers.
-		if code != "" && !store.OffersLanguage(r.Context(), a.DB, code) {
-			return nil, api.Fail(http.StatusBadRequest, "Choose a language this app offers")
+		if err := a.offersLanguage(r, code); err != nil {
+			return nil, err
 		}
 		user.Language, changed["language"] = code, code
 	}

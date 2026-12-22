@@ -1,74 +1,58 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
-import { applyLanguage, language, offered, progress, speakable, t } from '../../i18n'
-import type { OfferedLanguage } from '../../types'
+import { nameOf, refreshLanguages, shippedWords, t, wordsToWrite } from '../../i18n'
+import { shipped } from '../../i18n/catalogs'
+import { KNOWN } from '../../i18n/known'
+import type { AdminLanguages, OfferedLanguage } from '../../types'
+import { useUnsavedGuard } from '../../unsaved'
 
-/// What was stored when the screen opened, so leaving without saving undoes
-/// the live preview, exactly as the branding screen remembers its colours.
-const original = {
-  default: offered.default,
-  languages: offered.languages.map((one) => ({ ...one })),
-}
-
-/** The name of a language in the words this screen is using, so the Spanish
- *  row is called Spanish here and Español once the app is read in Spanish. */
-function nameOf(code: string) {
-  try {
-    return new Intl.DisplayNames([language.inUse], { type: 'language' }).of(code) ?? code
-  } catch {
-    // A browser without the names data gets the code, which is at least short.
-    return code
-  }
-}
-
-/** The list being edited. Saving replaces the stored one whole, so the draft
- *  starts as what is stored, plus every language this build has words for that
- *  nobody has put on offer yet: a language with no catalog here is not something
- *  an administrator can turn on, so it is not missing from the list. */
-const draft = reactive<{ default: string; offered: OfferedLanguage[] }>({
-  default: offered.default,
-  offered: [
-    ...offered.languages.map((one) => ({ ...one })),
-    ...speakable()
-      .filter((code) => !offered.languages.some((one) => one.code === code))
-      .map((code) => ({ code, label: nameOf(code), enabled: false })),
-  ],
-})
+const draft = reactive<{ default: string; offered: OfferedLanguage[] }>({ default: '', offered: [] })
+/** How many of its words each language has. */
+const progress = reactive<Record<string, { done: number; total: number }>>({})
+let stored: AdminLanguages | null = null
 
 const error = ref('')
 const saved = ref(false)
 const busy = ref(false)
+const { markSaved } = useUnsavedGuard(() => draft)
 
-/** How full the bar is for a language: its words found, out of all of them. */
-const barWidth = (one: OfferedLanguage) => {
-  const soFar = progress(one.code)
-  return `${soFar.total === 0 ? 0 : Math.round((soFar.done / soFar.total) * 100)}%`
+async function measure(code: string) {
+  if (!stored) return
+  const needed = Object.keys(wordsToWrite(code))
+  const total = needed.length + stored.orgWords
+  if (code === 'en') {
+    progress[code] = { done: total, total }
+    return
+  }
+  const ours = await shippedWords(code)
+  const theirs = new Set(stored.saved[code] ?? [])
+  const org = [...theirs].filter((key) => key.startsWith('org.')).length
+  progress[code] = { done: org + needed.filter((key) => ours[key] || theirs.has(key)).length, total }
 }
 
-/** The draft is previewed live, so an administrator can see the app in the
- *  language they are trying out. A language only partly translated keeps its
- *  missing words in English, so nothing goes blank while it is being written. */
-function preview() {
-  saved.value = false
-  offered.default = draft.default
-  offered.languages = draft.offered.map((one) => ({ ...one }))
-  applyLanguage()
+/** Starts the draft from what the server holds, with every language that
+ *  came with the app beside it, ready to be switched on. */
+async function show(from: AdminLanguages) {
+  stored = from
+  draft.default = from.default
+  draft.offered = [
+    ...from.offered.map(({ code, label, enabled }) => ({ code, label, enabled })),
+    ...Object.keys(shipped)
+      .filter((code) => !from.offered.some((one) => one.code === code))
+      .map((code) => ({ code, label: nameOf(code), enabled: false })),
+  ]
+  markSaved()
+  await Promise.all(draft.offered.map((one) => measure(one.code)))
 }
 
 async function save() {
   error.value = ''
   busy.value = true
   try {
-    const next = await api.put<{ default: string; offered: OfferedLanguage[] }>('/admin/languages', {
-      default: draft.default,
-      offered: draft.offered,
-    })
-    offered.default = next.default ?? ''
-    offered.languages = next.offered ?? []
-    original.default = offered.default
-    original.languages = offered.languages.map((one) => ({ ...one }))
+    await show(await api.put<AdminLanguages>('/admin/languages', draft))
+    await refreshLanguages()
     saved.value = true
   } catch (e) {
     error.value = (e as Error).message
@@ -78,17 +62,61 @@ async function save() {
 }
 
 function revert() {
-  draft.default = original.default
-  draft.offered = original.languages.map((one) => ({ ...one }))
-  preview()
+  saved.value = false
+  if (stored) void show(stored)
 }
 
-onMounted(preview)
-// A language previewed but never saved should not follow the admin around.
-onBeforeUnmount(() => {
-  offered.default = original.default
-  offered.languages = original.languages.map((one) => ({ ...one }))
-  applyLanguage()
+const startable = computed(() => draft.offered.filter((one) => one.enabled))
+/** A language switched off can't be the one people start in. */
+function switched(one: OfferedLanguage) {
+  saved.value = false
+  if (!one.enabled && draft.default === one.code) draft.default = ''
+}
+
+function remove(code: string) {
+  saved.value = false
+  draft.offered = draft.offered.filter((one) => one.code !== code)
+  if (draft.default === code) draft.default = ''
+}
+
+const picked = ref('')
+const typed = ref('')
+const addError = ref('')
+const choices = computed(() =>
+  KNOWN.filter((code) => !draft.offered.some((one) => one.code === code))
+    .map((code) => ({ code, name: nameOf(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+)
+
+function add() {
+  addError.value = ''
+  const code = picked.value === 'other' ? typed.value.trim().toLowerCase().replace(/_/g, '-') : picked.value
+  if (!/^[a-z]{2,3}(-[a-z0-9]+)*$/.test(code)) {
+    addError.value = t('languages.badCode')
+    return
+  }
+  if (draft.offered.some((one) => one.code === code)) {
+    addError.value = t('languages.already', { name: nameOf(code) })
+    return
+  }
+  saved.value = false
+  draft.offered.push({ code, label: nameOf(code), enabled: false })
+  void measure(code)
+  picked.value = ''
+  typed.value = ''
+}
+
+const percent = (code: string) => {
+  const soFar = progress[code]
+  return soFar?.total ? Math.floor((soFar.done / soFar.total) * 100) : 0
+}
+
+onMounted(async () => {
+  try {
+    await show(await api.get<AdminLanguages>('/admin/languages'))
+  } catch (e) {
+    error.value = (e as Error).message
+  }
 })
 </script>
 
@@ -104,63 +132,76 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <div v-if="error" class="alert alert-danger">{{ error }}</div>
-  <div v-if="saved" class="alert alert-primary">{{ t('languages.saved') }}</div>
+  <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
+  <div v-if="saved" class="alert alert-success" role="status">{{ t('languages.saved') }}</div>
 
-  <div class="card"><div class="card-body">
-    <h2 class="section-title">{{ t('languages.rows') }}</h2>
-
+  <div class="card mb-3"><div class="card-body">
     <div class="field">
       <label for="languages-default">
         {{ t('languages.startIn') }}
-        <HelpTip
-          :text="t('languages.startInWhy')"
-          :label="t('shell.helpFor', { label: t('languages.startIn') })"
-        />
+        <HelpTip :text="t('languages.startInWhy')" :label="t('shell.helpFor', { label: t('languages.startIn') })" />
       </label>
-      <select id="languages-default" class="form-select" v-model="draft.default" @change="preview">
+      <select id="languages-default" class="form-select" v-model="draft.default" @change="saved = false">
         <option value="">{{ t('languages.browser') }}</option>
-        <option v-for="one in draft.offered" :key="one.code" :value="one.code">{{ one.label }}</option>
+        <option v-for="one in startable" :key="one.code" :value="one.code">{{ one.label }}</option>
       </select>
     </div>
+  </div></div>
 
-    <div class="field" v-for="one in draft.offered" :key="one.code">
-      <div class="coverage">
-        <div class="name">{{ one.label }} <span class="muted">({{ one.code }})</span></div>
-        <div class="bar"><div class="fill" :style="{ width: barWidth(one) }"></div></div>
-        <div class="count">{{ t('languages.wordsOf', progress(one.code)) }}</div>
-        <div v-if="one.code !== 'en'" class="muted">
-          <router-link :to="`/admin/translations/${one.code}`">{{ t('languages.writeWords') }}</router-link>
-        </div>
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="section-title">{{ t('languages.rows') }}</h2>
+    <div v-for="one in draft.offered" :key="one.code" class="field language-row" role="group" :aria-label="nameOf(one.code)">
+      <div class="coverage flex-wrap">
+        <div class="name">{{ nameOf(one.code) }} <span class="muted">({{ one.code }})</span></div>
+        <div class="bar" aria-hidden="true"><div class="fill" :style="{ width: `${percent(one.code)}%` }"></div></div>
+        <div v-if="progress[one.code]" class="count">{{ t('languages.wordsOf', progress[one.code]) }}</div>
       </div>
-
       <div class="grid cols-2">
         <div class="field">
           <label :for="`languages-name-${one.code}`">
             {{ t('languages.name') }}
-            <HelpTip
-              :text="t('languages.nameWhy')"
-              :label="t('shell.helpFor', { label: t('languages.name') })"
-            />
+            <HelpTip :text="t('languages.nameWhy')" :label="t('shell.helpFor', { label: t('languages.name') })" />
           </label>
-          <input :id="`languages-name-${one.code}`" class="form-control form-control-sm" v-model="one.label" maxlength="60" @change="preview" />
+          <input :id="`languages-name-${one.code}`" class="form-control" v-model="one.label" maxlength="60" @input="saved = false" />
         </div>
         <div class="field">
-          <label :for="`languages-on-${one.code}`">
-            {{ t('languages.onOffer') }}
-            <HelpTip
-              :text="t('languages.onOfferWhy')"
-              :label="t('shell.helpFor', { label: t('languages.onOffer') })"
-            />
-          </label>
-          <input :id="`languages-on-${one.code}`" class="form-check-input" v-model="one.enabled" type="checkbox" :disabled="one.code === 'en'" @change="preview" />
+          <div class="form-check">
+            <input :id="`languages-on-${one.code}`" class="form-check-input" v-model="one.enabled" type="checkbox" :disabled="one.code === 'en'" @change="switched(one)" />
+            <label class="form-check-label" :for="`languages-on-${one.code}`">{{ t('languages.onOffer') }}</label>
+            <HelpTip :text="t('languages.onOfferWhy')" :label="t('shell.helpFor', { label: t('languages.onOffer') })" />
+          </div>
           <div v-if="one.code === 'en'" class="muted">{{ t('languages.englishLocked') }}</div>
+          <div v-else class="btn-row">
+            <router-link class="btn btn-sm btn-outline-secondary" :to="`/admin/translations/${one.code}`" :aria-label="t('languages.writeWordsOf', { name: one.label })">{{ t('languages.writeWords') }}</router-link>
+            <button v-if="!shipped[one.code]" type="button" class="btn btn-sm btn-outline-danger" :aria-label="t('languages.removeOf', { name: one.label })" @click="remove(one.code)">{{ t('languages.remove') }}</button>
+          </div>
         </div>
       </div>
     </div>
-
-    <p class="muted" style="font-size: 13px">
-      {{ t('languages.footer') }}
-    </p>
+    <p class="muted mb-0">{{ t('languages.footer') }}</p>
   </div></div>
+
+  <form class="card" @submit.prevent="add"><div class="card-body">
+    <h2 class="section-title">{{ t('languages.add') }}</h2>
+    <p class="muted">{{ t('languages.addWhy') }}</p>
+    <div class="grid cols-2">
+      <div class="field">
+        <label for="languages-pick">{{ t('languages.pick') }}</label>
+        <select id="languages-pick" class="form-select" v-model="picked" required @change="addError = ''">
+          <option value="" disabled>{{ t('languages.pickOne') }}</option>
+          <option v-for="one in choices" :key="one.code" :value="one.code">{{ one.name }}</option>
+          <option value="other">{{ t('languages.byCode') }}</option>
+        </select>
+      </div>
+      <div v-if="picked === 'other'" class="field">
+        <label for="languages-code">
+          {{ t('languages.code') }}
+          <HelpTip :text="t('languages.codeWhy')" :label="t('shell.helpFor', { label: t('languages.code') })" />
+        </label>
+        <input id="languages-code" class="form-control" v-model="typed" required maxlength="35" autocapitalize="off" spellcheck="false" />
+      </div>
+    </div>
+    <div v-if="addError" class="alert alert-danger" role="alert">{{ addError }}</div>
+    <button class="btn btn-outline-secondary">{{ t('languages.addButton') }}</button>
+  </div></form>
 </template>

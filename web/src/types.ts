@@ -346,6 +346,18 @@ export interface OfferedLanguage {
   code: string
   label: string
   enabled: boolean
+  /** Moves when an administrator changes its words; absent when none are saved. */
+  stamp?: number
+}
+
+/** Setup › Languages: the list, and what has been written so far. */
+export interface AdminLanguages {
+  default: string
+  offered: OfferedLanguage[]
+  /** How many words the organization's own setup has to translate. */
+  orgWords: number
+  /** The keys written for each language. */
+  saved: Record<string, string[]>
 }
 
 /** One word of the interface as an administrator has rewritten it: the text
@@ -416,6 +428,8 @@ export interface Palette {
 }
 
 export interface Branding {
+  /** The languages this install offers, sent with its look. */
+  languages?: { default: string; offered: OfferedLanguage[] }
   appName: string
   defaultMode: ThemeMode
   light: Palette
@@ -427,6 +441,9 @@ export interface Branding {
 
 /** A language's labels: screens, then sections, then the words themselves.
  *  English (i18n/en.ts) sets the shape every other catalog is measured against. */
+/** Words by their whole key, such as `nav.page.home`. */
+export type Words = Record<string, string>
+
 export type Catalog = { [key: string]: string | Catalog }
 
 export type TileKind = 'metric' | 'gauge' | 'bar' | 'column' | 'line' | 'pie' | 'donut' | 'table'

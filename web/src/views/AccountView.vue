@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
-import { refreshMe, session } from '../session'
+import { refreshMe, session, refreshObjects } from '../session'
 import { offered, setLanguage, t } from '../i18n'
 import type { MfaConfirmed, UserPublic } from '../types'
 
@@ -74,7 +74,9 @@ async function saveName() {
     pronunciation.value = user.namePronunciation ?? ''
     languageChoice.value = user.language ?? ''
     // The words on this screen change with it, so the screen is redrawn.
-    setLanguage(user.language || null)
+    await setLanguage(user.language || null)
+    // The objects and the menu are the server's words, so they are read again.
+    await refreshObjects()
     nameSaved.value = true
   } catch (e) {
     nameError.value = (e as Error).message

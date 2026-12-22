@@ -266,8 +266,8 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	// the person's own, and it is held to the same list the picker offers.
 	if input.Language != nil {
 		code := strings.TrimSpace(*input.Language)
-		if code != "" && !store.OffersLanguage(r.Context(), a.DB, code) {
-			return nil, api.Fail(http.StatusBadRequest, "Choose a language this app offers")
+		if err := a.offersLanguage(r, code); err != nil {
+			return nil, err
 		}
 		user.Language, changed["language"] = code, code
 	}

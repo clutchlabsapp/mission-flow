@@ -5,9 +5,9 @@
 package app
 
 import (
+	"context"
 	"testing"
 
-	"context"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 )
 
@@ -42,16 +42,16 @@ func TestTranslationWordKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []struct{ key, text string }{
-		{"object.club.label", "Club"},
-		{"object.club.labelPlural", "Clubs"},
-		{"object.club.description", "Who belongs to what"},
-		{"object.club.field.tier.label", "Tier"},
-		{"object.club.field.tier.option.captain.label", "Captain"},
-		{"object.club.field.coach.relationship", "coached by"},
-		{"object.club.field.kit.field.shirt.label", "Shirt"},
-		{"object.club.field.kit.field.shirt.help", "What colour is it"},
-		{"object.club.rule.noFuture.label", "Not in the future"},
-		{"object.club.rule.noFuture.error", "That date has not arrived yet"},
+		{"org.object.club.label", "Club"},
+		{"org.object.club.labelPlural", "Clubs"},
+		{"org.object.club.description", "Who belongs to what"},
+		{"org.object.club.field.tier.label", "Tier"},
+		{"org.object.club.field.tier.option.captain.label", "Captain"},
+		{"org.object.club.field.coach.relationship", "coached by"},
+		{"org.object.club.field.kit.field.shirt.label", "Shirt"},
+		{"org.object.club.field.kit.field.shirt.help", "What colour is it"},
+		{"org.object.club.rule.noFuture.label", "Not in the future"},
+		{"org.object.club.rule.noFuture.error", "That date has not arrived yet"},
 	} {
 		if all[want.key] != want.text {
 			t.Errorf("word %s = %q", want.key, all[want.key])
@@ -61,9 +61,9 @@ func TestTranslationWordKeys(t *testing.T) {
 	// choice switched off is no longer offered, so the list holds only
 	// words that are on a screen someone is reading.
 	for _, gone := range []string{
-		"object.club.field.name.help",
-		"object.club.field.name.option.any.label",
-		"object.club.field.tier.option.retired.label",
+		"org.object.club.field.name.help",
+		"org.object.club.field.name.option.any.label",
+		"org.object.club.field.tier.option.retired.label",
 	} {
 		if all[gone] != "" {
 			t.Errorf("word %s = %q", gone, all[gone])
@@ -80,7 +80,7 @@ func TestTranslationWordKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if all["object.club.rule.noFuture.label"] != "" {
+	if all["org.object.club.rule.noFuture.label"] != "" {
 		t.Errorf("an inactive rule was listed")
 	}
 }

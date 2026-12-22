@@ -6,6 +6,11 @@ you upgrade.
 
 ## Unreleased
 
+- Languages: people can read the app in another language, chosen under My
+  account. Administrators switch languages on under Setup › Languages, add any
+  left-to-right language, and write its words under Setup › Translations or in
+  a spreadsheet. Spanish, French and Chinese come partly written, by machine.
+  With English alone, nothing changes and nothing more is downloaded.
 - Admin permission types: a profile can open parts of Setup without making its
   people administrators. There are nine, from Profiles down to a read-only
   Oversight, and the Admin profile always has them all. They give no access to

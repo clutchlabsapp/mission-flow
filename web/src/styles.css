@@ -361,6 +361,9 @@ label .req { color: var(--danger); }
   overflow: hidden;
 }
 .coverage .fill { height: 100%; border-radius: 4px; background: var(--brand); }
+.language-row + .language-row { border-top: 1px solid var(--bs-border-color); padding-top: 16px; }
+.words-cell { min-width: 220px; white-space: pre-line; }
+.file-button:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .coverage .count { font-size: 12px; color: var(--muted); white-space: nowrap; }
 
 .login {

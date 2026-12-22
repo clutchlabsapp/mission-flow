@@ -1,9 +1,10 @@
 package app
 
 import (
+	"context"
 	"net/http"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -12,85 +13,134 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// Languages. Which languages the app offers, and which it starts in, is an
-// administrator's choice; which one a person reads is their own, made at
-// /api/auth/me. Reading the list needs a session, since it is only ever used
-// to build the picker a signed-in person sees.
+// Languages. An administrator chooses which ones people may read the app in
+// and writes their words; each person picks their own at /api/auth/me. The
+// list itself comes with GET /api/branding, which the app always asks for
+// first, so an install with one language never makes a request about them.
 func (a *App) languageRoutes(router *api.Router) {
-	router.Handle("GET /api/languages", a.languages)
-	router.Handle("PUT /api/admin/languages", a.updateLanguages)
-	// The words an administrator can rewrite for one language, and the edits
-	// they have made. Reading and editing them is admin-only: it is the
-	// Object Manager's equivalent for wording, and a person reading the app
-	// in Spanish has no need to see the English a word came from.
+	router.HandleWriter("GET /api/languages/{code}/words", a.languageWords)
+	router.Handle("GET /api/admin/languages", a.adminLanguages)
+	router.Handle("PUT /api/admin/languages", a.together((*App).updateLanguages))
 	router.Handle("GET /api/admin/translations/{code}", a.translations)
-	router.Handle("PATCH /api/admin/translations/{code}", a.patchTranslations)
+	router.Handle("PATCH /api/admin/translations/{code}", a.together((*App).patchTranslations))
 }
 
-// languageOut is one offered language as the app shows it. Label is what the
-// picker says; Enabled is whether people may pick it yet, which a language
-// that is only partly translated is not.
+// languageOut is one offered language. Enabled is whether people may pick
+// it yet. Stamp changes whenever the words saved for it do, and is 0 when
+// none are: the browser keeps the words it has until the stamp moves.
 type languageOut struct {
 	Code    string `json:"code"`
 	Label   string `json:"label"`
 	Enabled bool   `json:"enabled"`
+	Stamp   int64  `json:"stamp,omitempty"`
 }
 
 type languagesOut struct {
 	Default string        `json:"default"`
 	Offered []languageOut `json:"offered"`
-	// Words is the saved edits for the language the request asked for, as a
-	// plain key -> text map the app lays over its own wording. It rides on
-	// this call rather than a new open route: the app already reads the
-	// offered list before it draws a screen, so one read gives it both the
-	// list and the words for the language it settled on. Empty when the
-	// request asked for no language, or for English, which has no edits.
-	Words map[string]string `json:"words"`
-	// Inventory is every word the server holds: a plugin's text, an object's
-	// labels and fields, as a key -> English map the app lays its own words
-	// beside. It comes back whatever the language asked for, since the words
-	// are English and the list is what the coverage bar and the admin's
-	// translations screen measure against.
-	Inventory map[string]string `json:"inventory"`
 }
 
-func (a *App) languages(r *http.Request) (any, error) {
-	if _, err := auth.Require(r); err != nil {
-		return nil, err
+// offeredLanguages is every language on the list, with its stamp.
+func (a *App) offeredLanguages(ctx context.Context) (languagesOut, error) {
+	return a.languageList(ctx, func(store.OfferedLanguage) bool { return true })
+}
+
+// readableLanguages is the ones people may read in, which is all the app
+// hears of until an administrator opens the Languages screen.
+func (a *App) readableLanguages(ctx context.Context) (languagesOut, error) {
+	return a.languageList(ctx, func(one store.OfferedLanguage) bool { return one.Enabled })
+}
+
+func (a *App) languageList(ctx context.Context, keep func(store.OfferedLanguage) bool) (languagesOut, error) {
+	out := languagesOut{Offered: []languageOut{}}
+	saved, err := store.CurrentLanguages(ctx, a.DB)
+	if err != nil {
+		return out, err
 	}
-	return a.languagesOut(r)
+	out.Default = saved.Default
+	for _, one := range saved.Offered {
+		if keep(one) {
+			out.Offered = append(out.Offered, languageOut{Code: one.Code, Label: one.Label, Enabled: one.Enabled})
+		}
+	}
+	// With English alone there are no words to keep track of.
+	if len(out.Offered) < 2 {
+		return out, nil
+	}
+	stamps, err := store.TranslationStamps(ctx, a.DB)
+	for i := range out.Offered {
+		out.Offered[i].Stamp = stamps[out.Offered[i].Code]
+	}
+	return out, err
 }
 
-func (a *App) languagesOut(r *http.Request) (any, error) {
-	in, err := store.CurrentLanguages(r.Context(), a.DB)
+// languageWords is what administrators have saved over the app's own words.
+// It is open to everyone, as the sign-in page and public forms speak too, and
+// holds nothing of the organization's: its own words are put into the
+// answers that carry them. The address carries the stamp, so a browser may
+// keep the answer.
+func (a *App) languageWords(w http.ResponseWriter, r *http.Request) (any, error) {
+	code, err := translationCode(r)
 	if err != nil {
 		return nil, err
 	}
-	out := languagesOut{Default: in.Default}
-	for _, one := range in.Offered {
-		out.Offered = append(out.Offered, languageOut{Code: one.Code, Label: one.Label, Enabled: one.Enabled})
-	}
-	inventory, err := a.translationWords(r.Context())
+	words, err := store.AppWords(r.Context(), a.DB, code)
 	if err != nil {
 		return nil, err
 	}
-	out.Inventory = inventory
-	// The app says which language it has settled on, so the words come back
-	// for that one. A request that names none gets none: the browser decides
-	// on the web side, and it asks again once it knows.
-	if code := requestedLanguage(r); code != "" {
-		words, err := store.TranslationWords(r.Context(), a.DB, code)
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	return words, nil
+}
+
+// adminLanguagesOut adds how far each language has come. The app counts its
+// own words; the server counts the organization's.
+type adminLanguagesOut struct {
+	languagesOut
+	// OrgWords is how many words the organization has to translate.
+	OrgWords int `json:"orgWords"`
+	// Saved is the keys written for each language: the organization's that
+	// still exist, and all of the app's.
+	Saved map[string][]string `json:"saved"`
+}
+
+func (a *App) adminLanguages(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
+		return nil, err
+	}
+	return a.adminLanguagesOut(r.Context())
+}
+
+func (a *App) adminLanguagesOut(ctx context.Context) (any, error) {
+	offered, err := a.offeredLanguages(ctx)
+	if err != nil {
+		return nil, err
+	}
+	inventory, err := a.translationWords(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := adminLanguagesOut{languagesOut: offered, OrgWords: len(inventory), Saved: map[string][]string{}}
+	for _, one := range offered.Offered {
+		rows, err := store.SavedTranslations(ctx, a.DB, one.Code)
 		if err != nil {
 			return nil, err
 		}
-		out.Words = words
+		keys := []string{}
+		for _, row := range rows {
+			if _, exists := inventory[row.Key]; exists || !strings.HasPrefix(row.Key, store.OrgWords) {
+				keys = append(keys, row.Key)
+			}
+		}
+		out.Saved[one.Code] = keys
 	}
 	return out, nil
 }
 
+// maxLanguages keeps the list, which every page load carries, short.
+const maxLanguages = 50
+
 // updateLanguages replaces the offered list. English stays in it, and stays
-// pickable: it is the language the app is written in, so it is the last
-// resort for any word another language has not reached yet.
+// pickable: it is the last resort for any word another language lacks.
 func (a *App) updateLanguages(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
@@ -102,24 +152,27 @@ func (a *App) updateLanguages(r *http.Request) (any, error) {
 	if err := api.DecodeRequired(r, &input); err != nil {
 		return nil, err
 	}
-	chosen := strings.TrimSpace(input.Default)
-	if input.Offered == nil {
-		input.Offered = []languageOut{}
+	if len(input.Offered) > maxLanguages {
+		return nil, api.Fail(http.StatusBadRequest, "Offer 50 languages or fewer")
 	}
+	chosen := strings.TrimSpace(input.Default)
 	offered := []store.OfferedLanguage{}
 	seen := map[string]bool{}
 	for _, one := range input.Offered {
 		code := strings.TrimSpace(one.Code)
-		if !languageCode.MatchString(code) {
-			return nil, api.Fail(http.StatusBadRequest, "A language code looks like en or es-MX")
+		if !languageCode.MatchString(code) || len(code) > 35 {
+			return nil, api.Fail(http.StatusBadRequest, "A language code looks like es or pt-br")
+		}
+		if rightToLeft(code) {
+			return nil, api.Fail(http.StatusBadRequest, "Languages written right to left aren't supported yet")
 		}
 		if seen[code] {
 			return nil, api.Fail(http.StatusBadRequest, "Each language can be offered once")
 		}
 		seen[code] = true
 		label := strings.TrimSpace(one.Label)
-		if label == "" {
-			return nil, api.Fail(http.StatusBadRequest, "Each language needs a name to show, such as Spanish")
+		if label == "" || len([]rune(label)) > 60 {
+			return nil, api.Fail(http.StatusBadRequest, "Each language needs a name of 1 to 60 characters, such as Spanish")
 		}
 		if code == store.FallbackLanguage && !one.Enabled {
 			return nil, api.Fail(http.StatusBadRequest, "English stays pickable: it is the language the app is written in")
@@ -129,44 +182,72 @@ func (a *App) updateLanguages(r *http.Request) (any, error) {
 	if !seen[store.FallbackLanguage] {
 		return nil, api.Fail(http.StatusBadRequest, "English stays offered: it is the language the app is written in")
 	}
-	// The default is what a person who has not chosen gets, so it has to be
-	// something they would be allowed to pick. Blank leaves it to the browser.
+	// The default is what someone who has not chosen gets, so it has to be
+	// one they could pick. Blank leaves it to their browser.
 	if chosen != "" && !store.EnabledLanguage(offered, chosen) {
 		return nil, api.Fail(http.StatusBadRequest, "The default must be a language people can pick")
 	}
 	if err := store.SaveLanguages(r.Context(), a.DB, &store.Languages{Default: chosen, Offered: offered}); err != nil {
 		return nil, err
 	}
-	return a.languagesOut(r)
+	return a.adminLanguagesOut(r.Context())
 }
 
-// languageCode is a BCP 47 tag as the app uses one: a base tag, and an
-// optional region. It is what a browser's own setting is matched against.
+// languageCode is a language tag in lower case: a language, then perhaps a
+// script or a region.
 var languageCode = regexp.MustCompile(`^[a-z]{2,3}(-[a-z0-9]+)*$`)
 
-// requestedLanguage is the language the app has settled on, sent by the web
-// app as an explicit header on its calls so the server can answer in the
-// same words the person is reading. A header that is blank or not a code
-// the app understands means "not told", which is left to the browser.
+// rightToLeft is whether a language is written right to left, by its usual
+// script or the one its tag names. The screens are only laid out the other
+// way for now.
+func rightToLeft(code string) bool {
+	parts := strings.Split(code, "-")
+	for _, part := range parts[1:] {
+		if len(part) == 4 {
+			return slices.Contains([]string{"arab", "hebr", "syrc", "thaa", "nkoo", "adlm", "rohg"}, part)
+		}
+	}
+	return slices.Contains([]string{"ar", "arc", "ckb", "dv", "fa", "he", "iw", "ji", "ks", "nqo", "ps", "sd", "syr", "ug", "ur", "yi"}, parts[0])
+}
+
+// offersLanguage refuses a choice of language that isn't on offer. Blank is
+// not choosing.
+func (a *App) offersLanguage(r *http.Request, code string) error {
+	if code == "" {
+		return nil
+	}
+	offered, err := store.OffersLanguage(r.Context(), a.DB, code)
+	if err != nil {
+		return err
+	}
+	if !offered {
+		return api.Fail(http.StatusBadRequest, "Choose a language this app offers")
+	}
+	return nil
+}
+
+// requestedLanguage is the language the app says it is being read in, or
+// blank for English.
 func requestedLanguage(r *http.Request) string {
 	code := strings.TrimSpace(r.Header.Get("X-Language"))
-	if code == "" || code == store.FallbackLanguage || !languageCode.MatchString(code) {
+	if code == store.FallbackLanguage || !languageCode.MatchString(code) {
 		return ""
 	}
 	return code
 }
 
-// translations lists the words an administrator can rewrite for one language
-// and the edits already saved for it. Source is the app's own English for
-// every word the server knows: a plugin's text, an object's labels and
-// fields. The web app adds the words it carries in itself, keyed by its own
-// catalog, and joins them on the screen. Saved is what has been edited, with
-// the English each was made from, so the screen can call a word outdated.
+// translationsBody is the organization's words in English, and every word
+// saved for the language. The app adds its own words to the first.
+type translationsBody struct {
+	Source map[string]string      `json:"source"`
+	Saved  []store.TranslationRow `json:"saved"`
+}
+
 func (a *App) translations(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
-	code, err := a.translationCode(r)
+	code, err := translationCode(r)
 	if err != nil {
 		return nil, err
 	}
@@ -174,34 +255,25 @@ func (a *App) translations(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := translationsBody{}
-	out.Source = inventory
-	saved, err := store.CurrentTranslations(r.Context(), a.DB, code)
+	saved, err := store.SavedTranslations(r.Context(), a.DB, code)
 	if err != nil {
 		return nil, err
 	}
-	for _, one := range saved.Words {
-		out.Saved = append(out.Saved, one)
-	}
-	sortTranslationRows(out.Saved)
-	return out, nil
+	return translationsBody{Source: inventory, Saved: saved}, nil
 }
 
-// translationsBody is the GET's answer: the words there are to translate,
-// and the words someone has already chosen.
-type translationsBody struct {
-	Source map[string]string      `json:"source"`
-	Saved  []store.TranslationRow `json:"saved"`
-}
+const (
+	maxTranslationRows = 20000
+	maxTranslationText = 20000
+)
 
-// patchTranslations saves the words an administrator changed, and only those
-// it changed, so two people editing different words of one language cannot
-// overwrite each other. A blank text drops one word back to the app's own.
+// patchTranslations saves the words it is sent and leaves the rest alone. A
+// blank text puts a word back to the app's own.
 func (a *App) patchTranslations(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
-	code, err := a.translationCode(r)
+	code, err := translationCode(r)
 	if err != nil {
 		return nil, err
 	}
@@ -214,58 +286,39 @@ func (a *App) patchTranslations(r *http.Request) (any, error) {
 	if input.Rows == nil {
 		return nil, api.Fail(http.StatusBadRequest, "Send the words you changed")
 	}
-	// A word the server owns -- a plugin's or an object's -- has to be one it
-	// really has: an api name that no longer exists is a typo, not a word to
-	// save. Words the web app carries in itself are keyed by its own catalog,
-	// which the server does not hold, so those pass through unjudged.
+	if len(input.Rows) > maxTranslationRows {
+		return nil, api.Fail(http.StatusBadRequest, "Save 20,000 words or fewer at a time")
+	}
 	inventory, err := a.translationWords(r.Context())
 	if err != nil {
 		return nil, err
 	}
-	for _, one := range input.Rows {
-		key := strings.TrimSpace(one.Key)
-		if key == "" {
-			continue
+	for i := range input.Rows {
+		one := &input.Rows[i]
+		one.Key = strings.TrimSpace(one.Key)
+		if len(one.Key) > 500 || len(one.Text) > maxTranslationText || len(one.Source) > maxTranslationText {
+			return nil, api.Fail(http.StatusBadRequest, "A translation can be up to 20,000 characters")
 		}
-		if (strings.HasPrefix(key, "plugin.") || strings.HasPrefix(key, "object.")) && inventory[key] == "" {
-			return nil, api.Fail(http.StatusBadRequest, "No word to translate is called "+key)
+		// The web app knows its own keys; the organization's must exist.
+		if _, exists := inventory[one.Key]; !exists && strings.HasPrefix(one.Key, store.OrgWords) {
+			return nil, api.Fail(http.StatusBadRequest, "No word to translate is called "+one.Key)
 		}
 	}
 	if err := store.SaveTranslations(r.Context(), a.DB, code, input.Rows); err != nil {
 		return nil, err
 	}
-	// The screen reads the saved words back so it can show the state of every
-	// word it now has, including the ones this call did not touch.
-	saved, err := store.CurrentTranslations(r.Context(), a.DB, code)
-	if err != nil {
-		return nil, err
-	}
-	out := []store.TranslationRow{}
-	for _, one := range saved.Words {
-		out = append(out, one)
-	}
-	sortTranslationRows(out)
-	return out, nil
+	return store.SavedTranslations(r.Context(), a.DB, code)
 }
 
-// translationCode reads the language from the path and refuses English: it is
-// the language the app is written in, so there is nothing to translate it
-// into, and editing it would only make the app disagree with itself.
-func (a *App) translationCode(r *http.Request) (string, error) {
+// translationCode is the language in the address. English is refused: there
+// is nothing to translate it into.
+func translationCode(r *http.Request) (string, error) {
 	code := strings.TrimSpace(r.PathValue("code"))
-	if !languageCode.MatchString(code) {
-		return "", api.Fail(http.StatusBadRequest, "A language code looks like en or es-MX")
+	if !languageCode.MatchString(code) || len(code) > 35 {
+		return "", api.Fail(http.StatusBadRequest, "A language code looks like es or pt-br")
 	}
 	if code == store.FallbackLanguage {
 		return "", api.Fail(http.StatusBadRequest, "English is the language the app is written in, not one to translate into")
 	}
 	return code, nil
-}
-
-// sortTranslationRows puts a language's saved words in key order, so the
-// screen shows the same list in the same place every time it is opened, and
-// two people reading it see the same order. The source list arrives in key
-// order already, from the inventory.
-func sortTranslationRows(rows []store.TranslationRow) {
-	sort.Slice(rows, func(i, j int) bool { return rows[i].Key < rows[j].Key })
 }

@@ -130,11 +130,11 @@ func addFieldWords(add func(key, text string), key string, field meta.FieldDef) 
 // A word's key is built here, so the list an administrator edits and the
 // answers a person reads name the same word.
 func pluginRoot(id string) string {
-	return "plugin." + id
+	return store.OrgWords + "plugin." + id
 }
 
 func objectRoot(apiName string) string {
-	return "object." + apiName
+	return store.OrgWords + "object." + apiName
 }
 
 func screenKey(root, id string) string {
@@ -167,7 +167,7 @@ func (a *App) wordsFor(r *http.Request) (map[string]string, error) {
 	if code == "" {
 		return map[string]string{}, nil
 	}
-	return store.TranslationWords(r.Context(), a.DB, code)
+	return store.OrganizationWords(r.Context(), a.DB, code)
 }
 
 // say is one word in the language the person is reading: the text an

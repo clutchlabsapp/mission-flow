@@ -40,6 +40,10 @@ const (
 // adminRoutes is every Setup route and the admin permission types that open
 // it. None means only the Admin profile.
 var adminRoutes = map[string][]meta.AdminType{
+	"GET /api/admin/languages":             {lo},
+	"PUT /api/admin/languages":             {lo},
+	"GET /api/admin/translations/{code}":   {lo},
+	"PATCH /api/admin/translations/{code}": {lo},
 	"GET /api/admin/users":                 {us, pf},
 	"POST /api/admin/users":                {us},
 	"PATCH /api/admin/users/{id}":          {us, pf},

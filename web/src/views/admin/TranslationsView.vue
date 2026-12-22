@@ -1,119 +1,103 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
-import { englishWords, offered, shipped, speakable, sync, t } from '../../i18n'
-import type { TranslationRow, TranslationWords } from '../../types'
+import { fromCsv, saveText, toCsv } from '../../csv'
+import { placeholderSlips, refreshLanguages, shippedWords, t, wordsToWrite } from '../../i18n'
+import type { AdminLanguages, OfferedLanguage, TranslationRow, TranslationWords, Words } from '../../types'
+import { useUnsavedGuard } from '../../unsaved'
+
+const PAGE = 50
 
 const route = useRoute()
+const router = useRouter()
+const code = computed(() => String(route.params.code ?? ''))
+const languages = ref<OfferedLanguage[]>([])
+const label = computed(() => languages.value.find((one) => one.code === code.value)?.label ?? code.value)
 
-/** The language being written. A link from the languages screen arrives with
- *  it; opened without one, the first language this install could be written
- *  in is picked here. English is not among the choices: it is the words the
- *  app is written in, and the fallback for every hole in every other language. */
-const code = ref(String(route.params.code ?? '') || editable()[0] || '')
-
-/** The languages this install could be written in: the ones this build has
- *  words for, and any an administrator has put on offer besides. */
-function editable() {
-  const codes = speakable().filter((one) => one !== 'en')
-  for (const one of offered.languages) {
-    if (one.code !== 'en' && !codes.includes(one.code)) codes.push(one.code)
-  }
-  return codes
-}
-
-/** One word as it is being written: the key it is filed under, and the text
- *  saved for it here. A blank text is not a translation: it is the app's own
- *  words showing through, which is what a hole looks like. */
-interface Word {
-  key: string
-  text: string
-  reviewed: boolean
-}
-
-const draft = ref<Word[]>([])
-/** What the server holds, kept so leaving without saving undoes the live
- *  draft, and so saving can send only the rows this screen changed. Two
- *  administrators writing two different words of the same language then
- *  cannot overwrite each other. */
-let stored: Record<string, TranslationRow> = {}
-/** The English each key is written from: what this build says, and what the
- *  server says for the words it holds. */
-let source: Record<string, string> = {}
+/** Every word there is to write, in English. */
+const source = ref<Words>({})
+/** What came with the app in this language. */
+const ours = ref<Words>({})
+const stored = ref<Record<string, TranslationRow>>({})
+/** What has been typed and not saved yet. Only these are sent, so people
+ *  writing different words never undo each other's. */
+const edits = reactive<Record<string, { text: string; reviewed: boolean }>>({})
+const { markSaved, confirmLeave } = useUnsavedGuard(() => edits)
 
 const error = ref('')
-const saved = ref(false)
+const notice = ref('')
 const busy = ref(false)
-const filter = reactive({
-  text: '',
-  missing: true,
-  machine: true,
-  outdated: true,
-  reviewed: true,
-  // Words this build already carries are not waiting for anyone, so they are
-  // out of the way until someone wants to review them.
-  included: false,
-})
 
-/** How a word stands: never written, written by a machine and not yet checked,
- *  written from an English that has since changed, checked by an administrator,
- *  or already carried by this build of the app. The draft being typed does not
- *  change it, so a row stays where it was while it is being written. */
-function stateOf(key: string) {
-  const kept = stored[key]
-  if (!kept || !kept.text) return shipped(key, code.value) ? 'included' : 'missing'
-  if (kept.source && kept.source !== (source[key] ?? '')) return 'outdated'
-  return kept.reviewed ? 'reviewed' : 'machine'
+type State = 'missing' | 'unchecked' | 'outdated' | 'reviewed' | 'included'
+const SHOWING = ['work', 'missing', 'unchecked', 'outdated', 'reviewed', 'included', 'all'] as const
+const filter = reactive<{ text: string; show: (typeof SHOWING)[number]; page: number }>({ text: '', show: 'work', page: 1 })
+
+/** How a word stands on the server. Typing doesn't change it, so a row stays
+ *  put while it is being written. */
+function stateOf(key: string): State {
+  const kept = stored.value[key]
+  if (!kept) return ours.value[key] ? 'included' : 'missing'
+  if (kept.source && kept.source !== source.value[key]) return 'outdated'
+  return kept.reviewed ? 'reviewed' : 'unchecked'
 }
 
-const shown = computed(() =>
-  draft.value.filter((one) => {
-    if (!filter[stateOf(one.key)]) return false
-    if (!filter.text) return true
-    const needle = filter.text.toLowerCase()
-    return (
-      one.key.toLowerCase().includes(needle) ||
-      (source[one.key] ?? '').toLowerCase().includes(needle) ||
-      one.text.toLowerCase().includes(needle)
-    )
-  }),
-)
+const textOf = (key: string) => edits[key]?.text ?? stored.value[key]?.text ?? ''
+const reviewedOf = (key: string) => edits[key]?.reviewed ?? stored.value[key]?.reviewed ?? false
 
-/** How many of the words this language could speak have one, either way:
- *  written here, or carried by this build of the app. */
-const written = computed(() => {
-  const all = draft.value.length
-  const done = draft.value.filter((one) => one.text || shipped(one.key, code.value)).length
-  return { done, total: all }
+function edit(key: string, change: Partial<{ text: string; reviewed: boolean }>) {
+  notice.value = ''
+  const next = { text: textOf(key), reviewed: reviewedOf(key), ...change }
+  const kept = stored.value[key]
+  if (next.text === (kept?.text ?? '') && next.reviewed === (kept?.reviewed ?? false)) delete edits[key]
+  else edits[key] = next
+}
+
+const keys = computed(() => Object.keys(source.value).sort())
+const shown = computed(() => {
+  const needle = filter.text.trim().toLowerCase()
+  return keys.value.filter((key) => {
+    const state = stateOf(key)
+    if (filter.show === 'work' ? state === 'reviewed' || state === 'included' : filter.show !== 'all' && filter.show !== state) return false
+    return !needle || [source.value[key], textOf(key), ours.value[key] ?? ''].some((one) => one.toLowerCase().includes(needle))
+  })
 })
+const pages = computed(() => Math.max(1, Math.ceil(shown.value.length / PAGE)))
+const page = computed(() => shown.value.slice((filter.page - 1) * PAGE, filter.page * PAGE))
+watch(() => [filter.text, filter.show, code.value], () => { filter.page = 1 })
+watch(pages, (now) => { filter.page = Math.min(filter.page, now) })
 
-async function load(to: string) {
+const written = computed(() => ({
+  done: keys.value.filter((key) => textOf(key) || ours.value[key]).length,
+  total: keys.value.length,
+}))
+
+function forget() {
+  for (const key of Object.keys(edits)) delete edits[key]
+  markSaved()
+}
+
+function keep(rows: TranslationRow[]) {
+  stored.value = Object.fromEntries(rows.map((one) => [one.key, one]))
+}
+
+async function load() {
   error.value = ''
+  notice.value = ''
+  forget()
+  source.value = {}
+  const to = code.value
+  if (!to) return
   busy.value = true
   try {
-    const read = await api.get<TranslationWords>(`/admin/translations/${to}`)
-    source = {}
-    // The server answers with the English of every word it can name, one
-    // key to its text, so the screen reads it as a pair rather than a list.
-    for (const [key, text] of Object.entries(read.source ?? {})) source[key] = text
-    // The words this build wrote for itself: a plugin's text and an object's
-    // labels come from the server, and the app's own labels only this browser
-    // knows, so the list is both.
-    for (const [key, text] of Object.entries(englishWords())) {
-      if (!(key in source)) source[key] = text
-    }
-    stored = {}
-    for (const one of read.saved ?? []) stored[one.key] = one
-    draft.value = Object.keys(source)
-      .sort()
-      .map((key) => ({ key, text: stored[key]?.text ?? '', reviewed: stored[key]?.reviewed ?? false }))
+    const [read, shippedHere] = await Promise.all([api.get<TranslationWords>(`/admin/translations/${to}`), shippedWords(to)])
+    if (to !== code.value) return
+    ours.value = shippedHere
+    keep(read.saved)
+    source.value = { ...wordsToWrite(to), ...read.source }
   } catch (e) {
     error.value = (e as Error).message
-    draft.value = []
-    stored = {}
-    source = {}
   } finally {
     busy.value = false
   }
@@ -121,36 +105,15 @@ async function load(to: string) {
 
 async function save() {
   error.value = ''
-  const changed = draft.value.filter((one) => {
-    const kept = stored[one.key]
-    // A word with no text and nothing stored is not a change: checking a
-    // word that has no wording says nothing about it.
-    if (!kept) return !!one.text
-    return kept.text !== one.text || kept.reviewed !== one.reviewed
-  })
-  if (!changed.length) {
-    saved.value = true
-    return
-  }
   busy.value = true
   try {
-    const next = await api.patch<TranslationRow[]>(`/admin/translations/${code.value}`, {
-      rows: changed.map((one) => ({
-        key: one.key,
-        text: one.text,
-        source: source[one.key] ?? '',
-        reviewed: one.reviewed,
-      })),
-    })
-    // The server answers with every word it now holds for this language, so
-    // the screen can tell which of them are still waiting.
-    stored = {}
-    for (const one of next) stored[one.key] = one
-    saved.value = true
-    // The words an administrator has just written are the ones this screen
-    // should now be reading in, so the language list is read again and the
-    // app's own labels change under their eyes.
-    await sync()
+    const rows = Object.entries(edits).map(([key, one]) => ({ key, ...one, source: source.value[key] }))
+    if (rows.length) {
+      keep(await api.patch<TranslationRow[]>(`/admin/translations/${code.value}`, { rows }))
+      forget()
+      await refreshLanguages()
+    }
+    notice.value = t('translations.saved')
   } catch (e) {
     error.value = (e as Error).message
   } finally {
@@ -158,20 +121,71 @@ async function save() {
   }
 }
 
-function revert() {
-  draft.value = draft.value.map((one) => ({
-    key: one.key,
-    text: stored[one.key]?.text ?? '',
-    reviewed: stored[one.key]?.reviewed ?? false,
-  }))
-  saved.value = false
+function open(event: Event) {
+  const picker = event.target as HTMLSelectElement
+  const to = picker.value
+  // The guard on leaving asks about unsaved words; a no puts the picker back.
+  picker.value = code.value
+  if (confirmLeave()) {
+    forget()
+    void router.push(`/admin/translations/${to}`)
+  }
 }
 
-watch(code, async (to) => {
-  if (to) await load(to)
-})
-onMounted(() => {
-  if (code.value) void load(code.value)
+const HEAD = ['Key', 'English', 'Translation', 'Checked']
+
+function exportFile() {
+  saveText(`words-${code.value}.csv`, toCsv([
+    HEAD,
+    ...keys.value.map((key) => [key, source.value[key], textOf(key) || (ours.value[key] ?? ''), reviewedOf(key) ? 'yes' : '']),
+  ]))
+}
+
+/** Reads a file into the words being typed, for someone to look over and
+ *  save. An empty translation is one nobody has written yet, not a wish to
+ *  clear the word. */
+async function importFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  error.value = ''
+  notice.value = ''
+  const [head = [], ...rows] = fromCsv(await file.text())
+  const column = (name: string) => head.findIndex((one) => one.trim().toLowerCase() === name.toLowerCase())
+  const [atKey, atText, atChecked] = [column('Key'), column('Translation'), column('Checked')]
+  if (atKey < 0 || atText < 0) {
+    error.value = t('translations.notAFile')
+    return
+  }
+  let count = 0
+  let skipped = 0
+  for (const row of rows) {
+    const key = row[atKey]?.trim() ?? ''
+    const text = row[atText]?.trim() ?? ''
+    if (!(key in source.value)) skipped++
+    // A word that came with the app and was sent back as it was isn't news.
+    else if (text && (text !== (ours.value[key] ?? '') || stored.value[key])) {
+      const before = JSON.stringify(edits[key])
+      edit(key, { text, reviewed: /^(yes|y|true|1|x)$/i.test(row[atChecked]?.trim() ?? '') })
+      if (edits[key] && JSON.stringify(edits[key]) !== before) count++
+    }
+  }
+  notice.value = [t('translations.imported', { count }), skipped ? t('translations.skipped', { count: skipped }) : ''].join(' ').trim()
+}
+
+const slips = (key: string) => (textOf(key) ? placeholderSlips(source.value[key], textOf(key)) : [])
+
+watch(code, load)
+onMounted(async () => {
+  try {
+    languages.value = (await api.get<AdminLanguages>('/admin/languages')).offered.filter((one) => one.code !== 'en')
+  } catch (e) {
+    error.value = (e as Error).message
+    return
+  }
+  if (!code.value && languages.value.length) await router.replace(`/admin/translations/${languages.value[0].code}`)
+  else await load()
 })
 </script>
 
@@ -181,143 +195,99 @@ onMounted(() => {
       <h1>{{ t('shell.translations') }}</h1>
       <div class="sub">{{ t('translations.sub') }}</div>
     </div>
-    <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="revert">{{ t('languages.revert') }}</button>
+    <div v-if="code" class="btn-row">
+      <button class="btn btn-outline-secondary" @click="forget">{{ t('translations.revert') }}</button>
       <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('shell.save') }}</button>
     </div>
   </div>
 
-  <div v-if="error" class="alert alert-danger">{{ error }}</div>
-  <div v-if="saved" class="alert alert-primary">{{ t('translations.saved') }}</div>
+  <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
+  <div v-if="notice" class="alert alert-success" role="status">{{ notice }}</div>
 
-  <div class="card"><div class="card-body">
-    <h2 class="section-title">{{ t('translations.rows') }}</h2>
+  <div v-if="!code" class="card"><div class="card-body">
+    <router-link to="/admin/languages">{{ t('translations.none') }}</router-link>
+  </div></div>
 
-    <div class="grid cols-2">
+  <div v-else class="card"><div class="card-body">
+    <div class="grid cols-3">
       <div class="field">
-        <label :for="`translations-language-${code}`">
-          {{ t('translations.language') }}
-          <HelpTip
-            :text="t('translations.languageWhy')"
-            :label="t('shell.helpFor', { label: t('translations.language') })"
-          />
-        </label>
-        <select :id="`translations-language-${code}`" class="form-select" v-model="code">
-          <option v-for="one in editable()" :key="one" :value="one">{{ one }}</option>
+        <label for="translations-language">{{ t('translations.language') }}</label>
+        <select id="translations-language" class="form-select" :value="code" @change="open">
+          <option v-if="!languages.some((one) => one.code === code)" :value="code">{{ code }}</option>
+          <option v-for="one in languages" :key="one.code" :value="one.code">{{ one.label }}</option>
         </select>
       </div>
-
       <div class="field">
-        <label :for="`translations-search-${code}`">
+        <label for="translations-show">{{ t('translations.show') }}</label>
+        <select id="translations-show" class="form-select" v-model="filter.show">
+          <option v-for="one in SHOWING" :key="one" :value="one">{{ t(`translations.showing.${one}`) }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="translations-search">
           {{ t('translations.search') }}
-          <HelpTip
-            :text="t('translations.searchWhy')"
-            :label="t('shell.helpFor', { label: t('translations.search') })"
-          />
+          <HelpTip :text="t('translations.searchWhy')" :label="t('shell.helpFor', { label: t('translations.search') })" />
         </label>
-        <input :id="`translations-search-${code}`" class="form-control form-control-sm" v-model="filter.text" @change="saved = false" />
+        <input id="translations-search" type="search" class="form-control" v-model="filter.text" />
       </div>
     </div>
 
-    <div class="field">
-      <label :for="`translations-missing-${code}`">
-        {{ t('translations.missing') }}
-        <HelpTip
-          :text="t('translations.missingWhy')"
-          :label="t('shell.helpFor', { label: t('translations.missing') })"
-        />
+    <div class="btn-row mb-3">
+      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="exportFile">{{ t('translations.export') }}</button>
+      <label class="btn btn-sm btn-outline-secondary mb-0 file-button">
+        {{ t('translations.import') }}
+        <input type="file" class="visually-hidden" accept=".csv,text/csv" @change="importFile" />
       </label>
-      <input :id="`translations-missing-${code}`" class="form-check-input" type="checkbox" v-model="filter.missing" />
-    </div>
-    <div class="field">
-      <label :for="`translations-machine-${code}`">
-        {{ t('translations.machine') }}
-        <HelpTip
-          :text="t('translations.machineWhy')"
-          :label="t('shell.helpFor', { label: t('translations.machine') })"
-        />
-      </label>
-      <input :id="`translations-machine-${code}`" class="form-check-input" type="checkbox" v-model="filter.machine" />
-    </div>
-    <div class="field">
-      <label :for="`translations-outdated-${code}`">
-        {{ t('translations.outdated') }}
-        <HelpTip
-          :text="t('translations.outdatedWhy')"
-          :label="t('shell.helpFor', { label: t('translations.outdated') })"
-        />
-      </label>
-      <input :id="`translations-outdated-${code}`" class="form-check-input" type="checkbox" v-model="filter.outdated" />
-    </div>
-    <div class="field">
-      <label :for="`translations-checked-${code}`">
-        {{ t('translations.checked') }}
-        <HelpTip
-          :text="t('translations.checkedWhy')"
-          :label="t('shell.helpFor', { label: t('translations.checked') })"
-        />
-      </label>
-      <input :id="`translations-checked-${code}`" class="form-check-input" type="checkbox" v-model="filter.reviewed" />
+      <HelpTip :text="t('translations.fileWhy')" :label="t('shell.helpFor', { label: t('translations.import') })" />
     </div>
 
-    <div class="field">
-      <label :for="`translations-included-${code}`">
-        {{ t('translations.included') }}
-        <HelpTip
-          :text="t('translations.includedWhy')"
-          :label="t('shell.helpFor', { label: t('translations.included') })"
-        />
-      </label>
-      <input :id="`translations-included-${code}`" class="form-check-input" type="checkbox" v-model="filter.included" />
-    </div>
+    <p class="muted" role="status">{{ t('translations.count', written) }}</p>
+    <p v-if="!busy && !page.length">{{ t('translations.empty') }}</p>
 
-    <p class="muted">{{ t('translations.count', written) }}</p>
-
-    <table class="table table-hover align-middle">
-      <thead>
-        <tr>
-          <th>{{ t('translations.colWord') }}</th>
-          <th>{{ t('translations.colEnglish') }}</th>
-          <th>{{ t('translations.colHere') }}</th>
-          <th>{{ t('translations.colState') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="one in shown" :key="one.key">
-          <td class="muted">{{ one.key }}</td>
-          <td>{{ source[one.key] }}</td>
-          <td>
-            <input
-              :id="`translations-word-${one.key}`"
-              class="form-control form-control-sm"
-              :aria-label="t('translations.colHere')"
-              v-model="one.text"
-              @change="saved = false"
-            />
-          </td>
-          <td>
-            <span class="muted">{{ t(`translations.state.${stateOf(one.key)}`) }}</span>
-            <label :for="`translations-review-${one.key}`" class="muted">
-              {{ t('translations.review') }}
-              <HelpTip
-                :text="t('translations.reviewWhy')"
-                :label="t('shell.helpFor', { label: t('translations.review') })"
+    <div v-if="page.length" class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr><th>{{ t('translations.colEnglish') }}</th><th>{{ label }}</th><th>{{ t('translations.colState') }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="key in page" :key="key" :data-key="key">
+            <td class="words-cell">{{ source[key] }}</td>
+            <td class="words-cell">
+              <component
+                :is="source[key].length > 60 ? 'textarea' : 'input'"
+                class="form-control form-control-sm"
+                :rows="source[key].length > 60 ? 3 : undefined"
+                :lang="code"
+                :aria-label="t('translations.inLanguage', { language: label, english: source[key] })"
+                :placeholder="ours[key] ?? ''"
+                :value="textOf(key)"
+                @input="edit(key, { text: ($event.target as HTMLInputElement).value })"
               />
-            </label>
-            <input
-              :id="`translations-review-${one.key}`"
-              class="form-check-input"
-              type="checkbox"
-              v-model="one.reviewed"
-              @change="saved = false"
-            />
-          </td>
-        </tr>
-      </tbody>
-    </table>
+              <div v-if="slips(key).length" class="text-danger-emphasis small">{{ t('translations.slips', { names: slips(key).join(' ') }) }}</div>
+            </td>
+            <td>
+              <div class="muted">{{ t(`translations.state.${stateOf(key)}`) }}</div>
+              <label v-if="textOf(key)" class="form-check">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  :aria-label="t('translations.reviewOf', { english: source[key] })"
+                  :checked="reviewedOf(key)"
+                  @change="edit(key, { reviewed: ($event.target as HTMLInputElement).checked })"
+                />
+                {{ t('translations.review') }}
+              </label>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-    <p class="muted" style="font-size: 13px">
-      {{ t('translations.footer') }}
-    </p>
+    <div v-if="pages > 1" class="btn-row">
+      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page <= 1" @click="filter.page--">{{ t('translations.previous') }}</button>
+      <span class="muted">{{ t('translations.page', { page: filter.page, pages }) }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page >= pages" @click="filter.page++">{{ t('translations.next') }}</button>
+    </div>
+    <p class="muted mb-0">{{ t('translations.footer') }}</p>
   </div></div>
 </template>

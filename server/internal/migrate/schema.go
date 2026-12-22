@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations}
 }
 
 func timestamps() []Column {
@@ -834,4 +834,20 @@ var formAccessRules = Migration{Name: "0020_form_access_rules", Prepare: func(ct
 // app, not the database, so nothing here refers to a row that could go away.
 var userLanguage = Migration{Name: "0021_user_language", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("users", Column{Name: "language", Type: Text}, tx.DB.Flavor))
+}}
+
+// translations holds the words administrators write for each language, one
+// row a word, so people saving different words never undo each other's.
+// changes counts how often a row was saved; a language's total is its stamp.
+var translations = Migration{Name: "0022_translations", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, Table{Name: "translations", Unique: [][]string{{"language", "word_key"}}, Columns: []Column{
+		{Name: "language", Type: Text, Required: true},
+		{Name: "word_key", Type: Text, Required: true},
+		{Name: "word", Type: Text, Required: true},
+		// source is the English the word was written from.
+		{Name: "source", Type: Text, Required: true},
+		{Name: "reviewed", Type: Bool, Required: true, Default: "FALSE"},
+		{Name: "changes", Type: Int, Required: true},
+		{Name: "updated_at", Type: DateTime},
+	}})
 }}

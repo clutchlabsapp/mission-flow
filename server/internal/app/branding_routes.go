@@ -30,7 +30,21 @@ func (a *App) brandingRoutes(router *api.Router) {
 
 func (a *App) branding(r *http.Request) (any, error) {
 	b, err := store.CurrentBranding(r.Context(), a.DB)
-	return b.Public(), err
+	if err != nil {
+		return nil, err
+	}
+	languages, err := a.readableLanguages(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	return brandingOut{PublicBranding: b.Public(), Languages: languages}, nil
+}
+
+// brandingOut is what the app reads before it draws anything: the look, and
+// the languages it may draw it in.
+type brandingOut struct {
+	store.PublicBranding
+	Languages languagesOut `json:"languages"`
 }
 
 // brandingLogo is cached hard, since its URL carries the logo's version,

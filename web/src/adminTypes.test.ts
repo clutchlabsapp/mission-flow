@@ -20,7 +20,7 @@ test('every Setup route belongs to a page', () => {
 })
 
 test('each type opens its own pages and no others', () => {
-  assert.deepEqual(setupPagesFor(['look']).map((p) => p.label), ['Home pages', 'Sidebars', 'Branding'])
+  assert.deepEqual(setupPagesFor(['look']).map((p) => p.label), ['Home pages', 'Sidebars', 'Branding', 'Languages', 'Translations'])
   assert.deepEqual(setupPagesFor(['profiles']).map((p) => p.label), ['Users', 'Profiles'])
   assert.deepEqual(setupPagesFor(['oversight']).map((p) => p.label), ['Email', 'Plugins', 'Audit Log'])
   assert.deepEqual(setupPagesFor([]), [])

@@ -63,15 +63,11 @@ func SaveLanguages(ctx context.Context, d *db.DB, in *Languages) error {
 	return SaveSetting(ctx, d.Write, d, "languages", out, nil, time.Now())
 }
 
-// OffersLanguage is true for a language a person may choose: offered, and
-// enabled. A language in the app but not enabled yet is not a choice, so
-// /api/auth/me refuses it rather than half-translating a screen.
-func OffersLanguage(ctx context.Context, d *db.DB, code string) bool {
+// OffersLanguage is whether people may choose a language: it is offered, and
+// switched on.
+func OffersLanguage(ctx context.Context, d *db.DB, code string) (bool, error) {
 	in, err := CurrentLanguages(ctx, d)
-	if err != nil {
-		return false
-	}
-	return EnabledLanguage(in.Offered, code)
+	return err == nil && EnabledLanguage(in.Offered, code), err
 }
 
 // EnabledLanguage looks one code up in a list that is already in hand.
