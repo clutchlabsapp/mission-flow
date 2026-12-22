@@ -441,9 +441,9 @@ const problems = []
 /** A signed-in page at the docs' usual size, light unless asked otherwise.
  *  It reuses the script's own session, so the audit log isn't one sign-in per
  *  screenshot. */
-async function open({ width = 1280, height = 820, scale = 1, theme = 'light', signedIn = true } = {}) {
+async function open({ width = 1280, height = 820, scale = 1, theme = 'light', signedIn = true, locale = 'en-US' } = {}) {
   const context = await browser.newContext({
-    viewport: { width, height }, deviceScaleFactor: scale, colorScheme: theme, reducedMotion: 'reduce',
+    viewport: { width, height }, deviceScaleFactor: scale, colorScheme: theme, reducedMotion: 'reduce', locale,
   })
   const page = await context.newPage()
   lastPage = page
@@ -845,6 +845,60 @@ shot('sidebar-builder', async () => {
   const page = await open({ height: 900 })
   await visit(page, `/admin/sidebars/${ids.sidebar}`)
   await save('sidebar-builder', page, { fullPage: true })
+})
+
+shot('admin-permission-types', async () => {
+  // Ticked for the picture and never saved.
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, '/admin/profiles')
+  await page.locator('tr', { hasText: 'Volunteer Coordinator' }).getByRole('button', { name: 'Edit permissions' }).click()
+  await settle(page)
+  const types = card(page, 'Admin permission types')
+  for (const name of ['Forms', 'Look and navigation']) {
+    await types.locator('label.admin-type', { hasText: new RegExp(`^\\s*${name}`) }).locator('input').check()
+  }
+  await save('admin-permission-types', types)
+})
+
+shot('payments', async () => {
+  // The payment part of a form, filled in and never saved. Square has no
+  // keys here; the warning saying so is not the point.
+  await put('/admin/plugins/square/enabled', { enabled: true })
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, `/admin/forms/${ids.galaForm}`)
+  const payment = card(page, 'Payment')
+  await payment.getByLabel('Ask each person to pay once their entry is saved').check()
+  await payment.locator('#pay-plugin').selectOption({ label: 'Square' })
+  await payment.locator('#pay-currency').selectOption('USD')
+  await payment.locator('#pay-description').fill('Spring Gala tickets')
+  await payment.getByLabel('The amount in a question').check()
+  await payment.locator('#pay-question').selectOption({ index: 1 })
+  await page.addStyleTag({ content: '.alert-warning { display: none }' })
+  await save('form-payment', payment)
+})
+
+shot('plugin-catalog', async () => {
+  // The real list, so this one needs the internet.
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, '/admin/plugins')
+  await page.getByRole('button', { name: 'Show plugins' }).click()
+  await page.locator('.entry').first().waitFor()
+  await save('plugin-catalog', card(page, 'Browse plugins'))
+})
+
+// Near the end, as the account page offers a language from here on.
+shot('languages', async () => {
+  await put('/admin/languages', { default: '', offered: [
+    { code: 'en', label: 'English', enabled: true }, { code: 'es', label: 'Spanish', enabled: true },
+    { code: 'fr', label: 'French', enabled: true }, { code: 'zh', label: 'Chinese', enabled: false },
+  ] })
+  const page = await open({ height: 900, scale: 2 })
+  await visit(page, '/admin/languages')
+  await save('languages-setup', page.locator('.card', { has: page.getByRole('heading', { name: 'Languages' }) }).first())
+  const reader = await open({ height: 820, scale: 2, locale: 'es-ES' })
+  await visit(reader, `/o/person/${ids.mei}`)
+  await save('language-spanish', reader)
+  await put('/admin/languages', { default: '', offered: [{ code: 'en', label: 'English', enabled: true }] })
 })
 
 shot('branding', async () => {

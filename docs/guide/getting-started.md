@@ -29,6 +29,8 @@ Select your name at the top right to open **My account**. There you can change:
 - **Pronouns**: choose from the list, or **Prefer not to say**. New accounts
   start as they/them.
 - **Name pronunciation**: how to say your name, such as "AY-duh LUV-lis".
+- **Language**: the language you read MissionFlow in. It shows only if your
+  organization [offers more than one](../admin/languages.md).
 
 Then select **Save details**.
 

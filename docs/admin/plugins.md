@@ -3,10 +3,10 @@
 # Plugins
 
 A plugin is something someone else has built and published, such as Funders and
-Grants for tracking grant money. You install it by pasting the address of its
-git repository. There's no central store. Anyone can publish a plugin on
-GitHub, GitLab, Codeberg, or their own git server, and you choose whose to
-trust.
+Grants for tracking grant money. You pick one from a
+[list in the app](#browsing-plugins), or paste the address of its git
+repository. Anyone can publish a plugin on GitHub, GitLab, Codeberg, or their
+own git server, and you choose whose to trust.
 
 A plugin can add four things:
 
@@ -48,6 +48,8 @@ Built-in plugins can be turned off, but not removed.
 **Browse plugins** under **Setup › Plugins** lists plugins MissionFlow's makers
 have looked at. Select **Check what it adds** on one to see everything it
 would add and do. Then select **Install**, as in step 5 below.
+
+![Browse plugins, listing two plugins with a button to check what each adds](../images/plugin-catalog.png)
 
 The list names one release of each plugin and its exact commit. If the
 release's code has changed since it was listed, MissionFlow refuses it. A

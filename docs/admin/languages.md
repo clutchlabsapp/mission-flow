@@ -20,6 +20,13 @@ someone with the Users permission type can choose for them.
 
 Any word a language is missing shows in English.
 
+![Setup › Languages: each language with how many of its words are written, and whether people may choose it](../images/languages-setup.png)
+
+The names your organization gave things, such as fields, stay as they are until
+you write them in the other language too:
+
+![A person's page with the menus and buttons in Spanish and the field names in English](../images/language-spanish.png)
+
 ## Write its words
 
 **Setup › Translations** lists the app's words and the names in your own setup,

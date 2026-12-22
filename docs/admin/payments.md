@@ -30,6 +30,8 @@ payment, the amount, the currency and how it went.
 | **A fixed amount** | Everyone pays the same, such as 25.00 |
 | **The amount in a question** | A Number or Amount of money question, such as a gift, or a [calculated](forms.md#calculated) question shown as money, such as a total. Both can have a least and a most |
 
+![The Payment part of a form: Square, US dollars, Spring Gala tickets, and the amount taken from the form's total](../images/form-payment.png)
+
 The form tells people what they will pay before they send it.
 
 If a calculated total comes to zero, such as `IF(member, 0, 25)` for a member,

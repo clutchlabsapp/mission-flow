@@ -30,6 +30,8 @@ What MissionFlow does for the community today:
 
 - **Forms anyone can fill in, with no account:** volunteer sign-ups, event registrations, and applications.
 - **Forms on another website:** the organization's own site, or a partner's, such as a venue's.
+- **Payments on a form,** such as for a ticket, through the organization's PayPal or Square account.
+- **Forms in their own language,** for the buttons and messages, when the organization offers it. The questions stay as the organization wrote them.
 - **A confirmation email** to each person who fills in a form.
 - **Emails written from a record,** each one saved as an Interaction, so the next person to help them sees what was said.
 

@@ -85,8 +85,8 @@ They're hidden from the nav bar, and people reach them through related lists.
 
 **For the people you serve:** forms anyone can fill in with no account, such as
 volunteer sign-ups, event registrations, and applications. A form can sit on
-its own page or on another website, such as your own or a partner's. Each
-person who fills one in can get a confirmation email. There are no newsletters
+its own page or on another website, such as your own or a partner's. It can
+take a payment, such as for a ticket, through PayPal or Square. Each person who fills one in can get a confirmation email. There are no newsletters
 or bulk email.
 
 **For staff:** lists with search, sort, and pages; record pages with related
@@ -106,11 +106,15 @@ record's owner, and the choice to require two-step sign-in for a profile;
 user management; and a permanent audit log of schema changes, permission
 changes, sign-ins, and CSV exports. Administrators are the people on the
 built-in Admin profile, which requires two-step sign-in once the server has
-an `ENCRYPTION_KEY`.
+an `ENCRYPTION_KEY`. Admin permission types share parts of Setup, such as
+Forms, with someone who isn't an administrator. The app comes in English,
+Spanish, French and Chinese, and an admin can add other left-to-right
+languages. The last three were translated by machine.
 
 **For integrations:** a change feed that every save adds to, read by cursor, so
 an automation platform watches MissionFlow with one connection instead of a
-webhook for each automation. You issue API tokens in Setup.
+webhook for each automation. You issue API tokens in Setup. Plugins can add
+web addresses of their own for other systems to call.
 
 ## Words we keep for one thing
 

@@ -61,6 +61,8 @@ To let someone run part of Setup without making them an administrator, tick
 | Look and navigation | Low | Home pages, sidebars, and branding |
 | Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
 
+![The admin permission types on a profile, with Forms and Look and navigation ticked](../images/admin-permission-types.png)
+
 **They open Setup, not records.** Which records someone sees still comes from
 their profile's [permissions](permissions.md) and from
 [access rules](access-rules.md). For example:
