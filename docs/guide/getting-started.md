@@ -17,7 +17,7 @@ Signing in, and what everything in the left nav is for.
 3. Select **Sign in**.
 
 You stay signed in for two weeks unless you sign out. **Sign out** is at the top
-right.
+right. In the desktop app, closing the app signs you out too.
 
 Forgotten your password? There's no way to reset it yourself. Ask an
 administrator to set a new one.

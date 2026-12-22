@@ -25,6 +25,7 @@ server instead: see [Running in containers](containers.html).
 | Forms | Filled in by signed-in people only. Public links and [embedded forms](../admin/forms.html) don't work | Open to the public |
 | Encryption key | Made at the first start and kept in a hidden file | You set `ENCRYPTION_KEY` |
 | Two-step sign-in | Off for the Admin profile at first; an admin can [turn it on](../admin/users-and-profiles.html#require-two-step-sign-in) | Required for Admin when there's a key |
+| Staying signed in | Until the app closes. Opening it again asks you to sign in | For two weeks, unless you [change it](configuration.html) |
 | Backups | Every day, to a folder you choose | Up to you |
 | Updates | The app offers them | You pull a new image |
 
