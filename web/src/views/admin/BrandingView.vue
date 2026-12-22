@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { api } from '../../api'
+import { api, refusal } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { svgToPng } from '../../svgIcon'
 import { applyBranding, branding, iconUrl, logoUrl, previewTheme } from '../../theme'
@@ -84,7 +84,7 @@ async function uploadLogo(event: Event) {
     if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) body.append('icon', await svgToPng(file), 'icon.png')
     const res = await fetch('/api/admin/branding/logo', { method: 'POST', credentials: 'include', body })
     const payload = await res.json()
-    if (!res.ok) throw new Error(payload?.reason ?? res.statusText)
+    if (!res.ok) throw refusal(payload, res.statusText)
     applyBranding(payload as Branding)
   } catch (e) {
     error.value = (e as Error).message

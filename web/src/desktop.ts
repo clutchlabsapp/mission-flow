@@ -5,7 +5,7 @@
  * it instead, and links to other sites open in the person's browser.
  */
 import { reactive } from 'vue'
-import { api } from './api'
+import { api, refusal } from './api'
 import type { Router } from 'vue-router'
 import { t } from './i18n.ts'
 
@@ -54,7 +54,7 @@ export async function saveFile(name: string, content: Blob): Promise<string> {
     method: 'POST', credentials: 'include', body: content,
   })
   const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(body.reason ?? t('desktop.theFileCouldNot'))
+  if (!res.ok) throw refusal(body, t('desktop.theFileCouldNot'))
   return body.saved ?? ''
 }
 

@@ -28,7 +28,7 @@ const TYPES: Record<string, string[]> = {
   'Email': ['/admin/email'],
   'Forms': ['/admin/forms'],
   'Operations': ['/admin', '/admin/jobs'],
-  'Look and navigation': ['/admin/home-pages', '/admin/sidebars', '/admin/branding'],
+  'Look and navigation': ['/admin/home-pages', '/admin/sidebars', '/admin/branding', '/admin/languages', '/admin/translations'],
   'Oversight': ['/admin/email', '/admin/plugins', '/admin/audit'],
 }
 const PAGES = [...new Set(Object.values(TYPES).flat())]

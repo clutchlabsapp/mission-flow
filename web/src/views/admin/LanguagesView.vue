@@ -20,7 +20,7 @@ const { markSaved } = useUnsavedGuard(() => draft)
 
 async function measure(code: string) {
   if (!stored) return
-  const needed = Object.keys(wordsToWrite(code))
+  const needed = Object.keys(await wordsToWrite(code))
   const total = needed.length + stored.orgWords
   if (code === 'en') {
     progress[code] = { done: total, total }

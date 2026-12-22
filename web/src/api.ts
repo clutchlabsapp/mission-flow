@@ -25,6 +25,22 @@ function headersFor(body: unknown): Record<string, string> {
   return headers
 }
 
+/** Puts what the server says into the language being read, once one that
+ *  isn't English is in use. */
+export const serverWords: { say: (text: string) => string } = { say: (text) => text }
+
+/** Why a request was refused, for the person to read. */
+export function refusal(payload: { reason?: string; errors?: ApiError['fieldErrors'] } | null, fallback: string): ApiError {
+  const errors = (payload?.errors ?? []).map((one) => ({ ...one, message: serverWords.say(one.message) }))
+  // Several problems are one reason, joined, so it is made of theirs.
+  const said = payload?.errors?.length && payload.reason === payload.errors.map((one) => one.message).join('; ')
+    ? errors.map((one) => one.message).join('; ')
+    : serverWords.say(payload?.reason ?? fallback)
+  const error = new Error(said) as ApiError
+  error.fieldErrors = errors
+  return error
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${apiConfig.base}${path}`, {
     method,
@@ -36,9 +52,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const text = await res.text()
   const payload = text ? JSON.parse(text) : null
   if (!res.ok) {
-    const error = new Error(payload?.reason ?? res.statusText) as ApiError
+    const error = refusal(payload, res.statusText)
     error.status = res.status
-    error.fieldErrors = payload?.errors ?? []
     throw error
   }
   return payload as T
@@ -55,9 +70,8 @@ async function download(method: string, path: string, body: unknown, fallback: s
   })
   if (!res.ok) {
     const payload = await res.json().catch(() => null)
-    const error = new Error(payload?.reason ?? res.statusText) as ApiError
+    const error = refusal(payload, res.statusText)
     error.status = res.status
-    error.fieldErrors = payload?.errors ?? []
     throw error
   }
   const named = /filename\*?=(?:utf-8'')?"?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1]

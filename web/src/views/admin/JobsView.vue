@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { JobSchedule, ScheduledJob } from '../../types'
-import { t } from '../../i18n'
+import { heard, t } from '../../i18n'
 
 const jobs = ref<ScheduledJob[]>([])
 const timeZone = ref('UTC')
@@ -85,13 +85,13 @@ async function act(job: ScheduledJob, run: () => Promise<ScheduledJob>, done: st
 }
 
 function runNow(job: ScheduledJob) {
-  act(job, () => api.post<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}/run`), t('jobs.willRunInA', { name: job.name }))
+  act(job, () => api.post<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}/run`), t('jobs.willRunInA', { name: heard(job.name) }))
   window.setTimeout(load, 2000)
 }
 
 function setPaused(job: ScheduledJob, paused: boolean) {
   act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { paused }),
-    paused ? t('jobs.isPaused', { name: job.name }) : t('jobs.isRunningOnIts', { name: job.name }))
+    paused ? t('jobs.isPaused', { name: heard(job.name) }) : t('jobs.isRunningOnIts', { name: heard(job.name) }))
 }
 
 function edit(job: ScheduledJob) {
@@ -107,12 +107,12 @@ function saveSchedule(job: ScheduledJob) {
     : e.schedule.kind === 'daily'
       ? { kind: 'daily', at: e.schedule.at }
       : { kind: 'weekly', at: e.schedule.at, weekday: e.schedule.weekday }
-  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { schedule: s }), t('jobs.sScheduleIsSaved', { name: job.name }))
+  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { schedule: s }), t('jobs.sScheduleIsSaved', { name: heard(job.name) }))
     .then(() => { if (!error.value) editing.value = null })
 }
 
 function reset(job: ScheduledJob) {
-  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { reset: true }), t('jobs.isBackOnIts', { name: job.name }))
+  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { reset: true }), t('jobs.isBackOnIts', { name: heard(job.name) }))
     .then(() => { if (!error.value) editing.value = null })
 }
 
@@ -173,9 +173,9 @@ async function saveZone() {
           <template v-for="job in jobs" :key="job.id">
             <tr>
               <td>
-                {{ job.name }}
+                {{ heard(job.name) }}
                 <span v-if="job.source !== 'MissionFlow'" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ job.source }}</span>
-                <div class="muted">{{ job.description }}</div>
+                <div class="muted">{{ heard(job.description) }}</div>
               </td>
               <td>
                 {{ describe(job.schedule) }}
@@ -186,7 +186,7 @@ async function saveZone() {
                 <template v-else-if="job.lastStarted">
                   {{ when(job.lastStarted) }}
                   <span v-if="job.lastStatus === 'failed'" class="badge rounded-pill bg-danger-subtle text-danger-emphasis">{{ t('jobs.failed') }}</span>
-                  <div v-if="job.lastStatus === 'failed'" class="muted error-text">{{ job.lastError }}</div>
+                  <div v-if="job.lastStatus === 'failed'" class="muted error-text">{{ heard(job.lastError ?? '') }}</div>
                   <div v-else class="muted">{{ t('jobs.took', { durationMs: took(job.durationMs) }) }}</div>
                 </template>
                 <span v-else class="muted">{{ t('jobs.notYet') }}</span>

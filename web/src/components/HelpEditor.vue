@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { api } from '../api'
+import { api, refusal } from '../api'
 import { useUnsavedGuard } from '../unsaved'
 import type { HelpEntry, HelpPage } from '../types'
 import { t } from '../i18n'
@@ -81,7 +81,7 @@ async function addPicture(event: Event) {
     form.append('file', file)
     const res = await fetch('/api/admin/help/images', { method: 'POST', credentials: 'include', body: form })
     const payload = await res.json()
-    if (!res.ok) throw new Error(payload?.reason ?? res.statusText)
+    if (!res.ok) throw refusal(payload, res.statusText)
     const markdown = (payload.markdown as string).replace('![]', `![${file.name.replace(/\.[^.]+$/, '')}]`)
     const at = textarea.value?.selectionStart ?? body.value.length
     body.value = `${body.value.slice(0, at)}${markdown}${body.value.slice(at)}`

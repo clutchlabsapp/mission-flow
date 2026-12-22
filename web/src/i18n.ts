@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { api, languageHeader } from './api.ts'
+import { api, languageHeader, serverWords } from './api.ts'
 import { shipped } from './i18n/catalogs.ts'
 import { english } from './i18n/en.ts'
 import type { OfferedLanguage, Words } from './types.ts'
@@ -116,6 +116,46 @@ async function savedWords(code: string): Promise<Words> {
 export const shippedWords = async (code: string): Promise<Words> =>
   code === 'en' ? english : (await shipped[code]?.()) ?? {}
 
+// What the server says is known by its English, with a {name} for each part
+// that varies, so an answer can be matched to its words.
+let sayings: { key: string; names: string[]; match: RegExp }[] = []
+let exact = new Map<string, string>()
+
+/** Gets ready to recognize what the server says. The longest go first, as
+ *  the most exact. */
+export function learnServer(server: Words) {
+  exact = new Map()
+  sayings = []
+  for (const [key, text] of Object.entries(server)) {
+    const names = [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1])
+    if (!names.length) exact.set(text, key)
+    else sayings.push({ key, names, match: new RegExp(`^${text.split(/\{\w+\}/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)')}$`) })
+  }
+  sayings.sort((a, b) => b.match.source.length - a.match.source.length)
+}
+
+/** Something the server said, in the language being read; as it was when it
+ *  has no words for it. A part that says why is itself a saying. */
+export function heard(text: string): string {
+  void language.edition
+  if (language.inUse === 'en' || !text) return text
+  const known = exact.get(text)
+  if (known) return current[known] ?? text
+  for (const one of sayings) {
+    const found = one.match.exec(text)
+    if (!found) continue
+    const words = current[one.key]
+    if (!words) return text
+    const args = Object.fromEntries(one.names.map((name, i) => [name, /^(err|reason|problem|message|value)\d*$/.test(name) ? heard(found[i + 1]) : found[i + 1]]))
+    return words.replace(/\{(\w+)\}/g, (whole, name: string) => args[name] ?? whole)
+  }
+  return text
+}
+serverWords.say = heard
+
+/** What the server says, in English: fetched only to translate it. */
+const serverEnglish = async (): Promise<Words> => (await import('./i18n/server.ts')).server
+
 let turn = 0
 
 /** Puts the app in the language it should be read in. English needs nothing
@@ -125,9 +165,10 @@ export async function applyLanguage() {
   const code = settle()
   let next: Words = {}
   if (code !== 'en') {
-    const [ours, theirs] = await Promise.all([shippedWords(code).catch(() => ({})), savedWords(code)])
+    const [ours, theirs, server] = await Promise.all([shippedWords(code).catch(() => ({})), savedWords(code), serverEnglish().catch(() => ({}))])
     if (mine !== turn) return
     next = { ...ours, ...theirs }
+    learnServer(server)
   }
   current = next
   language.inUse = code
@@ -165,14 +206,14 @@ export async function setLanguage(code: string | null) {
   await applyLanguage()
 }
 
-/** The app's words a language needs, in English: every key, with the plural
+/** The words a language needs, in English: the app's and the server's, with the plural
  *  forms that language counts in instead of English's two. */
-export function wordsToWrite(code: string): Words {
+export async function wordsToWrite(code: string): Promise<Words> {
   // The forms whole numbers people meet really use. `other` stands in for
   // any that is missing.
   const forms = new Set<string>(['other'])
   for (let n = 0; n <= 200; n++) forms.add(pluralRules(code).select(n))
-  const out: Words = {}
+  const out: Words = { ...(await serverEnglish()) }
   for (const [key, text] of Object.entries(english)) {
     const base = /^(.*)\.(one|other)$/.exec(key)?.[1]
     if (!base || !(`${base}.one` in english && `${base}.other` in english)) out[key] = text

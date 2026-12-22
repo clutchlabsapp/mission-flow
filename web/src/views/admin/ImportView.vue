@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { api, type ApiError } from '../../api'
+import { api, type ApiError, refusal } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { t } from '../../i18n'
 
@@ -78,7 +78,7 @@ async function read() {
     const res = await fetch(`/api/admin/import/${object.value}/preview`, {
       method: 'POST', credentials: 'include', body,
     })
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.reason ?? res.statusText)
+    if (!res.ok) throw refusal(await res.json().catch(() => null), res.statusText)
     preview.value = await res.json()
     mapping.value = {}
     for (const [index, apiName] of Object.entries(preview.value?.suggested ?? {})) {
@@ -113,7 +113,7 @@ async function run(dryRun: boolean) {
     const res = await fetch(`/api/admin/import/${object.value}/run`, {
       method: 'POST', credentials: 'include', body,
     })
-    if (!res.ok) throw new Error((await res.json().catch(() => null))?.reason ?? res.statusText)
+    if (!res.ok) throw refusal(await res.json().catch(() => null), res.statusText)
     result.value = await res.json()
   } catch (e) {
     error.value = (e as Error).message

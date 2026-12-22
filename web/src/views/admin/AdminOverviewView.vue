@@ -9,7 +9,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { fileSize } from '../../files'
 import { can, session } from '../../session'
 import T from '../../components/T.vue'
-import { t } from '../../i18n'
+import { heard, t } from '../../i18n'
 
 interface Overview {
   version: string
@@ -138,7 +138,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
         </li>
         <li v-for="p in data.rollups.problems" :key="`${p.object}.${p.field}.${p.recordId}`">
           <span>
-            <T k="adminOverview.keptItsOld" :args="{ message: p.message }"><template #link><router-link :to="`/o/${p.object}/${p.recordId}`">{{ p.name || p.recordId }}</router-link></template><template #bold><strong>{{ p.field }}</strong></template></T>
+            <T k="adminOverview.keptItsOld" :args="{ message: heard(p.message) }"><template #link><router-link :to="`/o/${p.object}/${p.recordId}`">{{ p.name || p.recordId }}</router-link></template><template #bold><strong>{{ p.field }}</strong></template></T>
           </span>
           <time class="muted" :datetime="p.at" :title="new Date(p.at).toLocaleString()">{{ ago(p.at) }}</time>
         </li>

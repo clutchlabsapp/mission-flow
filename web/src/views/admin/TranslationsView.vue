@@ -91,11 +91,11 @@ async function load() {
   if (!to) return
   busy.value = true
   try {
-    const [read, shippedHere] = await Promise.all([api.get<TranslationWords>(`/admin/translations/${to}`), shippedWords(to)])
+    const [read, shippedHere, needed] = await Promise.all([api.get<TranslationWords>(`/admin/translations/${to}`), shippedWords(to), wordsToWrite(to)])
     if (to !== code.value) return
     ours.value = shippedHere
     keep(read.saved)
-    source.value = { ...wordsToWrite(to), ...read.source }
+    source.value = { ...needed, ...read.source }
   } catch (e) {
     error.value = (e as Error).message
   } finally {

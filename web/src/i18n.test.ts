@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { api, languageHeader } from './api.ts'
+import { api, languageHeader, refusal } from './api.ts'
 import { shipped } from './i18n/catalogs.ts'
-import { applyLanguage, claimed, english, language, offer, placeholderSlips, setLanguage, settle, t, words, wordsToWrite } from './i18n.ts'
+import { applyLanguage, claimed, english, heard, language, offer, placeholderSlips, setLanguage, settle, t, words, wordsToWrite } from './i18n.ts'
 
 // A browser's storage, which node has none of.
 const kept = new Map<string, string>()
@@ -91,11 +91,31 @@ test('a language the app never came with works from its saved words', async () =
   await applyLanguage()
 })
 
-test('each language is asked for the plural forms it counts in', () => {
-  const forms = (code: string) => Object.keys(wordsToWrite(code)).filter((key) => key.startsWith('translations.imported.')).map((key) => key.split('.')[2]).sort()
-  assert.deepEqual(forms('es'), ['one', 'other'])
-  assert.deepEqual(forms('zh'), ['other'])
-  assert.deepEqual(forms('pl'), ['few', 'many', 'one', 'other'])
+test('what the server says is put into words, with what varies kept', async () => {
+  offer({ default: 'de', offered: [on('en'), on('de', 9)] })
+  answer = {
+    'server.userNotFound': 'Nicht gefunden', 'server.isRequired': 'Bitte {label} angeben',
+    'server.mustBeUniqueIsAlreadyUsed': '{value} ist bei {label} vergeben', 'server.theUpdateCouldntBeInstalled': 'Update: {err}',
+  }
+  await applyLanguage()
+  assert.equal(heard('User not found'), 'Nicht gefunden')
+  assert.equal(heard('First name is required'), 'Bitte First name angeben')
+  assert.equal(heard("Email must be unique; 'a@b.c' is already used"), 'a@b.c ist bei Email vergeben')
+  assert.equal(heard("The update couldn't be installed: User not found"), 'Update: Nicht gefunden')
+  assert.equal(heard('Forbidden'), 'Forbidden')
+  assert.equal(heard('Nothing the server says'), 'Nothing the server says')
+  const two = refusal({ reason: 'A is required; B is required', errors: [{ field: 'a', message: 'A is required' }, { field: 'b', message: 'B is required' }] }, '')
+  assert.equal(two.message, 'Bitte A angeben; Bitte B angeben')
+  offer({ default: '', offered: [on('en')] })
+  await applyLanguage()
+  assert.equal(heard('User not found'), 'User not found')
+})
+
+test('each language is asked for the plural forms it counts in', async () => {
+  const forms = async (code: string) => Object.keys(await wordsToWrite(code)).filter((key) => key.startsWith('translations.imported.')).map((key) => key.split('.')[2]).sort()
+  assert.deepEqual(await forms('es'), ['one', 'other'])
+  assert.deepEqual(await forms('zh'), ['other'])
+  assert.deepEqual(await forms('pl'), ['few', 'many', 'one', 'other'])
 })
 
 test('a translation that loses or makes up a placeholder is caught', () => {
@@ -105,7 +125,7 @@ test('a translation that loses or makes up a placeholder is caught', () => {
 
 test('the languages the app comes with only translate words it has', async () => {
   for (const [code, load] of Object.entries(shipped)) {
-    const needed = wordsToWrite(code)
+    const needed = await wordsToWrite(code)
     for (const [key, text] of Object.entries(await load())) {
       assert.ok(key in needed, `${code}: ${key} is not a word the app has`)
       assert.ok(text.trim(), `${code}: ${key} is blank`)
