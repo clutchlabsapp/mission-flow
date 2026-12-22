@@ -1,3 +1,6 @@
 [submodule "examples/plugins/mcp"]
 	path = examples/plugins/mcp
 	url = https://github.com/clutchlabsapp/mf-plugins-mcp
+[submodule "examples/plugins/events"]
+	path = examples/plugins/events
+	url = https://github.com/clutchlabsapp/mf-plugins-events
