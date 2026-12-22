@@ -58,7 +58,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Forms](admin/forms.html) | Public pages, forms on your own site, and working through their entries |
 | [Email](admin/email.html) | Sending through your own email accounts, and the send log |
 | [Taking payments](admin/payments.html) | Payments on forms through PayPal, Square or another payment plugin |
-| [Plugins](admin/plugins.html) | Objects others publish in git repositories, and writing your own |
+| [Plugins](admin/plugins.html) | Adding what others have built, and writing your own |
 | [Help pages](admin/help-pages.html) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.html) | What's refused, and why |
 | [Branding](admin/branding.html) | Name, logo, colors, light and dark |
@@ -73,6 +73,7 @@ Connecting MissionFlow to other systems.
 | --- | --- |
 | [The event feed](integrations/events.html) | Polling record changes by cursor |
 | [API tokens](integrations/api-tokens.html) | Credentials for integrations |
+| [Plugin endpoints](admin/plugins.html#turning-on-a-plugins-endpoints) | Web addresses a plugin adds for other systems to call |
 
 ## [Development](development/architecture.html)
 

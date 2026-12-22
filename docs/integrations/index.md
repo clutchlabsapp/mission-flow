@@ -20,7 +20,7 @@ here.
 | --- | --- |
 | [The event feed](events.html) | Checking for changes by cursor, filters, and what each event holds |
 | [API tokens](api-tokens.html) | Issuing and revoking passwords for integrations |
-| [Plugin endpoints](../admin/plugins.html#endpoints) | Web addresses a plugin adds for other systems to call |
+| [Plugin endpoints](../admin/plugins.html#turning-on-a-plugins-endpoints) | Web addresses a plugin adds for other systems to call |
 
 ## Why a log and not webhooks
 
