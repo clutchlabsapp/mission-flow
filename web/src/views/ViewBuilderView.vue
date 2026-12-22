@@ -12,6 +12,7 @@ import { blankView, formDetail, valueType } from '../types'
 import type {
   AggregateFunction, FieldDef, FormSummary, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
 } from '../types'
+import { t } from '../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -35,11 +36,11 @@ const previewing = ref(false)
 // A group always shows how many records it holds, so plain Count is not
 // offered — counting a *field* (how many have a value) is a different question.
 const aggregateFunctions: { value: AggregateFunction; label: string }[] = [
-  { value: 'count', label: 'Count with a value' },
-  { value: 'sum', label: 'Sum' },
-  { value: 'avg', label: 'Average' },
-  { value: 'min', label: 'Smallest' },
-  { value: 'max', label: 'Largest' },
+  { value: 'count', label: t('viewBuilder.countWithAValue') },
+  { value: 'sum', label: t('viewBuilder.sum') },
+  { value: 'avg', label: t('viewBuilder.average') },
+  { value: 'min', label: t('viewBuilder.smallest') },
+  { value: 'max', label: t('viewBuilder.largest') },
 ]
 
 const availableFields = computed(() => schema.value?.schema.fields ?? [])
@@ -110,7 +111,7 @@ async function loadObject(apiName: string) {
  *  of rows if set. */
 async function loadForm(id: string, rows?: string) {
   const fields = await api.get<FieldDef[]>(`/views/form-fields?${new URLSearchParams({ form: id, rows: rows ?? '' })}`)
-  schema.value = formDetail(fields, `${forms.value.find((f) => f.id === id)?.name ?? 'Form'} entries`)
+  schema.value = formDetail(fields, t('viewBuilder.entries', { name: forms.value.find((f) => f.id === id)?.name ?? t('viewBuilder.form') }))
   relatedSchemas.value = {}
 }
 
@@ -262,10 +263,10 @@ watch(() => route.params.id, load, { immediate: true })
 
 <template>
   <div class="page-header">
-    <h1>{{ isNew ? 'New View' : 'Edit View' }}</h1>
+    <h1>{{ isNew ? t('viewBuilder.newView') : t('viewBuilder.editView') }}</h1>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="runPreview">Refresh preview</button>
-      <button class="btn btn-primary" :disabled="!name || !definition.columns.length" @click="save">Save</button>
+      <button class="btn btn-outline-secondary" @click="runPreview">{{ t('viewBuilder.refreshPreview') }}</button>
+      <button class="btn btn-primary" :disabled="!name || !definition.columns.length" @click="save">{{ t('viewBuilder.save') }}</button>
     </div>
   </div>
 
@@ -276,59 +277,59 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label for="view-name">View name <span class="req">*</span></label>
+        <label for="view-name">{{ t('viewBuilder.viewName') }} <span class="req">*</span></label>
         <input id="view-name" class="form-control" v-model="name" type="text" />
       </div>
       <div class="field">
-        <label for="view-source">Reads</label>
+        <label for="view-source">{{ t('viewBuilder.reads') }}</label>
         <select id="view-source" class="form-select" :value="source" @change="changeSource(($event.target as HTMLSelectElement).value)">
-          <optgroup label="Records">
+          <optgroup :label="t('viewBuilder.records')">
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
           </optgroup>
-          <optgroup v-if="forms.length" label="Form entries">
-            <option v-for="f in forms" :key="f.id" :value="`form:${f.id}`">{{ f.name }} entries</option>
+          <optgroup v-if="forms.length" :label="t('viewBuilder.formEntries')">
+            <option v-for="f in forms" :key="f.id" :value="`form:${f.id}`">{{ t('viewBuilder.entries', { name: f.name }) }}</option>
           </optgroup>
         </select>
       </div>
     </div>
     <div v-if="definition.form" class="field">
       <label for="view-rows">
-        One line per
+        {{ t('viewBuilder.oneLinePer') }}
         <HelpTip
-          text="**Entry** shows each entry once. A repeating question shows each of its rows on a line of its own, with the entry's answers beside it, so you can filter, group and total the rows: loaves by product across every order. An entry with no rows still shows once. [Views over form entries](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md#views-over-form-entries)"
-          label="Help for One line per"
+          :text="t('viewBuilder.entryShowsEachEntry')"
+          :label="t('viewBuilder.helpForOneLine')"
         />
       </label>
       <select id="view-rows" class="form-select" :value="definition.form.rows ?? ''" @change="changeRows(($event.target as HTMLSelectElement).value)">
-        <option value="">Entry</option>
-        <option v-for="q in repeats" :key="q.apiName" :value="q.apiName">Row of {{ q.label }}</option>
+        <option value="">{{ t('viewBuilder.entry') }}</option>
+        <option v-for="q in repeats" :key="q.apiName" :value="q.apiName">{{ t('viewBuilder.rowOf', { label: q.label }) }}</option>
       </select>
     </div>
     <div class="field">
-      <label for="view-description">Description</label>
+      <label for="view-description">{{ t('viewBuilder.description') }}</label>
       <input id="view-description" class="form-control" v-model="description" type="text" />
     </div>
 
     <p v-if="definition.form" class="help muted">
-      Only administrators and the profiles chosen under the form's "Who sees entries" can open this view, whoever it is shared with.
+      {{ t('viewBuilder.onlyAdministratorsAndThe') }}
     </p>
     <div class="grid cols-2">
       <div class="field">
         <label for="view-who-can-see-it">
-          Who can see it
+          {{ t('viewBuilder.whoCanSeeIt') }}
           <HelpTip
-            text="**Only me** keeps the view to yourself. **Everyone** shows it to anyone who can read the object. **Chosen profiles** shows it to the profiles you tick. Administrators can see every view."
-            label="Help for visibility"
+            :text="t('viewBuilder.onlyMeKeepsThe')"
+            :label="t('viewBuilder.helpForVisibility')"
           />
         </label>
         <select id="view-who-can-see-it" class="form-select" v-model="visibility">
-          <option value="private">Only me</option>
-          <option value="shared">Everyone</option>
-          <option value="profiles">Chosen profiles</option>
+          <option value="private">{{ t('viewBuilder.onlyMe') }}</option>
+          <option value="shared">{{ t('viewBuilder.everyone') }}</option>
+          <option value="profiles">{{ t('viewBuilder.chosenProfiles') }}</option>
         </select>
       </div>
       <div v-if="visibility === 'profiles'" class="field">
-        <label>Profiles</label>
+        <label>{{ t('viewBuilder.profiles') }}</label>
         <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
           <input
             class="form-check-input"
@@ -344,10 +345,10 @@ watch(() => route.params.id, load, { immediate: true })
     <div v-if="session.user?.isAdmin && !definition.form" class="field">
       <label style="display: flex; gap: 6px; color: var(--text)">
         <input class="form-check-input" v-model="isDefault" type="checkbox" :disabled="visibility === 'private'" />
-        Open this view first on the object's list screen
+        {{ t('viewBuilder.openThisViewFirst') }}
         <HelpTip
-          text="One view per object can be the default. A private view cannot be one, because nobody else could open it."
-          label="Help for default view"
+          :text="t('viewBuilder.oneViewPerObject')"
+          :label="t('viewBuilder.helpForDefaultView')"
         />
       </label>
     </div>
@@ -355,10 +356,10 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Columns
+      {{ t('viewBuilder.columns') }}
       <HelpTip
-        text="Search to add a column; drag a column, or use its arrows, to change the order. Fields from a related record — a Transaction's **Person › Email** — can be shown, but not filtered, sorted or grouped on."
-        label="Help for Columns"
+        :text="t('viewBuilder.searchToAddA')"
+        :label="t('viewBuilder.helpForColumns')"
       />
     </div>
     <FieldPicker v-model="definition.columns" :options="columnOptions" />
@@ -366,25 +367,23 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Filters
+      {{ t('viewBuilder.filters') }}
       <HelpTip
-        text="Filters combine with AND unless you write filter logic below, which refers to each filter by its number: `1 AND (2 OR 3)`. Date fields can also compare with today, such as *is in the next 30 days*, so the view keeps up by itself. A view only ever shows records the person running it is allowed to see. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md)"
-        label="Help for Filters"
+        :text="t('viewBuilder.filtersCombineWithAnd')"
+        :label="t('viewBuilder.helpForFilters')"
       />
     </div>
     <FilterRows v-model="definition.filters" :fields="comparableFields" />
     <p v-if="encryptedLabels.length" class="help muted">
-      {{ encryptedLabels.join(', ') }} {{ encryptedLabels.length === 1 ? 'is' : 'are' }} encrypted, so
-      {{ encryptedLabels.length === 1 ? 'it is' : 'they are' }} not listed here or under sorting and grouping:
-      encrypted fields cannot be filtered, sorted or grouped on. They can still be columns.
+      {{ t('viewBuilder.areEncryptedSoThey', { count: encryptedLabels.length, encryptedLabels: encryptedLabels.join(', ') }) }}
     </p>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="addFilter">Add filter</button>
+      <button class="btn btn-outline-secondary" @click="addFilter">{{ t('viewBuilder.addFilter') }}</button>
       <input
         class="form-control"
         v-model="definition.filterLogic as string"
         type="text"
-        placeholder="Filter logic, e.g. 1 AND (2 OR 3)"
+        :placeholder="t('viewBuilder.filterLogicEG')"
         style="max-width: 280px"
       />
     </div>
@@ -392,18 +391,18 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Summarize
+      {{ t('viewBuilder.summarize') }}
       <HelpTip
-        text="**Add total** works out a sum, average, smallest or largest value of a number field, over the whole table and, once grouped, for each group. A total of a column on screen shows under that column. **Add grouping** groups the records by up to two fields. Calculated fields can be grouped and totalled too; the server works them out over up to 20,000 matching records, and the view warns when more matched. [Views](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/views.md#summarizing)"
-        label="Help for Summarize"
+        :text="t('viewBuilder.addTotalWorksOut')"
+        :label="t('viewBuilder.helpForSummarize')"
       />
     </div>
     <div v-for="(_, index) in definition.summarizeBy" :key="index" class="toolbar">
-      <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index === 0 ? 'Summarize by' : 'then by' }}</span>
+      <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index === 0 ? t('viewBuilder.summarizeBy') : t('viewBuilder.thenBy') }}</span>
       <select class="form-select" v-model="definition.summarizeBy[index]" style="max-width: 220px">
         <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">{{ t('viewBuilder.remove') }}</button>
     </div>
 
     <div v-for="(aggregate, index) in definition.aggregates" :key="`a${index}`" class="toolbar">
@@ -419,40 +418,40 @@ watch(() => route.params.id, load, { immediate: true })
           {{ field.label }}
         </option>
       </select>
-      <button class="btn btn-outline-secondary" @click="definition.aggregates.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.aggregates.splice(index, 1)">{{ t('viewBuilder.remove') }}</button>
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="!canAddGrouping" @click="addGrouping">Add grouping</button>
-      <button class="btn btn-outline-secondary" @click="addAggregate">Add total</button>
+      <button class="btn btn-outline-secondary" :disabled="!canAddGrouping" @click="addGrouping">{{ t('viewBuilder.addGrouping') }}</button>
+      <button class="btn btn-outline-secondary" @click="addAggregate">{{ t('viewBuilder.addTotal') }}</button>
       <label v-if="definition.summarizeBy.length" style="display: flex; gap: 6px; margin: 0 0 0 12px; color: var(--text)">
         <input class="form-check-input" v-model="definition.showRows" type="checkbox" />
-        Keep the records on screen under each group
+        {{ t('viewBuilder.keepTheRecordsOn') }}
       </label>
     </div>
   </div></div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Sort &amp; limit
+      {{ t('viewBuilder.sortLimit') }}
       <HelpTip
-        text="Row limit caps how many rows the view returns per page, and Export CSV exports the rows shown — so raise it before exporting everything. Sorting by a calculated field works it out over up to 20,000 matching records."
-        label="Help for Sort and limit"
+        :text="t('viewBuilder.rowLimitCapsHow')"
+        :label="t('viewBuilder.helpForSortAnd')"
       />
     </div>
     <div v-for="(sort, index) in definition.sorts" :key="index" class="toolbar">
-      <select class="form-select" v-model="sort.field" aria-label="Sort field" style="max-width: 200px">
+      <select class="form-select" v-model="sort.field" :aria-label="t('viewBuilder.sortField')" style="max-width: 200px">
         <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <select class="form-select" v-model="sort.direction" aria-label="Sort direction" style="max-width: 140px">
-        <option value="asc">Ascending</option>
-        <option value="desc">Descending</option>
+      <select class="form-select" v-model="sort.direction" :aria-label="t('viewBuilder.sortDirection')" style="max-width: 140px">
+        <option value="asc">{{ t('viewBuilder.ascending') }}</option>
+        <option value="desc">{{ t('viewBuilder.descending') }}</option>
       </select>
-      <button class="btn btn-outline-secondary" @click="definition.sorts.splice(index, 1)">Remove</button>
+      <button class="btn btn-outline-secondary" @click="definition.sorts.splice(index, 1)">{{ t('viewBuilder.remove') }}</button>
     </div>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="addSort">Add sort</button>
-      <label for="view-row-limit" style="margin: 0 0 0 12px">Row limit</label>
+      <button class="btn btn-outline-secondary" @click="addSort">{{ t('viewBuilder.addSort') }}</button>
+      <label for="view-row-limit" style="margin: 0 0 0 12px">{{ t('viewBuilder.rowLimit') }}</label>
       <input id="view-row-limit" class="form-control" v-model.number="definition.rowLimit" type="number" min="1" max="5000" style="max-width: 120px" />
     </div>
   </div></div>
@@ -461,11 +460,11 @@ watch(() => route.params.id, load, { immediate: true })
 
   <aside class="builder-preview card"><div class="card-body">
     <div class="section-title">
-      Preview<template v-if="preview"> ({{ preview.page.total }} record(s))</template>
-      <span v-if="previewing" class="muted" style="margin-left: 6px">updating…</span>
+      {{ t('viewBuilder.preview') }}<template v-if="preview"> {{ t('viewBuilder.recordS', { count: preview.page.total }) }}</template>
+      <span v-if="previewing" class="muted" style="margin-left: 6px">{{ t('viewBuilder.updating') }}</span>
     </div>
     <ViewTable v-if="preview" :result="preview" :schema="schema" :link-records="false" />
-    <div v-else class="empty">Pick at least one column to see a preview.</div>
+    <div v-else class="empty">{{ t('viewBuilder.pickAtLeastOne') }}</div>
   </div></aside>
   </div>
 </template>

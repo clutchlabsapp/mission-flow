@@ -10,6 +10,7 @@ import RecordEmails from '../components/RecordEmails.vue'
 import RecordFiles from '../components/RecordFiles.vue'
 import RecordHistory from '../components/RecordHistory.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
+import { t } from '../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,11 +22,11 @@ const error = ref('')
 
 const title = computed(() => {
   if (!record.value || !detail.value) return ''
-  return String(record.value.data[detail.value.schema.nameField] ?? 'Record')
+  return String(record.value.data[detail.value.schema.nameField] ?? t('recordDetail.record'))
 })
 
 /** The page's h1: the record's name, or what it is when the record won't open. */
-const heading = computed(() => title.value || detail.value?.schema.label || 'Record not available')
+const heading = computed(() => title.value || detail.value?.schema.label || t('recordDetail.recordNotAvailable'))
 
 /** The record's email addresses, which an email from it offers as To. */
 const emailAddresses = computed(() => {
@@ -65,7 +66,7 @@ async function load() {
 }
 
 async function remove() {
-  if (!confirm('Delete this record?')) return
+  if (!confirm(t('recordDetail.deleteThisRecord'))) return
   try {
     await api.del(`/records/${route.params.object}/${route.params.id}`)
     router.push(`/o/${route.params.object}`)
@@ -83,14 +84,14 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
       <div>
         <div v-if="detail && record" class="sub">{{ detail.schema.label }}</div>
         <h1>{{ heading }}</h1>
-        <div v-if="record" class="sub">Owner: {{ record.ownerName ?? '—' }}</div>
+        <div v-if="record" class="sub">{{ t('recordDetail.owner', { ownerName: record.ownerName ?? '—' }) }}</div>
       </div>
       <div v-if="record" class="btn-row">
-        <router-link class="btn btn-outline-secondary" :to="`/o/${detail!.schema.apiName}`">Back to list</router-link>
+        <router-link class="btn btn-outline-secondary" :to="`/o/${detail!.schema.apiName}`">{{ t('recordDetail.backToList') }}</router-link>
         <router-link v-if="record.canEdit" class="btn btn-primary" :to="`/o/${detail!.schema.apiName}/${record.id}/edit`">
-          Edit
+          {{ t('recordDetail.edit') }}
         </router-link>
-        <button v-if="record.canDelete" class="btn btn-outline-danger" @click="remove">Delete</button>
+        <button v-if="record.canDelete" class="btn btn-outline-danger" @click="remove">{{ t('recordDetail.delete') }}</button>
       </div>
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -107,7 +108,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
               <HelpTip
                 v-if="fieldDef(item.fieldApiName)!.helpText"
                 :text="fieldDef(item.fieldApiName)!.helpText!"
-                :label="`Help for ${fieldDef(item.fieldApiName)!.label}`"
+                :label="t('recordDetail.helpFor', { label: fieldDef(item.fieldApiName)!.label })"
               />
             </label>
             <div>
@@ -128,14 +129,14 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
           class="btn btn-outline-secondary"
           :to="newChildLink(entry.list.childObject, entry.list.viaField)"
         >
-          New
+          {{ t('recordDetail.new') }}
         </router-link>
       </div>
       <table v-if="entry.page.records.length" class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
-            <th>Link</th>
+            <th>{{ t('recordDetail.link') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -148,12 +149,12 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
               />
             </td>
             <td class="right" style="width: 70px">
-              <router-link :to="`/o/${entry.list.childObject}/${child.id}`">View</router-link>
+              <router-link :to="`/o/${entry.list.childObject}/${child.id}`">{{ t('recordDetail.view') }}</router-link>
             </td>
           </tr>
         </tbody>
       </table>
-      <div v-else class="empty">Nothing here yet.</div>
+      <div v-else class="empty">{{ t('recordDetail.nothingHereYet') }}</div>
     </div></div>
 
     <RecordComments :object="String(route.params.object)" :record-id="String(route.params.id)" />

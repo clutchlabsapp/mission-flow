@@ -8,6 +8,7 @@ import HelpTip from './HelpTip.vue'
 import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
 import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
+import { t } from '../i18n'
 
 const props = withDefaults(defineProps<{
   object: string
@@ -123,18 +124,18 @@ defineExpose({ save, reset, busy, detail })
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <form v-if="detail && layout" class="record-form" @submit.prevent="save">
     <div v-if="choosesOwner" style="margin-bottom: 22px">
-      <div class="section-title">Ownership</div>
+      <div class="section-title">{{ t('recordForm.ownership') }}</div>
       <div class="grid cols-2">
         <div class="field">
           <label for="record-owner">
-            Owner
+            {{ t('recordForm.owner') }}
             <HelpTip
-              text="The owner can always edit and delete this record, whatever the object's sharing model says. On a Task, the owner is the person the task is assigned to. Only administrators can change it. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
-              label="Help for Owner"
+              :text="t('recordForm.theOwnerCanAlways')"
+              :label="t('recordForm.helpForOwner')"
             />
           </label>
           <select id="record-owner" class="form-select" v-model="ownerId">
-            <option :value="null">{{ isNew ? 'Me' : 'Unchanged' }}</option>
+            <option :value="null">{{ isNew ? t('recordForm.me') : t('recordForm.unchanged') }}</option>
             <option v-for="user in owners" :key="user.id" :value="user.id">{{ user.name }}</option>
           </select>
         </div>

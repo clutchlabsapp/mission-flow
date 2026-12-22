@@ -7,6 +7,8 @@ import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
 import { docs } from '../../help'
 import { can, refreshObjects } from '../../session'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 interface Manifest {
   id: string
@@ -134,7 +136,7 @@ async function install() {
     api.post<Installed>('/admin/plugins/install', { repository: p.repository, tag: p.tag, commit: p.commit, token: token.value }))
   if (!installed) return
   reset()
-  notice.value = `Installed ${installed.name} ${installed.version}. Its objects are in the Object Manager and the navigation.`
+  notice.value = t('plugins.installedItsObjectsAre', { name: installed.name, version: installed.version })
   await Promise.all([load(), refreshObjects()])
 }
 
@@ -167,8 +169,8 @@ async function remove() {
   if (!result) return
   removing.value = null
   notice.value = erase
-    ? `Deleted ${p.name}, its objects and ${result.records} ${result.records === 1 ? 'record' : 'records'}.`
-    : `Removed ${p.name}. Its objects are hidden and their records kept.`
+    ? t('plugins.deletedItsObjectsAnd', { count: result.records, name: p.name })
+    : t('plugins.removedItsObjectsAre', { name: p.name })
   await Promise.all([load(), refreshObjects()])
 }
 
@@ -178,8 +180,8 @@ async function setEnabled(p: Installed, on: boolean) {
   if (!result) return
   const needsKeys = on && p.manifest.connections?.length
   notice.value = on
-    ? `Turned ${p.name} on.${needsKeys ? ' If you haven\'t yet, save its keys under Connections.' : ''}`
-    : `Turned ${p.name} off. Its records and saved keys are kept.`
+    ? t('plugins.turnedOn', { name: p.name, Connections: needsKeys ? ' If you haven\'t yet, save its keys under Connections.' : '' })
+    : t('plugins.turnedOffItsRecords', { name: p.name })
   await load()
 }
 
@@ -194,13 +196,13 @@ function installAgain(p: Installed) {
 function describe(permission: string, limits?: Preview['limits']): string {
   const [action, target] = permission.split(':')
   switch (action) {
-    case 'records.read': return `Read ${target} records`
-    case 'records.write': return `Read, create and change ${target} records`
-    case 'email.send': return 'Send email from your email accounts'
+    case 'records.read': return t('plugins.readRecords', { target })
+    case 'records.write': return t('plugins.readCreateAndChange', { target })
+    case 'email.send': return t('plugins.sendEmailFromYour')
     case 'http':
       return limits
-        ? `Reach ${target} on the web, at public addresses only, with answers up to ${limits.webResponseMB} MB`
-        : `Reach ${target} on the web`
+        ? t('plugins.reachOnTheWeb', { target, webResponseMB: limits.webResponseMB })
+        : t('plugins.reachOnTheWeb2', { target })
   }
   return permission
 }
@@ -210,21 +212,21 @@ function moments(m: Manifest): string[] {
   const logic = m.logic
   if (!logic) return []
   return [
-    ...(logic.beforeSave ?? []).map((o) => `Checks ${o} records before each save, and may change or stop it`),
-    ...(logic.events ?? []).map((o) => `Is told when ${o} records change`),
-    ...(logic.schedules ?? []).map((s) => `Runs “${s.name}” every ${s.every}`),
-    ...(m.screens ?? []).map((s) => `Adds the screen “${s.title}”, for ${audience(s)}${s.fetch ? ', which reaches the web' : ''}`),
-    ...(m.endpoints ?? []).map((e) => `Can answer calls from other systems at “${e.title}”, once you turn it on: ${callers(e)}`),
-    ...(m.connections ?? []).map((c) => `Connects to ${c.label} at ${c.hosts.join(', ')}, with keys an administrator saves`),
-    ...(m.payments ? [`Takes payments on forms in ${m.payments.currencies.join(', ')}`] : []),
+    ...(logic.beforeSave ?? []).map((o) => t('plugins.checksRecordsBeforeEach', { o })),
+    ...(logic.events ?? []).map((o) => t('plugins.isToldWhenRecords', { o })),
+    ...(logic.schedules ?? []).map((s) => t('plugins.runsEvery', { name: s.name, every: s.every })),
+    ...(m.screens ?? []).map((s) => s.fetch ? t('plugins.addsScreenThatFetches', { title: s.title, audience: audience(s) }) : t('plugins.addsScreen', { title: s.title, audience: audience(s) })),
+    ...(m.endpoints ?? []).map((e) => t('plugins.canAnswerCallsFrom', { title: e.title, e: callers(e) })),
+    ...(m.connections ?? []).map((c) => t('plugins.connectsToAtWith', { label: c.label, hosts: c.hosts.join(', ') })),
+    ...(m.payments ? [t('plugins.takesPaymentsOnForms', { currencies: m.payments.currencies.join(', ') })] : []),
   ]
 }
 
 const callers = (e: { access?: string; write?: boolean }) =>
-  e.access === 'public' ? 'anyone, without a token, and only to read'
-    : `anyone with an API token, ${e.write ? 'to read and change records' : 'only to read'}`
+  e.access === 'public' ? t('plugins.anyoneWithoutAToken')
+    : e.write ? t('plugins.withTokenChange') : t('plugins.withTokenRead')
 
-const audience = (s: Screen) => (s.audience === 'everyone' ? 'everyone signed in' : 'administrators only')
+const audience = (s: Screen) => (s.audience === 'everyone' ? t('plugins.everyoneSignedIn') : t('plugins.administratorsOnly'))
 
 // An installed plugin's code, log, screens, endpoints or connections, opened below its row.
 type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'connections'
@@ -263,7 +265,7 @@ async function open(p: Installed, kind: Panel) {
 // means everyone signed in.
 async function saveScreen(p: Installed, s: ScreenAccess) {
   const saved = await step(() => api.put(`/admin/plugins/${p.pluginId}/screens/${s.id}`, { profiles: s.profiles }))
-  if (saved) notice.value = `Saved who can open “${s.title}”.`
+  if (saved) notice.value = t('plugins.savedWhoCanOpen', { title: s.title })
 }
 
 const when = (at: string) => new Date(at).toLocaleString()
@@ -277,8 +279,8 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>Plugins</h1>
-      <div class="sub">Objects and code other people have published in git repositories, installed by their address</div>
+      <h1>{{ t('plugins.plugins') }}</h1>
+      <div class="sub">{{ t('plugins.objectsAndCodeOther') }}</div>
     </div>
   </div>
 
@@ -289,29 +291,29 @@ onMounted(load)
 
   <div v-if="can('plugins')" ref="installCard" class="card"><div class="card-body">
     <div class="section-title">
-      Install a plugin from its address
-      <HelpTip :text="`A plugin is a git repository with a mission-flow-plugin.json file. [How plugins work](${docs.plugins})`" label="Help for plugins" />
+      {{ t('plugins.installAPluginFrom') }}
+      <HelpTip :text="t('plugins.aPluginIsA', { plugins: docs.plugins })" :label="t('plugins.helpForPlugins')" />
     </div>
     <div class="grid cols-3">
       <div class="field span-2">
-        <label for="plugin-repository-address">Repository address <span class="req">*</span></label>
+        <label for="plugin-repository-address">{{ t('plugins.repositoryAddress') }} <span class="req">*</span></label>
         <input id="plugin-repository-address" class="form-control" v-model="repository" placeholder="github.com/owner/repository" @keydown.enter="findReleases" />
       </div>
       <div class="field">
         <label for="plugin-access-token">
-          Access token
-          <HelpTip text="Only for a private repository: a token that can read it. It is used for this install and not saved." label="Help for Access token" />
+          {{ t('plugins.accessToken') }}
+          <HelpTip :text="t('plugins.onlyForAPrivate')" :label="t('plugins.helpForAccessToken')" />
         </label>
-        <input id="plugin-access-token" class="form-control" v-model="token" type="password" autocomplete="off" placeholder="Public repositories need none" />
+        <input id="plugin-access-token" class="form-control" v-model="token" type="password" autocomplete="off" :placeholder="t('plugins.publicRepositoriesNeedNone')" />
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!repository || busy" @click="findReleases">Find releases</button>
+      <button class="btn btn-primary" :disabled="!repository || busy" @click="findReleases">{{ t('plugins.findReleases') }}</button>
       <template v-if="releases.length">
-        <select class="form-select release-select" v-model="tag" aria-label="Release" @change="preview = null">
+        <select class="form-select release-select" v-model="tag" :aria-label="t('plugins.release')" @change="preview = null">
           <option v-for="r in releases" :key="r" :value="r">{{ r }}</option>
         </select>
-        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">Check what it adds</button>
+        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">{{ t('plugins.checkWhatItAdds') }}</button>
       </template>
     </div>
 
@@ -319,49 +321,47 @@ onMounted(load)
       <h2 class="h5">{{ preview.manifest.name }} <span class="muted">{{ preview.manifest.version }}</span></h2>
       <p v-if="preview.manifest.description">{{ preview.manifest.description }}</p>
       <div class="muted small">
-        <span v-if="preview.manifest.author">By {{ preview.manifest.author }} · </span>
-        <a v-if="preview.manifest.homepage" :href="preview.manifest.homepage" target="_blank" rel="noopener">Homepage</a>
+        <span v-if="preview.manifest.author">{{ t('plugins.by', { author: preview.manifest.author }) }} </span>
+        <a v-if="preview.manifest.homepage" :href="preview.manifest.homepage" target="_blank" rel="noopener">{{ t('plugins.homepage') }}</a>
         <span v-if="preview.manifest.homepage"> · </span>
-        {{ label(preview.repository) }} at {{ preview.tag }}, commit <code>{{ short(preview.commit) }}</code>
+        <T k="plugins.atCommit" :args="{ repository: label(preview.repository), tag: preview.tag }"><template #code><code>{{ short(preview.commit) }}</code></template></T>
       </div>
 
       <div class="alert alert-warning small">
-        Install plugins only from people you trust. MissionFlow pins this exact commit, so later changes to the
-        repository reach you only when you install again. It downloads releases only from public addresses, up to
-        {{ preview.limits.downloadMB }} MB.
+        {{ t('plugins.installPluginsOnlyFrom', { downloadMB: preview.limits.downloadMB }) }}
       </div>
 
       <template v-if="preview.objects.length">
-      <div class="section-title">It adds {{ preview.objects.length }} {{ preview.objects.length === 1 ? 'object' : 'objects' }}</div>
+      <div class="section-title">{{ t('plugins.itAddsObjects', { count: preview.objects.length }) }}</div>
       <table class="table align-middle">
-        <thead><tr><th>Object</th><th>API name</th><th>Fields</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{{ t('plugins.object') }}</th><th>{{ t('plugins.apiName') }}</th><th>{{ t('plugins.fields') }}</th><th>{{ t('plugins.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="o in preview.objects" :key="o.apiName">
             <td>{{ o.label }}</td>
             <td><code>{{ o.apiName }}</code></td>
             <td>{{ o.fieldCount }}</td>
-            <td class="muted small">{{ o.restored ? 'Comes back with its records' : 'New' }}</td>
+            <td class="muted small">{{ o.restored ? t('plugins.comesBackWithIts') : t('plugins.new') }}</td>
           </tr>
         </tbody>
       </table>
       </template>
       <template v-if="preview.manifest.logic">
-        <div class="section-title">It runs code</div>
+        <div class="section-title">{{ t('plugins.itRunsCode') }}</div>
         <ul class="plain-list">
           <li v-for="m in moments(preview.manifest)" :key="m">{{ m }}</li>
         </ul>
         <p class="muted small">
-          The code runs in a locked box with no files or network of its own. It can only do what it asks for below.
+          {{ t('plugins.theCodeRunsIn') }}
         </p>
       </template>
       <div v-if="preview.manifest.permissions?.length">
-        <div class="section-title">It asks to</div>
+        <div class="section-title">{{ t('plugins.itAsksTo') }}</div>
         <ul class="plain-list">
           <li v-for="p in preview.manifest.permissions" :key="p">{{ describe(p, preview.limits) }} <code class="muted small">{{ p }}</code></li>
         </ul>
       </div>
       <details v-if="preview.sources && Object.keys(preview.sources).length" class="sources">
-        <summary>Read its code ({{ Object.keys(preview.sources).length }} {{ Object.keys(preview.sources).length === 1 ? 'file' : 'files' }})</summary>
+        <summary>{{ t('plugins.readItsCodeFiles', { count: Object.keys(preview.sources).length }) }}</summary>
         <div v-for="(text, name) in preview.sources" :key="name">
           <div class="file-name"><code>{{ name }}</code></div>
           <pre class="code">{{ text }}</pre>
@@ -369,19 +369,19 @@ onMounted(load)
       </details>
       <div class="btn-row">
         <button class="btn btn-primary" :disabled="busy" @click="install">
-          {{ preview.reinstall ? 'Install again' : 'Install' }}
+          {{ preview.reinstall ? t('plugins.installAgain') : t('plugins.install') }}
         </button>
-        <button class="btn btn-outline-secondary" @click="reset">Cancel</button>
+        <button class="btn btn-outline-secondary" @click="reset">{{ t('plugins.cancel') }}</button>
       </div>
     </div>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <div class="section-title">Installed</div>
+    <div class="section-title">{{ t('plugins.installed') }}</div>
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Plugin</th><th>Release</th><th>Repository</th><th>Objects</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>{{ t('plugins.plugin') }}</th><th>{{ t('plugins.release') }}</th><th>{{ t('plugins.repository') }}</th><th>{{ t('plugins.objects') }}</th><th>{{ t('plugins.status') }}</th><th>{{ t('plugins.actions') }}</th></tr>
         </thead>
         <tbody>
           <template v-for="p in plugins" :key="p.id">
@@ -392,7 +392,7 @@ onMounted(load)
             </td>
             <td>{{ p.tag }} <div class="muted small"><code>{{ short(p.commit) }}</code></div></td>
             <td>
-              <span v-if="p.builtIn" class="muted">Comes with MissionFlow</span>
+              <span v-if="p.builtIn" class="muted">{{ t('plugins.comesWithMissionflow') }}</span>
               <a v-else :href="p.repositoryUrl" target="_blank" rel="noopener">{{ label(p.repositoryUrl) }}</a>
             </td>
             <td>
@@ -402,28 +402,28 @@ onMounted(load)
               </template>
             </td>
             <td>
-              <span v-if="!p.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">Removed</span>
-              <span v-else-if="p.enabled" class="badge rounded-pill bg-success-subtle text-success-emphasis">On</span>
-              <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Off</span>
+              <span v-if="!p.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('plugins.removed') }}</span>
+              <span v-else-if="p.enabled" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('plugins.on') }}</span>
+              <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('plugins.off') }}</span>
             </td>
             <td class="right">
               <div class="btn-row end">
                 <template v-if="p.manifest.logic">
-                  <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">Code</button>
-                  <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">Log</button>
-                  <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">Screens</button>
-                  <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">Endpoints</button>
-                  <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">Connections</button>
+                  <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'code')">{{ t('plugins.code') }}</button>
+                  <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">{{ t('plugins.log') }}</button>
+                  <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">{{ t('plugins.screens') }}</button>
+                  <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">{{ t('plugins.endpoints') }}</button>
+                  <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">{{ t('plugins.connections') }}</button>
                 </template>
                 <template v-if="!can('plugins')" />
                 <template v-else-if="p.isActive">
-                  <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">Turn off</button>
-                  <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">Turn on</button>
-                  <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">Remove</button>
+                  <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">{{ t('plugins.turnOff') }}</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">{{ t('plugins.turnOn') }}</button>
+                  <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">{{ t('plugins.remove') }}</button>
                 </template>
                 <template v-else>
-                  <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">Install again</button>
-                  <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">Delete</button>
+                  <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">{{ t('plugins.installAgain') }}</button>
+                  <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">{{ t('plugins.delete') }}</button>
                 </template>
               </div>
             </td>
@@ -447,24 +447,24 @@ onMounted(load)
                 <div v-for="s in openedScreens" :key="s.id">
                   <div class="section-title">{{ s.title }}</div>
                   <p v-if="s.audience !== 'everyone'" class="muted small">
-                    Administrators only. The plugin does not offer this screen to anyone else.
+                    {{ t('plugins.administratorsOnlyThePlugin') }}
                   </p>
                   <template v-else>
                     <p class="muted small">
-                      Who else can open it. With no profile ticked, everyone signed in can. Administrators always can.
+                      {{ t('plugins.whoElseCanOpen') }}
                     </p>
                     <label v-for="pr in profiles" :key="pr.id" class="form-check">
                       <input class="form-check-input" type="checkbox" :value="pr.id" v-model="s.profiles" :disabled="!can('plugins')" />
                       {{ pr.name }}
                     </label>
                     <div v-if="can('plugins')" class="btn-row">
-                      <button class="btn btn-primary" :disabled="busy" @click="saveScreen(p, s)">Save</button>
+                      <button class="btn btn-primary" :disabled="busy" @click="saveScreen(p, s)">{{ t('plugins.save') }}</button>
                     </div>
                   </template>
                 </div>
               </div>
               <div v-else class="opened">
-                <div v-if="!openedLogs.length" class="muted">Nothing logged yet. Lines the code logs, and its failures, show here.</div>
+                <div v-if="!openedLogs.length" class="muted">{{ t('plugins.nothingLoggedYetLines') }}</div>
                 <table v-else class="table table-sm log">
                   <tbody>
                     <tr v-for="line in openedLogs" :key="line.id" :class="{ 'text-danger': line.level === 'error', 'text-warning-emphasis': line.level === 'warn' }">
@@ -480,18 +480,17 @@ onMounted(load)
           <tr v-if="removing?.id === p.id">
             <td colspan="6">
               <div class="remove-panel">
-                <div class="section-title">Remove {{ p.name }}</div>
+                <div class="section-title">{{ t('plugins.remove2', { name: p.name }) }}</div>
                 <label v-if="p.isActive" class="form-check">
                   <input class="form-check-input" type="radio" value="hide" v-model="removeHow" />
-                  <strong>Hide it.</strong> Its objects are hidden and their records kept. Installing it again brings them back.
+                  <T k="plugins.itsObjectsAreHidden"><template #bold><strong>{{ t('plugins.hideIt') }}</strong></template></T>
                 </label>
                 <label class="form-check">
                   <input class="form-check-input" type="radio" value="delete" v-model="removeHow" />
-                  <strong>Delete it.</strong> Its {{ p.objects.length }} {{ p.objects.length === 1 ? 'object' : 'objects' }}
-                  and every record in them are deleted for good, with their files, comments and history. This cannot be undone.
+                  <T k="plugins.itsObjectsAndEvery" :args="{ count: p.objects.length }"><template #bold><strong>{{ t('plugins.deleteIt') }}</strong></template></T>
                 </label>
                 <div v-if="removeHow === 'delete'" class="field confirm-field">
-                  <label for="plugin-type-to-confirm">Type <code>{{ p.pluginId }}</code> to confirm</label>
+                  <label for="plugin-type-to-confirm"><T k="plugins.typeToConfirm"><template #code><code>{{ p.pluginId }}</code></template></T></label>
                   <input id="plugin-type-to-confirm" class="form-control" v-model="confirmText" autocomplete="off" />
                 </div>
                 <div class="btn-row">
@@ -500,16 +499,16 @@ onMounted(load)
                     class="btn btn-danger"
                     :disabled="busy || confirmText !== p.pluginId"
                     @click="remove"
-                  >Delete for good</button>
-                  <button v-else class="btn btn-primary" :disabled="busy" @click="remove">Hide it</button>
-                  <button class="btn btn-outline-secondary" @click="removing = null">Cancel</button>
+                  >{{ t('plugins.deleteForGood') }}</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="remove">{{ t('plugins.hideIt2') }}</button>
+                  <button class="btn btn-outline-secondary" @click="removing = null">{{ t('plugins.cancel') }}</button>
                 </div>
               </div>
             </td>
           </tr>
           </template>
           <tr v-if="!plugins.length">
-            <td colspan="6" class="muted">No plugins yet.</td>
+            <td colspan="6" class="muted">{{ t('plugins.noPluginsYet') }}</td>
           </tr>
         </tbody>
       </table>

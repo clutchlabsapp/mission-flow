@@ -7,15 +7,16 @@ import {
   boolValue, compareText, displayString, doubleValue, formatDate, formatDateTime, formatNumber,
   isBlank, isSpace, parseDate, parseNumber, roundHalfAway, trimSpace, type Value,
 } from './values.ts'
+import { t as say } from '../i18n.ts'
 
 /** A formula that cannot be read or worked out, worded for the person writing it. */
 export class FormulaError extends Error {}
 
-const syntaxError = (message: string) => new FormulaError('Syntax error: ' + message)
-const typeError = (message: string) => new FormulaError('Type error: ' + message)
-const unknownIdentifier = (name: string) => new FormulaError(`Unknown field or variable '${name}'`)
+const syntaxError = (message: string) => new FormulaError(say('formula.syntaxError') + message)
+const typeError = (message: string) => new FormulaError(say('formula.typeError') + message)
+const unknownIdentifier = (name: string) => new FormulaError(say('formula.unknownFieldOrVariable', { name }))
 const wrongArity = (name: string, expected: string, got: number) =>
-  new FormulaError(`${name} expects ${expected} argument(s), got ${got}`)
+  new FormulaError(say('formula.expectsArgumentSGot', { name, expected, got }))
 
 // ---------------------------------------------------------------- lexer
 
@@ -46,7 +47,7 @@ function tokenize(source: string): Token[] {
       while (pos < chars.length && (isDigit(chars[pos]) || chars[pos] === '.')) pos++
       const literal = chars.slice(start, pos).join('')
       const value = parseNumber(literal)
-      if (value === null) throw syntaxError(`invalid number '${literal}'`)
+      if (value === null) throw syntaxError(say('formula.invalidNumber', { literal }))
       tokens.push({ kind: 'number', number: value })
     } else if (c === '"' || c === "'") {
       pos++
@@ -60,7 +61,7 @@ function tokenize(source: string): Token[] {
         }
         pos++
       }
-      if (pos >= chars.length) throw syntaxError('unterminated string')
+      if (pos >= chars.length) throw syntaxError(say('formula.unterminatedString'))
       pos++
       tokens.push({ kind: 'string', text: literal })
     } else if (isLetter(c) || c === '_' || c === '$') {
@@ -89,7 +90,7 @@ function tokenize(source: string): Token[] {
           op('OR')
           break
         case '+': case '-': case '*': case '/': op(c); break
-        default: throw syntaxError(`unexpected character '${c}'`)
+        default: throw syntaxError(say('formula.unexpectedCharacter', { c }))
       }
     }
   }
@@ -168,7 +169,7 @@ export function parse(source: string): Expr {
             advance()
           }
         }
-        if (peek().kind !== ')') throw syntaxError(`expected ')' after ${t.text}(`)
+        if (peek().kind !== ')') throw syntaxError(say('formula.expectedAfter', { text: t.text }))
         advance()
         return { kind: 'call', name: t.text.toUpperCase(), args }
       }
@@ -178,14 +179,14 @@ export function parse(source: string): Expr {
         advance()
         return expr
       }
-      case 'operator': throw syntaxError(`unexpected operator '${t.text}'`)
+      case 'operator': throw syntaxError(say('formula.unexpectedOperator', { text: t.text }))
       case ',': throw syntaxError("unexpected ','")
       case ')': throw syntaxError("unexpected ')'")
     }
-    throw syntaxError('unexpected end of expression')
+    throw syntaxError(say('formula.unexpectedEndOfExpression'))
   }
   const expr = or()
-  if (peek().kind !== 'end') throw syntaxError('unexpected trailing input')
+  if (peek().kind !== 'end') throw syntaxError(say('formula.unexpectedTrailingInput'))
   return expr
 }
 
@@ -240,7 +241,7 @@ export function evaluateExpr(expr: Expr, context: Context): Value {
       const value = evaluateExpr(expr.operand, context)
       if (expr.op === 'NOT') return !truthy(value)
       const n = doubleValue(value)
-      if (n === null) throw typeError(`cannot negate '${displayString(value)}'`)
+      if (n === null) throw typeError(say('formula.cannotNegate', { displayString: displayString(value) }))
       return -n
     }
     case 'binary': {
@@ -260,7 +261,7 @@ export function evaluateExpr(expr: Expr, context: Context): Value {
 
 /** finite refuses an answer too large to be a number. */
 function finite(value: Value): Value {
-  if (typeof value === 'number' && !Number.isFinite(value)) throw typeError('the number is too large')
+  if (typeof value === 'number' && !Number.isFinite(value)) throw typeError(say('formula.theNumberIsToo'))
   return value
 }
 
@@ -297,10 +298,10 @@ function applyBinary(op: string, left: Value, right: Value): Value {
     case '-': return a - b
     case '*': return a * b
     case '/':
-      if (b === 0) throw typeError('division by zero')
+      if (b === 0) throw typeError(say('formula.divisionByZero'))
       return a / b
   }
-  throw syntaxError(`unknown operator '${op}'`)
+  throw syntaxError(say('formula.unknownOperator', { op }))
 }
 
 function numericForComparison(value: Value): number | null {
@@ -487,5 +488,5 @@ function callFunction(name: string, args: Expr[], context: Context): Value {
       return isBlank(value) ? arg(1) : value
     }
   }
-  throw new FormulaError(`Unknown function '${name}'`)
+  throw new FormulaError(say('formula.unknownFunction', { name }))
 }

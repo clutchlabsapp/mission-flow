@@ -5,6 +5,8 @@ import { useSetupObjects } from '../setupObjects'
 import FilterRows from './FilterRows.vue'
 import HelpTip from './HelpTip.vue'
 import { valueType, type FieldDef, type ObjectSchema, type RollupDef, type RollupFunction } from '../types'
+import T from './T.vue'
+import { t } from '../i18n'
 
 /// Picks what a roll-up counts or totals: which related records (an object
 /// with a lookup pointing here), how, and which of them.
@@ -12,20 +14,20 @@ const props = defineProps<{ parent: ObjectSchema }>()
 const rollup = defineModel<RollupDef>({ required: true })
 
 const functions: { value: RollupFunction; label: string }[] = [
-  { value: 'count', label: 'Count' },
-  { value: 'sum', label: 'Sum' },
-  { value: 'avg', label: 'Average' },
-  { value: 'min', label: 'Smallest' },
-  { value: 'max', label: 'Largest' },
-  { value: 'first', label: 'First' },
-  { value: 'last', label: 'Last' },
+  { value: 'count', label: t('rollupEditor.count') },
+  { value: 'sum', label: t('rollupEditor.sum') },
+  { value: 'avg', label: t('rollupEditor.average') },
+  { value: 'min', label: t('rollupEditor.smallest') },
+  { value: 'max', label: t('rollupEditor.largest') },
+  { value: 'first', label: t('rollupEditor.first') },
+  { value: 'last', label: t('rollupEditor.last') },
 ]
 const NUMBER_TYPES = ['number', 'currency', 'percent']
 const DATE_TYPES = ['date', 'datetime']
 /** When a record was made or last changed: dates every record has. */
 const RECORD_DATES = [
-  { apiName: 'createdAt', label: 'Created' },
-  { apiName: 'updatedAt', label: 'Last changed' },
+  { apiName: 'createdAt', label: t('rollupEditor.created') },
+  { apiName: 'updatedAt', label: t('rollupEditor.lastChanged') },
 ]
 
 /** Every other object's saved definition; this object's own is the draft. */
@@ -99,58 +101,58 @@ function addFilter() {
 
 <template>
   <div class="section-title">
-    Roll-up
+    {{ t('rollupEditor.rollUp') }}
     <HelpTip
-      text="Counts or totals the related records whose lookup points at this record, such as the confirmed signups on a shift, or takes a field from the first or last of them by date, such as the latest visit's site. It is saved on the record and recounted whenever one of those records is added, changed or deleted, so views can filter, sort and total by it. It counts every related record, including ones the viewer can't see. [Roll-ups](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#roll-ups)"
-      label="Help for Roll-up"
+      :text="t('rollupEditor.countsOrTotalsThe')"
+      :label="t('rollupEditor.helpForRollUp')"
     />
   </div>
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <p v-else-if="!children.length && others.length" class="help">
-    No object has a lookup to {{ parent.labelPlural }} yet. Add a lookup field on the related object first.
+    {{ t('rollupEditor.noObjectHasA', { labelPlural: parent.labelPlural }) }}
   </p>
   <div class="grid cols-2">
     <div class="field">
-      <label for="rollup-object">Related records</label>
+      <label for="rollup-object">{{ t('rollupEditor.relatedRecords') }}</label>
       <select id="rollup-object" class="form-select" v-model="rollup.object" @change="onObject">
         <option v-for="c in children" :key="c.apiName" :value="c.apiName">{{ c.labelPlural }}</option>
       </select>
     </div>
     <div v-if="vias.length > 1" class="field">
-      <label for="rollup-via">Linked by</label>
+      <label for="rollup-via">{{ t('rollupEditor.linkedBy') }}</label>
       <select id="rollup-via" class="form-select" v-model="rollup.via">
         <option v-for="f in vias" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
       </select>
     </div>
     <div class="field">
-      <label for="rollup-function">Work out</label>
+      <label for="rollup-function">{{ t('rollupEditor.workOut') }}</label>
       <select id="rollup-function" class="form-select" v-model="rollup.function" @change="onFunction">
         <option v-for="f in functions" :key="f.value" :value="f.value">{{ f.label }}</option>
       </select>
     </div>
     <div v-if="rollup.function !== 'count'" class="field">
-      <label for="rollup-field">Of</label>
+      <label for="rollup-field">{{ t('rollupEditor.of') }}</label>
       <select id="rollup-field" class="form-select" v-model="rollup.field">
         <option v-for="f in valueFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
       </select>
       <div v-if="child && !valueFields.length" class="help">
-        {{ child.labelPlural }} have no {{ compares ? 'number or date' : 'number' }} fields.
+        {{ compares ? t('rollupEditor.noNumberOrDate', { objects: child.labelPlural }) : t('rollupEditor.noNumber', { objects: child.labelPlural }) }}
       </div>
     </div>
     <div v-if="picksOne" class="field">
-      <label for="rollup-order">{{ rollup.function === 'first' ? 'Earliest' : 'Latest' }} by</label>
+      <label for="rollup-order">{{ rollup.function === 'first' ? t('rollupEditor.earliestBy') : t('rollupEditor.latestBy') }}</label>
       <select id="rollup-order" class="form-select" v-model="rollup.orderBy">
         <option v-for="f in orderFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
       </select>
-      <div class="help">Records with no date here are passed over.</div>
+      <div class="help">{{ t('rollupEditor.recordsWithNoDate') }}</div>
     </div>
   </div>
   <div class="field">
-    <label>Only count related records where</label>
+    <label>{{ t('rollupEditor.onlyCountRelatedRecords') }}</label>
     <FilterRows v-model="rollup.filters!" :fields="filterFields" />
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" type="button" :disabled="!filterFields.length" @click="addFilter">Add filter</button>
-      <span class="help">All filters must match. A date compared with today, such as <em>is this year</em>, is recounted every night.</span>
+      <button class="btn btn-outline-secondary" type="button" :disabled="!filterFields.length" @click="addFilter">{{ t('rollupEditor.addFilter') }}</button>
+      <span class="help"><T k="rollupEditor.allFiltersMustMatch"><template #em><em>{{ t('rollupEditor.isThisYear') }}</em></template></T></span>
     </div>
   </div>
 </template>

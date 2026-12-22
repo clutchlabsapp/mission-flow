@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { shownAs, valueType, type FieldDef } from '../types'
 import FieldValue from './FieldValue.vue'
+import { t } from '../i18n'
 
 const props = defineProps<{
   field: FieldDef
@@ -44,7 +45,7 @@ const display = computed(() => {
   if (v === null || v === undefined || v === '') return '—'
   switch (kind.value) {
     case 'checkbox':
-      return v ? 'Yes' : 'No'
+      return v ? t('fieldValue.yes') : t('fieldValue.no')
     case 'currency':
       return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(v))
     case 'percent':
@@ -56,7 +57,7 @@ const display = computed(() => {
     case 'picklist':
       return shown.value.picklistValues?.find((p) => p.value === v)?.label ?? String(v)
     case 'repeat':
-      return rows.value.length === 1 ? '1 row' : `${rows.value.length} rows`
+      return t('fieldValue.rows', { count: rows.value.length })
     case 'datetime':
       return new Date(String(v)).toLocaleString()
     default:

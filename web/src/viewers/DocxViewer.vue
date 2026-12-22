@@ -8,6 +8,7 @@ import VueOfficeDocx from '@vue-office/docx/lib/v3/vue-office-docx.mjs'
 import '@vue-office/docx/lib/v3/index.css'
 import { ref, watch } from 'vue'
 import type { ViewerProps } from './registry'
+import { t } from '../i18n'
 
 const props = defineProps<ViewerProps>()
 
@@ -23,7 +24,7 @@ async function load() {
   bytes.value = null
   try {
     const response = await fetch(props.src, { credentials: 'include' })
-    if (!response.ok) throw new Error(`The file could not be loaded (${response.status})`)
+    if (!response.ok) throw new Error(t('docxViewer.theFileCouldNot', { status: response.status }))
     bytes.value = await response.arrayBuffer()
   } catch (error) {
     failed.value = (error as Error).message
@@ -37,16 +38,16 @@ watch(() => props.src, load, { immediate: true })
 <template>
   <div v-if="failed" class="viewer-message">
     <p>{{ failed }}</p>
-    <p class="muted">Download it to open it in Word.</p>
+    <p class="muted">{{ t('docxViewer.downloadItToOpen') }}</p>
   </div>
   <div v-else class="viewer-document">
-    <div v-if="loading" class="viewer-message">Loading {{ file.filename }}…</div>
+    <div v-if="loading" class="viewer-message">{{ t('docxViewer.loading', { filename: file.filename }) }}</div>
     <VueOfficeDocx
       v-if="bytes"
       :src="bytes"
       style="height: 100%"
       @rendered="loading = false"
-      @error="failed = 'This document could not be displayed.'; loading = false"
+      @error="failed = t('docxViewer.thisDocumentCouldNot'); loading = false"
     />
   </div>
 </template>

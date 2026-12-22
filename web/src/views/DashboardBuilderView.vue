@@ -6,6 +6,7 @@ import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
 import type { Dashboard, DashboardTile, SavedView, TileKind, ViewVisibility } from '../types'
+import { t } from '../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -30,14 +31,14 @@ const { markSaved } = useUnsavedGuard(() => ({
 }))
 
 const kinds: { value: TileKind; label: string; needsGroups: boolean }[] = [
-  { value: 'metric', label: 'Big number', needsGroups: false },
-  { value: 'gauge', label: 'Progress to a target', needsGroups: false },
-  { value: 'column', label: 'Column chart', needsGroups: true },
-  { value: 'bar', label: 'Bar chart', needsGroups: true },
-  { value: 'line', label: 'Line chart', needsGroups: true },
-  { value: 'pie', label: 'Pie chart', needsGroups: true },
-  { value: 'donut', label: 'Donut chart', needsGroups: true },
-  { value: 'table', label: 'The view’s own table', needsGroups: false },
+  { value: 'metric', label: t('dashboardBuilder.bigNumber'), needsGroups: false },
+  { value: 'gauge', label: t('dashboardBuilder.progressToATarget'), needsGroups: false },
+  { value: 'column', label: t('dashboardBuilder.columnChart'), needsGroups: true },
+  { value: 'bar', label: t('dashboardBuilder.barChart'), needsGroups: true },
+  { value: 'line', label: t('dashboardBuilder.lineChart'), needsGroups: true },
+  { value: 'pie', label: t('dashboardBuilder.pieChart'), needsGroups: true },
+  { value: 'donut', label: t('dashboardBuilder.donutChart'), needsGroups: true },
+  { value: 'table', label: t('dashboardBuilder.theViewsOwnTable'), needsGroups: false },
 ]
 
 function viewFor(tile: DashboardTile): SavedView | undefined {
@@ -47,12 +48,12 @@ function viewFor(tile: DashboardTile): SavedView | undefined {
 /** Which figures a tile can draw: the record count, plus the view's totals. */
 function measures(tile: DashboardTile): { value: string; label: string }[] {
   const view = viewFor(tile)
-  const options = [{ value: 'count', label: 'Number of records' }]
+  const options = [{ value: 'count', label: t('dashboardBuilder.numberOfRecords') }]
   for (const aggregate of view?.definition.aggregates ?? []) {
     if (!aggregate.field) continue
     options.push({
       value: `${aggregate.function}:${aggregate.field}`,
-      label: `${aggregate.function} of ${aggregate.field}`,
+      label: t('dashboardBuilder.of', { function: aggregate.function, field: aggregate.field }),
     })
   }
   return options
@@ -136,9 +137,9 @@ watch(() => route.params.id, load, { immediate: true })
 
 <template>
   <div class="page-header">
-    <h1>{{ isNew ? 'New Dashboard' : 'Edit Dashboard' }}</h1>
+    <h1>{{ isNew ? t('dashboardBuilder.newDashboard') : t('dashboardBuilder.editDashboard') }}</h1>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!name" @click="save">Save</button>
+      <button class="btn btn-primary" :disabled="!name" @click="save">{{ t('dashboardBuilder.save') }}</button>
     </div>
   </div>
 
@@ -147,30 +148,30 @@ watch(() => route.params.id, load, { immediate: true })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label for="dashboard-name">Dashboard name <span class="req">*</span></label>
+        <label for="dashboard-name">{{ t('dashboardBuilder.dashboardName') }} <span class="req">*</span></label>
         <input id="dashboard-name" class="form-control" v-model="name" type="text" maxlength="80" />
       </div>
       <div class="field">
         <label for="dashboard-who-can-see-it">
-          Who can see it
+          {{ t('dashboardBuilder.whoCanSeeIt') }}
           <HelpTip
-            text="Sharing the dashboard does not share the views on it. Each tile is run as whoever is looking, so a tile whose view they cannot see says so instead of showing a number."
-            label="Help for dashboard visibility"
+            :text="t('dashboardBuilder.sharingTheDashboardDoes')"
+            :label="t('dashboardBuilder.helpForDashboardVisibility')"
           />
         </label>
         <select id="dashboard-who-can-see-it" class="form-select" v-model="visibility">
-          <option value="private">Only me</option>
-          <option value="shared">Everyone</option>
-          <option value="profiles">Chosen profiles</option>
+          <option value="private">{{ t('dashboardBuilder.onlyMe') }}</option>
+          <option value="shared">{{ t('dashboardBuilder.everyone') }}</option>
+          <option value="profiles">{{ t('dashboardBuilder.chosenProfiles') }}</option>
         </select>
       </div>
     </div>
     <div class="field">
-      <label for="dashboard-description">Description</label>
+      <label for="dashboard-description">{{ t('dashboardBuilder.description') }}</label>
       <input id="dashboard-description" class="form-control" v-model="description" type="text" />
     </div>
     <div v-if="visibility === 'profiles'" class="field">
-      <label>Profiles</label>
+      <label>{{ t('dashboardBuilder.profiles') }}</label>
       <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
         <input
           class="form-check-input"
@@ -185,29 +186,29 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Tiles
+      {{ t('dashboardBuilder.tiles') }}
       <HelpTip
-        text="Each tile draws one figure from one view: its record count, or one of its totals. Charts need a **summarized** view — one with a grouping — because that is what has groups to plot. A big number or progress tile can use any view, including one with totals but no grouping. [Dashboards](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/guide/dashboards.md)"
-        label="Help for tiles"
+        :text="t('dashboardBuilder.eachTileDrawsOne')"
+        :label="t('dashboardBuilder.helpForTiles')"
       />
     </div>
 
     <div v-for="(tile, index) in tiles" :key="tile.id" class="card tile-editor"><div class="card-body">
       <div class="grid cols-3">
         <div class="field">
-          <label :for="`dashboard-view-${index}`">View</label>
+          <label :for="`dashboard-view-${index}`">{{ t('dashboardBuilder.view') }}</label>
           <select :id="`dashboard-view-${index}`" class="form-select" v-model="tile.viewId" @change="onViewChange(tile)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
         </div>
         <div class="field">
-          <label :for="`dashboard-draw-it-as-${index}`">Draw it as</label>
+          <label :for="`dashboard-draw-it-as-${index}`">{{ t('dashboardBuilder.drawItAs') }}</label>
           <select :id="`dashboard-draw-it-as-${index}`" class="form-select" v-model="tile.kind">
             <option v-for="kind in kindsFor(tile)" :key="kind.value" :value="kind.value">{{ kind.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label :for="`dashboard-figure-${index}`">Figure</label>
+          <label :for="`dashboard-figure-${index}`">{{ t('dashboardBuilder.figure') }}</label>
           <select :id="`dashboard-figure-${index}`" class="form-select" v-model="tile.measure">
             <option v-for="measure in measures(tile)" :key="measure.value" :value="measure.value">
               {{ measure.label }}
@@ -215,33 +216,33 @@ watch(() => route.params.id, load, { immediate: true })
           </select>
         </div>
         <div class="field">
-          <label :for="`dashboard-title-${index}`">Title</label>
+          <label :for="`dashboard-title-${index}`">{{ t('dashboardBuilder.title') }}</label>
           <input :id="`dashboard-title-${index}`" class="form-control" v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
         </div>
         <div class="field">
-          <label :for="`dashboard-width-${index}`">Width</label>
+          <label :for="`dashboard-width-${index}`">{{ t('dashboardBuilder.width') }}</label>
           <select :id="`dashboard-width-${index}`" class="form-select" v-model.number="tile.width">
-            <option :value="1">Quarter</option>
-            <option :value="2">Half</option>
-            <option :value="3">Three quarters</option>
-            <option :value="4">Full width</option>
+            <option :value="1">{{ t('dashboardBuilder.quarter') }}</option>
+            <option :value="2">{{ t('dashboardBuilder.half') }}</option>
+            <option :value="3">{{ t('dashboardBuilder.threeQuarters') }}</option>
+            <option :value="4">{{ t('dashboardBuilder.fullWidth') }}</option>
           </select>
         </div>
         <div v-if="tile.kind === 'gauge'" class="field">
-          <label :for="`dashboard-target-${index}`">Target <span class="req">*</span></label>
+          <label :for="`dashboard-target-${index}`">{{ t('dashboardBuilder.target') }} <span class="req">*</span></label>
           <input :id="`dashboard-target-${index}`" class="form-control" v-model.number="tile.target as number" type="number" />
         </div>
       </div>
       <div class="btn-row">
         <button class="btn btn-outline-secondary" :disabled="index === 0" @click="move(index, -1)">↑</button>
         <button class="btn btn-outline-secondary" :disabled="index === tiles.length - 1" @click="move(index, 1)">↓</button>
-        <button class="btn btn-outline-danger" @click="tiles.splice(index, 1)">Remove tile</button>
+        <button class="btn btn-outline-danger" @click="tiles.splice(index, 1)">{{ t('dashboardBuilder.removeTile') }}</button>
       </div>
     </div></div>
 
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="!views.length" @click="addTile">Add tile</button>
-      <span v-if="!views.length" class="muted">Make a view first — a tile has to draw one.</span>
+      <button class="btn btn-outline-secondary" :disabled="!views.length" @click="addTile">{{ t('dashboardBuilder.addTile') }}</button>
+      <span v-if="!views.length" class="muted">{{ t('dashboardBuilder.makeAViewFirst') }}</span>
     </div>
   </div></div>
 </template>

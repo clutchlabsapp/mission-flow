@@ -1,7 +1,8 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router'
+import { t } from './i18n.ts'
 
-const message = 'You have unsaved changes. Leave without saving?'
+const message = () => t('unsaved.youHaveUnsavedChanges')
 
 /**
  * Asks before leaving a form with unsaved changes — by a link, the back
@@ -24,7 +25,7 @@ export function useUnsavedGuard(state: () => unknown) {
   watch(() => snapshot(), (now) => { dirty.value = now !== baseline.value })
 
   function confirmLeave() {
-    return !dirty.value || window.confirm(message)
+    return !dirty.value || window.confirm(message())
   }
 
   /** Asks only when the page itself changes. A link that stays on the same

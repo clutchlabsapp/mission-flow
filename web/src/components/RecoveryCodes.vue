@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { branding } from '../theme'
+import T from './T.vue'
+import { t } from '../i18n'
 
 /** Recovery codes, shown once: each lets the person sign in once without
  *  their phone. They copy or download them, and say they have, before
@@ -12,7 +14,7 @@ const saved = ref(false)
 const copied = ref(false)
 
 function asText() {
-  return `${branding.appName} recovery codes\nEach works once, in place of a code from your app.\n\n${props.codes.join('\n')}\n`
+  return t('recoveryCodes.recoveryCodesEachWorks', { appName: branding.appName, codes: props.codes.join('\n') })
 }
 
 async function copy() {
@@ -38,21 +40,20 @@ function download() {
 <template>
   <div>
     <p>
-      <strong>Save these recovery codes</strong> somewhere safe, such as a password manager. If you lose your
-      phone, each one signs you in once. They are not shown again.
+      <T k="recoveryCodes.somewhereSafeSuchAs"><template #bold><strong>{{ t('recoveryCodes.saveTheseRecoveryCodes') }}</strong></template></T>
     </p>
-    <ul class="recovery-codes" aria-label="Recovery codes">
+    <ul class="recovery-codes" :aria-label="t('recoveryCodes.recoveryCodes')">
       <li v-for="code in codes" :key="code"><code>{{ code }}</code></li>
     </ul>
     <div class="btn-row">
-      <button type="button" class="btn btn-outline-secondary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-      <button type="button" class="btn btn-outline-secondary" @click="download">Download</button>
+      <button type="button" class="btn btn-outline-secondary" @click="copy">{{ copied ? t('recoveryCodes.copied') : t('recoveryCodes.copy') }}</button>
+      <button type="button" class="btn btn-outline-secondary" @click="download">{{ t('recoveryCodes.download') }}</button>
     </div>
     <label class="saved">
       <input v-model="saved" class="form-check-input" type="checkbox" />
-      I have saved my recovery codes
+      {{ t('recoveryCodes.iHaveSavedMy') }}
     </label>
-    <button type="button" class="btn btn-primary" :disabled="!saved" @click="emit('done')">Done</button>
+    <button type="button" class="btn btn-primary" :disabled="!saved" @click="emit('done')">{{ t('recoveryCodes.done') }}</button>
   </div>
 </template>
 

@@ -6,6 +6,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { offered } from '../../i18n'
 import { can } from '../../session'
 import type { PermissionSet, UserPublic } from '../../types'
+import { t } from '../../i18n'
 
 interface ProfileDTO {
   id: string
@@ -72,7 +73,7 @@ function languageOptions(user: UserPublic) {
 /** For a lost phone: their two-step sign-in is turned off and they are
  *  signed out. A profile that requires it has them set it up again. */
 async function resetMfa(user: UserPublic) {
-  if (!confirm(`Turn off two-step sign-in for ${user.email}? They will be signed out.`)) return
+  if (!confirm(t('users.turnOffTwoStep', { email: user.email }))) return
   error.value = ''
   try {
     await api.post(`/admin/users/${user.id}/reset-mfa`)
@@ -83,7 +84,7 @@ async function resetMfa(user: UserPublic) {
 }
 
 async function resetPassword(user: UserPublic) {
-  const password = prompt(`New password for ${user.email} (min 10 characters)`)
+  const password = prompt(t('users.newPasswordForMin', { email: user.email }))
   if (password) await update(user, { password })
 }
 
@@ -96,28 +97,28 @@ onMounted(() => {
 
 <template>
   <div class="page-header">
-    <h1>Users</h1>
-    <button v-if="can('users')" class="btn btn-primary" @click="creating = !creating">New User</button>
+    <h1>{{ t('users.users') }}</h1>
+    <button v-if="can('users')" class="btn btn-primary" @click="creating = !creating">{{ t('users.newUser') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
   <div v-if="creating && can('users')" class="card"><div class="card-body">
     <div class="grid cols-3">
-      <div class="field"><label for="user-email">Email</label><input id="user-email" class="form-control" v-model="draft.email" type="email" /></div>
-      <div class="field"><label for="user-name">Name</label><input id="user-name" class="form-control" v-model="draft.name" /></div>
-      <div class="field"><label for="user-password">Password</label><input id="user-password" class="form-control" v-model="draft.password" type="password" /></div>
+      <div class="field"><label for="user-email">{{ t('users.email') }}</label><input id="user-email" class="form-control" v-model="draft.email" type="email" /></div>
+      <div class="field"><label for="user-name">{{ t('users.name') }}</label><input id="user-name" class="form-control" v-model="draft.name" /></div>
+      <div class="field"><label for="user-password">{{ t('users.password') }}</label><input id="user-password" class="form-control" v-model="draft.password" type="password" /></div>
       <div class="field">
-        <label for="user-profile">Profile</label>
+        <label for="user-profile">{{ t('users.profile') }}</label>
         <select id="user-profile" class="form-select" v-model="draft.profileId">
-          <option value="">None</option>
+          <option value="">{{ t('users.none') }}</option>
           <option v-for="profile in profiles.filter(canGive)" :key="profile.id" :value="profile.id">{{ profile.name }}</option>
         </select>
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" @click="create">Create user</button>
-      <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
+      <button class="btn btn-primary" @click="create">{{ t('users.createUser') }}</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('users.cancel') }}</button>
     </div>
   </div></div>
 
@@ -126,37 +127,37 @@ onMounted(() => {
       <table class="table table-hover align-middle">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Email</th>
+            <th>{{ t('users.name') }}</th>
+            <th>{{ t('users.email') }}</th>
             <th>
-              Profile
+              {{ t('users.profile') }}
               <HelpTip
-                text="The bundle of permissions this person carries. **Admin** makes them an administrator: they skip every permission and see all of Setup, so keep it rare. A profile can also open just parts of Setup, with admin permission types. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
-                label="Help for Profile"
+                :text="t('users.theBundleOfPermissions')"
+                :label="t('users.helpForProfile')"
               />
             </th>
             <th>
-              Language
+              {{ t('users.language') }}
               <HelpTip
-                text="Which language this person reads the app in. Blank means their browser decides. Only the languages on the Languages screen can be chosen, and one still being written keeps its missing words in English."
-                label="Help for Language"
+                :text="t('users.whichLanguageThisPerson')"
+                :label="t('users.helpForLanguage')"
               />
             </th>
             <th>
-              Active
+              {{ t('users.active') }}
               <HelpTip
-                text="Unticking signs the person out immediately and blocks future sign-ins, while keeping the records they own. Use it instead of deleting people who leave."
-                label="Help for Active"
+                :text="t('users.untickingSignsThePerson')"
+                :label="t('users.helpForActive')"
               />
             </th>
             <th>
-              Two-step
+              {{ t('users.twoStep') }}
               <HelpTip
-                text="Whether the person types a code from an authenticator app after their password. **Reset** turns it off, for a lost phone; if their profile requires it, they set it up again when they next sign in."
-                label="Help for two-step sign-in"
+                :text="t('users.whetherThePersonTypes')"
+                :label="t('users.helpForTwoStep')"
               />
             </th>
-            <th>Actions</th>
+            <th>{{ t('users.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -164,46 +165,46 @@ onMounted(() => {
             <td>
               {{ user.name }}
               <span v-if="user.pronouns" class="muted">({{ user.pronouns }})</span>
-              <div v-if="user.namePronunciation" class="muted small">Says it: {{ user.namePronunciation }}</div>
+              <div v-if="user.namePronunciation" class="muted small">{{ t('users.saysIt', { namePronunciation: user.namePronunciation }) }}</div>
             </td>
             <td class="muted">{{ user.email }}</td>
             <td>
               <select
                 class="form-select"
                 :value="user.profileID ?? ''"
-                :disabled="locked(user)" :aria-label="`Profile for ${user.name}`"
+                :disabled="locked(user)" :aria-label="t('users.profileFor', { name: user.name })"
                 @change="update(user, { profileId: ($event.target as HTMLSelectElement).value || null })"
               >
-                <option value="">None</option>
+                <option value="">{{ t('users.none') }}</option>
                 <option v-for="profile in profiles" :key="profile.id" :value="profile.id" :disabled="!canGive(profile)">{{ profile.name }}</option>
               </select>
             </td>
             <td>
               <select
                 class="form-select"
-                :aria-label="`Language for ${user.name}`"
+                :aria-label="t('users.languageFor', { name: user.name })"
                 :disabled="locked(user) || !can('users')"
                 :value="user.language ?? ''"
                 @change="update(user, { language: ($event.target as HTMLSelectElement).value || '' })"
               >
-                <option value="">Their browser decides</option>
+                <option value="">{{ t('users.theirBrowserDecides') }}</option>
                 <option v-for="one in languageOptions(user)" :key="one.code" :value="one.code">{{ one.label }}</option>
               </select>
             </td>
             <td>
-              <input class="form-check-input" type="checkbox" :disabled="locked(user) || !can('users')" :aria-label="`${user.name} is active`" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
+              <input class="form-check-input" type="checkbox" :disabled="locked(user) || !can('users')" :aria-label="t('users.isActive', { name: user.name })" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
             </td>
             <td>
               <span
                 class="badge rounded-pill"
                 :class="user.mfaEnabled ? 'text-bg-success' : user.mfaRequired ? 'text-bg-warning' : 'bg-body-secondary text-body-secondary'"
-              >{{ user.mfaEnabled ? 'On' : user.mfaRequired ? 'Not set up' : 'Off' }}</span>
+              >{{ user.mfaEnabled ? t('users.on') : user.mfaRequired ? t('users.notSetUp') : t('users.off') }}</span>
             </td>
             <td class="right">
-              <span v-if="locked(user)" class="muted small">Needs the Profiles type to change</span>
+              <span v-if="locked(user)" class="muted small">{{ t('users.needsTheProfilesType') }}</span>
               <div v-else-if="can('users')" class="btn-row" style="justify-content: flex-end; flex-wrap: nowrap">
-                <button v-if="user.mfaEnabled" class="btn btn-outline-secondary" @click="resetMfa(user)">Reset two-step</button>
-                <button class="btn btn-outline-secondary" @click="resetPassword(user)">Reset password</button>
+                <button v-if="user.mfaEnabled" class="btn btn-outline-secondary" @click="resetMfa(user)">{{ t('users.resetTwoStep') }}</button>
+                <button class="btn btn-outline-secondary" @click="resetPassword(user)">{{ t('users.resetPassword') }}</button>
               </div>
             </td>
           </tr>

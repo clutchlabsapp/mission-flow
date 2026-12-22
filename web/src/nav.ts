@@ -1,5 +1,6 @@
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { words } from './i18n.ts'
+import { t } from './i18n.ts'
 
 /** What a sidebar link opens. */
 export type NavItemType = 'page' | 'object' | 'view' | 'dashboard' | 'form' | 'screen' | 'help' | 'link' | 'record'
@@ -44,15 +45,15 @@ export function navLabel(link: { title: string; titleKey?: string }): string {
 }
 
 export const navTypeLabels: Record<NavItemType, string> = {
-  page: 'App page',
-  object: 'Object',
-  view: 'View',
-  dashboard: 'Dashboard',
-  form: 'Form',
-  screen: 'Plugin screen',
-  help: 'Help page',
-  link: 'Web link',
-  record: 'Record',
+  get page() { return t('navPage.appPage') },
+  get object() { return t('navPage.object') },
+  get view() { return t('navPage.view') },
+  get dashboard() { return t('navPage.dashboard') },
+  get form() { return t('navPage.form') },
+  get screen() { return t('navPage.pluginScreen') },
+  get help() { return t('navPage.helpPage') },
+  get link() { return t('navPage.webLink') },
+  get record() { return t('navPage.record') },
 }
 
 /** The pin for the page a route shows, or null for a page that can't be

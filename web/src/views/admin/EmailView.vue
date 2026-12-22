@@ -5,6 +5,8 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { can } from '../../session'
 import { docs } from '../../help'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 type Provider = 'smtp' | 'office365' | 'gmail' | 'ses' | 'sendgrid'
 type Security = 'starttls' | 'tls' | 'none'
@@ -55,11 +57,11 @@ interface Message {
 interface Profile { id: string; name: string }
 
 const providers: { value: Provider; label: string; secret: string }[] = [
-  { value: 'smtp', label: 'SMTP server', secret: 'Password' },
-  { value: 'office365', label: 'Office 365', secret: 'Client secret' },
-  { value: 'gmail', label: 'Gmail / Google Workspace', secret: 'Client secret' },
-  { value: 'ses', label: 'Amazon SES', secret: 'SMTP password' },
-  { value: 'sendgrid', label: 'Twilio SendGrid', secret: 'API key' },
+  { value: 'smtp', label: t('email.smtpServer'), secret: t('email.password') },
+  { value: 'office365', label: t('email.office365'), secret: t('email.clientSecret') },
+  { value: 'gmail', label: t('email.gmailGoogleWorkspace'), secret: t('email.clientSecret') },
+  { value: 'ses', label: t('email.amazonSes'), secret: t('email.smtpPassword') },
+  { value: 'sendgrid', label: t('email.twilioSendgrid'), secret: t('email.apiKey') },
 ]
 const providerLabel = (p: Provider) => providers.find((x) => x.value === p)?.label ?? p
 
@@ -86,7 +88,7 @@ interface Draft {
   isActive: boolean
 }
 const draft = ref<Draft | null>(null)
-const secretLabel = computed(() => providers.find((p) => p.value === draft.value?.provider)?.secret ?? 'Password')
+const secretLabel = computed(() => providers.find((p) => p.value === draft.value?.provider)?.secret ?? t('email.password'))
 const signsIn = computed(() => draft.value?.provider === 'office365' || draft.value?.provider === 'gmail')
 
 const messages = ref<Message[]>([])
@@ -144,9 +146,9 @@ async function save() {
       : await api.post<Account>('/admin/email/accounts', body)
     draft.value = null
     const next = saved.isReady
-      ? 'Send a test to check it works.'
-      : saved.provider === 'office365' || saved.provider === 'gmail' ? 'Sign in to finish setting it up.' : ''
-    notice.value = `Saved ${saved.name}. ${next}`
+      ? t('email.sendATestTo')
+      : saved.provider === 'office365' || saved.provider === 'gmail' ? t('email.signInToFinish') : ''
+    notice.value = t('email.saved', { name: saved.name, next })
     await load()
   } catch (e) {
     error.value = (e as Error).message
@@ -154,7 +156,7 @@ async function save() {
 }
 
 async function remove(account: Account) {
-  if (!confirm(`Delete "${account.name}"? Forms and people using it can no longer send from it. Its send log stays.`)) return
+  if (!confirm(t('email.deleteFormsAndPeople', { name: account.name }))) return
   error.value = ''
   try {
     await api.del(`/admin/email/accounts/${account.id}`)
@@ -175,12 +177,12 @@ async function signIn(account: Account) {
 }
 
 async function sendTest(account: Account) {
-  const to = prompt('Send a test email to:', '')
+  const to = prompt(t('email.sendATestEmail'), '')
   if (to === null) return
   error.value = ''
   try {
     const m = await api.post<Message>(`/admin/email/accounts/${account.id}/test`, { to })
-    notice.value = `Test email queued to ${m.toAddress}. Watch the send log below.`
+    notice.value = t('email.testEmailQueuedTo', { toAddress: m.toAddress })
     await loadMessages()
   } catch (e) {
     error.value = (e as Error).message
@@ -199,7 +201,7 @@ async function retry(m: Message) {
 
 async function copyRedirect() {
   await navigator.clipboard.writeText(redirectUrl.value)
-  notice.value = 'Copied the redirect address.'
+  notice.value = t('email.copiedTheRedirectAddress')
 }
 
 function when(value?: string) {
@@ -216,7 +218,7 @@ const statusClass: Record<Message['status'], string> = {
 onMounted(async () => {
   // Back from Microsoft or Google: say how it went, then tidy the address.
   const { connected, signInError } = route.query
-  if (typeof connected === 'string') notice.value = 'Signed in. The account is ready to send; send a test to check.'
+  if (typeof connected === 'string') notice.value = t('email.signedInTheAccount')
   if (typeof signInError === 'string') error.value = signInError
   if (connected || signInError) router.replace({ query: {} })
   await load()
@@ -226,40 +228,39 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>Email</h1>
-      <div class="sub">The addresses MissionFlow sends from, and everything it has sent</div>
+      <h1>{{ t('email.email') }}</h1>
+      <div class="sub">{{ t('email.theAddressesMissionflowSends') }}</div>
     </div>
-    <button v-if="can('email')" class="btn btn-primary" @click="startNew">New Account</button>
+    <button v-if="can('email')" class="btn btn-primary" @click="startNew">{{ t('email.newAccount') }}</button>
   </div>
 
   <div v-if="logOnly" class="alert alert-warning">
-    EMAIL_DELIVERY is set to <code>log</code> on this server: email is written to the server log and marked sent, but
-    never delivered.
+    <T k="email.emailDeliveryIsSet"><template #code><code>log</code></template></T>
   </div>
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
   <div v-if="draft" class="card"><div class="card-body">
-    <div class="section-title">{{ draft.id ? `Change ${draft.name}` : 'New email account' }}</div>
+    <div class="section-title">{{ draft.id ? t('email.change', { name: draft.name }) : t('email.newEmailAccount') }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="email-name">Name <span class="req">*</span></label>
-        <input id="email-name" class="form-control" v-model="draft.name" placeholder="Front desk" />
+        <label for="email-name">{{ t('email.name') }} <span class="req">*</span></label>
+        <input id="email-name" class="form-control" v-model="draft.name" :placeholder="t('email.frontDesk')" />
       </div>
       <div class="field">
-        <label for="email-from-address">From address <span class="req">*</span></label>
+        <label for="email-from-address">{{ t('email.fromAddress') }} <span class="req">*</span></label>
         <input id="email-from-address" class="form-control" v-model="draft.fromAddress" type="email" placeholder="hello@example.org" />
       </div>
       <div class="field">
-        <label for="email-from-name">From name</label>
-        <input id="email-from-name" class="form-control" v-model="draft.fromName" placeholder="Example Org" />
+        <label for="email-from-name">{{ t('email.fromName') }}</label>
+        <input id="email-from-name" class="form-control" v-model="draft.fromName" :placeholder="t('email.exampleOrg')" />
       </div>
       <div class="field">
         <label for="email-provider">
-          Provider <span class="req">*</span>
+          {{ t('email.provider') }} <span class="req">*</span>
           <HelpTip
-            :text="`Who delivers the email. Use the one your organization already sends with. [Setting up each provider](${docs.email})`"
-            label="Help for Provider"
+            :text="t('email.whoDeliversTheEmail', { email: docs.email })"
+            :label="t('email.helpForProvider')"
           />
         </label>
         <select id="email-provider" class="form-select" v-model="draft.provider">
@@ -269,47 +270,47 @@ onMounted(async () => {
 
       <template v-if="draft.provider === 'smtp'">
         <div class="field">
-          <label for="email-server">Server <span class="req">*</span></label>
+          <label for="email-server">{{ t('email.server') }} <span class="req">*</span></label>
           <input id="email-server" class="form-control" v-model="draft.settings.host" placeholder="mail.example.org" />
         </div>
         <div class="field">
-          <label for="email-security">Security</label>
+          <label for="email-security">{{ t('email.security') }}</label>
           <select id="email-security" class="form-select" v-model="draft.settings.security">
-            <option value="starttls">STARTTLS (usually port 587)</option>
-            <option value="tls">TLS (usually port 465)</option>
-            <option value="none">None — a relay on your own network only</option>
+            <option value="starttls">{{ t('email.starttlsUsuallyPort587') }}</option>
+            <option value="tls">{{ t('email.tlsUsuallyPort465') }}</option>
+            <option value="none">{{ t('email.noneARelayOn') }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="email-port">Port</label>
-          <input id="email-port" class="form-control" v-model.number="draft.settings.port" type="number" placeholder="Default for the security" />
+          <label for="email-port">{{ t('email.port') }}</label>
+          <input id="email-port" class="form-control" v-model.number="draft.settings.port" type="number" :placeholder="t('email.defaultForTheSecurity')" />
         </div>
         <div class="field">
-          <label for="email-user-name">User name</label>
+          <label for="email-user-name">{{ t('email.userName') }}</label>
           <input id="email-user-name" class="form-control" v-model="draft.settings.username" autocomplete="off" />
         </div>
       </template>
 
       <template v-if="draft.provider === 'ses'">
         <div class="field">
-          <label for="email-aws-region">AWS region <span class="req">*</span></label>
+          <label for="email-aws-region">{{ t('email.awsRegion') }} <span class="req">*</span></label>
           <input id="email-aws-region" class="form-control" v-model="draft.settings.region" placeholder="us-east-1" />
         </div>
         <div class="field">
-          <label for="email-smtp-user-name">SMTP user name <span class="req">*</span></label>
+          <label for="email-smtp-user-name">{{ t('email.smtpUserName') }} <span class="req">*</span></label>
           <input id="email-smtp-user-name" class="form-control" v-model="draft.settings.username" autocomplete="off" />
         </div>
       </template>
 
       <template v-if="signsIn">
         <div class="field">
-          <label for="email-client-id">Client ID <span class="req">*</span></label>
+          <label for="email-client-id">{{ t('email.clientId') }} <span class="req">*</span></label>
           <input id="email-client-id" class="form-control" v-model="draft.settings.clientId" autocomplete="off" />
         </div>
         <div v-if="draft.provider === 'office365'" class="field">
           <label for="email-tenant-id">
-            Tenant ID
-            <HelpTip text="Your Microsoft directory's ID, from the app's Overview page. Leave blank for an app that any organization can use." label="Help for Tenant ID" />
+            {{ t('email.tenantId') }}
+            <HelpTip :text="t('email.yourMicrosoftDirectorysId')" :label="t('email.helpForTenantId')" />
           </label>
           <input id="email-tenant-id" class="form-control" v-model="draft.settings.tenantId" autocomplete="off" />
         </div>
@@ -322,48 +323,48 @@ onMounted(async () => {
           v-model="draft.secret"
           type="password"
           autocomplete="new-password"
-          :placeholder="draft.hasSecret ? 'Saved — leave blank to keep it' : ''"
+          :placeholder="draft.hasSecret ? t('email.savedLeaveBlankTo') : ''"
         />
       </div>
     </div>
 
     <div v-if="signsIn" class="field">
-      <label>Redirect address to register with your app</label>
+      <label>{{ t('email.redirectAddressToRegister') }}</label>
       <div class="redirect-row">
         <input class="form-control" :value="redirectUrl" readonly />
-        <button class="btn btn-outline-secondary" @click="copyRedirect">Copy</button>
+        <button class="btn btn-outline-secondary" @click="copyRedirect">{{ t('email.copy') }}</button>
       </div>
-      <div class="muted small">After saving, use Sign in on the account to connect the mailbox.</div>
+      <div class="muted small">{{ t('email.afterSavingUseSign') }}</div>
     </div>
 
     <div class="field">
       <label>
-        Profiles that may send from it
-        <HelpTip text="People with these profiles can pick this account when they email from a record. Administrators always can." label="Help for Profiles" />
+        {{ t('email.profilesThatMaySend') }}
+        <HelpTip :text="t('email.peopleWithTheseProfiles')" :label="t('email.helpForProfiles')" />
       </label>
       <div class="profile-list">
         <label v-for="p in profiles" :key="p.id" class="form-check">
           <input class="form-check-input" type="checkbox" :value="p.id" v-model="draft.allowedProfiles" />
           {{ p.name }}
         </label>
-        <span v-if="!profiles.length" class="muted">No profiles yet.</span>
+        <span v-if="!profiles.length" class="muted">{{ t('email.noProfilesYet') }}</span>
       </div>
     </div>
     <label class="form-check">
-      <input class="form-check-input" type="checkbox" v-model="draft.isActive" /> On
+      <input class="form-check-input" type="checkbox" v-model="draft.isActive" /> {{ t('email.on') }}
     </label>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!draft.name || !draft.fromAddress" @click="save">Save</button>
-      <button class="btn btn-outline-secondary" @click="draft = null">Cancel</button>
+      <button class="btn btn-primary" :disabled="!draft.name || !draft.fromAddress" @click="save">{{ t('email.save') }}</button>
+      <button class="btn btn-outline-secondary" @click="draft = null">{{ t('email.cancel') }}</button>
     </div>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <div class="section-title">Accounts</div>
+    <div class="section-title">{{ t('email.accounts') }}</div>
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Name</th><th>From</th><th>Provider</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>{{ t('email.name') }}</th><th>{{ t('email.from') }}</th><th>{{ t('email.provider') }}</th><th>{{ t('email.status') }}</th><th>{{ t('email.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="account in accounts" :key="account.id">
@@ -371,15 +372,15 @@ onMounted(async () => {
             <td>
               {{ account.fromAddress }}
               <div v-if="account.connectedAs && account.connectedAs !== account.fromAddress" class="muted small">
-                signed in as {{ account.connectedAs }}
+                {{ t('email.signedInAs', { connectedAs: account.connectedAs }) }}
               </div>
             </td>
             <td>{{ providerLabel(account.provider) }}</td>
             <td>
-              <span v-if="!account.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">Off</span>
-              <span v-else-if="account.isReady" class="badge rounded-pill bg-success-subtle text-success-emphasis">Ready</span>
+              <span v-if="!account.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('email.off') }}</span>
+              <span v-else-if="account.isReady" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('email.ready') }}</span>
               <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
-                {{ account.provider === 'office365' || account.provider === 'gmail' ? 'Needs sign-in' : 'Needs its password or key' }}
+                {{ account.provider === 'office365' || account.provider === 'gmail' ? t('email.needsSignIn') : t('email.needsItsPasswordOr') }}
               </span>
             </td>
             <td class="right">
@@ -388,15 +389,15 @@ onMounted(async () => {
                   v-if="account.provider === 'office365' || account.provider === 'gmail'"
                   class="btn btn-outline-secondary"
                   @click="signIn(account)"
-                >{{ account.isConnected ? 'Sign in again' : 'Sign in' }}</button>
-                <button class="btn btn-outline-secondary" :disabled="!account.isReady" @click="sendTest(account)">Send test</button>
-                <button class="btn btn-outline-secondary" @click="edit(account)">Change</button>
-                <button class="btn btn-outline-secondary" @click="remove(account)">Delete</button>
+                >{{ account.isConnected ? t('email.signInAgain') : t('email.signIn') }}</button>
+                <button class="btn btn-outline-secondary" :disabled="!account.isReady" @click="sendTest(account)">{{ t('email.sendTest') }}</button>
+                <button class="btn btn-outline-secondary" @click="edit(account)">{{ t('email.change2') }}</button>
+                <button class="btn btn-outline-secondary" @click="remove(account)">{{ t('email.delete') }}</button>
               </div>
             </td>
           </tr>
           <tr v-if="!accounts.length">
-            <td colspan="5" class="muted">No accounts yet. One is needed to send form confirmations and emails from records.</td>
+            <td colspan="5" class="muted">{{ t('email.noAccountsYetOne') }}</td>
           </tr>
         </tbody>
       </table>
@@ -405,18 +406,18 @@ onMounted(async () => {
 
   <div class="card"><div class="card-body">
     <div class="log-header">
-      <div class="section-title">Send log</div>
-      <select class="form-select log-filter" v-model="statusFilter" @change="loadMessages()" aria-label="Show">
-        <option value="">Everything</option>
-        <option value="queued">Waiting</option>
-        <option value="sent">Sent</option>
-        <option value="failed">Failed</option>
+      <div class="section-title">{{ t('email.sendLog') }}</div>
+      <select class="form-select log-filter" v-model="statusFilter" @change="loadMessages()" :aria-label="t('email.show')">
+        <option value="">{{ t('email.everything') }}</option>
+        <option value="queued">{{ t('email.waiting') }}</option>
+        <option value="sent">{{ t('email.sent') }}</option>
+        <option value="failed">{{ t('email.failed') }}</option>
       </select>
     </div>
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>When</th><th>To</th><th>Subject</th><th>From</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>{{ t('email.when') }}</th><th>{{ t('email.to') }}</th><th>{{ t('email.subject') }}</th><th>{{ t('email.from') }}</th><th>{{ t('email.status') }}</th><th>{{ t('email.actions') }}</th></tr>
         </thead>
         <tbody>
           <template v-for="m in messages" :key="m.id">
@@ -427,32 +428,32 @@ onMounted(async () => {
               <td class="muted">{{ m.accountName ?? m.fromAddress }}</td>
               <td>
                 <span class="badge rounded-pill" :class="statusClass[m.status]">{{ m.status }}</span>
-                <div v-if="m.status === 'queued' && m.attempts" class="muted small">try {{ m.attempts + 1 }} at {{ when(m.nextAttemptAt) }}</div>
+                <div v-if="m.status === 'queued' && m.attempts" class="muted small">{{ t('email.tryAt', { attempts: m.attempts + 1, nextAttemptAt: when(m.nextAttemptAt) }) }}</div>
               </td>
               <td class="right">
-                <button v-if="m.status === 'failed' && can('email')" class="btn btn-outline-secondary" @click.stop="retry(m)">Send again</button>
+                <button v-if="m.status === 'failed' && can('email')" class="btn btn-outline-secondary" @click.stop="retry(m)">{{ t('email.sendAgain') }}</button>
               </td>
             </tr>
             <tr v-if="opened === m.id">
               <td colspan="6">
                 <div v-if="m.lastError" class="alert alert-danger small">{{ m.lastError }}</div>
                 <div class="muted small">
-                  From {{ m.fromAddress }} ·
-                  <router-link v-if="m.recordId && m.objectApiName" :to="`/o/${m.objectApiName}/${m.recordId}`">the record</router-link>
-                  <router-link v-else-if="m.formId" :to="`/entries/${m.formId}`">form confirmation</router-link>
-                  <span v-else>test</span>
+                  {{ t('email.from2', { fromAddress: m.fromAddress }) }}
+                  <router-link v-if="m.recordId && m.objectApiName" :to="`/o/${m.objectApiName}/${m.recordId}`">{{ t('email.theRecord') }}</router-link>
+                  <router-link v-else-if="m.formId" :to="`/entries/${m.formId}`">{{ t('email.formConfirmation') }}</router-link>
+                  <span v-else>{{ t('email.test') }}</span>
                 </div>
                 <pre class="email-body">{{ m.body }}</pre>
               </td>
             </tr>
           </template>
           <tr v-if="!messages.length">
-            <td colspan="6" class="muted">Nothing sent yet.</td>
+            <td colspan="6" class="muted">{{ t('email.nothingSentYet') }}</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <button v-if="more" class="btn btn-outline-secondary" @click="loadMessages(messages.length)">Show more</button>
+    <button v-if="more" class="btn btn-outline-secondary" @click="loadMessages(messages.length)">{{ t('email.showMore') }}</button>
   </div></div>
 </template>
 

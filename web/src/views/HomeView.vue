@@ -8,6 +8,8 @@ import HomeBlockCard from '../components/HomeBlockCard.vue'
 import { layoutColumns } from '../home'
 import { can, session } from '../session'
 import type { HomeOut } from '../types'
+import T from '../components/T.vue'
+import { t } from '../i18n'
 
 const route = useRoute()
 const home = ref<HomeOut | null>(null)
@@ -39,16 +41,15 @@ watch(preview, load, { immediate: true })
 
   <template v-if="home">
     <div v-if="preview" class="alert alert-info">
-      A preview of this home page, showing what you may see.
-      <router-link :to="`/admin/home-pages/${home.id}`">Back to editing</router-link>
+      <T k="home.aPreviewOfThis"><template #link><router-link :to="`/admin/home-pages/${home.id}`">{{ t('home.backToEditing') }}</router-link></template></T>
     </div>
     <div class="page-header">
       <h1>{{ home.name }}</h1>
       <router-link v-if="can('look') && !preview" class="btn btn-outline-secondary" :to="`/admin/home-pages/${home.id}`">
-        Edit page
+        {{ t('home.editPage') }}
       </router-link>
     </div>
-    <div v-if="empty" class="empty">Nothing here for you yet.</div>
+    <div v-if="empty" class="empty">{{ t('home.nothingHereForYou') }}</div>
     <div v-else class="home-grid" :style="{ gridTemplateColumns: layoutColumns(home.layout) }">
       <div v-for="(region, i) in home.regions" :key="i" class="home-region">
         <HomeBlockCard v-for="(block, j) in region" :key="`${i}-${j}-${block.type}-${block.ref}`" :block="block" />
@@ -58,15 +59,15 @@ watch(preview, load, { immediate: true })
 
   <template v-else-if="loaded && !error">
     <div class="page-header">
-      <h1>Welcome, {{ session.user?.name }}</h1>
-      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages">Set up home pages</router-link>
+      <h1>{{ t('home.welcome', { name: session.user?.name ?? '' }) }}</h1>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages">{{ t('home.setUpHomePages') }}</router-link>
     </div>
     <div class="grid cols-3">
       <router-link v-for="o in objects" :key="o.apiName" class="card card-body" :to="`/o/${o.apiName}`">
         <strong>{{ o.labelPlural }}</strong>
         <div class="muted" style="margin-top: 6px">
-          {{ o.permission.create ? 'Create, view' : 'View' }}
-          {{ o.permission.edit ? 'and edit' : '' }}
+          {{ o.permission.create ? t('home.createView') : t('home.view') }}
+          {{ o.permission.edit ? t('home.andEdit') : '' }}
         </div>
       </router-link>
     </div>

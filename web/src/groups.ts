@@ -1,4 +1,5 @@
 import { shownAs, type ObjectDetail } from './types'
+import { t } from './i18n.ts'
 
 /**
  * A group's heading, read the way the field itself reads: a picklist shows its
@@ -19,7 +20,7 @@ export function groupLabel(
       // A first or last roll-up groups as the field it took.
       const field = found && shownAs(found)
       if (key === null || key === '') return '(blank)'
-      if (field?.type === 'checkbox') return key === 'true' ? 'Yes' : 'No'
+      if (field?.type === 'checkbox') return key === 'true' ? t('groups.yes') : t('groups.no')
       if (field?.type === 'reference' && labels[key]) return labels[key]
       return field?.picklistValues?.find((p) => p.value === key)?.label ?? key
     })

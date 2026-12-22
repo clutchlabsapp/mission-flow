@@ -7,6 +7,8 @@ import FieldPicker, { type FieldOption } from '../../components/FieldPicker.vue'
 import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
 import type { LayoutDef, ObjectSchema, RelatedList } from '../../types'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 const { objects: setupObjects } = useSetupObjects()
 
@@ -72,7 +74,7 @@ async function save() {
   try {
     layout.value = await api.put<LayoutDef>(`/admin/layouts/${route.params.object}`, layout.value)
     markSaved()
-    notice.value = 'Layout saved.'
+    notice.value = t('layoutBuilder.layoutSaved')
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -84,7 +86,7 @@ function unplacedFields() {
 }
 
 function addSection() {
-  layout.value!.sections.push({ label: 'New Section', columns: 2, collapsed: false, fields: [] })
+  layout.value!.sections.push({ label: t('layoutBuilder.newSection'), columns: 2, collapsed: false, fields: [] })
 }
 
 function addField(sectionIndex: number, apiName: string) {
@@ -115,12 +117,12 @@ watch(() => route.params.object, load, { immediate: true })
   <template v-if="schema && layout">
     <div class="page-header">
       <div>
-        <div class="sub">Layout</div>
-        <h1>{{ schema.label }} page layout</h1>
+        <div class="sub">{{ t('layoutBuilder.layout') }}</div>
+        <h1>{{ t('layoutBuilder.pageLayout', { label: schema.label }) }}</h1>
       </div>
       <div class="btn-row">
-        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}`">Back to object</router-link>
-        <button class="btn btn-primary" @click="save">Save layout</button>
+        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}`">{{ t('layoutBuilder.backToObject') }}</router-link>
+        <button class="btn btn-primary" @click="save">{{ t('layoutBuilder.saveLayout') }}</button>
       </div>
     </div>
 
@@ -129,14 +131,14 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div v-for="(section, sectionIndex) in layout.sections" :key="sectionIndex" class="card"><div class="card-body">
       <div class="toolbar">
-        <input class="form-control" v-model="section.label" aria-label="Section title" style="max-width: 260px" />
-        <select class="form-select" v-model.number="section.columns" aria-label="Columns in the section" style="max-width: 130px">
-          <option :value="1">1 column</option>
-          <option :value="2">2 columns</option>
-          <option :value="3">3 columns</option>
+        <input class="form-control" v-model="section.label" :aria-label="t('layoutBuilder.sectionTitle')" style="max-width: 260px" />
+        <select class="form-select" v-model.number="section.columns" :aria-label="t('layoutBuilder.columnsInTheSection')" style="max-width: 130px">
+          <option :value="1">{{ t('layoutBuilder.1Column') }}</option>
+          <option :value="2">{{ t('layoutBuilder.2Columns') }}</option>
+          <option :value="3">{{ t('layoutBuilder.3Columns') }}</option>
         </select>
         <div class="spacer"></div>
-        <button class="btn btn-outline-danger" @click="layout.sections.splice(sectionIndex, 1)">Remove section</button>
+        <button class="btn btn-outline-danger" @click="layout.sections.splice(sectionIndex, 1)">{{ t('layoutBuilder.removeSection') }}</button>
       </div>
       <div class="table-wrap">
         <table class="table table-hover align-middle">
@@ -144,10 +146,10 @@ watch(() => route.params.object, load, { immediate: true })
             <tr v-for="(field, fieldIndex) in section.fields" :key="field.fieldApiName">
               <td>{{ fieldLabel(field.fieldApiName) }} <span class="muted">({{ field.fieldApiName }})</span></td>
               <td style="width: 130px">
-                <label style="margin: 0"><input class="form-check-input" v-model="field.readOnly" type="checkbox" /> read only</label>
+                <label style="margin: 0"><input class="form-check-input" v-model="field.readOnly" type="checkbox" /> {{ t('layoutBuilder.readOnly') }}</label>
               </td>
               <td style="width: 130px">
-                <label style="margin: 0"><input class="form-check-input" v-model="field.required" type="checkbox" /> required</label>
+                <label style="margin: 0"><input class="form-check-input" v-model="field.required" type="checkbox" /> {{ t('layoutBuilder.required') }}</label>
               </td>
               <td class="right" style="width: 160px">
                 <div class="btn-row" style="justify-content: flex-end">
@@ -161,73 +163,71 @@ watch(() => route.params.object, load, { immediate: true })
         </table>
       </div>
       <div class="btn-row" style="margin-top: 10px">
-        <select class="form-select" style="max-width: 240px" aria-label="Field to add" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
-          <option value="">Add field…</option>
+        <select class="form-select" style="max-width: 240px" :aria-label="t('layoutBuilder.fieldToAdd')" @change="addField(sectionIndex, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">
+          <option value="">{{ t('layoutBuilder.addField') }}</option>
           <option v-for="field in unplacedFields()" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
         </select>
       </div>
     </div></div>
 
-    <div class="btn-row" style="margin-bottom: 20px"><button class="btn btn-outline-secondary" @click="addSection">Add section</button></div>
+    <div class="btn-row" style="margin-bottom: 20px"><button class="btn btn-outline-secondary" @click="addSection">{{ t('layoutBuilder.addSection') }}</button></div>
 
     <div class="card"><div class="card-body">
-      <div class="section-title">List columns</div>
+      <div class="section-title">{{ t('layoutBuilder.listColumns') }}</div>
       <p class="muted" style="margin: 0">
-        Columns on the list screen belong to a view now, not to the layout.
-        <router-link :to="`/o/${route.params.object}`">Open {{ schema.labelPlural }}</router-link>
-        and edit the view it opens on.
+        <T k="layoutBuilder.columnsOnTheList"><template #link><router-link :to="`/o/${route.params.object}`">{{ t('layoutBuilder.open', { labelPlural: schema.labelPlural }) }}</router-link></template></T>
       </p>
     </div></div>
 
     <div class="card"><div class="card-body">
       <div class="section-title">
-        Related lists
+        {{ t('layoutBuilder.relatedLists') }}
         <HelpTip
-          text="Child records shown at the bottom of this object's page. Name the child object and the lookup field on it that points back here — Person's Transactions list uses `transaction` via `person`. Each list gets a **New** button that fills that lookup in. [Page layouts](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/layouts.md)"
-          label="Help for Related lists"
+          :text="t('layoutBuilder.childRecordsShownAt')"
+          :label="t('layoutBuilder.helpForRelatedLists')"
         />
       </div>
       <div v-for="(list, index) in layout.relatedLists" :key="index" class="related-list-editor">
         <div class="toolbar">
-          <input class="form-control" v-model="list.label" placeholder="Label" aria-label="List label" style="max-width: 200px" />
+          <input class="form-control" v-model="list.label" :placeholder="t('layoutBuilder.label')" :aria-label="t('layoutBuilder.listLabel')" style="max-width: 200px" />
           <select
             class="form-select"
-            aria-label="Child object"
+            :aria-label="t('layoutBuilder.childObject')"
             :value="list.childObject"
             style="max-width: 190px"
             @change="changeChild(list, ($event.target as HTMLSelectElement).value)"
           >
-            <option value="" disabled>Child object…</option>
+            <option value="" disabled>{{ t('layoutBuilder.childObject2') }}</option>
             <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
           </select>
-          <span class="muted">via</span>
-          <select class="form-select" v-model="list.viaField" aria-label="Lookup on the child" style="max-width: 200px" :disabled="!list.childObject">
-            <option value="" disabled>Lookup on the child…</option>
+          <span class="muted">{{ t('layoutBuilder.via') }}</span>
+          <select class="form-select" v-model="list.viaField" :aria-label="t('layoutBuilder.lookupOnTheChild')" style="max-width: 200px" :disabled="!list.childObject">
+            <option value="" disabled>{{ t('layoutBuilder.lookupOnTheChild2') }}</option>
             <option
               v-for="field in backLookups(list.childObject)"
               :key="field.apiName"
               :value="field.apiName"
               :disabled="field.apiName !== list.viaField && takenElsewhere(list, field.apiName)"
             >
-              {{ field.label }}{{ field.apiName !== list.viaField && takenElsewhere(list, field.apiName) ? ' (already listed)' : '' }}
+              {{ field.label }}{{ field.apiName !== list.viaField && takenElsewhere(list, field.apiName) ? t('layoutBuilder.alreadyListed') : '' }}
             </option>
           </select>
           <div class="spacer"></div>
-          <button class="btn btn-outline-danger" @click="layout.relatedLists.splice(index, 1)">Remove</button>
+          <button class="btn btn-outline-danger" @click="layout.relatedLists.splice(index, 1)">{{ t('layoutBuilder.remove') }}</button>
         </div>
         <div v-if="list.childObject && !backLookups(list.childObject).length" class="help" style="color: var(--danger)">
-          No lookup on this object points back at {{ schema.label }}.
+          {{ t('layoutBuilder.noLookupOnThis', { label: schema.label }) }}
         </div>
         <div v-else-if="repeatsEarlier(index)" class="help" style="color: var(--danger)">
-          This page already has a list of these records. Remove this one, or pick another lookup.
+          {{ t('layoutBuilder.thisPageAlreadyHas') }}
         </div>
         <FieldPicker
           v-model="list.columns"
           :options="childColumns(list.childObject)"
-          placeholder="Search columns to add…"
+          :placeholder="t('layoutBuilder.searchColumnsToAdd')"
         />
       </div>
-      <button class="btn btn-outline-secondary" @click="addRelatedList">Add related list</button>
+      <button class="btn btn-outline-secondary" @click="addRelatedList">{{ t('layoutBuilder.addRelatedList') }}</button>
     </div></div>
   </template>
 </template>

@@ -8,6 +8,7 @@ import { useRoute } from 'vue-router'
 import { api, type ApiError } from '../api'
 import ScreenNodeView from '../components/ScreenNode.vue'
 import { namedInputs, screenKey, startValue, typingPause, type ScreenNode, type ScreenView } from '../pluginScreens'
+import { t } from '../i18n'
 
 const route = useRoute()
 const screen = ref<ScreenView | null>(null)
@@ -74,7 +75,7 @@ async function drain() {
         queue.length = 0
         if ((e as ApiError).status === 409) {
           await load()
-          error.value = 'This screen was out of date, so it was drawn again.'
+          error.value = t('pluginScreen.thisScreenWasOut')
           return
         }
         error.value = (e as Error).message
@@ -132,9 +133,9 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="page-header">
-    <h1>{{ screen?.title ?? 'Loading…' }}</h1>
+    <h1>{{ screen?.title ?? t('pluginScreen.loading') }}</h1>
     <span class="spacer" />
-    <span class="muted small" aria-live="polite">{{ busy ? 'Updating…' : '' }}</span>
+    <span class="muted small" aria-live="polite">{{ busy ? t('pluginScreen.updating') : '' }}</span>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <div v-if="screen" class="plugin-screen">

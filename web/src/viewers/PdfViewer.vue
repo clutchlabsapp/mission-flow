@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import type { ViewerProps } from './registry'
+import { t } from '../i18n'
 
 const props = defineProps<ViewerProps>()
 
@@ -18,7 +19,7 @@ async function load() {
   failed.value = ''
   try {
     const response = await fetch(props.src, { credentials: 'include' })
-    if (!response.ok) throw new Error(`The file could not be loaded (${response.status})`)
+    if (!response.ok) throw new Error(t('pdfViewer.theFileCouldNot', { status: response.status }))
     objectUrl.value = URL.createObjectURL(await response.blob())
   } catch (error) {
     failed.value = (error as Error).message
@@ -37,10 +38,10 @@ onBeforeUnmount(release)
 </script>
 
 <template>
-  <div v-if="loading" class="viewer-message">Loading {{ file.filename }}…</div>
+  <div v-if="loading" class="viewer-message">{{ t('pdfViewer.loading', { filename: file.filename }) }}</div>
   <div v-else-if="failed" class="viewer-message">
     <p>{{ failed }}</p>
-    <p class="muted">Download it to open it in another program.</p>
+    <p class="muted">{{ t('pdfViewer.downloadItToOpen') }}</p>
   </div>
   <iframe v-else :src="objectUrl" :title="file.filename" class="viewer-frame"></iframe>
 </template>

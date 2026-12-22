@@ -8,6 +8,8 @@ import PublicForm from './PublicForm.vue'
 import RecordForm from './RecordForm.vue'
 import ViewTable from './ViewTable.vue'
 import { formDetail, type HomeBlock, type ObjectDetail, type RecordDTO, type ViewResult } from '../types'
+import T from './T.vue'
+import { t } from '../i18n'
 
 const props = defineProps<{ block: HomeBlock }>()
 
@@ -46,7 +48,7 @@ function saved(record: RecordDTO) {
 const savedName = computed(() => {
   const r = savedRecord.value
   const field = form.value?.detail?.schema.nameField
-  return (r && field && typeof r.data[field] === 'string' && r.data[field]) || 'the new record'
+  return (r && field && typeof r.data[field] === 'string' && r.data[field]) || t('homeBlockCard.theNewRecord')
 })
 </script>
 
@@ -55,14 +57,14 @@ const savedName = computed(() => {
     <template v-if="block.type === 'view'">
       <div class="home-block-head">
         <h2>{{ block.name }}</h2>
-        <router-link :to="`/views/${block.ref}`">Open</router-link>
+        <router-link :to="`/views/${block.ref}`">{{ t('homeBlockCard.open') }}</router-link>
       </div>
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div v-else class="card"><div class="card-body">
         <ViewTable v-if="shown" :result="shown" :schema="schema" />
-        <div v-else class="muted">Loading…</div>
+        <div v-else class="muted">{{ t('homeBlockCard.loading') }}</div>
         <div v-if="more > 0 && result?.definition.showRows" class="home-more">
-          <router-link :to="`/views/${block.ref}`">{{ more }} more</router-link>
+          <router-link :to="`/views/${block.ref}`">{{ t('homeBlockCard.more', { more }) }}</router-link>
         </div>
       </div></div>
     </template>
@@ -70,7 +72,7 @@ const savedName = computed(() => {
     <template v-else-if="block.type === 'dashboard'">
       <div class="home-block-head">
         <h2>{{ block.name }}</h2>
-        <router-link :to="`/dashboards/${block.ref}`">Open</router-link>
+        <router-link :to="`/dashboards/${block.ref}`">{{ t('homeBlockCard.open') }}</router-link>
       </div>
       <DashboardTiles :id="block.ref" />
     </template>
@@ -82,10 +84,10 @@ const savedName = computed(() => {
       <div class="home-block-head"><h2>{{ block.name }}</h2></div>
       <div class="card"><div class="card-body">
         <div v-if="savedRecord" class="alert alert-success" role="status">
-          Saved <router-link :to="`/o/${block.object}/${savedRecord.id}`">{{ savedName }}</router-link>.
+          <T k="homeBlockCard.saved"><template #link><router-link :to="`/o/${block.object}/${savedRecord.id}`">{{ savedName }}</router-link></template></T>
         </div>
         <RecordForm ref="form" :object="block.object" @saved="saved" v-slot="{ busy }">
-          <button class="btn btn-primary" type="submit" :disabled="busy">{{ busy ? 'Saving…' : 'Save' }}</button>
+          <button class="btn btn-primary" type="submit" :disabled="busy">{{ busy ? t('homeBlockCard.saving') : t('homeBlockCard.save') }}</button>
         </RecordForm>
       </div></div>
     </template>

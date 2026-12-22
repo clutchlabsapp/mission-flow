@@ -23,6 +23,7 @@ import { computed, ref, watch } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
+import { t } from '../../i18n'
 
 // Plugins on offer in the catalog. Nothing is downloaded until someone
 // opens it. Picking one starts the usual check before installing.
@@ -59,21 +60,20 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
 <template>
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Browse plugins
-      <HelpTip :text="`A list of plugins MissionFlow's makers have looked at, downloaded when you open it. [About the catalog](${docs.plugins}#browsing-plugins)`" label="Help for browsing plugins" />
+      {{ t('pluginCatalog.browsePlugins') }}
+      <HelpTip :text="t('pluginCatalog.aListOfPlugins', { plugins: docs.plugins })" :label="t('pluginCatalog.helpForBrowsingPlugins')" />
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <button v-if="!catalog" class="btn btn-outline-secondary" :disabled="loading" @click="load()">
-      {{ loading ? 'Loading…' : 'Show plugins' }}
+      {{ loading ? t('pluginCatalog.loading') : t('pluginCatalog.showPlugins') }}
     </button>
-    <div v-else-if="catalog.off" class="muted">The catalog is turned off on this server. You can still install a plugin from its address.</div>
+    <div v-else-if="catalog.off" class="muted">{{ t('pluginCatalog.theCatalogIsTurned') }}</div>
     <template v-else>
       <div v-if="catalog.problem" class="alert alert-warning">
-        The catalog couldn't be downloaded: {{ catalog.problem }}.
-        {{ catalog.checkedAt ? 'This is the copy from before.' : '' }}
+        {{ t('pluginCatalog.theCatalogCouldntBe', { problem: catalog.problem, copy: catalog.checkedAt ? t('pluginCatalog.thisIsTheCopy') : '' }) }}
       </div>
-      <select v-if="categories.length > 1" v-model="category" class="form-select category" aria-label="Category">
-        <option value="">All categories</option>
+      <select v-if="categories.length > 1" v-model="category" class="form-select category" :aria-label="t('pluginCatalog.category')">
+        <option value="">{{ t('pluginCatalog.allCategories') }}</option>
         <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
       </select>
       <div v-for="p in shown" :key="p.id" class="entry">
@@ -81,23 +81,23 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
           <strong>{{ p.name }}</strong> <span class="muted small">{{ p.version }}</span>
           <div v-if="p.summary">{{ p.summary }}</div>
           <div class="muted small">
-            <template v-if="p.author">By {{ p.author }} · </template>
+            <template v-if="p.author">{{ t('pluginCatalog.by', { author: p.author }) }} </template>
             <template v-if="p.category">{{ p.category }} · </template>
             <a :href="p.repo" target="_blank" rel="noopener">{{ label(p.repo) }}</a>
           </div>
         </div>
-        <span v-if="p.installed && !p.update" class="badge rounded-pill bg-success-subtle text-success-emphasis">Installed</span>
-        <span v-else-if="p.installed" class="muted small">{{ p.installed }} is installed.<br>To update, remove it, then install this one</span>
-        <span v-else-if="p.taken" class="muted small">Clashes with {{ p.taken }}: both use the id “{{ p.id }}”</span>
-        <span v-else-if="!p.supported" class="muted small">Needs MissionFlow {{ p.requires }}</span>
-        <button v-else class="btn btn-outline-secondary" :disabled="busy" :aria-label="`Check what ${p.name} adds`" @click="emit('pick', p)">
-          Check what it adds
+        <span v-if="p.installed && !p.update" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginCatalog.installed') }}</span>
+        <span v-else-if="p.installed" class="muted small">{{ t('pluginCatalog.isInstalled', { installed: p.installed }) }}<br>{{ t('pluginCatalog.toUpdateRemoveIt') }}</span>
+        <span v-else-if="p.taken" class="muted small">{{ t('pluginCatalog.clashesWithBothUse', { taken: p.taken, id: p.id }) }}</span>
+        <span v-else-if="!p.supported" class="muted small">{{ t('pluginCatalog.needsMissionflow', { requires: p.requires ?? '' }) }}</span>
+        <button v-else class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.checkWhatAdds', { name: p.name })" @click="emit('pick', p)">
+          {{ t('pluginCatalog.checkWhatItAdds') }}
         </button>
       </div>
-      <div v-if="!shown.length && !catalog.problem" class="muted">No plugins are listed yet.</div>
+      <div v-if="!shown.length && !catalog.problem" class="muted">{{ t('pluginCatalog.noPluginsAreListed') }}</div>
       <div class="muted small checked">
-        <template v-if="catalog.checkedAt">Downloaded {{ new Date(catalog.checkedAt).toLocaleString() }}.</template>
-        <button class="btn btn-link btn-sm" :disabled="loading" @click="load(true)">Download again</button>
+        <template v-if="catalog.checkedAt">{{ t('pluginCatalog.downloaded', { checkedAt: new Date(catalog.checkedAt).toLocaleString() }) }}</template>
+        <button class="btn btn-link btn-sm" :disabled="loading" @click="load(true)">{{ t('pluginCatalog.downloadAgain') }}</button>
       </div>
     </template>
   </div></div>

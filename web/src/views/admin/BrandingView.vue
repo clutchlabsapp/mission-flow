@@ -5,6 +5,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { svgToPng } from '../../svgIcon'
 import { applyBranding, branding, iconUrl, logoUrl, previewTheme } from '../../theme'
 import type { Branding, Palette, ThemeMode } from '../../types'
+import { t } from '../../i18n'
 
 const draft = reactive<{ appName: string; defaultMode: ThemeMode; light: Palette; dark: Palette }>({
   appName: branding.appName,
@@ -23,11 +24,11 @@ const original = JSON.parse(JSON.stringify({ light: branding.light, dark: brandi
 
 /** A few starting points, so nobody has to invent a palette from nothing. */
 const presets: { name: string; light: Palette; dark: Palette }[] = [
-  { name: 'Evergreen', light: { accent: '#1b7f6b', sidebar: '#08312a' }, dark: { accent: '#3dbb9e', sidebar: '#101c1a' } },
-  { name: 'Harbour', light: { accent: '#1f6feb', sidebar: '#0f2440' }, dark: { accent: '#5b9bff', sidebar: '#121a27' } },
-  { name: 'Plum', light: { accent: '#7d3c98', sidebar: '#2c1533' }, dark: { accent: '#c07fdc', sidebar: '#1d1222' } },
-  { name: 'Clay', light: { accent: '#b4531f', sidebar: '#3a2015' }, dark: { accent: '#e8874a', sidebar: '#241612' } },
-  { name: 'Slate', light: { accent: '#41576b', sidebar: '#1f2a36' }, dark: { accent: '#8fb0cc', sidebar: '#171d25' } },
+  { name: t('branding.evergreen'), light: { accent: '#1b7f6b', sidebar: '#08312a' }, dark: { accent: '#3dbb9e', sidebar: '#101c1a' } },
+  { name: t('branding.harbour'), light: { accent: '#1f6feb', sidebar: '#0f2440' }, dark: { accent: '#5b9bff', sidebar: '#121a27' } },
+  { name: t('branding.plum'), light: { accent: '#7d3c98', sidebar: '#2c1533' }, dark: { accent: '#c07fdc', sidebar: '#1d1222' } },
+  { name: t('branding.clay'), light: { accent: '#b4531f', sidebar: '#3a2015' }, dark: { accent: '#e8874a', sidebar: '#241612' } },
+  { name: t('branding.slate'), light: { accent: '#41576b', sidebar: '#1f2a36' }, dark: { accent: '#8fb0cc', sidebar: '#171d25' } },
 ]
 
 function preview() {
@@ -110,71 +111,71 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
 <template>
   <div class="page-header">
     <div>
-      <h1>Branding</h1>
-      <div class="sub">The name, logo and colours everyone sees.</div>
+      <h1>{{ t('branding.branding') }}</h1>
+      <div class="sub">{{ t('branding.theNameLogoAnd') }}</div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="revert">Revert</button>
-      <button class="btn btn-primary" :disabled="busy" @click="save">Save</button>
+      <button class="btn btn-outline-secondary" @click="revert">{{ t('branding.revert') }}</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('branding.save') }}</button>
     </div>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
-  <div v-if="saved" class="alert alert-primary">Saved. Everyone sees this the next time they load the app.</div>
+  <div v-if="saved" class="alert alert-primary">{{ t('branding.savedEveryoneSeesThis') }}</div>
 
   <div class="card"><div class="card-body">
-    <h2 class="section-title">Name and logo</h2>
+    <h2 class="section-title">{{ t('branding.nameAndLogo') }}</h2>
     <div class="grid cols-2">
       <div class="field">
         <label for="branding-app-name">
-          App name
+          {{ t('branding.appName') }}
           <HelpTip
-            text="Shown in the browser tab, on the sign-in screen, and in the navigation when there is no logo."
-            label="Help for App name"
+            :text="t('branding.shownInTheBrowser')"
+            :label="t('branding.helpForAppName')"
           />
         </label>
         <input id="branding-app-name" class="form-control" v-model="draft.appName" maxlength="60" />
       </div>
       <div class="field">
         <label for="branding-default-theme">
-          Default theme
+          {{ t('branding.defaultTheme') }}
           <HelpTip
-            text="What someone sees before they choose for themselves. **Match the device** follows each person's own light or dark setting."
-            label="Help for Default theme"
+            :text="t('branding.whatSomeoneSeesBefore')"
+            :label="t('branding.helpForDefaultTheme')"
           />
         </label>
         <select id="branding-default-theme" class="form-select" v-model="draft.defaultMode" @change="preview">
-          <option value="system">Match the device</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+          <option value="system">{{ t('branding.matchTheDevice') }}</option>
+          <option value="light">{{ t('branding.light') }}</option>
+          <option value="dark">{{ t('branding.dark') }}</option>
         </select>
       </div>
     </div>
 
     <div class="field">
       <label>
-        Logo
+        {{ t('branding.logo') }}
         <HelpTip
-          text="PNG, JPEG, GIF, WebP or SVG, up to 512 KB. It sits on the navigation bar, so a wide image with a transparent background works best. The browser tab shows it too, fitted into a small square. Without one, both show the MissionFlow logo. Stored in the database, so it travels with your backups."
-          label="Help for Logo"
+          :text="t('branding.pngJpegGifWebp')"
+          :label="t('branding.helpForLogo')"
         />
       </label>
       <div class="logo-preview">
-        <img :src="logoUrl('sidebar')" alt="Current logo" :class="{ 'default-logo': !branding.hasLogo }" />
+        <img :src="logoUrl('sidebar')" :alt="t('branding.currentLogo')" :class="{ 'default-logo': !branding.hasLogo }" />
         <span v-if="!branding.hasLogo" class="name">{{ draft.appName }}</span>
       </div>
-      <div class="tab-preview muted"><img :src="iconUrl()" alt="" /> As the browser tab's icon</div>
+      <div class="tab-preview muted"><img :src="iconUrl()" alt="" /> {{ t('branding.asTheBrowserTabs') }}</div>
       <div class="btn-row">
-        <input class="form-control" ref="logoInput" type="file" accept="image/*" aria-label="Upload a logo" style="max-width: 260px" @change="uploadLogo" />
-        <button v-if="branding.hasLogo" class="btn btn-outline-danger" @click="removeLogo">Remove logo</button>
+        <input class="form-control" ref="logoInput" type="file" accept="image/*" :aria-label="t('branding.uploadALogo')" style="max-width: 260px" @change="uploadLogo" />
+        <button v-if="branding.hasLogo" class="btn btn-outline-danger" @click="removeLogo">{{ t('branding.removeLogo') }}</button>
       </div>
     </div>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <h2 class="section-title">Colours</h2>
+    <h2 class="section-title">{{ t('branding.colours') }}</h2>
     <div class="field">
-      <div id="branding-presets" class="label">Start from a preset</div>
+      <div id="branding-presets" class="label">{{ t('branding.startFromAPreset') }}</div>
       <div class="preset-row" role="group" aria-labelledby="branding-presets">
         <button v-for="preset in presets" :key="preset.name" class="btn btn-outline-secondary preset" @click="usePreset(preset)">
           <span class="dot" :style="{ background: preset.light.sidebar }"></span>
@@ -186,56 +187,56 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
 
     <div class="grid cols-2">
       <div>
-        <h3 class="section-title">Light theme</h3>
+        <h3 class="section-title">{{ t('branding.lightTheme') }}</h3>
         <div class="field">
           <label>
-            Accent
+            {{ t('branding.accent') }}
             <HelpTip
-              text="Buttons, links and highlights. Text on top of it is set to black or white automatically, whichever you can read."
-              label="Help for Accent"
+              :text="t('branding.buttonsLinksAndHighlights')"
+              :label="t('branding.helpForAccent')"
             />
           </label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.light.accent" type="color" aria-label="Accent, light theme: pick a colour" @input="preview" />
-            <input class="form-control" v-model="draft.light.accent" type="text" aria-label="Accent, light theme: colour code" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.light.accent" type="color" :aria-label="t('branding.accentLightThemePick')" @input="preview" />
+            <input class="form-control" v-model="draft.light.accent" type="text" :aria-label="t('branding.accentLightThemeColour')" @change="preview" />
           </div>
         </div>
         <div class="field">
-          <label>Navigation bar</label>
+          <label>{{ t('branding.navigationBar') }}</label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.light.sidebar" type="color" aria-label="Navigation bar, light theme: pick a colour" @input="preview" />
-            <input class="form-control" v-model="draft.light.sidebar" type="text" aria-label="Navigation bar, light theme: colour code" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.light.sidebar" type="color" :aria-label="t('branding.navigationBarLightTheme')" @input="preview" />
+            <input class="form-control" v-model="draft.light.sidebar" type="text" :aria-label="t('branding.navigationBarLightThemeColour')" @change="preview" />
           </div>
         </div>
       </div>
 
       <div>
-        <h3 class="section-title">Dark theme</h3>
+        <h3 class="section-title">{{ t('branding.darkTheme') }}</h3>
         <div class="field">
           <label>
-            Accent
+            {{ t('branding.accent') }}
             <HelpTip
-              text="Dark screens need a lighter accent than light ones, or it disappears into the background."
-              label="Help for dark accent"
+              :text="t('branding.darkScreensNeedA')"
+              :label="t('branding.helpForDarkAccent')"
             />
           </label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.dark.accent" type="color" aria-label="Accent, dark theme: pick a colour" @input="preview" />
-            <input class="form-control" v-model="draft.dark.accent" type="text" aria-label="Accent, dark theme: colour code" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.dark.accent" type="color" :aria-label="t('branding.accentDarkThemePick')" @input="preview" />
+            <input class="form-control" v-model="draft.dark.accent" type="text" :aria-label="t('branding.accentDarkThemeColour')" @change="preview" />
           </div>
         </div>
         <div class="field">
-          <label>Navigation bar</label>
+          <label>{{ t('branding.navigationBar') }}</label>
           <div class="swatch-row">
-            <input class="form-control form-control-color" v-model="draft.dark.sidebar" type="color" aria-label="Navigation bar, dark theme: pick a colour" @input="preview" />
-            <input class="form-control" v-model="draft.dark.sidebar" type="text" aria-label="Navigation bar, dark theme: colour code" @change="preview" />
+            <input class="form-control form-control-color" v-model="draft.dark.sidebar" type="color" :aria-label="t('branding.navigationBarDarkTheme')" @input="preview" />
+            <input class="form-control" v-model="draft.dark.sidebar" type="text" :aria-label="t('branding.navigationBarDarkThemeColour')" @change="preview" />
           </div>
         </div>
       </div>
     </div>
 
     <p class="muted" style="font-size: 13px">
-      Changes preview live. Use the sun or moon in the top bar to see the other theme, and Save when you are happy.
+      {{ t('branding.changesPreviewLiveUse') }}
     </p>
   </div></div>
 </template>

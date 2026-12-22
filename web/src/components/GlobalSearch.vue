@@ -5,9 +5,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { desktop } from '../desktop'
 import { session } from '../session'
-import { contextActions, destinations, rank } from '../navigator/destinations'
-import type { Destination, Inputs, NavigationData } from '../navigator/destinations'
+import { contextActions, destinations, rank, tagLabel } from '../navigator/destinations'
+import type { Destination, Inputs, NavigationData, Tag } from '../navigator/destinations'
 import { Recents, recentsKey } from '../navigator/recent'
+import T from './T.vue'
+import { t } from '../i18n'
 
 interface Match { id: string; objectApiName: string; label: string; rank: number }
 interface MatchGroup { objectApiName: string; label: string; labelPlural: string; matches: Match[]; more: boolean }
@@ -76,7 +78,7 @@ const sections = computed<Section[]>(() => {
   const fromDestination = (d: Destination) => ({ key: d.key, to: d.to, label: d.label, detail: d.detail, tag: d.tag })
 
   if (!query.value) {
-    out.push({ title: 'On this page', rows: contextActions(inputs.value).map(fromDestination) })
+    out.push({ title: t('globalSearch.onThisPage'), rows: contextActions(inputs.value).map(fromDestination) })
     // Only what can still be opened: a deleted view or a page no longer
     // allowed drops out. Records are checked when they are opened.
     const known = new Map(destinations(inputs.value).map((d) => [d.key, d]))
@@ -86,16 +88,16 @@ const sections = computed<Section[]>(() => {
       const record = recordOf(r.key)
       if (record) {
         const name = recordNames.value.get(r.key)
-        if (name !== undefined) rows.push({ key: `recent:${r.key}`, to: r.to, label: name, detail: objectLabel(record.object), tag: 'Record' })
+        if (name !== undefined) rows.push({ key: `recent:${r.key}`, to: r.to, label: name, detail: objectLabel(record.object), tag: t('globalSearch.record') })
         continue
       }
       const d = known.get(r.key)
       if (d) rows.push({ key: `recent:${r.key}`, to: d.to, label: d.label, detail: d.detail, tag: d.tag })
     }
-    out.push({ title: 'Recent', rows })
+    out.push({ title: t('globalSearch.recent'), rows })
   } else {
     const ranked = rank(term.value, inputs.value, (key) => recents.value.boost(key))
-    out.push({ title: actionsOnly.value ? 'Actions' : 'Go to', rows: ranked.map((r) => fromDestination(r.destination)) })
+    out.push({ title: actionsOnly.value ? t('globalSearch.actions') : t('globalSearch.goTo'), rows: ranked.map((r) => fromDestination(r.destination)) })
     if (searchesRecords.value && results.value) {
       for (const group of results.value.groups) {
         const rows: Omit<Row, 'index'>[] = group.matches.map((m) => ({
@@ -105,7 +107,7 @@ const sections = computed<Section[]>(() => {
           rows.push({
             key: `more:${group.objectApiName}`, more: true,
             to: `/o/${group.objectApiName}?search=${encodeURIComponent(results.value.term)}`,
-            label: `See all ${group.labelPlural.toLowerCase()} matching “${results.value.term}”`,
+            label: t('globalSearch.seeAllMatching', { toLowerCase: group.labelPlural.toLowerCase(), term: results.value.term }),
           })
         }
         out.push({ title: group.labelPlural, rows })
@@ -218,7 +220,7 @@ async function nameRecentRecords() {
     try {
       const [found] = await api.get<{ id: string; label: string }[]>(
         `/lookup/${encodeURIComponent(record.object)}?id=${encodeURIComponent(record.id)}`)
-      names.set(r.key, found?.label || `Untitled ${objectLabel(record.object).toLowerCase()}`)
+      names.set(r.key, found?.label || t('globalSearch.untitled', { toLowerCase: objectLabel(record.object).toLowerCase() }))
     } catch (e) {
       const status = (e as { status?: number }).status
       if (status === 403 || status === 404) recents.value.forget(r.key)
@@ -250,9 +252,9 @@ function onBlur() {
 
 const note = computed(() => {
   if (error.value) return ''
-  if (!actionsOnly.value && query.value && !searchesRecords.value) return `Type ${MINIMUM} or more characters to search records too.`
-  if (loading.value) return 'Searching records…'
-  if (query.value && !rows.value.length) return actionsOnly.value ? 'No actions match.' : `Nothing matches “${query.value}”.`
+  if (!actionsOnly.value && query.value && !searchesRecords.value) return t('globalSearch.typeOrMoreCharacters', { MINIMUM })
+  if (loading.value) return t('globalSearch.searchingRecords')
+  if (query.value && !rows.value.length) return actionsOnly.value ? t('globalSearch.noActionsMatch') : t('globalSearch.nothingMatches', { query: query.value })
   return ''
 })
 </script>
@@ -265,12 +267,12 @@ const note = computed(() => {
       class="form-control form-control-sm"
       type="search"
       role="combobox"
-      aria-label="Search or jump to"
+      :aria-label="t('globalSearch.searchOrJumpTo')"
       aria-autocomplete="list"
       aria-controls="global-search-results"
       :aria-expanded="open"
       :aria-activedescendant="open && rows.length ? `search-row-${active}` : undefined"
-      :placeholder="`Search or jump to… (${isMac ? '⌘' : 'Ctrl+'}K)`"
+      :placeholder="t('globalSearch.searchOrJumpToK', { isMac: isMac ? '⌘' : 'Ctrl+' })"
       maxlength="200"
       autocomplete="off"
       @focus="onFocus"
@@ -296,12 +298,12 @@ const note = computed(() => {
             {{ row.label }}
             <span v-if="row.detail" class="global-search-detail">{{ row.detail }}</span>
           </span>
-          <span v-if="row.tag" class="global-search-tag">{{ row.tag }}</span>
+          <span v-if="row.tag" class="global-search-tag">{{ tagLabel(row.tag as Tag) }}</span>
         </a>
       </div>
       <div v-if="error" class="global-search-note text-danger">{{ error }}</div>
       <div v-if="note" class="global-search-note">{{ note }}</div>
-      <div v-if="!query" class="global-search-note">Type to find pages and records. Start with <kbd>&gt;</kbd> for actions only.</div>
+      <div v-if="!query" class="global-search-note"><T k="globalSearch.typeToFindPages"><template #key><kbd>&gt;</kbd></template></T></div>
     </div>
   </div>
 </template>

@@ -5,6 +5,7 @@ import MfaSetup from '../components/MfaSetup.vue'
 import { login, signedIn, verifyCode } from '../session'
 import { branding, logoUrl } from '../theme'
 import type { MfaChallenge, MfaConfirmed } from '../types'
+import { t } from '../i18n'
 
 const email = ref('')
 const password = ref('')
@@ -67,39 +68,39 @@ function startOver() {
     <h1>{{ branding.appName }}</h1>
 
     <div v-if="challenge?.mfa === 'enroll'" class="card card-body">
-      <h2 class="h5">Set up two-step sign-in</h2>
-      <p class="muted">Your profile requires a code from your phone each time you sign in. Set it up to continue.</p>
+      <h2 class="h5">{{ t('login.setUpTwoStep') }}</h2>
+      <p class="muted">{{ t('login.yourProfileRequiresA') }}</p>
       <MfaSetup :ticket="challenge.ticket" @done="enrolled" @cancel="startOver" />
     </div>
 
     <form v-else-if="challenge?.mfa === 'code'" class="card card-body" @submit.prevent="submitCode">
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div class="field">
-        <label for="login-code">Code from your authenticator app</label>
+        <label for="login-code">{{ t('login.codeFromYourAuthenticator') }}</label>
         <input
           id="login-code" v-model="code" class="form-control" autocomplete="one-time-code" autofocus
           autocapitalize="off" spellcheck="false" required
         />
-        <div class="muted">Lost your phone? Type one of your recovery codes instead.</div>
+        <div class="muted">{{ t('login.lostYourPhoneType') }}</div>
       </div>
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
-        {{ busy ? 'Checking…' : 'Sign in' }}
+        {{ busy ? t('login.checking') : t('login.signIn') }}
       </button>
-      <button type="button" class="btn btn-link" style="width: 100%" @click="startOver">Start over</button>
+      <button type="button" class="btn btn-link" style="width: 100%" @click="startOver">{{ t('login.startOver') }}</button>
     </form>
 
     <form v-else class="card card-body" @submit.prevent="submit">
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div class="field">
-        <label for="login-email">Email</label>
+        <label for="login-email">{{ t('login.email') }}</label>
         <input id="login-email" class="form-control" v-model="email" type="email" autocomplete="username" required />
       </div>
       <div class="field">
-        <label for="login-password">Password</label>
+        <label for="login-password">{{ t('login.password') }}</label>
         <input id="login-password" class="form-control" v-model="password" type="password" autocomplete="current-password" required />
       </div>
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
-        {{ busy ? 'Signing in…' : 'Sign in' }}
+        {{ busy ? t('login.signingIn') : t('login.signIn') }}
       </button>
     </form>
   </div>

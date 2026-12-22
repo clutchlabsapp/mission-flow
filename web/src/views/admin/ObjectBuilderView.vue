@@ -10,6 +10,8 @@ import AccessRulesEditor from '../../components/AccessRulesEditor.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 const { objects: setupObjects } = useSetupObjects()
 
@@ -134,7 +136,7 @@ function openFromLink() {
   if (!already) {
     // The link stays on this page, so nothing asked before it came; a
     // field half edited here is asked about before it is replaced.
-    if (fieldChanged() && !window.confirm('Discard your changes to the field you are editing?')) return
+    if (fieldChanged() && !window.confirm(t('objectBuilder.discardYourChangesTo'))) return
     // Only opening the editor changes nothing worth asking about on leaving.
     const wasClean = !dirty.value
     if (wanted >= 0) editField(wanted)
@@ -160,7 +162,7 @@ async function save() {
     schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}`, schema.value)
     saved.value = JSON.parse(JSON.stringify(schema.value))
     markSaved()
-    notice.value = 'Saved. The change is live immediately.'
+    notice.value = t('objectBuilder.savedTheChangeIs')
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -206,7 +208,7 @@ async function recalculate() {
   error.value = ''
   try {
     await api.post(`/admin/objects/${route.params.object}/fields/${field.apiName}/recount`, {})
-    notice.value = `Recounting ${field.label} for every record in the background. Setup › Overview shows when it is done.`
+    notice.value = t('objectBuilder.recountingForEveryRecord', { label: field.label })
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -229,7 +231,7 @@ function applyField() {
 }
 
 function removeField(index: number) {
-  if (!confirm('Remove this field? Stored values stay in the database but stop being shown.')) return
+  if (!confirm(t('objectBuilder.removeThisFieldStored'))) return
   schema.value!.fields.splice(index, 1)
 }
 
@@ -283,13 +285,13 @@ watch(() => route.params.object, load, { immediate: true })
   <template v-if="schema">
     <div class="page-header">
       <div>
-        <div class="sub">Object Manager</div>
+        <div class="sub">{{ t('objectBuilder.objectManager') }}</div>
         <h1>{{ schema.labelPlural }}</h1>
         <div class="sub">{{ schema.apiName }}</div>
       </div>
       <div class="btn-row">
-        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}/layout`">Edit layout</router-link>
-        <button class="btn btn-primary" @click="save">Save object</button>
+        <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}/layout`">{{ t('objectBuilder.editLayout') }}</router-link>
+        <button class="btn btn-primary" @click="save">{{ t('objectBuilder.saveObject') }}</button>
       </div>
     </div>
 
@@ -297,22 +299,22 @@ watch(() => route.params.object, load, { immediate: true })
     <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
     <div class="card"><div class="card-body">
-      <div class="section-title">Properties</div>
+      <div class="section-title">{{ t('objectBuilder.properties') }}</div>
       <div class="grid cols-3">
         <div class="field">
-          <label for="object-label">Label</label>
+          <label for="object-label">{{ t('objectBuilder.label') }}</label>
           <input id="object-label" class="form-control" v-model="schema.label" />
         </div>
         <div class="field">
-          <label for="object-plural-label">Plural label</label>
+          <label for="object-plural-label">{{ t('objectBuilder.pluralLabel') }}</label>
           <input id="object-plural-label" class="form-control" v-model="schema.labelPlural" />
         </div>
         <div class="field">
           <label for="object-name-field">
-            Name field
+            {{ t('objectBuilder.nameField') }}
             <HelpTip
-              text="The field that titles a record everywhere it appears: list views, lookups, related lists and page headers. It can be a text, formula or auto-number field, but not a multi-select picklist."
-              label="Help for Name field"
+              :text="t('objectBuilder.theFieldThatTitles')"
+              :label="t('objectBuilder.helpForNameField')"
             />
           </label>
           <select id="object-name-field" class="form-select" v-model="schema.nameField">
@@ -321,100 +323,100 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div class="field">
           <label for="object-sharing-model">
-            Sharing model
+            {{ t('objectBuilder.sharingModel') }}
             <HelpTip
-              text="Who can see and edit records **someone else owns**. Private means only the owner; public read lets everyone look; public read/write lets everyone edit. Deleting is stricter everywhere: owners only, unless a profile grants Modify All. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
-              label="Help for Sharing model"
+              :text="t('objectBuilder.whoCanSeeAnd')"
+              :label="t('objectBuilder.helpForSharingModel')"
             />
           </label>
           <select id="object-sharing-model" class="form-select" v-model="schema.sharingModel">
-            <option value="private">Private (owner only)</option>
-            <option value="publicRead">Public read</option>
-            <option value="publicReadWrite">Public read/write</option>
+            <option value="private">{{ t('objectBuilder.privateOwnerOnly') }}</option>
+            <option value="publicRead">{{ t('objectBuilder.publicRead') }}</option>
+            <option value="publicReadWrite">{{ t('objectBuilder.publicReadWrite') }}</option>
           </select>
         </div>
         <div class="field">
           <label for="object-show-in-navigation">
-            Show in navigation
+            {{ t('objectBuilder.showInNavigation') }}
             <HelpTip
-              text="Turn this off for junction objects like Membership, which people reach through a related list rather than the left nav. Hidden objects still work everywhere else."
-              label="Help for Show in navigation"
+              :text="t('objectBuilder.turnThisOffFor')"
+              :label="t('objectBuilder.helpForShowIn')"
             />
           </label>
           <input id="object-show-in-navigation" class="form-check-input" v-model="schema.showInNavigation" type="checkbox" />
         </div>
         <div class="field">
           <label for="object-navigation-order">
-            Navigation order
+            {{ t('objectBuilder.navigationOrder') }}
             <HelpTip
-              text="Lower numbers sort first in the left nav. Leave it blank to sort last, alphabetically."
-              label="Help for Navigation order"
+              :text="t('objectBuilder.lowerNumbersSortFirst')"
+              :label="t('objectBuilder.helpForNavigationOrder')"
             />
           </label>
           <input id="object-navigation-order" class="form-control" v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
         <div class="field span-all">
-          <label for="object-description">Description</label>
+          <label for="object-description">{{ t('objectBuilder.description') }}</label>
           <input id="object-description" class="form-control" v-model="schema.description as string" />
         </div>
       </div>
     </div></div>
 
     <div class="card"><div class="card-body">
-      <div class="section-title">Fields</div>
+      <div class="section-title">{{ t('objectBuilder.fields') }}</div>
       <div class="table-wrap">
         <table class="table table-hover align-middle">
           <thead>
-            <tr><th>Label</th><th>API name</th><th>Type</th><th>Required</th><th>Indexed</th><th>Actions</th></tr>
+            <tr><th>{{ t('objectBuilder.label') }}</th><th>{{ t('objectBuilder.apiName') }}</th><th>{{ t('objectBuilder.type') }}</th><th>{{ t('objectBuilder.required') }}</th><th>{{ t('objectBuilder.indexed') }}</th><th>{{ t('objectBuilder.actions') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="(field, index) in schema.fields" :key="field.apiName">
               <td>
                 {{ field.label }}
-                <span v-if="field.encrypted" class="badge rounded-pill bg-body-secondary text-body-secondary" title="Encrypted: cannot be searched or filtered on">encrypted</span>
+                <span v-if="field.encrypted" class="badge rounded-pill bg-body-secondary text-body-secondary" :title="t('objectBuilder.encryptedCannotBeSearched')">{{ t('objectBuilder.encrypted') }}</span>
               </td>
               <td class="muted">{{ field.apiName }}</td>
               <td>
                 {{ field.type }}
                 <span v-if="field.referenceTo" class="badge rounded-pill bg-body-secondary text-body-secondary">→ {{ field.referenceTo }}</span>
-                <span v-if="field.rollup" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ field.rollup.function }} of {{ field.rollup.object }}</span>
+                <span v-if="field.rollup" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('objectBuilder.of', { function: field.rollup.function, object: field.rollup.object }) }}</span>
               </td>
-              <td>{{ field.required ? 'Yes' : '' }}</td>
+              <td>{{ field.required ? t('objectBuilder.yes') : '' }}</td>
               <td>
                 <span v-if="field.indexed || field.unique || field.type === 'reference' || field.type === 'autoNumber'">
-                  Yes
+                  {{ t('objectBuilder.yes') }}
                 </span>
               </td>
               <td class="right">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button class="btn btn-outline-secondary" @click="editField(index)">Edit</button>
-                  <button class="btn btn-outline-danger" @click="removeField(index)">Remove</button>
+                  <button class="btn btn-outline-secondary" @click="editField(index)">{{ t('objectBuilder.edit') }}</button>
+                  <button class="btn btn-outline-danger" @click="removeField(index)">{{ t('objectBuilder.remove') }}</button>
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">Add field</button></div>
+      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">{{ t('objectBuilder.addField') }}</button></div>
     </div></div>
 
     <div v-if="editingField" id="field-editor" class="card"><div class="card-body">
-      <div class="section-title">{{ editingIndex >= 0 ? 'Edit field' : 'New field' }}</div>
+      <div class="section-title">{{ editingIndex >= 0 ? t('objectBuilder.editField') : t('objectBuilder.newField') }}</div>
       <div class="grid cols-3">
         <div class="field">
-          <label for="object-api-name">API name</label>
+          <label for="object-api-name">{{ t('objectBuilder.apiName') }}</label>
           <input id="object-api-name" class="form-control" v-model="editingField.apiName" :disabled="editingIndex >= 0" />
         </div>
         <div class="field">
-          <label for="object-label-2">Label</label>
+          <label for="object-label-2">{{ t('objectBuilder.label') }}</label>
           <input id="object-label-2" class="form-control" v-model="editingField.label" @input="fieldLabelTouched = true" />
         </div>
         <div class="field">
           <label for="object-type">
-            Type
+            {{ t('objectBuilder.type') }}
             <HelpTip
-              text="A field's type is **permanent** once the field is saved, because stored values were written under its rules. To change type, add a new field and move the data. [Field types](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md)"
-              label="Help for Type"
+              :text="t('objectBuilder.aFieldsTypeIs')"
+              :label="t('objectBuilder.helpForType')"
             />
           </label>
           <select id="object-type" class="form-select" v-model="editingField.type" :disabled="editingIndex >= 0">
@@ -424,15 +426,15 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div class="grid cols-3">
         <div v-if="editingField.type !== 'rollup'" class="field">
-          <label for="object-required">Required</label>
+          <label for="object-required">{{ t('objectBuilder.required') }}</label>
           <input id="object-required" class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
         <div v-if="editingField.type !== 'repeat'" class="field">
           <label for="object-indexed">
-            Indexed
+            {{ t('objectBuilder.indexed') }}
             <HelpTip
-              :text="`Gives this field its own database index, so filtering and sorting on it stops scanning every record of the object. Costs a little on every write. Lookups, unique fields and auto-numbers are always indexed. [Indexing](${'https://github.com/clutchlabsapp/mission-flow/blob/main/docs'}/admin/fields.md)`"
-              label="Help for Indexed"
+              :text="t('objectBuilder.givesThisFieldIts', { value: 'https://github.com/clutchlabsapp/mission-flow/blob/main/docs' })"
+              :label="t('objectBuilder.helpForIndexed')"
             />
           </label>
           <input id="object-indexed"
@@ -442,24 +444,24 @@ watch(() => route.params.object, load, { immediate: true })
             :disabled="indexedImplicitly || editingField.encrypted"
             :checked="editingField.indexed || indexedImplicitly"
           />
-          <div v-if="indexedImplicitly" class="help">Always indexed for this field type</div>
+          <div v-if="indexedImplicitly" class="help">{{ t('objectBuilder.alwaysIndexedForThis') }}</div>
         </div>
         <div v-if="editingField.type !== 'repeat' && editingField.type !== 'rollup'" class="field">
           <label for="object-unique">
-            Unique
+            {{ t('objectBuilder.unique') }}
             <HelpTip
-              text="Refuses a save when another record already holds the same value. Blank values are always allowed, and formula fields cannot be unique."
-              label="Help for Unique"
+              :text="t('objectBuilder.refusesASaveWhen')"
+              :label="t('objectBuilder.helpForUnique')"
             />
           </label>
           <input id="object-unique" class="form-check-input" v-model="editingField.unique" type="checkbox" :disabled="editingField.encrypted" />
         </div>
         <div v-if="canEncrypt || editingField.encrypted" class="field">
           <label for="object-encrypted">
-            Encrypted
+            {{ t('objectBuilder.encrypted2') }}
             <HelpTip
-              text="Stores the value encrypted with the server's ENCRYPTION_KEY — in the record, its history and the event feed — so a copy of the database alone does not reveal it. People who can see the field read and edit it as usual. **It cannot be searched, filtered, sorted, grouped, totalled, indexed or kept unique.** [Encrypted fields](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#encrypted-fields)"
-              label="Help for Encrypted"
+              :text="t('objectBuilder.storesTheValueEncrypted')"
+              :label="t('objectBuilder.helpForEncrypted')"
             />
           </label>
           <input id="object-encrypted"
@@ -470,30 +472,30 @@ watch(() => route.params.object, load, { immediate: true })
             @change="setEncrypted(($event.target as HTMLInputElement).checked)"
           />
           <div v-if="!editingField.encrypted && encryption?.configured === false" class="help">
-            Set ENCRYPTION_KEY on the server (at least {{ encryption.minimumKeyLength }} characters) and restart to use this.
+            {{ t('objectBuilder.setEncryptionKeyOn', { minimumKeyLength: encryption.minimumKeyLength }) }}
           </div>
         </div>
         <div class="field">
           <label for="object-help-text">
-            Help text
+            {{ t('objectBuilder.helpText') }}
             <HelpTip
-              text="Shown to users as a **?** tooltip beside this field, on both the edit form and the detail page. Links are supported: write them as `[label](https://example.org)`."
-              label="Help for Help text"
+              :text="t('objectBuilder.shownToUsersAs')"
+              :label="t('objectBuilder.helpForHelpText')"
             />
           </label>
           <input id="object-help-text" class="form-control" v-model="editingField.helpText as string" />
         </div>
         <FieldInput
           v-if="hasDefault && (!isPicklist || editingField.picklistValues?.length)"
-          :field="{ ...editingField, label: 'Default value', required: false, helpText: 'What a new record starts with in this field, until someone changes it. Records already saved keep their values.' }"
+          :field="{ ...editingField, label: t('objectBuilder.defaultValue'), required: false, helpText: t('objectBuilder.whatANewRecord') }"
           v-model="editingField.defaultValue"
         />
         <div v-if="editingField.type !== 'formula'" class="field">
           <label for="object-track-history">
-            Track history
+            {{ t('objectBuilder.trackHistory') }}
             <HelpTip
-              text="Keeps every change to this field — old value, new value, who and when — on the record's History list, permanently. On by default: untracked history cannot be recovered later. Turn it off for fields that change constantly and nobody audits."
-              label="Help for Track history"
+              :text="t('objectBuilder.keepsEveryChangeTo')"
+              :label="t('objectBuilder.helpForTrackHistory')"
             />
           </label>
           <input id="object-track-history"
@@ -506,86 +508,83 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
 
       <div v-if="editingField.encrypted" class="alert alert-warning">
-        <strong>Encrypted fields cannot be searched or filtered on.</strong>
-        They are left out of search, view filters, sorting, grouping and totals.
+        <T k="objectBuilder.theyAreLeftOut"><template #bold><strong>{{ t('objectBuilder.encryptedFieldsCannotBe') }}</strong></template></T>
         <template v-if="editingIndex >= 0 && !originalEncrypted">
-          Saving the object encrypts the values already stored.
+          {{ t('objectBuilder.savingTheObjectEncrypts') }}
         </template>
-        Keep a copy of ENCRYPTION_KEY: without it these values cannot be read.
+        {{ t('objectBuilder.keepACopyOf') }}
       </div>
       <div v-else-if="editingIndex >= 0 && originalEncrypted" class="alert alert-warning">
-        Saving the object decrypts this field's stored values, so they become searchable and filterable again.
+        {{ t('objectBuilder.savingTheObjectDecrypts') }}
       </div>
 
       <div v-if="editingField.type === 'reference'" class="grid cols-3">
         <div class="field">
-          <label for="object-references">References</label>
+          <label for="object-references">{{ t('objectBuilder.references') }}</label>
           <select id="object-references" class="form-select" v-model="editingField.referenceTo as string">
             <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
           </select>
         </div>
         <div class="field">
           <label for="object-on-parent-delete">
-            On parent delete
+            {{ t('objectBuilder.onParentDelete') }}
             <HelpTip
-              text="What happens to **this** record when the record it points at is deleted. Clear the lookup keeps this record; delete these records suits junctions like Membership; block the delete protects history like Transactions. [Relationships](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/relationships.md)"
-              label="Help for On parent delete"
+              :text="t('objectBuilder.whatHappensToThis')"
+              :label="t('objectBuilder.helpForOnParent')"
             />
           </label>
           <select id="object-on-parent-delete" class="form-select" v-model="editingField.deleteConstraint as string">
-            <option value="setNull">Clear the lookup</option>
-            <option value="cascade">Delete these records</option>
-            <option value="restrict">Block the delete</option>
+            <option value="setNull">{{ t('objectBuilder.clearTheLookup') }}</option>
+            <option value="cascade">{{ t('objectBuilder.deleteTheseRecords') }}</option>
+            <option value="restrict">{{ t('objectBuilder.blockTheDelete') }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="object-relationship-name">Relationship name</label>
+          <label for="object-relationship-name">{{ t('objectBuilder.relationshipName') }}</label>
           <input id="object-relationship-name" class="form-control" v-model="editingField.relationshipName as string" />
         </div>
       </div>
 
       <div v-if="editingField.type === 'formula'" class="field">
         <label for="object-formula">
-          Formula
+          {{ t('objectBuilder.formula') }}
           <HelpTip
-            text="Calculated when the record is read, never stored. It can use any field on this record, and read through lookups with a dot: `primaryGroup.name`. Formula fields cannot be required, unique, or sorted in list views. [Every function, with examples](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md#functions)"
-            label="Help for Formula"
+            :text="t('objectBuilder.calculatedWhenTheRecord')"
+            :label="t('objectBuilder.helpForFormula')"
           />
         </label>
-        <input id="object-formula" class="form-control" v-model="editingField.formula as string" placeholder='TRIM(firstName & " " & lastName)' />
+        <input id="object-formula" class="form-control" v-model="editingField.formula as string" :placeholder="t('objectBuilder.trimFirstnameLastname')" />
         <div class="btn-row" style="margin-top: 8px">
-          <button class="btn btn-outline-secondary" type="button" @click="checkFormula">Check syntax</button>
+          <button class="btn btn-outline-secondary" type="button" @click="checkFormula">{{ t('objectBuilder.checkSyntax') }}</button>
           <span
             v-if="formulaCheck"
             class="help"
             :style="{ color: formulaCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }"
           >
-            {{ formulaCheck.valid ? 'Expression is valid' : formulaCheck.error }}
+            {{ formulaCheck.valid ? t('objectBuilder.expressionIsValid') : formulaCheck.error }}
           </span>
         </div>
         <div class="help">
-          Fields on this record: {{ existingFieldNames.join(', ') }}.
-          Read through a lookup with a dot, e.g. <code>{{ lookupExample }}</code>.
+          <T k="objectBuilder.fieldsOnThisRecord" :args="{ existingFieldNames: existingFieldNames.join(', ') }"><template #code><code>{{ lookupExample }}</code></template></T>
         </div>
       </div>
 
       <div v-if="editingField.type === 'rollup' && editingField.rollup">
         <RollupEditor v-model="editingField.rollup" :parent="schema" />
         <div v-if="savedRollup" class="btn-row">
-          <button class="btn btn-outline-secondary" type="button" @click="recalculate">Recalculate</button>
-          <span class="help">Recounts this field for every record, in case a value looks wrong.</span>
+          <button class="btn btn-outline-secondary" type="button" @click="recalculate">{{ t('objectBuilder.recalculate') }}</button>
+          <span class="help">{{ t('objectBuilder.recountsThisFieldFor') }}</span>
         </div>
       </div>
 
       <div v-if="editingField.type === 'repeat'">
-        <div class="section-title">Fields in each row</div>
+        <div class="section-title">{{ t('objectBuilder.fieldsInEachRow') }}</div>
         <p class="help">
-          Each row of this section holds one value for each of these fields — for example a name and an age for
-          each child. Rows are kept inside the record, so they cannot be filtered, sorted or totalled.
+          {{ t('objectBuilder.eachRowOfThis') }}
         </p>
         <div v-for="(column, index) in editingField.fields ?? []" :key="index" class="toolbar" style="flex-wrap: wrap">
           <input class="form-control" v-model="column.apiName" placeholder="apiName" style="max-width: 150px" />
-          <input class="form-control" v-model="column.label" placeholder="Label" style="max-width: 180px" />
+          <input class="form-control" v-model="column.label" :placeholder="t('objectBuilder.label')" style="max-width: 180px" />
           <select class="form-select" v-model="column.type" style="max-width: 150px">
             <option v-for="type in columnTypes" :key="type" :value="type">{{ type }}</option>
           </select>
@@ -593,122 +592,122 @@ watch(() => route.params.object, load, { immediate: true })
             v-if="column.type === 'picklist' || column.type === 'multipicklist'"
             class="form-control"
             :value="columnChoices(column)"
-            placeholder="Choices, separated by commas"
+            :placeholder="t('objectBuilder.choicesSeparatedByCommas')"
             style="max-width: 240px"
             @change="setColumnChoices(column, ($event.target as HTMLInputElement).value)"
           />
-          <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> required</label>
-          <button class="btn btn-outline-secondary" @click="editingField.fields!.splice(index, 1)">Remove</button>
+          <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> {{ t('objectBuilder.required2') }}</label>
+          <button class="btn btn-outline-secondary" @click="editingField.fields!.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
         </div>
         <div class="toolbar">
-          <button class="btn btn-outline-secondary" @click="addColumn">Add field</button>
+          <button class="btn btn-outline-secondary" @click="addColumn">{{ t('objectBuilder.addField') }}</button>
           <label style="margin: 0">
-            At most
+            {{ t('objectBuilder.atMost') }}
             <input class="form-control d-inline-block" v-model.number="editingField.maxRows" type="number" min="1" max="200" style="width: 90px" />
-            rows
+            {{ t('objectBuilder.rows') }}
           </label>
         </div>
       </div>
 
       <div v-if="isPicklist">
-        <div class="section-title">Picklist values</div>
+        <div class="section-title">{{ t('objectBuilder.picklistValues') }}</div>
         <div v-for="(option, index) in editingField.picklistValues ?? []" :key="index" class="toolbar">
-          <input class="form-control" v-model="option.value" placeholder="value" style="max-width: 180px" />
-          <input class="form-control" v-model="option.label" placeholder="Label" style="max-width: 220px" />
-          <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> active</label>
-          <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">Remove</button>
+          <input class="form-control" v-model="option.value" :placeholder="t('objectBuilder.value')" style="max-width: 180px" />
+          <input class="form-control" v-model="option.label" :placeholder="t('objectBuilder.label')" style="max-width: 220px" />
+          <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> {{ t('objectBuilder.active') }}</label>
+          <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
         </div>
-        <button class="btn btn-outline-secondary" @click="addPicklistValue">Add value</button>
+        <button class="btn btn-outline-secondary" @click="addPicklistValue">{{ t('objectBuilder.addValue') }}</button>
       </div>
 
       <div class="btn-row" style="margin-top: 14px">
         <button class="btn btn-primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
-          Apply
+          {{ t('objectBuilder.apply') }}
         </button>
-        <button class="btn btn-outline-secondary" @click="editingField = null">Cancel</button>
-        <span class="muted">Applying edits the draft; press Save object to persist.</span>
+        <button class="btn btn-outline-secondary" @click="editingField = null">{{ t('objectBuilder.cancel') }}</button>
+        <span class="muted">{{ t('objectBuilder.applyingEditsTheDraft') }}</span>
       </div>
     </div></div>
 
     <div id="validation-rules" class="card"><div class="card-body">
-      <div class="section-title">Validation rules</div>
+      <div class="section-title">{{ t('objectBuilder.validationRules') }}</div>
       <div class="table-wrap">
         <table v-if="schema.validationRules.length" class="table table-hover align-middle">
           <thead>
-            <tr><th>Rule</th><th>Condition</th><th>Message</th><th>Active</th><th>Actions</th></tr>
+            <tr><th>{{ t('objectBuilder.rule') }}</th><th>{{ t('objectBuilder.condition') }}</th><th>{{ t('objectBuilder.message') }}</th><th>{{ t('objectBuilder.active2') }}</th><th>{{ t('objectBuilder.actions') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
               <td>{{ rule.label }}</td>
               <td><code>{{ rule.condition }}</code></td>
               <td>{{ rule.errorMessage }}</td>
-              <td>{{ rule.active ? 'Yes' : 'No' }}</td>
+              <td>{{ rule.active ? t('objectBuilder.yes') : t('objectBuilder.no') }}</td>
               <td class="right">
                 <div class="btn-row" style="justify-content: flex-end">
-                  <button class="btn btn-outline-secondary" @click="editRule(index)">Edit</button>
-                  <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">Remove</button>
+                  <button class="btn btn-outline-secondary" @click="editRule(index)">{{ t('objectBuilder.edit') }}</button>
+                  <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
-        <div v-else class="empty">No validation rules.</div>
+        <div v-else class="empty">{{ t('objectBuilder.noValidationRules') }}</div>
       </div>
-      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newRule">Add rule</button></div>
+      <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newRule">{{ t('objectBuilder.addRule') }}</button></div>
     </div></div>
 
     <div v-if="editingRule" class="card"><div class="card-body">
-      <div class="section-title">{{ ruleIndex >= 0 ? 'Edit rule' : 'New rule' }}</div>
+      <div class="section-title">{{ ruleIndex >= 0 ? t('objectBuilder.editRule') : t('objectBuilder.newRule') }}</div>
       <div class="grid cols-2">
         <div class="field">
-          <label for="object-api-name-2">API name</label>
+          <label for="object-api-name-2">{{ t('objectBuilder.apiName') }}</label>
           <input id="object-api-name-2" class="form-control" v-model="editingRule.apiName" />
         </div>
         <div class="field">
-          <label for="object-label-3">Label</label>
+          <label for="object-label-3">{{ t('objectBuilder.label') }}</label>
           <input id="object-label-3" class="form-control" v-model="editingRule.label" @input="ruleLabelTouched = true" />
         </div>
       </div>
       <div class="field">
         <label for="object-condition-the-save-is-blocked-when-this-is-true">
-          Condition — the save is blocked when this is true
+          {{ t('objectBuilder.conditionTheSaveIs') }}
           <HelpTip
-            text="Describe the **problem**, not the valid state: `amount &lt;= 0` blocks zero and negative amounts. Guard against blanks, since `ISBLANK` treats null and empty text alike. A rule can read through lookups, `initiative.status`, whoever is saving. Use Check syntax before saving. [Validation rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/validation-rules.md)"
-            label="Help for Condition"
+            :text="t('objectBuilder.describeTheProblemNot')"
+            :label="t('objectBuilder.helpForCondition')"
           />
         </label>
-        <input id="object-condition-the-save-is-blocked-when-this-is-true" class="form-control" v-model="editingRule.condition" placeholder='amount <= 0' />
+        <input id="object-condition-the-save-is-blocked-when-this-is-true" class="form-control" v-model="editingRule.condition" placeholder="amount <= 0" />
         <div v-if="ruleCheck" class="help" :style="{ color: ruleCheck.valid ? 'var(--brand-dark)' : 'var(--danger)' }">
-          {{ ruleCheck.valid ? 'Expression is valid' : ruleCheck.error }}
+          {{ ruleCheck.valid ? t('objectBuilder.expressionIsValid') : ruleCheck.error }}
         </div>
       </div>
       <div class="grid cols-2">
         <div class="field">
-          <label for="object-error-message">Error message</label>
+          <label for="object-error-message">{{ t('objectBuilder.errorMessage') }}</label>
           <input id="object-error-message" class="form-control" v-model="editingRule.errorMessage" />
         </div>
         <div class="field">
           <label for="object-show-error-on-field">
-            Show error on field
+            {{ t('objectBuilder.showErrorOnField') }}
             <HelpTip
-              text="Attaches the message to one field so the form highlights it. Leave it on Whole record for a rule that spans several fields."
-              label="Help for Show error on field"
+              :text="t('objectBuilder.attachesTheMessageTo')"
+              :label="t('objectBuilder.helpForShowError')"
             />
           </label>
           <select id="object-show-error-on-field" class="form-select" v-model="editingRule.errorField as string">
-            <option :value="null">Whole record</option>
+            <option :value="null">{{ t('objectBuilder.wholeRecord') }}</option>
             <option v-for="field in schema.fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
           </select>
         </div>
       </div>
       <div class="field">
-        <label for="object-active">Active</label>
+        <label for="object-active">{{ t('objectBuilder.active2') }}</label>
         <input id="object-active" class="form-check-input" v-model="editingRule.active" type="checkbox" />
       </div>
       <div class="btn-row">
-        <button class="btn btn-outline-secondary" @click="checkCondition">Check syntax</button>
-        <button class="btn btn-primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">Apply</button>
-        <button class="btn btn-outline-secondary" @click="editingRule = null">Cancel</button>
+        <button class="btn btn-outline-secondary" @click="checkCondition">{{ t('objectBuilder.checkSyntax') }}</button>
+        <button class="btn btn-primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">{{ t('objectBuilder.apply') }}</button>
+        <button class="btn btn-outline-secondary" @click="editingRule = null">{{ t('objectBuilder.cancel') }}</button>
       </div>
     </div></div>
 

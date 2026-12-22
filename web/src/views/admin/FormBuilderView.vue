@@ -16,6 +16,8 @@ import {
   ENCRYPTABLE, type AccessRule, type EncryptionStatus, type FieldDef, type FieldType, type FormColumn, type FormDefinition, type FormQuestion,
   type FormSummary, type LookupChoices, type PaymentPlugin,
 } from '../../types'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -74,10 +76,10 @@ const { markSaved } = useUnsavedGuard(() => ({
  *  kind of value it gives. */
 const ruleFields = computed<FieldDef[]>(() => [
   {
-    apiName: 'status', label: 'Status', type: 'picklist',
+    apiName: 'status', label: t('formBuilder.status2'), type: 'picklist',
     picklistValues: definition.value.statuses.filter((v) => v.trim()).map((v) => ({ value: v, label: v, active: true })),
   } as FieldDef,
-  { apiName: 'submittedAt', label: 'Submitted', type: 'datetime' } as FieldDef,
+  { apiName: 'submittedAt', label: t('formBuilder.submitted'), type: 'datetime' } as FieldDef,
   ...definition.value.sections.flatMap((s) => s.fields)
     .filter((q) => q.type !== 'repeat' && q.apiName)
     .map((q) => ({
@@ -91,44 +93,44 @@ const namesOf = (d: FormDefinition) =>
   new Set(d.sections.flatMap((s) => s.fields.flatMap((q) => [q.apiName, ...(q.fields ?? []).map((c) => `${q.apiName}.${c.apiName}`)])))
 
 function blankDefinition(): FormDefinition {
-  return { title: '', sections: [{ label: '', fields: [] }], statuses: ['New', 'In review', 'Done'] }
+  return { title: '', sections: [{ label: '', fields: [] }], statuses: [t('formBuilder.new'), t('formBuilder.inReview'), t('formBuilder.done')] }
 }
 
 const questionTypes: { value: FieldType; label: string }[] = [
-  { value: 'text', label: 'Short answer' },
-  { value: 'textarea', label: 'Paragraph' },
-  { value: 'email', label: 'Email' },
-  { value: 'phone', label: 'Phone' },
-  { value: 'url', label: 'Web address' },
-  { value: 'number', label: 'Number' },
-  { value: 'currency', label: 'Amount of money' },
-  { value: 'percent', label: 'Percent' },
-  { value: 'checkbox', label: 'Tick box' },
-  { value: 'date', label: 'Date' },
-  { value: 'datetime', label: 'Date and time' },
-  { value: 'picklist', label: 'Pick one' },
-  { value: 'multipicklist', label: 'Pick several' },
-  { value: 'repeat', label: 'Repeating rows' },
-  { value: 'formula', label: 'Calculated' },
-  { value: 'reference', label: 'Record lookup' },
+  { value: 'text', label: t('formBuilder.shortAnswer') },
+  { value: 'textarea', label: t('formBuilder.paragraph') },
+  { value: 'email', label: t('formBuilder.email') },
+  { value: 'phone', label: t('formBuilder.phone') },
+  { value: 'url', label: t('formBuilder.webAddress') },
+  { value: 'number', label: t('formBuilder.number') },
+  { value: 'currency', label: t('formBuilder.amountOfMoney') },
+  { value: 'percent', label: t('formBuilder.percent') },
+  { value: 'checkbox', label: t('formBuilder.tickBox') },
+  { value: 'date', label: t('formBuilder.date') },
+  { value: 'datetime', label: t('formBuilder.dateAndTime') },
+  { value: 'picklist', label: t('formBuilder.pickOne') },
+  { value: 'multipicklist', label: t('formBuilder.pickSeveral') },
+  { value: 'repeat', label: t('formBuilder.repeatingRows') },
+  { value: 'formula', label: t('formBuilder.calculated') },
+  { value: 'reference', label: t('formBuilder.recordLookup') },
 ]
 const columnTypes = questionTypes.filter((t) => t.value !== 'repeat')
 
 /** What a calculation's answer is shown as. */
 const resultTypes: { value: FieldType; label: string }[] = [
-  { value: 'number', label: 'Number' },
-  { value: 'currency', label: 'Amount of money' },
-  { value: 'percent', label: 'Percent' },
-  { value: 'text', label: 'Text' },
-  { value: 'checkbox', label: 'Yes or no' },
-  { value: 'date', label: 'Date' },
+  { value: 'number', label: t('formBuilder.number') },
+  { value: 'currency', label: t('formBuilder.amountOfMoney') },
+  { value: 'percent', label: t('formBuilder.percent') },
+  { value: 'text', label: t('formBuilder.text') },
+  { value: 'checkbox', label: t('formBuilder.yesOrNo') },
+  { value: 'date', label: t('formBuilder.date') },
 ]
 
 /** The answers a lookup's rules can compare with: the row's other fields
  *  for a lookup in rows, and the form's other questions that hold one value. */
 function answersFor(q: FormQuestion, column?: FormColumn) {
   const row = column ? (q.fields ?? []).filter((c) => c !== column && c.apiName)
-    .map((c) => ({ value: `$Row.${c.apiName}`, label: `This row's ${c.label || c.apiName}` })) : []
+    .map((c) => ({ value: `$Row.${c.apiName}`, label: t('formBuilder.thisRows', { apiName: c.label || c.apiName }) })) : []
   const form = questions.value.filter((o) => o !== q && o.type !== 'repeat' && o.apiName)
     .map((o) => ({ value: `$Form.${o.apiName}`, label: o.label || o.apiName }))
   return [...row, ...form]
@@ -152,8 +154,8 @@ const confirming = computed({
       ? {
           accountId: emailAccounts.value.length === 1 ? emailAccounts.value[0].id : '',
           toQuestion: emailQuestions.value.length === 1 ? emailQuestions.value[0].apiName : '',
-          subject: 'We received your entry',
-          body: 'Thank you. We have received your entry.',
+          subject: t('formBuilder.weReceivedYourEntry'),
+          body: t('formBuilder.thankYouWeHave'),
         }
       : undefined
   },
@@ -222,7 +224,7 @@ async function load() {
 }
 
 function addQuestion(sectionIndex: number) {
-  const label = `Question ${questions.value.length + 1}`
+  const label = t('formBuilder.question2', { questions: questions.value.length + 1 })
   const question: FormQuestion = {
     apiName: apiNameFromLabel(label, questions.value.map((q) => q.apiName)),
     label, type: 'text', required: false,
@@ -374,20 +376,20 @@ watch(() => route.params.id, () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ isNew ? 'New Form' : name || 'Edit Form' }}</h1>
+      <h1>{{ isNew ? t('formBuilder.newForm') : name || t('formBuilder.editForm') }}</h1>
       <div v-if="!isNew" class="sub btn-row">
-        <a :href="`/f/${slug}`" target="_blank" rel="noopener">Open the form</a>
-        <router-link :to="`/entries/${route.params.id}`">{{ entries }} {{ entries === 1 ? 'entry' : 'entries' }}</router-link>
+        <a :href="`/f/${slug}`" target="_blank" rel="noopener">{{ t('formBuilder.openTheForm') }}</a>
+        <router-link :to="`/entries/${route.params.id}`">{{ t('formBuilder.countEntries', { count: entries }) }}</router-link>
       </div>
     </div>
     <div class="btn-row">
-      <router-link class="btn btn-outline-secondary" to="/admin/forms">Back to forms</router-link>
-      <button class="btn btn-primary" :disabled="!name || !slug" @click="save">Save</button>
+      <router-link class="btn btn-outline-secondary" to="/admin/forms">{{ t('formBuilder.backToForms') }}</router-link>
+      <button class="btn btn-primary" :disabled="!name || !slug" @click="save">{{ t('formBuilder.save') }}</button>
     </div>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
-  <div v-else-if="saved" class="alert alert-success">Saved.</div>
+  <div v-else-if="saved" class="alert alert-success">{{ t('formBuilder.saved') }}</div>
 
   <!-- On a wide screen the preview sits beside the editor and stays in view;
        otherwise it follows it. -->
@@ -395,106 +397,106 @@ watch(() => route.params.id, () => {
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label for="form-name">Name <span class="req">*</span></label>
+        <label for="form-name">{{ t('formBuilder.name') }} <span class="req">*</span></label>
         <input id="form-name" class="form-control" v-model="name" type="text" maxlength="80" />
       </div>
       <div class="field">
         <label for="form-slug">
-          Link <span class="req">*</span>
-          <HelpTip text="The form is at /f/ followed by this. Lowercase letters, numbers and dashes. Changing it breaks links already shared." label="Help for the link" />
+          {{ t('formBuilder.link') }} <span class="req">*</span>
+          <HelpTip :text="t('formBuilder.theFormIsAt')" :label="t('formBuilder.helpForTheLink')" />
         </label>
         <input id="form-slug" class="form-control" v-model="slug" type="text" maxlength="60" @input="slugTouched = true" />
       </div>
     </div>
     <label class="check">
       <input class="form-check-input" type="checkbox" v-model="isActive" />
-      Open: taking entries
+      {{ t('formBuilder.openTakingEntries') }}
     </label>
   </div></div>
 
   <div v-if="!isNew" class="card"><div class="card-body">
-    <div class="section-title">Put it on another site</div>
-    <p class="muted embed-intro">Paste this into any web page where the form should appear.</p>
+    <div class="section-title">{{ t('formBuilder.putItOnAnother') }}</div>
+    <p class="muted embed-intro">{{ t('formBuilder.pasteThisIntoAny') }}</p>
     <div class="embed-looks">
       <label class="check">
         <input class="form-check-input" type="radio" name="embed-look" value="app" v-model="embedLook" />
-        MissionFlow's look
-        <HelpTip text="The form keeps the styling it has here, sealed off from the site's, so neither changes the other." label="Help for MissionFlow's look" />
+        {{ t('formBuilder.missionflowsLook') }}
+        <HelpTip :text="t('formBuilder.theFormKeepsThe')" :label="t('formBuilder.helpForMissionflowsLook')" />
       </label>
       <label class="check">
         <input class="form-check-input" type="radio" name="embed-look" value="page" v-model="embedLook" />
-        The site's own look
-        <HelpTip text="The form brings no fonts or colours of its own, so the site's styles apply. Its inputs and buttons carry Bootstrap's class names (`form-control`, `btn`, `btn-primary`), so a site built on Bootstrap styles it with no extra work." label="Help for the site's own look" />
+        {{ t('formBuilder.theSitesOwnLook') }}
+        <HelpTip :text="t('formBuilder.theFormBringsNo')" :label="t('formBuilder.helpForTheSites')" />
       </label>
     </div>
-    <textarea class="form-control mono embed-code" readonly rows="2" :value="embedCode" aria-label="Code to put the form on another site" @focus="($event.target as HTMLTextAreaElement).select()" />
-    <button class="btn btn-outline-secondary btn-sm" type="button" @click="copyEmbed">{{ embedCopied ? 'Copied' : 'Copy the code' }}</button>
+    <textarea class="form-control mono embed-code" readonly rows="2" :value="embedCode" :aria-label="t('formBuilder.codeToPutThe')" @focus="($event.target as HTMLTextAreaElement).select()" />
+    <button class="btn btn-outline-secondary btn-sm" type="button" @click="copyEmbed">{{ embedCopied ? t('formBuilder.copied') : t('formBuilder.copyTheCode') }}</button>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <div class="section-title">What people see</div>
+    <div class="section-title">{{ t('formBuilder.whatPeopleSee') }}</div>
     <div class="field">
-      <label for="form-title">Title <span class="req">*</span></label>
+      <label for="form-title">{{ t('formBuilder.title') }} <span class="req">*</span></label>
       <input id="form-title" class="form-control" v-model="definition.title" type="text" />
     </div>
     <div class="field">
-      <label for="form-description">Introduction</label>
+      <label for="form-description">{{ t('formBuilder.introduction') }}</label>
       <textarea id="form-description" class="form-control" v-model="definition.description" rows="2" />
     </div>
     <div class="grid cols-2">
       <div class="field">
-        <label for="form-submit">Button wording</label>
-        <input id="form-submit" class="form-control" v-model="definition.submitLabel" type="text" placeholder="Submit" />
+        <label for="form-submit">{{ t('formBuilder.buttonWording') }}</label>
+        <input id="form-submit" class="form-control" v-model="definition.submitLabel" type="text" :placeholder="t('formBuilder.submit')" />
       </div>
       <div class="field">
-        <label for="form-thanks">Message after sending</label>
-        <input id="form-thanks" class="form-control" v-model="definition.successMessage" type="text" placeholder="Thank you. Your entry has been received." />
+        <label for="form-thanks">{{ t('formBuilder.messageAfterSending') }}</label>
+        <input id="form-thanks" class="form-control" v-model="definition.successMessage" type="text" :placeholder="t('formBuilder.thankYouYourEntry')" />
       </div>
     </div>
   </div></div>
 
   <div v-for="(section, s) in definition.sections" :key="s" class="card"><div class="card-body">
     <div class="section-head">
-      <input class="form-control" v-model="section.label" type="text" placeholder="Section heading (optional)" aria-label="Section heading" />
-      <button class="btn btn-outline-danger" :disabled="definition.sections.length === 1" @click="definition.sections.splice(s, 1)">Remove section</button>
+      <input class="form-control" v-model="section.label" type="text" :placeholder="t('formBuilder.sectionHeadingOptional')" :aria-label="t('formBuilder.sectionHeading')" />
+      <button class="btn btn-outline-danger" :disabled="definition.sections.length === 1" @click="definition.sections.splice(s, 1)">{{ t('formBuilder.removeSection') }}</button>
     </div>
 
     <div v-for="(q, i) in section.fields" :key="i" class="question">
       <div class="grid cols-3">
         <div class="field">
-          <label :for="qid(s, i, 'label')">Question</label>
+          <label :for="qid(s, i, 'label')">{{ t('formBuilder.question') }}</label>
           <input :id="qid(s, i, 'label')" class="form-control" v-model="q.label" type="text" @input="renamed(q)" />
         </div>
         <div class="field">
-          <label :for="qid(s, i, 'type')">Kind of answer</label>
+          <label :for="qid(s, i, 'type')">{{ t('formBuilder.kindOfAnswer') }}</label>
           <select :id="qid(s, i, 'type')" class="form-select" v-model="q.type" :disabled="savedNames.has(q.apiName) && entries > 0" @change="changedType(q)">
             <option v-for="t in questionTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
         </div>
         <div class="field">
           <label :for="qid(s, i, 'name')">
-            Name
-            <HelpTip text="What conditions call this answer, and what it is stored under. Fixed once saved, so entries already in keep their answers." label="Help for the name" />
+            {{ t('formBuilder.name') }}
+            <HelpTip :text="t('formBuilder.whatConditionsCallThis')" :label="t('formBuilder.helpForTheName')" />
           </label>
           <input :id="qid(s, i, 'name')" class="form-control mono" v-model="q.apiName" type="text" :disabled="savedNames.has(q.apiName)" @input="nameTyped(q)" />
         </div>
         <div class="field">
-          <label :for="qid(s, i, 'help')">Help text</label>
+          <label :for="qid(s, i, 'help')">{{ t('formBuilder.helpText') }}</label>
           <input :id="qid(s, i, 'help')" class="form-control" v-model="q.helpText" type="text" />
         </div>
         <template v-if="q.type === 'formula'">
           <div class="field" style="grid-column: span 2">
             <label :for="qid(s, i, 'formula')">
-              Work it out as
+              {{ t('formBuilder.workItOutAs') }}
               <HelpTip
-                text="A formula over the other answers, by their names: `qty * price`, `SUM(items.amount)` to total a column of repeating rows, `COUNT(items)` for how many rows, or `IF(member, 0, 25)`. It can read calculations above it, and what a lookup lets formulas read of its picked record, as `customer.discount`. [Every function, with examples](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/formulas.md#functions)"
-                label="Help for calculations"
+                :text="t('formBuilder.aFormulaOverThe')"
+                :label="t('formBuilder.helpForCalculations')"
               />
             </label>
-            <input :id="qid(s, i, 'formula')" class="form-control mono" v-model="q.formula" type="text" placeholder="SUM(items.amount)" />
+            <input :id="qid(s, i, 'formula')" class="form-control mono" v-model="q.formula" type="text" :placeholder="t('formBuilder.sumItemsAmount')" />
           </div>
           <div class="field">
-            <label :for="qid(s, i, 'result')">Shown as</label>
+            <label :for="qid(s, i, 'result')">{{ t('formBuilder.shownAs') }}</label>
             <select :id="qid(s, i, 'result')" class="form-select" v-model="q.formulaReturnType">
               <option v-for="t in resultTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
             </select>
@@ -505,7 +507,7 @@ watch(() => route.params.id, () => {
           :locked="savedNames.has(q.apiName) && entries > 0"
         />
         <div v-if="q.type === 'picklist' || q.type === 'multipicklist'" class="field span-all">
-          <label :for="qid(s, i, 'choices')">Choices, separated by commas</label>
+          <label :for="qid(s, i, 'choices')">{{ t('formBuilder.choicesSeparatedByCommas') }}</label>
           <input :id="qid(s, i, 'choices')" class="form-control" :value="choices(q)" type="text" @change="setChoices(q, ($event.target as HTMLInputElement).value)" />
         </div>
       </div>
@@ -513,33 +515,33 @@ watch(() => route.params.id, () => {
       <FieldRulesEditor :field="q" :id-prefix="qid(s, i, 'rules')" :encryption="encryption" class="question-rules" />
 
       <div v-if="q.type === 'repeat'" class="columns">
-        <div class="muted">Each row asks, or works out from the row:</div>
+        <div class="muted">{{ t('formBuilder.eachRowAsksOr') }}</div>
         <div v-for="(c, ci) in q.fields" :key="ci" class="column">
         <div class="column-row">
-          <input class="form-control" v-model="c.label" type="text" placeholder="Label" aria-label="Row field label" @input="renamedColumn(q, c)" />
+          <input class="form-control" v-model="c.label" type="text" :placeholder="t('formBuilder.label')" :aria-label="t('formBuilder.rowFieldLabel')" @input="renamedColumn(q, c)" />
           <input
-            class="form-control mono" v-model="c.apiName" type="text" placeholder="name" aria-label="Row field name"
-            title="What formulas call this field, and what it is stored under. Fixed once saved."
+            class="form-control mono" v-model="c.apiName" type="text" :placeholder="t('formBuilder.name2')" :aria-label="t('formBuilder.rowFieldName')"
+            :title="t('formBuilder.whatFormulasCallThis')"
             :disabled="savedNames.has(`${q.apiName}.${c.apiName}`)" @input="nameTyped(c)"
           />
-          <select class="form-select" v-model="c.type" aria-label="Row field kind" @change="changedType(c)">
+          <select class="form-select" v-model="c.type" :aria-label="t('formBuilder.rowFieldKind')" @change="changedType(c)">
             <option v-for="t in columnTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
           <input
             v-if="c.type === 'picklist' || c.type === 'multipicklist'"
-            class="form-control" :value="choices(c)" type="text" placeholder="Choices, comma-separated" aria-label="Choices"
+            class="form-control" :value="choices(c)" type="text" :placeholder="t('formBuilder.choicesCommaSeparated')" :aria-label="t('formBuilder.choices')"
             @change="setChoices(c, ($event.target as HTMLInputElement).value)"
           />
           <input
             v-else-if="c.type === 'formula'"
-            class="form-control mono" v-model="c.formula" type="text" placeholder="qty * price" aria-label="Work it out as"
+            class="form-control mono" v-model="c.formula" type="text" placeholder="qty * price" :aria-label="t('formBuilder.workItOutAs')"
           />
           <span v-else></span>
-          <select v-if="c.type === 'formula'" class="form-select" v-model="c.formulaReturnType" aria-label="Shown as">
+          <select v-if="c.type === 'formula'" class="form-select" v-model="c.formulaReturnType" :aria-label="t('formBuilder.shownAs')">
             <option v-for="t in resultTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
           <span v-else></span>
-          <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">Remove</button>
+          <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">{{ t('formBuilder.remove') }}</button>
         </div>
         <LookupEditor
           v-if="c.type === 'reference'" :field="c" :id-prefix="qid(s, i, `c${ci}-lookup`)" :answers="answersFor(q, c)"
@@ -548,164 +550,162 @@ watch(() => route.params.id, () => {
         <FieldRulesEditor :field="c" :id-prefix="qid(s, i, `c${ci}`)" :encryption="encryption" in-row />
         </div>
         <div class="btn-row">
-          <button class="btn btn-outline-secondary" @click="addColumn(q)">Add to each row</button>
+          <button class="btn btn-outline-secondary" @click="addColumn(q)">{{ t('formBuilder.addToEachRow') }}</button>
           <label class="check">
-            At most
-            <input class="form-control rows" v-model.number="q.maxRows" type="number" min="1" max="200" placeholder="200" aria-label="Most rows" />
-            rows
+            {{ t('formBuilder.atMost') }}
+            <input class="form-control rows" v-model.number="q.maxRows" type="number" min="1" max="200" placeholder="200" :aria-label="t('formBuilder.mostRows')" />
+            {{ t('formBuilder.rows') }}
           </label>
         </div>
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-outline-secondary" :disabled="i === 0" aria-label="Move up" @click="move(section.fields, i, -1)">↑</button>
-        <button class="btn btn-outline-secondary" :disabled="i === section.fields.length - 1" aria-label="Move down" @click="move(section.fields, i, 1)">↓</button>
-        <button class="btn btn-outline-danger" @click="section.fields.splice(i, 1)">Remove</button>
+        <button class="btn btn-outline-secondary" :disabled="i === 0" :aria-label="t('formBuilder.moveUp')" @click="move(section.fields, i, -1)">↑</button>
+        <button class="btn btn-outline-secondary" :disabled="i === section.fields.length - 1" :aria-label="t('formBuilder.moveDown')" @click="move(section.fields, i, 1)">↓</button>
+        <button class="btn btn-outline-danger" @click="section.fields.splice(i, 1)">{{ t('formBuilder.remove') }}</button>
       </div>
     </div>
 
-    <button class="btn btn-outline-secondary" @click="addQuestion(s)">Add a question</button>
+    <button class="btn btn-outline-secondary" @click="addQuestion(s)">{{ t('formBuilder.addAQuestion') }}</button>
   </div></div>
 
   <div class="btn-row" style="margin-bottom: 16px">
-    <button class="btn btn-outline-secondary" @click="definition.sections.push({ label: '', fields: [] })">Add a section</button>
+    <button class="btn btn-outline-secondary" @click="definition.sections.push({ label: '', fields: [] })">{{ t('formBuilder.addASection') }}</button>
   </div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Statuses
-      <HelpTip text="The steps an entry moves through, such as New, In review and Done. A new entry takes the first. Each move reaches the change feed, so integrations can act on it." label="Help for statuses" />
+      {{ t('formBuilder.statuses') }}
+      <HelpTip :text="t('formBuilder.theStepsAnEntry')" :label="t('formBuilder.helpForStatuses')" />
     </div>
     <div v-for="(_, i) in definition.statuses" :key="i" class="status-row">
-      <input class="form-control" v-model="definition.statuses[i]" type="text" maxlength="40" :aria-label="`Status ${i + 1}`" />
-      <button class="btn btn-outline-secondary" :disabled="i === 0" aria-label="Move up" @click="move(definition.statuses, i, -1)">↑</button>
-      <button class="btn btn-outline-secondary" :disabled="i === definition.statuses.length - 1" aria-label="Move down" @click="move(definition.statuses, i, 1)">↓</button>
-      <button class="btn btn-outline-danger" :disabled="definition.statuses.length === 1" @click="definition.statuses.splice(i, 1)">Remove</button>
+      <input class="form-control" v-model="definition.statuses[i]" type="text" maxlength="40" :aria-label="t('formBuilder.status', { i: i + 1 })" />
+      <button class="btn btn-outline-secondary" :disabled="i === 0" :aria-label="t('formBuilder.moveUp')" @click="move(definition.statuses, i, -1)">↑</button>
+      <button class="btn btn-outline-secondary" :disabled="i === definition.statuses.length - 1" :aria-label="t('formBuilder.moveDown')" @click="move(definition.statuses, i, 1)">↓</button>
+      <button class="btn btn-outline-danger" :disabled="definition.statuses.length === 1" @click="definition.statuses.splice(i, 1)">{{ t('formBuilder.remove') }}</button>
     </div>
-    <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">Add a status</button>
+    <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">{{ t('formBuilder.addAStatus') }}</button>
   </div></div>
 
   <AccessRulesEditor v-model="accessRules" :fields="ruleFields" />
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Confirmation email
-      <HelpTip :text="`Emails the person who filled the form in, at the address they gave, once their entry is saved. Everyone gets the same message. [Email accounts](${docs.email})`" label="Help for the confirmation email" />
+      {{ t('formBuilder.confirmationEmail') }}
+      <HelpTip :text="t('formBuilder.emailsThePersonWho', { email: docs.email })" :label="t('formBuilder.helpForTheConfirmation')" />
     </div>
     <label class="form-check">
       <input class="form-check-input" type="checkbox" v-model="confirming" />
-      Email a confirmation to the person who fills it in
+      {{ t('formBuilder.emailAConfirmationTo') }}
     </label>
     <template v-if="definition.confirmationEmail">
       <div v-if="!emailAccounts.length" class="alert alert-warning">
-        There are no email accounts to send from yet. Add one in <router-link to="/admin/email">Setup › Email</router-link>.
+        <T k="formBuilder.thereAreNoEmail"><template #link><router-link to="/admin/email">{{ t('formBuilder.setupEmail') }}</router-link></template></T>
       </div>
       <div v-if="!emailQuestions.length" class="alert alert-warning">
-        Add an Email question first: the confirmation goes to the address given there.
+        {{ t('formBuilder.addAnEmailQuestion') }}
       </div>
       <div class="grid cols-2">
         <div class="field">
-          <label for="confirm-from">Send from <span class="req">*</span></label>
+          <label for="confirm-from">{{ t('formBuilder.sendFrom') }} <span class="req">*</span></label>
           <select id="confirm-from" class="form-select" v-model="definition.confirmationEmail.accountId">
-            <option value="">Choose an account</option>
+            <option value="">{{ t('formBuilder.chooseAnAccount') }}</option>
             <option v-for="a in emailAccounts" :key="a.id" :value="a.id">{{ a.name }} ({{ a.fromAddress }}){{ a.isActive ? '' : ' — off' }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="confirm-to">Send to the answer to <span class="req">*</span></label>
+          <label for="confirm-to">{{ t('formBuilder.sendToTheAnswer') }} <span class="req">*</span></label>
           <select id="confirm-to" class="form-select" v-model="definition.confirmationEmail.toQuestion">
-            <option value="">Choose a question</option>
+            <option value="">{{ t('formBuilder.chooseAQuestion') }}</option>
             <option v-for="q in emailQuestions" :key="q.apiName" :value="q.apiName">{{ q.label }}</option>
           </select>
         </div>
       </div>
       <div class="field">
-        <label for="confirm-subject">Subject <span class="req">*</span></label>
+        <label for="confirm-subject">{{ t('formBuilder.subject') }} <span class="req">*</span></label>
         <input id="confirm-subject" class="form-control" v-model="definition.confirmationEmail.subject" type="text" maxlength="300" />
       </div>
       <div class="field">
-        <label for="confirm-body">Message <span class="req">*</span></label>
+        <label for="confirm-body">{{ t('formBuilder.message') }} <span class="req">*</span></label>
         <textarea id="confirm-body" class="form-control" v-model="definition.confirmationEmail.body" rows="5" />
       </div>
       <label class="form-check">
         <input class="form-check-input" type="checkbox" v-model="definition.confirmationEmail.attachPdf" />
-        Attach a PDF of their answers
+        {{ t('formBuilder.attachAPdfOf') }}
       </label>
     </template>
   </div></div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Payment
-      <HelpTip :text="`Once their entry is saved, the person goes to the payment service to pay, then comes back here. MissionFlow works out the amount itself and checks with the service before marking it paid. A confirmation email waits until they have paid. [Taking payments](${docs.payments})`" label="Help for payments" />
+      {{ t('formBuilder.payment') }}
+      <HelpTip :text="t('formBuilder.onceTheirEntryIs', { payments: docs.payments })" :label="t('formBuilder.helpForPayments')" />
     </div>
     <div v-if="!paymentPlugins.length" class="muted">
-      No plugin that takes payments is installed. Add one in <router-link to="/admin/plugins">Setup › Plugins</router-link>.
+      <T k="formBuilder.noPluginThatTakes"><template #link><router-link to="/admin/plugins">{{ t('formBuilder.setupPlugins') }}</router-link></template></T>
     </div>
     <label v-else class="form-check">
       <input class="form-check-input" type="checkbox" v-model="paying" />
-      Ask each person to pay once their entry is saved
+      {{ t('formBuilder.askEachPersonTo') }}
     </label>
     <template v-if="definition.payment">
       <div v-if="paymentPlugin && !paymentPlugin.enabled" class="alert alert-warning">
-        {{ paymentPlugin.name }} is turned off. Turn it on in
-        <router-link to="/admin/plugins">Setup › Plugins</router-link>; until then the form won't take entries.
+        <T k="formBuilder.isTurnedOffTurn" :args="{ name: paymentPlugin.name }"><template #link><router-link to="/admin/plugins">{{ t('formBuilder.setupPlugins') }}</router-link></template></T>
       </div>
       <div v-else-if="paymentPlugin && !paymentPlugin.ready" class="alert alert-warning">
-        {{ paymentPlugin.name }} has no keys saved yet. Add them under its Connections in
-        <router-link to="/admin/plugins">Setup › Plugins</router-link>; until then the form won't take entries.
+        <T k="formBuilder.hasNoKeysSaved" :args="{ name: paymentPlugin.name }"><template #link><router-link to="/admin/plugins">{{ t('formBuilder.setupPlugins') }}</router-link></template></T>
       </div>
       <div class="grid cols-2">
         <div class="field">
-          <label for="pay-plugin">Take payments through <span class="req">*</span></label>
+          <label for="pay-plugin">{{ t('formBuilder.takePaymentsThrough') }} <span class="req">*</span></label>
           <select id="pay-plugin" class="form-select" v-model="definition.payment.pluginId"
             @change="definition.payment.currency = paymentPlugin?.currencies[0] ?? ''">
-            <option value="">Choose a plugin</option>
+            <option value="">{{ t('formBuilder.chooseAPlugin') }}</option>
             <option v-for="p in paymentPlugins" :key="p.id" :value="p.id">{{ p.name }}{{ p.enabled ? '' : ' (off)' }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="pay-currency">Currency <span class="req">*</span></label>
+          <label for="pay-currency">{{ t('formBuilder.currency') }} <span class="req">*</span></label>
           <select id="pay-currency" class="form-select" v-model="definition.payment.currency">
             <option v-for="c in paymentPlugin?.currencies ?? []" :key="c" :value="c">{{ c }}</option>
           </select>
         </div>
       </div>
       <div class="field">
-        <label for="pay-description">What they're paying for <span class="req">*</span></label>
+        <label for="pay-description">{{ t('formBuilder.whatTheyrePayingFor') }} <span class="req">*</span></label>
         <input id="pay-description" class="form-control" v-model="definition.payment.description" type="text" maxlength="120" />
-        <div class="muted small">Shown on the payment service's page, such as Gala ticket.</div>
+        <div class="muted small">{{ t('formBuilder.shownOnThePayment') }}</div>
       </div>
       <label class="form-check">
         <input class="form-check-input" type="radio" value="fixed" v-model="amountFrom" />
-        A fixed amount
+        {{ t('formBuilder.aFixedAmount') }}
       </label>
       <label class="form-check">
         <input class="form-check-input" type="radio" value="question" v-model="amountFrom" />
-        The amount in a question, such as a gift they enter or a calculated total
+        {{ t('formBuilder.theAmountInA') }}
       </label>
       <div v-if="amountFrom === 'fixed'" class="field amount-field">
-        <label for="pay-amount">Amount <span class="req">*</span></label>
+        <label for="pay-amount">{{ t('formBuilder.amount') }} <span class="req">*</span></label>
         <input id="pay-amount" class="form-control" v-model="definition.payment.amount" inputmode="decimal" placeholder="25.00" />
       </div>
       <template v-else>
         <div v-if="!amountQuestions.length" class="alert alert-warning">
-          Add a Number or Amount of money question first, or a Calculated one shown as money.
+          {{ t('formBuilder.addANumberOr') }}
         </div>
         <div class="grid cols-3">
           <div class="field">
-            <label for="pay-question">Amount from <span class="req">*</span></label>
+            <label for="pay-question">{{ t('formBuilder.amountFrom') }} <span class="req">*</span></label>
             <select id="pay-question" class="form-select" v-model="definition.payment.amountQuestion">
-              <option value="">Choose a question</option>
+              <option value="">{{ t('formBuilder.chooseAQuestion') }}</option>
               <option v-for="q in amountQuestions" :key="q.apiName" :value="q.apiName">{{ q.label }}</option>
             </select>
           </div>
           <div class="field">
-            <label for="pay-min">At least</label>
+            <label for="pay-min">{{ t('formBuilder.atLeast') }}</label>
             <input id="pay-min" class="form-control" v-model="definition.payment.minimum" inputmode="decimal" />
           </div>
           <div class="field">
-            <label for="pay-max">At most</label>
+            <label for="pay-max">{{ t('formBuilder.atMost') }}</label>
             <input id="pay-max" class="form-control" v-model="definition.payment.maximum" inputmode="decimal" />
           </div>
         </div>
@@ -716,12 +716,12 @@ watch(() => route.params.id, () => {
 
   <aside class="builder-preview"><div class="card"><div class="card-body">
     <div class="section-title">
-      Preview
-      <HelpTip text="The form as people will see it, laid out and following its rules as you fill it in. Nothing typed here is saved." label="Help for the preview" />
-      <button class="btn btn-sm btn-outline-secondary preview-clear" @click="previewValues = {}">Clear answers</button>
+      {{ t('formBuilder.preview') }}
+      <HelpTip :text="t('formBuilder.theFormAsPeople')" :label="t('formBuilder.helpForThePreview')" />
+      <button class="btn btn-sm btn-outline-secondary preview-clear" @click="previewValues = {}">{{ t('formBuilder.clearAnswers') }}</button>
     </div>
     <div class="preview">
-      <h2>{{ definition.title || 'Untitled form' }}</h2>
+      <h2>{{ definition.title || t('formBuilder.untitledForm') }}</h2>
       <p v-if="definition.description" class="muted description">{{ definition.description }}</p>
       <FormFields :sections="preview.sections" :values="previewValues" :worked="previewWorked" :find="previewFind" />
     </div>

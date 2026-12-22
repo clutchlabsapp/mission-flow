@@ -5,6 +5,7 @@ import { api } from '../api'
 import ViewTable from '../components/ViewTable.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import { formDetail, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
+import { t } from '../i18n'
 
 const route = useRoute()
 const view = ref<SavedView | null>(null)
@@ -77,28 +78,28 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
       <div>
         <h1>{{ view.name }}</h1>
         <div class="sub">
-          {{ result.page.total }} record(s)
+          {{ t('viewRun.recordS', { count: result.page.total }) }}
           <span v-if="view.description"> · {{ view.description }}</span>
         </div>
       </div>
       <div class="btn-row">
         <router-link v-if="view.definition.form" class="btn btn-outline-secondary" :to="`/entries/${view.definition.form.id}`">
-          Open entries
+          {{ t('viewRun.openEntries') }}
         </router-link>
         <router-link v-else class="btn btn-outline-secondary" :to="`/o/${view.objectApiName}?view=${view.id}`">
-          Open in {{ schema?.schema.labelPlural ?? 'list' }}
+          {{ t('viewRun.openIn', { labelPlural: schema?.schema.labelPlural ?? 'list' }) }}
         </router-link>
-        <button class="btn btn-outline-secondary" @click="downloadCsv">Export CSV</button>
-        <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">Edit</router-link>
+        <button class="btn btn-outline-secondary" @click="downloadCsv">{{ t('viewRun.exportCsv') }}</button>
+        <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">{{ t('viewRun.edit') }}</router-link>
       </div>
     </div>
 
     <div class="card"><div class="card-body">
       <ViewTable :result="result" :schema="schema" sortable :sort="sort" @sort="sortBy" />
       <div v-if="result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">Previous</button>
-        <span class="muted">Page {{ page }} of {{ Math.ceil(result.page.total / result.definition.rowLimit) }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">Next</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('viewRun.previous') }}</button>
+        <span class="muted">{{ t('viewRun.pageOf', { page, rowLimit: Math.ceil(result.page.total / result.definition.rowLimit) }) }}</span>
+        <button class="btn btn-outline-secondary" :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">{{ t('viewRun.next') }}</button>
       </div>
     </div></div>
   </template>

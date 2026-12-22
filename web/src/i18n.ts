@@ -1,8 +1,8 @@
 import { reactive } from 'vue'
 import { api, languageHeader } from './api.ts'
 import { shipped } from './i18n/catalogs.ts'
-import { catalog } from './i18n/en.ts'
-import type { Catalog, OfferedLanguage, Words } from './types.ts'
+import { english } from './i18n/en.ts'
+import type { OfferedLanguage, Words } from './types.ts'
 
 // The app's words. English is always in hand: it is what the app is written
 // in, and what shows for any word another language lacks. One other language
@@ -11,20 +11,9 @@ import type { Catalog, OfferedLanguage, Words } from './types.ts'
 // with, and asked for again only when the server's stamp has changed.
 
 const CHOICE_KEY = 'mission-flow-language'
+export { english }
+
 const wordsKey = (code: string) => `mission-flow-words-${code}`
-
-/** Every word a catalog holds, by its whole key, such as `nav.page.home`. */
-export function flatten(from: Catalog, prefix = ''): Words {
-  const words: Words = {}
-  for (const [name, value] of Object.entries(from)) {
-    if (typeof value === 'string') words[prefix + name] = value
-    else Object.assign(words, flatten(value, `${prefix}${name}.`))
-  }
-  return words
-}
-
-/** The app's own words in English. */
-export const english: Words = flatten(catalog)
 
 /** The language people read, and what they chose. `edition` moves when the
  *  words of the language in use change, so what is on screen is drawn again. */

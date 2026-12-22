@@ -439,12 +439,8 @@ export interface Branding {
   logoVersion: string | null
 }
 
-/** A language's labels: screens, then sections, then the words themselves.
- *  English (i18n/en.ts) sets the shape every other catalog is measured against. */
 /** Words by their whole key, such as `nav.page.home`. */
 export type Words = Record<string, string>
-
-export type Catalog = { [key: string]: string | Catalog }
 
 export type TileKind = 'metric' | 'gauge' | 'bar' | 'column' | 'line' | 'pie' | 'donut' | 'table'
 

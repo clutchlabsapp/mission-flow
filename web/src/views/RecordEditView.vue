@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import RecordForm from '../components/RecordForm.vue'
 import type { ObjectDetail, RecordDTO } from '../types'
+import { t } from '../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,10 +21,10 @@ function saved(record: RecordDTO) {
 
 <template>
   <div v-if="detail" class="page-header">
-    <h1>{{ recordId ? `Edit ${detail.schema.label}` : `New ${detail.schema.label}` }}</h1>
+    <h1>{{ recordId ? t('recordEdit.edit', { label: detail.schema.label }) : t('recordEdit.new', { label: detail.schema.label }) }}</h1>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="router.back()">Cancel</button>
-      <button class="btn btn-primary" :disabled="form?.busy" @click="form?.save()">{{ form?.busy ? 'Saving…' : 'Save' }}</button>
+      <button class="btn btn-outline-secondary" @click="router.back()">{{ t('recordEdit.cancel') }}</button>
+      <button class="btn btn-primary" :disabled="form?.busy" @click="form?.save()">{{ form?.busy ? t('recordEdit.saving') : t('recordEdit.save') }}</button>
     </div>
   </div>
   <div class="card"><div class="card-body">

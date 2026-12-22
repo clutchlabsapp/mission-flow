@@ -8,13 +8,14 @@ import { preference } from '../theme'
 import CheckedOnlyNote from './CheckedOnlyNote.vue'
 import ViewTable from './ViewTable.vue'
 import type { DashboardTile, ObjectDetail, TileResult, ViewGroup } from '../types'
+import { t } from '../i18n'
 
 const props = defineProps<{ tile: DashboardTile; result?: TileResult; schema?: ObjectDetail | null }>()
 
 const plot = ref<HTMLDivElement | null>(null)
 let view: { finalize: () => void } | null = null
 
-const title = computed(() => props.tile.title || props.result?.viewName || 'Tile')
+const title = computed(() => props.tile.title || props.result?.viewName || t('dashboardTileCard.tile'))
 const groups = computed<ViewGroup[]>(() => props.result?.summary?.groups ?? [])
 const total = computed(() => props.result?.summary?.total)
 
@@ -30,10 +31,10 @@ function figure(group: ViewGroup | undefined): number {
 }
 
 const measureLabel = computed(() => {
-  if (props.tile.measure === 'count') return 'records'
+  if (props.tile.measure === 'count') return t('dashboardTileCard.records')
   const [fn, field] = props.tile.measure.split(':')
   const label = props.schema?.schema.fields.find((f) => f.apiName === field)?.label ?? field
-  return `${fn} of ${label}`.toLowerCase()
+  return t('dashboardTileCard.of2', { fn, label }).toLowerCase()
 })
 
 const formatted = (value: number) =>
@@ -79,7 +80,7 @@ function folded(all: ViewGroup[]): { label: string; value: number }[] {
   if (sorted.length <= MAXIMUM_SLICES) return sorted
   const kept = sorted.slice(0, MAXIMUM_SLICES - 1)
   const rest = sorted.slice(MAXIMUM_SLICES - 1).reduce((sum, group) => sum + group.value, 0)
-  return [...kept, { label: 'Other', value: rest }]
+  return [...kept, { label: t('dashboardTileCard.other'), value: rest }]
 }
 
 async function draw() {
@@ -106,12 +107,12 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
       <button
         v-if="canExport"
         class="link-button muted"
-        title="Download this chart as a Vega-Lite spec"
+        :title="t('dashboardTileCard.downloadThisChartAs')"
         @click="exportSpec"
       >
-        Export spec
+        {{ t('dashboardTileCard.exportSpec') }}
       </button>
-      <router-link v-if="result?.viewName" class="muted" :to="`/views/${tile.viewId}`">Open view</router-link>
+      <router-link v-if="result?.viewName" class="muted" :to="`/views/${tile.viewId}`">{{ t('dashboardTileCard.openView') }}</router-link>
     </div>
 
     <!-- A table says so itself. -->
@@ -125,10 +126,10 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
 
     <template v-else-if="tile.kind === 'gauge'">
       <div class="tile-metric">{{ formatted(figure(total)) }}</div>
-      <div class="gauge-track" :title="`${gaugePercent}% of target`">
+      <div class="gauge-track" :title="t('dashboardTileCard.ofTarget', { gaugePercent })">
         <div class="gauge-fill" :style="{ width: `${Math.min(gaugePercent, 100)}%` }"></div>
       </div>
-      <div class="muted">{{ gaugePercent }}% of {{ formatted(tile.target ?? 0) }}</div>
+      <div class="muted">{{ t('dashboardTileCard.of', { gaugePercent, target: formatted(tile.target ?? 0) }) }}</div>
     </template>
 
     <ViewTable
@@ -139,7 +140,7 @@ watch(() => [props.result, props.tile, props.schema, preference.resolved], draw,
 
     <div v-else class="tile-chart">
       <div ref="plot" class="tile-plot"></div>
-      <div v-if="!groups.length" class="empty">Nothing to chart yet.</div>
+      <div v-if="!groups.length" class="empty">{{ t('dashboardTileCard.nothingToChartYet') }}</div>
     </div>
   </div></div>
 </template>

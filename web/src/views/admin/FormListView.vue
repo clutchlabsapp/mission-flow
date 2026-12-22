@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { FormSummary } from '../../types'
+import { t } from '../../i18n'
 
 const forms = ref<FormSummary[]>([])
 const error = ref('')
@@ -19,13 +20,13 @@ async function copy(form: FormSummary) {
     await navigator.clipboard.writeText(link(form))
     copied.value = form.id
   } catch {
-    window.prompt('Copy the link', link(form))
+    window.prompt(t('formList.copyTheLink'), link(form))
   }
 }
 
 async function remove(form: FormSummary) {
-  const lost = form.entries ? ` Its ${form.entries} ${form.entries === 1 ? 'entry goes' : 'entries go'} with it, for good.` : ''
-  if (!confirm(`Delete the form "${form.name}"?${lost}`)) return
+  const lost = form.entries ? ` ${t('formList.itsEntriesGoWith', { count: form.entries })}` : ''
+  if (!confirm(t('formList.deleteTheForm', { name: form.name, lost }))) return
   error.value = ''
   try {
     await api.del(`/admin/forms/${form.id}`)
@@ -41,16 +42,16 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>Forms</h1>
+      <h1>{{ t('formList.forms') }}</h1>
       <div class="sub">
-        Pages anyone with the link can fill in
+        {{ t('formList.pagesAnyoneWithThe') }}
         <HelpTip
-          text="Nobody needs to sign in to fill a form in. Each entry is kept with its form and moves through the form's own statuses, such as New, In review and Done. Administrators see entries, and so do the profiles each form names."
-          label="Help for forms"
+          :text="t('formList.nobodyNeedsToSign')"
+          :label="t('formList.helpForForms')"
         />
       </div>
     </div>
-    <router-link class="btn btn-primary" to="/admin/forms/new">New Form</router-link>
+    <router-link class="btn btn-primary" to="/admin/forms/new">{{ t('formList.newForm') }}</router-link>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -59,7 +60,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>Name</th><th>Entries</th><th>Link</th><th>Status</th><th>Actions</th></tr>
+          <tr><th>{{ t('formList.name') }}</th><th>{{ t('formList.entries') }}</th><th>{{ t('formList.link') }}</th><th>{{ t('formList.status') }}</th><th>{{ t('formList.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="form in forms" :key="form.id">
@@ -68,14 +69,14 @@ onMounted(load)
             <td data-label="Link"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
             <td data-label="Status">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
-                {{ form.isActive ? 'Open' : 'Closed' }}
+                {{ form.isActive ? t('formList.open') : t('formList.closed') }}
               </span>
             </td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <button class="btn btn-outline-secondary" @click="copy(form)">{{ copied === form.id ? 'Copied' : 'Copy link' }}</button>
-                <router-link class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit</router-link>
-                <button class="btn btn-outline-danger" @click="remove(form)">Delete</button>
+                <button class="btn btn-outline-secondary" @click="copy(form)">{{ copied === form.id ? t('formList.copied') : t('formList.copyLink') }}</button>
+                <router-link class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">{{ t('formList.edit') }}</router-link>
+                <button class="btn btn-outline-danger" @click="remove(form)">{{ t('formList.delete') }}</button>
               </div>
             </td>
           </tr>
@@ -83,5 +84,5 @@ onMounted(load)
       </table>
     </div>
   </div></div>
-  <div v-else class="empty">No forms yet.</div>
+  <div v-else class="empty">{{ t('formList.noFormsYet') }}</div>
 </template>

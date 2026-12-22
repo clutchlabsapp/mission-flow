@@ -10,6 +10,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { moved, navTypeLabels, sameItem, type NavGroup, type NavItem, type NavItemType, type SidebarDef, type SidebarOption } from '../../nav'
 import { refreshNav } from '../../session'
 import { useUnsavedGuard } from '../../unsaved'
+import { t } from '../../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -52,7 +53,7 @@ async function load() {
     standard.value = o.standard
     others.value = list.filter((x) => x.id !== id.value)
     const mine = list.find((x) => x.id === id.value)
-    if (id.value && !mine) { error.value = 'Sidebar not found'; return }
+    if (id.value && !mine) { error.value = t('sidebarBuilder.sidebarNotFound'); return }
     show(mine)
   } catch (e) {
     error.value = (e as Error).message
@@ -70,7 +71,7 @@ const otherDefault = computed(() => others.value.find((s) => s.isDefault))
 // The profiles whose people will see it: the chosen ones, or every profile
 // for the default (it may reach any profile without a sidebar of its own).
 const audience = computed(() => (isDefault.value ? profiles.value.map((p) => p.id.toUpperCase()) : chosenProfiles.value))
-const profileName = (pid: string) => profiles.value.find((p) => same(p.id, pid))?.name ?? 'Unknown profile'
+const profileName = (pid: string) => profiles.value.find((p) => same(p.id, pid))?.name ?? t('sidebarBuilder.unknownProfile')
 
 // ----- what each link names -----
 // Offered: what at least one of its profiles can open, or everything while
@@ -86,8 +87,8 @@ function shutOut(item: NavItem): string {
   if (item.type === 'link' || !o || !audience.value.length) return ''
   const missing = audience.value.filter((p) => !o.profiles.some((x) => same(x, p)))
   if (!missing.length) return ''
-  if (missing.length === audience.value.length) return 'None of its profiles can open this. Remove it to save.'
-  return missing.length > 3 ? `Hidden from ${missing.length} profiles` : `Hidden from ${missing.map(profileName).join(', ')}`
+  if (missing.length === audience.value.length) return t('sidebarBuilder.noneOfItsProfilesCan')
+  return missing.length > 3 ? t('sidebarBuilder.hiddenFromProfiles', { count: missing.length }) : t('sidebarBuilder.hiddenFrom', { profileName: missing.map(profileName).join(', ') })
 }
 // Whether some profile that sees the sidebar can open the link.
 const opens = (item: NavItem) => item.type === 'link' || options.value.some((o) => sameItem(o, item))
@@ -99,7 +100,7 @@ const typesOffered = computed(() => addableTypes.filter((t) => t === 'link' || o
 // ----- editing -----
 function moveGroup(g: number, by: number) { groups.value = moved(groups.value, g, g + by) }
 function removeGroup(g: number) { groups.value.splice(g, 1) }
-function addGroup() { groups.value.push({ title: 'New group', items: [] }) }
+function addGroup() { groups.value.push({ title: t('sidebarBuilder.newGroup'), items: [] }) }
 function moveItem(g: number, i: number, by: number) { groups.value[g].items = moved(groups.value[g].items, i, i + by) }
 function moveToGroup(g: number, i: number, to: number) {
   const [item] = groups.value[g].items.splice(i, 1)
@@ -108,7 +109,7 @@ function moveToGroup(g: number, i: number, to: number) {
 function removeItem(g: number, i: number) { groups.value[g].items.splice(i, 1) }
 // The standard sidebar, less what none of its profiles can open.
 function startFromStandard() {
-  if (groups.value.length && !confirm('Replace these groups with the standard sidebar?')) return
+  if (groups.value.length && !confirm(t('sidebarBuilder.replaceTheseGroupsWith'))) return
   groups.value = copy(standard.value)
     .map((g) => ({ ...g, items: g.items.filter(opens) }))
     .filter((g) => g.items.length)
@@ -155,7 +156,7 @@ async function save() {
       ? await api.patch<SidebarDef>(`/admin/sidebars/${id.value}`, body())
       : await api.post<SidebarDef>('/admin/sidebars', body())
     show(out)
-    saved.value = 'Saved. Its people see it from their next page.'
+    saved.value = t('sidebarBuilder.savedItsPeopleSee')
     refreshNav()
     if (!id.value) router.replace(`/admin/sidebars/${out.id}`)
   } catch (e) {
@@ -166,7 +167,7 @@ async function save() {
 }
 
 async function destroy() {
-  if (!confirm(`Delete the sidebar "${name.value}"? Its profiles get the default sidebar, or the standard one.`)) return
+  if (!confirm(t('sidebarBuilder.deleteTheSidebarIts', { name: name.value }))) return
   try {
     await api.del(`/admin/sidebars/${id.value}`)
     markSaved()
@@ -183,11 +184,11 @@ watch(id, (now, before) => { if (before && now !== before) load() })
 
 <template>
   <div class="page-header">
-    <h1>{{ id ? 'Edit sidebar' : 'New sidebar' }}</h1>
+    <h1>{{ id ? t('sidebarBuilder.editSidebar') : t('sidebarBuilder.newSidebar') }}</h1>
     <div class="btn-row">
-      <router-link class="btn btn-outline-secondary" to="/admin/sidebars">Sidebars</router-link>
-      <button v-if="id" class="btn btn-outline-danger" :disabled="busy" @click="destroy">Delete</button>
-      <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'Saving…' : 'Save' }}</button>
+      <router-link class="btn btn-outline-secondary" to="/admin/sidebars">{{ t('sidebarBuilder.sidebars') }}</router-link>
+      <button v-if="id" class="btn btn-outline-danger" :disabled="busy" @click="destroy">{{ t('sidebarBuilder.delete') }}</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? t('sidebarBuilder.saving') : t('sidebarBuilder.save') }}</button>
     </div>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
@@ -196,20 +197,20 @@ watch(id, (now, before) => { if (before && now !== before) load() })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label for="sidebar-name">Name</label>
-        <input id="sidebar-name" v-model="name" class="form-control" placeholder="Program staff" />
+        <label for="sidebar-name">{{ t('sidebarBuilder.name') }}</label>
+        <input id="sidebar-name" v-model="name" class="form-control" :placeholder="t('sidebarBuilder.programStaff')" />
       </div>
     </div>
     <div class="field">
       <label>
-        Who sees it
-        <HelpTip text="Each profile has one sidebar, and several profiles can share it. Ticking a profile moves it here from any other sidebar. The default is for everyone whose profile has no sidebar of its own." label="Help for who sees it" />
+        {{ t('sidebarBuilder.whoSeesIt') }}
+        <HelpTip :text="t('sidebarBuilder.eachProfileHasOne')" :label="t('sidebarBuilder.helpForWhoSees')" />
       </label>
       <div class="form-check">
         <input id="sidebar-default" v-model="isDefault" class="form-check-input" type="checkbox" />
         <label class="form-check-label" for="sidebar-default">
-          The default, for everyone without a sidebar of their own
-          <span v-if="isDefault && otherDefault" class="muted">(instead of {{ otherDefault.name }})</span>
+          {{ t('sidebarBuilder.theDefaultForEveryone') }}
+          <span v-if="isDefault && otherDefault" class="muted">{{ t('sidebarBuilder.insteadOf', { name: otherDefault.name }) }}</span>
         </label>
       </div>
       <div v-for="p in profiles" :key="p.id" class="form-check">
@@ -220,7 +221,7 @@ watch(id, (now, before) => { if (before && now !== before) load() })
         <label class="form-check-label" :for="`sidebar-profile-${p.id}`">
           {{ p.name }}
           <span v-if="holder(p.id)" class="muted">
-            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? 'moves here from' : 'uses' }} {{ holder(p.id)!.name }})
+            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? t('sidebarBuilder.movesHereFrom') : 'uses' }} {{ holder(p.id)!.name }})
           </span>
         </label>
       </div>
@@ -228,81 +229,81 @@ watch(id, (now, before) => { if (before && now !== before) load() })
   </div></div>
 
   <div class="section-title nav-title">
-    Groups
-    <button class="btn btn-sm btn-outline-secondary" type="button" @click="startFromStandard">Start from the standard sidebar</button>
+    {{ t('sidebarBuilder.groups') }}
+    <button class="btn btn-sm btn-outline-secondary" type="button" @click="startFromStandard">{{ t('sidebarBuilder.startFromTheStandard') }}</button>
   </div>
 <div class="nav-builder">
     <div class="nav-groups">
       <div v-for="(group, g) in groups" :key="g" class="card nav-group"><div class="card-body">
         <div class="nav-group-head">
-          <input v-model="group.title" class="form-control" placeholder="No heading" :aria-label="`Heading for group ${g + 1}`" />
-          <button class="btn btn-sm icon-button" type="button" :disabled="g === 0" title="Move group up" aria-label="Move group up" @click="moveGroup(g, -1)">↑</button>
-          <button class="btn btn-sm icon-button" type="button" :disabled="g === groups.length - 1" title="Move group down" aria-label="Move group down" @click="moveGroup(g, 1)">↓</button>
-          <button class="btn btn-sm icon-button" type="button" title="Remove group" aria-label="Remove group" @click="removeGroup(g)">✕</button>
+          <input v-model="group.title" class="form-control" :placeholder="t('sidebarBuilder.noHeading')" :aria-label="t('sidebarBuilder.headingForGroup', { g: g + 1 })" />
+          <button class="btn btn-sm icon-button" type="button" :disabled="g === 0" :title="t('sidebarBuilder.moveGroupUp')" :aria-label="t('sidebarBuilder.moveGroupUp')" @click="moveGroup(g, -1)">↑</button>
+          <button class="btn btn-sm icon-button" type="button" :disabled="g === groups.length - 1" :title="t('sidebarBuilder.moveGroupDown')" :aria-label="t('sidebarBuilder.moveGroupDown')" @click="moveGroup(g, 1)">↓</button>
+          <button class="btn btn-sm icon-button" type="button" :title="t('sidebarBuilder.removeGroup')" :aria-label="t('sidebarBuilder.removeGroup')" @click="removeGroup(g)">✕</button>
         </div>
 
         <div v-for="(item, i) in group.items" :key="`${item.type}:${item.ref}`" class="nav-row">
           <div class="nav-row-name">
-            <strong>{{ labelOf(item) ?? 'None of its profiles can open this' }}</strong>
+            <strong>{{ labelOf(item) ?? t('sidebarBuilder.noneOfItsProfiles') }}</strong>
             <span class="muted">{{ navTypeLabels[item.type] }}</span>
             <span v-if="shutOut(item)" class="nav-note">{{ shutOut(item) }}</span>
           </div>
           <input
             v-if="item.type !== 'link'" v-model="item.title" maxlength="200" class="form-control form-control-sm nav-row-title"
-            placeholder="Title (optional)" :aria-label="`Title for ${labelOf(item) ?? 'link'}`"
+            :placeholder="t('sidebarBuilder.titleOptional')" :aria-label="t('sidebarBuilder.titleFor', { item: labelOf(item) ?? 'link' })"
           />
-          <input v-else v-model="item.ref" maxlength="2000" class="form-control form-control-sm nav-row-title" aria-label="Web address" />
+          <input v-else v-model="item.ref" maxlength="2000" class="form-control form-control-sm nav-row-title" :aria-label="t('sidebarBuilder.webAddress')" />
           <div class="nav-row-tools">
-            <button class="btn btn-sm icon-button" type="button" :disabled="i === 0" title="Move up" aria-label="Move up" @click="moveItem(g, i, -1)">↑</button>
-            <button class="btn btn-sm icon-button" type="button" :disabled="i === group.items.length - 1" title="Move down" aria-label="Move down" @click="moveItem(g, i, 1)">↓</button>
+            <button class="btn btn-sm icon-button" type="button" :disabled="i === 0" :title="t('sidebarBuilder.moveUp')" :aria-label="t('sidebarBuilder.moveUp')" @click="moveItem(g, i, -1)">↑</button>
+            <button class="btn btn-sm icon-button" type="button" :disabled="i === group.items.length - 1" :title="t('sidebarBuilder.moveDown')" :aria-label="t('sidebarBuilder.moveDown')" @click="moveItem(g, i, 1)">↓</button>
             <select
-              v-if="groups.length > 1" class="form-select form-select-sm" aria-label="Move to another group" :value="''"
+              v-if="groups.length > 1" class="form-select form-select-sm" :aria-label="t('sidebarBuilder.moveToAnotherGroup')" :value="''"
               @change="moveToGroup(g, i, Number(($event.target as HTMLSelectElement).value))"
             >
-              <option value="" disabled>Move to…</option>
-              <option v-for="(other, o) in groups" v-show="o !== g" :key="o" :value="o">{{ other.title || `Group ${o + 1}` }}</option>
+              <option value="" disabled>{{ t('sidebarBuilder.moveTo') }}</option>
+              <option v-for="(other, o) in groups" v-show="o !== g" :key="o" :value="o">{{ other.title || t('sidebarBuilder.group', { o: o + 1 }) }}</option>
             </select>
-            <button class="btn btn-sm icon-button" type="button" title="Hide it" aria-label="Remove" @click="removeItem(g, i)">✕</button>
+            <button class="btn btn-sm icon-button" type="button" :title="t('sidebarBuilder.hideIt')" :aria-label="t('sidebarBuilder.remove')" @click="removeItem(g, i)">✕</button>
           </div>
         </div>
-        <p v-if="!group.items.length" class="muted small">Empty groups don’t show.</p>
+        <p v-if="!group.items.length" class="muted small">{{ t('sidebarBuilder.emptyGroupsDontShow') }}</p>
 
         <div v-if="adding?.group === g" class="nav-adding">
-          <select v-model="adding.type" class="form-select form-select-sm" aria-label="What to add" @change="adding!.ref = ''">
+          <select v-model="adding.type" class="form-select form-select-sm" :aria-label="t('sidebarBuilder.whatToAdd')" @change="adding!.ref = ''">
             <option v-for="t in typesOffered" :key="t" :value="t">{{ navTypeLabels[t] }}</option>
           </select>
           <template v-if="adding.type === 'link'">
-            <input v-model="adding.title" maxlength="200" class="form-control form-control-sm" placeholder="Title, such as Staff handbook" aria-label="Link title" />
-            <input v-model="adding.url" class="form-control form-control-sm" placeholder="https://" aria-label="Web address" />
+            <input v-model="adding.title" maxlength="200" class="form-control form-control-sm" :placeholder="t('sidebarBuilder.titleSuchAsStaff')" :aria-label="t('sidebarBuilder.linkTitle')" />
+            <input v-model="adding.url" class="form-control form-control-sm" placeholder="https://" :aria-label="t('sidebarBuilder.webAddress')" />
           </template>
-          <select v-else v-model="adding.ref" class="form-select form-select-sm" :aria-label="`Which ${navTypeLabels[adding.type].toLowerCase()}`">
-            <option value="" disabled>{{ addChoices.length ? 'Choose…' : 'All of them are in the sidebar' }}</option>
+          <select v-else v-model="adding.ref" class="form-select form-select-sm" :aria-label="t('sidebarBuilder.which', { toLowerCase: navTypeLabels[adding.type].toLowerCase() })">
+            <option value="" disabled>{{ addChoices.length ? t('sidebarBuilder.choose') : t('sidebarBuilder.allOfThemAre') }}</option>
             <option v-for="o in addChoices" :key="o.ref" :value="o.ref">{{ o.title }}</option>
           </select>
           <div class="btn-row">
-            <button class="btn btn-sm btn-primary" type="button" :disabled="adding.type === 'link' ? !linkOK : !adding.ref" @click="add">Add</button>
-            <button class="btn btn-sm btn-outline-secondary" type="button" @click="adding = null">Cancel</button>
+            <button class="btn btn-sm btn-primary" type="button" :disabled="adding.type === 'link' ? !linkOK : !adding.ref" @click="add">{{ t('sidebarBuilder.add') }}</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" @click="adding = null">{{ t('sidebarBuilder.cancel') }}</button>
           </div>
         </div>
-        <button v-else class="btn btn-sm btn-outline-secondary" type="button" @click="startAdd(g)">Add a link</button>
+        <button v-else class="btn btn-sm btn-outline-secondary" type="button" @click="startAdd(g)">{{ t('sidebarBuilder.addALink') }}</button>
       </div></div>
-      <button class="btn btn-outline-secondary" type="button" @click="addGroup">Add a group</button>
+      <button class="btn btn-outline-secondary" type="button" @click="addGroup">{{ t('sidebarBuilder.addAGroup') }}</button>
     </div>
 
     <div class="nav-side">
       <div class="card"><div class="card-body">
         <div class="section-title">
-          Not in the sidebar
+          {{ t('sidebarBuilder.notInTheSidebar') }}
           <HelpTip
-            text="Everything its profiles can open that isn't in the sidebar. People can still reach these from other pages and lists. Objects none of its profiles can read are never offered."
-            label="Help for what is not in the sidebar"
+            :text="t('sidebarBuilder.everythingItsProfilesCan')"
+            :label="t('sidebarBuilder.helpForWhatIs')"
           />
         </div>
-        <p v-if="!hidden.length" class="muted small">Everything its profiles can open is in the sidebar.</p>
+        <p v-if="!hidden.length" class="muted small">{{ t('sidebarBuilder.everythingItsProfilesCanOpen') }}</p>
         <ul class="nav-hidden-list">
           <li v-for="o in hidden" :key="`${o.type}:${o.ref}`">
             <span>{{ o.title }} <span class="muted">· {{ navTypeLabels[o.type] }}</span></span>
-            <button class="btn btn-sm btn-outline-secondary" type="button" :aria-label="`Add ${o.title}`" @click="addHidden(o)">Add</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" :aria-label="t('sidebarBuilder.add2', { title: o.title })" @click="addHidden(o)">{{ t('sidebarBuilder.add') }}</button>
           </li>
         </ul>
       </div></div>

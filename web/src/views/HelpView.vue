@@ -6,6 +6,8 @@ import { api } from '../api'
 import HelpEditor from '../components/HelpEditor.vue'
 import { session } from '../session'
 import type { HelpEntry, HelpFound, HelpPage } from '../types'
+import T from '../components/T.vue'
+import { t } from '../i18n'
 
 // The help pages: a tree of them beside the one being read, and a search
 // across them all. Administrators write them here too.
@@ -151,16 +153,16 @@ const move = (delta: number) => act(async () => {
 })
 
 const reset = () => act(async () => {
-  const warning = page.value!.edited ? ' The changes made to it here are lost.' : ''
-  if (!confirm(`Put "${page.value!.title}" back to the version that came with MissionFlow?${warning}`)) return
+  const warning = page.value!.edited ? ` ${t('help.theChangesMadeTo')}` : ''
+  if (!confirm(t('help.putBackToThe', { title: page.value!.title, warning }))) return
   page.value = await api.post<HelpPage>(`/admin/help/${page.value!.id}/reset`)
   await loadList()
 })
 
 const remove = () => act(async () => {
   const p = page.value!
-  const back = p.shipped ? ' Resetting cannot bring it back.' : ''
-  if (!confirm(`Delete the help page "${p.title}"?${back}`)) return
+  const back = p.shipped ? ` ${t('help.resettingCannotBringIt')}` : ''
+  if (!confirm(t('help.deleteTheHelpPage', { title: p.title, back }))) return
   await api.del(`/admin/help/${p.id}`)
   const parent = p.parentId ? byId.value.get(p.parentId) : undefined
   await loadList()
@@ -171,31 +173,31 @@ const remove = () => act(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>Help</h1>
-      <div class="sub">How MissionFlow works, and how your organization uses it</div>
+      <h1>{{ t('help.help') }}</h1>
+      <div class="sub">{{ t('help.howMissionflowWorksAnd') }}</div>
     </div>
-    <button v-if="isAdmin && !editing" class="btn btn-outline-secondary" @click="startNew(null)">New top-level page</button>
+    <button v-if="isAdmin && !editing" class="btn btn-outline-secondary" @click="startNew(null)">{{ t('help.newTopLevelPage') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
   <div class="help-layout">
     <aside class="help-nav">
-      <input v-model="query" class="form-control" type="search" placeholder="Search help" aria-label="Search help" />
+      <input v-model="query" class="form-control" type="search" :placeholder="t('help.searchHelp')" :aria-label="t('help.searchHelp')" />
       <div v-if="results" class="results">
-        <div v-if="!results.length" class="muted">Nothing matches.</div>
+        <div v-if="!results.length" class="muted">{{ t('help.nothingMatches') }}</div>
         <router-link v-for="r in results" :key="r.slug" :to="`/help/${r.slug}`" class="result" @click="query = ''">
           <strong>{{ r.title }}</strong>
           <span class="muted">{{ r.snippet }}</span>
         </router-link>
       </div>
-      <nav v-else aria-label="Help pages">
+      <nav v-else :aria-label="t('help.helpPages')">
         <router-link
           v-for="p in tree" :key="p.id" :to="`/help/${p.slug}`" class="tree-item"
           :class="{ current: p.id === page?.id, branch: p.hasChildren }" :style="{ paddingLeft: `${8 + p.depth * 14}px` }"
         >
           {{ p.title }}
-          <span v-if="isAdmin && p.adminOnly" class="badge rounded-pill bg-body-secondary text-body-secondary" title="Only administrators see this page">admins</span>
+          <span v-if="isAdmin && p.adminOnly" class="badge rounded-pill bg-body-secondary text-body-secondary" :title="t('help.onlyAdministratorsSeeThis')">{{ t('help.admins') }}</span>
         </router-link>
       </nav>
     </aside>
@@ -214,25 +216,23 @@ const remove = () => act(async () => {
         <div class="title-row">
           <h2>{{ page.title }}</h2>
           <div v-if="isAdmin" class="btn-row">
-            <button class="btn btn-outline-secondary" @click="editing = 'edit'">Edit</button>
-            <button class="btn btn-outline-secondary" @click="startNew(page.id)">New page under this</button>
-            <button class="btn btn-outline-secondary" :disabled="place <= 0" aria-label="Move up" title="Move up" @click="move(-1)">↑</button>
-            <button class="btn btn-outline-secondary" :disabled="place < 0 || place >= siblings.length - 1" aria-label="Move down" title="Move down" @click="move(1)">↓</button>
-            <button v-if="page.shipped && (page.edited || page.updateAvailable)" class="btn btn-outline-secondary" @click="reset">Reset to original</button>
-            <button class="btn btn-outline-danger" @click="remove">Delete</button>
+            <button class="btn btn-outline-secondary" @click="editing = 'edit'">{{ t('help.edit') }}</button>
+            <button class="btn btn-outline-secondary" @click="startNew(page.id)">{{ t('help.newPageUnderThis') }}</button>
+            <button class="btn btn-outline-secondary" :disabled="place <= 0" :aria-label="t('help.moveUp')" :title="t('help.moveUp')" @click="move(-1)">↑</button>
+            <button class="btn btn-outline-secondary" :disabled="place < 0 || place >= siblings.length - 1" :aria-label="t('help.moveDown')" :title="t('help.moveDown')" @click="move(1)">↓</button>
+            <button v-if="page.shipped && (page.edited || page.updateAvailable)" class="btn btn-outline-secondary" @click="reset">{{ t('help.resetToOriginal') }}</button>
+            <button class="btn btn-outline-danger" @click="remove">{{ t('help.delete') }}</button>
           </div>
         </div>
         <div v-if="isAdmin && page.updateAvailable" class="alert alert-info">
-          A newer version of this page came with an update to MissionFlow. The changes made here are kept;
-          <strong>Reset to original</strong> takes the new version instead.
+          <T k="help.aNewerVersionOf"><template #bold><strong>{{ t('help.resetToOriginal') }}</strong></template></T>
         </div>
-        <div v-if="isAdmin && page.adminOnly" class="muted note">Only administrators see this page.</div>
+        <div v-if="isAdmin && page.adminOnly" class="muted note">{{ t('help.onlyAdministratorsSeeThisPage') }}</div>
         <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
         <article class="help-content" @click="follow" v-html="page.html"></article>
       </template>
       <div v-else-if="missing" class="empty">
-        There is no help page at this address.
-        <router-link to="/help">Go to the first page</router-link>
+        <T k="help.thereIsNoHelp"><template #link><router-link to="/help">{{ t('help.goToTheFirst') }}</router-link></template></T>
       </div>
     </div>
   </div>

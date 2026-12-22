@@ -8,6 +8,8 @@ import { api } from '../../api'
 import { checkForUpdate, desktop } from '../../desktop'
 import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 interface Backup { name: string; path: string; size: number; taken: string }
 interface Backups {
@@ -59,71 +61,67 @@ const chooseFolder = () => run('folder', async () => {
 })
 const backUpNow = () => run('backup', async () => {
   backups.value = await api.post<Backups>('/desktop/backups')
-  notice.value = 'Backed up.'
+  notice.value = t('computer.backedUp')
 })
 const restore = () => run('restore', async () => {
-  if (!window.confirm('Restoring replaces everything in MissionFlow with what was in the backup you choose. '
-    + 'Anything added since that backup is lost. MissionFlow restarts to do it. Continue?')) return
+  if (!window.confirm(t('computer.restoringReplacesEverythingIn'))) return
   const { restarting } = await api.post<{ restarting: boolean }>('/desktop/restore')
-  if (restarting) notice.value = 'MissionFlow is restarting with the backup…'
+  if (restarting) notice.value = t('computer.missionflowIsRestartingWith')
 })
 const saveKey = () => run('key', async () => {
   const { saved } = await api.post<{ saved: string }>('/desktop/key')
-  if (saved) notice.value = `Key saved to ${saved}.`
+  if (saved) notice.value = t('computer.keySavedTo', { saved })
 })
 const checkNow = () => run('check', async () => {
   update.value = await api.post<Update>('/desktop/update/check')
   checkForUpdate()
-  if (!update.value.available) notice.value = `${update.value.current} is the newest version.`
+  if (!update.value.available) notice.value = t('computer.isTheNewestVersion', { current: update.value.current })
 })
 const install = () => run('update', async () => {
-  if (!window.confirm(`Install MissionFlow ${update.value?.latest?.version}? MissionFlow backs up first, `
-    + 'then closes and opens again on the new version.')) return
+  if (!window.confirm(t('computer.installMissionflowMissionflowBacks', { version: update.value?.latest?.version ?? '' }))) return
   await api.post('/desktop/update')
-  notice.value = 'Installing the new version. MissionFlow will close and open again…'
+  notice.value = t('computer.installingTheNewVersion')
 })
 
 function when(value: string | null) {
-  return value ? new Date(value).toLocaleString() : 'never'
+  return value ? new Date(value).toLocaleString() : t('computer.never')
 }
 function size(bytes: number) {
-  return bytes < 1 << 20 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1 << 20)).toFixed(1)} MB`
+  return bytes < 1 << 20 ? t('computer.kb', { bytes: Math.max(1, Math.round(bytes / 1024)) }) : t('computer.mb', { toFixed: (bytes / (1 << 20)).toFixed(1) })
 }
 </script>
 
 <template>
-  <div class="page-header"><h1>This computer</h1></div>
+  <div class="page-header"><h1>{{ t('computer.thisComputer') }}</h1></div>
   <div v-if="desktop.restoreError" class="alert alert-warning" role="alert">{{ desktop.restoreError }}</div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <div v-if="notice" class="alert alert-success" role="status">{{ notice }}</div>
-  <div v-if="!backups || !update" class="muted">Loading…</div>
+  <div v-if="!backups || !update" class="muted">{{ t('computer.loading') }}</div>
 
   <template v-else>
     <section class="card mb-3"><div class="card-body">
-      <h2 class="h5">Backups</h2>
+      <h2 class="h5">{{ t('computer.backups') }}</h2>
       <p v-if="!backups.folder" class="muted">
-        No backup folder yet. Choose one, such as a USB drive or a OneDrive or Dropbox folder, and MissionFlow
-        saves a backup there every day while it's open, keeping the last {{ backups.keep }}.
+        {{ t('computer.noBackupFolderYet', { keep: backups.keep }) }}
       </p>
       <template v-else>
         <p>
-          Backing up every day to <code>{{ backups.folder }}</code>, keeping the last {{ backups.keep }}.
-          Last backup: {{ when(backups.lastBackup) }}.
+          <T k="computer.backingUpEveryDay" :args="{ keep: backups.keep, lastBackup: when(backups.lastBackup) }"><template #code><code>{{ backups.folder }}</code></template></T>
         </p>
-        <div v-if="backups.lastBackupError" class="alert alert-warning">The last backup failed: {{ backups.lastBackupError }}</div>
+        <div v-if="backups.lastBackupError" class="alert alert-warning">{{ t('computer.theLastBackupFailed', { lastBackupError: backups.lastBackupError }) }}</div>
       </template>
       <div class="d-flex flex-wrap gap-2 mb-3">
         <button type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="chooseFolder">
-          {{ backups.folder ? 'Change folder…' : 'Choose a folder…' }}
+          {{ backups.folder ? t('computer.changeFolder') : t('computer.chooseAFolder') }}
         </button>
         <button v-if="backups.folder" type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="backUpNow">
-          {{ busy === 'backup' ? 'Backing up…' : 'Back up now' }}
+          {{ busy === 'backup' ? t('computer.backingUp') : t('computer.backUpNow') }}
         </button>
-        <button type="button" class="btn btn-outline-danger" :disabled="!!busy" @click="restore">Restore a backup…</button>
+        <button type="button" class="btn btn-outline-danger" :disabled="!!busy" @click="restore">{{ t('computer.restoreABackup') }}</button>
       </div>
       <div v-if="backups.backups.length" class="table-wrap">
         <table class="table table-sm stack">
-          <thead><tr><th>Backup</th><th>Taken</th><th>Size</th></tr></thead>
+          <thead><tr><th>{{ t('computer.backup') }}</th><th>{{ t('computer.taken') }}</th><th>{{ t('computer.size') }}</th></tr></thead>
           <tbody>
             <tr v-for="b in backups.backups.slice(0, 10)" :key="b.name">
               <td data-label="Backup">{{ b.name }}</td>
@@ -132,43 +130,41 @@ function size(bytes: number) {
             </tr>
           </tbody>
         </table>
-        <p v-if="backups.backups.length > 10" class="muted">And {{ backups.backups.length - 10 }} older.</p>
+        <p v-if="backups.backups.length > 10" class="muted">{{ t('computer.andOlder', { backups: backups.backups.length - 10 }) }}</p>
       </div>
     </div></section>
 
     <!-- The key opens every encrypted field in a backup. -->
     <section v-if="session.user?.isAdmin" class="card mb-3"><div class="card-body">
       <h2 class="h5">
-        Encryption key
-        <HelpTip text="Encrypted fields, saved email passwords and two-step sign-in are locked with this key. Backups don't include it, so a stolen backup can't reveal them." />
+        {{ t('computer.encryptionKey') }}
+        <HelpTip :text="t('computer.encryptedFieldsSavedEmail')" />
       </h2>
       <p>
-        The key is kept in <code>{{ backups.keyFile }}</code>. Without it, a backup can't be fully read, so keep
-        a copy somewhere other than your backups, such as a password manager.
+        <T k="computer.theKeyIsKept"><template #code><code>{{ backups.keyFile }}</code></template></T>
       </p>
-      <button type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="saveKey">Save a copy of the key…</button>
+      <button type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="saveKey">{{ t('computer.saveACopyOf') }}</button>
     </div></section>
 
     <section class="card mb-3"><div class="card-body">
-      <h2 class="h5">Updates</h2>
+      <h2 class="h5">{{ t('computer.updates') }}</h2>
       <p>
-        This is version {{ update.current }}.
+        {{ t('computer.thisIsVersion', { current: update.current }) }}
         <template v-if="update.available && update.latest">
-          Version <strong>{{ update.latest.version }}</strong> is available.
-          <a :href="update.latest.page" target="_blank" rel="noopener">What's new</a>
+          <T k="computer.versionIsAvailable"><template #bold><strong>{{ update.latest.version }}</strong></template><template #link><a :href="update.latest.page" target="_blank" rel="noopener">{{ t('computer.whatsNew') }}</a></template></T>
         </template>
-        <template v-else>MissionFlow checks for new versions once a day. Last checked: {{ when(update.lastCheck) }}.</template>
+        <template v-else>{{ t('computer.missionflowChecksForNew', { lastCheck: when(update.lastCheck) }) }}</template>
       </p>
       <div class="d-flex flex-wrap gap-2">
         <button v-if="update.available" type="button" class="btn btn-primary" :disabled="!!busy" @click="install">
-          {{ busy === 'update' ? 'Downloading…' : `Update to ${update.latest?.version}` }}
+          {{ busy === 'update' ? t('computer.downloading') : t('computer.updateTo', { version: update.latest?.version ?? '' }) }}
         </button>
         <button type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="checkNow">
-          {{ busy === 'check' ? 'Checking…' : 'Check now' }}
+          {{ busy === 'check' ? t('computer.checking') : t('computer.checkNow') }}
         </button>
       </div>
     </div></section>
 
-    <p class="muted">MissionFlow's data is in <code>{{ backups.dataFolder }}</code>.</p>
+    <p class="muted"><T k="computer.missionflowsDataIsIn"><template #code><code>{{ backups.dataFolder }}</code></template></T></p>
   </template>
 </template>

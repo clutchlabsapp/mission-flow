@@ -2,6 +2,8 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 // A plugin's connections to outside services, such as a payment processor.
 // Saving keys asks for the admin's password and two-step code, and every
@@ -78,16 +80,16 @@ function save(c: ConnectionView, confirmAccount = '') {
     change.value = null
     password.value = ''
     code.value = ''
-    notice.value = `Saved ${c.label}. Every administrator has been emailed about the change.`
+    notice.value = t('pluginConnections.savedEveryAdministratorHas', { label: c.label })
     await load()
   })
 }
 
 function remove(c: ConnectionView) {
-  if (!confirm(`Remove the keys for ${c.label}? The plugin can't reach it until they are saved again.`)) return
+  if (!confirm(t('pluginConnections.removeTheKeysFor', { label: c.label }))) return
   return step(async () => {
     await api.del(`/admin/plugins/${props.pluginId}/connections/${c.id}`)
-    notice.value = `Removed the keys for ${c.label}.`
+    notice.value = t('pluginConnections.removedTheKeysFor', { label: c.label })
     await load()
   })
 }
@@ -95,9 +97,9 @@ function remove(c: ConnectionView) {
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
-    notice.value = 'Copied the webhook address.'
+    notice.value = t('pluginConnections.copiedTheWebhookAddress')
   } catch {
-    error.value = 'Could not copy. Select the address and copy it yourself.'
+    error.value = t('pluginConnections.couldNotCopySelect')
   }
 }
 
@@ -115,16 +117,16 @@ onMounted(() => step(load))
       <div class="section-title">{{ c.label }}</div>
       <p class="small">
         <template v-if="c.saved">
-          Connected to <strong>{{ c.saved.accountName || c.saved.accountId }}</strong>
+          <T k="pluginConnections.connectedTo"><template #bold><strong>{{ c.saved.accountName || c.saved.accountId }}</strong></template></T>
           <span v-if="c.saved.accountName" class="muted">({{ c.saved.accountId }})</span>
-          <span class="muted">, saved {{ when(c.saved.updatedAt) }}</span>
+          <span class="muted">{{ t('pluginConnections.saved', { updatedAt: when(c.saved.updatedAt) }) }}</span>
         </template>
-        <span v-else class="muted">Not set up. The plugin can't reach {{ c.hosts.join(', ') }} until keys are saved.</span>
+        <span v-else class="muted">{{ t('pluginConnections.notSetUpThe', { hosts: c.hosts.join(', ') }) }}</span>
       </p>
 
       <div v-if="can('plugins')" class="form-grid">
         <div v-for="f in c.fields" :key="f.key" class="field">
-          <label :for="`${c.id}-${f.key}`">{{ f.label }}<span v-if="f.optional" class="muted"> (optional)</span></label>
+          <label :for="`${c.id}-${f.key}`">{{ f.label }}<span v-if="f.optional" class="muted"> {{ t('pluginConnections.optional') }}</span></label>
           <select v-if="f.options?.length" :id="`${c.id}-${f.key}`" class="form-select" v-model="values[c.id][f.key]">
             <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
           </select>
@@ -134,7 +136,7 @@ onMounted(() => step(load))
             class="form-control"
             :type="f.secret ? 'password' : 'text'"
             autocomplete="off"
-            :placeholder="f.secret && c.saved?.secretsSet.includes(f.key) ? 'Saved. Leave blank to keep it.' : ''"
+            :placeholder="f.secret && c.saved?.secretsSet.includes(f.key) ? t('pluginConnections.savedLeaveBlankTo') : ''"
             v-model="values[c.id][f.key]"
           />
           <div v-if="f.help" class="muted small">{{ f.help }}</div>
@@ -144,43 +146,42 @@ onMounted(() => step(load))
       <div v-if="change?.id === c.id" class="alert alert-warning">
         <p>{{ change.account.message }}</p>
         <p class="small mb-2">
-          From <code>{{ change.account.accountFrom }}</code> to
-          <strong>{{ change.account.nameTo || change.account.accountTo }}</strong>
+          <T k="pluginConnections.fromTo"><template #code><code>{{ change.account.accountFrom }}</code></template><template #bold><strong>{{ change.account.nameTo || change.account.accountTo }}</strong></template></T>
           <code v-if="change.account.nameTo">{{ change.account.accountTo }}</code>
         </p>
         <div class="btn-row">
           <button class="btn btn-warning" :disabled="busy" @click="save(c, change.account.accountTo)">
-            Switch to {{ change.account.nameTo || change.account.accountTo }}
+            {{ t('pluginConnections.switchTo', { accountTo: change.account.nameTo || change.account.accountTo }) }}
           </button>
-          <button class="btn btn-outline-secondary" :disabled="busy" @click="change = null">Cancel</button>
+          <button class="btn btn-outline-secondary" :disabled="busy" @click="change = null">{{ t('pluginConnections.cancel') }}</button>
         </div>
       </div>
 
       <div v-if="can('plugins')" class="btn-row">
-        <button class="btn btn-primary" :disabled="busy || !password || !code" @click="save(c)">Save keys</button>
-        <button v-if="c.saved" class="btn btn-outline-danger" :disabled="busy" @click="remove(c)">Remove keys</button>
+        <button class="btn btn-primary" :disabled="busy || !password || !code" @click="save(c)">{{ t('pluginConnections.saveKeys') }}</button>
+        <button v-if="c.saved" class="btn btn-outline-danger" :disabled="busy" @click="remove(c)">{{ t('pluginConnections.removeKeys') }}</button>
       </div>
 
       <div v-if="c.webhooks && c.webhookUrl" class="webhook">
-        <label class="small">Webhook address. Paste it into {{ c.label }}'s settings so it can tell MissionFlow when something changes.</label>
+        <label class="small">{{ t('pluginConnections.webhookAddressPasteIt', { label: c.label }) }}</label>
         <div class="input-group">
           <input class="form-control" readonly :value="c.webhookUrl" />
-          <button class="btn btn-outline-secondary" @click="copy(c.webhookUrl)">Copy</button>
+          <button class="btn btn-outline-secondary" @click="copy(c.webhookUrl)">{{ t('pluginConnections.copy') }}</button>
         </div>
       </div>
     </div>
 
     <div v-if="list.length && can('plugins')" class="confirm">
       <p class="muted small">
-        Saving keys needs your password and a code from your two-step sign-in app. Every administrator is emailed when keys change.
+        {{ t('pluginConnections.savingKeysNeedsYour') }}
       </p>
       <div class="form-grid">
         <div class="field">
-          <label for="connection-password">Your password</label>
+          <label for="connection-password">{{ t('pluginConnections.yourPassword') }}</label>
           <input id="connection-password" class="form-control" type="password" autocomplete="current-password" v-model="password" />
         </div>
         <div class="field">
-          <label for="connection-code">Two-step code</label>
+          <label for="connection-code">{{ t('pluginConnections.twoStepCode') }}</label>
           <input id="connection-code" class="form-control" inputmode="numeric" autocomplete="one-time-code" v-model="code" />
         </div>
       </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DATE_OPERATORS, OPERATORS, isDateField, needsDays, takesValue } from '../dateFilters'
 import type { FieldDef, ViewFilter } from '../types'
+import { t } from '../i18n'
 
 /// The rows of a filter list: a field, an operator and, where the
 /// operator takes one, a value. Numbered so filter logic can refer to them.
@@ -29,10 +30,10 @@ function onOp(filter: ViewFilter) {
 <template>
   <div v-for="(filter, index) in filters" :key="index" class="toolbar">
     <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index + 1 }}</span>
-    <select class="form-select" v-model="filter.field" style="max-width: 200px" aria-label="Field" @change="onField(filter)">
+    <select class="form-select" v-model="filter.field" style="max-width: 200px" :aria-label="t('filterRows.field')" @change="onField(filter)">
       <option v-for="field in fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
     </select>
-    <select class="form-select" v-model="filter.op" style="max-width: 190px" aria-label="Operator" @change="onOp(filter)">
+    <select class="form-select" v-model="filter.op" style="max-width: 190px" :aria-label="t('filterRows.operator')" @change="onOp(filter)">
       <option v-for="op in operatorsFor(filter.field)" :key="op.value" :value="op.value">{{ op.label }}</option>
     </select>
     <template v-if="needsDays(filter.op)">
@@ -43,19 +44,19 @@ function onOp(filter: ViewFilter) {
         min="0"
         max="3660"
         step="1"
-        aria-label="Number of days"
+        :aria-label="t('filterRows.numberOfDays')"
         style="max-width: 100px"
       />
-      <span class="muted">days</span>
+      <span class="muted">{{ t('filterRows.days') }}</span>
     </template>
     <input
       class="form-control"
       v-else-if="takesValue(filter.op)"
       v-model="filter.value as string"
       type="text"
-      aria-label="Value"
+      :aria-label="t('filterRows.value')"
       style="max-width: 220px"
     />
-    <button class="btn btn-outline-secondary" type="button" @click="filters.splice(index, 1)">Remove</button>
+    <button class="btn btn-outline-secondary" type="button" @click="filters.splice(index, 1)">{{ t('filterRows.remove') }}</button>
   </div>
 </template>

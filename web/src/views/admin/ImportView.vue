@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
+import { t } from '../../i18n'
 
 interface ObjectRow { apiName: string; label: string; labelPlural: string }
 interface FieldRow { apiName: string; label: string; type: string; required?: boolean; encrypted?: boolean }
@@ -125,12 +126,12 @@ const summary = computed(() => {
   const r = result.value
   if (!r) return ''
   const parts = []
-  if (r.created) parts.push(`${r.created} created`)
-  if (r.updated) parts.push(`${r.updated} updated`)
-  if (r.failed) parts.push(`${r.failed} failed`)
-  if (r.skipped) parts.push(`${r.skipped} blank ${r.skipped === 1 ? 'line' : 'lines'} skipped`)
-  const what = parts.join(', ') || 'nothing to do'
-  return r.dryRun ? `Check only — nothing was saved: ${what}.` : `Imported: ${what}.`
+  if (r.created) parts.push(t('import.created', { created: r.created }))
+  if (r.updated) parts.push(t('import.updated', { updated: r.updated }))
+  if (r.failed) parts.push(t('import.failed', { failed: r.failed }))
+  if (r.skipped) parts.push(t('import.blankLinesSkipped', { count: r.skipped }))
+  const what = parts.join(', ') || t('import.nothingToDo')
+  return r.dryRun ? t('import.checkOnlyNothingWas', { what }) : t('import.imported', { what })
 })
 
 onMounted(async () => {
@@ -141,8 +142,8 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>Import</h1>
-      <div class="sub">Load a CSV into one object, a column at a time</div>
+      <h1>{{ t('import.import') }}</h1>
+      <div class="sub">{{ t('import.loadACsvInto') }}</div>
     </div>
   </div>
 
@@ -151,22 +152,22 @@ onMounted(async () => {
   <div class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field">
-        <label for="import-object">Object</label>
+        <label for="import-object">{{ t('import.object') }}</label>
         <select id="import-object" class="form-select" v-model="object" @change="chooseObject">
-          <option value="">Choose…</option>
+          <option value="">{{ t('import.choose') }}</option>
           <option v-for="row in objects" :key="row.apiName" :value="row.apiName">{{ row.labelPlural }}</option>
         </select>
       </div>
       <div class="field">
-        <label for="import-file">File</label>
+        <label for="import-file">{{ t('import.file') }}</label>
         <input id="import-file" class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
       </div>
       <div class="field">
         <label for="import-first-row-is-a-header">
-          First row is a header
+          {{ t('import.firstRowIsA') }}
           <HelpTip
-            text="Tick this when row one holds column headings rather than a record. Headings are matched to fields by name, so most of the mapping fills itself in."
-            label="Help for the header row"
+            :text="t('import.tickThisWhenRow')"
+            :label="t('import.helpForTheHeader')"
           />
         </label>
         <input id="import-first-row-is-a-header" class="form-check-input" v-model="hasHeader" type="checkbox" @change="read" />
@@ -176,24 +177,23 @@ onMounted(async () => {
 
   <div v-if="preview" class="card"><div class="card-body">
     <div class="section-title">
-      Columns
+      {{ t('import.columns') }}
       <HelpTip
-        text="Each column in the file goes to one field, or nowhere. Anything left as **Ignore** is not imported."
-        label="Help for column mapping"
+        :text="t('import.eachColumnInThe')"
+        :label="t('import.helpForColumnMapping')"
       />
     </div>
     <div class="muted" style="margin-bottom: 10px">
-      {{ preview.totalRows }} row{{ preview.totalRows === 1 ? '' : 's' }} to import ·
-      {{ mappedCount }} of {{ preview.columns.length }} columns mapped
+      {{ t('import.rowsToImportOf', { count: preview.totalRows, mappedCount, columns: preview.columns.length }) }}
     </div>
 
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th style="width: 22%">Column</th>
-            <th style="width: 34%">First values</th>
-            <th>Field</th>
+            <th style="width: 22%">{{ t('import.column') }}</th>
+            <th style="width: 34%">{{ t('import.firstValues') }}</th>
+            <th>{{ t('import.field') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -203,8 +203,8 @@ onMounted(async () => {
               {{ preview.sample.map((row) => row[index]).filter(Boolean).slice(0, 3).join(' · ') || '—' }}
             </td>
             <td data-label="Field">
-              <select class="form-select" v-model="mapping[index]" :aria-label="`Field for the column ${column}`">
-                <option value="">Ignore this column</option>
+              <select class="form-select" v-model="mapping[index]" :aria-label="t('import.fieldForTheColumn', { column })">
+                <option value="">{{ t('import.ignoreThisColumn') }}</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
                   {{ field.label }}{{ field.required ? ' *' : '' }}
                 </option>
@@ -218,16 +218,16 @@ onMounted(async () => {
     <div class="grid cols-2" style="margin-top: 14px">
       <div class="field">
         <label for="import-update-existing-records">
-          Update existing records
+          {{ t('import.updateExistingRecords') }}
           <HelpTip
-            text="Choose a field that identifies a record — an email address, a code — and a row whose value already exists updates that record instead of adding another. A value matching two records is reported rather than guessed at. Leave it as **Always create** and every row becomes a new record."
-            label="Help for matching"
+            :text="t('import.chooseAFieldThat')"
+            :label="t('import.helpForMatching')"
           />
         </label>
         <select id="import-update-existing-records" class="form-select" v-model="matchField">
-          <option value="">Always create new records</option>
+          <option value="">{{ t('import.alwaysCreateNewRecords') }}</option>
           <option v-for="field in mappedFields" :key="field.apiName" :value="field.apiName">
-            Match on {{ field.label }}
+            {{ t('import.matchOn', { label: field.label }) }}
           </option>
         </select>
       </div>
@@ -235,25 +235,25 @@ onMounted(async () => {
 
     <div class="btn-row" style="margin-top: 12px">
       <button class="btn btn-outline-secondary" :disabled="!mappedCount || !!busy" @click="run(true)">
-        {{ busy === 'checking' ? 'Checking…' : 'Check' }}
+        {{ busy === 'checking' ? t('import.checking') : t('import.check') }}
       </button>
       <button class="btn btn-primary" :disabled="!mappedCount || !!busy" @click="run(false)">
-        {{ busy === 'importing' ? 'Importing…' : 'Import' }}
+        {{ busy === 'importing' ? t('import.importing') : t('import.import') }}
       </button>
-      <span class="muted">A check reports what would happen without saving anything.</span>
+      <span class="muted">{{ t('import.aCheckReportsWhat') }}</span>
     </div>
   </div></div>
 
   <div v-if="result" class="card"><div class="card-body">
-    <div class="section-title">Result</div>
+    <div class="section-title">{{ t('import.result') }}</div>
     <div class="alert" :class="result.failed > 0 ? 'alert-danger' : 'alert-primary'">{{ summary }}</div>
 
     <div v-if="result.problems.length" class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th style="width: 90px">Line</th>
-            <th>What stopped it</th>
+            <th style="width: 90px">{{ t('import.line') }}</th>
+            <th>{{ t('import.whatStoppedIt') }}</th>
           </tr>
         </thead>
         <tbody>

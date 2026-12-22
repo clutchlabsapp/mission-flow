@@ -1,16 +1,17 @@
+import { t } from './i18n.ts'
 /** The column arrangements a home page can have. Each id is its columns'
  *  widths in percent, left to right, as the server names them. */
 export const homeLayouts: { id: string; label: string }[] = [
-  { id: '100', label: 'One column' },
-  { id: '50-50', label: 'Two columns' },
-  { id: '33-33-33', label: 'Three columns' },
-  { id: '25-25-25-25', label: 'Four columns' },
-  { id: '20-80', label: 'Narrow left' },
-  { id: '80-20', label: 'Narrow right' },
-  { id: '30-70', label: 'Left third' },
-  { id: '70-30', label: 'Right third' },
-  { id: '20-60-20', label: 'Wide middle' },
-  { id: '25-50-25', label: 'Half in the middle' },
+  { id: '100', get label() { return t('home.oneColumn') } },
+  { id: '50-50', get label() { return t('home.twoColumns') } },
+  { id: '33-33-33', get label() { return t('home.threeColumns') } },
+  { id: '25-25-25-25', get label() { return t('home.fourColumns') } },
+  { id: '20-80', get label() { return t('home.narrowLeft') } },
+  { id: '80-20', get label() { return t('home.narrowRight') } },
+  { id: '30-70', get label() { return t('home.leftThird') } },
+  { id: '70-30', get label() { return t('home.rightThird') } },
+  { id: '20-60-20', get label() { return t('home.wideMiddle') } },
+  { id: '25-50-25', get label() { return t('home.halfInTheMiddle') } },
 ]
 
 /** A layout's column widths, in percent. */
@@ -29,8 +30,8 @@ export function fitRegions<T>(regions: T[][], layout: string): T[][] {
 }
 
 export const homeItemTypes: { id: 'view' | 'dashboard' | 'form' | 'newRecord'; label: string }[] = [
-  { id: 'view', label: 'View' },
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'form', label: 'Form' },
-  { id: 'newRecord', label: 'New record' },
+  { id: 'view', get label() { return t('home.view') } },
+  { id: 'dashboard', get label() { return t('home.dashboard') } },
+  { id: 'form', get label() { return t('home.form') } },
+  { id: 'newRecord', get label() { return t('home.newRecord') } },
 ]

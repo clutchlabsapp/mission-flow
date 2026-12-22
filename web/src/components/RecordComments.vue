@@ -4,6 +4,8 @@ import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
 import { session } from '../session'
 import type { RecordComment } from '../types'
+import T from './T.vue'
+import { t } from '../i18n'
 
 const props = defineProps<{ object: string; recordId: string }>()
 
@@ -142,7 +144,7 @@ async function post() {
 }
 
 async function remove(comment: RecordComment) {
-  if (!confirm('Delete this comment?')) return
+  if (!confirm(t('recordComments.deleteThisComment'))) return
   try {
     await api.del(`/records/${comment.objectApiName}/${comment.recordId}/comments/${comment.id}`)
     comments.value = comments.value.filter((c) => c.id !== comment.id)
@@ -181,7 +183,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
 
 <template>
   <div class="card"><div class="card-body">
-    <div class="section-title">Comments ({{ comments.length }})</div>
+    <div class="section-title">{{ t('recordComments.comments', { count: comments.length }) }}</div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
     <div class="comment-composer">
@@ -190,7 +192,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         ref="textarea"
         v-model="draft"
         rows="3"
-        placeholder="Write a comment. Type @ to mention a record."
+        :placeholder="t('recordComments.writeACommentType')"
         @input="onInput"
         @keydown="onKeydown"
         @blur="onBlur"
@@ -206,21 +208,20 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         </div>
       </div>
       <div class="btn-row" style="margin-top: 8px">
-        <button class="btn btn-primary" :disabled="busy || !draft.trim()" @click="post">{{ busy ? 'Posting…' : 'Post' }}</button>
-        <span class="muted">Ctrl+Enter to post</span>
+        <button class="btn btn-primary" :disabled="busy || !draft.trim()" @click="post">{{ busy ? t('recordComments.posting') : t('recordComments.post') }}</button>
+        <span class="muted">{{ t('recordComments.ctrlEnterToPost') }}</span>
       </div>
     </div>
 
     <div v-for="comment in comments" :key="comment.id" class="comment">
       <div class="comment-meta">
-        <strong>{{ comment.authorName ?? 'Someone' }}</strong>
+        <strong>{{ comment.authorName ?? t('recordComments.someone') }}</strong>
         <span class="muted">{{ when(comment.createdAt) }}</span>
         <span v-if="comment.mentionsThis" class="muted">
-          · mentioned this on
-          <router-link :to="`/o/${comment.objectApiName}/${comment.recordId}`">{{ comment.recordLabel }}</router-link>
+          <T k="recordComments.mentionedThisOn"><template #link><router-link :to="`/o/${comment.objectApiName}/${comment.recordId}`">{{ comment.recordLabel }}</router-link></template></T>
         </span>
         <span class="spacer"></span>
-        <button v-if="comment.canDelete" class="btn btn-outline-danger" @click="remove(comment)">Delete</button>
+        <button v-if="comment.canDelete" class="btn btn-outline-danger" @click="remove(comment)">{{ t('recordComments.delete') }}</button>
       </div>
       <div class="comment-body">
         <template v-for="(part, index) in parts(comment.body)" :key="index">
@@ -229,6 +230,6 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         </template>
       </div>
     </div>
-    <div v-if="!comments.length" class="empty">No comments yet.</div>
+    <div v-if="!comments.length" class="empty">{{ t('recordComments.noCommentsYet') }}</div>
   </div></div>
 </template>

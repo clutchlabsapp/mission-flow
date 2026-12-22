@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import type { FormSummary } from '../types'
+import { t } from '../i18n'
 
 /** The forms whose entries this person may see and process. */
 const forms = ref<FormSummary[] | null>(null)
@@ -19,8 +20,8 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>Form entries</h1>
-      <div class="sub">What people sent through the forms you look after</div>
+      <h1>{{ t('entryForms.formEntries') }}</h1>
+      <div class="sub">{{ t('entryForms.whatPeopleSentThrough') }}</div>
     </div>
   </div>
 
@@ -30,7 +31,7 @@ onMounted(async () => {
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>Form</th><th>Entries</th><th>Status</th></tr>
+          <tr><th>{{ t('entryForms.form') }}</th><th>{{ t('entryForms.entries') }}</th><th>{{ t('entryForms.status') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="form in forms" :key="form.id">
@@ -38,7 +39,7 @@ onMounted(async () => {
             <td data-label="Entries">{{ form.entries }}</td>
             <td data-label="Status">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
-                {{ form.isActive ? 'Open' : 'Closed' }}
+                {{ form.isActive ? t('entryForms.open') : t('entryForms.closed') }}
               </span>
             </td>
           </tr>
@@ -46,5 +47,5 @@ onMounted(async () => {
       </table>
     </div>
   </div></div>
-  <div v-else-if="forms" class="empty">No forms share their entries with you.</div>
+  <div v-else-if="forms" class="empty">{{ t('entryForms.noFormsShareTheir') }}</div>
 </template>

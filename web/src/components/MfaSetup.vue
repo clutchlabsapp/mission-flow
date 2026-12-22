@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import type { MfaConfirmed, MfaSetupInfo } from '../types'
 import RecoveryCodes from './RecoveryCodes.vue'
+import T from './T.vue'
+import { t } from '../i18n'
 
 /** Sets up two-step sign-in: shows a new secret as a QR code and as text,
  *  checks a code from the app, then shows the recovery codes once. A
@@ -58,46 +60,45 @@ async function confirm() {
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
     <template v-if="confirmed">
-      <div class="alert alert-success">Two-step sign-in is on.</div>
+      <div class="alert alert-success">{{ t('mfaSetup.twoStepSignIn') }}</div>
       <RecoveryCodes :codes="confirmed.recoveryCodes" @done="emit('done', confirmed!)" />
     </template>
 
     <template v-else-if="info">
       <ol class="mfa-steps">
         <li>
-          <strong>Scan this QR code</strong> with an authenticator app, such as Google Authenticator,
-          Microsoft Authenticator, 1Password or Authy.
+          <T k="mfaSetup.withAnAuthenticatorApp"><template #bold><strong>{{ t('mfaSetup.scanThisQrCode') }}</strong></template></T>
           <img class="mfa-qr" :src="info.qr" width="200" height="200"
-            :alt="`QR code for ${info.issuer} (${info.account})`" />
+            :alt="t('mfaSetup.qrCodeFor', { issuer: info.issuer, account: info.account })" />
         </li>
         <li>
-          <strong>Or type this key</strong> into the app instead, as a time-based key:
+          <T k="mfaSetup.intoTheAppInstead"><template #bold><strong>{{ t('mfaSetup.orTypeThisKey') }}</strong></template></T>
           <div class="mfa-secret">
-            <code aria-label="Your setup key">{{ info.secret }}</code>
+            <code :aria-label="t('mfaSetup.yourSetupKey')">{{ info.secret }}</code>
             <button type="button" class="btn btn-outline-secondary btn-sm" @click="copySecret">
-              {{ copied ? 'Copied' : 'Copy' }}
+              {{ copied ? t('mfaSetup.copied') : t('mfaSetup.copy') }}
             </button>
           </div>
-          <div class="muted">Account: {{ info.issuer }} ({{ info.account }})</div>
+          <div class="muted">{{ t('mfaSetup.account', { issuer: info.issuer, account: info.account }) }}</div>
         </li>
         <li>
           <form @submit.prevent="confirm">
-            <label for="mfa-setup-code"><strong>Type the 6-digit code</strong> the app now shows.</label>
+            <label for="mfa-setup-code"><T k="mfaSetup.theAppNowShows"><template #bold><strong>{{ t('mfaSetup.typeThe6Digit') }}</strong></template></T></label>
             <div class="mfa-code-row">
               <input
                 id="mfa-setup-code" v-model="code" class="form-control mfa-code" inputmode="numeric"
                 autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456" required
               />
-              <button class="btn btn-primary" :disabled="busy">{{ busy ? 'Checking…' : 'Turn on' }}</button>
+              <button class="btn btn-primary" :disabled="busy">{{ busy ? t('mfaSetup.checking') : t('mfaSetup.turnOn') }}</button>
             </div>
           </form>
         </li>
       </ol>
-      <button type="button" class="btn btn-link" @click="emit('cancel')">Cancel</button>
+      <button type="button" class="btn btn-link" @click="emit('cancel')">{{ t('mfaSetup.cancel') }}</button>
     </template>
 
-    <p v-else-if="busy" class="muted">Making your key…</p>
-    <button v-else type="button" class="btn btn-outline-secondary" @click="emit('cancel')">Back</button>
+    <p v-else-if="busy" class="muted">{{ t('mfaSetup.makingYourKey') }}</p>
+    <button v-else type="button" class="btn btn-outline-secondary" @click="emit('cancel')">{{ t('mfaSetup.back') }}</button>
   </div>
 </template>
 

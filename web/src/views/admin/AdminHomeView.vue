@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
 import { labelFromApiName, pluralize } from '../../labels'
+import { t } from '../../i18n'
 
 interface ObjectRow {
   apiName: string
@@ -49,7 +50,7 @@ async function create() {
       nameField: 'name',
       sharingModel: 'publicRead',
       showInNavigation: true,
-      fields: [{ apiName: 'name', label: 'Name', type: 'text', required: true, maxLength: 120 }],
+      fields: [{ apiName: 'name', label: t('adminHome.name'), type: 'text', required: true, maxLength: 120 }],
       validationRules: [],
     })
     // A full load rather than a router push: the nav, lookups and every
@@ -71,33 +72,33 @@ onMounted(() => {
 <template>
   <div class="page-header">
     <div>
-      <h1>Object Manager</h1>
-      <div class="sub">Objects, fields, validation rules and layouts</div>
+      <h1>{{ t('adminHome.objectManager') }}</h1>
+      <div class="sub">{{ t('adminHome.objectsFieldsValidationRules') }}</div>
     </div>
-    <button class="btn btn-primary" @click="startCreating">New Object</button>
+    <button class="btn btn-primary" @click="startCreating">{{ t('adminHome.newObject') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
   <div v-if="creating" class="card"><div class="card-body">
-    <div class="section-title">New object</div>
+    <div class="section-title">{{ t('adminHome.newObject2') }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="admin-api-name">API name <span class="req">*</span></label>
-        <input id="admin-api-name" class="form-control" v-model="draft.apiName" placeholder="grant" />
+        <label for="admin-api-name">{{ t('adminHome.apiName') }} <span class="req">*</span></label>
+        <input id="admin-api-name" class="form-control" v-model="draft.apiName" :placeholder="t('adminHome.grant')" />
       </div>
       <div class="field">
-        <label for="admin-label">Label <span class="req">*</span></label>
-        <input id="admin-label" class="form-control" v-model="draft.label" placeholder="Grant" @input="labelTouched = true" />
+        <label for="admin-label">{{ t('adminHome.label') }} <span class="req">*</span></label>
+        <input id="admin-label" class="form-control" v-model="draft.label" :placeholder="t('adminHome.grant2')" @input="labelTouched = true" />
       </div>
       <div class="field">
-        <label for="admin-plural-label">Plural label</label>
-        <input id="admin-plural-label" class="form-control" v-model="draft.labelPlural" placeholder="Grants" @input="pluralTouched = true" />
+        <label for="admin-plural-label">{{ t('adminHome.pluralLabel') }}</label>
+        <input id="admin-plural-label" class="form-control" v-model="draft.labelPlural" :placeholder="t('adminHome.grants')" @input="pluralTouched = true" />
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!draft.apiName || !draft.label" @click="create">Create</button>
-      <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
+      <button class="btn btn-primary" :disabled="!draft.apiName || !draft.label" @click="create">{{ t('adminHome.create') }}</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('adminHome.cancel') }}</button>
     </div>
   </div></div>
 
@@ -105,19 +106,19 @@ onMounted(() => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>Label</th><th>API name</th><th>Fields</th><th>Records</th><th>Actions</th></tr>
+          <tr><th>{{ t('adminHome.label') }}</th><th>{{ t('adminHome.apiName') }}</th><th>{{ t('adminHome.fields') }}</th><th>{{ t('adminHome.records') }}</th><th>{{ t('adminHome.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="object in objects" :key="object.apiName">
             <td>
               <router-link :to="`/admin/objects/${object.apiName}`">{{ object.labelPlural }}</router-link>
-              <span v-if="!object.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">inactive</span>
+              <span v-if="!object.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">{{ t('adminHome.inactive') }}</span>
             </td>
             <td class="muted">{{ object.apiName }}</td>
             <td>{{ object.fieldCount }}</td>
             <td>{{ object.recordCount }}</td>
             <td class="right">
-              <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${object.apiName}/layout`">Layout</router-link>
+              <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${object.apiName}/layout`">{{ t('adminHome.layout') }}</router-link>
             </td>
           </tr>
         </tbody>

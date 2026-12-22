@@ -8,6 +8,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { fitRegions, homeItemTypes, homeLayouts, layoutColumns, layoutWidths } from '../../home'
 import { useUnsavedGuard } from '../../unsaved'
 import type { Dashboard, FormSummary, HomeItem, HomeItemType, HomePageDef, ObjectSummary, SavedView, ViewVisibility } from '../../types'
+import { t } from '../../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,7 +45,7 @@ async function load() {
   views.value = v; dashboards.value = d; forms.value = f; objects.value = o; profiles.value = p
   others.value = pages.filter((x) => x.id !== id.value)
   const page = pages.find((x) => x.id === id.value)
-  if (id.value && !page) { error.value = 'Home page not found'; return }
+  if (id.value && !page) { error.value = t('homePageBuilder.homePageNotFound'); return }
   name.value = page?.name ?? ''
   layout.value = page?.layout ?? '50-50'
   regions.value = fitRegions(page?.regions ?? [], layout.value)
@@ -57,11 +58,11 @@ watch(layout, (now) => { regions.value = fitRegions(regions.value, now) })
 
 // ----- what each item names -----
 function choices(type: HomeItemType): { id: string; label: string; note?: string }[] {
-  const reach = (v: ViewVisibility) => (v === 'private' ? 'Only its maker sees it' : v === 'profiles' ? 'Shared with some profiles' : undefined)
+  const reach = (v: ViewVisibility) => (v === 'private' ? t('homePageBuilder.onlyItsMakerSees') : v === 'profiles' ? t('homePageBuilder.sharedWithSomeProfiles') : undefined)
   switch (type) {
     case 'view': return views.value.map((x) => ({ id: x.id, label: `${x.name} (${objects.value.find((o) => o.apiName === x.objectApiName)?.labelPlural ?? x.objectApiName})`, note: reach(x.visibility) }))
     case 'dashboard': return dashboards.value.map((x) => ({ id: x.id, label: x.name, note: reach(x.visibility) }))
-    case 'form': return forms.value.map((x) => ({ id: x.id, label: x.name, note: x.isActive ? undefined : 'Closed, so it is hidden' }))
+    case 'form': return forms.value.map((x) => ({ id: x.id, label: x.name, note: x.isActive ? undefined : t('homePageBuilder.closedSoItIs') }))
     case 'newRecord': return objects.value.map((x) => ({ id: x.apiName, label: x.label }))
   }
 }
@@ -111,7 +112,7 @@ async function save() {
 }
 
 async function destroy() {
-  if (!confirm(`Delete the home page "${name.value}"? Its profiles will see the default page.`)) return
+  if (!confirm(t('homePageBuilder.deleteTheHomePage', { name: name.value }))) return
   try {
     await api.del(`/admin/home-pages/${id.value}`)
     markSaved()
@@ -127,11 +128,11 @@ watch(id, (now, before) => { if (before && now !== before) load() })
 
 <template>
   <div class="page-header">
-    <h1>{{ id ? 'Edit home page' : 'New home page' }}</h1>
+    <h1>{{ id ? t('homePageBuilder.editHomePage') : t('homePageBuilder.newHomePage') }}</h1>
     <div class="btn-row">
-      <router-link v-if="id" class="btn btn-outline-secondary" :to="`/?page=${id}`">Preview</router-link>
-      <button v-if="id" class="btn btn-outline-danger" @click="destroy">Delete</button>
-      <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? 'Saving…' : 'Save' }}</button>
+      <router-link v-if="id" class="btn btn-outline-secondary" :to="`/?page=${id}`">{{ t('homePageBuilder.preview') }}</router-link>
+      <button v-if="id" class="btn btn-outline-danger" @click="destroy">{{ t('homePageBuilder.delete') }}</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">{{ busy ? t('homePageBuilder.saving') : t('homePageBuilder.save') }}</button>
     </div>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
@@ -139,14 +140,14 @@ watch(id, (now, before) => { if (before && now !== before) load() })
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label for="home-name">Name</label>
-        <input id="home-name" v-model="name" class="form-control" placeholder="Staff home" />
+        <label for="home-name">{{ t('homePageBuilder.name') }}</label>
+        <input id="home-name" v-model="name" class="form-control" :placeholder="t('homePageBuilder.staffHome')" />
       </div>
     </div>
 
     <div class="field">
-      <label>Layout</label>
-      <div class="layout-picks" role="radiogroup" aria-label="Layout">
+      <label>{{ t('homePageBuilder.layout') }}</label>
+      <div class="layout-picks" role="radiogroup" :aria-label="t('homePageBuilder.layout')">
         <button
           v-for="l in homeLayouts" :key="l.id" type="button" role="radio" :aria-checked="layout === l.id"
           :class="['layout-pick', { on: layout === l.id }]" @click="layout = l.id"
@@ -159,14 +160,14 @@ watch(id, (now, before) => { if (before && now !== before) load() })
 
     <div class="field">
       <label>
-        Who sees it
-        <HelpTip text="Each profile sees one home page. Ticking a profile moves it here from any other page. The default page is for everyone whose profile has no page of its own." label="Help for who sees it" />
+        {{ t('homePageBuilder.whoSeesIt') }}
+        <HelpTip :text="t('homePageBuilder.eachProfileSeesOne')" :label="t('homePageBuilder.helpForWhoSees')" />
       </label>
       <div class="form-check">
         <input id="home-default" v-model="isDefault" class="form-check-input" type="checkbox" />
         <label class="form-check-label" for="home-default">
-          The default, for everyone without a page of their own
-          <span v-if="isDefault && otherDefault" class="muted">(instead of {{ otherDefault.name }})</span>
+          {{ t('homePageBuilder.theDefaultForEveryone') }}
+          <span v-if="isDefault && otherDefault" class="muted">{{ t('homePageBuilder.insteadOf', { name: otherDefault.name }) }}</span>
         </label>
       </div>
       <div v-for="p in profiles" :key="p.id" class="form-check">
@@ -177,49 +178,49 @@ watch(id, (now, before) => { if (before && now !== before) load() })
         <label class="form-check-label" :for="`home-profile-${p.id}`">
           {{ p.name }}
           <span v-if="holder(p.id)" class="muted">
-            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? 'moves here from' : 'sees' }} {{ holder(p.id)!.name }})
+            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? t('homePageBuilder.movesHereFrom') : 'sees' }} {{ holder(p.id)!.name }})
           </span>
         </label>
       </div>
     </div>
   </div></div>
 
-  <div class="section-title">Columns</div>
+  <div class="section-title">{{ t('homePageBuilder.columns') }}</div>
   <div class="home-grid builder" :style="{ gridTemplateColumns: layoutColumns(layout) }">
     <div v-for="(region, c) in regions" :key="c" class="home-column">
       <div v-for="(item, i) in region" :key="`${c}-${i}-${item.type}-${item.ref}`" class="home-item">
         <div class="home-item-top">
           <span class="muted">{{ typeLabel(item.type) }}</span>
           <span class="spacer" />
-          <button class="btn btn-sm icon-button" type="button" :disabled="i === 0" title="Move up" aria-label="Move up" @click="move(c, i, 0, -1)">↑</button>
-          <button class="btn btn-sm icon-button" type="button" :disabled="i === region.length - 1" title="Move down" aria-label="Move down" @click="move(c, i, 0, 1)">↓</button>
-          <button class="btn btn-sm icon-button" type="button" :disabled="c === 0" title="Move to the column on the left" aria-label="Move left" @click="move(c, i, -1, 0)">←</button>
-          <button class="btn btn-sm icon-button" type="button" :disabled="c === regions.length - 1" title="Move to the column on the right" aria-label="Move right" @click="move(c, i, 1, 0)">→</button>
-          <button class="btn btn-sm icon-button" type="button" title="Remove" aria-label="Remove" @click="remove(c, i)">✕</button>
+          <button class="btn btn-sm icon-button" type="button" :disabled="i === 0" :title="t('homePageBuilder.moveUp')" :aria-label="t('homePageBuilder.moveUp')" @click="move(c, i, 0, -1)">↑</button>
+          <button class="btn btn-sm icon-button" type="button" :disabled="i === region.length - 1" :title="t('homePageBuilder.moveDown')" :aria-label="t('homePageBuilder.moveDown')" @click="move(c, i, 0, 1)">↓</button>
+          <button class="btn btn-sm icon-button" type="button" :disabled="c === 0" :title="t('homePageBuilder.moveToTheColumn')" :aria-label="t('homePageBuilder.moveLeft')" @click="move(c, i, -1, 0)">←</button>
+          <button class="btn btn-sm icon-button" type="button" :disabled="c === regions.length - 1" :title="t('homePageBuilder.moveToTheColumnOn')" :aria-label="t('homePageBuilder.moveRight')" @click="move(c, i, 1, 0)">→</button>
+          <button class="btn btn-sm icon-button" type="button" :title="t('homePageBuilder.remove')" :aria-label="t('homePageBuilder.remove')" @click="remove(c, i)">✕</button>
         </div>
-        <strong>{{ itemFor(item)?.label ?? 'Missing: it was deleted' }}</strong>
+        <strong>{{ itemFor(item)?.label ?? t('homePageBuilder.missingItWasDeleted') }}</strong>
         <div v-if="itemFor(item)?.note" class="home-note">{{ itemFor(item)!.note }}</div>
-        <input v-model="item.title" class="form-control form-control-sm" :placeholder="item.type === 'form' ? 'Uses the form’s own title' : 'Title (optional)'" :disabled="item.type === 'form'" :aria-label="`Title for ${itemFor(item)?.label ?? 'item'}`" />
+        <input v-model="item.title" class="form-control form-control-sm" :placeholder="item.type === 'form' ? t('homePageBuilder.usesTheFormsOwn') : t('homePageBuilder.titleOptional')" :disabled="item.type === 'form'" :aria-label="t('homePageBuilder.titleFor', { label: itemFor(item)?.label ?? 'item' })" />
         <label v-if="item.type === 'view'" class="home-rows">
-          Rows shown
+          {{ t('homePageBuilder.rowsShown') }}
           <input v-model.number="item.rows" type="number" min="1" max="50" class="form-control form-control-sm" />
         </label>
       </div>
 
       <div v-if="adding?.column === c" class="home-item adding">
-        <select v-model="adding.type" class="form-select form-select-sm" aria-label="What to add" @change="adding!.ref = ''">
+        <select v-model="adding.type" class="form-select form-select-sm" :aria-label="t('homePageBuilder.whatToAdd')" @change="adding!.ref = ''">
           <option v-for="t in homeItemTypes" :key="t.id" :value="t.id">{{ t.label }}</option>
         </select>
-        <select v-model="adding.ref" class="form-select form-select-sm" :aria-label="`Which ${typeLabel(adding.type).toLowerCase()}`">
-          <option value="" disabled>Choose…</option>
+        <select v-model="adding.ref" class="form-select form-select-sm" :aria-label="t('homePageBuilder.which', { toLowerCase: typeLabel(adding.type).toLowerCase() })">
+          <option value="" disabled>{{ t('homePageBuilder.choose') }}</option>
           <option v-for="o in choices(adding.type)" :key="o.id" :value="o.id">{{ o.label }}{{ o.note ? ` (${o.note})` : '' }}</option>
         </select>
         <div class="btn-row">
-          <button class="btn btn-sm btn-primary" type="button" :disabled="!adding.ref" @click="add">Add</button>
-          <button class="btn btn-sm btn-outline-secondary" type="button" @click="adding = null">Cancel</button>
+          <button class="btn btn-sm btn-primary" type="button" :disabled="!adding.ref" @click="add">{{ t('homePageBuilder.add') }}</button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" @click="adding = null">{{ t('homePageBuilder.cancel') }}</button>
         </div>
       </div>
-      <button v-else class="btn btn-sm btn-outline-secondary home-add" type="button" @click="startAdd(c)">Add to this column</button>
+      <button v-else class="btn btn-sm btn-outline-secondary home-add" type="button" @click="startAdd(c)">{{ t('homePageBuilder.addToThisColumn') }}</button>
     </div>
   </div>
 </template>

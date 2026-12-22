@@ -4,6 +4,7 @@ import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
 import { actionLabel, auditLabel as label, type AuditEntry } from '../../audit'
+import { t } from '../../i18n'
 
 
 const entries = ref<AuditEntry[]>([])
@@ -83,8 +84,8 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>Audit Log</h1>
-      <div class="sub">Schema changes, permission changes, sign-ins and exports</div>
+      <h1>{{ t('auditLog.auditLog') }}</h1>
+      <div class="sub">{{ t('auditLog.schemaChangesPermissionChanges') }}</div>
     </div>
   </div>
 
@@ -94,31 +95,31 @@ onMounted(async () => {
     <div class="grid cols-3">
       <div class="field">
         <label for="audit-action">
-          Action
+          {{ t('auditLog.action') }}
           <HelpTip
-            text="A family such as **user** covers everything in it — user.created and user.updated alike. Pick an exact action to narrow further."
-            label="Help for Action"
+            :text="t('auditLog.aFamilySuchAs')"
+            :label="t('auditLog.helpForAction')"
           />
         </label>
         <select id="audit-action" class="form-select" v-model="action">
-          <option value="">Everything</option>
-          <optgroup label="Families">
+          <option value="">{{ t('auditLog.everything') }}</option>
+          <optgroup :label="t('auditLog.families')">
             <option v-for="family in families" :key="family" :value="family">{{ family }}</option>
           </optgroup>
-          <optgroup label="Exact">
+          <optgroup :label="t('auditLog.exact')">
             <option v-for="a in actions" :key="a" :value="a">{{ actionLabel(a) }}</option>
           </optgroup>
         </select>
       </div>
       <div class="field">
         <label for="audit-who-or-what">
-          Who or what
+          {{ t('auditLog.whoOrWhat') }}
           <HelpTip
-            text="Matches the email of the person who acted, or the id of the thing acted on."
-            label="Help for Who or what"
+            :text="t('auditLog.matchesTheEmailOf')"
+            :label="t('auditLog.helpForWhoOr')"
           />
         </label>
-        <input id="audit-who-or-what" class="form-control" v-model="search" placeholder="email or id" />
+        <input id="audit-who-or-what" class="form-control" v-model="search" :placeholder="t('auditLog.emailOrId')" />
       </div>
     </div>
   </div></div>
@@ -128,15 +129,15 @@ onMounted(async () => {
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th style="width: 170px">When</th>
-            <th style="width: 150px">Action</th>
-            <th style="width: 190px">Who</th>
-            <th>Detail</th>
+            <th style="width: 170px">{{ t('auditLog.when') }}</th>
+            <th style="width: 150px">{{ t('auditLog.action') }}</th>
+            <th style="width: 190px">{{ t('auditLog.who') }}</th>
+            <th>{{ t('auditLog.detail') }}</th>
             <th style="width: 120px">
-              From
+              {{ t('auditLog.from') }}
               <HelpTip
-                text="The address the request came from. Behind a reverse proxy this is the forwarded client address, so make sure the proxy sets X-Forwarded-For."
-                label="Help for From"
+                :text="t('auditLog.theAddressTheRequest')"
+                :label="t('auditLog.helpForFrom')"
               />
             </th>
           </tr>
@@ -146,7 +147,7 @@ onMounted(async () => {
             <td data-label="When" class="muted">{{ when(entry.at) }}</td>
             <td data-label="Action">{{ label(entry) }}</td>
             <td data-label="Who">
-              {{ entry.actorName ?? entry.actorEmail ?? 'Unknown' }}
+              {{ entry.actorName ?? entry.actorEmail ?? t('auditLog.unknown') }}
               <div v-if="entry.actorName && entry.actorEmail" class="muted" style="font-size: 12px">
                 {{ entry.actorEmail }}
               </div>
@@ -157,12 +158,12 @@ onMounted(async () => {
         </tbody>
       </table>
     </div>
-    <div v-else class="empty">Nothing recorded yet.</div>
+    <div v-else class="empty">{{ t('auditLog.nothingRecordedYet') }}</div>
 
     <div v-if="pageCount > 1" class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">Previous</button>
-      <span class="muted">Page {{ page }} of {{ pageCount }} ({{ total }} entries)</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">Next</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('auditLog.previous') }}</button>
+      <span class="muted">{{ t('auditLog.pageOfEntries', { page, pageCount, count: total }) }}</span>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('auditLog.next') }}</button>
     </div>
   </div></div>
 </template>

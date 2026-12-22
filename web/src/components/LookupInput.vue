@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { afterTyping } from '../typing'
 import { api } from '../api'
 import type { LookupChoices } from '../types'
+import { t } from '../i18n'
 
 // Picks a record by typing part of its name. In the app it searches the
 // object as the signed-in user; on a form, find searches what the form
@@ -126,7 +127,7 @@ watch(() => props.modelValue, loadCurrent)
         v-model="term"
         :disabled="disabled"
         type="text"
-        placeholder="Search…"
+        :placeholder="t('lookupInput.search')"
         @input="searchAfterTyping()"
         @focus="searchNow"
         @blur="close"
@@ -135,8 +136,8 @@ watch(() => props.modelValue, loadCurrent)
     </div>
     <div v-if="open && (results.length || find)" class="lookup-results">
       <div v-for="r in results" :key="r.id" @mousedown.prevent="choose(r)">{{ r.label }}</div>
-      <div v-if="!results.length" class="muted">{{ failed || 'Nothing matches' }}</div>
-      <div v-if="more" class="muted">Type more to see other matches</div>
+      <div v-if="!results.length" class="muted">{{ failed || t('lookupInput.nothingMatches') }}</div>
+      <div v-if="more" class="muted">{{ t('lookupInput.typeMoreToSee') }}</div>
     </div>
   </div>
 </template>

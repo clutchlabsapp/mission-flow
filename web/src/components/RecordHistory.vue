@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import HelpTip from './HelpTip.vue'
 import { api, type ApiError } from '../api'
 import { docs } from '../help'
+import { t } from '../i18n'
 
 const props = defineProps<{ object: string; recordId: string }>()
 
@@ -48,7 +49,7 @@ async function load() {
 /// named rather than shown as empty, and a snapshot lists what was set.
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'boolean') return value ? t('recordHistory.yes') : t('recordHistory.no')
   // A repeating section's rows each read as (name: Ann, age: 7).
   if (Array.isArray(value)) {
     return value.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? `(${display(v)})` : display(v))).join('; ')
@@ -65,10 +66,10 @@ function display(value: unknown): string {
 
 function describe(entry: HistoryEntry): string {
   switch (entry.changeType) {
-    case 'created': return 'Created'
-    case 'deleted': return 'Deleted'
-    case 'ownerChanged': return 'Owner changed'
-    default: return entry.fieldLabel ?? entry.field ?? 'Changed'
+    case 'created': return t('recordHistory.created')
+    case 'deleted': return t('recordHistory.deleted')
+    case 'ownerChanged': return t('recordHistory.ownerChanged')
+    default: return entry.fieldLabel ?? entry.field ?? t('recordHistory.changed')
   }
 }
 
@@ -83,10 +84,10 @@ watch(page, load)
 <template>
   <div class="card"><div class="card-body">
     <div class="section-title">
-      History
+      {{ t('recordHistory.history') }}
       <HelpTip
-        :text="`Every tracked field change, kept permanently. Administrators choose which fields are tracked; formula fields are never tracked because they are calculated rather than stored. [Field history](${docs.fieldHistory})`"
-        label="Help for History"
+        :text="t('recordHistory.everyTrackedFieldChange', { fieldHistory: docs.fieldHistory })"
+        :label="t('recordHistory.helpForHistory')"
       />
     </div>
 
@@ -96,11 +97,11 @@ watch(page, load)
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th style="width: 170px">When</th>
-            <th style="width: 150px">What</th>
-            <th>From</th>
-            <th>To</th>
-            <th style="width: 150px">By</th>
+            <th style="width: 170px">{{ t('recordHistory.when') }}</th>
+            <th style="width: 150px">{{ t('recordHistory.what') }}</th>
+            <th>{{ t('recordHistory.from') }}</th>
+            <th>{{ t('recordHistory.to') }}</th>
+            <th style="width: 150px">{{ t('recordHistory.by') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -111,18 +112,18 @@ watch(page, load)
             <td data-label="To">{{ entry.newLabel ?? display(entry.newValue) }}</td>
             <td data-label="By" class="muted">
               {{ entry.actorName ?? '—' }}
-              <div v-if="entry.viaPlugin" class="small">via the {{ entry.viaPlugin }} plugin</div>
+              <div v-if="entry.viaPlugin" class="small">{{ t('recordHistory.viaThePlugin', { viaPlugin: entry.viaPlugin }) }}</div>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div v-else-if="loaded" class="empty">No changes recorded yet.</div>
+    <div v-else-if="loaded" class="empty">{{ t('recordHistory.noChangesRecordedYet') }}</div>
 
     <div v-if="pageCount > 1" class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">Previous</button>
-      <span class="muted">Page {{ page }} of {{ pageCount }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">Next</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('recordHistory.previous') }}</button>
+      <span class="muted">{{ t('recordHistory.pageOf', { page, pageCount }) }}</span>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('recordHistory.next') }}</button>
     </div>
   </div></div>
 </template>

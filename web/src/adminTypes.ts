@@ -1,9 +1,13 @@
+import { t } from './i18n.ts'
 // Admin permission types: the parts of Setup a profile can open. The server
 // decides; this says the same thing to the menu, the search box and the
 // pages, so nobody is shown a door that is locked.
 
 export type AdminType =
   | 'profiles' | 'plugins' | 'users' | 'data' | 'email' | 'forms' | 'operations' | 'look' | 'oversight'
+
+const RISKS = { 'Full admin': 'adminTypes.riskFull', High: 'adminTypes.riskHigh', Medium: 'adminTypes.riskMedium', Low: 'adminTypes.riskLow' }
+export const riskLabel = (risk: keyof typeof RISKS) => t(RISKS[risk])
 
 export interface AdminTypeInfo {
   id: AdminType
@@ -14,40 +18,40 @@ export interface AdminTypeInfo {
 
 /** Every type, highest risk first, as the server orders them. */
 export const ADMIN_TYPES: AdminTypeInfo[] = [
-  { id: 'profiles', label: 'Profiles', risk: 'Full admin', lets: 'Create and edit profiles, these types included, and give people any profile. They can give themselves every other type.' },
-  { id: 'plugins', label: 'Plugins and payments', risk: 'Full admin', lets: 'Install plugins, turn them on and off, and save payment and other connection keys.' },
-  { id: 'users', label: 'Users and access', risk: 'High', lets: 'Add people, reset passwords and two-step sign-in, and manage user groups and API tokens. Not for anyone who holds an admin permission type.' },
-  { id: 'data', label: 'Data model', risk: 'High', lets: 'Change objects, fields, page layouts and access rules, import records, and restore or empty the recycle bin.' },
-  { id: 'email', label: 'Email', risk: 'High', lets: 'Set up the accounts email is sent from, and read the send log.' },
-  { id: 'forms', label: 'Forms', risk: 'Medium', lets: 'Build forms, their payments and who sees their entries. Seeing entries still takes an access rule.' },
-  { id: 'operations', label: 'Operations', risk: 'Medium', lets: 'Look after scheduled jobs, the time zone, backups and the Setup overview.' },
-  { id: 'look', label: 'Look and navigation', risk: 'Low', lets: 'Arrange home pages and sidebars, and set the name, colors and logo.' },
-  { id: 'oversight', label: 'Oversight', risk: 'Low', lets: 'Read the audit log, the email send log, and plugins’ logs, code and connection status. It changes nothing.' },
+  { id: 'profiles', get label() { return t('adminTypes.profiles') }, risk: 'Full admin', get lets() { return t('adminTypes.createAndEditProfiles') } },
+  { id: 'plugins', get label() { return t('adminTypes.pluginsAndPayments') }, risk: 'Full admin', get lets() { return t('adminTypes.installPluginsTurnThem') } },
+  { id: 'users', get label() { return t('adminTypes.usersAndAccess') }, risk: 'High', get lets() { return t('adminTypes.addPeopleResetPasswords') } },
+  { id: 'data', get label() { return t('adminTypes.dataModel') }, risk: 'High', get lets() { return t('adminTypes.changeObjectsFieldsPage') } },
+  { id: 'email', get label() { return t('adminTypes.email') }, risk: 'High', get lets() { return t('adminTypes.setUpTheAccounts') } },
+  { id: 'forms', get label() { return t('adminTypes.forms') }, risk: 'Medium', get lets() { return t('adminTypes.buildFormsTheirPayments') } },
+  { id: 'operations', get label() { return t('adminTypes.operations') }, risk: 'Medium', get lets() { return t('adminTypes.lookAfterScheduledJobs') } },
+  { id: 'look', get label() { return t('adminTypes.lookAndNavigation') }, risk: 'Low', get lets() { return t('adminTypes.arrangeHomePagesAnd') } },
+  { id: 'oversight', get label() { return t('adminTypes.oversight') }, risk: 'Low', get lets() { return t('adminTypes.readTheAuditLog') } },
 ]
 
 export interface SetupPage { path: string; label: string; key: string; types: AdminType[]; desktop?: boolean }
 
 /** Setup's pages in menu order, and the types that open each. */
 export const SETUP_PAGES: SetupPage[] = [
-  { path: '/admin', label: 'Overview', key: 'nav.admin.overview', types: ['operations'] },
-  { path: '/admin/objects', label: 'Object Manager', key: 'nav.admin.objects', types: ['data'] },
-  { path: '/admin/users', label: 'Users', key: 'nav.admin.users', types: ['users', 'profiles'] },
-  { path: '/admin/profiles', label: 'Profiles', key: 'nav.admin.profiles', types: ['profiles'] },
-  { path: '/admin/groups', label: 'User groups', key: 'nav.admin.groups', types: ['users'] },
-  { path: '/admin/home-pages', label: 'Home pages', key: 'nav.admin.homePages', types: ['look'] },
-  { path: '/admin/sidebars', label: 'Sidebars', key: 'nav.admin.sidebars', types: ['look'] },
-  { path: '/admin/branding', label: 'Branding', key: 'nav.admin.branding', types: ['look'] },
-  { path: '/admin/languages', label: 'Languages', key: 'nav.admin.languages', types: ['look'] },
-  { path: '/admin/translations', label: 'Translations', key: 'nav.admin.translations', types: ['look'] },
-  { path: '/admin/email', label: 'Email', key: 'nav.admin.email', types: ['email', 'oversight'] },
-  { path: '/admin/tokens', label: 'API Tokens', key: 'nav.admin.tokens', types: ['users'] },
-  { path: '/admin/forms', label: 'Forms', key: 'nav.admin.forms', types: ['forms'] },
-  { path: '/admin/import', label: 'Import', key: 'nav.admin.import', types: ['data'] },
-  { path: '/admin/plugins', label: 'Plugins', key: 'nav.admin.plugins', types: ['plugins', 'oversight'] },
-  { path: '/admin/jobs', label: 'Scheduled jobs', key: 'nav.admin.jobs', types: ['operations'] },
-  { path: '/admin/recycle-bin', label: 'Recycle Bin', key: 'nav.admin.recycleBin', types: ['data'] },
-  { path: '/admin/audit', label: 'Audit Log', key: 'nav.admin.audit', types: ['oversight'] },
-  { path: '/admin/computer', label: 'This computer', key: 'nav.admin.computer', types: ['operations'], desktop: true },
+  { path: '/admin', get label() { return t('nav.admin.overview') }, key: 'nav.admin.overview', types: ['operations'] },
+  { path: '/admin/objects', get label() { return t('nav.admin.objects') }, key: 'nav.admin.objects', types: ['data'] },
+  { path: '/admin/users', get label() { return t('nav.admin.users') }, key: 'nav.admin.users', types: ['users', 'profiles'] },
+  { path: '/admin/profiles', get label() { return t('nav.admin.profiles') }, key: 'nav.admin.profiles', types: ['profiles'] },
+  { path: '/admin/groups', get label() { return t('nav.admin.groups') }, key: 'nav.admin.groups', types: ['users'] },
+  { path: '/admin/home-pages', get label() { return t('nav.admin.homePages') }, key: 'nav.admin.homePages', types: ['look'] },
+  { path: '/admin/sidebars', get label() { return t('nav.admin.sidebars') }, key: 'nav.admin.sidebars', types: ['look'] },
+  { path: '/admin/branding', get label() { return t('nav.admin.branding') }, key: 'nav.admin.branding', types: ['look'] },
+  { path: '/admin/languages', get label() { return t('nav.admin.languages') }, key: 'nav.admin.languages', types: ['look'] },
+  { path: '/admin/translations', get label() { return t('nav.admin.translations') }, key: 'nav.admin.translations', types: ['look'] },
+  { path: '/admin/email', get label() { return t('nav.admin.email') }, key: 'nav.admin.email', types: ['email', 'oversight'] },
+  { path: '/admin/tokens', get label() { return t('nav.admin.tokens') }, key: 'nav.admin.tokens', types: ['users'] },
+  { path: '/admin/forms', get label() { return t('nav.admin.forms') }, key: 'nav.admin.forms', types: ['forms'] },
+  { path: '/admin/import', get label() { return t('nav.admin.import') }, key: 'nav.admin.import', types: ['data'] },
+  { path: '/admin/plugins', get label() { return t('nav.admin.plugins') }, key: 'nav.admin.plugins', types: ['plugins', 'oversight'] },
+  { path: '/admin/jobs', get label() { return t('nav.admin.jobs') }, key: 'nav.admin.jobs', types: ['operations'] },
+  { path: '/admin/recycle-bin', get label() { return t('nav.admin.recycleBin') }, key: 'nav.admin.recycleBin', types: ['data'] },
+  { path: '/admin/audit', get label() { return t('nav.admin.audit') }, key: 'nav.admin.audit', types: ['oversight'] },
+  { path: '/admin/computer', get label() { return t('nav.admin.computer') }, key: 'nav.admin.computer', types: ['operations'], desktop: true },
 ]
 
 /** The Setup page an address belongs to: /admin/forms/new is Forms'. */

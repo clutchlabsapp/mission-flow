@@ -6,6 +6,7 @@ import FieldValue from './FieldValue.vue'
 import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
 import RepeatInput from './RepeatInput.vue'
+import { t } from '../i18n'
 
 const props = defineProps<{
   field: FieldDef
@@ -45,7 +46,7 @@ const singleInput = computed(() => !['repeat', 'multipicklist'].includes(props.f
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
 
 // Values the user never types, so the empty box says where they come from.
-const generatedPlaceholder = computed(() => (props.field.type === 'autoNumber' ? 'Assigned when saved' : undefined))
+const generatedPlaceholder = computed(() => (props.field.type === 'autoNumber' ? t('fieldInput.assignedWhenSaved') : undefined))
 
 // Checked when the user leaves the field, so a mistake shows up there and
 // then rather than only after Save. The server still has the final word.
@@ -61,20 +62,20 @@ const localError = computed<string | null>(() => {
   // A section's rows check themselves, field by field.
   if (field.type === 'repeat') return null
   const v = props.modelValue
-  if (isBlank(v)) return props.required || field.required ? `${field.label} is required` : null
+  if (isBlank(v)) return props.required || field.required ? t('fieldInput.isRequired', { label: field.label }) : null
 
   if (field.type === 'number' || field.type === 'currency' || field.type === 'percent') {
     const n = typeof v === 'number' ? v : Number(v)
-    if (!Number.isFinite(n)) return 'Enter a number'
-    if (field.minValue != null && n < field.minValue) return `Must be at least ${field.minValue}`
-    if (field.maxValue != null && n > field.maxValue) return `Must be at most ${field.maxValue}`
+    if (!Number.isFinite(n)) return t('fieldInput.enterANumber')
+    if (field.minValue != null && n < field.minValue) return t('fieldInput.mustBeAtLeast', { minValue: field.minValue })
+    if (field.maxValue != null && n > field.maxValue) return t('fieldInput.mustBeAtMost', { maxValue: field.maxValue })
     return null
   }
   const text = String(v).trim()
-  if (field.maxLength && text.length > field.maxLength) return `At most ${field.maxLength} characters`
-  if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return 'Enter a valid email address'
-  if (field.type === 'url' && (/\s/.test(text) || !/[.:]/.test(text))) return 'Enter a web address, like https://example.org'
-  if (field.type === 'phone' && (text.match(/\d/g) ?? []).length < 7) return 'Enter a phone number with at least 7 digits'
+  if (field.maxLength && text.length > field.maxLength) return t('fieldInput.atMostCharacters', { maxLength: field.maxLength })
+  if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return t('fieldInput.enterAValidEmail')
+  if (field.type === 'url' && (/\s/.test(text) || !/[.:]/.test(text))) return t('fieldInput.enterAWebAddress')
+  if (field.type === 'phone' && (text.match(/\d/g) ?? []).length < 7) return t('fieldInput.enterAPhoneNumber')
   return null
 })
 
@@ -98,7 +99,7 @@ const localDateTime = computed({
     <label :for="singleInput ? inputId : undefined">
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
-      <HelpTip v-if="field.helpText" :text="field.helpText" :label="`Help for ${field.label}`" />
+      <HelpTip v-if="field.helpText" :text="field.helpText" :label="t('fieldInput.helpFor', { label: field.label })" />
     </label>
 
     <RepeatInput
@@ -113,7 +114,7 @@ const localDateTime = computed({
 
     <output v-else-if="field.type === 'formula' || field.type === 'rollup'" :id="inputId" class="form-control calculated" aria-live="polite">
       <FieldValue v-if="!isBlank(modelValue)" :field="field" :value="modelValue" />
-      <span v-else class="muted">{{ field.type === 'rollup' ? 'Counted from related records' : 'Calculated' }}</span>
+      <span v-else class="muted">{{ field.type === 'rollup' ? t('fieldInput.countedFromRelatedRecords') : t('fieldInput.calculated') }}</span>
     </output>
 
     <textarea v-else-if="field.type === 'textarea'" :id="inputId" class="form-control" v-model="value as string" :disabled="disabled" />

@@ -5,9 +5,10 @@ import { api } from '../../api'
 import { refreshMe, session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
-import { ADMIN_TYPES, type AdminType } from '../../adminTypes'
+import { ADMIN_TYPES, riskLabel, type AdminType } from '../../adminTypes'
 import { useSetupObjects } from '../../setupObjects'
 import type { FieldAccess, ObjectPermission, ObjectSchema, PermissionSet } from '../../types'
+import { t } from '../../i18n'
 
 interface ProfileDTO {
   id: string
@@ -79,7 +80,7 @@ const adminRequiresMfa = computed(() => !!profiles.value.find((p) => p.builtin =
 const followsAdmin = computed(() => !isAdminProfile.value && !!selected.value?.permissions.adminTypes?.length)
 const typesHeld = (p: ProfileDTO) => {
   const held = p.permissions.adminTypes ?? []
-  return held.length === ADMIN_TYPES.length ? 'All' : ADMIN_TYPES.filter((t) => held.includes(t.id)).map((t) => t.label).join(', ') || '—'
+  return held.length === ADMIN_TYPES.length ? t('profiles.all') : ADMIN_TYPES.filter((t) => held.includes(t.id)).map((t) => t.label).join(', ') || '—'
 }
 
 function setType(id: AdminType, on: boolean) {
@@ -105,7 +106,7 @@ async function save() {
       permissions: selected.value!.permissions,
       requireMfa: selected.value!.requireMfa,
     })
-    notice.value = 'Profile saved.'
+    notice.value = t('profiles.profileSaved')
     markSaved()
     await load()
     const saved = profiles.value.find((p) => p.id === selected.value?.id)
@@ -121,7 +122,7 @@ async function save() {
 }
 
 async function create() {
-  const name = prompt('Profile name')
+  const name = prompt(t('profiles.profileName'))
   if (!name) return
   await api.post('/admin/profiles', { name, description: '', permissions: { objects: {}, fields: {} } })
   await load()
@@ -132,8 +133,8 @@ onMounted(load)
 
 <template>
   <div class="page-header">
-    <h1>Profiles</h1>
-    <button class="btn btn-primary" @click="create">New Profile</button>
+    <h1>{{ t('profiles.profiles') }}</h1>
+    <button class="btn btn-primary" @click="create">{{ t('profiles.newProfile') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -142,18 +143,18 @@ onMounted(load)
   <div class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>Name</th><th>Description</th><th>Setup</th><th>Users</th><th>Two-step sign-in</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{{ t('profiles.name') }}</th><th>{{ t('profiles.description') }}</th><th>{{ t('profiles.setup') }}</th><th>{{ t('profiles.users') }}</th><th>{{ t('profiles.twoStepSignIn') }}</th><th>{{ t('profiles.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
             <td>
               {{ profile.name }}
-              <span v-if="profile.builtin" class="badge rounded-pill bg-body-secondary text-body-secondary">Built in</span>
+              <span v-if="profile.builtin" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('profiles.builtIn') }}</span>
             </td>
             <td class="muted">{{ profile.description }}</td>
             <td class="muted">{{ typesHeld(profile) }}</td>
             <td>{{ profile.userCount }}</td>
-            <td>{{ profile.requireMfa ? 'Required' : 'Optional' }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? 'Edit' : 'Edit permissions' }}</button></td>
+            <td>{{ profile.requireMfa ? t('profiles.required') : t('profiles.optional') }}</td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? t('profiles.edit') : t('profiles.editPermissions') }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -163,71 +164,69 @@ onMounted(load)
   <template v-if="selected">
     <div id="profile-editor" class="page-header">
       <h1>{{ selected.name }}</h1>
-      <button class="btn btn-primary" @click="save">Save profile</button>
+      <button class="btn btn-primary" @click="save">{{ t('profiles.saveProfile') }}</button>
     </div>
 
     <div class="card"><div class="card-body">
-      <div class="section-title">Sign-in</div>
+      <div class="section-title">{{ t('profiles.signIn') }}</div>
       <label class="require-mfa">
         <input v-if="followsAdmin" class="form-check-input" type="checkbox" :checked="adminRequiresMfa" disabled />
         <input
           v-else v-model="selected.requireMfa" class="form-check-input" type="checkbox"
           :disabled="!session.mfa?.available && !selected.requireMfa"
         />
-        Require two-step sign-in
+        {{ t('profiles.requireTwoStepSign') }}
       </label>
       <p class="muted">
-        People on this profile type a code from an authenticator app after their password. Anyone who has not set
-        it up is signed out when you save, and sets it up when they next sign in.
+        {{ t('profiles.peopleOnThisProfile') }}
       </p>
       <p v-if="followsAdmin" class="muted">
-        This profile holds admin permission types, so it follows the Admin profile's setting.
+        {{ t('profiles.thisProfileHoldsAdmin') }}
       </p>
       <p v-else-if="isAdminProfile" class="muted">
-        This also covers every other profile that holds an admin permission type.
+        {{ t('profiles.thisAlsoCoversEvery') }}
       </p>
       <p v-if="!session.mfa?.available" class="muted">
-        Not available until the server's encryption key (ENCRYPTION_KEY) is set.
+        {{ t('profiles.notAvailableUntilThe') }}
       </p>
     </div></div>
 
     <div v-if="selected.builtin === 'admin'" class="card"><div class="card-body">
-      <div class="section-title">Permissions</div>
+      <div class="section-title">{{ t('profiles.permissions') }}</div>
       <p class="muted">
-        People on the Admin profile are administrators: they can see and change everything, and they hold every admin
-        permission type. There are no permissions to set. This profile is built in, so it can't be renamed or deleted.
+        {{ t('profiles.peopleOnTheAdmin') }}
       </p>
     </div></div>
 
     <div v-if="!isAdminProfile" class="card"><div class="card-body">
       <div class="section-title">
-        Admin permission types
+        {{ t('profiles.adminPermissionTypes') }}
         <HelpTip
-          text="Each one opens part of Setup to everyone on this profile. They cover Setup only: which records people see is still set by the permissions below and by access rules. [Admin permission types](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/users-and-profiles.md#admin-permission-types)"
-          label="Help for admin permission types"
+          :text="t('profiles.eachOneOpensPart')"
+          :label="t('profiles.helpForAdminPermission')"
         />
       </div>
-      <label v-for="t in ADMIN_TYPES" :key="t.id" class="admin-type">
+      <label v-for="one in ADMIN_TYPES" :key="one.id" class="admin-type">
         <input
-          class="form-check-input" type="checkbox" :checked="selected.permissions.adminTypes?.includes(t.id)"
-          @change="setType(t.id, ($event.target as HTMLInputElement).checked)"
+          class="form-check-input" type="checkbox" :checked="selected.permissions.adminTypes?.includes(one.id)"
+          @change="setType(one.id, ($event.target as HTMLInputElement).checked)"
         />
         <span>
-          {{ t.label }}
-          <span class="badge rounded-pill" :class="t.risk === 'Full admin' ? 'text-bg-danger' : t.risk === 'High' ? 'text-bg-warning' : 'bg-body-secondary text-body-secondary'">{{ t.risk }}{{ t.risk === 'Full admin' ? '' : ' risk' }}</span>
-          <span class="muted small d-block">{{ t.lets }}</span>
+          {{ one.label }}
+          <span class="badge rounded-pill" :class="one.risk === 'Full admin' ? 'text-bg-danger' : one.risk === 'High' ? 'text-bg-warning' : 'bg-body-secondary text-body-secondary'">{{ riskLabel(one.risk) }}</span>
+          <span class="muted small d-block">{{ one.lets }}</span>
         </span>
       </label>
     </div></div>
 
     <div v-if="!isAdminProfile" class="card"><div class="card-body">
-      <div class="section-title">Payments</div>
+      <div class="section-title">{{ t('profiles.payments') }}</div>
       <label class="require-mfa">
         <input v-model="selected.permissions.refundPayments" class="form-check-input" type="checkbox" />
-        Refund payments
+        {{ t('profiles.refundPayments') }}
       </label>
       <p class="muted">
-        People on this profile can give back a payment in full from a form entry they can see. Administrators always can.
+        {{ t('profiles.peopleOnThisProfileCan') }}
       </p>
     </div></div>
 
@@ -235,8 +234,8 @@ onMounted(load)
       <div class="section-title">
         {{ object.labelPlural }}
         <HelpTip
-          text="**create/read/edit/delete** are the basics. **viewAll** shows every record regardless of owner or sharing model; **modifyAll** also allows editing and deleting them. Grant those two sparingly. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)"
-          label="Help for object permissions"
+          :text="t('profiles.createReadEditDelete')"
+          :label="t('profiles.helpForObjectPermissions')"
         />
       </div>
       <div class="toolbar">
@@ -249,12 +248,12 @@ onMounted(load)
         <table v-if="schemas[object.apiName]" class="table table-hover align-middle">
           <thead>
             <tr>
-              <th>Field</th>
+              <th>{{ t('profiles.field') }}</th>
               <th style="width: 200px">
-                Access
+                {{ t('profiles.access') }}
                 <HelpTip
-                  text="**Hidden** strips the field from every response, so it cannot be seen in a report, an export, or through the API. **Read only** shows it but blocks writes. Unset fields default to Edit."
-                  label="Help for field access"
+                  :text="t('profiles.hiddenStripsTheField')"
+                  :label="t('profiles.helpForFieldAccess')"
                   align="right"
                 />
               </th>
@@ -269,9 +268,9 @@ onMounted(load)
                   :value="fieldAccess(object.apiName, field.apiName)"
                   @change="setFieldAccess(object.apiName, field.apiName, ($event.target as HTMLSelectElement).value as FieldAccess)"
                 >
-                  <option value="edit">Edit</option>
-                  <option value="read">Read only</option>
-                  <option value="hidden">Hidden</option>
+                  <option value="edit">{{ t('profiles.edit') }}</option>
+                  <option value="read">{{ t('profiles.readOnly') }}</option>
+                  <option value="hidden">{{ t('profiles.hidden') }}</option>
                 </select>
               </td>
             </tr>

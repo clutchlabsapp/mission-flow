@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { fileKind, fileSize } from '../files'
 import { viewerFor } from '../viewers/registry'
 import type { AttachedFile } from '../types'
+import { t } from '../i18n'
 
 /**
  * The overlay a file opens in. It owns the frame — title, download, closing,
@@ -91,23 +92,23 @@ onBeforeUnmount(release)
             <strong>{{ file.filename }}</strong>
             <span class="muted">
               {{ fileKind(file.contentType) }} · {{ fileSize(file.size) }}
-              <template v-if="files.length > 1"> · {{ index + 1 }} of {{ files.length }}</template>
+              <template v-if="files.length > 1"> {{ t('fileViewer.of', { index: index + 1, count: files.length }) }}</template>
             </span>
           </div>
-          <a class="btn btn-outline-secondary" :href="src" :download="file.filename">Download</a>
-          <button class="btn btn-outline-secondary" @click="close">Close</button>
+          <a class="btn btn-outline-secondary" :href="src" :download="file.filename">{{ t('fileViewer.download') }}</a>
+          <button class="btn btn-outline-secondary" @click="close">{{ t('fileViewer.close') }}</button>
         </header>
 
         <div class="lightbox-body" :class="`fit-${viewer?.fit ?? 'contain'}`">
-          <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" aria-label="Previous file" @click="step(-1)">‹</button>
+          <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" :aria-label="t('fileViewer.previousFile')" @click="step(-1)">‹</button>
 
           <component :is="viewer.component" v-if="viewer" :file="file" :src="src" />
           <div v-else class="viewer-message">
-            <p>There is no preview for {{ fileKind(file.contentType) }} files yet.</p>
-            <p class="muted">Download it to open it in another program.</p>
+            <p>{{ t('fileViewer.thereIsNoPreview', { contentType: fileKind(file.contentType) }) }}</p>
+            <p class="muted">{{ t('fileViewer.downloadItToOpen') }}</p>
           </div>
 
-          <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" aria-label="Next file" @click="step(1)">›</button>
+          <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" :aria-label="t('fileViewer.nextFile')" @click="step(1)">›</button>
         </div>
       </div>
     </div>

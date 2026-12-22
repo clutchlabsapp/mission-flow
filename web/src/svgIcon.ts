@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 /** The width and height of the PNG made for browsers that can't show an SVG
  *  tab icon. The server uses the same size for other images. */
 const SIZE = 192
@@ -5,7 +6,7 @@ const SIZE = 192
 /** Draws an SVG as a square PNG, fitted without stretching or cropping. The
  *  browser does it because it draws every SVG the way the logo itself looks. */
 export async function svgToPng(file: Blob): Promise<Blob> {
-  const failed = new Error("This SVG couldn't be read. Check that it opens in a browser, or upload a PNG.")
+  const failed = new Error(t('svgIcon.thisSvgCouldntBe'))
   const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml')
   const root = doc.documentElement
   if (root.localName !== 'svg' || doc.querySelector('parsererror')) throw failed

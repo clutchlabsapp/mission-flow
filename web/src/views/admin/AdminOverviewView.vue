@@ -8,6 +8,8 @@ import { auditLabel, auditSubject, type AuditEntry } from '../../audit'
 import HelpTip from '../../components/HelpTip.vue'
 import { fileSize } from '../../files'
 import { can, session } from '../../session'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 interface Overview {
   version: string
@@ -41,23 +43,22 @@ onMounted(async () => {
 const shown = 7
 const number = (n: number) => n.toLocaleString()
 const size = (bytes: number) => (bytes ? fileSize(bytes) : '—')
-const plural = (n: number, one: string, many: string) => `${number(n)} ${n === 1 ? one : many}`
-const engineName = computed(() => (data.value?.engine === 'postgres' ? 'Postgres' : 'SQLite'))
+const engineName = computed(() => (data.value?.engine === 'postgres' ? t('adminOverview.postgres') : 'SQLite'))
 
 // The biggest tables, then the rest as one row.
 const tables = computed(() => {
   const all = data.value?.storage.tables ?? []
-  const rows = all.slice(0, shown).map((t) => ({ name: t.name.replace(/_/g, ' '), bytes: t.bytes }))
+  const rows = all.slice(0, shown).map((one) => ({ name: one.name.replace(/_/g, ' '), bytes: one.bytes }))
   const rest = all.slice(shown)
-  if (rest.length) rows.push({ name: plural(rest.length, 'other table', 'other tables'), bytes: rest.reduce((n, t) => n + t.bytes, 0) })
+  if (rest.length) rows.push({ name: t('adminOverview.otherTables', { count: rest.length }), bytes: rest.reduce((n, one) => n + one.bytes, 0) })
   const largest = Math.max(1, ...rows.map((r) => r.bytes))
   return rows.map((r) => ({ ...r, width: `${Math.max(1, Math.round((r.bytes / largest) * 100))}%` }))
 })
 // How much of the database is uploaded files, from the files' own sizes.
 const filesShare = computed(() => {
   const d = data.value
-  if (!d?.counts.fileBytes || !d.storage.bytes) return 'No files yet'
-  return `${Math.max(1, Math.round((d.counts.fileBytes / d.storage.bytes) * 100))}% is files`
+  if (!d?.counts.fileBytes || !d.storage.bytes) return t('adminOverview.noFilesYet')
+  return t('adminOverview.isFiles', { bytes: Math.max(1, Math.round((d.counts.fileBytes / d.storage.bytes) * 100)) })
 })
 
 function ago(at: string): string {
@@ -68,78 +69,76 @@ function ago(at: string): string {
   if (seconds < 86400 * 7) return say.format(-Math.round(seconds / 86400), 'day')
   return new Date(at).toLocaleDateString()
 }
-const who = (e: AuditEntry) => e.actorName ?? e.actorEmail ?? 'The system'
+const who = (e: AuditEntry) => e.actorName ?? e.actorEmail ?? t('adminOverview.theSystem')
 const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName === apiName)?.labelPlural ?? apiName
 </script>
 
 <template>
   <div class="page-header">
     <div>
-      <h1>Setup</h1>
-      <div v-if="data" class="sub">Version {{ data.version }} · {{ engineName }} database</div>
+      <h1>{{ t('adminOverview.setup') }}</h1>
+      <div v-if="data" class="sub">{{ t('adminOverview.versionDatabase', { version: data.version, engineName }) }}</div>
     </div>
     <div class="btn-row">
-      <router-link v-if="can('data')" class="btn btn-primary" to="/admin/objects?new=1">New object</router-link>
-      <router-link v-if="can('users')" class="btn btn-outline-secondary" to="/admin/users?new=1">New user</router-link>
-      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages/new">New home page</router-link>
-      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/sidebars/new">New sidebar</router-link>
-      <router-link v-if="can('forms')" class="btn btn-outline-secondary" to="/admin/forms/new">New form</router-link>
+      <router-link v-if="can('data')" class="btn btn-primary" to="/admin/objects?new=1">{{ t('adminOverview.newObject') }}</router-link>
+      <router-link v-if="can('users')" class="btn btn-outline-secondary" to="/admin/users?new=1">{{ t('adminOverview.newUser') }}</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages/new">{{ t('adminOverview.newHomePage') }}</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/sidebars/new">{{ t('adminOverview.newSidebar') }}</router-link>
+      <router-link v-if="can('forms')" class="btn btn-outline-secondary" to="/admin/forms/new">{{ t('adminOverview.newForm') }}</router-link>
     </div>
   </div>
   <div v-if="session.mfa && !session.mfa.available" class="alert alert-warning">
-    Two-step sign-in is off for everyone, administrators included, because the server's encryption key
-    (ENCRYPTION_KEY) isn't set.
-    <template v-if="session.mfa.required">Your profile requires it, so you'll set it up at your next sign-in once the key is set.</template>
+    {{ t('adminOverview.twoStepSignIn') }}
+    <template v-if="session.mfa.required">{{ t('adminOverview.yourProfileRequiresIt') }}</template>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
-  <div v-else-if="!data" class="muted">Loading…</div>
+  <div v-else-if="!data" class="muted">{{ t('adminOverview.loading') }}</div>
 
   <template v-if="data">
     <div class="overview-tiles">
       <component :is="can('users', 'profiles') ? RouterLink : 'div'" class="card overview-tile" :to="can('users', 'profiles') ? '/admin/users' : undefined">
-        <span class="overview-tile-label">Users</span>
+        <span class="overview-tile-label">{{ t('adminOverview.users') }}</span>
         <strong>{{ number(data.counts.users) }}</strong>
-        <span class="muted">{{ number(data.counts.activeUsers) }} active · {{ plural(data.counts.admins, 'admin', 'admins') }}</span>
+        <span class="muted">{{ t('adminOverview.active', { activeUsers: number(data.counts.activeUsers), admins: t('adminOverview.admins', { count: data.counts.admins }) }) }}</span>
       </component>
       <component :is="can('data') ? RouterLink : 'div'" class="card overview-tile" :to="can('data') ? '/admin/objects' : undefined">
-        <span class="overview-tile-label">Records</span>
+        <span class="overview-tile-label">{{ t('adminOverview.records') }}</span>
         <strong>{{ number(data.counts.records) }}</strong>
-        <span class="muted">in {{ plural(data.types, 'record type', 'record types') }}</span>
+        <span class="muted">{{ t('adminOverview.inRecordTypes', { count: data.types }) }}</span>
       </component>
       <div class="card overview-tile">
-        <span class="overview-tile-label">Files</span>
+        <span class="overview-tile-label">{{ t('adminOverview.files') }}</span>
         <strong>{{ number(data.counts.files) }}</strong>
         <span class="muted">{{ fileSize(data.counts.fileBytes) }}</span>
       </div>
       <div class="card overview-tile">
-        <span class="overview-tile-label">Database size</span>
+        <span class="overview-tile-label">{{ t('adminOverview.databaseSize') }}</span>
         <strong>{{ fileSize(data.storage.bytes) }}</strong>
         <span class="muted">{{ filesShare }}</span>
       </div>
       <component :is="can('plugins', 'oversight') ? RouterLink : 'div'" class="card overview-tile" :to="can('plugins', 'oversight') ? '/admin/plugins' : undefined">
-        <span class="overview-tile-label">Plugins</span>
+        <span class="overview-tile-label">{{ t('adminOverview.plugins') }}</span>
         <strong>{{ number(data.counts.plugins) }}</strong>
-        <span class="muted">{{ data.counts.plugins ? `${number(data.counts.activePlugins)} running` : 'none installed' }}</span>
+        <span class="muted">{{ data.counts.plugins ? t('adminOverview.running', { activePlugins: number(data.counts.activePlugins) }) : t('adminOverview.noneInstalled') }}</span>
       </component>
     </div>
 
     <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">
       <h2 class="overview-heading">
-        Roll-ups
+        {{ t('adminOverview.rollUps') }}
         <HelpTip
-          text="A new or changed roll-up is worked out for every record in the background. A record whose validation rules refuse its new total keeps the old one and is listed here: fix the record or the rule, then use Recalculate on the field. [Roll-ups](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/fields.md#roll-ups)"
-          label="Help for roll-ups"
+          :text="t('adminOverview.aNewOrChanged')"
+          :label="t('adminOverview.helpForRollUps')"
         />
       </h2>
       <ul class="overview-changes">
         <li v-for="p in data.rollups.pending" :key="`${p.object}.${p.field}`">
-          <span>Working out <strong>{{ p.field }}</strong> on {{ objectLabel(p.object) }}</span>
-          <span class="muted">{{ plural(p.done, 'record', 'records') }} done</span>
+          <span><T k="adminOverview.workingOutOn" :args="{ object: objectLabel(p.object) }"><template #bold><strong>{{ p.field }}</strong></template></T></span>
+          <span class="muted">{{ t('adminOverview.recordsDone', { count: p.done }) }}</span>
         </li>
         <li v-for="p in data.rollups.problems" :key="`${p.object}.${p.field}.${p.recordId}`">
           <span>
-            <router-link :to="`/o/${p.object}/${p.recordId}`">{{ p.name || p.recordId }}</router-link>
-            kept its old <strong>{{ p.field }}</strong>: {{ p.message }}
+            <T k="adminOverview.keptItsOld" :args="{ message: p.message }"><template #link><router-link :to="`/o/${p.object}/${p.recordId}`">{{ p.name || p.recordId }}</router-link></template><template #bold><strong>{{ p.field }}</strong></template></T>
           </span>
           <time class="muted" :datetime="p.at" :title="new Date(p.at).toLocaleString()">{{ ago(p.at) }}</time>
         </li>
@@ -149,50 +148,50 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
     <div class="overview-columns">
       <section class="card"><div class="card-body">
         <h2 class="overview-heading">
-          Space by table
+          {{ t('adminOverview.spaceByTable') }}
           <HelpTip
-            text="How much of the database each table takes, its indexes included. Files are stored inside the database, in the files table."
-            label="Help for space by table"
+            :text="t('adminOverview.howMuchOfThe')"
+            :label="t('adminOverview.helpForSpaceBy')"
           />
         </h2>
         <div class="overview-bars">
-          <div v-for="t in tables" :key="t.name" class="overview-bar">
-            <span>{{ t.name }}</span>
-            <span class="overview-track"><span :style="{ width: t.width }" /></span>
-            <span class="right">{{ fileSize(t.bytes) }}</span>
+          <div v-for="one in tables" :key="one.name" class="overview-bar">
+            <span>{{ one.name }}</span>
+            <span class="overview-track"><span :style="{ width: one.width }" /></span>
+            <span class="right">{{ fileSize(one.bytes) }}</span>
           </div>
         </div>
         <p v-if="data.storage.unused" class="muted overview-note">
-          The size includes {{ fileSize(data.storage.unused) }} that SQLite keeps free after deletes, for new data to reuse.
+          {{ t('adminOverview.theSizeIncludesThat', { unused: fileSize(data.storage.unused) }) }}
         </p>
       </div></section>
 
       <section class="card"><div class="card-body">
-        <h2 class="overview-heading">Space by record type</h2>
+        <h2 class="overview-heading">{{ t('adminOverview.spaceByRecordType') }}</h2>
         <div class="table-wrap">
           <table class="table align-middle overview-types">
-            <thead><tr><th>Type</th><th class="right">Records</th><th class="right">Data</th><th class="right">Files</th><th class="right">Total</th></tr></thead>
+            <thead><tr><th>{{ t('adminOverview.type') }}</th><th class="right">{{ t('adminOverview.records') }}</th><th class="right">{{ t('adminOverview.data') }}</th><th class="right">{{ t('adminOverview.files') }}</th><th class="right">{{ t('adminOverview.total') }}</th></tr></thead>
             <tbody>
-              <tr v-for="t in data.byType" :key="t.object">
-                <td>{{ t.label }} <span v-if="t.hidden" class="muted">(hidden)</span></td>
-                <td class="right">{{ number(t.records) }}</td>
-                <td class="right">{{ size(t.dataBytes) }}</td>
-                <td class="right">{{ size(t.fileBytes) }}</td>
-                <td class="right"><strong>{{ size(t.dataBytes + t.fileBytes) }}</strong></td>
+              <tr v-for="one in data.byType" :key="one.object">
+                <td>{{ one.label }} <span v-if="one.hidden" class="muted">{{ t('adminOverview.hidden') }}</span></td>
+                <td class="right">{{ number(one.records) }}</td>
+                <td class="right">{{ size(one.dataBytes) }}</td>
+                <td class="right">{{ size(one.fileBytes) }}</td>
+                <td class="right"><strong>{{ size(one.dataBytes + one.fileBytes) }}</strong></td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="muted overview-note">Records in the recycle bin aren't counted. A file on several records counts once, against the first.</p>
+        <p class="muted overview-note">{{ t('adminOverview.recordsInTheRecycle') }}</p>
       </div></section>
     </div>
 
     <section class="card"><div class="card-body">
       <div class="overview-heading-row">
-        <h2 class="overview-heading">Recent setup changes</h2>
-        <router-link v-if="can('oversight')" to="/admin/audit">Audit log</router-link>
+        <h2 class="overview-heading">{{ t('adminOverview.recentSetupChanges') }}</h2>
+        <router-link v-if="can('oversight')" to="/admin/audit">{{ t('adminOverview.auditLog') }}</router-link>
       </div>
-      <p v-if="!data.changes.length" class="muted overview-note">Nothing has been changed yet.</p>
+      <p v-if="!data.changes.length" class="muted overview-note">{{ t('adminOverview.nothingHasBeenChanged') }}</p>
       <ul class="overview-changes">
         <li v-for="c in data.changes" :key="c.id">
           <span>{{ who(c) }}: {{ auditLabel(c) }}<template v-if="auditSubject(c)">, {{ auditSubject(c) }}</template></span>

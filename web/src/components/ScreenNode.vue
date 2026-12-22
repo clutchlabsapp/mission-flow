@@ -3,6 +3,7 @@
 // plugin describes its screen as data; nothing it sends is treated as HTML.
 import { inject } from 'vue'
 import { screenKey, type ScreenNode } from '../pluginScreens'
+import { t } from '../i18n'
 
 defineOptions({ name: 'ScreenNode' })
 defineProps<{ node: ScreenNode }>()
@@ -62,7 +63,7 @@ const typed = (type: string | undefined) => !type || type === 'text' || type ===
         </tr>
       </tbody>
     </table>
-    <div v-if="!node.rows?.length" class="empty">{{ node.empty || 'Nothing to show.' }}</div>
+    <div v-if="!node.rows?.length" class="empty">{{ node.empty || t('screenNode.nothingToShow') }}</div>
   </div>
 
   <div v-else-if="node.type === 'select'" class="field screen-control">

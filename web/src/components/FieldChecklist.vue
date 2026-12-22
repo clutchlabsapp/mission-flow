@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { t } from '../i18n'
 
 // A searchable, scrolling box of tick boxes for picking fields. What is
 // ticked comes back in the options' order.
@@ -33,7 +34,7 @@ function set(value: string, on: boolean) {
   <div class="checklist">
     <input
       :id="`${idPrefix}-search`" class="form-control form-control-sm" v-model="search" type="search"
-      :placeholder="`Search ${options.length} fields`" :aria-label="`Search: ${label}`"
+      :placeholder="t('fieldChecklist.searchFields', { count: options.length })" :aria-label="t('fieldChecklist.search', { label })"
     />
     <div class="box" role="group" :aria-label="label">
       <label v-for="o in shown" :key="o.value" class="check">
@@ -41,9 +42,9 @@ function set(value: string, on: boolean) {
         <span>{{ o.label }}</span>
         <code class="muted">{{ o.value }}</code>
       </label>
-      <div v-if="!shown.length" class="muted none">No field matches</div>
+      <div v-if="!shown.length" class="muted none">{{ t('fieldChecklist.noFieldMatches') }}</div>
     </div>
-    <div class="muted count">{{ modelValue.length || !none ? `${modelValue.length} ticked` : none }}</div>
+    <div class="muted count">{{ modelValue.length || !none ? t('fieldChecklist.ticked', { count: modelValue.length }) : none }}</div>
   </div>
 </template>
 

@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
 import { docs } from '../../help'
+import T from '../../components/T.vue'
+import { t } from '../../i18n'
 
 // A plugin's endpoints: web addresses other systems call. Each starts off,
 // and an administrator turns on the ones they want.
@@ -59,31 +61,29 @@ onMounted(() => attempt(load))
 <template>
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <p class="muted small">
-    Web addresses other systems can call. Each stays off until you turn it on.
-    <a :href="docs.plugins + '#turning-on-a-plugins-endpoints'">How endpoints work</a>
+    <T k="pluginEndpoints.webAddressesOtherSystems"><template #link><a :href="docs.plugins + '#turning-on-a-plugins-endpoints'">{{ t('pluginEndpoints.howEndpointsWork') }}</a></template></T>
   </p>
   <div v-for="e in endpoints" :key="e.id" class="endpoint">
     <div>
       <strong>{{ e.title }}</strong>
-      <span v-if="e.on" class="badge rounded-pill bg-success-subtle text-success-emphasis">On</span>
-      <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Off</span>
+      <span v-if="e.on" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginEndpoints.on') }}</span>
+      <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('pluginEndpoints.off') }}</span>
       <div class="small"><code>{{ (e.methods ?? ['GET']).join(', ') }} {{ e.url }}</code></div>
       <div v-if="isPublic(e)" class="small text-danger">
-        Anyone on the internet can call this, with no token. It can give out anything the plugin can read, but can't change records.
+        {{ t('pluginEndpoints.anyoneOnTheInternet') }}
       </div>
       <div v-else class="muted small">
-        Needs an API token, and does only what that token's user can.
-        {{ e.write ? 'It can also use the plugin\'s permissions to change records and send email.' : 'It only reads.' }}
+        {{ e.write ? t('pluginEndpoints.tokenChanges') : t('pluginEndpoints.tokenReads') }}
       </div>
     </div>
     <template v-if="can('plugins')">
-    <button v-if="e.on" class="btn btn-outline-secondary" :disabled="busy" :aria-label="`Turn off ${e.title}`" @click="set(e, false)">Turn off</button>
-    <button v-else class="btn btn-primary" :disabled="busy" :aria-label="`Turn on ${e.title}`" @click="set(e, true)">Turn on</button>
+    <button v-if="e.on" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginEndpoints.turnOff', { title: e.title })" @click="set(e, false)">{{ t('pluginEndpoints.turnOff2') }}</button>
+    <button v-else class="btn btn-primary" :disabled="busy" :aria-label="t('pluginEndpoints.turnOn', { title: e.title })" @click="set(e, true)">{{ t('pluginEndpoints.turnOn2') }}</button>
     </template>
   </div>
 
-  <div class="section-title">Recent calls</div>
-  <div v-if="!calls.length" class="muted small">No calls yet.</div>
+  <div class="section-title">{{ t('pluginEndpoints.recentCalls') }}</div>
+  <div v-if="!calls.length" class="muted small">{{ t('pluginEndpoints.noCallsYet') }}</div>
   <table v-else class="table table-sm calls">
     <tbody>
       <tr v-for="c in calls" :key="c.id" :class="{ 'text-danger': c.level === 'error' }">

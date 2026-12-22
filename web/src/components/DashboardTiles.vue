@@ -5,6 +5,7 @@ import { ref, watch } from 'vue'
 import { api } from '../api'
 import DashboardTileCard from './DashboardTileCard.vue'
 import { formDetail, type Dashboard, type ObjectDetail, type TileResult } from '../types'
+import { t } from '../i18n'
 
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ loaded: [dashboard: Dashboard] }>()
@@ -60,6 +61,6 @@ defineExpose({ load, busy })
         :schema="schemaFor(tile.id)"
       />
     </div>
-    <div v-else class="empty">No tiles yet. Edit the dashboard to add one.</div>
+    <div v-else class="empty">{{ t('dashboardTiles.noTilesYetEdit') }}</div>
   </template>
 </template>

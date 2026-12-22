@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { t } from '../i18n'
 
 export interface FieldOption {
   value: string
@@ -108,18 +109,18 @@ function onDrop(index: number) {
       >
         <span class="field-token-order">{{ index + 1 }}</span>
         {{ tokenLabel(value) }}
-        <button type="button" title="Move earlier" :disabled="index === 0" @click="move(index, index - 1)">‹</button>
-        <button type="button" title="Move later" :disabled="index === modelValue.length - 1" @click="move(index, index + 1)">›</button>
-        <button type="button" title="Remove" @click="remove(index)">×</button>
+        <button type="button" :title="t('fieldPicker.moveEarlier')" :disabled="index === 0" @click="move(index, index - 1)">‹</button>
+        <button type="button" :title="t('fieldPicker.moveLater')" :disabled="index === modelValue.length - 1" @click="move(index, index + 1)">›</button>
+        <button type="button" :title="t('fieldPicker.remove')" @click="remove(index)">×</button>
       </span>
-      <span v-if="!modelValue.length" class="muted">None chosen yet.</span>
+      <span v-if="!modelValue.length" class="muted">{{ t('fieldPicker.noneChosenYet') }}</span>
     </div>
     <div class="field-picker-search">
       <input
         class="form-control"
         v-model="query"
         type="search"
-        :placeholder="placeholder ?? 'Search fields to add…'"
+        :placeholder="placeholder ?? t('fieldPicker.searchFieldsToAdd')"
         @focus="open = true"
         @input="open = true; highlighted = 0"
         @blur="onBlur"

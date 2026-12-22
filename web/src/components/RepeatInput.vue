@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { FieldDef, FormColumn, LookupChoices } from '../types'
 import { span, type WorkedRow } from '../forms'
 import FieldInput from './FieldInput.vue'
+import { t } from '../i18n'
 
 // A repeating section's rows, each a small form of the section's fields.
 // Rows are cards rather than table rows so they still fit on a phone.
@@ -40,8 +41,8 @@ function remove(index: number) {
   <div class="repeat-input">
     <div v-for="(row, index) in rows" :key="index" class="repeat-row">
       <div class="repeat-row-head">
-        <span class="muted">Row {{ index + 1 }}</span>
-        <button v-if="!disabled" class="btn btn-sm btn-outline-secondary" type="button" @click="remove(index)">Remove</button>
+        <span class="muted">{{ t('repeatInput.row', { index: index + 1 }) }}</span>
+        <button v-if="!disabled" class="btn btn-sm btn-outline-secondary" type="button" @click="remove(index)">{{ t('repeatInput.remove') }}</button>
       </div>
       <div v-if="laidOut" class="form-grid">
         <template v-for="column in columns" :key="column.apiName">
@@ -68,7 +69,7 @@ function remove(index: number) {
       </div>
     </div>
     <button v-if="!disabled && rows.length < limit" class="btn btn-outline-secondary" type="button" @click="add">
-      Add {{ rows.length ? 'another' : 'a row' }}
+      {{ rows.length ? t('repeatInput.addAnother') : t('repeatInput.addARow') }}
     </button>
     <div v-if="!rows.length && disabled" class="muted">—</div>
   </div>

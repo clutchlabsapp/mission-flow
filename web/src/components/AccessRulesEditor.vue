@@ -6,6 +6,8 @@ import { apiNameFromLabel } from '../labels'
 import FilterRows from './FilterRows.vue'
 import HelpTip from './HelpTip.vue'
 import type { AccessRule, FieldDef, ObjectSchema, UserGroup } from '../types'
+import T from './T.vue'
+import { t } from '../i18n'
 
 /// Access rules: which groups see, or also change, which of a private
 /// object's records, or a form's entries. Rules are part of the object's
@@ -13,7 +15,7 @@ import type { AccessRule, FieldDef, ObjectSchema, UserGroup } from '../types'
 /// filter on; an object, its schema.
 const props = defineProps<{ schema?: ObjectSchema; fields?: FieldDef[] }>()
 const isForm = computed(() => !!props.fields)
-const things = computed(() => (isForm.value ? 'entries' : 'records'))
+const things = computed(() => (isForm.value ? t('accessRulesEditor.entries') : t('accessRulesEditor.records')))
 const rules = defineModel<AccessRule[]>({ required: true })
 
 const groups = ref<UserGroup[]>([])
@@ -21,15 +23,15 @@ const error = ref('')
 api.get<UserGroup[]>('/admin/groups')
   .then((list) => { groups.value = list })
   .catch((e) => { error.value = (e as Error).message })
-const groupName = (id: string) => groups.value.find((g) => g.id === id)?.name ?? 'A deleted group'
+const groupName = (id: string) => groups.value.find((g) => g.id === id)?.name ?? t('accessRulesEditor.aDeletedGroup')
 
 /** Rules filter on stored fields: a formula is worked out when read, and an
  *  encrypted value can't be compared, so neither can say who sees a record. */
 const usable = (f: FieldDef) => f.type !== 'formula' && f.type !== 'repeat' && !f.encrypted
 const filterFields = computed<FieldDef[]>(() => props.fields ?? [
   ...(props.schema?.fields ?? []).filter(usable),
-  { apiName: 'createdAt', label: 'Created', type: 'datetime' } as FieldDef,
-  { apiName: 'updatedAt', label: 'Last changed', type: 'datetime' } as FieldDef,
+  { apiName: 'createdAt', label: t('accessRulesEditor.created'), type: 'datetime' } as FieldDef,
+  { apiName: 'updatedAt', label: t('accessRulesEditor.lastChanged'), type: 'datetime' } as FieldDef,
 ])
 const fieldLabel = (name: string) => filterFields.value.find((f) => f.apiName === name)?.label ?? name
 
@@ -71,70 +73,70 @@ function apply() {
 
 /** A rule in words: which records, to whom, to do what. */
 function describe(rule: AccessRule): string {
-  if (!rule.filters?.length) return isForm.value ? 'Every entry' : 'Every record'
+  if (!rule.filters?.length) return isForm.value ? t('accessRulesEditor.everyEntry') : t('accessRulesEditor.everyRecord')
   return rule.filters.map((f) => {
     const op = [...OPERATORS, ...DATE_OPERATORS].find((o) => o.value === f.op)?.label ?? f.op
-    const value = needsDays(f.op) ? ` ${String(f.value)} days` : takesValue(f.op) ? ` ${String(f.value ?? '')}` : ''
+    const value = needsDays(f.op) ? ` ${t('accessRulesEditor.days', { count: Number(f.value) })}` : takesValue(f.op) ? ` ${String(f.value ?? '')}` : ''
     return `${fieldLabel(f.field)} ${op}${value}`
-  }).join(' and ')
+  }).join(t('accessRulesEditor.and'))
 }
 </script>
 
 <template>
   <div id="access-rules" class="card"><div class="card-body">
     <div class="section-title">
-      Access rules
+      {{ t('accessRulesEditor.accessRules') }}
       <HelpTip
         v-if="isForm"
-        text="Only administrators see a form's entries. An access rule shares them with **groups**: every entry, or the ones whose status, date or answers match its filters. Read only lets them look and report on them; Read and edit lets them change an entry's status too. Answers to encrypted questions are shown to them. Only administrators delete entries. [Groups and access rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/access-rules.md)"
-        label="Help for access rules"
+        :text="t('accessRulesEditor.onlyAdministratorsSeeA')"
+        :label="t('accessRulesEditor.helpForAccessRules')"
       />
       <HelpTip
         v-else
-        text="A private object shows each record only to its owner. An access rule also shares records with **groups**: every record, or the ones whose fields match its filters. Read only lets them look; Read and edit lets them change records too, if their profile lets them edit this object. Deleting stays with the owner. [Groups and access rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/access-rules.md)"
-        label="Help for access rules"
+        :text="t('accessRulesEditor.aPrivateObjectShows')"
+        :label="t('accessRulesEditor.helpForAccessRules')"
       />
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <p v-if="schema && schema.sharingModel !== 'private'" class="muted">
-      Access rules only apply while the sharing model is Private. Everyone can already see these records.
+      {{ t('accessRulesEditor.accessRulesOnlyApply') }}
     </p>
     <div class="table-wrap">
       <table v-if="rules.length" class="table table-hover align-middle">
-        <thead><tr><th>Rule</th><th>{{ isForm ? 'Entries' : 'Records' }}</th><th>Shared with</th><th>Access</th><th>Active</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{{ t('accessRulesEditor.rule') }}</th><th>{{ isForm ? t('accessRulesEditor.entries') : t('accessRulesEditor.records') }}</th><th>{{ t('accessRulesEditor.sharedWith') }}</th><th>{{ t('accessRulesEditor.access') }}</th><th>{{ t('accessRulesEditor.active') }}</th><th>{{ t('accessRulesEditor.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="(rule, index) in rules" :key="rule.apiName">
             <td>{{ rule.label }}</td>
             <td class="muted">{{ describe(rule) }}</td>
             <td>{{ rule.groups.map(groupName).join(', ') }}</td>
-            <td>{{ rule.access === 'edit' ? 'Read and edit' : 'Read only' }}</td>
-            <td>{{ rule.active ? 'Yes' : 'No' }}</td>
+            <td>{{ rule.access === 'edit' ? t('accessRulesEditor.readAndEdit') : t('accessRulesEditor.readOnly') }}</td>
+            <td>{{ rule.active ? t('accessRulesEditor.yes') : t('accessRulesEditor.no') }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <button class="btn btn-outline-secondary" @click="edit(index)">Edit</button>
-                <button class="btn btn-outline-danger" @click="rules.splice(index, 1)">Remove</button>
+                <button class="btn btn-outline-secondary" @click="edit(index)">{{ t('accessRulesEditor.edit') }}</button>
+                <button class="btn btn-outline-danger" @click="rules.splice(index, 1)">{{ t('accessRulesEditor.remove') }}</button>
               </div>
             </td>
           </tr>
         </tbody>
       </table>
-      <div v-else class="empty">No access rules.</div>
+      <div v-else class="empty">{{ t('accessRulesEditor.noAccessRules') }}</div>
     </div>
     <div class="btn-row" style="margin-top: 12px">
-      <button class="btn btn-outline-secondary" @click="add">Add access rule</button>
+      <button class="btn btn-outline-secondary" @click="add">{{ t('accessRulesEditor.addAccessRule') }}</button>
     </div>
   </div></div>
 
   <div v-if="editing" class="card"><div class="card-body">
-    <div class="section-title">{{ editingIndex >= 0 ? 'Edit access rule' : 'New access rule' }}</div>
+    <div class="section-title">{{ editingIndex >= 0 ? t('accessRulesEditor.editAccessRule') : t('accessRulesEditor.newAccessRule') }}</div>
     <div class="field">
-      <label for="access-rule-label">Label</label>
-      <input id="access-rule-label" v-model="editing.label" class="form-control" :placeholder="isForm ? 'Intake team sees new entries' : 'Specialists see their region\'s matches'" />
+      <label for="access-rule-label">{{ t('accessRulesEditor.label') }}</label>
+      <input id="access-rule-label" v-model="editing.label" class="form-control" :placeholder="isForm ? t('accessRulesEditor.intakeTeamSeesNew') : t('accessRulesEditor.specialistsSeeTheirRegions')" />
     </div>
     <div class="field">
-      <label>Share with these groups</label>
+      <label>{{ t('accessRulesEditor.shareWithTheseGroups') }}</label>
       <p v-if="groups.length === 0" class="muted">
-        No groups yet. Make one in <router-link to="/admin/groups">Setup › User groups</router-link> first.
+        <T k="accessRulesEditor.noGroupsYetMake"><template #link><router-link to="/admin/groups">{{ t('accessRulesEditor.setupUserGroups') }}</router-link></template></T>
       </p>
       <div class="group-picks">
         <label v-for="group in groups" :key="group.id" class="pick">
@@ -147,27 +149,27 @@ function describe(rule: AccessRule): string {
       </div>
     </div>
     <div class="field">
-      <label for="access-rule-level">They can</label>
+      <label for="access-rule-level">{{ t('accessRulesEditor.theyCan') }}</label>
       <select id="access-rule-level" v-model="editing.access" class="form-select" style="max-width: 260px">
-        <option value="read">Read only</option>
-        <option value="edit">Read and edit</option>
+        <option value="read">{{ t('accessRulesEditor.readOnly') }}</option>
+        <option value="edit">{{ t('accessRulesEditor.readAndEdit') }}</option>
       </select>
     </div>
     <div class="field">
-      <label>Only {{ things }} where</label>
+      <label>{{ isForm ? t('accessRulesEditor.onlyEntriesWhere') : t('accessRulesEditor.onlyRecordsWhere') }}</label>
       <FilterRows v-model="editing.filters!" :fields="filterFields" />
       <div class="btn-row">
-        <button class="btn btn-outline-secondary" type="button" @click="addFilter">Add filter</button>
-        <span class="help">All filters must match. With none, the rule shares every {{ isForm ? 'entry' : 'record' }}.{{ isForm ? '' : " Formula and encrypted fields can't be used." }}</span>
+        <button class="btn btn-outline-secondary" type="button" @click="addFilter">{{ t('accessRulesEditor.addFilter') }}</button>
+        <span class="help">{{ isForm ? t('accessRulesEditor.allMustMatchEntry') : t('accessRulesEditor.allMustMatchRecord') }}</span>
       </div>
     </div>
     <div class="field">
-      <label><input v-model="editing.active" class="form-check-input" type="checkbox" /> Active</label>
+      <label><input v-model="editing.active" class="form-check-input" type="checkbox" /> {{ t('accessRulesEditor.active') }}</label>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!editing.label.trim() || editing.groups.length === 0" @click="apply">Apply</button>
-      <button class="btn btn-outline-secondary" @click="editing = null">Cancel</button>
-      <span class="muted">Applying edits the draft; press Save {{ isForm ? 'form' : 'object' }} to persist.</span>
+      <button class="btn btn-primary" :disabled="!editing.label.trim() || editing.groups.length === 0" @click="apply">{{ t('accessRulesEditor.apply') }}</button>
+      <button class="btn btn-outline-secondary" @click="editing = null">{{ t('accessRulesEditor.cancel') }}</button>
+      <span class="muted">{{ isForm ? t('accessRulesEditor.applyThenSaveForm') : t('accessRulesEditor.applyThenSaveObject') }}</span>
     </div>
   </div></div>
 </template>

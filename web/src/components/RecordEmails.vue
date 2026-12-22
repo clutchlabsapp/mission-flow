@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
+import { t } from '../i18n'
 
 /** Email written from a record, and everything sent about it. */
 const props = defineProps<{ object: string; recordId: string; addresses: string[] }>()
@@ -87,22 +88,22 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
 <template>
   <div v-if="shown" class="card"><div class="card-body">
     <div class="emails-head">
-      <div class="section-title">Emails ({{ sent.length }})</div>
-      <button v-if="accounts.length && !writing" class="btn btn-outline-secondary" @click="write">Write an email</button>
+      <div class="section-title">{{ t('recordEmails.emails', { count: sent.length }) }}</div>
+      <button v-if="accounts.length && !writing" class="btn btn-outline-secondary" @click="write">{{ t('recordEmails.writeAnEmail') }}</button>
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
     <div v-if="writing" class="composer">
       <div class="grid cols-2">
         <div class="field">
-          <label :for="`${datalist}-from`">From <span class="req">*</span></label>
+          <label :for="`${datalist}-from`">{{ t('recordEmails.from') }} <span class="req">*</span></label>
           <select :id="`${datalist}-from`" class="form-select" v-model="draft.accountId">
-            <option value="">Choose an account</option>
+            <option value="">{{ t('recordEmails.chooseAnAccount') }}</option>
             <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.fromName ? `${a.fromName} <${a.fromAddress}>` : a.fromAddress }}</option>
           </select>
         </div>
         <div class="field">
-          <label :for="`${datalist}-to`">To <span class="req">*</span></label>
+          <label :for="`${datalist}-to`">{{ t('recordEmails.to') }} <span class="req">*</span></label>
           <input :id="`${datalist}-to`" class="form-control" v-model="draft.to" type="email" :list="datalist" />
           <datalist :id="datalist">
             <option v-for="address in addresses" :key="address" :value="address" />
@@ -110,11 +111,11 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         </div>
       </div>
       <div class="field">
-        <label :for="`${datalist}-subject`">Subject <span class="req">*</span></label>
+        <label :for="`${datalist}-subject`">{{ t('recordEmails.subject') }} <span class="req">*</span></label>
         <input :id="`${datalist}-subject`" class="form-control" v-model="draft.subject" type="text" maxlength="300" />
       </div>
       <div class="field">
-        <label :for="`${datalist}-body`">Message <span class="req">*</span></label>
+        <label :for="`${datalist}-body`">{{ t('recordEmails.message') }} <span class="req">*</span></label>
         <textarea :id="`${datalist}-body`" class="form-control" v-model="draft.body" rows="6" />
       </div>
       <div class="btn-row">
@@ -122,24 +123,24 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
           class="btn btn-primary"
           :disabled="busy || !draft.accountId || !draft.to.trim() || !draft.subject.trim() || !draft.body.trim()"
           @click="send"
-        >{{ busy ? 'Sending…' : 'Send' }}</button>
-        <button class="btn btn-outline-secondary" @click="writing = false">Cancel</button>
+        >{{ busy ? t('recordEmails.sending') : t('recordEmails.send') }}</button>
+        <button class="btn btn-outline-secondary" @click="writing = false">{{ t('recordEmails.cancel') }}</button>
       </div>
     </div>
 
     <div v-for="m in sent" :key="m.id" class="email">
       <button class="email-row" type="button" :aria-expanded="opened === m.id" @click="opened = opened === m.id ? null : m.id">
         <span class="email-subject">{{ m.subject }}</span>
-        <span class="muted">to {{ m.toAddress }} · {{ when(m) }}</span>
+        <span class="muted">{{ t('recordEmails.to2', { toAddress: m.toAddress, m: when(m) }) }}</span>
         <span class="badge rounded-pill" :class="statusClass[m.status]">{{ statusText[m.status] }}</span>
       </button>
       <div v-if="opened === m.id" class="email-open">
-        <div class="muted small">From {{ m.accountName ? `${m.accountName} <${m.fromAddress}>` : m.fromAddress }}</div>
+        <div class="muted small">{{ t('recordEmails.from2', { fromAddress: m.accountName ? `${m.accountName} <${m.fromAddress}>` : m.fromAddress }) }}</div>
         <div v-if="m.status === 'failed' && m.lastError" class="alert alert-danger small">{{ m.lastError }}</div>
         <pre class="email-body">{{ m.body }}</pre>
       </div>
     </div>
-    <div v-if="!sent.length && !writing" class="empty">No emails sent about this record yet.</div>
+    <div v-if="!sent.length && !writing" class="empty">{{ t('recordEmails.noEmailsSentAbout') }}</div>
   </div></div>
 </template>
 

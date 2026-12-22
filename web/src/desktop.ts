@@ -7,6 +7,7 @@
 import { reactive } from 'vue'
 import { api } from './api'
 import type { Router } from 'vue-router'
+import { t } from './i18n.ts'
 
 export const desktop = reactive({
   /** Running in the desktop app's window. */
@@ -53,7 +54,7 @@ export async function saveFile(name: string, content: Blob): Promise<string> {
     method: 'POST', credentials: 'include', body: content,
   })
   const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(body.reason ?? 'The file could not be saved')
+  if (!res.ok) throw new Error(body.reason ?? t('desktop.theFileCouldNot'))
   return body.saved ?? ''
 }
 
@@ -63,7 +64,7 @@ export function openInBrowser(url: string) {
 }
 
 function complain(e: unknown) {
-  window.alert((e as Error).message || 'That did not work')
+  window.alert((e as Error).message || t('desktop.thatDidNotWork'))
 }
 
 /** Handles a link the window can't follow itself. Returns whether it did. */

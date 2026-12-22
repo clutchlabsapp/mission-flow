@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { api } from '../api'
 import { useUnsavedGuard } from '../unsaved'
 import type { HelpEntry, HelpPage } from '../types'
+import { t } from '../i18n'
 
 // Writes a help page: a new one under parentId, or page. The words are
 // markdown, shown beside them as the page will look; pictures are uploaded
@@ -120,7 +121,7 @@ async function save() {
 }
 
 function cancel() {
-  if (dirty.value && !confirm('You have unsaved changes. Leave without saving?')) return
+  if (dirty.value && !confirm(t('helpEditor.youHaveUnsavedChanges'))) return
   markSaved()
   emit('cancel')
 }
@@ -131,50 +132,49 @@ function cancel() {
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="help-title">Title <span class="req">*</span></label>
+        <label for="help-title">{{ t('helpEditor.title') }} <span class="req">*</span></label>
         <input id="help-title" v-model="title" class="form-control" type="text" />
       </div>
       <div class="field">
-        <label for="help-slug">Address <span class="req">*</span></label>
+        <label for="help-slug">{{ t('helpEditor.address') }} <span class="req">*</span></label>
         <input id="help-slug" v-model="slug" class="form-control mono" type="text" @input="slugTouched = true" />
-        <div class="help">/help/{{ slug || '…' }}. Links to this page use it.</div>
+        <div class="help">{{ t('helpEditor.helpLinksToThis', { slug: slug || '…' }) }}</div>
       </div>
       <div class="field">
-        <label for="help-parent">Goes under</label>
+        <label for="help-parent">{{ t('helpEditor.goesUnder') }}</label>
         <select id="help-parent" v-model="parent" class="form-select">
-          <option :value="null">Nothing: a top-level page</option>
+          <option :value="null">{{ t('helpEditor.nothingATopLevel') }}</option>
           <option v-for="p in parents" :key="p.id" :value="p.id">{{ p.label }}</option>
         </select>
       </div>
     </div>
     <label class="check">
       <input v-model="adminOnly" class="form-check-input" type="checkbox" />
-      Only administrators see this page, and the pages under it
+      {{ t('helpEditor.onlyAdministratorsSeeThis') }}
     </label>
 
     <div class="panes">
       <div class="field">
         <div class="pane-head">
-          <label for="help-body">Words, in markdown</label>
-          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="picker?.click()">Add picture</button>
+          <label for="help-body">{{ t('helpEditor.wordsInMarkdown') }}</label>
+          <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="picker?.click()">{{ t('helpEditor.addPicture') }}</button>
           <input ref="picker" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden @change="addPicture" />
         </div>
         <textarea id="help-body" ref="textarea" v-model="body" class="form-control mono" spellcheck="true"></textarea>
         <div class="help">
-          **bold**, *italic*, `code`, ## headings, - lists, | tables |, [links](https://example.org).
-          Link to another page with its address, such as [Forms](/help/admin/forms).
+          {{ t('helpEditor.boldItalicCodeHeadings') }}
         </div>
       </div>
       <div class="field">
-        <div class="pane-head"><span class="label">How it will look</span></div>
+        <div class="pane-head"><span class="label">{{ t('helpEditor.howItWillLook') }}</span></div>
         <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
         <div class="help-content preview" v-html="preview"></div>
       </div>
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="busy || !title || !slug" @click="save">Save</button>
-      <button class="btn btn-outline-secondary" :disabled="busy" @click="cancel">Cancel</button>
+      <button class="btn btn-primary" :disabled="busy || !title || !slug" @click="save">{{ t('helpEditor.save') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="busy" @click="cancel">{{ t('helpEditor.cancel') }}</button>
     </div>
   </div>
 </template>

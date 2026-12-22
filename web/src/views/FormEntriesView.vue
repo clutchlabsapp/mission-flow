@@ -6,6 +6,8 @@ import FieldValue from '../components/FieldValue.vue'
 import LookupInput from '../components/LookupInput.vue'
 import { can, session } from '../session'
 import type { EntryPayment, FieldDef, FormEntry, FormSummary } from '../types'
+import T from '../components/T.vue'
+import { t } from '../i18n'
 
 const route = useRoute()
 const form = ref<FormSummary | null>(null)
@@ -33,7 +35,7 @@ function answers(entry: FormEntry): { field: FieldDef; value: unknown }[] {
   const removed = Object.entries(entry.data)
     .filter(([key]) => !asked.has(key))
     .map(([key, value]) => ({
-      field: { apiName: key, label: `${key} (removed question)`, type: 'text' } as FieldDef,
+      field: { apiName: key, label: t('formEntries.removedQuestion', { key }), type: 'text' } as FieldDef,
       value: typeof value === 'object' ? JSON.stringify(value) : value,
     }))
   return [...known, ...removed]
@@ -55,13 +57,13 @@ watch(open, async (entry) => {
   }
 })
 const paymentWords: Record<EntryPayment['status'], string> = {
-  created: 'Starting', pending: 'Waiting for payment', completed: 'Paid', failed: 'Failed', cancelled: 'Cancelled',
-  expired: 'Expired', mismatch: 'Needs a look', refunded: 'Refunded',
+  created: t('formEntries.starting'), pending: t('formEntries.waitingForPayment'), completed: t('formEntries.paid'), failed: t('formEntries.failed'), cancelled: t('formEntries.cancelled'),
+  expired: t('formEntries.expired'), mismatch: t('formEntries.needsALook'), refunded: t('formEntries.refunded'),
 }
 const paymentTone = (s: EntryPayment['status']) =>
   s === 'completed' ? 'success' : s === 'mismatch' ? 'danger' : s === 'pending' || s === 'created' ? 'warning' : 'secondary'
 async function refund(entry: FormEntry, p: EntryPayment) {
-  if (!confirm(`Refund ${p.amount} ${p.currency} in full? The payment service gives it back to the payer.`)) return
+  if (!confirm(t('formEntries.refundInFullThe', { amount: p.amount, currency: p.currency }))) return
   refunding.value = true
   error.value = ''
   try {
@@ -179,7 +181,7 @@ async function move(entry: FormEntry, next: string) {
 }
 
 async function remove(entry: FormEntry) {
-  if (!confirm('Delete this entry for good? Nothing keeps a copy.')) return
+  if (!confirm(t('formEntries.deleteThisEntryFor'))) return
   error.value = ''
   try {
     await api.del(`/entry-forms/${route.params.id}/entries/${entry.id}`)
@@ -209,21 +211,21 @@ watch(() => route.params.id, loadForm, { immediate: true })
   <template v-if="form">
     <div class="page-header">
       <div>
-        <div class="sub"><router-link to="/entries">Form entries</router-link></div>
+        <div class="sub"><router-link to="/entries">{{ t('formEntries.formEntries') }}</router-link></div>
         <h1>{{ form.name }}</h1>
-        <div class="sub">{{ total }} {{ total === 1 ? 'entry' : 'entries' }}{{ status ? ` with status ${status}` : '' }}</div>
+        <div class="sub">{{ status ? t('formEntries.countWithStatus', { count: total, status }) : t('formEntries.countEntries', { count: total }) }}</div>
       </div>
       <div class="btn-row">
-        <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">Open the form</a>
-        <router-link v-if="can('forms')" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">Edit form</router-link>
-        <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">Report on entries</router-link>
+        <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">{{ t('formEntries.openTheForm') }}</a>
+        <router-link v-if="can('forms')" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">{{ t('formEntries.editForm') }}</router-link>
+        <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">{{ t('formEntries.reportOnEntries') }}</router-link>
       </div>
     </div>
 
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
-    <div class="btn-row filters" role="group" aria-label="Show entries by status">
-      <button class="btn" :class="status === '' ? 'btn-primary' : 'btn-outline-secondary'" @click="filter('')">All</button>
+    <div class="btn-row filters" role="group" :aria-label="t('formEntries.showEntriesByStatus')">
+      <button class="btn" :class="status === '' ? 'btn-primary' : 'btn-outline-secondary'" @click="filter('')">{{ t('formEntries.all') }}</button>
       <button
         v-for="s in form.definition.statuses" :key="s"
         class="btn" :class="status === s ? 'btn-primary' : 'btn-outline-secondary'"
@@ -233,33 +235,33 @@ watch(() => route.params.id, loadForm, { immediate: true })
 
     <div v-if="entries.length" class="card"><div class="card-body">
       <div v-if="selected.size" class="btn-row selection">
-        <span>{{ selected.size }} {{ selected.size === 1 ? 'entry' : 'entries' }} ticked</span>
-        <button class="btn btn-primary" :disabled="printing" @click="printSelected">{{ printing ? 'Making the PDF…' : 'Download as one PDF' }}</button>
-        <button class="btn btn-outline-secondary" @click="selected = new Set()">Clear</button>
+        <span>{{ t('formEntries.entriesTicked', { count: selected.size }) }}</span>
+        <button class="btn btn-primary" :disabled="printing" @click="printSelected">{{ printing ? t('formEntries.makingThePdf') : t('formEntries.downloadAsOnePdf') }}</button>
+        <button class="btn btn-outline-secondary" @click="selected = new Set()">{{ t('formEntries.clear') }}</button>
       </div>
       <div class="table-wrap">
         <table class="table table-hover align-middle stack">
           <thead>
             <tr>
-              <th class="tick"><input class="form-check-input" type="checkbox" :checked="allTicked" aria-label="Tick every entry on this page"
+              <th class="tick"><input class="form-check-input" type="checkbox" :checked="allTicked" :aria-label="t('formEntries.tickEveryEntryOn')"
                 @change="tickPage(($event.target as HTMLInputElement).checked)" /></th>
-              <th>Sent</th>
+              <th>{{ t('formEntries.sent') }}</th>
               <th v-for="c in columns" :key="c.apiName">{{ c.label }}</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th>{{ t('formEntries.status') }}</th>
+              <th>{{ t('formEntries.actions') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="entry in entries" :key="entry.id" :class="{ 'table-active': open?.id === entry.id }">
               <td class="tick"><input class="form-check-input" type="checkbox" :checked="selected.has(entry.id)"
-                :aria-label="`Tick the entry sent ${when(entry.submittedAt)}`" @change="tick(entry.id, ($event.target as HTMLInputElement).checked)" /></td>
+                :aria-label="t('formEntries.tickTheEntrySent', { submittedAt: when(entry.submittedAt) })" @change="tick(entry.id, ($event.target as HTMLInputElement).checked)" /></td>
               <td data-label="Sent" class="nowrap">{{ when(entry.submittedAt) }}</td>
               <td v-for="c in columns" :key="c.apiName" :data-label="c.label">
                 <FieldValue :field="c" :value="entry.data[c.apiName]" :reference="refFor(c, entry.data[c.apiName])" />
               </td>
               <td data-label="Status">
                 <span v-if="entry.access !== 'edit'">{{ entry.status }}</span>
-                <select v-else class="form-select status" :value="entry.status" :aria-label="`Status of the entry sent ${when(entry.submittedAt)}`"
+                <select v-else class="form-select status" :value="entry.status" :aria-label="t('formEntries.statusOfTheEntry', { submittedAt: when(entry.submittedAt) })"
                   @change="move(entry, ($event.target as HTMLSelectElement).value)">
                   <option v-for="s in form.definition.statuses" :key="s" :value="s">{{ s }}</option>
                   <option v-if="!form.definition.statuses.includes(entry.status)" :value="entry.status">{{ entry.status }}</option>
@@ -267,7 +269,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
               </td>
               <td class="right">
                 <button class="btn btn-outline-secondary" @click="open = open?.id === entry.id ? null : entry">
-                  {{ open?.id === entry.id ? 'Close' : 'View' }}
+                  {{ open?.id === entry.id ? t('formEntries.close') : t('formEntries.view') }}
                 </button>
               </td>
             </tr>
@@ -275,15 +277,15 @@ watch(() => route.params.id, loadForm, { immediate: true })
         </table>
       </div>
       <div v-if="pages > 1" class="btn-row pager">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turn(-1)">Previous</button>
-        <span class="muted">Page {{ page }} of {{ pages }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page === pages" @click="turn(1)">Next</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turn(-1)">{{ t('formEntries.previous') }}</button>
+        <span class="muted">{{ t('formEntries.pageOf', { page, pages }) }}</span>
+        <button class="btn btn-outline-secondary" :disabled="page === pages" @click="turn(1)">{{ t('formEntries.next') }}</button>
       </div>
     </div></div>
-    <div v-else class="empty">{{ status ? `No entries with status ${status}.` : 'No entries yet.' }}</div>
+    <div v-else class="empty">{{ status ? t('formEntries.noEntriesWithStatus', { status }) : t('formEntries.noEntriesYet') }}</div>
 
     <div v-if="open" class="card"><div class="card-body">
-      <div class="section-title">Entry sent {{ when(open.submittedAt) }}</div>
+      <div class="section-title">{{ t('formEntries.entrySent', { submittedAt: when(open.submittedAt) }) }}</div>
       <dl class="answers">
         <template v-for="a in answers(open)" :key="a.field.apiName">
           <dt>{{ a.field.label }}</dt>
@@ -292,46 +294,45 @@ watch(() => route.params.id, loadForm, { immediate: true })
       </dl>
       <div v-for="p in payments" :key="p.id" class="payment">
         <div class="section-title">
-          Payment
-          <span :class="`badge rounded-pill bg-${paymentTone(p.status)}-subtle text-${paymentTone(p.status)}-emphasis`">{{ paymentWords[p.status] }}</span>
+          <T k="formEntries.payment"><template #part><span :class="`badge rounded-pill bg-${paymentTone(p.status)}-subtle text-${paymentTone(p.status)}-emphasis`">{{ paymentWords[p.status] }}</span></template></T>
         </div>
         <p>
           {{ p.amount }} {{ p.currency }}
-          <span v-if="p.externalId" class="muted">· the service's id <code>{{ p.externalId }}</code></span>
+          <span v-if="p.externalId" class="muted"><T k="formEntries.theServicesId"><template #code><code>{{ p.externalId }}</code></template></T></span>
         </p>
         <div v-if="p.error" class="alert alert-warning">{{ p.error }}</div>
         <details>
-          <summary class="muted small">What happened</summary>
+          <summary class="muted small">{{ t('formEntries.whatHappened') }}</summary>
           <ul class="small steps">
             <li v-for="(s, n) in p.steps" :key="n">{{ when(s.at) }}: {{ paymentWords[s.status as EntryPayment['status']] ?? s.status }}<template v-if="s.note">, {{ s.note }}</template></li>
           </ul>
         </details>
-        <button v-if="p.canRefund" class="btn btn-outline-danger" :disabled="refunding" @click="refund(open, p)">Refund</button>
+        <button v-if="p.canRefund" class="btn btn-outline-danger" :disabled="refunding" @click="refund(open, p)">{{ t('formEntries.refund') }}</button>
       </div>
       <div class="btn-row">
-        <span class="muted">Status: {{ open.status }}<template v-if="open.updatedAt">, changed {{ when(open.updatedAt) }}</template></span>
-        <a class="btn btn-outline-secondary" :href="pdfLink(open)" download>Download PDF</a>
-        <button v-if="!saveTo && open.access === 'edit'" class="btn btn-outline-secondary" @click="startSave">Save PDF to a record</button>
-        <button v-if="session.user?.isAdmin" class="btn btn-outline-danger" @click="remove(open)">Delete entry</button>
+        <span class="muted">{{ t('formEntries.status2', { status: open.status }) }}<template v-if="open.updatedAt">{{ t('formEntries.changed', { updatedAt: when(open.updatedAt) }) }}</template></span>
+        <a class="btn btn-outline-secondary" :href="pdfLink(open)" download>{{ t('formEntries.downloadPdf') }}</a>
+        <button v-if="!saveTo && open.access === 'edit'" class="btn btn-outline-secondary" @click="startSave">{{ t('formEntries.savePdfToA') }}</button>
+        <button v-if="session.user?.isAdmin" class="btn btn-outline-danger" @click="remove(open)">{{ t('formEntries.deleteEntry') }}</button>
       </div>
       <div v-if="saveTo" class="save-to">
         <div class="field">
-          <label for="save-object">Type of record</label>
+          <label for="save-object">{{ t('formEntries.typeOfRecord') }}</label>
           <select id="save-object" class="form-select" v-model="saveTo.object" @change="saveTo.recordId = null">
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.label }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="save-record">Record</label>
+          <label for="save-record">{{ t('formEntries.record') }}</label>
           <LookupInput :key="saveTo.object" v-model="saveTo.recordId" :reference-to="saveTo.object" input-id="save-record" />
         </div>
         <div class="btn-row">
-          <button class="btn btn-primary" :disabled="!saveTo.recordId" @click="savePDF(open)">Save PDF</button>
-          <button class="btn btn-outline-secondary" @click="saveTo = null">Cancel</button>
+          <button class="btn btn-primary" :disabled="!saveTo.recordId" @click="savePDF(open)">{{ t('formEntries.savePdf') }}</button>
+          <button class="btn btn-outline-secondary" @click="saveTo = null">{{ t('formEntries.cancel') }}</button>
         </div>
       </div>
       <p v-if="saved" class="muted saved">
-        Saved to the record's files. <router-link :to="`/o/${saved.object}/${saved.recordId}`">Open the record</router-link>
+        <T k="formEntries.savedToTheRecords"><template #link><router-link :to="`/o/${saved.object}/${saved.recordId}`">{{ t('formEntries.openTheRecord') }}</router-link></template></T>
       </p>
     </div></div>
   </template>

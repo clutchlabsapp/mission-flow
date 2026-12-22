@@ -6,6 +6,7 @@ import { api, type ApiError } from '../api'
 import { fileKind, fileSize } from '../files'
 import { canView } from '../viewers/registry'
 import type { AttachedFile } from '../types'
+import { t } from '../i18n'
 
 const props = defineProps<{ object: string; recordId: string; canEdit: boolean }>()
 
@@ -46,7 +47,7 @@ async function upload(list: FileList | null) {
   try {
     for (const file of Array.from(list)) {
       if (file.size > MAXIMUM_BYTES) {
-        throw new Error(`${file.name} is ${fileSize(file.size)} — files must be under ${fileSize(MAXIMUM_BYTES)}`)
+        throw new Error(t('recordFiles.isFilesMustBe', { name: file.name, size: fileSize(file.size), MAXIMUM_BYTES: fileSize(MAXIMUM_BYTES) }))
       }
       const body = new FormData()
       body.append('file', file)
@@ -66,7 +67,7 @@ async function upload(list: FileList | null) {
 }
 
 function others(count: number) {
-  return count === 1 ? '1 other record' : `${count} other records`
+  return t('recordFiles.otherRecords', { count })
 }
 
 function onDrop(event: DragEvent) {
@@ -76,9 +77,9 @@ function onDrop(event: DragEvent) {
 
 async function remove(file: AttachedFile) {
   const shared = file.attachedElsewhere > 0
-    ? `\n\nIt stays on ${others(file.attachedElsewhere)}.`
+    ? t('recordFiles.itStaysOn', { attachedElsewhere: others(file.attachedElsewhere) })
     : '\n\nNothing else uses it, so the file itself is deleted.'
-  if (!confirm(`Remove "${file.filename}" from this record?${shared}`)) return
+  if (!confirm(t('recordFiles.removeFromThisRecord', { filename: file.filename, shared }))) return
   if (openId.value === file.id) openId.value = null
   error.value = ''
   try {
@@ -116,10 +117,10 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
 <template>
   <div class="card"><div class="card-body">
     <div class="section-title">
-      Files
+      {{ t('recordFiles.files') }}
       <HelpTip
-        text="Anything attached to this record — a signed agreement, a receipt, a photo. Stored in the database, so files travel with your backups. Up to 10 MB each. The same file attached in two places is stored once."
-        label="Help for Files"
+        :text="t('recordFiles.anythingAttachedToThis')"
+        :label="t('recordFiles.helpForFiles')"
       />
     </div>
 
@@ -133,20 +134,20 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
       @dragleave="dragging = false"
       @drop.prevent="onDrop"
     >
-      <input class="form-control" ref="picker" type="file" multiple aria-label="Choose a file to attach" :disabled="busy" @change="upload(($event.target as HTMLInputElement).files)" />
-      <span class="muted">{{ busy ? 'Uploading…' : 'or drop files here' }}</span>
+      <input class="form-control" ref="picker" type="file" multiple :aria-label="t('recordFiles.chooseAFileTo')" :disabled="busy" @change="upload(($event.target as HTMLInputElement).files)" />
+      <span class="muted">{{ busy ? t('recordFiles.uploading') : t('recordFiles.orDropFilesHere') }}</span>
     </div>
 
     <div v-if="files.length" class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th>Name</th>
-            <th style="width: 90px">Kind</th>
-            <th style="width: 90px">Size</th>
-            <th style="width: 110px">Added</th>
-            <th style="width: 140px">By</th>
-            <th style="width: 90px">Actions</th>
+            <th>{{ t('recordFiles.name') }}</th>
+            <th style="width: 90px">{{ t('recordFiles.kind') }}</th>
+            <th style="width: 90px">{{ t('recordFiles.size') }}</th>
+            <th style="width: 110px">{{ t('recordFiles.added') }}</th>
+            <th style="width: 140px">{{ t('recordFiles.by') }}</th>
+            <th style="width: 90px">{{ t('recordFiles.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -157,7 +158,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
                 {{ file.filename }}
               </a>
               <div v-if="file.attachedElsewhere > 0" class="muted shared-note">
-                also on {{ others(file.attachedElsewhere) }}
+                {{ t('recordFiles.alsoOn', { attachedElsewhere: others(file.attachedElsewhere) }) }}
               </div>
             </td>
             <td data-label="Kind" class="muted">{{ fileKind(file.contentType) }}</td>
@@ -165,19 +166,18 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
             <td data-label="Added" class="muted">{{ when(file.createdAt) }}</td>
             <td data-label="By" class="muted">{{ file.attachedByName ?? '—' }}</td>
             <td class="right">
-              <button v-if="canEdit" class="btn btn-outline-danger" @click="remove(file)">Remove</button>
+              <button v-if="canEdit" class="btn btn-outline-danger" @click="remove(file)">{{ t('recordFiles.remove') }}</button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-    <div v-else-if="loaded && !canEdit" class="empty">No files.</div>
+    <div v-else-if="loaded && !canEdit" class="empty">{{ t('recordFiles.noFiles') }}</div>
 
     <FileViewer :files="viewable" v-model:open-id="openId" />
 
     <div v-if="inline.length" class="muted inline-note">
-      {{ inline.length === 1 ? '1 file is' : inline.length + ' files are' }} used inside this
-      record's content and not listed here.
+      {{ t('recordFiles.usedInsideThisRecords', { count: inline.length }) }}
     </div>
   </div></div>
 </template>

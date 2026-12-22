@@ -5,6 +5,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
 import { can } from '../../session'
 import type { UserPublic } from '../../types'
+import { t } from '../../i18n'
 
 interface TokenDTO {
   id: string
@@ -68,7 +69,7 @@ async function update(token: TokenDTO, patch: Record<string, unknown>) {
 }
 
 async function revoke(token: TokenDTO) {
-  if (!confirm(`Revoke "${token.name}"? Anything using it stops working immediately.`)) return
+  if (!confirm(t('apiTokens.revokeAnythingUsingIt', { name: token.name }))) return
   error.value = ''
   try {
     await api.del(`/admin/tokens/${token.id}`)
@@ -96,66 +97,64 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>API Tokens</h1>
-      <div class="sub">Credentials for integrations reading the event feed</div>
+      <h1>{{ t('apiTokens.apiTokens') }}</h1>
+      <div class="sub">{{ t('apiTokens.credentialsForIntegrationsReading') }}</div>
     </div>
-    <button class="btn btn-primary" @click="creating = !creating">New Token</button>
+    <button class="btn btn-primary" @click="creating = !creating">{{ t('apiTokens.newToken') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
   <div v-if="issued" class="card"><div class="card-body">
-    <div class="section-title">Copy “{{ issued.name }}” now</div>
+    <div class="section-title">{{ t('apiTokens.copyNow', { name: issued.name }) }}</div>
     <p class="muted">
-      This is the only time the token is shown. Only a hash is stored, so it cannot be
-      recovered — if you lose it, revoke this one and issue another.
+      {{ t('apiTokens.thisIsTheOnly') }}
     </p>
     <div class="field">
-      <input class="form-control" :value="issued.plaintext" readonly :aria-label="`The token “${issued.name}”`" @focus="($event.target as HTMLInputElement).select()" />
+      <input class="form-control" :value="issued.plaintext" readonly :aria-label="t('apiTokens.theToken', { name: issued.name })" @focus="($event.target as HTMLInputElement).select()" />
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-      <button class="btn btn-outline-secondary" @click="issued = null">Done</button>
+      <button class="btn btn-primary" @click="copy">{{ copied ? t('apiTokens.copied') : t('apiTokens.copy') }}</button>
+      <button class="btn btn-outline-secondary" @click="issued = null">{{ t('apiTokens.done') }}</button>
     </div>
   </div></div>
 
   <div v-if="creating" class="card"><div class="card-body">
-    <div class="section-title">New token</div>
+    <div class="section-title">{{ t('apiTokens.newToken2') }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="token-name">Name <span class="req">*</span></label>
-        <input id="token-name" class="form-control" v-model="draft.name" placeholder="Windmill" />
+        <label for="token-name">{{ t('apiTokens.name') }} <span class="req">*</span></label>
+        <input id="token-name" class="form-control" v-model="draft.name" :placeholder="t('apiTokens.windmill')" />
       </div>
       <div class="field">
         <label for="token-acts-as">
-          Acts as <span class="req">*</span>
+          {{ t('apiTokens.actsAs') }} <span class="req">*</span>
           <HelpTip
-            :text="`The token inherits this user's profile, and every permission check applies to it unchanged. Point it at a limited user — usually one created just for the integration — rather than an administrator. [Permissions](${docs.permissions})`"
-            label="Help for Acts as"
+            :text="t('apiTokens.theTokenInheritsThis', { permissions: docs.permissions })"
+            :label="t('apiTokens.helpForActsAs')"
           />
         </label>
         <select id="token-acts-as" class="form-select" v-model="draft.userId">
-          <option value="">Choose a user</option>
+          <option value="">{{ t('apiTokens.chooseAUser') }}</option>
           <option v-for="user in activeUsers" :key="user.id" :value="user.id">
             {{ user.name }} ({{ user.email }})
           </option>
         </select>
       </div>
       <div class="field">
-        <label for="token-expires">Expires</label>
+        <label for="token-expires">{{ t('apiTokens.expires') }}</label>
         <input id="token-expires" class="form-control" v-model="draft.expiresAt" type="date" />
       </div>
     </div>
     <div v-if="selectedUser?.isAdmin" class="alert alert-warning">
-      {{ selectedUser?.name }} is an administrator, so this token will be able to do anything
-      an administrator can, including changing the schema.
+      {{ t('apiTokens.isAnAdministratorSo', { name: selectedUser?.name }) }}
     </div>
     <div v-else-if="selectedUser?.holdsAdmin" class="alert alert-warning">
-      {{ selectedUser?.name }} holds admin permission types, so this token will be able to change those parts of Setup.
+      {{ t('apiTokens.holdsAdminPermissionTypes', { name: selectedUser?.name }) }}
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!draft.name || !draft.userId" @click="create">Create token</button>
-      <button class="btn btn-outline-secondary" @click="creating = false">Cancel</button>
+      <button class="btn btn-primary" :disabled="!draft.name || !draft.userId" @click="create">{{ t('apiTokens.createToken') }}</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('apiTokens.cancel') }}</button>
     </div>
   </div></div>
 
@@ -164,25 +163,25 @@ onMounted(load)
       <table class="table table-hover align-middle">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Token</th>
-            <th>Acts as</th>
+            <th>{{ t('apiTokens.name') }}</th>
+            <th>{{ t('apiTokens.token') }}</th>
+            <th>{{ t('apiTokens.actsAs') }}</th>
             <th>
-              Active
+              {{ t('apiTokens.active') }}
               <HelpTip
-                text="Unticking stops the token working but keeps the row, so you can see it existed. Revoke deletes it."
-                label="Help for Active"
+                :text="t('apiTokens.untickingStopsTheToken')"
+                :label="t('apiTokens.helpForActive')"
               />
             </th>
-            <th>Expires</th>
+            <th>{{ t('apiTokens.expires') }}</th>
             <th>
-              Last used
+              {{ t('apiTokens.lastUsed') }}
               <HelpTip
-                text="Stamped at most every five minutes — accurate enough to spot a token nothing calls any more."
-                label="Help for Last used"
+                :text="t('apiTokens.stampedAtMostEvery')"
+                :label="t('apiTokens.helpForLastUsed')"
               />
             </th>
-            <th>Actions</th>
+            <th>{{ t('apiTokens.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -191,8 +190,8 @@ onMounted(load)
             <td class="muted">{{ token.prefix }}…</td>
             <td>
               {{ token.userName ?? '—' }}
-              <span v-if="token.userIsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">admin</span>
-              <span v-else-if="token.userHoldsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">some of Setup</span>
+              <span v-if="token.userIsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">{{ t('apiTokens.admin') }}</span>
+              <span v-else-if="token.userHoldsAdmin" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">{{ t('apiTokens.someOfSetup') }}</span>
             </td>
             <td>
               <input
@@ -200,17 +199,17 @@ onMounted(load)
                 type="checkbox"
                 :checked="token.isActive"
                 :disabled="locked(token)"
-                :aria-label="`${token.name} is active`"
+                :aria-label="t('apiTokens.isActive', { name: token.name })"
                 @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
               />
             </td>
             <td class="muted">{{ formatDate(token.expiresAt) }}</td>
             <td class="muted">{{ formatDate(token.lastUsedAt) }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" :disabled="locked(token)" @click="revoke(token)">Revoke</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" :disabled="locked(token)" @click="revoke(token)">{{ t('apiTokens.revoke') }}</button></td>
           </tr>
           <tr v-if="!tokens.length">
             <td colspan="7" class="muted">
-              No tokens yet. An integration needs one to read the event feed.
+              {{ t('apiTokens.noTokensYetAn') }}
             </td>
           </tr>
         </tbody>

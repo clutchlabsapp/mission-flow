@@ -4,6 +4,7 @@ import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
 import { session } from '../session'
 import type { FormSummary, SavedView } from '../types'
+import { t } from '../i18n'
 
 const views = ref<SavedView[]>([])
 /** The forms views of entries read, for their headings. */
@@ -28,7 +29,7 @@ const byObject = computed(() => {
   return [...groups.entries()].map(([key, list]) => ({
     apiName: key,
     label: key.startsWith('form:')
-      ? `${forms.value.find((f) => `form:${f.id}` === key)?.name ?? 'A form'} entries`
+      ? t('viewList.entries', { name: forms.value.find((f) => `form:${f.id}` === key)?.name ?? t('viewList.aForm') })
       : session.objects.find((o) => o.apiName === key)?.labelPlural ?? key,
     views: list,
   }))
@@ -36,16 +37,16 @@ const byObject = computed(() => {
 
 function describe(view: SavedView): string {
   const parts: string[] = []
-  if (view.definition.form?.rows) parts.push('a line per row')
-  if (view.definition.summarizeBy.length) parts.push('summarized')
-  else if (view.definition.aggregates.length) parts.push('with totals')
-  if (view.definition.filters.length) parts.push(`${view.definition.filters.length} filter(s)`)
-  parts.push(view.visibility === 'private' ? 'private' : view.visibility === 'shared' ? 'shared' : 'some profiles')
+  if (view.definition.form?.rows) parts.push(t('viewList.aLinePerRow'))
+  if (view.definition.summarizeBy.length) parts.push(t('viewList.summarized'))
+  else if (view.definition.aggregates.length) parts.push(t('viewList.withTotals'))
+  if (view.definition.filters.length) parts.push(t('viewList.filterS', { count: view.definition.filters.length }))
+  parts.push(view.visibility === 'private' ? t('viewList.private') : view.visibility === 'shared' ? t('viewList.shared') : t('viewList.someProfiles'))
   return parts.join(' · ')
 }
 
 async function remove(view: SavedView) {
-  if (!confirm(`Delete the view "${view.name}"?`)) return
+  if (!confirm(t('viewList.deleteTheView', { name: view.name }))) return
   error.value = ''
   try {
     await api.del(`/views/${view.id}`)
@@ -61,16 +62,16 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>Views</h1>
+      <h1>{{ t('viewList.views') }}</h1>
       <div class="sub">
-        Saved questions about one object, or one form's entries
+        {{ t('viewList.savedQuestionsAboutOne') }}
         <HelpTip
-          text="A view is the list screen and the report in one: which records, which columns, and — when you summarize it — the groups and totals. Views can be private, shared with everyone, or shared with named profiles."
-          label="Help for Views"
+          :text="t('viewList.aViewIsThe')"
+          :label="t('viewList.helpForViews')"
         />
       </div>
     </div>
-    <router-link class="btn btn-primary" to="/views/new">New View</router-link>
+    <router-link class="btn btn-primary" to="/views/new">{{ t('viewList.newView') }}</router-link>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -80,20 +81,20 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>Name</th><th>What it is</th><th>Actions</th></tr>
+          <tr><th>{{ t('viewList.name') }}</th><th>{{ t('viewList.whatItIs') }}</th><th>{{ t('viewList.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="view in group.views" :key="view.id">
             <td>
               <router-link :to="`/views/${view.id}`">{{ view.name }}</router-link>
-              <span v-if="view.isDefault" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">default</span>
+              <span v-if="view.isDefault" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">{{ t('viewList.default') }}</span>
               <div v-if="view.description" class="muted">{{ view.description }}</div>
             </td>
             <td data-label="What it is" class="muted">{{ describe(view) }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">Edit</router-link>
-                <button v-if="view.canEdit" class="btn btn-outline-danger" @click="remove(view)">Delete</button>
+                <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">{{ t('viewList.edit') }}</router-link>
+                <button v-if="view.canEdit" class="btn btn-outline-danger" @click="remove(view)">{{ t('viewList.delete') }}</button>
               </div>
             </td>
           </tr>
@@ -102,5 +103,5 @@ onMounted(load)
     </div>
   </div></div>
 
-  <div v-if="!views.length" class="empty">No views yet.</div>
+  <div v-if="!views.length" class="empty">{{ t('viewList.noViewsYet') }}</div>
 </template>

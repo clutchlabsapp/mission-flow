@@ -5,6 +5,7 @@ import FormFields from './FormFields.vue'
 import { prefilledRows, workForm, type PaymentStatus, type Prefill, type PublicForm, type Related } from '../forms'
 import { followRelated } from '../related'
 import type { LookupChoices } from '../types'
+import { t } from '../i18n'
 
 // A form anyone can fill in, with no sign-in: on its own page, or embedded
 // on another site. Calculations update as people type; the server works
@@ -31,12 +32,12 @@ const willPay = computed(() => {
   const p = form.value?.payment
   if (!p) return ''
   const from = questions.value.find((q) => q.apiName === p.amountQuestion)
-  if (from?.type === 'formula' && !p.minimum && worked.value.values[from.apiName] === 0) return 'There\'s nothing to pay.'
+  if (from?.type === 'formula' && !p.minimum && worked.value.values[from.apiName] === 0) return t('publicForm.theresNothingToPay')
   const what = p.amount ? `${p.amount} ${p.currency}`
-    : from?.type === 'formula' && visible.value.has(from.apiName) ? `the amount under “${from.label}”, in ${p.currency}`
-      : from?.type === 'formula' ? `the amount worked out from your answers, in ${p.currency}`
-        : `the amount you enter, in ${p.currency}`
-  return `Once you send this, you'll go to a secure page to pay ${what} for ${p.description}.`
+    : from?.type === 'formula' && visible.value.has(from.apiName) ? t('publicForm.theAmountUnderIn', { label: from.label, currency: p.currency })
+      : from?.type === 'formula' ? t('publicForm.theAmountWorkedOut', { currency: p.currency })
+        : t('publicForm.theAmountYouEnter', { currency: p.currency })
+  return t('publicForm.onceYouSendThis', { what, description: p.description })
 })
 
 const questions = computed(() => form.value?.sections.flatMap((s) => s.fields) ?? [])
@@ -98,7 +99,7 @@ async function submit() {
     if (root.value && root.value.getBoundingClientRect().top < 0) root.value.scrollIntoView({ block: 'start' })
   } catch (e) {
     const apiError = e as ApiError
-    error.value = apiError.fieldErrors?.length ? 'Please check the answers marked below.' : apiError.message
+    error.value = apiError.fieldErrors?.length ? t('publicForm.pleaseCheckTheAnswers') : apiError.message
     for (const item of apiError.fieldErrors ?? []) {
       if (item.field && visible.value.has(item.field)) fieldErrors.value[item.field] = item.message
       else error.value = item.message
@@ -124,14 +125,14 @@ function unpaid(p: PaymentStatus): string {
     case 'pending':
     case 'created':
       return props.cancelled
-        ? 'You left the payment page before paying. Your entry is saved, but it isn\'t paid yet.'
-        : 'Your payment isn\'t finished yet. If you just paid, it can take a minute to come through.'
+        ? t('publicForm.youLeftThePayment')
+        : t('publicForm.yourPaymentIsntFinished')
     case 'mismatch':
-      return 'We couldn\'t confirm your payment. Your entry is saved, and we\'ll be in touch.'
+      return t('publicForm.weCouldntConfirmYour')
     case 'refunded':
-      return 'This payment was refunded.'
+      return t('publicForm.thisPaymentWasRefunded')
     default:
-      return 'The payment didn\'t go through, so nothing was charged. Your entry is saved; you can send it again to pay.'
+      return t('publicForm.thePaymentDidntGo')
   }
 }
 
@@ -145,24 +146,23 @@ watch(() => props.slug, load, { immediate: true })
     </div>
     <div v-else-if="paid" class="card card-body">
       <template v-if="paid.status === 'completed'">
-        <h1>Paid, thank you</h1>
-        <p class="thanks">{{ paid.amount }} {{ paid.currency }} for {{ paid.description }}.
-{{ paid.message }}</p>
+        <h1>{{ t('publicForm.paidThankYou') }}</h1>
+        <p class="thanks">{{ t('publicForm.for', { amount: paid.amount, currency: paid.currency, description: paid.description, message: paid.message ?? '' }) }}</p>
       </template>
       <template v-else>
         <h1>{{ paid.description }}</h1>
         <p class="thanks">{{ unpaid(paid) }}</p>
         <div class="btn-row">
-          <a v-if="paid.redirectUrl" class="btn btn-primary" :href="paid.redirectUrl">Finish paying</a>
-          <button v-if="paid.status === 'pending' || paid.status === 'created'" class="btn btn-outline-secondary" type="button" @click="load">Check again</button>
-          <button v-else-if="paid.status !== 'mismatch'" class="btn btn-outline-secondary" type="button" @click="again">Start again</button>
+          <a v-if="paid.redirectUrl" class="btn btn-primary" :href="paid.redirectUrl">{{ t('publicForm.finishPaying') }}</a>
+          <button v-if="paid.status === 'pending' || paid.status === 'created'" class="btn btn-outline-secondary" type="button" @click="load">{{ t('publicForm.checkAgain') }}</button>
+          <button v-else-if="paid.status !== 'mismatch'" class="btn btn-outline-secondary" type="button" @click="again">{{ t('publicForm.startAgain') }}</button>
         </div>
       </template>
     </div>
     <div v-else-if="thanks" class="card card-body">
       <h1>{{ form?.title }}</h1>
       <p class="thanks">{{ thanks }}</p>
-      <button class="btn btn-outline-secondary" type="button" @click="again">Send another entry</button>
+      <button class="btn btn-outline-secondary" type="button" @click="again">{{ t('publicForm.sendAnotherEntry') }}</button>
     </div>
     <form v-else-if="form" class="card" novalidate @submit.prevent="submit"><div class="card-body">
       <h1>{{ form.title }}</h1>
@@ -171,7 +171,7 @@ watch(() => props.slug, load, { immediate: true })
       <FormFields :sections="form.sections" :values="values" :worked="worked" :errors="fieldErrors" :find="find" />
       <p v-if="willPay" class="muted will-pay">{{ willPay }}</p>
       <button class="btn btn-primary" type="submit" :disabled="busy || leaving">
-        {{ leaving ? 'Taking you to the payment page…' : busy ? 'Sending…' : form.submitLabel || 'Submit' }}
+        {{ leaving ? t('publicForm.takingYouToThe') : busy ? t('publicForm.sending') : form.submitLabel || t('publicForm.submit') }}
       </button>
     </div></form>
   </div>

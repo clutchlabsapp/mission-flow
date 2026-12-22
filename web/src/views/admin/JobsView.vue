@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { JobSchedule, ScheduledJob } from '../../types'
+import { t } from '../../i18n'
 
 const jobs = ref<ScheduledJob[]>([])
 const timeZone = ref('UTC')
@@ -11,8 +12,8 @@ const editing = ref<{ id: string; schedule: JobSchedule; amount: number; unit: n
 const error = ref('')
 const notice = ref('')
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const UNITS = [{ label: 'seconds', seconds: 1 }, { label: 'minutes', seconds: 60 }, { label: 'hours', seconds: 3600 }]
+const WEEKDAYS = [t('jobs.sunday'), t('jobs.monday'), t('jobs.tuesday'), t('jobs.wednesday'), t('jobs.thursday'), t('jobs.friday'), t('jobs.saturday')]
+const UNITS = [{ key: 'seconds', label: t('jobs.seconds'), seconds: 1 }, { key: 'minutes', label: t('jobs.minutes'), seconds: 60 }, { key: 'hours', label: t('jobs.hours'), seconds: 3600 }]
 
 /** Every time zone the browser knows, with UTC first. */
 const zones = computed(() => {
@@ -45,13 +46,13 @@ function describe(s: JobSchedule): string {
     for (const unit of [...UNITS].reverse()) {
       if (seconds % unit.seconds === 0 && seconds >= unit.seconds) {
         const n = seconds / unit.seconds
-        return n === 1 ? `Every ${unit.label.slice(0, -1)}` : `Every ${n} ${unit.label}`
+        return t(`jobs.each.${unit.key}`, { count: n })
       }
     }
-    return `Every ${seconds} seconds`
+    return t('jobs.everySeconds', { seconds })
   }
-  if (s.kind === 'daily') return `Daily at ${s.at}`
-  return `${WEEKDAYS[s.weekday ?? 0]}s at ${s.at}`
+  if (s.kind === 'daily') return t('jobs.dailyAt', { at: s.at ?? '' })
+  return t('jobs.sAt', { weekday: WEEKDAYS[s.weekday ?? 0], at: s.at ?? '' })
 }
 
 /** A moment in the organization's time zone. */
@@ -65,7 +66,7 @@ function when(iso: string | null): string {
 }
 
 function took(ms: number): string {
-  return ms < 1000 ? 'under a second' : ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`
+  return ms < 1000 ? t('jobs.underASecond') : ms < 60_000 ? `${Math.round(ms / 1000)} s` : t('jobs.min', { _000: Math.round(ms / 60_000) })
 }
 
 function replace(job: ScheduledJob) {
@@ -84,13 +85,13 @@ async function act(job: ScheduledJob, run: () => Promise<ScheduledJob>, done: st
 }
 
 function runNow(job: ScheduledJob) {
-  act(job, () => api.post<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}/run`), `${job.name} will run in a moment.`)
+  act(job, () => api.post<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}/run`), t('jobs.willRunInA', { name: job.name }))
   window.setTimeout(load, 2000)
 }
 
 function setPaused(job: ScheduledJob, paused: boolean) {
   act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { paused }),
-    paused ? `${job.name} is paused.` : `${job.name} is running on its schedule again.`)
+    paused ? t('jobs.isPaused', { name: job.name }) : t('jobs.isRunningOnIts', { name: job.name }))
 }
 
 function edit(job: ScheduledJob) {
@@ -106,12 +107,12 @@ function saveSchedule(job: ScheduledJob) {
     : e.schedule.kind === 'daily'
       ? { kind: 'daily', at: e.schedule.at }
       : { kind: 'weekly', at: e.schedule.at, weekday: e.schedule.weekday }
-  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { schedule: s }), `${job.name}'s schedule is saved.`)
+  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { schedule: s }), t('jobs.sScheduleIsSaved', { name: job.name }))
     .then(() => { if (!error.value) editing.value = null })
 }
 
 function reset(job: ScheduledJob) {
-  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { reset: true }), `${job.name} is back on its own schedule.`)
+  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { reset: true }), t('jobs.isBackOnIts', { name: job.name }))
     .then(() => { if (!error.value) editing.value = null })
 }
 
@@ -121,7 +122,7 @@ async function saveZone() {
   try {
     await api.put('/admin/time-zone', { timeZone: zoneChoice.value })
     timeZone.value = zoneChoice.value
-    notice.value = `Dates and schedules now follow ${zoneChoice.value}.`
+    notice.value = t('jobs.datesAndSchedulesNow', { zoneChoice: zoneChoice.value })
     await load()
   } catch (e) {
     error.value = (e as Error).message
@@ -132,10 +133,10 @@ async function saveZone() {
 <template>
   <div class="page-header">
     <h1>
-      Scheduled jobs
+      {{ t('jobs.scheduledJobs') }}
       <HelpTip
-        text="Work MissionFlow and plugins do in the background, such as sending email. You can pause a job, change when it runs, or run it now. [Scheduled jobs](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/scheduled-jobs.md)"
-        label="Help for scheduled jobs"
+        :text="t('jobs.workMissionflowAndPlugins')"
+        :label="t('jobs.helpForScheduledJobs')"
       />
     </h1>
   </div>
@@ -145,29 +146,29 @@ async function saveZone() {
 
   <div class="card"><div class="card-body">
     <label for="time-zone">
-      Organization time zone
+      {{ t('jobs.organizationTimeZone') }}
       <HelpTip
-        text="Daily and weekly jobs run at their time in this zone, and date filters such as Today and This year turn over at midnight here."
-        label="Help for the time zone"
+        :text="t('jobs.dailyAndWeeklyJobs')"
+        :label="t('jobs.helpForTheTime')"
       />
     </label>
     <div class="zone-row">
       <select id="time-zone" v-model="zoneChoice" class="form-select">
         <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
       </select>
-      <button class="btn btn-primary" :disabled="zoneChoice === timeZone" @click="saveZone">Save time zone</button>
+      <button class="btn btn-primary" :disabled="zoneChoice === timeZone" @click="saveZone">{{ t('jobs.saveTimeZone') }}</button>
     </div>
     <p v-if="browserZone && browserZone !== timeZone" class="muted">
-      Your computer is set to {{ browserZone }}.
-      <button class="btn btn-link p-0 align-baseline" @click="zoneChoice = browserZone">Use it</button>
+      {{ t('jobs.yourComputerIsSet', { browserZone }) }}
+      <button class="btn btn-link p-0 align-baseline" @click="zoneChoice = browserZone">{{ t('jobs.useIt') }}</button>
     </p>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <p v-if="jobs.length === 0" class="muted">No jobs yet.</p>
+    <p v-if="jobs.length === 0" class="muted">{{ t('jobs.noJobsYet') }}</p>
     <div v-else class="table-wrap">
       <table class="table align-middle">
-        <thead><tr><th>Job</th><th>Runs</th><th>Last run</th><th>Next run</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{{ t('jobs.job') }}</th><th>{{ t('jobs.runs') }}</th><th>{{ t('jobs.lastRun') }}</th><th>{{ t('jobs.nextRun') }}</th><th>{{ t('jobs.actions') }}</th></tr></thead>
         <tbody>
           <template v-for="job in jobs" :key="job.id">
             <tr>
@@ -178,56 +179,56 @@ async function saveZone() {
               </td>
               <td>
                 {{ describe(job.schedule) }}
-                <div v-if="job.custom" class="muted">Changed from {{ describe(job.default).toLowerCase() }}</div>
+                <div v-if="job.custom" class="muted">{{ t('jobs.changedFrom', { toLowerCase: describe(job.default).toLowerCase() }) }}</div>
               </td>
               <td>
-                <span v-if="job.running" class="badge rounded-pill bg-info-subtle text-info-emphasis">running</span>
+                <span v-if="job.running" class="badge rounded-pill bg-info-subtle text-info-emphasis">{{ t('jobs.running') }}</span>
                 <template v-else-if="job.lastStarted">
                   {{ when(job.lastStarted) }}
-                  <span v-if="job.lastStatus === 'failed'" class="badge rounded-pill bg-danger-subtle text-danger-emphasis">failed</span>
+                  <span v-if="job.lastStatus === 'failed'" class="badge rounded-pill bg-danger-subtle text-danger-emphasis">{{ t('jobs.failed') }}</span>
                   <div v-if="job.lastStatus === 'failed'" class="muted error-text">{{ job.lastError }}</div>
-                  <div v-else class="muted">Took {{ took(job.durationMs) }}</div>
+                  <div v-else class="muted">{{ t('jobs.took', { durationMs: took(job.durationMs) }) }}</div>
                 </template>
-                <span v-else class="muted">Not yet</span>
+                <span v-else class="muted">{{ t('jobs.notYet') }}</span>
               </td>
               <td>
-                <span v-if="job.paused" class="badge rounded-pill bg-warning-subtle text-warning-emphasis">paused</span>
+                <span v-if="job.paused" class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('jobs.paused') }}</span>
                 <template v-else>{{ when(job.nextRun) }}</template>
               </td>
               <td class="right">
                 <div class="toolbar">
-                  <button class="btn btn-outline-secondary" :disabled="job.running" @click="runNow(job)">Run now</button>
-                  <button v-if="job.paused" class="btn btn-outline-secondary" @click="setPaused(job, false)">Resume</button>
-                  <button v-else class="btn btn-outline-secondary" @click="setPaused(job, true)">Pause</button>
-                  <button class="btn btn-outline-secondary" @click="edit(job)">Schedule</button>
+                  <button class="btn btn-outline-secondary" :disabled="job.running" @click="runNow(job)">{{ t('jobs.runNow') }}</button>
+                  <button v-if="job.paused" class="btn btn-outline-secondary" @click="setPaused(job, false)">{{ t('jobs.resume') }}</button>
+                  <button v-else class="btn btn-outline-secondary" @click="setPaused(job, true)">{{ t('jobs.pause') }}</button>
+                  <button class="btn btn-outline-secondary" @click="edit(job)">{{ t('jobs.schedule') }}</button>
                 </div>
               </td>
             </tr>
             <tr v-if="editing?.id === job.id">
               <td colspan="5">
                 <div class="schedule-editor">
-                  <select v-model="editing.schedule.kind" class="form-select" aria-label="How often">
-                    <option value="interval">Every</option>
-                    <option value="daily">Daily</option>
-                    <option value="weekly">Weekly</option>
+                  <select v-model="editing.schedule.kind" class="form-select" :aria-label="t('jobs.howOften')">
+                    <option value="interval">{{ t('jobs.every') }}</option>
+                    <option value="daily">{{ t('jobs.daily') }}</option>
+                    <option value="weekly">{{ t('jobs.weekly') }}</option>
                   </select>
                   <template v-if="editing.schedule.kind === 'interval'">
-                    <input v-model.number="editing.amount" class="form-control amount" type="number" min="1" aria-label="How many" />
-                    <select v-model.number="editing.unit" class="form-select" aria-label="Unit">
+                    <input v-model.number="editing.amount" class="form-control amount" type="number" min="1" :aria-label="t('jobs.howMany')" />
+                    <select v-model.number="editing.unit" class="form-select" :aria-label="t('jobs.unit')">
                       <option v-for="unit in UNITS" :key="unit.seconds" :value="unit.seconds">{{ unit.label }}</option>
                     </select>
                   </template>
                   <template v-else>
-                    <select v-if="editing.schedule.kind === 'weekly'" v-model.number="editing.schedule.weekday" class="form-select" aria-label="Day">
-                      <option v-for="(day, i) in WEEKDAYS" :key="day" :value="i">on {{ day }}</option>
+                    <select v-if="editing.schedule.kind === 'weekly'" v-model.number="editing.schedule.weekday" class="form-select" :aria-label="t('jobs.day')">
+                      <option v-for="(day, i) in WEEKDAYS" :key="day" :value="i">{{ t('jobs.on', { day }) }}</option>
                     </select>
-                    <span>at</span>
-                    <input v-model="editing.schedule.at" class="form-control time" type="time" aria-label="Time" />
+                    <span>{{ t('jobs.at') }}</span>
+                    <input v-model="editing.schedule.at" class="form-control time" type="time" :aria-label="t('jobs.time')" />
                     <span class="muted">{{ timeZone }}</span>
                   </template>
-                  <button class="btn btn-primary" @click="saveSchedule(job)">Save</button>
-                  <button v-if="job.custom" class="btn btn-outline-secondary" @click="reset(job)">Use its own schedule</button>
-                  <button class="btn btn-link" @click="editing = null">Cancel</button>
+                  <button class="btn btn-primary" @click="saveSchedule(job)">{{ t('jobs.save') }}</button>
+                  <button v-if="job.custom" class="btn btn-outline-secondary" @click="reset(job)">{{ t('jobs.useItsOwnSchedule') }}</button>
+                  <button class="btn btn-link" @click="editing = null">{{ t('jobs.cancel') }}</button>
                 </div>
               </td>
             </tr>

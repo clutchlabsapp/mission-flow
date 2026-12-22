@@ -3,12 +3,18 @@
  *  Only what the person may open is listed; the server still checks. */
 import { holdsAny, opensSetup, type AdminType } from '../adminTypes.ts'
 import { score } from './match.ts'
+import { t } from '../i18n.ts'
 
 /** The short tag beside a result, which tells apart things with the same
  *  name, such as the People object and the Users setup page. */
 export type Tag =
   | 'Page' | 'Object' | 'New' | 'View' | 'Dashboard' | 'Help' | 'Setup'
   | 'Field' | 'User' | 'Profile' | 'Group' | 'Form' | 'Home page' | 'Sidebar' | 'Plugin' | 'Action' | 'Record'
+
+const TAG_KEYS: Record<Tag, string> = {
+  Page: 'tag.page', Object: 'tag.object', New: 'tag.new', View: 'tag.view', Dashboard: 'tag.dashboard', Help: 'tag.help', Setup: 'tag.setup', Field: 'tag.field', User: 'tag.user', Profile: 'tag.profile', Group: 'tag.group', Form: 'tag.form', 'Home page': 'tag.homePage', Sidebar: 'tag.sidebar', Plugin: 'tag.plugin', Action: 'tag.action', Record: 'tag.record',
+}
+export const tagLabel = (tag: Tag) => t(TAG_KEYS[tag])
 
 export interface Destination {
   key: string
@@ -89,36 +95,36 @@ const SETUP = ['setup', 'admin', 'settings']
 interface Page { path: string; label: string; keywords: string[]; admin?: boolean; action?: boolean; desktop?: boolean }
 
 const PAGES: Page[] = [
-  { path: '/', label: 'Home', keywords: ['start', 'welcome'] },
-  { path: '/views', label: 'Views', keywords: ['reports', 'lists', 'analyze'] },
-  { path: '/views/new', label: 'New view', keywords: ['create view', 'new report', 'add view'], action: true },
-  { path: '/dashboards', label: 'Dashboards', keywords: ['charts', 'analyze'] },
-  { path: '/dashboards/new', label: 'New dashboard', keywords: ['create dashboard', 'add dashboard'], action: true },
-  { path: '/help', label: 'Help', keywords: ['docs', 'documentation', 'guide', 'manual'] },
-  { path: '/account', label: 'My account', keywords: ['me', 'two-step sign-in', 'mfa', '2fa', 'authenticator', 'security', 'recovery codes'] },
-  { path: '/admin', label: 'Setup overview', keywords: [...SETUP, 'overview', 'storage', 'database size', 'system'], admin: true },
-  { path: '/admin/objects', label: 'Object Manager', keywords: [...SETUP, 'objects', 'schema', 'fields'], admin: true },
-  { path: '/admin/objects?new=1', label: 'New object', keywords: ['create object', 'add object', 'new record type'], admin: true, action: true },
-  { path: '/admin/home-pages', label: 'Home pages', keywords: [...SETUP, 'home', 'landing', 'layout'], admin: true },
-  { path: '/admin/home-pages/new', label: 'New home page', keywords: ['create home page', 'add home page'], admin: true, action: true },
-  { path: '/admin/sidebars', label: 'Sidebars', keywords: [...SETUP, 'menu', 'navigation', 'nav'], admin: true },
-  { path: '/admin/sidebars/new', label: 'New sidebar', keywords: ['create sidebar', 'add sidebar', 'new menu'], admin: true, action: true },
-  { path: '/admin/users', label: 'Users', keywords: [...SETUP, 'people', 'accounts', 'logins', 'staff'], admin: true },
-  { path: '/admin/groups', label: 'User groups', keywords: [...SETUP, 'groups', 'teams', 'sharing', 'access rules'], admin: true },
-  { path: '/admin/jobs', label: 'Scheduled jobs', keywords: [...SETUP, 'jobs', 'schedule', 'background', 'time zone', 'timezone', 'cron'], admin: true },
-  { path: '/admin/profiles', label: 'Profiles', keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
-  { path: '/admin/branding', label: 'Branding', keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },
-  { path: '/admin/languages', label: 'Languages', keywords: [...SETUP, 'language', 'languages', 'spanish', 'translation', 'translate', 'locale'], admin: true },
-  { path: '/admin/translations', label: 'Translations', keywords: [...SETUP, 'translations', 'words', 'wording', 'localize', 'localisation'], admin: true },
-  { path: '/admin/email', label: 'Email', keywords: [...SETUP, 'mail', 'smtp', 'outbox', 'gmail', 'office 365'], admin: true },
-  { path: '/admin/tokens', label: 'API Tokens', keywords: [...SETUP, 'tokens', 'api keys', 'integrations'], admin: true },
-  { path: '/admin/forms', label: 'Forms', keywords: [...SETUP, 'public forms', 'surveys', 'sign up'], admin: true },
-  { path: '/admin/forms/new', label: 'New form', keywords: ['create form', 'add form', 'new survey'], admin: true, action: true },
-  { path: '/admin/computer', label: 'This computer', keywords: [...SETUP, 'backup', 'restore', 'key', 'update', 'version'], admin: true, desktop: true },
-  { path: '/admin/import', label: 'Import', keywords: [...SETUP, 'csv', 'upload', 'bulk', 'spreadsheet'], admin: true },
-  { path: '/admin/plugins', label: 'Plugins', keywords: [...SETUP, 'extensions', 'apps', 'install'], admin: true },
-  { path: '/admin/recycle-bin', label: 'Recycle Bin', keywords: [...SETUP, 'trash', 'deleted', 'restore', 'undelete', 'bin'], admin: true },
-  { path: '/admin/audit', label: 'Audit Log', keywords: [...SETUP, 'audit', 'log', 'activity', 'security', 'sign ins'], admin: true },
+  { path: '/', get label() { return t('destinations.home') }, keywords: ['start', 'welcome'] },
+  { path: '/views', get label() { return t('destinations.views') }, keywords: ['reports', 'lists', 'analyze'] },
+  { path: '/views/new', get label() { return t('destinations.newView') }, get keywords() { return [t('destinations.createView'), t('destinations.newReport'), t('destinations.addView')] }, action: true },
+  { path: '/dashboards', get label() { return t('destinations.dashboards') }, keywords: ['charts', 'analyze'] },
+  { path: '/dashboards/new', get label() { return t('destinations.newDashboard') }, get keywords() { return [t('destinations.createDashboard'), t('destinations.addDashboard')] }, action: true },
+  { path: '/help', get label() { return t('destinations.help') }, keywords: ['docs', 'documentation', 'guide', 'manual'] },
+  { path: '/account', get label() { return t('destinations.myAccount') }, get keywords() { return ['me', t('destinations.twoStepSignIn'), 'mfa', '2fa', 'authenticator', 'security', t('destinations.recoveryCodes')] } },
+  { path: '/admin', get label() { return t('destinations.setupOverview') }, get keywords() { return [...SETUP, 'overview', 'storage', t('destinations.databaseSize'), 'system'] }, admin: true },
+  { path: '/admin/objects', get label() { return t('destinations.objectManager') }, keywords: [...SETUP, 'objects', 'schema', 'fields'], admin: true },
+  { path: '/admin/objects?new=1', get label() { return t('destinations.newObject') }, get keywords() { return [t('destinations.createObject'), t('destinations.addObject'), t('destinations.newRecordType')] }, admin: true, action: true },
+  { path: '/admin/home-pages', get label() { return t('destinations.homePages') }, keywords: [...SETUP, 'home', 'landing', 'layout'], admin: true },
+  { path: '/admin/home-pages/new', get label() { return t('destinations.newHomePage') }, get keywords() { return [t('destinations.createHomePage'), t('destinations.addHomePage')] }, admin: true, action: true },
+  { path: '/admin/sidebars', get label() { return t('destinations.sidebars') }, keywords: [...SETUP, 'menu', 'navigation', 'nav'], admin: true },
+  { path: '/admin/sidebars/new', get label() { return t('destinations.newSidebar') }, get keywords() { return [t('destinations.createSidebar'), t('destinations.addSidebar'), t('destinations.newMenu')] }, admin: true, action: true },
+  { path: '/admin/users', get label() { return t('destinations.users') }, keywords: [...SETUP, 'people', 'accounts', 'logins', 'staff'], admin: true },
+  { path: '/admin/groups', get label() { return t('destinations.userGroups') }, get keywords() { return [...SETUP, 'groups', 'teams', 'sharing', t('destinations.accessRules')] }, admin: true },
+  { path: '/admin/jobs', get label() { return t('destinations.scheduledJobs') }, get keywords() { return [...SETUP, 'jobs', 'schedule', 'background', t('destinations.timeZone'), 'timezone', 'cron'] }, admin: true },
+  { path: '/admin/profiles', get label() { return t('destinations.profiles') }, keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
+  { path: '/admin/branding', get label() { return t('destinations.branding') }, keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },
+  { path: '/admin/languages', get label() { return t('destinations.languages') }, keywords: [...SETUP, 'language', 'languages', 'spanish', 'translation', 'translate', 'locale'], admin: true },
+  { path: '/admin/translations', get label() { return t('destinations.translations') }, keywords: [...SETUP, 'translations', 'words', 'wording', 'localize', 'localisation'], admin: true },
+  { path: '/admin/email', get label() { return t('destinations.email') }, keywords: [...SETUP, 'mail', 'smtp', 'outbox', 'gmail', 'office 365'], admin: true },
+  { path: '/admin/tokens', get label() { return t('destinations.apiTokens') }, get keywords() { return [...SETUP, 'tokens', t('destinations.apiKeys'), 'integrations'] }, admin: true },
+  { path: '/admin/forms', get label() { return t('destinations.forms') }, get keywords() { return [...SETUP, t('destinations.publicForms'), 'surveys', t('destinations.signUp')] }, admin: true },
+  { path: '/admin/forms/new', get label() { return t('destinations.newForm') }, get keywords() { return [t('destinations.createForm'), t('destinations.addForm'), t('destinations.newSurvey')] }, admin: true, action: true },
+  { path: '/admin/computer', get label() { return t('destinations.thisComputer') }, keywords: [...SETUP, 'backup', 'restore', 'key', 'update', 'version'], admin: true, desktop: true },
+  { path: '/admin/import', get label() { return t('destinations.import') }, keywords: [...SETUP, 'csv', 'upload', 'bulk', 'spreadsheet'], admin: true },
+  { path: '/admin/plugins', get label() { return t('destinations.plugins') }, keywords: [...SETUP, 'extensions', 'apps', 'install'], admin: true },
+  { path: '/admin/recycle-bin', get label() { return t('destinations.recycleBin') }, keywords: [...SETUP, 'trash', 'deleted', 'restore', 'undelete', 'bin'], admin: true },
+  { path: '/admin/audit', get label() { return t('destinations.auditLog') }, get keywords() { return [...SETUP, 'audit', 'log', 'activity', 'security', t('destinations.signIns')] }, admin: true },
 ]
 
 /** Everything the person may jump to, apart from the actions for the page
@@ -141,8 +147,8 @@ export function destinations(inputs: Inputs): Destination[] {
     out.push({ key: `object:${o.apiName}`, label: o.labelPlural, to: `/o/${o.apiName}`, tag: 'Object', keywords: [o.label, o.apiName] })
     if (o.permission.create) {
       out.push({
-        key: `new:${o.apiName}`, label: `New ${o.label}`, to: `/o/${o.apiName}/new`, tag: 'New', action: true,
-        keywords: [`create ${o.label}`, `add ${o.label}`],
+        key: `new:${o.apiName}`, label: t('destinations.new2', { label: o.label }), to: `/o/${o.apiName}/new`, tag: 'New', action: true,
+        keywords: [t('destinations.create', { label: o.label }), t('destinations.add', { label: o.label })],
       })
     }
     if (holds('data')) out.push(...objectSetup(o))
@@ -168,15 +174,15 @@ export function destinations(inputs: Inputs): Destination[] {
     out.push({ key: `dashboard:${d.id}`, label: d.name, to: `/dashboards/${d.id}`, tag: 'Dashboard' })
   }
   for (const h of navigation.help) {
-    out.push({ key: `help:${h.id}`, label: h.name, to: `/help/${h.id}`, tag: 'Help', keywords: ['help', 'how to'] })
+    out.push({ key: `help:${h.id}`, label: h.name, to: `/help/${h.id}`, tag: 'Help', keywords: ['help', t('destinations.howTo')] })
   }
   // Forms are those whose entries the person may see.
   const withEntries = navigation.forms.filter((f) => !f.noEntries)
   if (withEntries.length) {
-    out.push({ key: 'page:/entries', label: 'Form entries', to: '/entries', tag: 'Page', keywords: ['submissions', 'responses', 'forms'] })
+    out.push({ key: 'page:/entries', label: t('destinations.formEntries'), to: '/entries', tag: 'Page', keywords: ['submissions', 'responses', 'forms'] })
   }
   for (const f of withEntries) {
-    out.push({ key: `form-entries:${f.id}`, label: `${f.name} entries`, to: `/entries/${f.id}`, tag: 'Form', keywords: ['submissions', 'responses'] })
+    out.push({ key: `form-entries:${f.id}`, label: t('destinations.entries', { name: f.name }), to: `/entries/${f.id}`, tag: 'Form', keywords: ['submissions', 'responses'] })
   }
   // The rest are Setup's. The server sends each only to who may open it.
   for (const f of navigation.forms) {
@@ -184,7 +190,7 @@ export function destinations(inputs: Inputs): Destination[] {
     out.push({ key: `form:${f.id}`, label: f.name, to: `/admin/forms/${f.id}`, tag: 'Form', keywords: ['form'] })
   }
   for (const p of navigation.homePages ?? []) {
-    out.push({ key: `home-page:${p.id}`, label: p.name, to: `/admin/home-pages/${p.id}`, tag: 'Home page', keywords: ['home page'] })
+    out.push({ key: `home-page:${p.id}`, label: p.name, to: `/admin/home-pages/${p.id}`, tag: 'Home page', keywords: [t('destinations.homePage2')] })
   }
   for (const s of navigation.sidebars ?? []) {
     out.push({ key: `sidebar:${s.id}`, label: s.name, to: `/admin/sidebars/${s.id}`, tag: 'Sidebar', keywords: ['sidebar', 'menu'] })
@@ -203,7 +209,7 @@ export function destinations(inputs: Inputs): Destination[] {
     out.push({
       key: `field:${f.objectApiName}.${f.id}`, label: `${object} › ${f.name}`,
       to: `/admin/objects/${f.objectApiName}?field=${encodeURIComponent(f.id)}`, tag: 'Field',
-      keywords: [f.name, f.id, `${f.name} field`],
+      keywords: [f.name, f.id, t('destinations.field2', { name: f.name })],
     })
   }
   return out
@@ -215,12 +221,12 @@ function readable(inputs: Inputs): ObjectInfo[] {
 
 function objectSetup(o: ObjectInfo): Destination[] {
   const base = `/admin/objects/${o.apiName}`
-  const words = [...SETUP, 'object manager', o.labelPlural, o.apiName]
+  const words = [...SETUP, t('destinations.objectManager2'), o.labelPlural, o.apiName]
   return [
-    { key: `setup:${o.apiName}`, label: `${o.label} fields`, to: base, tag: 'Setup', keywords: [...words, `${o.label} object`, `${o.labelPlural} setup`] },
-    { key: `setup-layout:${o.apiName}`, label: `${o.label} page layout`, to: `${base}/layout`, tag: 'Setup', keywords: [...words, `${o.label} layout`] },
-    { key: `setup-rules:${o.apiName}`, label: `${o.label} validation rules`, to: `${base}#validation-rules`, tag: 'Setup', keywords: [...words, `${o.label} rules`] },
-    { key: `setup-new-field:${o.apiName}`, label: `Add field to ${o.labelPlural}`, to: `${base}?new=field`, tag: 'Setup', action: true, keywords: [`new ${o.label} field`, `create field ${o.label}`] },
+    { key: `setup:${o.apiName}`, label: t('destinations.fields', { label: o.label }), to: base, tag: 'Setup', keywords: [...words, t('destinations.object2', { label: o.label }), t('destinations.setup2', { labelPlural: o.labelPlural })] },
+    { key: `setup-layout:${o.apiName}`, label: t('destinations.pageLayout', { label: o.label }), to: `${base}/layout`, tag: 'Setup', keywords: [...words, t('destinations.layout', { label: o.label })] },
+    { key: `setup-rules:${o.apiName}`, label: t('destinations.validationRules', { label: o.label }), to: `${base}#validation-rules`, tag: 'Setup', keywords: [...words, t('destinations.rules', { label: o.label })] },
+    { key: `setup-new-field:${o.apiName}`, label: t('destinations.addFieldTo', { labelPlural: o.labelPlural }), to: `${base}?new=field`, tag: 'Setup', action: true, keywords: [t('destinations.newField', { label: o.label }), t('destinations.createField', { label: o.label })] },
   ]
 }
 
@@ -235,48 +241,48 @@ export function contextActions(inputs: Inputs): Destination[] {
     out.push({ key: `here:${key}`, label, to, tag: 'Action', action: true, keywords })
   const setup = (o: ObjectInfo) => {
     if (!inputs.adminTypes.includes('data')) return
-    act('object-manager', `Open ${o.labelPlural} in Object Manager`, `/admin/objects/${o.apiName}`, ['setup', 'fields', 'object manager'])
-    act('layout', `Edit ${o.label} page layout`, `/admin/objects/${o.apiName}/layout`, ['layout', 'setup'])
+    act('object-manager', t('destinations.openInObjectManager', { labelPlural: o.labelPlural }), `/admin/objects/${o.apiName}`, ['setup', 'fields', t('destinations.objectManager2')])
+    act('layout', t('destinations.editPageLayout', { label: o.label }), `/admin/objects/${o.apiName}/layout`, ['layout', 'setup'])
   }
   const id = here.params.id
 
   switch (here.name) {
     case 'record-detail':
       if (!object) break
-      if (inputs.isAdmin || object.permission.edit) act('edit', 'Edit this record', `/o/${object.apiName}/${id}/edit`, ['change', 'update'])
-      act('history', 'View history', `/o/${object.apiName}/${id}#history`, ['changes', 'audit', 'who changed'])
-      if (inputs.isAdmin || object.permission.create) act('new', `New ${object.label}`, `/o/${object.apiName}/new`, ['create', 'add'])
+      if (inputs.isAdmin || object.permission.edit) act('edit', t('destinations.editThisRecord'), `/o/${object.apiName}/${id}/edit`, ['change', 'update'])
+      act('history', t('destinations.viewHistory'), `/o/${object.apiName}/${id}#history`, ['changes', 'audit', t('destinations.whoChanged')])
+      if (inputs.isAdmin || object.permission.create) act('new', t('destinations.new2', { label: object.label }), `/o/${object.apiName}/new`, ['create', 'add'])
       setup(object)
       break
     case 'record-edit':
-      if (object) act('back', 'Back to this record', `/o/${object.apiName}/${id}`, ['cancel', 'view'])
+      if (object) act('back', t('destinations.backToThisRecord'), `/o/${object.apiName}/${id}`, ['cancel', 'view'])
       break
     case 'object-list':
       if (!object) break
-      if (inputs.isAdmin || object.permission.create) act('new', `New ${object.label}`, `/o/${object.apiName}/new`, ['create', 'add'])
+      if (inputs.isAdmin || object.permission.create) act('new', t('destinations.new2', { label: object.label }), `/o/${object.apiName}/new`, ['create', 'add'])
       setup(object)
       break
     case 'admin-object':
       if (!object) break
-      act('add-field', `Add field to ${object.labelPlural}`, `/admin/objects/${object.apiName}?new=field`, ['new field', 'create field'])
-      act('rules', 'Go to validation rules', `/admin/objects/${object.apiName}#validation-rules`, ['rules'])
-      act('layout', `Edit ${object.label} page layout`, `/admin/objects/${object.apiName}/layout`, ['layout'])
-      act('list', `Go to ${object.labelPlural} list`, `/o/${object.apiName}`, ['records', 'list'])
+      act('add-field', t('destinations.addFieldTo', { labelPlural: object.labelPlural }), `/admin/objects/${object.apiName}?new=field`, [t('destinations.newField2'), t('destinations.createField2')])
+      act('rules', t('destinations.goToValidationRules'), `/admin/objects/${object.apiName}#validation-rules`, ['rules'])
+      act('layout', t('destinations.editPageLayout', { label: object.label }), `/admin/objects/${object.apiName}/layout`, ['layout'])
+      act('list', t('destinations.goToList', { labelPlural: object.labelPlural }), `/o/${object.apiName}`, ['records', 'list'])
       break
     case 'admin-layout':
-      if (object) act('object', `Back to ${object.labelPlural} in Object Manager`, `/admin/objects/${object.apiName}`, ['fields', 'setup'])
+      if (object) act('object', t('destinations.backToInObject', { labelPlural: object.labelPlural }), `/admin/objects/${object.apiName}`, ['fields', 'setup'])
       break
     case 'view-run':
-      if (inputs.navigation?.views.find((v) => v.id === id)?.canEdit) act('edit', 'Edit this view', `/views/${id}/edit`, ['change', 'columns', 'filters'])
+      if (inputs.navigation?.views.find((v) => v.id === id)?.canEdit) act('edit', t('destinations.editThisView'), `/views/${id}/edit`, ['change', 'columns', 'filters'])
       break
     case 'dashboard':
-      if (inputs.navigation?.dashboards.find((d) => d.id === id)?.canEdit) act('edit', 'Edit this dashboard', `/dashboards/${id}/edit`, ['change', 'tiles'])
+      if (inputs.navigation?.dashboards.find((d) => d.id === id)?.canEdit) act('edit', t('destinations.editThisDashboard'), `/dashboards/${id}/edit`, ['change', 'tiles'])
       break
     case 'admin-form':
-      if (!inputs.navigation?.forms.find((f) => f.id === id)?.noEntries) act('entries', 'See this form’s entries', `/entries/${id}`, ['submissions', 'responses'])
+      if (!inputs.navigation?.forms.find((f) => f.id === id)?.noEntries) act('entries', t('destinations.seeThisFormsEntries'), `/entries/${id}`, ['submissions', 'responses'])
       break
     case 'form-entries':
-      if (inputs.navigation?.forms.find((f) => f.id === id)?.canEdit) act('edit', 'Edit this form', `/admin/forms/${id}`, ['change', 'questions'])
+      if (inputs.navigation?.forms.find((f) => f.id === id)?.canEdit) act('edit', t('destinations.editThisForm'), `/admin/forms/${id}`, ['change', 'questions'])
       break
   }
   return out

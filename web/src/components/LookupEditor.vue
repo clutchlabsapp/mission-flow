@@ -6,6 +6,8 @@ import FieldChecklist from './FieldChecklist.vue'
 import HelpTip from './HelpTip.vue'
 import Lightbox from './Lightbox.vue'
 import type { FieldDef, FilterOperator, FormLookup, LookupFilter, ObjectSchema } from '../types'
+import T from './T.vue'
+import { t } from '../i18n'
 
 // The form-builder controls for a record lookup, a question or a field of
 // repeating rows: which object it looks up, which records it offers, which
@@ -33,12 +35,12 @@ function setPicked(key: 'show' | 'expose', names: string[]) {
   props.field.lookup = { ...props.field.lookup, [key]: names.length || key === 'show' ? names : undefined }
 }
 const { objects: setupObjects } = useSetupObjects()
-const objectLabel = (object?: string) => setupObjects.value.find((o) => o.apiName === object)?.label ?? 'record'
+const objectLabel = (object?: string) => setupObjects.value.find((o) => o.apiName === object)?.label ?? t('lookupEditor.record')
 
 // How a rule may compare a field of each kind; the server allows the same.
 const opWords: Partial<Record<FilterOperator, string>> = {
-  eq: 'equals', ne: 'does not equal', lt: 'is less than', lte: 'is at most', gt: 'is more than', gte: 'is at least',
-  contains: 'contains', startsWith: 'starts with', includes: 'includes', isNull: 'is blank', notNull: 'is not blank',
+  eq: t('dateFilters.equals'), ne: t('lookupEditor.doesNotEqual'), lt: t('lookupEditor.isLessThan'), lte: t('lookupEditor.isAtMost'), gt: t('lookupEditor.isMoreThan'), gte: t('lookupEditor.isAtLeast'),
+  contains: t('dateFilters.contains'), startsWith: t('lookupEditor.startsWith'), includes: t('dateFilters.includes'), isNull: t('lookupEditor.isBlank'), notNull: t('lookupEditor.isNotBlank'),
 }
 function operators(field?: FieldDef): FilterOperator[] {
   const blank: FilterOperator[] = ['isNull', 'notNull']
@@ -96,9 +98,9 @@ function describe(rule: LookupFilter): string {
   if (!needsValue(rule)) return parts.join(' ')
   if (rule.answer) {
     const label = props.answers.find((a) => a.value === rule.answer)?.label ?? rule.answer
-    parts.push(rule.answer.startsWith('$Row.') ? label.replace(/^This/, 'this') : `the answer to ${label}`)
+    parts.push(rule.answer.startsWith('$Row.') ? label.replace(/^This/, 'this') : t('lookupEditor.theAnswerTo', { label }))
   }
-  else if (field?.type === 'checkbox') parts.push(rule.value ? 'yes' : 'no')
+  else if (field?.type === 'checkbox') parts.push(rule.value ? t('lookupEditor.yes') : t('lookupEditor.no'))
   else parts.push(`“${field?.picklistValues?.find((p) => p.value === rule.value)?.label ?? String(rule.value ?? '')}”`)
   return parts.join(' ')
 }
@@ -128,102 +130,101 @@ function useObjectFields() {
 <template>
   <div class="grid cols-3">
     <div class="field">
-      <label :for="`${idPrefix}-object`">Records of</label>
+      <label :for="`${idPrefix}-object`">{{ t('lookupEditor.recordsOf') }}</label>
       <select :id="`${idPrefix}-object`" class="form-select" v-model="field.referenceTo" :disabled="locked">
         <option v-for="o in setupObjects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
       </select>
       <div v-if="field.referenceTo && fields.private[field.referenceTo]" class="help">
-        {{ setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'These records' }} are private. People
-        signed in are offered the ones they own or an access rule shares with them. Visitors who aren't signed in are offered none.
+        {{ t('lookupEditor.arePrivatePeopleSigned', { objects: setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? t('lookupEditor.theseRecords') }) }}
       </div>
     </div>
     <div class="field" style="grid-column: span 2">
       <div class="label">
-        Only offer records where
+        {{ t('lookupEditor.onlyOfferRecordsWhere') }}
         <HelpTip
-          text="Rules on the record's own fields, such as *Type equals School*. A rule can compare with another answer on the form instead of a fixed value, so the list follows what was picked. Only the fields chosen below are ever shown to people filling in the form."
-          label="Help for the lookup filter"
+          :text="t('lookupEditor.rulesOnTheRecords')"
+          :label="t('lookupEditor.helpForTheLookup')"
         />
       </div>
       <div class="filter-summary">
         <ol v-if="field.lookup?.filters?.length" class="rules-list">
           <li v-for="(rule, n) in field.lookup.filters" :key="n">{{ describe(rule) }}</li>
         </ol>
-        <span v-else class="muted">Every record</span>
-        <span v-if="field.lookup?.logic" class="muted">Logic: <code>{{ field.lookup.logic }}</code></span>
+        <span v-else class="muted">{{ t('lookupEditor.everyRecord') }}</span>
+        <span v-if="field.lookup?.logic" class="muted"><T k="lookupEditor.logic"><template #code><code>{{ field.lookup.logic }}</code></template></T></span>
         <button :id="`${idPrefix}-filter`" type="button" class="btn btn-sm btn-outline-secondary" :disabled="!field.referenceTo" @click="edit">
-          Edit filter
+          {{ t('lookupEditor.editFilter') }}
         </button>
       </div>
     </div>
     <div v-if="field.referenceTo && all.length" class="span-all picks">
       <div class="field">
-        <div class="label">Show each choice as</div>
+        <div class="label">{{ t('lookupEditor.showEachChoiceAs') }}</div>
         <FieldChecklist
-          :options="options" :model-value="field.lookup?.show ?? []" :id-prefix="`${idPrefix}-show`" label="Show each choice as"
-          :none="`None ticked: the ${objectLabel(field.referenceTo)}'s name`"
+          :options="options" :model-value="field.lookup?.show ?? []" :id-prefix="`${idPrefix}-show`" :label="t('lookupEditor.showEachChoiceAs')"
+          :none="t('lookupEditor.noneTickedTheS', { referenceTo: objectLabel(field.referenceTo) })"
           @update:model-value="setPicked('show', $event)"
         />
       </div>
       <div class="field">
         <div class="label">
-          Formulas can read
+          {{ t('lookupEditor.formulasCanRead') }}
           <HelpTip
-            :text="`Fields of the picked ${objectLabel(field.referenceTo)} the form's formulas may read, by this field's name and the field's: \`${field.apiName || 'product'}.${options[0]?.value ?? 'price'}\`. In repeating rows, a row's formulas read its own lookups and the form's. Ticked fields are sent to the page with each choice, so tick only what people may see.`"
-            label="Help for fields formulas can read"
+            :text="t('lookupEditor.fieldsOfThePicked', { referenceTo: objectLabel(field.referenceTo), apiName: field.apiName || 'product', options: options[0]?.value ?? 'price' })"
+            :label="t('lookupEditor.helpForFieldsFormulas')"
           />
         </div>
         <FieldChecklist
-          :options="options" :model-value="field.lookup?.expose ?? []" :id-prefix="`${idPrefix}-expose`" label="Formulas can read"
+          :options="options" :model-value="field.lookup?.expose ?? []" :id-prefix="`${idPrefix}-expose`" :label="t('lookupEditor.formulasCanRead')"
           none="None ticked"
           @update:model-value="setPicked('expose', $event)"
         />
       </div>
     </div>
 
-    <Lightbox :open="open" :title="`Only offer ${setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? 'records'} where`" wide @close="open = false">
+    <Lightbox :open="open" :title="t('lookupEditor.onlyOfferWhere', { labelPlural: setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? t('lookupEditor.records') })" wide @close="open = false">
       <div v-for="(rule, n) in draft.rules" :key="n" class="rule-row">
         <span class="rule-number">{{ n + 1 }}</span>
-        <select class="form-select" v-model="rule.field" :aria-label="`Rule ${n + 1} field`" @change="changedField(rule)">
+        <select class="form-select" v-model="rule.field" :aria-label="t('lookupEditor.ruleField', { n: n + 1 })" @change="changedField(rule)">
           <option v-for="f in testable" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
         </select>
-        <select class="form-select" v-model="rule.op" :aria-label="`Rule ${n + 1} comparison`">
+        <select class="form-select" v-model="rule.op" :aria-label="t('lookupEditor.ruleComparison', { n: n + 1 })">
           <option v-for="op in operators(fieldOf(rule.field))" :key="op" :value="op">{{ opWords[op] }}</option>
         </select>
         <template v-if="needsValue(rule)">
-          <select v-if="fieldOf(rule.field)?.type !== 'checkbox'" class="form-select" v-model="rule.by" :aria-label="`Rule ${n + 1} compares with`">
-            <option value="value">a value</option>
-            <option value="answer" :disabled="!answers.length">an answer</option>
+          <select v-if="fieldOf(rule.field)?.type !== 'checkbox'" class="form-select" v-model="rule.by" :aria-label="t('lookupEditor.ruleComparesWith', { n: n + 1 })">
+            <option value="value">{{ t('lookupEditor.aValue') }}</option>
+            <option value="answer" :disabled="!answers.length">{{ t('lookupEditor.anAnswer') }}</option>
           </select>
           <span v-else></span>
-          <select v-if="rule.by === 'answer'" class="form-select" v-model="rule.answer" :aria-label="`Rule ${n + 1} answer`">
+          <select v-if="rule.by === 'answer'" class="form-select" v-model="rule.answer" :aria-label="t('lookupEditor.ruleAnswer', { n: n + 1 })">
             <option v-for="a in answers" :key="a.value" :value="a.value">{{ a.label }}</option>
           </select>
-          <select v-else-if="fieldOf(rule.field)?.type === 'checkbox'" class="form-select" v-model="rule.value" :aria-label="`Rule ${n + 1} value`">
-            <option :value="true">Yes</option>
-            <option :value="false">No</option>
+          <select v-else-if="fieldOf(rule.field)?.type === 'checkbox'" class="form-select" v-model="rule.value" :aria-label="t('lookupEditor.ruleValue', { n: n + 1 })">
+            <option :value="true">{{ t('lookupEditor.yes') }}</option>
+            <option :value="false">{{ t('lookupEditor.no') }}</option>
           </select>
           <select
-            v-else-if="fieldOf(rule.field)?.picklistValues?.length" class="form-select" v-model="rule.value" :aria-label="`Rule ${n + 1} value`"
+            v-else-if="fieldOf(rule.field)?.picklistValues?.length" class="form-select" v-model="rule.value" :aria-label="t('lookupEditor.ruleValue', { n: n + 1 })"
           >
             <option v-for="p in fieldOf(rule.field)!.picklistValues" :key="p.value" :value="p.value">{{ p.label }}</option>
           </select>
-          <input v-else class="form-control" v-model="rule.value" :type="inputType(fieldOf(rule.field))" :aria-label="`Rule ${n + 1} value`" />
+          <input v-else class="form-control" v-model="rule.value" :type="inputType(fieldOf(rule.field))" :aria-label="t('lookupEditor.ruleValue', { n: n + 1 })" />
         </template>
         <template v-else><span></span><span></span></template>
-        <button type="button" class="btn btn-outline-danger" :aria-label="`Remove rule ${n + 1}`" @click="draft.rules.splice(n, 1)">Remove</button>
+        <button type="button" class="btn btn-outline-danger" :aria-label="t('lookupEditor.removeRule', { n: n + 1 })" @click="draft.rules.splice(n, 1)">{{ t('lookupEditor.remove') }}</button>
       </div>
-      <button type="button" class="btn btn-outline-secondary" :disabled="!testable.length" @click="addRule">Add a rule</button>
+      <button type="button" class="btn btn-outline-secondary" :disabled="!testable.length" @click="addRule">{{ t('lookupEditor.addARule') }}</button>
       <div v-if="draft.rules.length > 1" class="field logic">
         <label :for="logicId">
-          Rule logic
-          <HelpTip text="How the rules combine, by number: `(1 OR 2) AND 3`. Use every rule. Blank means every rule must hold." label="Help for rule logic" />
+          {{ t('lookupEditor.ruleLogic') }}
+          <HelpTip :text="t('lookupEditor.howTheRulesCombine')" :label="t('lookupEditor.helpForRuleLogic')" />
         </label>
         <input :id="logicId" class="form-control mono" v-model="draft.logic" type="text" :placeholder="draft.rules.map((_, i) => i + 1).join(' AND ')" />
       </div>
       <template #footer>
-        <button type="button" class="btn btn-outline-secondary" @click="open = false">Cancel</button>
-        <button type="button" class="btn btn-primary" @click="save">Save filter</button>
+        <button type="button" class="btn btn-outline-secondary" @click="open = false">{{ t('lookupEditor.cancel') }}</button>
+        <button type="button" class="btn btn-primary" @click="save">{{ t('lookupEditor.saveFilter') }}</button>
       </template>
     </Lightbox>
   </div>

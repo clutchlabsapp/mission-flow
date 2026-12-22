@@ -5,6 +5,7 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
 import type { UserGroup, UserPublic } from '../../types'
+import { t } from '../../i18n'
 
 const groups = ref<UserGroup[]>([])
 const users = ref<UserPublic[]>([])
@@ -52,10 +53,10 @@ const insideable = computed(() => {
 })
 
 function members(group: UserGroup): string {
-  const parts = [...group.users.map((id) => userNames.value.get(id) ?? 'Unknown person')]
-  parts.push(...group.groups.map((id) => `${groupNames.value.get(id) ?? 'Unknown group'} (group)`))
-  if (parts.length === 0) return 'Nobody yet'
-  return parts.length > 4 ? `${parts.slice(0, 4).join(', ')} and ${parts.length - 4} more` : parts.join(', ')
+  const parts = [...group.users.map((id) => userNames.value.get(id) ?? t('groups.unknownPerson'))]
+  parts.push(...group.groups.map((id) => `${groupNames.value.get(id) ?? t('groups.unknownGroup')} (group)`))
+  if (parts.length === 0) return t('groups.nobodyYet')
+  return parts.length > 4 ? t('groups.andMore', { names: parts.slice(0, 4).join(', '), count: parts.length - 4 }) : parts.join(', ')
 }
 
 async function load() {
@@ -104,7 +105,7 @@ async function save() {
       : await api.post<UserGroup>('/admin/groups', body)
     selected.value = saved
     markSaved()
-    notice.value = 'Group saved.'
+    notice.value = t('groups.groupSaved')
     groups.value = await api.get<UserGroup[]>('/admin/groups')
   } catch (e) {
     error.value = (e as Error).message
@@ -113,13 +114,13 @@ async function save() {
 
 async function remove() {
   const group = selected.value!
-  if (!confirm(`Delete the group "${group.name}"? People in it stay; only the group goes.`)) return
+  if (!confirm(t('groups.deleteTheGroupPeople', { name: group.name }))) return
   error.value = ''
   try {
     await api.del(`/admin/groups/${group.id}`)
     selected.value = null
     markSaved()
-    notice.value = 'Group deleted.'
+    notice.value = t('groups.groupDeleted')
     groups.value = await api.get<UserGroup[]>('/admin/groups')
   } catch (e) {
     error.value = (e as Error).message
@@ -132,23 +133,23 @@ onMounted(load)
 <template>
   <div class="page-header">
     <h1>
-      User groups
+      {{ t('groups.userGroups') }}
       <HelpTip
-        text="A group is a set of people, and of other groups. Someone in a group inside another group is in both. Access rules on private objects share records with groups. [Groups and access rules](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/access-rules.md)"
-        label="Help for user groups"
+        :text="t('groups.aGroupIsA')"
+        :label="t('groups.helpForUserGroups')"
       />
     </h1>
-    <button class="btn btn-primary" @click="startNew">New group</button>
+    <button class="btn btn-primary" @click="startNew">{{ t('groups.newGroup') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
 
   <div class="card"><div class="card-body">
-    <p v-if="groups.length === 0" class="muted">No groups yet.</p>
+    <p v-if="groups.length === 0" class="muted">{{ t('groups.noGroupsYet') }}</p>
     <div v-else class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>Name</th><th>Who's in it</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{{ t('groups.name') }}</th><th>{{ t('groups.whosInIt') }}</th><th>{{ t('groups.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="group in groups" :key="group.id">
             <td>
@@ -156,7 +157,7 @@ onMounted(load)
               <div v-if="group.description" class="muted">{{ group.description }}</div>
             </td>
             <td class="muted">{{ members(group) }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="open(group)">Edit</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="open(group)">{{ t('groups.edit') }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -165,23 +166,23 @@ onMounted(load)
 
   <template v-if="selected">
     <div id="group-editor" class="page-header">
-      <h1>{{ selected.id ? selected.name : 'New group' }}</h1>
+      <h1>{{ selected.id ? selected.name : t('groups.newGroup') }}</h1>
       <div class="toolbar">
-        <button v-if="selected.id" class="btn btn-outline-danger" @click="remove">Delete</button>
-        <button class="btn btn-primary" :disabled="!selected.name.trim()" @click="save">Save group</button>
+        <button v-if="selected.id" class="btn btn-outline-danger" @click="remove">{{ t('groups.delete') }}</button>
+        <button class="btn btn-primary" :disabled="!selected.name.trim()" @click="save">{{ t('groups.saveGroup') }}</button>
       </div>
     </div>
 
     <div class="card"><div class="card-body">
-      <label for="group-name">Name</label>
+      <label for="group-name">{{ t('groups.name') }}</label>
       <input id="group-name" v-model="selected.name" class="form-control" maxlength="100" />
-      <label for="group-description">Description</label>
+      <label for="group-description">{{ t('groups.description') }}</label>
       <input id="group-description" v-model="selected.description" class="form-control" />
     </div></div>
 
     <div class="card"><div class="card-body">
-      <div class="section-title">People ({{ selected.users.length }})</div>
-      <input v-model="search" class="form-control" type="search" placeholder="Find a person" aria-label="Find a person" />
+      <div class="section-title">{{ t('groups.people', { count: selected.users.length }) }}</div>
+      <input v-model="search" class="form-control" type="search" :placeholder="t('groups.findAPerson')" :aria-label="t('groups.findAPerson')" />
       <div class="pick-list">
         <label v-for="user in shownUsers" :key="user.id" class="pick">
           <input
@@ -189,20 +190,20 @@ onMounted(load)
             :checked="selected.users.includes(user.id)" @change="toggle(selected.users, user.id)"
           />
           {{ user.name }} <span class="muted">{{ user.email }}</span>
-          <span v-if="!user.isActive" class="muted">(deactivated)</span>
+          <span v-if="!user.isActive" class="muted">{{ t('groups.deactivated') }}</span>
         </label>
       </div>
     </div></div>
 
     <div class="card"><div class="card-body">
       <div class="section-title">
-        Groups inside this one ({{ selected.groups.length }})
+        {{ t('groups.groupsInsideThisOne', { count: selected.groups.length }) }}
         <HelpTip
-          text="Everyone in a group you tick is in this group too. A group that already holds this one isn't offered: a group can't end up inside itself."
-          label="Help for groups inside groups"
+          :text="t('groups.everyoneInAGroup')"
+          :label="t('groups.helpForGroupsInside')"
         />
       </div>
-      <p v-if="insideable.length === 0" class="muted">No other groups can go inside this one.</p>
+      <p v-if="insideable.length === 0" class="muted">{{ t('groups.noOtherGroupsCan') }}</p>
       <div v-else class="pick-list">
         <label v-for="group in insideable" :key="group.id" class="pick">
           <input

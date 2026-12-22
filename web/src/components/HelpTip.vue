@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { renderHelp } from '../help'
+import { t } from '../i18n'
 
 const props = withDefaults(defineProps<{ text: string; label?: string; align?: 'left' | 'right' }>(), {
   align: 'left',
@@ -42,7 +43,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
     <button
       type="button"
       class="help-tip-icon"
-      :aria-label="props.label ?? 'Help'"
+      :aria-label="props.label ?? t('helpTip.help')"
       :aria-expanded="open"
       @click.prevent.stop="show"
       @focus="show"

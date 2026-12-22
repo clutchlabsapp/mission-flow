@@ -7,6 +7,7 @@ import HelpTip from '../components/HelpTip.vue'
 import ViewTable from '../components/ViewTable.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import type { ColumnSort, ObjectDetail, SavedView, ViewResult } from '../types'
+import { t } from '../i18n'
 
 const route = useRoute()
 const router = useRouter()
@@ -96,37 +97,37 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
     <div class="page-header">
       <div>
         <h1>{{ detail.schema.labelPlural }}</h1>
-        <div class="sub">{{ result?.page.total ?? 0 }} record(s)</div>
+        <div class="sub">{{ t('recordList.recordS', { count: result?.page.total ?? 0 }) }}</div>
       </div>
       <router-link v-if="detail.permission.create" class="btn btn-primary" :to="`/o/${detail.schema.apiName}/new`">
-        New {{ detail.schema.label }}
+        {{ t('recordList.new', { label: detail.schema.label }) }}
       </router-link>
     </div>
 
     <div class="card"><div class="card-body">
       <div class="toolbar">
         <div class="view-picker">
-          <select v-if="views.length > 1" class="form-select" aria-label="View" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
+          <select v-if="views.length > 1" class="form-select" :aria-label="t('recordList.view')" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
           <strong v-else-if="current">{{ current.name }}</strong>
           <HelpTip
-            text="A view decides which records you see, which columns show, and how they are sorted or summarized. Change one in **Views**, or make your own — it is the same thing a report is."
-            label="Help for views"
+            :text="t('recordList.aViewDecidesWhich')"
+            :label="t('recordList.helpForViews')"
           />
         </div>
-        <input class="form-control" v-model="search" type="search" placeholder="Search…" @input="onSearch" />
+        <input class="form-control" v-model="search" type="search" :placeholder="t('recordList.search')" @input="onSearch" />
         <span class="spacer"></span>
-        <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">Edit view</router-link>
-        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">New view</router-link>
+        <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">{{ t('recordList.editView') }}</router-link>
+        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('recordList.newView') }}</router-link>
       </div>
 
       <ViewTable v-if="result" :result="result" :schema="detail" sortable :sort="sort" @sort="sortBy" />
 
       <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">Previous</button>
-        <span class="muted">Page {{ page }} of {{ pageCount }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">Next</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('recordList.previous') }}</button>
+        <span class="muted">{{ t('recordList.pageOf', { page, pageCount }) }}</span>
+        <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">{{ t('recordList.next') }}</button>
       </div>
     </div></div>
   </template>
