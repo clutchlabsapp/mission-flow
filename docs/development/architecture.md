@@ -523,7 +523,8 @@ lists a repository's version tags with go-git; `Fetch` clones one tag at depth
 1 into memory, records the commit it resolves to, and reads
 `mission-flow-plugin.json` and the files it lists, within size limits. Only
 `https` addresses are accepted, and a token is sent as the password for
-private repositories and not stored. The app reaches git through the `Source`
+private repositories and not stored. `catalog.go` reads the list of plugins on
+offer; the runner keeps the last copy in its private state. The app reaches git through the `Source`
 interface, so tests use a stand-in.
 
 `Installer.Plan` parses each object file, requires the `<id>__` prefix,
@@ -653,10 +654,11 @@ deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
 
 ## Versions
 
-`server/internal/version` holds the release number, `Number`, as
-major.minor.patch, and `Commit`, which `make build` and the Dockerfile stamp
-with `-ldflags -X`. `mission-flow version`, `/health` (signed in only) and the startup log
-report it; the web app's `package.json` carries the same number, and a test
-fails if the two differ. To release, raise `Number` and `web/package.json`
-together, add the release to `CHANGELOG.md`, and `make push`, which tags the
-image with the number as well as `latest`.
+`server/internal/version` holds the release number, `Number`, as its date
+(year.month.day, no leading zeros), and `Commit`, which `make build` and the
+Dockerfile stamp with `-ldflags -X`. `mission-flow version`, `/health` (signed
+in only) and the startup log report it; the web app's `package.json` carries the same number, and a test
+fails if the two differ. Publishing a GitHub release builds the
+image and installers with the number in its tag. Add each release to
+`CHANGELOG.md`. Raise `Number` and `web/package.json` together when a plugin
+needs something newer, because builds without a tag report that number.
