@@ -101,6 +101,29 @@ func QueueRecount(ctx context.Context, d *db.DB, object string, fields []string)
 	})
 }
 
+// MoveRollup follows a roll-up renamed from one name to another in the
+// queue and its problems, or forgets it there when to is blank.
+func MoveRollup(ctx context.Context, d *db.DB, object, from, to string) error {
+	return updateSettings(ctx, d, func(pending *[]PendingRecount, problems *[]RollupProblem) {
+		kept := []PendingRecount{}
+		for _, p := range *pending {
+			if p.Object == object && p.Field == from {
+				p.Field = to
+			}
+			if p.Field != "" {
+				kept = append(kept, p)
+			}
+		}
+		*pending = kept
+		for i := range *problems {
+			if p := &(*problems)[i]; p.Object == object && p.Field == from {
+				p.Field = to
+			}
+		}
+		*problems = withoutProblems(*problems, func(p RollupProblem) bool { return p.Field == "" })
+	})
+}
+
 func withoutProblems(problems []RollupProblem, drop func(RollupProblem) bool) []RollupProblem {
 	kept := []RollupProblem{}
 	for _, p := range problems {
