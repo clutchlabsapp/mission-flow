@@ -72,6 +72,11 @@ type navReader struct {
 	a      *App
 	ctx    context.Context
 	viewer *auth.Context
+	// profile is set when the reader stands for a profile rather than a
+	// person. Entry access belongs to user groups, and a group's people can
+	// hold any profile, so a profile's people may reach the entries page even
+	// though the profile itself is in no group.
+	profile bool
 	// Words is the language this person asked to read. It is empty for an
 	// administrator building a sidebar, where the names as typed are what
 	// they have to match on.
@@ -186,7 +191,9 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 			}
 			some := false
 			for _, f := range n.forms {
-				some = some || f.EntriesOpenTo(n.viewer)
+				// A profile is in no group, so its rules never match: ask
+				// instead whether any form lets groups in at all.
+				some = some || f.EntriesOpenTo(n.viewer) || (n.profile && f.SharesWithGroups())
 			}
 			if !some {
 				return nil, nil
@@ -433,11 +440,15 @@ func (a *App) savePins(r *http.Request) (any, error) {
 	return pinsReader.links(pins)
 }
 
-// profileViewer is someone with the profile and no more: how the profile's
-// people see the sidebar.
-func profileViewer(p *store.Profile) *auth.Context {
+// profileReader is someone with the profile and no more: how the profile's
+// people see the sidebar. It is marked as a profile, not a person, so the
+// entries page is judged by whether any form shares its entries with a group
+// at all, since a group's people can hold any profile.
+func (a *App) profileReader(ctx context.Context, p *store.Profile) *navReader {
 	id := p.ID
-	return &auth.Context{ProfileID: &id, Permissions: p.Permissions}
+	reader := a.navReader(ctx, &auth.Context{ProfileID: &id, Permissions: p.Permissions})
+	reader.profile = true
+	return reader
 }
 
 type sidebarSummary struct {
@@ -581,7 +592,7 @@ func (a *App) applySidebarInput(r *http.Request, caller *auth.Context, p *store.
 	}
 	readers := make([]*navReader, len(audience))
 	for i := range audience {
-		readers[i] = a.navReader(ctx, profileViewer(&audience[i]))
+		readers[i] = a.profileReader(ctx, &audience[i])
 	}
 	anyone := a.navReader(ctx, caller)
 	for _, g := range input.Groups {
@@ -674,7 +685,7 @@ func (a *App) sidebarOptions(r *http.Request) (any, error) {
 	}
 	who := map[string][]string{}
 	for i := range profiles {
-		theirs, err := a.navReader(ctx, profileViewer(&profiles[i])).options()
+		theirs, err := a.profileReader(ctx, &profiles[i]).options()
 		if err != nil {
 			return nil, err
 		}

@@ -38,6 +38,19 @@ func (f Form) EntriesOpenTo(caller *auth.Context) bool {
 	return caller != nil && (caller.IsAdmin || len(f.rulesFor(caller)) > 0)
 }
 
+// SharesWithGroups is whether the form lets any group in at all, rather
+// than keeping its entries for administrators alone. A profile cannot match
+// a rule, since groups hold people rather than profiles, so this is as much
+// as a profile-based screen can know.
+func (f Form) SharesWithGroups() bool {
+	for _, rule := range f.AccessRules {
+		if rule.Active && len(rule.Groups) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // SeesAll is whether the caller sees every entry: an administrator, or
 // someone a rule without filters shares with.
 func (f Form) SeesAll(caller *auth.Context) bool {

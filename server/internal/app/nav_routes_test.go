@@ -47,6 +47,22 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 		t.Errorf("standard = %q", got)
 	}
 
+	// A form that shares its entries with a user group. Entry access belongs
+	// to groups, and a group's people can hold any profile, so the entries
+	// page cannot be put on one profile rather than another.
+	desk := &store.Group{Name: "Front desk"}
+	if err := store.SaveGroup(t.Context(), a.DB, desk); err != nil {
+		t.Fatal(err)
+	}
+	var made formSummary
+	if w := callAs(t, a, admin, "POST", "/api/admin/forms", signUp, &made); w.Code != http.StatusOK {
+		t.Fatalf("form = %d %s", w.Code, w.Body)
+	}
+	share := strings.Replace(signUp, `"definition"`, `"accessRules":[{"apiName":"desk","label":"Desk","groups":["`+strings.ToLower(desk.ID)+`"],"access":"read"}],"definition"`, 1)
+	if w := callAs(t, a, admin, "PUT", "/api/admin/forms/"+made.ID, share, nil); w.Code != http.StatusOK {
+		t.Fatalf("share = %d %s", w.Code, w.Body)
+	}
+
 	// The builder offers what each profile can open, saying which can.
 	helpers := &store.Profile{Name: "Helpers"}
 	if err := store.SaveProfile(t.Context(), a.DB, helpers); err != nil {
@@ -68,6 +84,11 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 	}
 	if p := offered["page:home"]; !hasID(p, staff.ID) || !hasID(p, helpers.ID) {
 		t.Errorf("home = %v", p)
+	}
+	// The entries page is offered to every profile, since the group's people
+	// could hold any of them.
+	if p := offered["page:entries"]; !hasID(p, staff.ID) || !hasID(p, helpers.ID) {
+		t.Errorf("entries = %v", p)
 	}
 
 	sidebar := func(profiles, items string) string {
