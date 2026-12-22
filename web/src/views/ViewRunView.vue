@@ -31,7 +31,7 @@ async function run() {
   const params = new URLSearchParams({ page: String(page.value) })
   addSortParams(params, sort.value)
   result.value = await api.get<ViewResult>(`/views/${route.params.id}/run?${params}`)
-  if (result.value.fields) schema.value = formDetail(result.value.fields)
+  if (result.value.fields) schema.value = formDetail(result.value.fields, t('viewRun.entries'))
 }
 
 function sortBy(field: string) {

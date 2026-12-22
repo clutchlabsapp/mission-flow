@@ -27,7 +27,8 @@ import PublicForm from '../components/PublicForm.vue'
 import { apiConfig } from '../api'
 import { readPrefill } from '../forms'
 import { derive } from '../colours'
-import type { Branding } from '../types'
+import { applyLanguage, offer, spoken } from '../i18n'
+import type { Branding, OfferedLanguage } from '../types'
 
 // Everything is fetched from the server this script came from.
 const script = document.currentScript as HTMLScriptElement | null
@@ -37,7 +38,13 @@ apiConfig.credentials = 'omit'
 
 const mounted = new WeakSet<Element>()
 let count = 0
-let branding: Promise<Branding | null> | null = null
+type Look = Branding & { languages?: { default: string; offered: OfferedLanguage[] } }
+let branding: Promise<Look | null> | null = null
+const look = () => branding ??= fetch(`${origin}/api/branding`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+
+// The forms are marked with their language; the page's own is not ours to set.
+const boxes: HTMLElement[] = []
+spoken.mark = (code) => boxes.forEach((box) => { box.lang = code })
 
 function prefillFor(el: HTMLElement) {
   const fromPage = new URLSearchParams(location.search).get('entry')
@@ -59,8 +66,7 @@ function inShadow(el: HTMLElement): HTMLElement {
   box.style.visibility = 'hidden'
   sheet.onload = sheet.onerror = () => box.style.removeProperty('visibility')
   shadow.replaceChildren(sheet, box)
-  branding ??= fetch(`${origin}/api/branding`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-  branding.then((b) => {
+  look().then((b) => {
     if (!b) return
     for (const [name, value] of Object.entries(derive(mode === 'dark' ? b.dark : b.light, mode))) box.style.setProperty(name, value)
   })
@@ -82,11 +88,16 @@ function inPage(el: HTMLElement): HTMLElement {
   return box
 }
 
-function mount(el: HTMLElement) {
+async function mount(el: HTMLElement) {
   const slug = el.dataset.missionFlowForm
   if (!slug || mounted.has(el)) return
   mounted.add(el)
   const box = el.dataset.style === 'page' ? inPage(el) : inShadow(el)
+  boxes.push(box)
+  // The questions come from the server in the visitor's language, so that is
+  // settled before asking for them.
+  offer((await look())?.languages)
+  await applyLanguage()
   const app = createApp(PublicForm, { slug, prefill: prefillFor(el) })
   // Two forms on one page must not hand out the same element ids.
   app.config.idPrefix = `mf${++count}`

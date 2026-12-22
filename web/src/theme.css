@@ -83,7 +83,7 @@ html { font-size: 87.5%; }
   --bs-box-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
   --bs-box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
 
-  --bs-primary-text-emphasis: var(--brand);
+  --bs-primary-text-emphasis: var(--brand-strong);
   --bs-primary-bg-subtle: color-mix(in srgb, var(--brand) 16%, var(--bs-body-bg));
   --bs-primary-border-subtle: color-mix(in srgb, var(--brand) 34%, var(--bs-body-bg));
 

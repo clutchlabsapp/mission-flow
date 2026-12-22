@@ -78,7 +78,7 @@ function onDrop(event: DragEvent) {
 async function remove(file: AttachedFile) {
   const shared = file.attachedElsewhere > 0
     ? t('recordFiles.itStaysOn', { attachedElsewhere: others(file.attachedElsewhere) })
-    : '\n\nNothing else uses it, so the file itself is deleted.'
+    : t('recordFiles.nothingElseUsesIt')
   if (!confirm(t('recordFiles.removeFromThisRecord', { filename: file.filename, shared }))) return
   if (openId.value === file.id) openId.value = null
   error.value = ''
@@ -152,7 +152,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         </thead>
         <tbody>
           <tr v-for="file in attached" :key="file.id">
-            <td data-label="Name">
+            <td :data-label="t('recordFiles.name')">
               <a :href="downloadUrl(file)" target="_blank" rel="noopener" @click="openViewer(file, $event)">
                 <img v-if="isImage(file)" :src="downloadUrl(file)" alt="" class="file-thumb" />
                 {{ file.filename }}
@@ -161,10 +161,10 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
                 {{ t('recordFiles.alsoOn', { attachedElsewhere: others(file.attachedElsewhere) }) }}
               </div>
             </td>
-            <td data-label="Kind" class="muted">{{ fileKind(file.contentType) }}</td>
-            <td data-label="Size" class="muted">{{ fileSize(file.size) }}</td>
-            <td data-label="Added" class="muted">{{ when(file.createdAt) }}</td>
-            <td data-label="By" class="muted">{{ file.attachedByName ?? '—' }}</td>
+            <td :data-label="t('recordFiles.kind')" class="muted">{{ fileKind(file.contentType) }}</td>
+            <td :data-label="t('recordFiles.size')" class="muted">{{ fileSize(file.size) }}</td>
+            <td :data-label="t('recordFiles.added')" class="muted">{{ when(file.createdAt) }}</td>
+            <td :data-label="t('recordFiles.by')" class="muted">{{ file.attachedByName ?? '—' }}</td>
             <td class="right">
               <button v-if="canEdit" class="btn btn-outline-danger" @click="remove(file)">{{ t('recordFiles.remove') }}</button>
             </td>

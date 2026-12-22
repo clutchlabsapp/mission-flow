@@ -8,7 +8,7 @@ import { parse } from '@vue/compiler-dom'
 // Every word on a screen comes from the catalog, so it can be translated.
 // This reads the screens' templates for words typed straight in.
 
-const SPOKEN = new Set(['label', 'title', 'placeholder', 'alt', 'aria-label', 'aria-description', 'text', 'hint', 'message'])
+const SPOKEN = new Set(['label', 'title', 'placeholder', 'alt', 'aria-label', 'aria-description', 'text', 'hint', 'message', 'data-label'])
 /** Samples of code, keys on a keyboard and addresses read the same anywhere. */
 const SAME = new Set(['Ctrl+', 'us-east-1', 'qty * price', 'apiName', 'amount <= 0', 'https://', 'mail.example.org', 'hello@example.org', 'github.com/owner/repository'])
 const says = (text: string) => /[A-Za-z]{2}/.test(text.replace(/&\w+;/g, '')) && !SAME.has(text.trim())
@@ -49,6 +49,38 @@ export function fixedEnglish(source: string): { line: number; text: string }[] {
   walk(parse(template[0]) as unknown as Node)
   return found
 }
+
+/** The words in quotes in a script that read as English: a capitalized word,
+ *  or several words. A line that needs some for another reason says why with
+ *  `not words:`. */
+function scripted(source: string, vue: boolean): string[] {
+  const code = vue ? [...source.matchAll(/<script[\s\S]*?<\/script>/g)].map((m) => m[0]).join('\n') : source
+  const found: string[] = []
+  for (const line of code.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')) {
+    if (/^\s*(\/\/|import )|not words:/.test(line)) continue
+    for (const m of line.replace(/\s\/\/ .*$/, '').matchAll(/'((?:[^'\\]|\\.)*)'|`([^`]*)`|"([^"]*)"/g)) {
+      const text = (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, '').replace(/\\n/g, ' ').trim()
+      if (CODE.test(text)) continue
+      if (/^[A-Z][a-z]+$/.test(text) || /[A-Za-z]{2,} [a-z]{2,}/.test(text)) found.push(text)
+    }
+  }
+  return found
+}
+/** Keyboard keys, class names, selectors, markup and headers. */
+const CODE = /^(Enter|Escape|Tab|Backspace|Delete|Home|End|Content-|[a-z]+(-[a-z]+)+( |$)|\.|<|xMidYMid)/
+/** Lists of codes the app tells things apart by, whose words come from the catalog. */
+const CODES = new Set(['adminTypes.ts', 'navigator/destinations.ts'])
+const NAMES = new Set(['ScreenNode', 'PowerPoint', 'MissionFlow'])
+
+test('no script has words typed straight into it', () => {
+  const root = new URL('.', import.meta.url).pathname
+  const left: string[] = []
+  for (const file of readdirSync(root, { recursive: true }) as string[]) {
+    if (!/\.(vue|ts)$/.test(file) || /\.test\.ts$|^i18n\//.test(file) || CODES.has(file)) continue
+    for (const text of scripted(readFileSync(join(root, file), 'utf8'), file.endsWith('.vue'))) if (!NAMES.has(text)) left.push(`${file} ${text}`)
+  }
+  assert.deepEqual(left, [])
+})
 
 test('every key a screen asks for has words', () => {
   const root = new URL('.', import.meta.url).pathname

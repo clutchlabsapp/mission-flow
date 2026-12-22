@@ -132,7 +132,7 @@ function open(event: Event) {
   }
 }
 
-const HEAD = ['Key', 'English', 'Translation', 'Checked']
+const HEAD = ['Key', 'English', 'Translation', 'Checked'] // not words: the file's headings, the same in every language
 
 function exportFile() {
   saveText(`words-${code.value}.csv`, toCsv([
@@ -153,7 +153,7 @@ async function importFile(event: Event) {
   notice.value = ''
   const [head = [], ...rows] = fromCsv(await file.text())
   const column = (name: string) => head.findIndex((one) => one.trim().toLowerCase() === name.toLowerCase())
-  const [atKey, atText, atChecked] = [column('Key'), column('Translation'), column('Checked')]
+  const [atKey, atText, atChecked] = [column('Key'), column('Translation'), column('Checked')] // not words: as above
   if (atKey < 0 || atText < 0) {
     error.value = t('translations.notAFile')
     return

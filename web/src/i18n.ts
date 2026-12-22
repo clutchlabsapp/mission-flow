@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import { api, languageHeader, serverWords } from './api.ts'
-import { shipped } from './i18n/catalogs.ts'
+import { serverEnglish, shipped } from './i18n/catalogs.ts'
 import { english } from './i18n/en.ts'
 import type { OfferedLanguage, Words } from './types.ts'
 
@@ -146,15 +146,18 @@ export function heard(text: string): string {
     if (!found) continue
     const words = current[one.key]
     if (!words) return text
-    const args = Object.fromEntries(one.names.map((name, i) => [name, /^(err|reason|problem|message|value)\d*$/.test(name) ? heard(found[i + 1]) : found[i + 1]]))
+    const args = Object.fromEntries(one.names.map((name, i) => [name, /^(err\w*|why|verb|incomparable|message)\d*$/.test(name) ? heard(found[i + 1]) : found[i + 1]]))
     return words.replace(/\{(\w+)\}/g, (whole, name: string) => args[name] ?? whole)
   }
   return text
 }
 serverWords.say = heard
 
-/** What the server says, in English: fetched only to translate it. */
-const serverEnglish = async (): Promise<Words> => (await import('./i18n/server.ts')).server
+/** What carries the language for a screen reader: the page, or for a form on
+ *  someone else's page only the form's own box. */
+export const spoken: { mark: (code: string) => void } = {
+  mark: (code) => { if (typeof document !== 'undefined') document.documentElement.lang = code },
+}
 
 let turn = 0
 
@@ -174,7 +177,7 @@ export async function applyLanguage() {
   language.inUse = code
   language.edition++
   languageHeader.code = code === 'en' ? '' : code
-  if (typeof document !== 'undefined') document.documentElement.lang = claimed()
+  spoken.mark(claimed())
 }
 
 /** The language the page tells a screen reader it is in. One with less than

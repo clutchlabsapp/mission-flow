@@ -7,3 +7,6 @@ export const shipped: Record<string, () => Promise<Words>> = {
   fr: () => import('./fr.ts').then((m) => m.words),
   zh: () => import('./zh.ts').then((m) => m.words),
 }
+
+/** What the server says, in English: fetched only to translate it. */
+export const serverEnglish = (): Promise<Words> => import('./server.ts').then((m) => m.server)

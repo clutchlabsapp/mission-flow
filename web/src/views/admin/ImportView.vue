@@ -198,11 +198,11 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="(column, index) in preview.columns" :key="index">
-            <td data-label="Column"><strong>{{ column }}</strong></td>
-            <td data-label="First values" class="muted">
+            <td :data-label="t('import.column')"><strong>{{ column }}</strong></td>
+            <td :data-label="t('import.firstValues')" class="muted">
               {{ preview.sample.map((row) => row[index]).filter(Boolean).slice(0, 3).join(' · ') || '—' }}
             </td>
-            <td data-label="Field">
+            <td :data-label="t('import.field')">
               <select class="form-select" v-model="mapping[index]" :aria-label="t('import.fieldForTheColumn', { column })">
                 <option value="">{{ t('import.ignoreThisColumn') }}</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
@@ -258,8 +258,8 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="problem in result.problems" :key="problem.line">
-            <td data-label="Line">{{ problem.line }}</td>
-            <td data-label="What stopped it">{{ problem.message }}</td>
+            <td :data-label="t('import.line')">{{ problem.line }}</td>
+            <td :data-label="t('import.whatStoppedIt')">{{ problem.message }}</td>
           </tr>
         </tbody>
       </table>

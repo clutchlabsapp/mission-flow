@@ -63,7 +63,7 @@ async function togglePin() {
     }
     await savePins(items)
   } catch (e) {
-    pinError.value = e instanceof Error ? e.message : 'Could not change your pins'
+    pinError.value = e instanceof Error ? e.message : t('app.couldNotChangeYour')
   } finally {
     pinBusy.value = false
   }

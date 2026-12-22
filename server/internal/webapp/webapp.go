@@ -65,6 +65,11 @@ var ReservedPrefixes = []string{"/api", "/health"}
 // expected would show up as a baffling syntax error.
 const AssetPrefix = "/assets/"
 
+// embedFolder holds what a form on another site needs. The form's script
+// fetches its words from there, which a browser only allows across sites
+// when told to. The files are the same for everyone, so any site may.
+const embedFolder = "embed/"
+
 // Handler serves the app from site, and passes everything else to next.
 func Handler(site fs.FS, next http.Handler) http.Handler {
 	return &handler{site: site, next: next}
@@ -82,6 +87,9 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name, hashed := h.resolve(r.URL.Path)
+	if strings.HasPrefix(name, embedFolder) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+	}
 	if name == "" {
 		http.NotFound(w, r)
 		return

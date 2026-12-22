@@ -695,7 +695,7 @@ export interface HelpFound {
 
 /** A view of a form's entries has no object, so this stands in for one:
  *  tables, group headings and charts read its fields the same way. */
-export function formDetail(fields: FieldDef[], label = 'Entries'): ObjectDetail {
+export function formDetail(fields: FieldDef[], label: string): ObjectDetail {
   return {
     schema: {
       apiName: '', label, labelPlural: label, nameField: '', sharingModel: 'private', showInNavigation: false,

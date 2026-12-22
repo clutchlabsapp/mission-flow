@@ -63,7 +63,7 @@ async function changeChild(list: RelatedList, childObject: string) {
   const lookups = backLookups(childObject)
   list.viaField = (lookups.find((f) => !takenElsewhere(list, f.apiName)) ?? lookups[0])?.apiName ?? ''
   list.columns = child ? [child.nameField] : []
-  if (!list.label || list.label === 'Related') {
+  if (!list.label || list.label === 'Related') { // not words: the name saved with it
     list.label = setupObjects.value.find((o) => o.apiName === childObject)?.labelPlural ?? list.label
   }
 }

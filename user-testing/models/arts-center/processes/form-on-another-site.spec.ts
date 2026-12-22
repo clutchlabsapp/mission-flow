@@ -3,18 +3,20 @@
 // the form's Setup page. The partner pastes it into a page on their own
 // site, which this test serves from another address. A visitor to each page
 // is told what they missed, fills it in and sends it, and the front desk
-// finds both entries.
+// finds both entries. A visitor whose browser asks for Spanish gets the
+// form's own words in it, and the partner's page is left as it was.
 //
 // Varies each run: the visitors, and what they ask about.
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createForm } from '../../../lib/admin/forms.ts'
+import { languageRow, openLanguages } from '../../../lib/admin/languages.ts'
 import { expect, test } from '../../../lib/fixtures.ts'
 import { someone } from '../../../lib/people.ts'
 import { ADMIN } from '../../../lib/server.ts'
 import { worksEntries } from '../../../lib/spec.ts'
 import { checkA11y } from '../../../lib/ui/accessibility.ts'
-import { fitsTheScreen, signIn, signOut } from '../../../lib/ui/basics.ts'
+import { fitsTheScreen, saveWith, signIn, signOut } from '../../../lib/ui/basics.ts'
 import { entry, openEntries } from '../../../lib/ui/entries.ts'
 import { fill } from '../../../lib/ui/records.ts'
 import { FRONT_DESK_GROUP, PASSWORD } from '../spec.ts'
@@ -70,6 +72,9 @@ test('a form on a partner’s website', async ({ page, browser, rand }) => {
         expect(text.includes('data-style="page"')).toBe(!look.sealed)
         pages.set(look.path, page_(text))
       }
+      await openLanguages(page)
+      await languageRow(page, 'Spanish').getByLabel('People may choose it', { exact: true }).check()
+      await saveWith(page, 'Save')
       await signOut(page)
     })
 
@@ -105,6 +110,21 @@ test('a form on a partner’s website', async ({ page, browser, rand }) => {
         await device.close()
       })
     }
+
+    await test.step('a visitor who reads Spanish is told what they missed in Spanish', async () => {
+      const device = await browser.newContext({ baseURL: partner, viewport: page.viewportSize(), locale: 'es-MX' })
+      const tab = await device.newPage()
+      const words: string[] = []
+      tab.on('request', (r) => { if (r.url().includes('/embed/words/')) words.push(new URL(r.url()).pathname.split('/').pop()!) })
+      await tab.goto('/ours')
+      await tab.locator('.mf-embed form button[type=submit]').click()
+      await expect(tab.locator('.mf-embed')).toContainText('Revisa las respuestas')
+      await expect(tab.locator('.mf-embed')).toHaveAttribute('lang', 'es')
+      await expect(tab.locator('html'), 'the partner’s page keeps its own language').toHaveAttribute('lang', 'en')
+      expect(words.sort(), 'only the language they read is fetched').toEqual(['es.json', 'server.json'])
+      await checkA11y(tab, false)
+      await device.close()
+    })
 
     await test.step('the front desk has both entries', async () => {
       await signIn(page, 'rosa@arts.example.org', PASSWORD)

@@ -86,7 +86,7 @@ function tokenize(source: string): Token[] {
         case '>': op(next('=') ? '>=' : '>'); break
         case '&': op(next('&') ? 'AND' : '&'); break
         case '|':
-          if (!next('|')) throw syntaxError("unexpected '|'")
+          if (!next('|')) throw syntaxError(say('formula.unexpected', { text: '|' }))
           op('OR')
           break
         case '+': case '-': case '*': case '/': op(c); break
@@ -175,13 +175,13 @@ export function parse(source: string): Expr {
       }
       case '(': {
         const expr = or()
-        if (peek().kind !== ')') throw syntaxError("expected ')'")
+        if (peek().kind !== ')') throw syntaxError(say('formula.expectedClose'))
         advance()
         return expr
       }
       case 'operator': throw syntaxError(say('formula.unexpectedOperator', { text: t.text }))
-      case ',': throw syntaxError("unexpected ','")
-      case ')': throw syntaxError("unexpected ')'")
+      case ',': throw syntaxError(say('formula.unexpected', { text: ',' }))
+      case ')': throw syntaxError(say('formula.unexpected', { text: ')' }))
     }
     throw syntaxError(say('formula.unexpectedEndOfExpression'))
   }
@@ -342,7 +342,7 @@ function equals(left: Value, right: Value): boolean {
 function number(value: Value): number {
   if (value === null) return 0
   const n = doubleValue(value)
-  if (n === null) throw typeError(`'${displayString(value)}' is not a number`)
+  if (n === null) throw typeError(say('formula.isNotANumber', { value: displayString(value) }))
   return n
 }
 

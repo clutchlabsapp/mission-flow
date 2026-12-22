@@ -161,6 +161,11 @@ func serverMessages(t *testing.T) []string {
 			})
 		}
 	}
+	// The parts a message fills in that are words themselves: what a field is,
+	// and what someone tried to do with it.
+	for _, part := range []string{"encrypted", "a repeating section", "filter on", "sort by", "summarize by", "total"} {
+		found[part] = true
+	}
 	// The jobs that come with the app, whose names are read on a screen.
 	for _, file := range packages[filepath.Join("..", "serve")] {
 		ast.Inspect(file, func(n ast.Node) bool {

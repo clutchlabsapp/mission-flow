@@ -108,3 +108,14 @@ func TestFolderStaysInsideItsRoot(t *testing.T) {
 		t.Error("a link out of the folder was followed")
 	}
 }
+
+func TestOnlyTheEmbeddedFormsFilesAreOpenToOtherSites(t *testing.T) {
+	files := site()
+	files["embed/words/es.json"] = &fstest.MapFile{Data: []byte("{}")}
+	h := Handler(files, http.NotFoundHandler())
+	for path, want := range map[string]string{"/embed/words/es.json": "*", "/": "", "/assets/app-abc.js": "", "/embed/none": ""} {
+		if got := get(t, h, "GET", path, nil).Header().Get("Access-Control-Allow-Origin"); got != want {
+			t.Errorf("%s: %q, not %q", path, got, want)
+		}
+	}
+}

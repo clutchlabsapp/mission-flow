@@ -164,7 +164,7 @@ function go(row: Row | undefined) {
   // "See all" and this page's actions are not worth remembering: the first
   // is a search, the others mean something else on the next page.
   if (!row.more && !key.startsWith('here:')) {
-    recents.value.opened({ key, to: row.to, tag: row.tag ?? 'Record' })
+    recents.value.opened({ key, to: row.to, tag: row.tag ?? 'Record' }) // not words: a code
     if (key.startsWith('record:')) recordNames.value.set(key, row.label)
     recentsVersion.value++
   }

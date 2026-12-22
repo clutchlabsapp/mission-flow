@@ -22,7 +22,7 @@ async function loadView() {
   error.value = ''
   try {
     const run = await api.get<ViewResult>(`/views/${props.block.ref}/run?page=1`)
-    if (run.fields) schema.value = formDetail(run.fields)
+    if (run.fields) schema.value = formDetail(run.fields, t('viewRun.entries'))
     else if (props.block.object) schema.value = await api.get<ObjectDetail>(`/metadata/objects/${props.block.object}`)
     result.value = run
   } catch (e) {

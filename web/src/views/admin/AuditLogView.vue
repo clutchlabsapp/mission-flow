@@ -144,16 +144,16 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td data-label="When" class="muted">{{ when(entry.at) }}</td>
-            <td data-label="Action">{{ label(entry) }}</td>
-            <td data-label="Who">
+            <td :data-label="t('auditLog.when')" class="muted">{{ when(entry.at) }}</td>
+            <td :data-label="t('auditLog.action')">{{ label(entry) }}</td>
+            <td :data-label="t('auditLog.who')">
               {{ entry.actorName ?? entry.actorEmail ?? t('auditLog.unknown') }}
               <div v-if="entry.actorName && entry.actorEmail" class="muted" style="font-size: 12px">
                 {{ entry.actorEmail }}
               </div>
             </td>
-            <td data-label="Detail" class="muted">{{ detailText(entry) }}</td>
-            <td data-label="From" class="muted">{{ entry.ip ?? '—' }}</td>
+            <td :data-label="t('auditLog.detail')" class="muted">{{ detailText(entry) }}</td>
+            <td :data-label="t('auditLog.from')" class="muted">{{ entry.ip ?? '—' }}</td>
           </tr>
         </tbody>
       </table>

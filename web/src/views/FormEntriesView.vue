@@ -255,11 +255,11 @@ watch(() => route.params.id, loadForm, { immediate: true })
             <tr v-for="entry in entries" :key="entry.id" :class="{ 'table-active': open?.id === entry.id }">
               <td class="tick"><input class="form-check-input" type="checkbox" :checked="selected.has(entry.id)"
                 :aria-label="t('formEntries.tickTheEntrySent', { submittedAt: when(entry.submittedAt) })" @change="tick(entry.id, ($event.target as HTMLInputElement).checked)" /></td>
-              <td data-label="Sent" class="nowrap">{{ when(entry.submittedAt) }}</td>
+              <td :data-label="t('formEntries.sent')" class="nowrap">{{ when(entry.submittedAt) }}</td>
               <td v-for="c in columns" :key="c.apiName" :data-label="c.label">
                 <FieldValue :field="c" :value="entry.data[c.apiName]" :reference="refFor(c, entry.data[c.apiName])" />
               </td>
-              <td data-label="Status">
+              <td :data-label="t('formEntries.status')">
                 <span v-if="entry.access !== 'edit'">{{ entry.status }}</span>
                 <select v-else class="form-select status" :value="entry.status" :aria-label="t('formEntries.statusOfTheEntry', { submittedAt: when(entry.submittedAt) })"
                   @change="move(entry, ($event.target as HTMLSelectElement).value)">

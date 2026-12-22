@@ -36,8 +36,8 @@ onMounted(async () => {
         <tbody>
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/entries/${form.id}`">{{ form.name }}</router-link></td>
-            <td data-label="Entries">{{ form.entries }}</td>
-            <td data-label="Status">
+            <td :data-label="t('entryForms.entries')">{{ form.entries }}</td>
+            <td :data-label="t('entryForms.status')">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
                 {{ form.isActive ? t('entryForms.open') : t('entryForms.closed') }}
               </span>

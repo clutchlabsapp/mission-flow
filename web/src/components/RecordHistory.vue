@@ -106,11 +106,11 @@ watch(page, load)
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td data-label="When" class="muted">{{ when(entry.changedAt) }}</td>
-            <td data-label="What">{{ describe(entry) }}</td>
-            <td data-label="From" class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
-            <td data-label="To">{{ entry.newLabel ?? display(entry.newValue) }}</td>
-            <td data-label="By" class="muted">
+            <td :data-label="t('recordHistory.when')" class="muted">{{ when(entry.changedAt) }}</td>
+            <td :data-label="t('recordHistory.what')">{{ describe(entry) }}</td>
+            <td :data-label="t('recordHistory.from')" class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
+            <td :data-label="t('recordHistory.to')">{{ entry.newLabel ?? display(entry.newValue) }}</td>
+            <td :data-label="t('recordHistory.by')" class="muted">
               {{ entry.actorName ?? '—' }}
               <div v-if="entry.viaPlugin" class="small">{{ t('recordHistory.viaThePlugin', { viaPlugin: entry.viaPlugin }) }}</div>
             </td>

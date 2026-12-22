@@ -90,7 +90,7 @@ onMounted(load)
               <span v-if="view.isDefault" class="badge rounded-pill bg-body-secondary text-body-secondary" style="margin-left: 6px">{{ t('viewList.default') }}</span>
               <div v-if="view.description" class="muted">{{ view.description }}</div>
             </td>
-            <td data-label="What it is" class="muted">{{ describe(view) }}</td>
+            <td :data-label="t('viewList.whatItIs')" class="muted">{{ describe(view) }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
                 <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">{{ t('viewList.edit') }}</router-link>

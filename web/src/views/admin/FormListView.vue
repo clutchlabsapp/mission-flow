@@ -65,9 +65,9 @@ onMounted(load)
         <tbody>
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/admin/forms/${form.id}`">{{ form.name }}</router-link></td>
-            <td data-label="Entries"><router-link :to="`/entries/${form.id}`">{{ form.entries }}</router-link></td>
-            <td data-label="Link"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
-            <td data-label="Status">
+            <td :data-label="t('formList.entries')"><router-link :to="`/entries/${form.id}`">{{ form.entries }}</router-link></td>
+            <td :data-label="t('formList.link')"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
+            <td :data-label="t('formList.status')">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
                 {{ form.isActive ? t('formList.open') : t('formList.closed') }}
               </span>

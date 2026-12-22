@@ -160,8 +160,8 @@ const shownNote = computed(() => {
     : props.result.page.records.length
   const total = props.result.page.total
   return shownCount < total
-    ? `* ${label} sorts only the ${shownCount} records shown here, not all ${total}.`
-    : `* ${label} is sorted on this page; all ${total} records are shown, so the order is complete.`
+    ? t('viewTable.sortsOnlyTheShown', { label, shown: shownCount, total })
+    : t('viewTable.isSortedOnThis', { label, total })
 })
 
 function recordLink(id: string): string {
@@ -296,7 +296,7 @@ function recordLink(id: string): string {
               </router-link>
               <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
             </td>
-            <td v-if="!isForm" class="muted" data-label="Owner">{{ record.ownerName ?? '—' }}</td>
+            <td v-if="!isForm" class="muted" :data-label="t('viewTable.owner')">{{ record.ownerName ?? '—' }}</td>
           </tr>
         </tbody>
         <tfoot v-if="result.summary && footFunctions.length" class="view-foot">

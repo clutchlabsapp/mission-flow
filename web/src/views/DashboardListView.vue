@@ -55,8 +55,8 @@ onMounted(load)
               <router-link :to="`/dashboards/${dashboard.id}`">{{ dashboard.name }}</router-link>
               <div v-if="dashboard.description" class="muted">{{ dashboard.description }}</div>
             </td>
-            <td data-label="Tiles">{{ dashboard.tiles.length }}</td>
-            <td data-label="Shared with" class="muted">
+            <td :data-label="t('dashboardList.tiles')">{{ dashboard.tiles.length }}</td>
+            <td :data-label="t('dashboardList.sharedWith')" class="muted">
               {{ dashboard.visibility === 'private' ? t('dashboardList.onlyMe')
                 : dashboard.visibility === 'shared' ? t('dashboardList.everyone') : t('dashboardList.chosenProfiles') }}
             </td>

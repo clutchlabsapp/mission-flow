@@ -136,15 +136,15 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td data-label="Record">
+            <td :data-label="t('recycleBin.record')">
               {{ entry.nameHidden ? t('recycleBin.aRecordYouCant') : entry.name || t('recycleBin.noName') }}
               <div v-if="entry.alsoDeleted" class="muted shared-note">
                 {{ t('recycleBin.withRelatedRecords', { count: entry.alsoDeleted }) }}
               </div>
             </td>
-            <td data-label="Object" class="muted">{{ entry.objectLabel }}</td>
-            <td data-label="Deleted" class="muted">{{ when(entry.deletedAt) }}</td>
-            <td data-label="By" class="muted">{{ entry.deletedByName ?? '—' }}</td>
+            <td :data-label="t('recycleBin.object')" class="muted">{{ entry.objectLabel }}</td>
+            <td :data-label="t('recycleBin.deleted')" class="muted">{{ when(entry.deletedAt) }}</td>
+            <td :data-label="t('recycleBin.by')" class="muted">{{ entry.deletedByName ?? '—' }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
                 <button class="btn btn-outline-secondary" :disabled="busy === entry.id" @click="restore(entry)">{{ t('recycleBin.restore') }}</button>

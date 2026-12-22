@@ -124,9 +124,9 @@ function size(bytes: number) {
           <thead><tr><th>{{ t('computer.backup') }}</th><th>{{ t('computer.taken') }}</th><th>{{ t('computer.size') }}</th></tr></thead>
           <tbody>
             <tr v-for="b in backups.backups.slice(0, 10)" :key="b.name">
-              <td data-label="Backup">{{ b.name }}</td>
-              <td data-label="Taken">{{ when(b.taken) }}</td>
-              <td data-label="Size">{{ size(b.size) }}</td>
+              <td :data-label="t('computer.backup')">{{ b.name }}</td>
+              <td :data-label="t('computer.taken')">{{ when(b.taken) }}</td>
+              <td :data-label="t('computer.size')">{{ size(b.size) }}</td>
             </tr>
           </tbody>
         </table>

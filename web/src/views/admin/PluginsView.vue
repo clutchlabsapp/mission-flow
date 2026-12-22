@@ -180,7 +180,7 @@ async function setEnabled(p: Installed, on: boolean) {
   if (!result) return
   const needsKeys = on && p.manifest.connections?.length
   notice.value = on
-    ? t('plugins.turnedOn', { name: p.name, Connections: needsKeys ? ' If you haven\'t yet, save its keys under Connections.' : '' })
+    ? t('plugins.turnedOn', { name: p.name, Connections: needsKeys ? t('plugins.saveItsKeysUnder') : '' })
     : t('plugins.turnedOffItsRecords', { name: p.name })
   await load()
 }
