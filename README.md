@@ -134,7 +134,7 @@ headings is **Summarize by**, never "Group by".
 | [Integrations](docs/integrations/README.md) | The event feed, API tokens, connecting Windmill, n8n or Power Automate |
 | [Architecture](docs/development/architecture.md) | How the metadata engine works inside |
 | [Reading the code](docs/development/reading-the-code.md) | A map of the code for developers |
-| [How it came to be built this way](docs/development/history.md) | The design choices, and why we made them |
+| [Why MissionFlow is built this way](docs/development/history.md) | The main design choices and the reasons for them |
 
 Start at the [documentation index](docs/README.md).
 
