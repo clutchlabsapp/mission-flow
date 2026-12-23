@@ -20,7 +20,6 @@ Failures people actually hit, and what fixes each one.
 | Server stops with "These fields are encrypted" | Encrypted fields exist and `ENCRYPTION_KEY` isn't set | Set it to the key they were encrypted with. See [Encrypted fields](../admin/fields.md#the-key) |
 | Server stops with "ENCRYPTION_KEY is not the key…" | A different key from the one the fields were encrypted with | Set the original key. To change keys, follow [Changing the key](../admin/fields.md#changing-the-key) |
 | `rekey` stops with "can't be read" | A stored value isn't what MissionFlow saved, such as one damaged on disk or edited by hand. Nothing was changed | Leave `ENCRYPTION_KEY_PREVIOUS` set, fix or restore the row the message names, then run `rekey` again |
-| `go test` can't find `examples/plugins/events` or `mcp` | Those sample plugins are in their own repositories | Run `git submodule update --init` |
 | Server stops with "ENCRYPTION_KEY is … characters; it must be at least 32" | The key is too short | Make one with `go run . generate-key` (in `server/`) |
 
 ### Starting over

@@ -167,7 +167,6 @@ purpose, because the feed deletes old events and they don't.
 ## Tests
 
 ```bash
-git submodule update --init   # once, for two sample plugins the tests use
 cd server && go test ./...
 ```
 

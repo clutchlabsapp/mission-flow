@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,10 +15,11 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// installSample installs one of the plugins in examples/plugins.
-func installSample(t *testing.T, a *App, folder string) {
+// installDesk installs the plugin in testdata/desk, whose endpoints are off
+// until a test turns them on.
+func installDesk(t *testing.T, a *App) {
 	t.Helper()
-	release, err := plugins.ReadRelease(os.DirFS("../../../examples/plugins/"+folder), "https://example.com/"+folder)
+	release, err := plugins.ReadRelease(os.DirFS("testdata/desk"), "https://example.com/desk")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,9 +66,9 @@ func endpointApp(t *testing.T) (*App, *auth.Context) {
 	return a, &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
 }
 
-func TestThePublicEventsPlugin(t *testing.T) {
+func TestAPublicEndpoint(t *testing.T) {
 	a, admin := endpointApp(t)
-	installSample(t, a, "events")
+	installDesk(t, a)
 	soon := time.Now().AddDate(0, 0, 7).Format(time.DateOnly)
 	for _, body := range []string{
 		`{"data":{"name":"Gala","type":"event","status":"active","startDate":"` + soon + `","description":"internal"}}`,
@@ -78,11 +78,11 @@ func TestThePublicEventsPlugin(t *testing.T) {
 			t.Fatalf("create = %d %s", w.Code, w.Body)
 		}
 	}
-	const path = "/api/plugins/eventlist/upcoming"
+	const path = "/api/plugins/desk/upcoming"
 	if w := outside(t, a, "GET", path, ""); w.Code != http.StatusNotFound {
 		t.Errorf("before it is turned on = %d", w.Code)
 	}
-	const admins = "/api/admin/plugins/eventlist/endpoints"
+	const admins = "/api/admin/plugins/desk/endpoints"
 	if w := callAs(t, a, &auth.Context{UserID: adaID}, "PUT", admins+"/upcoming", `{"on":true,"access":"public"}`, nil); w.Code != http.StatusForbidden {
 		t.Errorf("turned on by someone else = %d", w.Code)
 	}
@@ -93,7 +93,7 @@ func TestThePublicEventsPlugin(t *testing.T) {
 		t.Fatalf("turn on = %d %s", w.Code, w.Body)
 	}
 	w := outside(t, a, "GET", path, "", "Origin", "https://www.example.org")
-	if w.Code != http.StatusOK || w.Body.String() != `{"events":[{"name":"Gala","startDate":"`+soon+`","endDate":null}]}` {
+	if w.Code != http.StatusOK || w.Body.String() != `{"events":[{"name":"Gala","startDate":"`+soon+`"}]}` {
 		t.Errorf("events = %d %s", w.Code, w.Body)
 	}
 	h := w.Header()
@@ -117,23 +117,23 @@ func TestThePublicEventsPlugin(t *testing.T) {
 	a.Plugins.FlushLogs()
 	var list endpointList
 	callAs(t, a, admin, "GET", admins, "", &list)
-	if len(list.Endpoints) != 1 || !list.Endpoints[0].On || !strings.HasSuffix(list.Endpoints[0].URL, path) || len(list.Calls) != 2 {
+	if len(list.Endpoints) != 3 || !list.Endpoints[0].On || !strings.HasSuffix(list.Endpoints[0].URL, path) || len(list.Calls) != 2 {
 		t.Errorf("list = %+v", list)
 	}
-	callAs(t, a, admin, "PUT", "/api/admin/plugins/eventlist/enabled", `{"enabled":false}`, nil)
+	callAs(t, a, admin, "PUT", "/api/admin/plugins/desk/enabled", `{"enabled":false}`, nil)
 	if w := outside(t, a, "GET", path, ""); w.Code != http.StatusNotFound {
 		t.Errorf("with the plugin off = %d", w.Code)
 	}
 }
 
-func TestTheMCPPlugin(t *testing.T) {
+func TestEndpointsThatNeedAToken(t *testing.T) {
 	a, admin := endpointApp(t)
-	installSample(t, a, "mcp")
-	const path = "/api/plugins/mcp/"
-	for _, body := range []string{"read", "write"} {
-		input := `{"on":true,"access":"token","write":` + map[string]string{"read": "false", "write": "true"}[body] + `}`
-		if w := callAs(t, a, admin, "PUT", "/api/admin/plugins/mcp/endpoints/"+body, input, nil); w.Code != http.StatusOK {
-			t.Fatalf("turn on %s = %d %s", body, w.Code, w.Body)
+	installDesk(t, a)
+	const path = "/api/plugins/desk/"
+	for id, write := range map[string]string{"read": "false", "write": "true"} {
+		input := `{"on":true,"access":"token","write":` + write + `}`
+		if w := callAs(t, a, admin, "PUT", "/api/admin/plugins/desk/endpoints/"+id, input, nil); w.Code != http.StatusOK {
+			t.Fatalf("turn on %s = %d %s", id, w.Code, w.Body)
 		}
 	}
 	var person struct {
@@ -159,57 +159,39 @@ func TestTheMCPPlugin(t *testing.T) {
 	if w := outside(t, a, "POST", path+"read", strings.Repeat("a", 300<<10), "Authorization", token); w.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("a large body = %d", w.Code)
 	}
-	if w := outside(t, a, "POST", path+"read", `{"jsonrpc":"2.0","method":"notifications/initialized"}`, "Authorization", token); w.Code != http.StatusAccepted || w.Body.Len() != 0 {
-		t.Errorf("a notification = %d %s", w.Code, w.Body)
+	if w := outside(t, a, "POST", path+"read", "{}", "Authorization", token); w.Code != http.StatusAccepted || w.Body.Len() != 0 {
+		t.Errorf("an answer with no body = %d %s", w.Code, w.Body)
 	}
 
-	type answer struct {
-		Result struct {
-			Tools   []struct{ Name string }
-			Content []struct{ Text string }
-			IsError bool
-		}
-		Error *struct{ Message string }
-	}
-	call := func(endpoint, method, params string) answer {
+	call := func(endpoint, body string) string {
 		t.Helper()
-		w := outside(t, a, "POST", path+endpoint, `{"jsonrpc":"2.0","id":1,"method":"`+method+`","params":`+params+`}`, "Authorization", token)
-		var out answer
-		if err := json.Unmarshal(w.Body.Bytes(), &out); w.Code != http.StatusOK || err != nil {
-			t.Fatalf("%s = %d %s", method, w.Code, w.Body)
+		w := outside(t, a, "POST", path+endpoint, body, "Authorization", token)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s %s = %d %s", endpoint, body, w.Code, w.Body)
 		}
-		return out
+		return w.Body.String()
 	}
-	if n := len(call("read", "tools/list", "{}").Result.Tools); n != 3 {
-		t.Errorf("read has %d tools", n)
-	}
-	if n := len(call("write", "tools/list", "{}").Result.Tools); n != 5 {
-		t.Errorf("write has %d tools", n)
-	}
+	const refused = `{"isError":true`
 	// Ada's profile reads people and nothing else.
-	found := call("read", "tools/call", `{"name":"find_person","arguments":{"search":"Hopper"}}`)
-	if found.Result.IsError || !strings.Contains(found.Result.Content[0].Text, person.ID) {
-		t.Errorf("find_person = %+v", found)
+	if got := call("read", `{"search":"Hopper"}`); got != `{"ids":["`+person.ID+`"]}` {
+		t.Errorf("find a person = %s", got)
 	}
-	add := `{"name":"add_task","arguments":{"subject":"Call Grace","person":"` + person.ID + `","dueDate":"2027-01-15"}}`
-	if out := call("read", "tools/call", add); out.Error == nil {
-		t.Errorf("add_task at the read address = %+v", out)
-	}
-	if out := call("write", "tools/call", add); !out.Result.IsError {
-		t.Errorf("add_task without access = %+v", out)
+	add := `{"task":{"subject":"Call Grace","person":"` + person.ID + `","dueDate":"2027-01-15"}}`
+	if got := call("write", add); got != refused+`,"message":"This plugin may not use task"}` {
+		t.Errorf("add a task without access = %s", got)
 	}
 	if _, err := a.DB.Write.Exec(`UPDATE users SET is_admin = $1`, true); err != nil {
 		t.Fatal(err)
 	}
-	if out := call("write", "tools/call", add); out.Result.IsError || out.Error != nil {
-		t.Errorf("add_task = %+v", out)
+	// Now Ada may add tasks, but the read address still may not.
+	if got := call("read", add); got != refused+`,"message":"This plugin may not use records.create"}` {
+		t.Errorf("add a task at the read address = %s", got)
 	}
-	note := `{"name":"add_note","arguments":{"person":"` + person.ID + `","subject":"Met","note":"Wants to help","date":"2026-12-01"}}`
-	if out := call("write", "tools/call", note); out.Result.IsError || out.Error != nil {
-		t.Errorf("add_note = %+v", out)
+	if got := call("write", add); strings.HasPrefix(got, refused) {
+		t.Errorf("add a task = %s", got)
 	}
 	var via string
-	if err := a.DB.Read.QueryRow(`SELECT via_plugin FROM events ORDER BY id DESC LIMIT 1`).Scan(&via); err != nil || via != "mcp" {
+	if err := a.DB.Read.QueryRow(`SELECT via_plugin FROM events ORDER BY id DESC LIMIT 1`).Scan(&via); err != nil || via != "desk" {
 		t.Errorf("the change is marked %q, %v", via, err)
 	}
 }

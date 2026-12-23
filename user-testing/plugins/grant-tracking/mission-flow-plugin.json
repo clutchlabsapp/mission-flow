@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "grants",
+  "name": "Grant Tracking",
+  "version": "1.0.0",
+  "description": "A small plugin for the user tests: funders, their grants, and a screen of them.",
+  "author": "MissionFlow",
+  "setup": { "objects": ["objects/funder.json", "objects/grant.json"] },
+  "logic": { "entry": "logic/index.ts" },
+  "screens": [{ "id": "overview", "title": "Grants by funder", "audience": "everyone" }]
+}

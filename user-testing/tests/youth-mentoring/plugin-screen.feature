@@ -1,5 +1,5 @@
 Feature: An administrator turns on a plugin, and staff use its screen
-  The Grant Tracking sample plugin brings its own records and a screen. Only
+  The Grant Tracking plugin brings its own records and a screen. Only
   profiles the administrator chooses can open it.
 
   Scenario: Program staff use the plugin's screen, and it goes when the plugin does

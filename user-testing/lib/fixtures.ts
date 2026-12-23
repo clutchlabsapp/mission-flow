@@ -10,9 +10,9 @@ import { NAMES, SECOND, readIn } from './language.ts'
 import { MODELS, type Model } from './models.ts'
 import { Notes } from './notes.ts'
 import { type PartnerSite, startPartnerSite } from './partner-site.ts'
-import { PluginReleases } from './plugin-releases.ts'
+import { PluginReleases, TEST_PLUGIN } from './plugin-releases.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
-import { type Desktop, ROOT, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
+import { type Desktop, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
 import { type SquareStandIn, startSquare } from './square-stand-in.ts'
 import { visitor } from './ui/visitor.ts'
 
@@ -144,9 +144,9 @@ export const onlineTest = test.extend<{ own: Running }>({
   baseURL: async ({ own }, use) => use(own.baseURL),
 })
 
-/** On a server of its own with the grants sample plugin, turned off. */
+/** On a server of its own with the test plugin in plugins/, turned off. */
 export const pluginTest = test.extend<{ own: Running }>({
-  own: async ({}, use, info) => ownServer('plugin', info, use, { plugin: join(ROOT, 'examples/plugins/grants') }),
+  own: async ({}, use, info) => ownServer('plugin', info, use, { plugin: TEST_PLUGIN }),
   baseURL: async ({ own }, use) => use(own.baseURL),
 })
 

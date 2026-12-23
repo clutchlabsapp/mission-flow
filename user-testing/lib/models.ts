@@ -6,7 +6,7 @@ import { PASSWORD as MENTORING, youthMentoring } from '../models/youth-mentoring
 import { ADMIN } from './server.ts'
 import type { ModelSpec } from './spec.ts'
 
-/** Objects MissionFlow comes with, and the grants sample plugin's. */
+/** Objects MissionFlow comes with, and the test plugin's. */
 const STANDARD = [
   { apiName: 'person', label: 'Person', plural: 'People' },
   { apiName: 'group', label: 'Group', plural: 'Groups' },

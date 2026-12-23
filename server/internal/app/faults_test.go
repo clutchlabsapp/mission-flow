@@ -156,7 +156,7 @@ func replay(t *testing.T, a *App, r *http.Request, handler func(a *App) http.Han
 		got, _ := send(a.onDatabase(d, log), r, body)
 		said := got.Body.String()
 		outcome := dbtest.Outcome{
-			// An MCP tool's failure is a result that says so.
+			// A plugin's endpoint may answer that its own work failed.
 			Failed: got.Code >= 400 || strings.Contains(said, `"isError":true`),
 			Partly: strings.Contains(said, "Your entry was saved, but"),
 			Noted: slices.ContainsFunc(mayLog, func(message string) bool {

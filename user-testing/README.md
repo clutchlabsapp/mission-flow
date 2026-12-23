@@ -11,8 +11,8 @@ own, `server/cmd/usertesting`, which is never shipped:
 
 - **First sign-in** runs the desktop app without its window, because the
   welcome and *This computer* screens exist only there.
-- **The plugin screen** starts with the sample from `examples/plugins/grants`
-  already installed, because people install plugins from public git addresses,
+- **The plugin screen** starts with the small test plugin in
+  `plugins/grant-tracking` already installed, because people install plugins from public git addresses,
   which a test shouldn't depend on.
 - **The plugin update** runs the server with every plugin address leading to a
   folder of releases on the same machine (`server/cmd/usertesting/releases.go`),
@@ -235,5 +235,6 @@ changing the test.
 | `lib/people.ts` | Made-up people with messy real-world details |
 | `lib/ui/` | Steps people take in the app: signing in, filling record pages |
 | `lib/admin/` | Setup screens an admin uses: objects, profiles, forms… |
+| `plugins/grant-tracking/` | The plugin the plugin tests install |
 | `models/<model>/` | One organization: its spec, starter data, everyday work and generator |
 | `.runs/`, `.snapshots/` | Databases made by runs (not committed) |

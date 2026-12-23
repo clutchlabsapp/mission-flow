@@ -14,7 +14,7 @@ export const HERE = join(ROOT, 'user-testing')
 /** The built program and web app; `npm run build:app` makes both. */
 export const APP = process.env.MF_BIN ?? join(ROOT, 'bin/mission-flow')
 /** A program only these tests use (server/cmd/usertesting): it runs the
- *  desktop app without its window, and puts a sample plugin in place. */
+ *  desktop app without its window, and puts the test plugin in place. */
 export const TESTING = process.env.MF_TESTING_BIN ?? join(ROOT, 'bin/user-testing')
 export const WEB_ROOT = process.env.MF_WEB_ROOT ?? join(ROOT, 'web/dist')
 /** Databases of runs in progress, and the copies tests start from. */
