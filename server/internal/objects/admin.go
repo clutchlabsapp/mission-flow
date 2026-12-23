@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -49,28 +50,23 @@ type Definition struct {
 
 // List is every object, inactive ones too, with its live record count.
 func (a Admin) List(ctx context.Context) ([]Summary, error) {
-	rows, err := a.DB.Read.QueryContext(ctx, `SELECT o.schema, o.is_active,
+	return db.List(ctx, a.DB.Read, scanSummary, `SELECT o.schema, o.is_active,
 		(SELECT COUNT(*) FROM records r WHERE r.object_api_name = o.api_name AND r.deleted_at IS NULL)
 		FROM object_definitions o ORDER BY o.api_name`)
-	if err != nil {
-		return nil, err
+}
+
+func scanSummary(scan db.Scan) (Summary, error) {
+	var raw []byte
+	var row Summary
+	var schema meta.ObjectSchema
+	if err := scan(&raw, &row.IsActive, &row.RecordCount); err != nil {
+		return row, err
 	}
-	defer rows.Close()
-	list := []Summary{}
-	for rows.Next() {
-		var raw []byte
-		var row Summary
-		var schema meta.ObjectSchema
-		if err := rows.Scan(&raw, &row.IsActive, &row.RecordCount); err != nil {
-			return nil, err
-		}
-		if err := json.Unmarshal(raw, &schema); err != nil {
-			return nil, err
-		}
-		row.APIName, row.Label, row.LabelPlural, row.FieldCount = schema.APIName, schema.Label, schema.LabelPlural, len(schema.Fields)
-		list = append(list, row)
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		return row, err
 	}
-	return list, rows.Err()
+	row.APIName, row.Label, row.LabelPlural, row.FieldCount = schema.APIName, schema.Label, schema.LabelPlural, len(schema.Fields)
+	return row, nil
 }
 
 // Find is an object's definition, or a 404.
@@ -436,34 +432,18 @@ func (a Admin) erase(ctx context.Context, apiName string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	rows, err := a.DB.Read.QueryContext(ctx, `SELECT schema FROM object_definitions WHERE api_name <> $1`, apiName)
+	others, err := db.List(ctx, a.DB.Read, db.ScanJSON[meta.ObjectSchema],
+		`SELECT schema FROM object_definitions WHERE api_name <> $1`, apiName)
 	if err != nil {
 		return 0, err
 	}
 	var dependents []string
-	var others []meta.ObjectSchema
-	for rows.Next() {
-		var raw []byte
-		var other meta.ObjectSchema
-		if err := rows.Scan(&raw); err != nil {
-			rows.Close()
-			return 0, err
+	for _, other := range others {
+		if slices.ContainsFunc(other.ReferenceFields(), func(field meta.FieldDef) bool {
+			return field.ReferenceTo != nil && *field.ReferenceTo == apiName
+		}) {
+			dependents = append(dependents, other.Label)
 		}
-		if err := json.Unmarshal(raw, &other); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		others = append(others, other)
-		for _, field := range other.ReferenceFields() {
-			if field.ReferenceTo != nil && *field.ReferenceTo == apiName {
-				dependents = append(dependents, other.Label)
-				break
-			}
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, err
 	}
 	if len(dependents) > 0 {
 		return 0, api.Fail(http.StatusConflict, strings.Join(dependents, ", ")+" still reference this object")

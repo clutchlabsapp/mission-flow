@@ -217,13 +217,7 @@ func (e Encryption) each(ctx context.Context, query sqlq.Frag, uuidIDs bool, upd
 }
 
 func (e Encryption) batch(ctx context.Context, query sqlq.Frag, uuidIDs bool) ([]storedRow, error) {
-	rows, err := query.Query(ctx, e.DB)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var all []storedRow
-	for rows.Next() {
+	return sqlq.List(ctx, e.DB, func(scan db.Scan) (storedRow, error) {
 		var (
 			uuid   db.NullID
 			number int64
@@ -233,8 +227,8 @@ func (e Encryption) batch(ctx context.Context, query sqlq.Frag, uuidIDs bool) ([
 		if uuidIDs {
 			target = &uuid
 		}
-		if err := rows.Scan(target, &a, &b); err != nil {
-			return nil, err
+		if err := scan(target, &a, &b); err != nil {
+			return storedRow{}, err
 		}
 		r := storedRow{id: number, b: b}
 		if uuidIDs {
@@ -244,10 +238,9 @@ func (e Encryption) batch(ctx context.Context, query sqlq.Frag, uuidIDs bool) ([
 		// them under a key about to be thrown away.
 		if len(a) > 0 {
 			if err := json.Unmarshal(a, &r.a); err != nil {
-				return nil, fmt.Errorf("the stored values of %v can't be read: %w", r.id, err)
+				return r, fmt.Errorf("the stored values of %v can't be read: %w", r.id, err)
 			}
 		}
-		all = append(all, r)
-	}
-	return all, rows.Err()
+		return r, nil
+	}, query)
 }

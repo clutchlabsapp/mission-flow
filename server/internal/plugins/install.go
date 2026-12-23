@@ -2,7 +2,6 @@ package plugins
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -89,7 +88,7 @@ type Installer struct {
 const pluginColumns = `id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active,
 	is_enabled, installed_by, created_at, updated_at, shipped`
 
-func (i Installer) scan(scan func(...any) error) (Installed, error) {
+func (i Installer) scan(scan db.Scan) (Installed, error) {
 	var (
 		p                 Installed
 		id, installedBy   db.NullID
@@ -123,29 +122,12 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 
 // List is every plugin installed, removed ones too, by name.
 func (i Installer) List(ctx context.Context) ([]Installed, error) {
-	rows, err := i.DB.Read.QueryContext(ctx, `SELECT `+pluginColumns+` FROM plugins ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Installed{}
-	for rows.Next() {
-		p, err := i.scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, p)
-	}
-	return list, rows.Err()
+	return db.List(ctx, i.DB.Read, i.scan, `SELECT `+pluginColumns+` FROM plugins ORDER BY name`)
 }
 
 // Find is an installed plugin by its id, or nil.
 func (i Installer) Find(ctx context.Context, pluginID string) (*Installed, error) {
-	p, err := i.scan(i.DB.Read.QueryRowContext(ctx, `SELECT `+pluginColumns+` FROM plugins WHERE plugin_id = $1`, pluginID).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return &p, err
+	return db.One(ctx, i.DB.Read, i.scan, `SELECT `+pluginColumns+` FROM plugins WHERE plugin_id = $1`, pluginID)
 }
 
 // Plan checks a release against this organization: its objects must be
@@ -420,26 +402,8 @@ func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Ins
 	if erase {
 		query, args = `SELECT schema FROM object_definitions`, nil
 	}
-	rows, err := i.DB.Read.QueryContext(ctx, query, args...)
+	others, err := db.List(ctx, i.DB.Read, db.ScanJSON[meta.ObjectSchema], query, args...)
 	if err != nil {
-		return *p, 0, err
-	}
-	var others []meta.ObjectSchema
-	for rows.Next() {
-		var raw []byte
-		var schema meta.ObjectSchema
-		if err := rows.Scan(&raw); err != nil {
-			rows.Close()
-			return *p, 0, err
-		}
-		if err := json.Unmarshal(raw, &schema); err != nil {
-			rows.Close()
-			return *p, 0, err
-		}
-		others = append(others, schema)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return *p, 0, err
 	}
 	for _, schema := range others {
