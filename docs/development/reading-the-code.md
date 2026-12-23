@@ -1,8 +1,8 @@
 # Reading the code
 
 A map for developers: which way calls go, where things connect, and what to
-know before changing them. [Architecture](architecture.md) covers why it is
-built this way.
+know before changing them. [Architecture](architecture.md) covers how it
+works, and [How it came to be built this way](history.md) covers why.
 
 ## Where to start
 
