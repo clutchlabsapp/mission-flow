@@ -73,10 +73,10 @@ func (a Admin) renameField(ctx context.Context, object, from, to string) error {
 		return err
 	}
 	if formula.ReadsAsWord(to) {
-		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' means something else in a formula, so it can't name a field", to))
+		return api.BadRequest("'%s' means something else in a formula, so it can't name a field", to)
 	}
 	if to == from {
-		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' already has that name", field.Label))
+		return api.BadRequest("'%s' already has that name", field.Label)
 	}
 	if _, taken := found.Schema.Field(to); taken {
 		return api.Fail(http.StatusConflict, fmt.Sprintf("This object already has a field named '%s'", to))

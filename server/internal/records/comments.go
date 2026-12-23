@@ -3,7 +3,6 @@ package records
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"regexp"
 	"sort"
@@ -138,7 +137,7 @@ func (s *Service) postComment(ctx context.Context, schema meta.ObjectSchema, rec
 		return Comment{}, api.Fail(http.StatusBadRequest, "A comment needs some text")
 	}
 	if utf8.RuneCountInString(body) > MaxCommentLength {
-		return Comment{}, api.Fail(http.StatusBadRequest, fmt.Sprintf("Comments are limited to %d characters", MaxCommentLength))
+		return Comment{}, api.BadRequest("Comments are limited to %d characters", MaxCommentLength)
 	}
 	mentions := Mentions(body)
 	for _, mention := range mentions {

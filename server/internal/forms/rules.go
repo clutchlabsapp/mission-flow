@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -69,7 +70,7 @@ func rowScope(questions []Question, q Question) scope {
 func checkExpr(what, source, self string, readable scope, later map[string]string) error {
 	expr, err := formula.Parse(source)
 	if err != nil {
-		return fail("%s: %s", what, err.Error())
+		return api.BadRequest("%s: %s", what, err.Error())
 	}
 	names := make([]string, 0)
 	for name := range formula.Identifiers(expr) {
@@ -79,12 +80,12 @@ func checkExpr(what, source, self string, readable scope, later map[string]strin
 	for _, name := range names {
 		switch {
 		case name == self || strings.HasPrefix(name, self+"."):
-			return fail("%s cannot read its own answer", what)
+			return api.BadRequest("%s cannot read its own answer", what)
 		case later[name] != "":
-			return fail("%s reads '%s', which is worked out after it; move '%s' above it", what, later[name], later[name])
+			return api.BadRequest("%s reads '%s', which is worked out after it; move '%s' above it", what, later[name], later[name])
 		default:
 			if _, ok := readable[name]; !ok {
-				return fail("%s reads '%s', which it cannot see", what, name)
+				return api.BadRequest("%s reads '%s', which it cannot see", what, name)
 			}
 		}
 	}
@@ -95,7 +96,7 @@ func checkExpr(what, source, self string, readable scope, later map[string]strin
 		}
 	}
 	if _, err := formula.EvaluateExpr(expr, formula.Context{Fields: fields}); err != nil {
-		return fail("%s: %s", what, err.Error())
+		return api.BadRequest("%s: %s", what, err.Error())
 	}
 	return nil
 }

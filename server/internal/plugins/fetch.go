@@ -80,7 +80,7 @@ func RepositoryURL(raw string) (string, error) {
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || strings.Trim(u.Path, "/") == "" {
-		return "", fail("Enter the plugin's https repository address, such as github.com/owner/repo")
+		return "", api.BadRequest("Enter the plugin's https repository address, such as github.com/owner/repo")
 	}
 	u.RawQuery, u.Fragment = "", ""
 	return strings.TrimSuffix(u.String(), "/"), nil
@@ -134,7 +134,7 @@ func releaseVersion(tag string) string {
 func Fetch(ctx context.Context, repoURL, tag, token string) (Release, error) {
 	release := Release{URL: repoURL, Tag: tag}
 	if !semver.IsValid(releaseVersion(tag)) {
-		return release, fail("'%s' is not a release tag, such as v1.2.0", tag)
+		return release, api.BadRequest("'%s' is not a release tag, such as v1.2.0", tag)
 	}
 	ctx, cancel := context.WithTimeout(ctx, fetchTimeout)
 	defer cancel()
@@ -172,10 +172,10 @@ func read(repo *git.Repository, release Release) (Release, error) {
 		return release, err
 	}
 	if v := release.Manifest.Version; releaseVersion(v) != releaseVersion(tag) {
-		return release, fail("The release is tagged %s but its manifest says version %s", tag, v)
+		return release, api.BadRequest("The release is tagged %s but its manifest says version %s", tag, v)
 	}
 	if len(release.Manifest.Setup.Objects) > maxFiles {
-		return release, fail("The plugin lists more than %d files", maxFiles)
+		return release, api.BadRequest("The plugin lists more than %d files", maxFiles)
 	}
 	release.Files = map[string][]byte{}
 	for _, file := range release.Manifest.Setup.Objects {
@@ -203,7 +203,7 @@ func read(repo *git.Repository, release Release) (Release, error) {
 func readCode(tree *object.Tree, folder string) (map[string][]byte, error) {
 	sub, err := tree.Tree(folder)
 	if err != nil {
-		return nil, fail("The release has no folder %s", folder)
+		return nil, api.BadRequest("The release has no folder %s", folder)
 	}
 	files := map[string][]byte{}
 	total := 0
@@ -213,14 +213,14 @@ func readCode(tree *object.Tree, folder string) (map[string][]byte, error) {
 		}
 		name := path.Join(folder, f.Name)
 		if len(files) == maxFiles {
-			return fail("%s holds more than %d code files", folder, maxFiles)
+			return api.BadRequest("%s holds more than %d code files", folder, maxFiles)
 		}
 		data, err := readFile(tree, name)
 		if err != nil {
 			return err
 		}
 		if total += len(data); total > maxCodeSize {
-			return fail("The code in %s is larger than %d MB", folder, maxCodeSize>>20)
+			return api.BadRequest("The code in %s is larger than %d MB", folder, maxCodeSize>>20)
 		}
 		files[name] = data
 		return nil
@@ -236,7 +236,7 @@ func readCode(tree *object.Tree, folder string) (map[string][]byte, error) {
 func tagCommit(repo *git.Repository, tag string) (*object.Commit, error) {
 	ref, err := repo.Reference(plumbing.NewTagReferenceName(tag), true)
 	if err != nil {
-		return nil, fail("The repository has no release %s", tag)
+		return nil, api.BadRequest("The repository has no release %s", tag)
 	}
 	hash := ref.Hash()
 	if annotated, err := repo.TagObject(hash); err == nil {
@@ -251,20 +251,20 @@ func tagCommit(repo *git.Repository, tag string) (*object.Commit, error) {
 
 // damaged is a release whose repository was downloaded but can't be read.
 func damaged(what string, err error) error {
-	return fail("The repository's copy of %s can't be read: %v", what, err)
+	return api.BadRequest("The repository's copy of %s can't be read: %v", what, err)
 }
 
 // readFile reads one file from a release, refusing a missing or large one.
 func readFile(tree *object.Tree, name string) ([]byte, error) {
 	file, err := tree.File(name)
 	if errors.Is(err, object.ErrFileNotFound) {
-		return nil, fail("The release has no %s", name)
+		return nil, api.BadRequest("The release has no %s", name)
 	}
 	if err != nil {
 		return nil, damaged(name, err)
 	}
 	if file.Size > maxFileSize {
-		return nil, fail("%s is larger than %d KB", name, maxFileSize>>10)
+		return nil, api.BadRequest("%s is larger than %d KB", name, maxFileSize>>10)
 	}
 	reader, err := file.Reader()
 	if err != nil {
@@ -280,17 +280,17 @@ func unreachable(err error) error {
 	switch {
 	case errors.Is(err, transport.ErrRepositoryNotFound), errors.Is(err, transport.ErrAuthenticationRequired),
 		errors.Is(err, transport.ErrAuthorizationFailed):
-		return fail("The repository was not found. If it is private, add a token that can read it")
+		return api.BadRequest("The repository was not found. If it is private, add a token that can read it")
 	case errors.Is(err, plumbing.ErrReferenceNotFound), errors.Is(err, git.NoMatchingRefSpecError{}):
-		return fail("The repository has no such release")
+		return api.BadRequest("The repository has no such release")
 	case errors.Is(err, context.DeadlineExceeded):
-		return fail("The repository took too long to answer")
+		return api.BadRequest("The repository took too long to answer")
 	case errors.Is(err, netguard.ErrNotPublic):
-		return fail("The repository is not on the public internet, so plugins can't be installed from it")
+		return api.BadRequest("The repository is not on the public internet, so plugins can't be installed from it")
 	case errors.Is(err, netguard.ErrTooLarge):
-		return fail("The release is larger than %d MB, which is the most a plugin may download", MaxDownload>>20)
+		return api.BadRequest("The release is larger than %d MB, which is the most a plugin may download", MaxDownload>>20)
 	}
-	return fail("The repository could not be read: %v", err)
+	return api.BadRequest("The repository could not be read: %v", err)
 }
 
 // Source is where releases come from: git repositories, or a stand-in in

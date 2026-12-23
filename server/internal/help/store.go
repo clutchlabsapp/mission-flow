@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -112,18 +111,14 @@ func BySlug(ctx context.Context, d *db.DB, slug string) (*Page, error) {
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:[-/][a-z0-9]+)*$`)
 
-func fail(format string, args ...any) error {
-	return api.Fail(http.StatusBadRequest, fmt.Sprintf(format, args...))
-}
-
 // check refuses a page that cannot be saved: no title, a bad or taken
 // address, or a parent that is missing or sits under the page itself.
 func check(ctx context.Context, d *db.DB, p Page) error {
 	if strings.TrimSpace(p.Title) == "" {
-		return fail("A page needs a title")
+		return api.BadRequest("A page needs a title")
 	}
 	if !slugPattern.MatchString(p.Slug) {
-		return fail("'%s' cannot be a page's address: use lowercase letters, numbers, dashes and slashes, such as volunteer-policy", p.Slug)
+		return api.BadRequest("'%s' cannot be a page's address: use lowercase letters, numbers, dashes and slashes, such as volunteer-policy", p.Slug)
 	}
 	var owner db.NullID
 	err := d.Read.QueryRowContext(ctx, `SELECT id FROM help_pages WHERE slug = $1`, p.Slug).Scan(&owner)
@@ -142,11 +137,11 @@ func check(ctx context.Context, d *db.DB, p Page) error {
 	}
 	for at := p.ParentID; at != nil; {
 		if *at == p.ID {
-			return fail("A page cannot sit under itself or one of its own pages")
+			return api.BadRequest("A page cannot sit under itself or one of its own pages")
 		}
 		i := slices.IndexFunc(pages, func(q Page) bool { return q.ID == *at })
 		if i < 0 {
-			return fail("The page it goes under no longer exists")
+			return api.BadRequest("The page it goes under no longer exists")
 		}
 		at = pages[i].ParentID
 	}

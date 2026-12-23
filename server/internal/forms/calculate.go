@@ -3,6 +3,7 @@ package forms
 import (
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -210,10 +211,10 @@ func checkCalculations(definition Definition) error {
 
 func checkCalculation(field meta.FieldDef, label string, readable scope, later map[string]string) error {
 	if field.Formula == nil || strings.TrimSpace(*field.Formula) == "" {
-		return fail("%s needs a formula", label)
+		return api.BadRequest("%s needs a formula", label)
 	}
 	if field.FormulaReturnType != nil && !CalculatedTypes[*field.FormulaReturnType] {
-		return fail("%s cannot give a %s answer", label, *field.FormulaReturnType)
+		return api.BadRequest("%s cannot give a %s answer", label, *field.FormulaReturnType)
 	}
 	return checkExpr(label, *field.Formula, field.APIName, readable, later)
 }

@@ -63,7 +63,7 @@ func (a *App) checkFormPayment(ctx context.Context, f forms.Form) error {
 			continue
 		}
 		if !slices.Contains(plugin.Currencies, p.Currency) {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("The %s plugin doesn't take %s", plugin.Name, p.Currency))
+			return api.BadRequest("The %s plugin doesn't take %s", plugin.Name, p.Currency)
 		}
 		return nil
 	}

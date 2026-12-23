@@ -6,7 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/evanw/esbuild/pkg/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+
+	esbuild "github.com/evanw/esbuild/pkg/api"
 )
 
 // KitModule is the import name of MissionFlow's plugin kit, the one module
@@ -62,58 +64,58 @@ var codeExtensions = []string{".ts", ".js", ".mjs", ".mts", ".json"}
 // and approved packages; anything else is refused by name.
 func Bundle(files map[string][]byte, entry string) (string, error) {
 	if _, ok := files[entry]; !ok {
-		return "", fail("The plugin has no %s", entry)
+		return "", api.BadRequest("The plugin has no %s", entry)
 	}
-	resolver := api.Plugin{Name: "mission-flow-plugin", Setup: func(build api.PluginBuild) {
-		build.OnResolve(api.OnResolveOptions{Filter: ".*"}, func(args api.OnResolveArgs) (api.OnResolveResult, error) {
-			if args.Kind == api.ResolveEntryPoint {
-				return api.OnResolveResult{Path: entry, Namespace: "plugin"}, nil
+	resolver := esbuild.Plugin{Name: "mission-flow-plugin", Setup: func(build esbuild.PluginBuild) {
+		build.OnResolve(esbuild.OnResolveOptions{Filter: ".*"}, func(args esbuild.OnResolveArgs) (esbuild.OnResolveResult, error) {
+			if args.Kind == esbuild.ResolveEntryPoint {
+				return esbuild.OnResolveResult{Path: entry, Namespace: "plugin"}, nil
 			}
 			if args.Path == KitModule {
-				return api.OnResolveResult{Path: KitModule, Namespace: "kit"}, nil
+				return esbuild.OnResolveResult{Path: KitModule, Namespace: "kit"}, nil
 			}
 			if _, ok := approvedPackages[args.Path]; ok {
-				return api.OnResolveResult{Path: args.Path, Namespace: "package"}, nil
+				return esbuild.OnResolveResult{Path: args.Path, Namespace: "package"}, nil
 			}
 			if !strings.HasPrefix(args.Path, "./") && !strings.HasPrefix(args.Path, "../") {
-				return api.OnResolveResult{}, fmt.Errorf("imports '%s', which plugins may not use; only %s and the plugin's own files can be imported", args.Path, KitModule)
+				return esbuild.OnResolveResult{}, fmt.Errorf("imports '%s', which plugins may not use; only %s and the plugin's own files can be imported", args.Path, KitModule)
 			}
 			if args.Namespace != "plugin" {
-				return api.OnResolveResult{}, fmt.Errorf("'%s' cannot be imported from here", args.Path)
+				return esbuild.OnResolveResult{}, fmt.Errorf("'%s' cannot be imported from here", args.Path)
 			}
 			joined := path.Join(path.Dir(args.Importer), args.Path)
 			if joined == ".." || strings.HasPrefix(joined, "../") {
-				return api.OnResolveResult{}, fmt.Errorf("'%s' is outside the plugin", args.Path)
+				return esbuild.OnResolveResult{}, fmt.Errorf("'%s' is outside the plugin", args.Path)
 			}
 			if found, ok := lookup(files, joined); ok {
-				return api.OnResolveResult{Path: found, Namespace: "plugin"}, nil
+				return esbuild.OnResolveResult{Path: found, Namespace: "plugin"}, nil
 			}
-			return api.OnResolveResult{}, fmt.Errorf("'%s' is not in the plugin", args.Path)
+			return esbuild.OnResolveResult{}, fmt.Errorf("'%s' is not in the plugin", args.Path)
 		})
-		build.OnLoad(api.OnLoadOptions{Filter: ".*", Namespace: "plugin"}, func(args api.OnLoadArgs) (api.OnLoadResult, error) {
+		build.OnLoad(esbuild.OnLoadOptions{Filter: ".*", Namespace: "plugin"}, func(args esbuild.OnLoadArgs) (esbuild.OnLoadResult, error) {
 			contents := string(files[args.Path])
-			return api.OnLoadResult{Contents: &contents, Loader: loader(args.Path), ResolveDir: path.Dir(args.Path)}, nil
+			return esbuild.OnLoadResult{Contents: &contents, Loader: loader(args.Path), ResolveDir: path.Dir(args.Path)}, nil
 		})
-		build.OnLoad(api.OnLoadOptions{Filter: ".*", Namespace: "kit"}, func(api.OnLoadArgs) (api.OnLoadResult, error) {
+		build.OnLoad(esbuild.OnLoadOptions{Filter: ".*", Namespace: "kit"}, func(esbuild.OnLoadArgs) (esbuild.OnLoadResult, error) {
 			contents := kit
-			return api.OnLoadResult{Contents: &contents, Loader: api.LoaderJS}, nil
+			return esbuild.OnLoadResult{Contents: &contents, Loader: esbuild.LoaderJS}, nil
 		})
-		build.OnLoad(api.OnLoadOptions{Filter: ".*", Namespace: "package"}, func(args api.OnLoadArgs) (api.OnLoadResult, error) {
+		build.OnLoad(esbuild.OnLoadOptions{Filter: ".*", Namespace: "package"}, func(args esbuild.OnLoadArgs) (esbuild.OnLoadResult, error) {
 			contents := approvedPackages[args.Path]
-			return api.OnLoadResult{Contents: &contents, Loader: api.LoaderJS}, nil
+			return esbuild.OnLoadResult{Contents: &contents, Loader: esbuild.LoaderJS}, nil
 		})
 	}}
-	result := api.Build(api.BuildOptions{
+	result := esbuild.Build(esbuild.BuildOptions{
 		EntryPoints: []string{entry},
 		Bundle:      true,
 		Write:       false,
-		Format:      api.FormatIIFE,
+		Format:      esbuild.FormatIIFE,
 		GlobalName:  "__plugin",
-		Platform:    api.PlatformNeutral,
-		Target:      api.ES2020,
-		Plugins:     []api.Plugin{resolver},
-		LogLevel:    api.LogLevelSilent,
-		Charset:     api.CharsetUTF8,
+		Platform:    esbuild.PlatformNeutral,
+		Target:      esbuild.ES2020,
+		Plugins:     []esbuild.Plugin{resolver},
+		LogLevel:    esbuild.LogLevelSilent,
+		Charset:     esbuild.CharsetUTF8,
 	})
 	if len(result.Errors) > 0 {
 		e := result.Errors[0]
@@ -121,7 +123,7 @@ func Bundle(files map[string][]byte, entry string) (string, error) {
 		if e.Location != nil {
 			where = fmt.Sprintf("%s:%d: ", e.Location.File, e.Location.Line)
 		}
-		return "", fail("The plugin's code could not be built: %s%s", where, e.Text)
+		return "", api.BadRequest("The plugin's code could not be built: %s%s", where, e.Text)
 	}
 	// One entry built without errors is one file.
 	return string(result.OutputFiles[0].Contents), nil
@@ -152,14 +154,14 @@ func lookup(files map[string][]byte, name string) (string, bool) {
 	return "", false
 }
 
-func loader(name string) api.Loader {
+func loader(name string) esbuild.Loader {
 	switch path.Ext(name) {
 	case ".ts", ".mts":
-		return api.LoaderTS
+		return esbuild.LoaderTS
 	case ".json":
-		return api.LoaderJSON
+		return esbuild.LoaderJSON
 	}
-	return api.LoaderJS
+	return esbuild.LoaderJS
 }
 
 // isCode is a file a plugin's code may be written in.

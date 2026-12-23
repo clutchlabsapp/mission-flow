@@ -6,8 +6,6 @@ package forms
 
 import (
 	"encoding/json"
-	"fmt"
-	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -215,10 +213,6 @@ const (
 	DefaultStatus   = "New"
 )
 
-func fail(format string, args ...any) error {
-	return api.Fail(http.StatusBadRequest, fmt.Sprintf(format, args...))
-}
-
 // Normalize tidies a definition before it is checked and saved: statuses
 // trimmed, a form with none gets New, and settings that mean nothing
 // outside an object are cleared.
@@ -355,21 +349,21 @@ func standIn(field meta.FieldDef) meta.FieldDef {
 // Validate checks a form before it is saved.
 func Validate(form Form) error {
 	if strings.TrimSpace(form.Name) == "" {
-		return fail("A form needs a name")
+		return api.BadRequest("A form needs a name")
 	}
 	if !slugPattern.MatchString(form.Slug) {
-		return fail("The link must be 3-60 lowercase letters, numbers and dashes, not starting or ending with a dash")
+		return api.BadRequest("The link must be 3-60 lowercase letters, numbers and dashes, not starting or ending with a dash")
 	}
 	definition := form.Definition
 	if strings.TrimSpace(definition.Title) == "" {
-		return fail("A form needs a title")
+		return api.BadRequest("A form needs a title")
 	}
 	questions := definition.Questions()
 	if len(questions) == 0 {
-		return fail("A form needs at least one question")
+		return api.BadRequest("A form needs at least one question")
 	}
 	if len(questions) > MaxQuestions {
-		return fail("A form can ask at most %d questions", MaxQuestions)
+		return api.BadRequest("A form can ask at most %d questions", MaxQuestions)
 	}
 	if err := checkEncrypted(questions); err != nil {
 		return err
@@ -380,7 +374,7 @@ func Validate(form Form) error {
 	}
 	for _, p := range definition.Pickers() {
 		if p.ReferenceTo == nil || strings.TrimSpace(*p.ReferenceTo) == "" {
-			return fail("%s needs an object to look up", p.What())
+			return api.BadRequest("%s needs an object to look up", p.What())
 		}
 	}
 	if err := objects.ValidateFields(fields); err != nil {
@@ -396,15 +390,15 @@ func Validate(form Form) error {
 		return err
 	}
 	if len(definition.Statuses) > MaxStatuses {
-		return fail("A form can have at most %d statuses", MaxStatuses)
+		return api.BadRequest("A form can have at most %d statuses", MaxStatuses)
 	}
 	seen := map[string]bool{}
 	for _, status := range definition.Statuses {
 		if len([]rune(status)) > MaxStatusLength {
-			return fail("Status '%s' is longer than %d characters", status, MaxStatusLength)
+			return api.BadRequest("Status '%s' is longer than %d characters", status, MaxStatusLength)
 		}
 		if seen[strings.ToLower(status)] {
-			return fail("Status '%s' is listed twice", status)
+			return api.BadRequest("Status '%s' is listed twice", status)
 		}
 		seen[strings.ToLower(status)] = true
 	}
@@ -422,17 +416,17 @@ func checkConfirmation(d Definition) error {
 		return nil
 	}
 	if strings.TrimSpace(c.AccountID) == "" {
-		return fail("Choose the email account the confirmation is sent from")
+		return api.BadRequest("Choose the email account the confirmation is sent from")
 	}
 	q, ok := d.Question(c.ToQuestion)
 	if !ok || q.Type != meta.TypeEmail {
-		return fail("Choose the email question the confirmation goes to")
+		return api.BadRequest("Choose the email question the confirmation goes to")
 	}
 	if strings.TrimSpace(c.Subject) == "" || strings.ContainsAny(c.Subject, "\r\n") {
-		return fail("Give the confirmation email a one-line subject")
+		return api.BadRequest("Give the confirmation email a one-line subject")
 	}
 	if strings.TrimSpace(c.Body) == "" {
-		return fail("Write the confirmation email's message")
+		return api.BadRequest("Write the confirmation email's message")
 	}
 	return nil
 }
@@ -441,11 +435,11 @@ func checkConfirmation(d Definition) error {
 func checkLayout(questions []Question) error {
 	for _, q := range questions {
 		if !Widths[q.Width] {
-			return fail("'%s' must take a quarter, a third, a half, two thirds, three quarters or all of a row", q.Label)
+			return api.BadRequest("'%s' must take a quarter, a third, a half, two thirds, three quarters or all of a row", q.Label)
 		}
 		for _, column := range q.Fields {
 			if !Widths[column.Width] {
-				return fail("'%s' in '%s' must take a quarter, a third, a half, two thirds, three quarters or all of a row", column.Label, q.Label)
+				return api.BadRequest("'%s' in '%s' must take a quarter, a third, a half, two thirds, three quarters or all of a row", column.Label, q.Label)
 			}
 		}
 	}
@@ -483,12 +477,12 @@ func CheckChange(previous, next Definition, entries int) error {
 			continue
 		}
 		if q.Type != old.Type {
-			return fail("'%s' already has answers, so its kind of answer cannot change; add a new question instead", old.Label)
+			return api.BadRequest("'%s' already has answers, so its kind of answer cannot change; add a new question instead", old.Label)
 		}
 		for _, oldColumn := range old.Fields {
 			for _, column := range q.Fields {
 				if column.APIName == oldColumn.APIName && column.Type != oldColumn.Type {
-					return fail("'%s' in '%s' already has answers, so its kind of answer cannot change", oldColumn.Label, old.Label)
+					return api.BadRequest("'%s' in '%s' already has answers, so its kind of answer cannot change", oldColumn.Label, old.Label)
 				}
 			}
 		}
@@ -496,7 +490,7 @@ func CheckChange(previous, next Definition, entries int) error {
 	for _, old := range previous.Pickers() {
 		p, ok := next.Picker(old.Name())
 		if ok && p.ReferenceTo != nil && old.ReferenceTo != nil && *p.ReferenceTo != *old.ReferenceTo {
-			return fail("%s already has answers, so it cannot look up another object; add a new one instead", old.What())
+			return api.BadRequest("%s already has answers, so it cannot look up another object; add a new one instead", old.What())
 		}
 	}
 	return nil

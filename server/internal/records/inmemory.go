@@ -2,7 +2,6 @@ package records
 
 import (
 	"cmp"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -84,7 +83,7 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 	case kind == meta.TypeDatetime:
 		want, ok := meta.ParseDate(text)
 		if !ok {
-			return false, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date", text))
+			return false, api.BadRequest("'%s' is not a date", text)
 		}
 		have, _ := time.Parse(meta.DateTimeLayout, meta.DisplayString(value))
 		c = have.Compare(want)
@@ -105,7 +104,7 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 	case meta.OpGte:
 		return c >= 0, nil
 	}
-	return false, api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown filter operator '%s'", filter.Op))
+	return false, api.BadRequest("Unknown filter operator '%s'", filter.Op)
 }
 
 // valueKind is how a field's values compare: by the kind of value it

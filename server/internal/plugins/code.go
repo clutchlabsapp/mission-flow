@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -37,7 +38,7 @@ func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (stri
 	err := q.QueryRowContext(ctx, `SELECT id, kind FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id, &kind)
 	if err == nil {
 		if kind != store.UserKindPlugin {
-			return "", fail("A person's account already uses %s, so this plugin cannot have its user. "+
+			return "", api.BadRequest("A person's account already uses %s, so this plugin cannot have its user. "+
 				"Deactivate that account or change its address first", UserEmail(m.ID))
 		}
 		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,

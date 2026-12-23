@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -80,21 +81,21 @@ func graphOf(schema meta.ObjectSchema, others []meta.ObjectSchema) map[string]me
 func checkRollup(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
 	rollup := field.Rollup
 	if rollup == nil {
-		return fail("Roll-up '%s' needs to say what it counts", field.Label)
+		return api.BadRequest("Roll-up '%s' needs to say what it counts", field.Label)
 	}
 	if field.Required || field.Unique || field.Encrypted {
-		return fail("Roll-up '%s' cannot be required, unique or encrypted", field.Label)
+		return api.BadRequest("Roll-up '%s' cannot be required, unique or encrypted", field.Label)
 	}
 	if !meta.IsBlank(field.DefaultValue) {
-		return fail("Roll-up '%s' cannot have a default value", field.Label)
+		return api.BadRequest("Roll-up '%s' cannot have a default value", field.Label)
 	}
 	child, ok := graph[rollup.Object]
 	if !ok {
-		return fail("Roll-up '%s' counts unknown object '%s'", field.Label, rollup.Object)
+		return api.BadRequest("Roll-up '%s' counts unknown object '%s'", field.Label, rollup.Object)
 	}
 	via, ok := child.Field(rollup.Via)
 	if !ok || via.Type != meta.TypeReference || via.ReferenceTo == nil || *via.ReferenceTo != schema.APIName {
-		return fail("Roll-up '%s': '%s' is not a lookup from %s to %s", field.Label, rollup.Via, child.LabelPlural, schema.LabelPlural)
+		return api.BadRequest("Roll-up '%s': '%s' is not a lookup from %s to %s", field.Label, rollup.Via, child.LabelPlural, schema.LabelPlural)
 	}
 	if err := checkRollupFunction(field.Label, *rollup, child); err != nil {
 		return err
@@ -103,17 +104,17 @@ func checkRollup(field meta.FieldDef, schema meta.ObjectSchema, graph map[string
 	for _, filter := range rollup.Filters {
 		target, ok := child.Field(filter.Field)
 		if !ok && !records.IsSystemField(filter.Field) {
-			return fail("Roll-up '%s' filters on unknown field '%s'", field.Label, filter.Field)
+			return api.BadRequest("Roll-up '%s' filters on unknown field '%s'", field.Label, filter.Field)
 		}
 		if ok && target.IsComputed() {
-			return fail("Roll-up '%s' cannot filter on '%s': a formula is worked out when read, so it can't be counted on", field.Label, target.Label)
+			return api.BadRequest("Roll-up '%s' cannot filter on '%s': a formula is worked out when read, so it can't be counted on", field.Label, target.Label)
 		}
 		if _, err := query.Clause(filter); err != nil {
-			return fail("Roll-up '%s': %s", field.Label, reason(err))
+			return api.BadRequest("Roll-up '%s': %s", field.Label, reason(err))
 		}
 	}
 	if want := RollupResultType(*rollup, graph); rollup.ResultType != want {
-		return fail("Roll-up '%s' gives %s, not %s", field.Label, want, rollup.ResultType)
+		return api.BadRequest("Roll-up '%s' gives %s, not %s", field.Label, want, rollup.ResultType)
 	}
 	return nil
 }
@@ -122,31 +123,31 @@ func checkRollupFunction(label string, rollup meta.RollupDef, child meta.ObjectS
 	switch rollup.Function {
 	case meta.AggCount:
 		if rollup.Field != nil {
-			return fail("Roll-up '%s' counts records, so it takes no field", label)
+			return api.BadRequest("Roll-up '%s' counts records, so it takes no field", label)
 		}
 	case meta.AggSum, meta.AggAvg, meta.AggMin, meta.AggMax, meta.AggFirst, meta.AggLast:
 		if rollup.Field == nil {
-			return fail("Roll-up '%s' needs a field to %s", label, rollup.Function)
+			return api.BadRequest("Roll-up '%s' needs a field to %s", label, rollup.Function)
 		}
 	default:
-		return fail("Roll-up '%s' needs a function: count, sum, avg, min, max, first or last", label)
+		return api.BadRequest("Roll-up '%s' needs a function: count, sum, avg, min, max, first or last", label)
 	}
 	if !rollup.PicksOne() && rollup.OrderBy != nil {
-		return fail("Roll-up '%s' takes a date to order by only for first or last", label)
+		return api.BadRequest("Roll-up '%s' takes a date to order by only for first or last", label)
 	}
 	if rollup.Field == nil {
 		return nil
 	}
 	target, ok := child.Field(*rollup.Field)
 	if !ok {
-		return fail("Roll-up '%s' works on unknown field '%s'", label, *rollup.Field)
+		return api.BadRequest("Roll-up '%s' works on unknown field '%s'", label, *rollup.Field)
 	}
 	if target.IsComputed() {
-		return fail("Roll-up '%s' cannot use '%s': a formula is worked out when read, so a roll-up can't use it", label, target.Label)
+		return api.BadRequest("Roll-up '%s' cannot use '%s': a formula is worked out when read, so a roll-up can't use it", label, target.Label)
 	}
 	if rollup.PicksOne() {
 		if why := target.Incomparable(); why != "" {
-			return fail("Roll-up '%s' cannot take '%s': it is %s", label, target.Label, why)
+			return api.BadRequest("Roll-up '%s' cannot take '%s': it is %s", label, target.Label, why)
 		}
 		return checkRollupOrder(label, rollup, child)
 	}
@@ -158,9 +159,9 @@ func checkRollupFunction(label string, rollup meta.RollupDef, child meta.ObjectS
 		if rollupDateTypes[kind] {
 			return nil
 		}
-		return fail("Roll-up '%s' needs a number, currency, percent, date or date-time field, not %s", label, kind)
+		return api.BadRequest("Roll-up '%s' needs a number, currency, percent, date or date-time field, not %s", label, kind)
 	}
-	return fail("Roll-up '%s' needs a number, currency or percent field to %s, not %s", label, rollup.Function, kind)
+	return api.BadRequest("Roll-up '%s' needs a number, currency or percent field to %s, not %s", label, rollup.Function, kind)
 }
 
 // checkRollupOrder checks first and last name a date that says which
@@ -168,7 +169,7 @@ func checkRollupFunction(label string, rollup meta.RollupDef, child meta.ObjectS
 // last changed.
 func checkRollupOrder(label string, rollup meta.RollupDef, child meta.ObjectSchema) error {
 	if rollup.OrderBy == nil {
-		return fail("Roll-up '%s' needs a date field to say which record is %s", label, rollup.Function)
+		return api.BadRequest("Roll-up '%s' needs a date field to say which record is %s", label, rollup.Function)
 	}
 	name := *rollup.OrderBy
 	if name == "createdAt" || name == "updatedAt" {
@@ -176,10 +177,10 @@ func checkRollupOrder(label string, rollup meta.RollupDef, child meta.ObjectSche
 	}
 	order, ok := child.Field(name)
 	if !ok {
-		return fail("Roll-up '%s' orders by unknown field '%s'", label, name)
+		return api.BadRequest("Roll-up '%s' orders by unknown field '%s'", label, name)
 	}
 	if order.IsComputed() || order.Encrypted || !rollupDateTypes[order.ValueType()] {
-		return fail("Roll-up '%s' needs a date or date-time field to order by, and '%s' is not one", label, order.Label)
+		return api.BadRequest("Roll-up '%s' needs a date or date-time field to order by, and '%s' is not one", label, order.Label)
 	}
 	return nil
 }
@@ -198,7 +199,7 @@ func checkRollupsOn(schema meta.ObjectSchema, graph map[string]meta.ObjectSchema
 				continue
 			}
 			if err := checkRollup(field, parent, graph); err != nil {
-				return fail("'%s' on %s counts %s, so this change would break it: %s",
+				return api.BadRequest("'%s' on %s counts %s, so this change would break it: %s",
 					field.Label, parent.LabelPlural, schema.LabelPlural, reason(err))
 			}
 		}
@@ -245,7 +246,7 @@ func checkRollupLoops(graph map[string]meta.ObjectSchema) error {
 			for _, step := range append(path[start:], node) {
 				loop = append(loop, labels[step])
 			}
-			return fail("Roll-ups can't work on themselves: %s", strings.Join(loop, " uses "))
+			return api.BadRequest("Roll-ups can't work on themselves: %s", strings.Join(loop, " uses "))
 		case done:
 			return nil
 		}

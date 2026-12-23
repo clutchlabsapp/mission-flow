@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -131,7 +130,7 @@ func hexColour(value, label string) (string, error) {
 		valid = valid && (c >= '0' && c <= '9' || c >= 'a' && c <= 'f')
 	}
 	if !valid {
-		return "", api.Fail(http.StatusBadRequest, fmt.Sprintf("The %s must be a hex colour such as #1b7f6b", label))
+		return "", api.BadRequest("The %s must be a hex colour such as #1b7f6b", label)
 	}
 	return "#" + digits, nil
 }

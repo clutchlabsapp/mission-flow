@@ -150,7 +150,7 @@ func Candidate(def plugins.Connection, pluginID string, saved *Connection, input
 		case len(value) > 4000:
 			return nil, api.Fail(http.StatusBadRequest, f.Label+" is too long")
 		case len(f.Options) > 0 && !slices.Contains(f.Options, value):
-			return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("%s must be one of %s", f.Label, strings.Join(f.Options, ", ")))
+			return nil, api.BadRequest("%s must be one of %s", f.Label, strings.Join(f.Options, ", "))
 		}
 		if f.Secret {
 			c.secrets[f.Key] = value

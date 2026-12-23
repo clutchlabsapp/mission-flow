@@ -247,13 +247,13 @@ func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition 
 				return err
 			}
 		} else if _, ok := schema.Field(column); !ok && !records.IsSystemField(column) {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown column '%s'", column))
+			return api.BadRequest("Unknown column '%s'", column)
 		}
 	}
 	for _, filter := range definition.Filters {
 		field, ok := schema.Field(filter.Field)
 		if !ok && !records.IsSystemField(filter.Field) {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown filter field '%s'", filter.Field))
+			return api.BadRequest("Unknown filter field '%s'", filter.Field)
 		}
 		if filter.Op.IsRelativeDate() {
 			if err := records.CheckDateFilter(filter, field, !ok); err != nil {
@@ -277,7 +277,7 @@ func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition 
 			return api.Fail(http.StatusForbidden, fmt.Sprintf("You cannot filter or sort on '%s'", field.Label))
 		}
 		if field, ok := schema.Field(name); ok && field.Incomparable() != "" {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is %s, so it cannot be filtered or sorted on", field.Label, field.Incomparable()))
+			return api.BadRequest("'%s' is %s, so it cannot be filtered or sorted on", field.Label, field.Incomparable())
 		}
 	}
 	return service.Summarizer(schema).Validate(definition)

@@ -105,7 +105,7 @@ func (a *App) formEntriesPDF(w http.ResponseWriter, r *http.Request) (any, error
 		return nil, api.Fail(http.StatusBadRequest, "Choose at least one entry")
 	}
 	if len(input.IDs) > MaxPrintedEntries {
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("Print at most %d entries at a time", MaxPrintedEntries))
+		return nil, api.BadRequest("Print at most %d entries at a time", MaxPrintedEntries)
 	}
 	entries := make([]forms.Entry, 0, len(input.IDs))
 	seen := map[string]bool{}

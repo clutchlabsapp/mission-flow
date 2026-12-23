@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -26,11 +27,11 @@ import (
 func checkEncrypted(questions []Question) error {
 	for _, q := range questions {
 		if q.Encrypted && !meta.EncryptableTypes[q.Type] {
-			return fail("'%s' cannot be encrypted: only short answers, paragraphs, emails, phone numbers and web addresses can be", q.Label)
+			return api.BadRequest("'%s' cannot be encrypted: only short answers, paragraphs, emails, phone numbers and web addresses can be", q.Label)
 		}
 		for _, column := range q.Fields {
 			if column.Encrypted && !meta.EncryptableTypes[column.Type] {
-				return fail("'%s' in '%s' cannot be encrypted: only short answers, paragraphs, emails, phone numbers and web addresses can be",
+				return api.BadRequest("'%s' in '%s' cannot be encrypted: only short answers, paragraphs, emails, phone numbers and web addresses can be",
 					column.Label, q.Label)
 			}
 		}

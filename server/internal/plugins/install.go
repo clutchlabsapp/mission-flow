@@ -180,7 +180,7 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 			others = append(others, p.schema)
 		}
 		if err := objects.Validate(schema, nil, others); err != nil {
-			return plan, fail("%s: %s", schema.APIName, reason(err))
+			return plan, api.BadRequest("%s: %s", schema.APIName, reason(err))
 		}
 		plan.Objects = append(plan.Objects, planned)
 	}
@@ -208,13 +208,13 @@ func parseObjects(release Release) ([]meta.ObjectSchema, error) {
 	for _, file := range m.Setup.Objects {
 		var schema meta.ObjectSchema
 		if err := json.Unmarshal(release.Files[file], &schema); err != nil {
-			return nil, fail("%s is not a valid object: %v", file, err)
+			return nil, api.BadRequest("%s is not a valid object: %v", file, err)
 		}
 		if err := m.CheckObject(schema); err != nil {
 			return nil, err
 		}
 		if slices.ContainsFunc(parsed, func(s meta.ObjectSchema) bool { return s.APIName == schema.APIName }) {
-			return nil, fail("The object '%s' is defined twice", schema.APIName)
+			return nil, api.BadRequest("The object '%s' is defined twice", schema.APIName)
 		}
 		parsed = append(parsed, schema)
 	}
@@ -229,7 +229,7 @@ func parseObjects(release Release) ([]meta.ObjectSchema, error) {
 			ordered, placed[schema.APIName], progress = append(ordered, schema), true, true
 		}
 		if !progress {
-			return nil, fail("The plugin's objects look each other up in a circle")
+			return nil, api.BadRequest("The plugin's objects look each other up in a circle")
 		}
 	}
 	return ordered, nil

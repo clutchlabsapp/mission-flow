@@ -49,7 +49,7 @@ type Summarizer struct {
 // cannot see.
 func (s Summarizer) Validate(definition meta.ViewDef) error {
 	if len(definition.SummarizeBy) > meta.MaximumGroupings {
-		return api.Fail(http.StatusBadRequest, fmt.Sprintf("A view can be summarized by at most %d fields", meta.MaximumGroupings))
+		return api.BadRequest("A view can be summarized by at most %d fields", meta.MaximumGroupings)
 	}
 	for _, name := range definition.SummarizeBy {
 		field, err := s.storedField(name, "summarize by")
@@ -57,7 +57,7 @@ func (s Summarizer) Validate(definition meta.ViewDef) error {
 			return err
 		}
 		if field != nil && field.Type == meta.TypeMultipicklist {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' holds several values, so it cannot be used to summarize by", field.Label))
+			return api.BadRequest("'%s' holds several values, so it cannot be used to summarize by", field.Label)
 		}
 	}
 	for _, aggregate := range definition.Aggregates {
@@ -74,7 +74,7 @@ func (s Summarizer) Validate(definition meta.ViewDef) error {
 		}
 		// A formula that does not say what it gives may give numbers.
 		if aggregate.Function != meta.AggCount && (field == nil || !isNumberType(field.ValueType()) && field.ValueType() != meta.TypeFormula) {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("%s needs a number field, and '%s' is not one", name, *aggregate.Field))
+			return api.BadRequest("%s needs a number field, and '%s' is not one", name, *aggregate.Field)
 		}
 	}
 	return nil
@@ -97,7 +97,7 @@ func (s Summarizer) storedField(name, verb string) (*meta.FieldDef, error) {
 		return nil, api.Fail(http.StatusForbidden, fmt.Sprintf("You cannot see '%s'", field.Label))
 	}
 	if why := field.Incomparable(); why != "" {
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is %s, so it cannot be used to %s", field.Label, why, verb))
+		return nil, api.BadRequest("'%s' is %s, so it cannot be used to %s", field.Label, why, verb)
 	}
 	return &field, nil
 }

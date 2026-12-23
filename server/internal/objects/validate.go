@@ -4,8 +4,6 @@ package objects
 
 import (
 	"errors"
-	"fmt"
-	"net/http"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
@@ -27,10 +25,6 @@ var sampleUser = formula.UserVariables(formula.User{
 	ID: "00000000-0000-0000-0000-000000000000", Name: "sample", Email: "sample@example.org",
 })
 
-func fail(format string, args ...any) error {
-	return api.Fail(http.StatusBadRequest, fmt.Sprintf(format, args...))
-}
-
 // Validate guards a schema before it is saved: names, lookups, formulas,
 // and changes that would strand stored data. Previous is the saved version,
 // nil for a new object; others are every other object.
@@ -39,12 +33,12 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 		return err
 	}
 	if len(schema.Fields) == 0 {
-		return fail("An object needs at least one field")
+		return api.BadRequest("An object needs at least one field")
 	}
 	switch schema.SharingModel {
 	case meta.SharingPrivate, meta.SharingPublicRead, meta.SharingPublicReadWrite:
 	default:
-		return fail("sharingModel must be private, publicRead or publicReadWrite")
+		return api.BadRequest("sharingModel must be private, publicRead or publicReadWrite")
 	}
 	graph := map[string]meta.ObjectSchema{}
 	for _, other := range others {
@@ -62,10 +56,10 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 			return err
 		}
 		if ReservedNames[field.APIName] {
-			return fail("'%s' is a reserved field name", field.APIName)
+			return api.BadRequest("'%s' is a reserved field name", field.APIName)
 		}
 		if seen[field.APIName] {
-			return fail("Duplicate field '%s'", field.APIName)
+			return api.BadRequest("Duplicate field '%s'", field.APIName)
 		}
 		seen[field.APIName] = true
 		if err := checkField(field, schema, graph); err != nil {
@@ -77,13 +71,13 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 	}
 	name, ok := schema.Field(schema.NameField)
 	if !ok {
-		return fail("nameField '%s' is not a field on this object", schema.NameField)
+		return api.BadRequest("nameField '%s' is not a field on this object", schema.NameField)
 	}
 	if name.Type == meta.TypeMultipicklist {
-		return fail("The name field cannot be a multi-select picklist")
+		return api.BadRequest("The name field cannot be a multi-select picklist")
 	}
 	if name.Type == meta.TypeRollup {
-		return fail("The name field cannot be a roll-up")
+		return api.BadRequest("The name field cannot be a roll-up")
 	}
 	rules := map[string]bool{}
 	for _, rule := range schema.ValidationRules {
@@ -91,15 +85,15 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 			return err
 		}
 		if rules[rule.APIName] {
-			return fail("Duplicate validation rule '%s'", rule.APIName)
+			return api.BadRequest("Duplicate validation rule '%s'", rule.APIName)
 		}
 		rules[rule.APIName] = true
 		if _, err := formula.Check(rule.Condition, schema, graph, "", sampleUser); err != nil {
-			return fail("Validation rule '%s': %s", rule.Label, reason(err))
+			return api.BadRequest("Validation rule '%s': %s", rule.Label, reason(err))
 		}
 		if rule.ErrorField != nil {
 			if _, ok := schema.Field(*rule.ErrorField); !ok {
-				return fail("Validation rule '%s' targets unknown field '%s'", rule.Label, *rule.ErrorField)
+				return api.BadRequest("Validation rule '%s' targets unknown field '%s'", rule.Label, *rule.ErrorField)
 			}
 		}
 	}
@@ -114,15 +108,15 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 				continue
 			}
 			if field.Type != old.Type {
-				return fail("Field '%s' cannot change type from %s to %s; create a new field instead", old.APIName, old.Type, field.Type)
+				return api.BadRequest("Field '%s' cannot change type from %s to %s; create a new field instead", old.APIName, old.Type, field.Type)
 			}
 			if old.Type == meta.TypeReference && !samePointer(field.ReferenceTo, old.ReferenceTo) {
-				return fail("Field '%s' cannot change what it references", old.APIName)
+				return api.BadRequest("Field '%s' cannot change what it references", old.APIName)
 			}
 			for _, oldColumn := range old.Fields {
 				for _, column := range field.Fields {
 					if column.APIName == oldColumn.APIName && column.Type != oldColumn.Type {
-						return fail("Field '%s.%s' cannot change type from %s to %s; create a new field instead",
+						return api.BadRequest("Field '%s.%s' cannot change type from %s to %s; create a new field instead",
 							old.APIName, column.APIName, oldColumn.Type, column.Type)
 					}
 				}
@@ -135,15 +129,15 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
 	if field.Encrypted {
 		if !meta.EncryptableTypes[field.Type] {
-			return fail("'%s' cannot be encrypted: only text, long text, email, phone and URL fields can be", field.Label)
+			return api.BadRequest("'%s' cannot be encrypted: only text, long text, email, phone and URL fields can be", field.Label)
 		}
 		// A fresh nonce per value means no two encrypted values are equal
 		// in the database: nothing to index or compare.
 		if field.Unique || field.Indexed {
-			return fail("'%s' cannot be both encrypted and unique or indexed", field.Label)
+			return api.BadRequest("'%s' cannot be both encrypted and unique or indexed", field.Label)
 		}
 		if field.APIName == schema.NameField {
-			return fail("'%s' names the record everywhere it appears, so it cannot be encrypted", field.Label)
+			return api.BadRequest("'%s' names the record everywhere it appears, so it cannot be encrypted", field.Label)
 		}
 	}
 	if err := checkDefault(field); err != nil {
@@ -156,31 +150,31 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		return checkRepeat(field, schema, graph)
 	case meta.TypePicklist, meta.TypeMultipicklist:
 		if len(field.PicklistValues) == 0 {
-			return fail("Picklist '%s' needs at least one value", field.Label)
+			return api.BadRequest("Picklist '%s' needs at least one value", field.Label)
 		}
 		seen := map[string]bool{}
 		for _, value := range field.PicklistValues {
 			if seen[value.Value] {
-				return fail("Picklist '%s' has duplicate value '%s'", field.Label, value.Value)
+				return api.BadRequest("Picklist '%s' has duplicate value '%s'", field.Label, value.Value)
 			}
 			seen[value.Value] = true
 		}
 	case meta.TypeReference:
 		if field.ReferenceTo == nil || *field.ReferenceTo == "" {
-			return fail("Lookup '%s' must name the object it references", field.Label)
+			return api.BadRequest("Lookup '%s' must name the object it references", field.Label)
 		}
 		if _, ok := graph[*field.ReferenceTo]; !ok {
-			return fail("Lookup '%s' references unknown object '%s'", field.Label, *field.ReferenceTo)
+			return api.BadRequest("Lookup '%s' references unknown object '%s'", field.Label, *field.ReferenceTo)
 		}
 	case meta.TypeFormula:
 		if field.Formula == nil || *field.Formula == "" {
-			return fail("Formula field '%s' needs an expression", field.Label)
+			return api.BadRequest("Formula field '%s' needs an expression", field.Label)
 		}
 		if _, err := formula.Check(*field.Formula, schema, graph, field.APIName, sampleUser); err != nil {
-			return fail("Formula field '%s': %s", field.Label, reason(err))
+			return api.BadRequest("Formula field '%s': %s", field.Label, reason(err))
 		}
 		if field.Required || field.Unique {
-			return fail("Formula field '%s' cannot be required or unique", field.Label)
+			return api.BadRequest("Formula field '%s' cannot be required or unique", field.Label)
 		}
 	}
 	return nil
@@ -194,12 +188,12 @@ func checkDefault(field meta.FieldDef) error {
 		return nil // a roll-up's checks refuse one
 	}
 	if field.Type == meta.TypeFormula || field.Type == meta.TypeRepeat {
-		return fail("'%s' cannot have a default value", field.Label)
+		return api.BadRequest("'%s' cannot have a default value", field.Label)
 	}
 	as := field
 	as.Required = false
 	if _, problem := records.Coerce(field.DefaultValue, as); problem != nil {
-		return fail("Default value for '%s': %s", field.Label, problem.Message)
+		return api.BadRequest("Default value for '%s': %s", field.Label, problem.Message)
 	}
 	return nil
 }
@@ -215,12 +209,12 @@ func ValidateFields(fields []meta.FieldDef) error {
 			return err
 		}
 		if seen[field.APIName] {
-			return fail("Duplicate field '%s'", field.APIName)
+			return api.BadRequest("Duplicate field '%s'", field.APIName)
 		}
 		seen[field.APIName] = true
 		switch field.Type {
 		case meta.TypeReference, meta.TypeFormula, meta.TypeAutoNumber, meta.TypeRollup:
-			return fail("'%s' cannot be a %s field here", field.Label, field.Type)
+			return api.BadRequest("'%s' cannot be a %s field here", field.Label, field.Type)
 		}
 		if err := checkField(field, meta.ObjectSchema{Fields: fields}, nil); err != nil {
 			return err
@@ -233,16 +227,16 @@ func ValidateFields(fields []meta.FieldDef) error {
 // values, and nothing that would need to compare one row with another.
 func checkRepeat(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
 	if field.Unique || field.Indexed {
-		return fail("Repeating section '%s' cannot be unique or indexed", field.Label)
+		return api.BadRequest("Repeating section '%s' cannot be unique or indexed", field.Label)
 	}
 	if field.APIName == schema.NameField {
-		return fail("Repeating section '%s' cannot name the record", field.Label)
+		return api.BadRequest("Repeating section '%s' cannot name the record", field.Label)
 	}
 	if len(field.Fields) == 0 {
-		return fail("Repeating section '%s' needs at least one field", field.Label)
+		return api.BadRequest("Repeating section '%s' needs at least one field", field.Label)
 	}
 	if field.MaxRows != nil && (*field.MaxRows < 1 || *field.MaxRows > meta.MaxRepeatRows) {
-		return fail("Repeating section '%s' can allow 1 to %d rows", field.Label, meta.MaxRepeatRows)
+		return api.BadRequest("Repeating section '%s' can allow 1 to %d rows", field.Label, meta.MaxRepeatRows)
 	}
 	seen := map[string]bool{}
 	for _, column := range field.Fields {
@@ -250,14 +244,14 @@ func checkRepeat(field meta.FieldDef, schema meta.ObjectSchema, graph map[string
 			return err
 		}
 		if seen[column.APIName] {
-			return fail("Repeating section '%s' has duplicate field '%s'", field.Label, column.APIName)
+			return api.BadRequest("Repeating section '%s' has duplicate field '%s'", field.Label, column.APIName)
 		}
 		seen[column.APIName] = true
 		if !meta.RepeatColumnTypes[column.Type] {
-			return fail("'%s' in repeating section '%s' cannot be a %s field", column.Label, field.Label, column.Type)
+			return api.BadRequest("'%s' in repeating section '%s' cannot be a %s field", column.Label, field.Label, column.Type)
 		}
 		if column.Unique || column.Indexed || column.Encrypted {
-			return fail("'%s' in repeating section '%s' cannot be unique, indexed or encrypted", column.Label, field.Label)
+			return api.BadRequest("'%s' in repeating section '%s' cannot be unique, indexed or encrypted", column.Label, field.Label)
 		}
 		if err := checkField(column, schema, graph); err != nil {
 			return err
@@ -270,14 +264,14 @@ func checkRepeat(field meta.FieldDef, schema meta.ObjectSchema, graph map[string
 // a letter: the names go into SQL paths and URLs.
 func checkAPIName(name, what string) error {
 	if name == "" || len(name) > MaxAPINameLength {
-		return fail("%s API name must be 1-%d characters", what, MaxAPINameLength)
+		return api.BadRequest("%s API name must be 1-%d characters", what, MaxAPINameLength)
 	}
 	if c := name[0]; !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
-		return fail("%s API name must start with a letter", what)
+		return api.BadRequest("%s API name must start with a letter", what)
 	}
 	for _, c := range name {
 		if !(c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
-			return fail("%s API name may contain only letters, numbers and underscores", what)
+			return api.BadRequest("%s API name may contain only letters, numbers and underscores", what)
 		}
 	}
 	return nil
@@ -302,39 +296,39 @@ func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map
 	for _, section := range layout.Sections {
 		for _, ref := range section.Fields {
 			if _, ok := schema.Field(ref.FieldAPIName); !ok {
-				return fail("Unknown field '%s' on %s", ref.FieldAPIName, schema.Label)
+				return api.BadRequest("Unknown field '%s' on %s", ref.FieldAPIName, schema.Label)
 			}
 		}
 	}
 	for _, column := range layout.ListViewColumns {
 		if err := checkColumn(column, schema, schemas); err != nil {
-			return fail("List column '%s': %s", column, reason(err))
+			return api.BadRequest("List column '%s': %s", column, reason(err))
 		}
 	}
 	shown := map[[2]string]string{}
 	for _, list := range layout.RelatedLists {
 		pair := [2]string{list.ChildObject, list.ViaField}
 		if first, ok := shown[pair]; ok && first == list.Label {
-			return fail("Related list '%s' is on the page twice; remove one", first)
+			return api.BadRequest("Related list '%s' is on the page twice; remove one", first)
 		} else if ok {
-			return fail("Related lists '%s' and '%s' show the same records; remove one", first, list.Label)
+			return api.BadRequest("Related lists '%s' and '%s' show the same records; remove one", first, list.Label)
 		}
 		shown[pair] = list.Label
 		child, ok := schemas[list.ChildObject]
 		if !ok {
-			return fail("Related list '%s' shows unknown object '%s'", list.Label, list.ChildObject)
+			return api.BadRequest("Related list '%s' shows unknown object '%s'", list.Label, list.ChildObject)
 		}
 		via, ok := child.Field(list.ViaField)
 		if !ok || via.Type != meta.TypeReference || via.ReferenceTo == nil || *via.ReferenceTo != schema.APIName {
-			return fail("'%s' does not reference %s", list.ViaField, schema.Label)
+			return api.BadRequest("'%s' does not reference %s", list.ViaField, schema.Label)
 		}
 		for _, column := range list.Columns {
 			if err := checkColumn(column, child, schemas); err != nil {
-				return fail("Related list '%s', column '%s': %s", list.Label, column, reason(err))
+				return api.BadRequest("Related list '%s', column '%s': %s", list.Label, column, reason(err))
 			}
 		}
 		if list.RowLimit < 1 || list.RowLimit > 200 {
-			return fail("Related list '%s' must show 1-200 rows", list.Label)
+			return api.BadRequest("Related list '%s' must show 1-200 rows", list.Label)
 		}
 	}
 	return nil
@@ -348,7 +342,7 @@ func checkColumn(column string, schema meta.ObjectSchema, schemas map[string]met
 		return err
 	}
 	if _, ok := schema.Field(column); !ok && !records.IsSystemField(column) {
-		return fail("'%s' is not a field on %s", column, schema.Label)
+		return api.BadRequest("'%s' is not a field on %s", column, schema.Label)
 	}
 	return nil
 }
