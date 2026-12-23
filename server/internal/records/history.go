@@ -67,32 +67,36 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 	if err := sqlq.Q("SELECT COUNT(*) FROM field_history WHERE ", where).QueryRow(ctx, s.DB.Read).Scan(&total); err != nil {
 		return HistoryPage{}, err
 	}
-	rows, err := sqlq.Q(`SELECT id, changed_at, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin
-		FROM field_history WHERE `, where, " ORDER BY id DESC LIMIT ", sqlq.Arg(pageSize),
-		" OFFSET ", sqlq.Arg((page-1)*pageSize)).Query(ctx, s.DB.Read)
-	if err != nil {
-		return HistoryPage{}, err
+	type row struct {
+		entry HistoryEntry
+		delta map[string]any
 	}
-	defer rows.Close()
-
-	entries := []HistoryEntry{}
-	deltas := []map[string]any{}
-	people := map[string]bool{}
-	for rows.Next() {
+	rows, err := sqlq.List(ctx, s.DB.Read, func(scan db.Scan) (row, error) {
 		var (
-			e     HistoryEntry
+			r     row
 			at    db.NullTime
 			raw   []byte
 			actor db.NullID
 		)
-		if err := rows.Scan(&e.ID, &at, &e.ChangeType, &e.Field, &raw, &e.ActorKind, &actor, &e.ViaPlugin); err != nil {
-			return HistoryPage{}, err
+		e := &r.entry
+		if err := scan(&e.ID, &at, &e.ChangeType, &e.Field, &raw, &e.ActorKind, &actor, &e.ViaPlugin); err != nil {
+			return r, err
 		}
 		e.ChangedAt, e.ActorID = api.Time{Time: at.Time}, actor.Ptr()
-		var delta map[string]any
-		if err := json.Unmarshal(raw, &delta); err != nil {
-			return HistoryPage{}, err
-		}
+		err := json.Unmarshal(raw, &r.delta)
+		return r, err
+	}, sqlq.Q(`SELECT id, changed_at, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin
+		FROM field_history WHERE `, where, " ORDER BY id DESC LIMIT ", sqlq.Arg(pageSize),
+		" OFFSET ", sqlq.Arg((page-1)*pageSize)))
+	if err != nil {
+		return HistoryPage{}, err
+	}
+
+	entries := make([]HistoryEntry, len(rows))
+	deltas := make([]map[string]any, len(rows))
+	people := map[string]bool{}
+	for i, r := range rows {
+		e := r.entry
 		if e.Field != nil {
 			if field, ok := schema.Field(*e.Field); ok {
 				e.FieldLabel = &field.Label
@@ -102,17 +106,13 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 			people[*e.ActorID] = true
 		}
 		if e.ChangeType == "ownerChanged" {
-			for _, value := range []any{delta["old"], delta["new"]} {
+			for _, value := range []any{r.delta["old"], r.delta["new"]} {
 				if id, ok := value.(string); ok {
 					people[id] = true
 				}
 			}
 		}
-		entries = append(entries, e)
-		deltas = append(deltas, delta)
-	}
-	if err := rows.Err(); err != nil {
-		return HistoryPage{}, err
+		entries[i], deltas[i] = e, r.delta
 	}
 
 	// Lookups are stored as record ids, and picklists as their choices'
