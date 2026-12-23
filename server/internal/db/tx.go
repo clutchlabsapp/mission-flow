@@ -149,3 +149,17 @@ func (d *DB) AfterCommit(then func(d *DB)) {
 	}
 	*d.after = append(*d.after, then)
 }
+
+// WriteTx runs body in a transaction of its own, which is kept only if body
+// gives no error. InTx is for work spread over several stores.
+func (d *DB) WriteTx(ctx context.Context, body func(tx *Tx) error) error {
+	tx, err := d.Write.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := body(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

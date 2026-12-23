@@ -86,7 +86,7 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) er
 	if inserting {
 		f.ID, f.CreatedAt = db.NewID(), &now
 	}
-	err := inTx(ctx, d, func(tx *db.Tx) error {
+	err := d.WriteTx(ctx, func(tx *db.Tx) error {
 		var err error
 		if inserting {
 			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
@@ -223,7 +223,7 @@ func EntryByID(ctx context.Context, d *db.DB, formID, id string) (*Entry, error)
 func Submit(ctx context.Context, d *db.DB, form Form, data meta.Data) (Entry, error) {
 	entry := Entry{ID: db.NewID(), FormID: form.ID, Status: form.Definition.Statuses[0], Data: data, SubmittedAt: time.Now()}
 	encoded := must.Get(json.Marshal(data))
-	err := inTx(ctx, d, func(tx *db.Tx) error {
+	err := d.WriteTx(ctx, func(tx *db.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO form_entries (id, form_id, status, data, submitted_at)
 			VALUES ($1, $2, $3, $4, $5)`, d.ID(entry.ID), d.ID(form.ID), entry.Status, string(encoded), d.Time(entry.SubmittedAt)); err != nil {
 			return err
@@ -241,7 +241,7 @@ func SetStatus(ctx context.Context, d *db.DB, form Form, entry *Entry, status st
 	}
 	prior := meta.Data{"status": entry.Status}
 	now := time.Now()
-	return inTx(ctx, d, func(tx *db.Tx) error {
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
 		by := d.OptionalID(actor.ID)
 		if _, err := tx.ExecContext(ctx, `UPDATE form_entries SET status = $1, updated_at = $2, updated_by = $3 WHERE id = $4`,
 			status, d.Time(now), by, d.ID(entry.ID)); err != nil {
@@ -254,22 +254,10 @@ func SetStatus(ctx context.Context, d *db.DB, form Form, entry *Entry, status st
 
 // DeleteEntry removes an entry for good.
 func DeleteEntry(ctx context.Context, d *db.DB, form Form, entry Entry, actor auth.Actor) error {
-	return inTx(ctx, d, func(tx *db.Tx) error {
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM form_entries WHERE id = $1`, d.ID(entry.ID)); err != nil {
 			return err
 		}
 		return feed(ctx, tx, d, deleted, form, entry, actor, nil)
 	})
-}
-
-func inTx(ctx context.Context, d *db.DB, body func(*db.Tx) error) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := body(tx); err != nil {
-		return err
-	}
-	return tx.Commit()
 }

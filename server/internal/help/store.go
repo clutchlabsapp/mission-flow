@@ -162,7 +162,7 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 	}
 	now := time.Now()
 	editor := d.OptionalID(by)
-	return inTx(ctx, d, func(tx *db.Tx) error {
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
 		if p.ID != "" {
 			_, err := tx.ExecContext(ctx, `UPDATE help_pages SET slug = $1, title = $2, body = $3, admin_only = $4,
 				updated_at = $5, updated_by = $6 WHERE id = $7`,
@@ -180,16 +180,13 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 }
 
 func insert(ctx context.Context, tx *db.Tx, d *db.DB, p Page, editor any, now time.Time) error {
-	var parent, source, hash any
-	if p.ParentID != nil {
-		parent = d.ID(*p.ParentID)
-	}
+	var source, hash any
 	if p.Source != "" {
 		source, hash = p.Source, p.ShippedHash
 	}
 	_, err := tx.ExecContext(ctx, `INSERT INTO help_pages (id, slug, title, parent_id, position, body, admin_only,
 		source, shipped_hash, updated_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
-		d.ID(p.ID), p.Slug, p.Title, parent, p.Position, p.Body, p.AdminOnly, source, hash, editor, d.Time(now))
+		d.ID(p.ID), p.Slug, p.Title, d.OptionalID(p.ParentID), p.Position, p.Body, p.AdminOnly, source, hash, editor, d.Time(now))
 	return err
 }
 
@@ -224,7 +221,7 @@ func Move(ctx context.Context, d *db.DB, p *Page, parent *string, position int) 
 	}
 	position = min(max(position, 0), len(siblings))
 	siblings = slices.Insert(siblings, position, p.ID)
-	err = inTx(ctx, d, func(tx *db.Tx) error {
+	err = d.WriteTx(ctx, func(tx *db.Tx) error {
 		parentArg := d.OptionalID(parent)
 		if _, err := tx.ExecContext(ctx, `UPDATE help_pages SET parent_id = $1 WHERE id = $2`, parentArg, d.ID(p.ID)); err != nil {
 			return err
@@ -280,18 +277,6 @@ func Reset(ctx context.Context, d *db.DB, p *Page, shipped Shipped, by *string) 
 		p.Title, p.Body, p.ShippedHash, p.UpdatedAt, p.UpdatedBy = shipped.Title, shipped.Body, shipped.Hash, &now, by
 	}
 	return err
-}
-
-func inTx(ctx context.Context, d *db.DB, body func(*db.Tx) error) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := body(tx); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 var nonWord = regexp.MustCompile(`[^a-z0-9]+`)

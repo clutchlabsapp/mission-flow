@@ -47,7 +47,7 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 	}
 	editor := d.OptionalID(by)
 	var name string
-	err := inTx(ctx, d, func(tx *db.Tx) error {
+	err := d.WriteTx(ctx, func(tx *db.Tx) error {
 		var err error
 		if name, err = freeImageName(ctx, tx, docs, filename, ext); err != nil {
 			return err
