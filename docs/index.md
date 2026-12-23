@@ -81,6 +81,7 @@ Connecting MissionFlow to other systems.
 | --- | --- |
 | [Architecture](development/architecture.html) | How the metadata engine works inside |
 | [Reading the code](development/reading-the-code.html) | A map of the code for developers |
+| [Why MissionFlow is built this way](development/history.html) | The main design choices and the reasons for them |
 
 ---
 

@@ -6,7 +6,7 @@ source: "docs/development/architecture.md"
 
 # Architecture
 
-## Shape
+## What runs where
 
 ```
 web/     Vue 3 + Vite single-page app (TypeScript), styled with Bootstrap 5.3
@@ -17,10 +17,10 @@ server/  Go JSON API, which also serves the built web app
 The browser talks only to `/api/*`. Vite proxies that to the Go server in
 development; in production the server embeds the built app and serves both.
 
-## Why metadata, not migrations
+## Storing object definitions as rows
 
-A conventional CRM gets a table per object and a migration per field. Here the
-definition of an object *is a row*:
+Most CRMs have a table for each object and a migration for each field. In
+MissionFlow, an object's definition is one row:
 
 | table | holds |
 | --- | --- |
@@ -34,7 +34,7 @@ definition of an object *is a row*:
 Adding a field is an `UPDATE` on one row. No DDL runs at runtime, so an admin
 mistake cannot lock a table or drop a column.
 
-The cost is that queries go through JSONB. `records.Query` (`server/internal/records/query.go`) casts
+This means queries have to read values out of JSONB. `records.Query` (`server/internal/records/query.go`) casts
 each field to its metadata-declared type (`::numeric`, `::timestamptz`,
 `::boolean`) so filters and sorts behave like typed columns.
 
@@ -55,8 +55,8 @@ and `users (profile_id)` for the per-profile user counts.
 Measured on 370k records with 300k in a single object: a list page is 0.09 ms
 against 40 ms without the ordering index.
 
-There is deliberately **no GIN index on `data`**. One existed originally
-(`jsonb_path_ops`); at 370k records it was the largest index on the table at
+There is **no GIN index on `data`**, because the app's queries didn't use it. We
+had one (`jsonb_path_ops`). At 370k records it was the largest index on the table at
 36 MB, took zero scans across a full benchmark of the app's real queries, and
 paid write cost on every insert. Only the multi-select `includes` filter emits
 the containment operator it serves, and even that plans as a scan once
@@ -77,7 +77,7 @@ schema wants against what the database has and creates or drops the difference.
 The `reindex` command does the same for every object, and both are safe to
 repeat. Index names are derived from the object, the field, the expression *and*
 the predicate, so redefining any of them produces a new name and the stale index
-is dropped rather than silently left behind.
+is dropped.
 
 ## Request path
 
@@ -96,12 +96,12 @@ Request
                                           the logs, in one transaction
 ```
 
-An API token authenticates as a user rather than as a second kind of principal,
-so everything downstream of the middleware is identical for both. There is no
-parallel permission model to keep in step.
+An API token authenticates as a user,
+so everything after the middleware treats both the same way, with one set of
+permission checks.
 
-Two-step sign-in (`internal/mfa`, `app/mfa_routes.go`) sits in front of the
-session, not in the middleware. When a user has it on, or their profile requires
+Two-step sign-in (`internal/mfa`, `app/mfa_routes.go`) happens before
+there is a session, so the middleware doesn't handle it. When a user has it on, or their profile requires
 it, the password step answers with a ticket instead of a session cookie. The
 ticket is HMAC-signed with a key derived from `ENCRYPTION_KEY`, lasts five
 minutes, and names a fingerprint of the password hash, so a password reset
@@ -109,9 +109,9 @@ spends it. The code step (or, for a required setup, the confirm step) takes the
 ticket and starts the session. Nothing is stored for a ticket. TOTP secrets are
 sealed like an encrypted field and counted by the startup key check and by
 `rekey`. Recovery codes are stored as SHA-256 hashes. The last accepted 30-second
-step is stored per user, and an update conditioned on it is what stops a code
-working twice, even under concurrent requests. API tokens never meet any of
-this: a token is already a secret only one program holds.
+step is stored per user, and an update that checks it stops a code
+working twice, even when two requests arrive at once. API tokens never meet any of
+this, because a token is already a secret.
 
 Administrators are the people on the built-in Admin profile (`profiles.builtin
 = 'admin'`). `users.is_admin` is kept, because the middleware and every
@@ -130,11 +130,10 @@ route missing from it fails the test.
 
 ## The three logs
 
-Every write goes through `records.Service`, which is the single choke point where
-a change becomes observable. The change is computed once as a `records.Change` and
-handed to `ChangeLog`, on the same transaction as the record itself. So an
-event can never exist for a save that rolled back, and the logs can never
-disagree about what happened.
+Every write goes through `records.Service`, so there is one
+place that records changes. The change is computed once as a `records.Change` and
+handed to `ChangeLog`, on the same transaction as the record itself. If
+the save rolls back, its log entries do too.
 
 | Table | Purpose | Retention | Read by |
 | --- | --- | --- | --- |
@@ -142,12 +141,12 @@ disagree about what happened.
 | `field_history` | Record audit trail | Forever | By record, by actor, by field |
 | `audit_log` | Administrative and security events | Forever | By actor, by action |
 
-They are separate tables rather than one, because they conflict on every axis
-that matters. `events` has to be pruned or it grows without bound; the other two
+They are separate tables because they are kept for different times and read in
+different ways. `events` has to be pruned or it keeps growing; the other two
 must never be. A feed is read as a tail scan by cursor, history is read as a
-point lookup by record, which needs the opposite index on the same rows. And the feed carries
-whole records because a consumer needs context to act, while history stores only
-the delta because it is kept for years.
+point lookup by record, which needs the opposite index on the same rows. The feed carries
+whole records because a consumer needs them to act. History stores only what
+changed because it is kept for years.
 
 `audit_log` is written from the route handlers instead, because the events it
 records, such as a permission grant, a sign-in, or a CSV export, aren't record
@@ -157,29 +156,28 @@ changes at all.
 
 `events.id` is a sequence. A sequence issues ids in request order, but
 transactions commit out of order, so id 101 can become visible before id 100. A
-consumer polling `id > cursor` would step over the gap and never come back for
-it.
+consumer polling `id > cursor` would skip event 100 and never read it.
 
 So the feed withholds events until they are older than `EVENT_LAG_SECONDS`
-(default 5), by which time anything with a lower id has settled. This is the
-single most important detail in the feed: without it the loss is silent.
+(default 5), by which time anything with a lower id has settled. Without the
+delay, a consumer would miss events and nothing would report it.
 
 ## Getting the database to use its indexes
 
-Three details decide whether Postgres actually uses the per-field indexes:
+Postgres uses the per-field indexes only when all of these are true:
 
 - **The expression must match the query's.** `records.Query` casts numbers to
   `numeric` and checkboxes to `boolean`, so the index carries the same cast.
-  Dates compare as text rather than `timestamptz`, because a `timestamptz` cast
+  Dates compare as text, because a `timestamptz` cast
   isn't immutable and so can't be indexed at all. ISO dates sort correctly as
   text anyway.
 - **The JSONB key must be a literal, not a bind parameter.** `data ->> $1` does
-  not match an index built on `data ->> 'amount'`. Keys are rendered through
-  `JSONKey.literal`, which rejects anything outside letters, digits and
+  not match an index built on `data ->> 'amount'`. `records.ValidKey`
+  checks each key and rejects anything outside letters, digits and
   underscores, so no user input reaches the SQL.
-- **The predicate must match too.** Auto-number indexes deliberately omit
+- **The predicate must match too.** Auto-number indexes leave out
   `deleted_at IS NULL`, because the high-water mark is read across deleted
-  records so a number is never handed out twice. Every *other* query has to
+  records so a number is never handed out twice. Every other query has to
   carry that predicate to use its index. A cascading `setNull` update that
   left it out ran as an 11.9 ms sequential scan where the index does 0.069 ms.
 - **Multi-select fields need GIN, not btree.** Their values are JSON arrays
@@ -199,14 +197,14 @@ Measured on 370k records, 300k in one object:
 ### Search
 
 List-view search is a substring match, which no btree can serve, so each engine
-gets the index it is good at. The searchable fields are the same on both: an
+uses a different kind of index. The searchable fields are the same on both: an
 object's name field, or every plain text field when the name is a formula.
 Encrypted fields are never among them: their stored text is ciphertext.
 
 - **Postgres** keeps the `ILIKE '%term%'` query and indexes each searchable
   field with `GIN ((data ->> 'field') gin_trgm_ops)`, built by
-  `objects.SyncIndexes` alongside the ordinary indexes. `pg_trgm` is created by
-  the `CreateSearchIndex` migration; if the database user may not install
+  `objects.SyncIndexes` alongside the ordinary indexes. The first
+  migration creates `pg_trgm`; if the database user may not install
   extensions the migration logs a warning and search falls back to scanning.
 - **SQLite** has no trigram operator class, so `records.SearchIndex` maintains an
   FTS5 table, `record_search`, tokenized `trigram`. `records.Query` then filters
@@ -215,7 +213,7 @@ Encrypted fields are never among them: their stored text is ciphertext.
   it.
 
 Terms under three characters have no trigram to look up, on either engine, so
-they fall back to a scan. That's correct, just not fast.
+they scan every record. The results are right, but slower.
 
 Measured on 50k people:
 
@@ -236,10 +234,10 @@ index; the route caps it at 60 searches a minute per user and 5 seconds a
 search. One query per object keeps each object's rules separate; if an
 install grows to hundreds of objects, these could run in parallel.
 
-The same box navigates the app. `web/src/navigator/destinations.ts` lists
+The same box opens pages in the app. `web/src/navigator/destinations.ts` lists
 every place it can jump to and the actions for the current page; a test holds
 that list to the router's route names, so a new page is either listed or
-deliberately left out. Objects and plugin screens come from the session;
+left out on purpose. Objects and plugin screens come from the session;
 views, dashboards, help pages and, for admins, forms, users, profiles, home pages, sidebars and
 fields come from `GET /api/navigation`, which applies each page's own access
 checks. Matching (`navigator/match.ts`) is word starts and letters in order,
@@ -259,8 +257,8 @@ Pagination counts still take time in proportion to the rows in the object:
 
 ## Views
 
-A list screen and a report were the same query with two front ends, so there is
-one saved definition, `ViewDef`, behind both. It carries the object (or a
+List screens and reports run the same kind of query, so both use one saved
+definition, `ViewDef`. It carries the object (or a
 form, below), columns, filters and filter logic, sorts, a row limit, and
 optionally `summarizeBy` and `aggregates`. Aggregates without `summarizeBy` are
 a totals row over the whole list.
@@ -269,15 +267,15 @@ a totals row over the whole list.
 
 - **Rows** come from `list`, as any list screen always did.
 - **Groups** come from `records.Summarizer`: one `GROUP BY` over the same WHERE
-  clause the rows use, extracted into `whereClause` so the two cannot drift.
+  clause the rows use, built by `Service.Where` for both.
   Aggregates run in SQL, so a summary over 300k records reads no records at all.
   The totals row is the same `SELECT` without the `GROUP BY`; a view with
   totals but no grouping runs only that.
 - **Both** bucket the page's records under their groups. The counts come from
-  SQL and the records from Go, and the two disagree unless told otherwise. A
+  SQL and the records from Go, and the two write values differently. A
   checkbox groups as `true` on Postgres and `1` on SQLite, and 500 comes back
   as 500.0. So `groupkey.go` canonicalizes both sides in one place, and a group key is
-  decoded as the type its expression produced rather than as text.
+  decoded as the type its expression produced, not as text.
 
 Only stored fields can be summarized by or totaled: a formula is evaluated per record
 after the read. Grouping by a field hidden from the reader is refused, since
@@ -308,21 +306,21 @@ matched, `Page.checkedOnly` is set and the web app shows a warning.
 
 A dashboard tile names a view and a figure; running a dashboard runs each view
 separately, as the person looking, and a tile whose view they cannot see carries
-its reason instead of a number rather than failing the page. Charts are Vega-Lite specs,
+its reason instead of a number, and the rest of the page still works. Charts are Vega-Lite specs,
 compiled to Vega by a Vite plugin at build time: the browser downloads the
 runtime that draws them, not the compiler that produced them (~80 KB gzipped
 saved). The runtime is assembled from the Vega packages these charts use rather
 than the published bundle, which also carries map projections, force layouts,
 wordclouds, and hierarchies. What remains, about 145 KB gzipped, sits in the
-dashboard's own lazily loaded chunk, which no other screen pays for.
+dashboard's own chunk, which loads only when someone opens a dashboard.
 
 Because a compiled spec has its colors baked in, the ones that vary aren't in
 it. The accent and the surface are Vega signals the runtime sets from the app's
 CSS tokens, and the categorical colors are a scheme registered for the theme in
 use. So a tile follows the branding and the theme without being redrawn by
 hand. The categorical palette is a fixed order, checked for color blindness,
-rather than hues generated from the brand accent, which would put neighbors
-nobody can tell apart beside each other. The accent colors single-series
+because colors generated from the brand accent could be too alike to tell
+apart. The accent colors single-series
 charts, where the axis says what each mark is.
 
 A list screen's search box and a clicked column header narrow or reorder one
@@ -333,7 +331,7 @@ server. The browser sorts those over the page it already has instead
 (`web/src/columnSort.ts`) and marks the header with an asterisk, because that
 order covers only the rows loaded.
 
-Views are metadata rather than records, so visibility is decided on the view
+Views aren't records, so visibility is decided on the view
 (`private`, `shared`, or named `profiles`) instead of by the record sharing
 rules. Every object gets a default view when it is created, seeded from the
 columns its layout named, which is why a list screen has no "no view yet" case.
@@ -351,15 +349,14 @@ link of any role is left, so a help picture with the same bytes as a record's
 file survives that file being taken off the record.
 
 A file is readable through the records it's attached to. If you can read any
-one of them, you can read the file. That is the loosest of the reasonable rules
-and the reason attaching one is audited. The bytes are deleted when the last
-attachment to them goes, so there are no orphans to collect and nothing kept
-alive by a record nobody can reach.
+one of them, you can read the file. Attaching a file can
+show it to more people, so it is audited. The bytes are deleted when the last
+link to them is removed, so unused files don't build up.
 
 The content decides the media type, never the filename or the browser's header,
 and downloads carry the hash as their ETag under a policy that lets an uploaded
 SVG do nothing. 10 MB is the cap: what fits in memory per request without
-streaming. Raising it means chunked rows, not a bigger number.
+streaming. To raise it, we would have to store files in chunks.
 
 ### Showing a file
 
@@ -379,15 +376,14 @@ row keeps the plain link the browser already handles well.
 | PowerPoint | `@vue-office/pptx` | 431 KB |
 
 Every one but images sits behind `defineAsyncComponent`, so its chunk is fetched
-the first time someone opens that kind of file and never by someone who only
-reads records. The app's shared bundle is unchanged by all five: 42.95 KB before
+the first time someone opens that kind of file and not before. The app's shared bundle is unchanged by all five: 42.95 KB before
 and after.
 
 Two things to know when adding another:
 
 - **Import the `.mjs` build by path.** These packages' CommonJS entries reach
   Vue through `require`, which drags the template compiler into the *shared*
-  bundle: 21 KB gzipped that nobody asked for. The ESM build doesn't.
+  bundle, adding 21 KB gzipped. The ESM build doesn't.
 - **Hand the renderer bytes, not a URL.** Ours needs the session cookie and
   returns a response under a policy meant for a file opened on its own, which a
   renderer should not have to interpret. Each viewer fetches with
@@ -395,18 +391,17 @@ Two things to know when adding another:
   because that response's `sandbox` policy can stop a browser running its own
   viewer.
 
-Rendering in the app is a step away from the locked-down response the download
-endpoint returns: the bytes are parsed by our JavaScript, in our origin, where
-the session cookie lives. An `<img>` executes nothing, so images were free; the
-Office renderers are real parsers of hostile input, and keeping them current is
-now part of maintaining the app. They are ordinary dependencies, so `npm audit`
-sees them. That's the reason to choose a package that declares what it depends
-on over one that copies its dependencies in.
+Showing a file in the app is riskier than downloading it. The Office renderers
+are JavaScript that reads a file someone uploaded, and they run in our origin,
+with the reader's session. Keep them up to date. They are ordinary
+dependencies, so `npm audit` reports known problems in them. Don't use a package
+that copies its dependencies into its own code, because `npm audit` can't see
+those.
 
 ## Encrypted fields
 
-A field marked `encrypted` is sealed at the storage boundary and opened as it is
-read, so validation, formulas, the API and the event payload all see plain
+A field marked `encrypted` is sealed just before it is stored and opened as it
+is read, so validation, formulas, the API and the event payload all see plain
 values, and only the database sees ciphertext. `cipher.Cipher` does both; it is
 called where `records.Service` writes and reads `records.data`, where `ChangeLog`
 writes `events` and `field_history`, and where the history and event
@@ -425,16 +420,16 @@ routes read them back.
   totals, uniqueness, indexes, the name field and import matching, and left
   out of search. `objects.Validate`, `records.Query`, `records.Summarizer`,
   the view routes, and the importer check this.
-- **Never lost by accident.** A value that won't open is returned still
-  sealed rather than blank, so a save cannot overwrite the only copy. Text that
+- **Kept if it won't open.** A value that won't open is returned still
+  sealed, not blank, so a save cannot overwrite the only copy. Text that
   merely looks sealed is encrypted like any other value.
 
 **Key check.** The `encryptionCheck` row of `settings` holds one known value sealed with the key.
-`prepareDatabase` opens it before serving: encrypted fields with no key, or
-with a key that does not open it, stop the app with a `StartupError` before
+`Cipher.Verify` opens it before serving: encrypted fields with no key, or
+with a key that does not open it, stop the app with a `startup.Error` before
 anything can be written under the wrong key.
 
-**Switching and rotating.** `EncryptionMaintenance` rewrites a field's values
+**Switching and rotating.** `objects.Encryption` rewrites a field's values
 wherever they're kept: records (deleted ones too), field history snapshots
 and values, and event `data` and `prior`. It does this in the same transaction
 as the schema save that switched it. Records are updated with raw SQL so `updated_at`
@@ -442,8 +437,8 @@ does not move. The `rekey` command uses the same rewrite to move every value ont
 current key, then rewrites the key check. Encrypted form questions are sealed
 as `form:<id>` with the question, or `question.rowField`, as the field; the
 forms package reseals entries and their events when a form switches one, and
-the key check and `rekey` cover them alongside objects. `App generate-key` runs before the
-application boots, so it works even while a bad key is what stops startup.
+the key check and `rekey` cover them alongside objects. `mission-flow generate-key` runs before the
+server starts, so it works even while a bad key is what stops startup.
 
 ## Forms
 
@@ -653,9 +648,10 @@ and `javascript:` links never reach the browser. Relative `.md` links become
 pictures are rows in `files`, named by a `help` row in `file_links`, and win over shipped
 ones of the same name.
 
-## Guardrails on schema edits
+## Refusing unsafe changes to objects
 
-`SchemaValidator` refuses changes that would strand data: renaming an object's
+`objects.Validate` and `objects.Admin` refuse changes that would leave data
+unusable: renaming an object's
 API name, changing a field's type or lookup target (a plugin's update may make the type
 changes in `objects/convert.go`), deleting an object other
 objects still reference, or a name field that does not exist. Deleting an object
@@ -664,7 +660,7 @@ rewrites every record without it, and also moves values when a field is
 renamed. `objects/uses.go` finds what uses a field, to follow a rename or
 refuse a removal.
 
-Deleting a *record* honours each child lookup's `deleteConstraint`: `cascade`
+Deleting a record follows each child lookup's `deleteConstraint`: `cascade`
 deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.
 
 ## When the database fails
