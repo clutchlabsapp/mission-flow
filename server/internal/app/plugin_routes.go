@@ -19,6 +19,8 @@ import (
 func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/plugins", a.adminPlugins)
 	router.Handle("GET /api/admin/plugin-catalog", a.pluginCatalog)
+	router.Handle("GET /api/admin/plugin-updates", a.pluginUpdates)
+	router.Handle("POST /api/admin/plugins/check-updates", a.checkPluginUpdates)
 	router.Handle("POST /api/admin/plugins/releases", a.pluginReleases)
 	router.Handle("POST /api/admin/plugins/preview", a.previewPlugin)
 	router.Handle("POST /api/admin/plugins/install", a.installPlugin)
@@ -221,6 +223,12 @@ type pluginPreview struct {
 	Manifest   plugins.Manifest        `json:"manifest"`
 	Objects    []plugins.PlannedObject `json:"objects"`
 	Reinstall  bool                    `json:"reinstall"`
+	// Update is a newer release than the one installed, From. Changes are
+	// what it does to what is here, and Problems what stops it.
+	Update   bool              `json:"update"`
+	From     string            `json:"from,omitempty"`
+	Changes  []plugins.Change  `json:"changes"`
+	Problems []plugins.Problem `json:"problems"`
 	// Sources are the plugin's code files as written, to read before
 	// installing.
 	Sources map[string]string `json:"sources,omitempty"`
@@ -243,11 +251,26 @@ func (a *App) pluginPlan(r *http.Request, req pluginRequest) (plugins.Plan, erro
 	if err != nil {
 		return plugins.Plan{}, err
 	}
+	installed, err := a.pluginInstaller().Find(r.Context(), release.Manifest.ID)
+	if err != nil {
+		return plugins.Plan{}, err
+	}
+	if installed != nil && installed.RepositoryURL == release.URL {
+		if err := a.learnShipped(r.Context(), *installed, req.Token); err != nil {
+			a.Log.Warn("a plugin's installed release was not read", "plugin", installed.PluginID, "error", err)
+		}
+	}
 	return a.pluginInstaller().Plan(r.Context(), release)
 }
 
+// movedRelease is a tag that no longer points to the code that was reviewed.
+func movedRelease(tag string) error {
+	return api.Fail(http.StatusConflict, "The release "+tag+" is no longer the code the catalog lists, so it "+
+		"was not checked. Tell whoever keeps the catalog")
+}
+
 func (a *App) previewPlugin(r *http.Request) (any, error) {
-	_, req, err := readPluginRequest(r, "tag")
+	caller, req, err := readPluginRequest(r, "tag")
 	if err != nil {
 		return nil, err
 	}
@@ -255,13 +278,17 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	problems, err := a.hideRecords(r.Context(), caller, plan.Problems)
+	if err != nil {
+		return nil, err
+	}
 	release := plan.Release
 	if req.Commit != "" && release.Commit != req.Commit {
-		return nil, api.Fail(http.StatusConflict, "The release "+req.Tag+" is no longer the code the catalog lists, so it "+
-			"was not checked. Tell whoever keeps the catalog")
+		return nil, movedRelease(req.Tag)
 	}
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
-		Objects: plan.Objects, Reinstall: plan.Reinstall, Sources: release.Code.Sources,
+		Objects: plan.Objects, Reinstall: plan.Reinstall, Update: plan.Update, From: plan.From,
+		Changes: plan.Changes, Problems: problems, Sources: release.Code.Sources,
 		Limits: pluginLimits{PublicAddressesOnly: true, DownloadMB: plugins.MaxDownload >> 20,
 			WebResponseMB: pluginrun.MaxResponse >> 20}}, nil
 }
@@ -279,17 +306,20 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 		return nil, api.Fail(http.StatusConflict, "The release "+req.Tag+" changed since it was shown to you. "+
 			"Check what it adds again before installing")
 	}
-	// A plugin an administrator installs from its repository starts on.
-	plan.Enabled = true
+	// A plugin an administrator installs from its repository starts on; an
+	// update leaves it as it was.
+	plan.Enabled = plan.Enabled || !plan.Update
 	installed, err := a.pluginInstaller().Install(r.Context(), plan, &caller.UserID)
 	a.Plugins.Reset()
 	if err != nil {
 		return nil, err
 	}
-	a.Audit(r, store.AuditPluginInstalled, AuditOptions{Target: "plugin", TargetID: installed.PluginID,
-		Detail: map[string]any{"name": installed.Name, "repository": installed.RepositoryURL, "tag": installed.Tag,
-			"permissions": installed.Manifest.Permissions,
-			"commit":      installed.Commit, "objects": installed.Objects}})
+	action, detail := store.AuditPluginInstalled, map[string]any{"name": installed.Name, "repository": installed.RepositoryURL,
+		"tag": installed.Tag, "permissions": installed.Manifest.Permissions, "commit": installed.Commit, "objects": installed.Objects}
+	if plan.Update {
+		action, detail["from"] = store.AuditPluginUpdated, plan.From
+	}
+	a.Audit(r, action, AuditOptions{Target: "plugin", TargetID: installed.PluginID, Detail: detail})
 	return installed, nil
 }
 

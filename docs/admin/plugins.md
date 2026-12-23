@@ -29,7 +29,8 @@ lists upcoming events for your website, and
 tools. `examples/plugins` links to them, and `git submodule update --init`
 fills in their folders.
 
-**Setup › Plugins** installs and removes them, and turns them on and off.
+**Setup › Plugins** installs, [updates](#updating-a-plugin) and removes them,
+and turns them on and off.
 
 ## Plugins that come with MissionFlow
 
@@ -53,8 +54,8 @@ would add and do. Then select **Install**, as in step 5 below.
 
 The list names one release of each plugin and its exact commit. If the
 release's code has changed since it was listed, MissionFlow refuses it. A
-plugin already installed shows **Installed**, or says when the list has a newer
-release.
+plugin already installed shows **Installed**, or **See the update** when the
+list has a newer release.
 
 A plugin's `id` is its namespace: `grants` starts the name of everything Grant
 Tracking adds, such as `grants__grant`. No two plugins on the list share one.
@@ -62,9 +63,8 @@ If a plugin you installed from somewhere else already uses an `id`, the list
 says so before you try.
 
 MissionFlow downloads the list from
-[GitHub](https://github.com/clutchlabsapp/mission-flow-plugins) when someone
-opens it, at most once a day, and keeps the last copy. **Download again** gets
-it now. To use another list, or none, set
+[GitHub](https://github.com/clutchlabsapp/mission-flow-plugins) once a day, in
+the background, and shows the copy it kept. **Download again** gets it now. To use another list, or none, set
 [`PLUGIN_CATALOG_URL`](../install/configuration.md).
 
 A plugin on the list still runs its own code, so read what it asks to do. To
@@ -89,7 +89,7 @@ Nothing changes until step 5. MissionFlow checks the whole release first. If
 any object is wrong, or its name is already taken, nothing is installed.
 
 The new objects appear in the navigation and the **Object Manager**, like your
-own. You can add fields, change layouts, and set permissions on them.
+own. See [what you can change on them](#what-you-can-change).
 
 ### Why an install sticks to one commit
 
@@ -97,8 +97,8 @@ Someone can move a tag to different code after you looked at it. So Mission
 Flow records the exact commit you were shown, and installs only that commit. If
 the tag moved in between, the install stops and asks you to check again.
 
-Later changes in the repository never reach you on their own. You get them only
-by installing again.
+Later changes in the repository never reach you on their own. MissionFlow tells
+you about a new release, and you decide when to update.
 
 ### How plugin objects are named
 
@@ -106,6 +106,59 @@ Every object a plugin adds starts with the plugin's ID and two underscores, such
 as `grants__grant`. So two plugins, or a plugin and your own objects, can never
 claim the same name. For the same reason, your own objects can't have two
 underscores together in their API names.
+
+### What you can change
+
+A plugin's screens and code count on its fields being there. So the names of
+its objects, and the fields and validation rules that came with it, are locked.
+Only an update to the plugin changes them. The Object Manager marks each one
+**Part of** the plugin.
+
+The rest is yours: add your own fields and rules, arrange the page layout,
+and choose who can see and edit the records.
+
+If you installed a plugin with an older MissionFlow, all the fields on its
+objects may be locked at first, your own included. Press **Check for updates**
+to have MissionFlow find out which came with it. If the release has changed
+since you installed it, they stay locked until you next update the plugin.
+
+## Updating a plugin
+
+MissionFlow looks for new releases once a day. **Check for updates** looks now.
+A plugin with a new release says so on its row, such as **v2.0.0 is
+available**. MissionFlow never installs one by itself.
+
+1. Select **Update**. You see everything that would change: fields and objects
+   added or deleted, new permissions it asks for, and new keys to enter. You
+   can read its code too.
+2. Select **Update to** the new release.
+
+Your records, saved keys, settings, and the fields you added are kept. Either
+the whole update happens or none of it does.
+
+**A field the new release drops is deleted, with its values in every record.**
+The list says so first. A change like that rewrites every record, and could
+lock the database until it finishes, so nobody can save meanwhile. If you have
+many records, pick a quiet time and [back up the database](../install/production.md)
+first.
+
+A plugin installed from a private repository can't be checked, because
+MissionFlow doesn't save the access token. Install its new release from its
+address, with the token, and you get the same list of changes.
+
+### When an update can't go ahead
+
+A warning under the plugin says what is in the way:
+
+![A plugin with an update that adds a field whose name is already taken, with buttons to rename or delete your field](../images/plugin-update.png)
+
+| What it says | What to do |
+| --- | --- |
+| The update adds a field with the same name as one of yours | **Rename your field**, which keeps its values, or **Delete your field**, which asks you to confirm |
+| The update removes or changes something you use, such as in a formula, view, form, or lookup | Change each one listed, then update |
+| Some records hold values that don't fit a field's new type | Open each record listed and correct the value. Deleted records count too: restore one from the recycle bin to correct it |
+| The update changes a type in a way MissionFlow can't convert | Tell the plugin's author. You can stay on the release you have |
+| The release needs a newer MissionFlow | Upgrade MissionFlow first |
 
 ## Turning a plugin on and off
 
@@ -263,6 +316,25 @@ To publish a release, commit the files and add a tag that matches the version:
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+#### What a new release can change
+
+People update from one release to the next, and their records come with them:
+
+- **Add** fields, objects and rules freely. If someone already has a field of
+  their own with the new field's name, they rename or delete it first.
+- **Leave out** a field or object and its values are deleted everywhere.
+- **Change a field's type** only in these ways. MissionFlow converts the
+  values.
+
+| From | To | When it works |
+| --- | --- | --- |
+| Number or date | Text | Always |
+| Text | Long text | Always |
+| Text | Number, date or picklist | Only when every record's value fits |
+
+For any other change of type, add a new field. An object or field with a new
+name counts as a new one, and the old one is deleted.
 
 ### Logic
 

@@ -92,11 +92,13 @@ export interface Running {
  *  git addresses, which a test shouldn't depend on. `standIn` is the address
  *  of a pretend service that plugins' web requests go to instead of the web.
  *  `throughProxy` reads the plugin catalog through the machine's proxy when
- *  it has one, which the app itself never does. `language` is what the
- *  install reads in unless someone chooses otherwise. Both stand-ins run the tests' own
+ *  it has one, which the app itself never does; without it the catalog is
+ *  turned off, so no other test needs the internet. `releases` is a folder
+ *  with a plugin's releases, which every plugin address then leads to. `language` is what the
+ *  install reads in unless someone chooses otherwise. The stand-ins run the tests' own
  *  server (server/cmd/usertesting/serve.go) in place of the app. */
-export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, language }: {
-  dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean; language?: { code: string; label: string }
+export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, releases, language }: {
+  dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string; language?: { code: string; label: string }
 }): Promise<Running> {
   checkBuilt()
   mkdirSync(dirname(dbFile), { recursive: true })
@@ -128,9 +130,11 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
     // Visitors send X-Forwarded-For with an address of their own (see
     // lib/ui/visitor.ts), so each counts against form limits like a phone.
     TRUSTED_PROXY: 'true',
+    ...(throughProxy ? {} : { PLUGIN_CATALOG_URL: 'off' }),
+    ...(releases ? { PLUGIN_RELEASES: releases } : {}),
     ...(standIn ? { WEB_STAND_IN: standIn } : {}),
   }
-  const ownServer = !!standIn || (!!throughProxy && !!(process.env.HTTPS_PROXY || process.env.https_proxy))
+  const ownServer = !!standIn || !!releases || (!!throughProxy && !!(process.env.HTTPS_PROXY || process.env.https_proxy))
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
   if (plugin) execFileSync(TESTING, ['install-plugin', plugin], { env, cwd, stdio: ['ignore', 'ignore', 'pipe'] })
@@ -185,6 +189,8 @@ export interface Desktop {
   /** The folder the person picks for backups. */
   backups: string
   stop(): Promise<void>
+  /** Closes the app and opens it again on the same data. `enter` changes. */
+  reopen(): Promise<void>
 }
 
 /** Starts the desktop app on a new, empty data folder: the real desktop
@@ -193,20 +199,23 @@ export async function startDesktop(folder: string): Promise<Desktop> {
   checkBuilt()
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
-  const log = openSync(join(folder, 'desktop.log'), 'a')
-  const app = spawn(TESTING, ['desktop', folder], { stdio: ['ignore', 'pipe', log] })
-  closeSync(log)
-  const enter = await new Promise<string>((done, fail) => {
-    let said = ''
-    app.stdout!.on('data', (chunk) => {
-      said += chunk
-      if (said.includes('\n')) done(said.split('\n')[0])
+  let app: ChildProcess
+  const open = () => {
+    const log = openSync(join(folder, 'desktop.log'), 'a')
+    app = spawn(TESTING, ['desktop', folder], { stdio: ['ignore', 'pipe', log] })
+    closeSync(log)
+    return new Promise<string>((done, fail) => {
+      let said = ''
+      app.stdout!.on('data', (chunk) => {
+        said += chunk
+        if (said.includes('\n')) done(said.split('\n')[0])
+      })
+      app.once('error', fail)
+      app.once('exit', (code) => fail(new Error(`The desktop app stopped (${code}): see ${folder}/desktop.log`)))
     })
-    app.once('error', fail)
-    app.once('exit', (code) => fail(new Error(`The desktop app stopped (${code}): see ${folder}/desktop.log`)))
-  })
-  return {
-    enter,
+  }
+  const desktop: Desktop = {
+    enter: await open(),
     saved: join(folder, 'saved'),
     backups: join(folder, 'backups'),
     stop: () => new Promise<void>((done) => {
@@ -214,5 +223,10 @@ export async function startDesktop(folder: string): Promise<Desktop> {
       app.once('exit', () => done())
       app.kill('SIGTERM')
     }),
+    async reopen() {
+      await desktop.stop()
+      desktop.enter = await open()
+    },
   }
+  return desktop
 }

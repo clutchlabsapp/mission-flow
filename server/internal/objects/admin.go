@@ -151,19 +151,31 @@ func (a Admin) create(ctx context.Context, schema meta.ObjectSchema) error {
 	return a.afterSave(ctx, schema)
 }
 
-// Update saves a changed object. A field switched to encrypted, or back,
-// has its stored values converted in the same transaction as the schema,
-// so the two never disagree about what is stored. It returns what changed,
-// for the audit log.
+// Update saves a changed object. A field left out is deleted: its values go
+// from every record, and it is refused while anything still uses the field.
+// A field switched to encrypted, or back, has its stored values converted.
+// Both happen in the same transaction as the schema, so the two never
+// disagree about what is stored. It returns what changed, for the audit log.
 func (a Admin) Update(ctx context.Context, schema meta.ObjectSchema) (changed map[string]any, err error) {
 	err = a.together(ctx, func(a Admin) error {
-		changed, err = a.update(ctx, schema)
+		changed, err = a.update(ctx, schema, false)
 		return err
 	})
 	return changed, err
 }
 
-func (a Admin) update(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+// UpdateFromPlugin saves an object as a plugin's new release defines it,
+// also converting fields whose type changed. What uses its fields is for
+// the plugin's update to check first, with all its objects in view.
+func (a Admin) UpdateFromPlugin(ctx context.Context, schema meta.ObjectSchema) (changed map[string]any, err error) {
+	err = a.together(ctx, func(a Admin) error {
+		changed, err = a.update(ctx, schema, true)
+		return err
+	})
+	return changed, err
+}
+
+func (a Admin) update(ctx context.Context, schema meta.ObjectSchema, fromPlugin bool) (map[string]any, error) {
 	found, err := a.Find(ctx, schema.APIName)
 	if err != nil {
 		return nil, err
@@ -174,8 +186,21 @@ func (a Admin) update(ctx context.Context, schema meta.ObjectSchema) (map[string
 		return nil, err
 	}
 	schema = FillRollupTypes(schema, others)
-	if err := Validate(schema, &previous, others); err != nil {
+	was := previous
+	if fromPlugin {
+		was = Converted(previous, schema)
+	}
+	if err := Validate(schema, &was, others); err != nil {
 		return nil, err
+	}
+	deleted := DeletedFields(previous, schema)
+	if !fromPlugin {
+		graph := graphWith(others, nil, schema)
+		for _, field := range deleted {
+			if err := a.refuseIfUsed(ctx, previous, field, graph); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if err := a.checkAccessGroups(ctx, &schema); err != nil {
 		return nil, err
@@ -210,22 +235,31 @@ func (a Admin) update(ctx context.Context, schema meta.ObjectSchema) (map[string
 		string(encoded), a.DB.Time(time.Now()), schema.APIName); err != nil {
 		return nil, err
 	}
-	// Decrypting reads under the old schema's rules; encrypting the new.
-	rewrite := Encryption{DB: tx, Flavor: a.DB.Flavor, Cipher: a.Cipher}
-	decrypted, err := rewrite.Decrypt(ctx, previous, toDecrypt)
-	if err != nil {
-		return nil, err
-	}
-	encrypted, err := rewrite.Encrypt(ctx, schema, toEncrypt)
+	engine := Encryption{DB: tx, Flavor: a.DB.Flavor, Cipher: a.Cipher}
+	rows, err := engine.reshape(ctx, schema.APIName, a.changesTo(engine, previous, schema, toEncrypt, toDecrypt, fromPlugin))
 	if err != nil {
 		return nil, err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	if len(toEncrypt)+len(toDecrypt) > 0 {
-		a.Log.Info("encryption changed", "object", schema.APIName, "encrypted", toEncrypt, "decrypted", toDecrypt,
-			"rows", decrypted+encrypted)
+	if rows > 0 {
+		a.Log.Info("stored values changed", "object", schema.APIName, "encrypted", toEncrypt, "decrypted", toDecrypt,
+			"deleted", len(deleted), "rows", rows)
+	}
+	before := graphWith(others, nil, previous)
+	for _, field := range deleted {
+		if err := a.follow(ctx, schema.APIName, field.APIName, "", before); err != nil {
+			return nil, err
+		}
+		if err := a.moveCounter(ctx, schema.APIName, field.APIName, ""); err != nil {
+			return nil, err
+		}
+		if field.Type == meta.TypeRollup {
+			if err := records.MoveRollup(ctx, a.DB, schema.APIName, field.APIName, ""); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if err := a.listOnParents(ctx, &previous, schema); err != nil {
 		return nil, err
@@ -234,6 +268,51 @@ func (a Admin) update(ctx context.Context, schema meta.ObjectSchema) (map[string
 		return nil, err
 	}
 	return Diff(previous, schema), a.afterSave(ctx, schema)
+}
+
+// changesTo is what saving a new definition does to the values stored under
+// the old one.
+func (a Admin) changesTo(engine Encryption, previous, schema meta.ObjectSchema, toEncrypt, toDecrypt []string, fromPlugin bool) map[string]fieldChange {
+	object := schema.APIName
+	changes := map[string]fieldChange{}
+	for _, name := range toEncrypt {
+		changes[name] = fieldChange{to: name, value: func(_ place, value any) (any, error) { return a.Cipher.Seal(value, object, name) }}
+	}
+	// A value that will not open is left sealed rather than lost.
+	for _, name := range toDecrypt {
+		changes[name] = fieldChange{to: name, value: func(_ place, value any) (any, error) { return a.Cipher.Open(value, object, name), nil }}
+	}
+	for _, field := range DeletedFields(previous, schema) {
+		changes[field.APIName] = fieldChange{}
+	}
+	for _, field := range schema.Fields {
+		before, existed := previous.Field(field.APIName)
+		switch {
+		case !existed && fromPlugin:
+			// Values an older version left behind under the name aren't its.
+			changes[field.APIName] = fieldChange{}
+		case !existed:
+		case before.Type != field.Type:
+			changes[field.APIName] = engine.converting(object, before, field)
+		case field.Type == meta.TypeRepeat:
+			if strip := lostColumns(before, field); strip != nil {
+				changes[field.APIName] = fieldChange{to: field.APIName, value: strip}
+			}
+		}
+	}
+	return changes
+}
+
+// Converted is previous as if the fields a plugin's release changes the
+// type of already had it, where MissionFlow can convert them.
+func Converted(previous, schema meta.ObjectSchema) meta.ObjectSchema {
+	previous.Fields = append([]meta.FieldDef{}, previous.Fields...)
+	for i := range previous.Fields {
+		if next, ok := schema.Field(previous.Fields[i].APIName); ok && Convertible(previous.Fields[i].Type, next.Type) {
+			previous.Fields[i].Type = next.Type
+		}
+	}
+	return previous
 }
 
 // listOnParents adds a related list to each parent's saved layout for
@@ -456,13 +535,23 @@ func (a Admin) dropTiles(ctx context.Context, gone map[string]bool) error {
 // records with it. If the definition cannot be saved, it stays inactive.
 func (a Admin) Restore(ctx context.Context, schema meta.ObjectSchema) (changed map[string]any, err error) {
 	err = a.together(ctx, func(a Admin) error {
-		changed, err = a.restore(ctx, schema)
+		changed, err = a.restore(ctx, schema, false)
 		return err
 	})
 	return changed, err
 }
 
-func (a Admin) restore(ctx context.Context, schema meta.ObjectSchema) (map[string]any, error) {
+// RestoreFromPlugin brings back an object of a plugin installed again, as
+// UpdateFromPlugin saves one.
+func (a Admin) RestoreFromPlugin(ctx context.Context, schema meta.ObjectSchema) (changed map[string]any, err error) {
+	err = a.together(ctx, func(a Admin) error {
+		changed, err = a.restore(ctx, schema, true)
+		return err
+	})
+	return changed, err
+}
+
+func (a Admin) restore(ctx context.Context, schema meta.ObjectSchema, fromPlugin bool) (map[string]any, error) {
 	found, err := a.Find(ctx, schema.APIName)
 	if err != nil {
 		return nil, err
@@ -474,7 +563,7 @@ func (a Admin) restore(ctx context.Context, schema meta.ObjectSchema) (map[strin
 		true, a.DB.Time(time.Now()), schema.APIName); err != nil {
 		return nil, err
 	}
-	detail, err := a.update(ctx, schema)
+	detail, err := a.update(ctx, schema, fromPlugin)
 	if err != nil {
 		return nil, err
 	}

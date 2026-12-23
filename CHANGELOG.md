@@ -6,15 +6,27 @@ you upgrade.
 
 ## Unreleased
 
+- Plugins update in place. Setup › Plugins says when one has a new release,
+  shows what would change, and updates it with one button, keeping its records,
+  keys and settings. If something is in the way, such as a field of yours with
+  the same name, it says so and offers to rename or delete it.
+- The fields, rules and object names that come with a plugin are locked, so
+  nobody can break its screens by changing them. You can still add your own.
+- Changed: removing a field now deletes its values from every record, after a
+  warning. Before, they stayed in the database out of sight.
+- A field's API name can be changed. Its values, and everything in MissionFlow
+  that uses the field, move with it.
+- Browse plugins opens straight away, from a list renewed each day, and sits
+  below the plugins you have.
 - Fixed: roll-ups on two objects that each take the other's record changed last
   could set each other off for ever. The save never finished, and nobody else
   could save until the server restarted. They now settle, and a save that a
   plugin keeps from settling is refused with the reason.
 - Fixed: text typed in a lookup without picking a record was dropped on save
   with no word, or the record picked before was kept. Saving now stops, and the
-  box asks to pick one or clear it. This includes lookups on
-  public forms and a lookup's default value in Setup.
-  Emptying a lookup's box now clears it.
+  box asks to pick one or clear it. This includes lookups on public
+  forms and a lookup's default value in Setup. Emptying a lookup's box now
+  clears it.
 - Links in lists on help pages are underlined, like those in paragraphs.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
@@ -57,6 +69,8 @@ you upgrade.
   a server error. Accented letters count as two or more.
 - Fixed: changing the encryption key stops at a value it can't read, instead
   of skipping it, and saves everything or nothing.
+- Fixed in the desktop app: closing it signs everyone out, so opening it again
+  always asks for a sign-in. It used to stay signed in for two weeks.
 - Fixed in the desktop app: a restore that fails always leaves your data where
   it was, an empty key file no longer means running without encryption, and a
   backup folder that can't be used doesn't replace the one that works.

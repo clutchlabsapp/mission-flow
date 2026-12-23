@@ -1,42 +1,21 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import PluginConnections from './PluginConnections.vue'
 import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
+import PluginPreview from './PluginPreview.vue'
+import PluginProblems from './PluginProblems.vue'
+import { moments, type Manifest, type Preview, type Screen, type Update } from './plugins'
 import { docs } from '../../help'
 import { can, refreshObjects } from '../../session'
 import T from '../../components/T.vue'
-import { t } from '../../i18n'
-
-interface Manifest {
-  id: string
-  name: string
-  version: string
-  description?: string
-  author?: string
-  homepage?: string
-  permissions?: string[]
-  logic?: Logic
-  screens?: Screen[]
-  endpoints?: { id: string; title: string; access?: 'token' | 'public'; write?: boolean }[]
-  connections?: { id: string; label: string; hosts: string[] }[]
-  payments?: { connection: string; currencies: string[] }
-}
-
-interface Screen { id: string; title: string; audience?: 'admins' | 'everyone'; fetch?: boolean }
+import { heard, t } from '../../i18n'
 
 interface ScreenAccess extends Screen { profiles: string[] | null }
 
 interface Profile { id: string; name: string }
-
-interface Logic {
-  entry: string
-  beforeSave?: string[]
-  events?: string[]
-  schedules?: { name: string; every: 'hour' | 'day' }[]
-}
 
 interface Installed {
   id: string
@@ -56,19 +35,6 @@ interface Installed {
   updatedAt?: string
 }
 
-interface PlannedObject { apiName: string; label: string; fieldCount: number; restored: boolean }
-
-interface Preview {
-  repository: string
-  tag: string
-  commit: string
-  manifest: Manifest
-  objects: PlannedObject[]
-  reinstall: boolean
-  sources?: Record<string, string>
-  limits: { publicAddressesOnly: boolean; downloadMB: number; webResponseMB: number }
-}
-
 interface LogLine { id: number; at: string; hook: string; level: string; message: string }
 
 const plugins = ref<Installed[]>([])
@@ -85,7 +51,34 @@ const tag = ref('')
 const preview = ref<Preview | null>(null)
 
 async function load() {
-  plugins.value = await api.get<Installed[]>('/admin/plugins')
+  [plugins.value, updates.value] = await Promise.all([api.get<Installed[]>('/admin/plugins'), api.get<Update[]>('/admin/plugin-updates')])
+}
+
+// Newer releases, from the daily check; asking again is a button.
+const updates = ref<Update[]>([])
+const updateOf = (p: Installed) => updates.value.find((u) => p.isActive && u.pluginId === p.pluginId)
+const checkedAt = computed(() => updates.value.map((u) => u.checkedAt).sort()[0])
+
+async function checkUpdates() {
+  const found = await step(() => api.post<Update[]>('/admin/plugins/check-updates', {}))
+  if (!found) return
+  updates.value = found
+  updating.value = null
+  if (!found.some((u) => u.tag || u.problem)) notice.value = t('pluginUpdate.everyPluginIsUp')
+}
+
+// The update someone is looking at, read from its repository again.
+const updating = ref<Preview | null>(null)
+async function openUpdate(u: Update) {
+  updating.value = (await step(() =>
+    api.post<Preview>('/admin/plugins/preview', { repository: u.repository, tag: u.tag, commit: u.commit }))) ?? null
+}
+
+// A conflict dealt with: what is left is worked out again.
+async function solved(said: string) {
+  await step(load)
+  if (preview.value) await check(preview.value.commit)
+  notice.value = said
 }
 
 async function step<T>(work: () => Promise<T>): Promise<T | undefined> {
@@ -129,14 +122,15 @@ async function pick(entry: CatalogEntry) {
   await check(entry.commit)
 }
 
-async function install() {
-  const p = preview.value
-  if (!p) return
+async function install(p: Preview) {
   const installed = await step(() =>
     api.post<Installed>('/admin/plugins/install', { repository: p.repository, tag: p.tag, commit: p.commit, token: token.value }))
   if (!installed) return
   reset()
-  notice.value = t('plugins.installedItsObjectsAre', { name: installed.name, version: installed.version })
+  updating.value = null
+  notice.value = p.update
+    ? t('pluginUpdate.updatedTo', { name: installed.name, tag: installed.tag })
+    : t('plugins.installedItsObjectsAre', { name: installed.name, version: installed.version })
   await Promise.all([load(), refreshObjects()])
 }
 
@@ -190,43 +184,6 @@ function installAgain(p: Installed) {
   repository.value = p.repositoryUrl
   findReleases()
 }
-
-/// What a permission lets the plugin do, in words, with the limits it
-/// runs under.
-function describe(permission: string, limits?: Preview['limits']): string {
-  const [action, target] = permission.split(':')
-  switch (action) {
-    case 'records.read': return t('plugins.readRecords', { target })
-    case 'records.write': return t('plugins.readCreateAndChange', { target })
-    case 'email.send': return t('plugins.sendEmailFromYour')
-    case 'http':
-      return limits
-        ? t('plugins.reachOnTheWeb', { target, webResponseMB: limits.webResponseMB })
-        : t('plugins.reachOnTheWeb2', { target })
-  }
-  return permission
-}
-
-/// When the plugin's code runs, in words.
-function moments(m: Manifest): string[] {
-  const logic = m.logic
-  if (!logic) return []
-  return [
-    ...(logic.beforeSave ?? []).map((o) => t('plugins.checksRecordsBeforeEach', { o })),
-    ...(logic.events ?? []).map((o) => t('plugins.isToldWhenRecords', { o })),
-    ...(logic.schedules ?? []).map((s) => t('plugins.runsEvery', { name: s.name, every: s.every })),
-    ...(m.screens ?? []).map((s) => s.fetch ? t('plugins.addsScreenThatFetches', { title: s.title, audience: audience(s) }) : t('plugins.addsScreen', { title: s.title, audience: audience(s) })),
-    ...(m.endpoints ?? []).map((e) => t('plugins.canAnswerCallsFrom', { title: e.title, e: callers(e) })),
-    ...(m.connections ?? []).map((c) => t('plugins.connectsToAtWith', { label: c.label, hosts: c.hosts.join(', ') })),
-    ...(m.payments ? [t('plugins.takesPaymentsOnForms', { currencies: m.payments.currencies.join(', ') })] : []),
-  ]
-}
-
-const callers = (e: { access?: string; write?: boolean }) =>
-  e.access === 'public' ? t('plugins.anyoneWithoutAToken')
-    : e.write ? t('plugins.withTokenChange') : t('plugins.withTokenRead')
-
-const audience = (s: Screen) => (s.audience === 'everyone' ? t('plugins.everyoneSignedIn') : t('plugins.administratorsOnly'))
 
 // An installed plugin's code, log, screens, endpoints or connections, opened below its row.
 type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'connections'
@@ -287,97 +244,12 @@ onMounted(load)
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
-  <PluginCatalog v-if="can('plugins')" :busy="busy" :installed="plugins" @pick="pick" />
-
-  <div v-if="can('plugins')" ref="installCard" class="card"><div class="card-body">
-    <div class="section-title">
-      {{ t('plugins.installAPluginFrom') }}
-      <HelpTip :text="t('plugins.aPluginIsA', { plugins: docs.plugins })" :label="t('plugins.helpForPlugins')" />
-    </div>
-    <div class="grid cols-3">
-      <div class="field span-2">
-        <label for="plugin-repository-address">{{ t('plugins.repositoryAddress') }} <span class="req">*</span></label>
-        <input id="plugin-repository-address" class="form-control" v-model="repository" placeholder="github.com/owner/repository" @keydown.enter="findReleases" />
-      </div>
-      <div class="field">
-        <label for="plugin-access-token">
-          {{ t('plugins.accessToken') }}
-          <HelpTip :text="t('plugins.onlyForAPrivate')" :label="t('plugins.helpForAccessToken')" />
-        </label>
-        <input id="plugin-access-token" class="form-control" v-model="token" type="password" autocomplete="off" :placeholder="t('plugins.publicRepositoriesNeedNone')" />
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!repository || busy" @click="findReleases">{{ t('plugins.findReleases') }}</button>
-      <template v-if="releases.length">
-        <select class="form-select release-select" v-model="tag" :aria-label="t('plugins.release')" @change="preview = null">
-          <option v-for="r in releases" :key="r" :value="r">{{ r }}</option>
-        </select>
-        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">{{ t('plugins.checkWhatItAdds') }}</button>
-      </template>
-    </div>
-
-    <div v-if="preview" class="preview">
-      <h2 class="h5">{{ preview.manifest.name }} <span class="muted">{{ preview.manifest.version }}</span></h2>
-      <p v-if="preview.manifest.description">{{ preview.manifest.description }}</p>
-      <div class="muted small">
-        <span v-if="preview.manifest.author">{{ t('plugins.by', { author: preview.manifest.author }) }} </span>
-        <a v-if="preview.manifest.homepage" :href="preview.manifest.homepage" target="_blank" rel="noopener">{{ t('plugins.homepage') }}</a>
-        <span v-if="preview.manifest.homepage"> · </span>
-        <T k="plugins.atCommit" :args="{ repository: label(preview.repository), tag: preview.tag }"><template #code><code>{{ short(preview.commit) }}</code></template></T>
-      </div>
-
-      <div class="alert alert-warning small">
-        {{ t('plugins.installPluginsOnlyFrom', { downloadMB: preview.limits.downloadMB }) }}
-      </div>
-
-      <template v-if="preview.objects.length">
-      <div class="section-title">{{ t('plugins.itAddsObjects', { count: preview.objects.length }) }}</div>
-      <table class="table align-middle">
-        <thead><tr><th>{{ t('plugins.object') }}</th><th>{{ t('plugins.apiName') }}</th><th>{{ t('plugins.fields') }}</th><th>{{ t('plugins.actions') }}</th></tr></thead>
-        <tbody>
-          <tr v-for="o in preview.objects" :key="o.apiName">
-            <td>{{ o.label }}</td>
-            <td><code>{{ o.apiName }}</code></td>
-            <td>{{ o.fieldCount }}</td>
-            <td class="muted small">{{ o.restored ? t('plugins.comesBackWithIts') : t('plugins.new') }}</td>
-          </tr>
-        </tbody>
-      </table>
-      </template>
-      <template v-if="preview.manifest.logic">
-        <div class="section-title">{{ t('plugins.itRunsCode') }}</div>
-        <ul class="plain-list">
-          <li v-for="m in moments(preview.manifest)" :key="m">{{ m }}</li>
-        </ul>
-        <p class="muted small">
-          {{ t('plugins.theCodeRunsIn') }}
-        </p>
-      </template>
-      <div v-if="preview.manifest.permissions?.length">
-        <div class="section-title">{{ t('plugins.itAsksTo') }}</div>
-        <ul class="plain-list">
-          <li v-for="p in preview.manifest.permissions" :key="p">{{ describe(p, preview.limits) }} <code class="muted small">{{ p }}</code></li>
-        </ul>
-      </div>
-      <details v-if="preview.sources && Object.keys(preview.sources).length" class="sources">
-        <summary>{{ t('plugins.readItsCodeFiles', { count: Object.keys(preview.sources).length }) }}</summary>
-        <div v-for="(text, name) in preview.sources" :key="name">
-          <div class="file-name"><code>{{ name }}</code></div>
-          <pre class="code">{{ text }}</pre>
-        </div>
-      </details>
-      <div class="btn-row">
-        <button class="btn btn-primary" :disabled="busy" @click="install">
-          {{ preview.reinstall ? t('plugins.installAgain') : t('plugins.install') }}
-        </button>
-        <button class="btn btn-outline-secondary" @click="reset">{{ t('plugins.cancel') }}</button>
-      </div>
-    </div>
-  </div></div>
-
   <div class="card"><div class="card-body">
     <div class="section-title">{{ t('plugins.installed') }}</div>
+    <div v-if="can('plugins') && plugins.some((p) => p.isActive && !p.builtIn)" class="btn-row updates">
+      <button class="btn btn-outline-secondary" :disabled="busy" @click="checkUpdates">{{ t('pluginUpdate.checkForUpdates') }}</button>
+      <span v-if="checkedAt" class="muted small">{{ t('pluginUpdate.lastChecked', { when: when(checkedAt) }) }}</span>
+    </div>
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
@@ -390,7 +262,10 @@ onMounted(load)
               {{ p.name }}
               <div v-if="p.manifest.description" class="muted small">{{ p.manifest.description }}</div>
             </td>
-            <td>{{ p.tag }} <div class="muted small"><code>{{ short(p.commit) }}</code></div></td>
+            <td>
+              {{ p.tag }} <div class="muted small"><code>{{ short(p.commit) }}</code></div>
+              <span v-if="updateOf(p)?.tag" class="badge rounded-pill bg-info-subtle text-info-emphasis">{{ t('pluginUpdate.isAvailable', { tag: updateOf(p)!.tag! }) }}</span>
+            </td>
             <td>
               <span v-if="p.builtIn" class="muted">{{ t('plugins.comesWithMissionflow') }}</span>
               <a v-else :href="p.repositoryUrl" target="_blank" rel="noopener">{{ label(p.repositoryUrl) }}</a>
@@ -417,6 +292,7 @@ onMounted(load)
                 </template>
                 <template v-if="!can('plugins')" />
                 <template v-else-if="p.isActive">
+                  <button v-if="updateOf(p)?.commit && !updateOf(p)!.problem && !updateOf(p)!.problems.length" class="btn btn-primary" :disabled="busy" @click="openUpdate(updateOf(p)!)">{{ t('pluginUpdate.update') }}</button>
                   <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">{{ t('plugins.turnOff') }}</button>
                   <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">{{ t('plugins.turnOn') }}</button>
                   <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">{{ t('plugins.remove') }}</button>
@@ -427,6 +303,22 @@ onMounted(load)
                 </template>
               </div>
             </td>
+          </tr>
+          <tr v-if="updateOf(p)?.problem || updateOf(p)?.problems.length">
+            <td colspan="6">
+              <div class="alert alert-warning update-problem">
+                <template v-if="updateOf(p)!.problem">
+                  {{ updateOf(p)!.tag ? t('pluginUpdate.isOutBut', { tag: updateOf(p)!.tag!, problem: heard(updateOf(p)!.problem!) }) : t('pluginUpdate.couldntCheck', { problem: heard(updateOf(p)!.problem!) }) }}
+                </template>
+                <template v-else>
+                  <p>{{ t('pluginUpdate.cantBeInstalledUntil', { tag: updateOf(p)!.tag! }) }}</p>
+                  <PluginProblems :problems="updateOf(p)!.problems" @solved="solved" />
+                </template>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="updating && updating.manifest.id === p.pluginId">
+            <td colspan="6"><PluginPreview class="opened" :preview="updating" :busy="busy" @install="install(updating!)" @cancel="updating = null" @solved="solved" /></td>
           </tr>
           <tr v-if="opened?.id === p.id">
             <td colspan="6">
@@ -514,24 +406,59 @@ onMounted(load)
       </table>
     </div>
   </div></div>
+
+  <PluginCatalog v-if="can('plugins')" :busy="busy" :installed="plugins" @pick="pick" />
+
+  <div v-if="can('plugins')" ref="installCard" class="card"><div class="card-body">
+    <div class="section-title">
+      {{ t('plugins.installAPluginFrom') }}
+      <HelpTip :text="t('plugins.aPluginIsA', { plugins: docs.plugins })" :label="t('plugins.helpForPlugins')" />
+    </div>
+    <div class="grid cols-3">
+      <div class="field span-2">
+        <label for="plugin-repository-address">{{ t('plugins.repositoryAddress') }} <span class="req">*</span></label>
+        <input id="plugin-repository-address" class="form-control" v-model="repository" placeholder="github.com/owner/repository" @keydown.enter="findReleases" />
+      </div>
+      <div class="field">
+        <label for="plugin-access-token">
+          {{ t('plugins.accessToken') }}
+          <HelpTip :text="t('plugins.onlyForAPrivate')" :label="t('plugins.helpForAccessToken')" />
+        </label>
+        <input id="plugin-access-token" class="form-control" v-model="token" type="password" autocomplete="off" :placeholder="t('plugins.publicRepositoriesNeedNone')" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" :disabled="!repository || busy" @click="findReleases">{{ t('plugins.findReleases') }}</button>
+      <template v-if="releases.length">
+        <select class="form-select release-select" v-model="tag" :aria-label="t('plugins.release')" @change="preview = null">
+          <option v-for="r in releases" :key="r" :value="r">{{ r }}</option>
+        </select>
+        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">{{ t('plugins.checkWhatItAdds') }}</button>
+      </template>
+    </div>
+
+    <PluginPreview v-if="preview" class="preview" :preview="preview" :busy="busy" @install="install(preview)" @cancel="reset" @solved="solved" />
+  </div></div>
 </template>
 
 <style scoped>
+/* What opens under a row keeps to the width of the screen, while the table
+   itself scrolls sideways on a phone. */
+.table-wrap { container-type: inline-size; }
+td[colspan] > * { position: sticky; left: 10px; max-width: calc(100cqw - 20px); }
 .release-select { width: auto; }
 .preview { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bs-border-color); }
 .remove-panel { padding: 8px 4px; display: grid; gap: 10px; }
-.plain-list { margin: 0 0 12px; padding-left: 20px; }
-.sources { margin: 12px 0; }
-.sources summary { cursor: pointer; font-weight: 600; }
 .file-name { margin-top: 10px; }
 pre.code { max-height: 320px; overflow: auto; background: var(--bs-tertiary-bg); border: 1px solid var(--bs-border-color);
   border-radius: 6px; padding: 10px; font-size: 12.5px; white-space: pre; margin: 4px 0 0; }
 .opened { padding: 8px 4px; }
+.updates { align-items: center; margin-bottom: 12px; }
+.update-problem { margin: 0; }
 .log td { border: 0; padding: 2px 8px; }
 .nowrap { white-space: nowrap; width: 1%; }
 .confirm-field { max-width: 320px; }
 .btn-row.end { justify-content: flex-end; }
-.preview .table { margin-bottom: 16px; }
 .span-2 { grid-column: span 2; }
 @media (max-width: 820px) { .span-2 { grid-column: auto; } }
 </style>

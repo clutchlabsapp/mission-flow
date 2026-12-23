@@ -6,7 +6,7 @@ to the database: each run starts the built `mission-flow` program on a new,
 empty database and signs in like a person. There are five exceptions. The API
 token test calls the API, since that is all a token is for. The [second
 language](#a-second-language) reads the app's own word lists, and sets the
-language before the app starts. And three tests use a small program of their
+language before the app starts. And four tests use a small program of their
 own, `server/cmd/usertesting`, which is never shipped:
 
 - **First sign-in** runs the desktop app without its window, because the
@@ -14,7 +14,9 @@ own, `server/cmd/usertesting`, which is never shipped:
 - **The plugin screen** starts with the sample from `examples/plugins/grants`
   already installed, because people install plugins from public git addresses,
   which a test shouldn't depend on.
-
+- **The plugin update** runs the server with every plugin address leading to a
+  folder of releases on the same machine (`server/cmd/usertesting/releases.go`),
+  so the test can publish the new release itself.
 - **The refund** runs the server with plugins' web requests sent to a pretend
   Square on the same machine (`lib/square-stand-in.ts`), so it needs no token.
   The app itself won't reach a private address. Our Square plugin is the real
@@ -119,7 +121,7 @@ For each model, in order:
 | --- | --- | --- |
 | Arts center | `models/arts-center/` | A class at a member discount; building and filling a term; a grant to its final report; a course fills and the waitlist moves up; a new member's paperwork; the front desk reads the dashboards; a course keeps its first and last enrollment; the exhibition team reads the season records; a gift shop order is paid for online; the front desk starts the day; the education director reworks a view and a dashboard; an admin rebrands the center; the admin shares out Setup one part at a time; a form goes on a partner’s website; a ticket is refunded; records that update each other can't go round for ever; every screen opens in English and in a second language |
 | Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs; “today” follows the organization’s time zone |
-| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog; an administrator adds a language of their own; text typed in a lookup box isn't mistaken for a record |
+| Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog; an administrator adds a language of their own; an admin updates a plugin whose new release clashes with their field; text typed in a lookup box isn't mistaken for a record |
 
 ## The generator
 

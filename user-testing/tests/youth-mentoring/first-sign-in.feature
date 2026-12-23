@@ -28,3 +28,8 @@ Feature: The first sign-in on a new install
     When I log out
     And I log in to the desktop app as {founder}
     Then I see the heading "Welcome, {founder}"
+    # Closing the app signs everyone out.
+    When I close the desktop app and open it again
+    Then I land on "/login"
+    When I log in to the desktop app as {founder}
+    Then I see the heading "Welcome, {founder}"

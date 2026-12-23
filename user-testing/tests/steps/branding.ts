@@ -30,7 +30,7 @@ When('I note the name and colours the app has now', async ({ page, notes }) => {
 When("I fill in the app's name as {string} and choose the {string} colours", async ({ page, notes }, name: string, preset: string) => {
   const [first] = await coloursNow(page)
   await nameBox(page).fill(notes.text(name))
-  await page.getByRole('button', { name: preset }).click()
+  await page.getByRole('button', { name: preset, exact: true }).click()
   await expect(colourBoxes(page).first()).not.toHaveValue(first)
 })
 

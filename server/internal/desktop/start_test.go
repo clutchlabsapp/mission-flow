@@ -222,6 +222,62 @@ func TestTheAppOnOneComputer(t *testing.T) {
 	}
 }
 
+func TestOpeningTheAppNeedsASignIn(t *testing.T) {
+	p := testPaths(t)
+	ctx := context.Background()
+	start := func() *Running {
+		t.Helper()
+		r, err := Start(ctx, p, &fakeShell{saved: map[string][]byte{}, quit: make(chan struct{})}, quiet)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	sessions := func(r *Running) (n int) {
+		t.Helper()
+		if err := r.prepared.DB.Read.QueryRow("SELECT count(*) FROM user_sessions").Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	me := func(c *http.Client, r *Running) int {
+		t.Helper()
+		call(t, c, "GET", r.Enter, "")
+		code, _ := call(t, c, "GET", r.origin+"/api/auth/me", "")
+		return code
+	}
+
+	r := start()
+	// The window keeps its cookies from one run to the next.
+	window := client(t)
+	call(t, window, "GET", r.Enter, "")
+	call(t, window, "POST", r.origin+"/api/desktop/first-run", `{"name":"Pat","email":"pat@example.org","password":"a long password indeed"}`)
+	if code := me(window, r); code != 200 {
+		t.Fatalf("signed in: %d", code)
+	}
+	r.Stop()
+
+	r = start()
+	if code := me(window, r); code != http.StatusUnauthorized {
+		t.Errorf("still signed in after closing and opening: %d", code)
+	}
+	if code, _ := call(t, window, "POST", r.origin+"/api/auth/login", `{"email":"pat@example.org","password":"a long password indeed"}`); code != 200 {
+		t.Fatalf("signing in again: %d", code)
+	}
+	if code := me(window, r); code != 200 || sessions(r) != 1 {
+		t.Fatalf("signed in again: %d, %d sessions", code, sessions(r))
+	}
+
+	// A crash: the app ends without signing anyone out.
+	r.server.Close()
+	r.prepared.DB.Close()
+	r = start()
+	defer r.Stop()
+	if code := me(window, r); code != http.StatusUnauthorized || sessions(r) != 0 {
+		t.Errorf("still signed in after a crash: %d, %d sessions", code, sessions(r))
+	}
+}
+
 func TestRestoreHappensAtTheNextStartAndUndoesABadOne(t *testing.T) {
 	p := testPaths(t)
 	ctx := context.Background()

@@ -50,9 +50,15 @@ Then('the backups listed are all in the backup folder', async ({ page, desktop }
   await settled(page)
 })
 
+When('I close the desktop app and open it again', async ({ page, desktop }) => {
+  await desktop.reopen()
+  await page.goto(desktop.enter)
+})
+
 /** As anyone signs in, now the welcome is over. */
 When('I log in to the desktop app as {someone}', async ({ page, notes }) => {
-  await page.goto('/')
+  // Opened again, the app is at a new address and already asking.
+  if (new URL(page.url()).pathname !== '/login') await page.goto('/')
   await page.waitForURL((url) => url.pathname === '/login')
   await page.locator('input[type=email]').fill(emailOf(notes))
   await page.locator('input[type=password]').fill(PASSWORD)

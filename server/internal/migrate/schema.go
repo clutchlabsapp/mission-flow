@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped}
 }
 
 func timestamps() []Column {
@@ -850,4 +850,11 @@ var translations = Migration{Name: "0022_translations", Prepare: func(ctx contex
 		{Name: "changes", Type: Int, Required: true},
 		{Name: "updated_at", Type: DateTime},
 	}})
+}}
+
+// pluginShipped keeps each plugin's objects as its release defined them, to
+// tell its fields from those an administrator added. NULL is a plugin
+// installed before this, until the next check for updates reads its release.
+var pluginShipped = Migration{Name: "0023_plugin_shipped", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, AddColumnSQL("plugins", Column{Name: "shipped", Type: JSON}, tx.DB.Flavor))
 }}

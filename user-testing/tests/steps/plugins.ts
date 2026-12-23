@@ -1,8 +1,10 @@
 // Plugins: turned on and off, their screens, and the catalog of them.
 import type { Page } from '@playwright/test'
 import { setAccess } from '../../lib/admin/people.ts'
+import { createBdd } from 'playwright-bdd'
+import type { DataTable } from 'playwright-bdd'
 import { Then, When } from '../../lib/bdd.ts'
-import { expect } from '../../lib/fixtures.ts'
+import { expect, releasesTest } from '../../lib/fixtures.ts'
 import type { Notes } from '../../lib/notes.ts'
 import { card, escapeRegex, landed, open, settled } from '../../lib/ui/basics.ts'
 
@@ -53,6 +55,40 @@ Then("the plugin's screen lists {int} grants", async ({ page }, count: number) =
   await settled(page)
 })
 
+// ---------- a new release ----------
+
+createBdd(releasesTest).Given('a new release of the plugin Grant Tracking, {string}, whose grants also have:', ({ releases }, tag: string, table: DataTable) =>
+  releases.publish(tag, table.hashes().map((f) => ({ apiName: f['API name'], label: f.Label, type: f.Type }))))
+
+Then('the preview names the plugin {string}', async ({ page }, name: string) => {
+  await landed(page, () => expect(page.locator('.preview h2')).toContainText(name))
+  await settled(page)
+})
+
+/** The Release column: the release in use, and a newer one that is out. */
+Then('the plugin {string} is at {string}', async ({ page }, name: string, release: string) => {
+  await landed(page, () => expect(row(page, name).locator('td').nth(1)).toContainText(release))
+  await settled(page)
+})
+
+const inTheWay = (page: Page) => page.locator('.update-problem')
+
+Then("it can't be updated yet: {string}", async ({ page }, why: string) => {
+  await expect(inTheWay(page)).toContainText(why)
+  await expect(page.getByRole('button', { name: 'Update', exact: true })).toHaveCount(0)
+})
+
+Then('nothing is in the way of the update', async ({ page }) => {
+  await landed(page, () => expect(page.locator('.alert-success')).toBeVisible())
+  await expect(inTheWay(page)).toHaveCount(0)
+  await settled(page)
+})
+
+Then('the update says what it changes:', async ({ page }, table: DataTable) => {
+  for (const [change] of table.raw()) await expect(page.locator('.plain-list')).toContainText(change)
+  await settled(page)
+})
+
 // ---------- the catalog, on the internet ----------
 
 /** Room for a download from the plugin's repository. */
@@ -66,7 +102,6 @@ const installed = (page: Page, name: string) => card(page, /^\s*Installed\s*$/).
 
 When('I open the plugin catalog', async ({ page }) => {
   await open(page, '/admin/plugins')
-  await catalog(page).getByRole('button', { name: 'Show plugins' }).click()
   await expect(catalog(page).getByText(/^\s*Downloaded /)).toBeVisible(DOWNLOAD)
   await expect(catalog(page).locator('.alert')).toHaveCount(0)
   await settled(page)
@@ -128,6 +163,5 @@ When('I remove the installed plugin', async ({ page, notes }) => {
 
 Then('the catalog offers it again', async ({ page, notes }) => {
   const { name } = chosen(notes)
-  await catalog(page).getByRole('button', { name: 'Show plugins' }).click()
   await expect(offer(page, name).getByRole('button', { name: `Check what ${name} adds` })).toBeVisible(DOWNLOAD)
 })

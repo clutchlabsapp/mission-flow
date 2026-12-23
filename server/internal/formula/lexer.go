@@ -48,6 +48,8 @@ type token struct {
 	kind   tokenKind
 	text   string
 	number float64
+	// start and end are where a name sits in the source, in characters.
+	start, end int
 }
 
 // tokenize splits a formula into numbers, strings, names, operators and
@@ -111,7 +113,7 @@ func tokenize(source string) ([]token, error) {
 				chars[pos] == '_' || chars[pos] == '$' || chars[pos] == '.') {
 				pos++
 			}
-			tokens = append(tokens, token{kind: tokenIdentifier, text: string(chars[start:pos])})
+			tokens = append(tokens, token{kind: tokenIdentifier, text: string(chars[start:pos]), start: start, end: pos})
 
 		default:
 			pos++

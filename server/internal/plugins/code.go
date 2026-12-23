@@ -56,8 +56,9 @@ func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (stri
 }
 
 // saveCode keeps a plugin's built code and sources, replacing any before.
-// A plugin with no logic keeps no code.
-func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
+// A plugin with no logic keeps no code. An update goes on through the changes
+// where the release before left off, so none is missed.
+func (i Installer) saveCode(ctx context.Context, m Manifest, code Code, update bool) error {
 	tx, err := i.DB.Write.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -77,10 +78,17 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code) error {
 			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
 			return err
 		}
+		var places int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state WHERE plugin_id = $1 AND key = $2`,
+			m.ID, EventCursorKey).Scan(&places); err != nil {
+			return err
+		}
 		// Events reach the plugin from the moment it is installed: not
 		// every change kept before, nor those while it was hidden.
-		if err := i.startEvents(ctx, tx, m.ID); err != nil {
-			return err
+		if !update || places == 0 {
+			if err := i.startEvents(ctx, tx, m.ID); err != nil {
+				return err
+			}
 		}
 	}
 	return tx.Commit()

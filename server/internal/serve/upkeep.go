@@ -24,6 +24,7 @@ const (
 	upkeepJob       = "upkeep"
 	pluginEventsJob = pluginrun.EventsJob
 	actionsJob      = pluginrun.ActionsJob
+	pluginUpdateJob = "plugins.updates"
 )
 
 // scheduler runs MissionFlow's background work and plugins' schedules.
@@ -50,6 +51,9 @@ func scheduler(prepared *Prepared, handler *app.App) *jobs.Scheduler {
 		{ID: actionsJob, Name: "Check payments", Source: jobs.System, Default: jobs.Every(time.Minute),
 			Description: "Asks payment services about payments still waiting, in case a webhook never came, and expires those left too long.",
 			Run:         handler.Plugins.CheckActions},
+		{ID: pluginUpdateJob, Name: "Check for plugin updates", Source: jobs.System, Default: jobs.Every(24 * time.Hour),
+			Description: "Downloads the list of plugins to browse, and looks for newer releases of the plugins installed. It never installs one.",
+			Run:         handler.DailyPluginCheck},
 	}
 	return &jobs.Scheduler{DB: d, Log: log, Zone: meta.Zone, Sources: []jobs.Source{
 		func(context.Context) ([]jobs.Job, error) { return system, nil },

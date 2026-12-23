@@ -152,6 +152,10 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [Program staff use the plugin's screen, and it goes when the plugin does](#program-staff-use-the-plugins-screen-and-it-goes-when-the-plugin-does)
   - [Setting up the mentoring program](#setting-up-the-mentoring-program)
     - [An administrator builds the mentoring program, and staff enter its first day](#an-administrator-builds-the-mentoring-program-and-staff-enter-its-first-day)
+  - [An administrator updates a plugin whose new release clashes with their field](#an-administrator-updates-a-plugin-whose-new-release-clashes-with-their-field)
+    - [The plugin's own fields are locked, and the administrator's can be renamed and deleted](#the-plugins-own-fields-are-locked-and-the-administrators-can-be-renamed-and-deleted)
+    - [Their field is renamed out of the way, and keeps its values through the update](#their-field-is-renamed-out-of-the-way-and-keeps-its-values-through-the-update)
+    - [Their field is deleted to make way, and the rest of the grant is kept](#their-field-is-deleted-to-make-way-and-the-rest-of-the-grant-is-kept)
 
 # tests/arts-center
 
@@ -4535,8 +4539,16 @@ end
 subgraph T_r4[" "]
 direction LR
 T_23(["Then I see the heading #quot;Welcome, {founder}#quot;"]):::chk
+T_24["When I close the desktop app and open it again"]:::clicks
+T_25(["Then I land on #quot;/login#quot;"]):::chk
+T_26["When I log in to the desktop app as {founder}"]:::clicks
+T_27(["Then I see the heading #quot;Welcome, {founder}#quot;"]):::chk
 T_e((Pass)):::ends
-T_23 --> T_e
+T_23 --> T_24
+T_24 --> T_25
+T_25 --> T_26
+T_26 --> T_27
+T_27 --> T_e
 end
 T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4
 end
@@ -6143,6 +6155,333 @@ style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
 style T_r3 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## An administrator updates a plugin whose new release clashes with their field
+
+### The plugin's own fields are locked, and the administrator's can be renamed and deleted
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow whose plugins are released on this machine")]:::setup
+T_1[("And a new release of the plugin Grant Tracking, #quot;v1.0.0#quot;, whose grants also have:<br>API name: Label: Type<br>application: Application: number<br>fax: Fax: text")]:::setup
+T_2{{"And I am logged in as the admin"}}:::login
+T_3>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_4[/"And I search for plugin releases at #quot;example.org/g…"/]:::form
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I click #quot;Check what it adds#quot;"]:::clicks
+T_6(["Then the preview names the plugin #quot;Grant Tracking#quot;"]):::chk
+T_7["When I click #quot;Install#quot;"]:::clicks
+T_8(["Then the plugin #quot;Grant Tracking#quot; is at #quot;v1.0.0#quot;"]):::chk
+T_9["When I add these fields to the object #quot;Grant#quot;:<br>Label: Type<br>Stage: text<br>Contact: text"]:::clicks
+T_10[("And I create a new Grant:<br>Name: After-school grant<br>Amount: 5000<br>Application: {n}<br>Fax: 555-0100<br>Stage: Waiting on budget<br>Contact: Robin")]:::setup
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11>"When I open the address #quot;/admin/objects/grants__grant#quot;"]:::go
+T_12(["Then the object is locked, as part of the plugin #quot;Grant Tracking#quot;"]):::chk
+T_13(["And the field #quot;amount#quot; is locked, as part of the plugin #quot;Grant Tracking#quot;"]):::chk
+T_14["When I click #quot;Rename#quot; for the field #quot;contact#quot;"]:::clicks
+T_15[/"And I enter the new API name #quot;funderContact#quot;"/]:::form
+T_16["And I click #quot;Rename field#quot;"]:::clicks
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17(["Then I see #quot;Renamed contact to funderContact#quot;"]):::chk
+T_18(["And the field #quot;funderContact#quot; can be edited"]):::chk
+T_19[["When I remove the field #quot;stage#quot;, and confirm that #quot;Stage#quot; loses its values"]]:::save
+T_20>"And I open the Grant #quot;After-school grant#quot;"]:::go
+T_21(["Then the record shows:<br>Contact: Robin"]):::chk
+T_22(["And I don't see #quot;Waiting on budget#quot;"]):::chk
+T_turn3(("↴")):::turn
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_22
+T_22 --> T_turn3
+end
+subgraph T_r4[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T_r4 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Their field is renamed out of the way, and keeps its values through the update
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow whose plugins are released on this machine")]:::setup
+T_1[("And a new release of the plugin Grant Tracking, #quot;v1.0.0#quot;, whose grants also have:<br>API name: Label: Type<br>application: Application: number<br>fax: Fax: text")]:::setup
+T_2{{"And I am logged in as the admin"}}:::login
+T_3>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_4[/"And I search for plugin releases at #quot;example.org/g…"/]:::form
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I click #quot;Check what it adds#quot;"]:::clicks
+T_6(["Then the preview names the plugin #quot;Grant Tracking#quot;"]):::chk
+T_7["When I click #quot;Install#quot;"]:::clicks
+T_8(["Then the plugin #quot;Grant Tracking#quot; is at #quot;v1.0.0#quot;"]):::chk
+T_9["When I add these fields to the object #quot;Grant#quot;:<br>Label: Type<br>Stage: text<br>Contact: text"]:::clicks
+T_10[("And I create a new Grant:<br>Name: After-school grant<br>Amount: 5000<br>Application: {n}<br>Fax: 555-0100<br>Stage: Waiting on budget<br>Contact: Robin")]:::setup
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11[("When a new release of the plugin Grant Tracking, #quot;v2.0.0#quot;, whose grants also have:<br>API name: Label: Type<br>application: Application: text<br>stage: Review stage: text")]:::setup
+T_12>"And I open the address #quot;/admin/plugins#quot;"]:::go
+T_13["And I click #quot;Check for updates#quot;"]:::clicks
+T_14(["Then the plugin #quot;Grant Tracking#quot; is at #quot;v2.0.0 is available#quot;"]):::chk
+T_15(["And it can't be updated yet: #quot;The update adds a field named stage to Grants, and your field Stage already has that name.#quot;"]):::chk
+T_16["When I click #quot;Rename your field#quot;"]:::clicks
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17[/"And I enter the new API name #quot;ourStage#quot;"/]:::form
+T_18["And I click #quot;Rename field#quot;"]:::clicks
+T_19(["Then nothing is in the way of the update"]):::chk
+T_20["When I click #quot;Update#quot; for the plugin #quot;Grant Tracking#quot;"]:::clicks
+T_21(["Then the update says what it changes:<br>Adds the field Review stage to Grants<br>Changes Application on Grants from Number to Text, converting its values<br>Deletes the field Fax from Grants, and its values in every record, for good"]):::chk
+T_22["When I click #quot;Update to v2.0.0#quot;"]:::clicks
+T_turn3(("↴")):::turn
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_22
+T_22 --> T_turn3
+end
+subgraph T_r4[" "]
+direction LR
+T_23(["Then I see #quot;Updated Grant Tracking to v2.0.0#quot;"]):::chk
+T_24(["And the plugin #quot;Grant Tracking#quot; is at #quot;v2.0.0#quot;"]):::chk
+T_25(["And the plugin #quot;Grant Tracking#quot; is #quot;On#quot;"]):::chk
+T_26>"When I open the Grant #quot;After-school grant#quot;"]:::go
+T_27(["Then the record shows:<br>Application: {n}<br>Stage: Waiting on budget<br>Contact: Robin"]):::chk
+T_28(["And I don't see #quot;555-0100#quot;"]):::chk
+T_turn4(("↴")):::turn
+T_23 --> T_24
+T_24 --> T_25
+T_25 --> T_26
+T_26 --> T_27
+T_27 --> T_28
+T_28 --> T_turn4
+end
+subgraph T_r5[" "]
+direction LR
+T_29>"When I open the address #quot;/admin/objects/grants__grant#quot;"]:::go
+T_30(["Then the field #quot;stage#quot; is locked, as part of the plugin #quot;Grant Tracking#quot;"]):::chk
+T_31(["And the field #quot;ourStage#quot; can be edited"]):::chk
+T_e((Pass)):::ends
+T_29 --> T_30
+T_30 --> T_31
+T_31 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4 ~~~ T_r5
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T_r4 fill:none,stroke:none
+style T_r5 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Their field is deleted to make way, and the rest of the grant is kept
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow whose plugins are released on this machine")]:::setup
+T_1[("And a new release of the plugin Grant Tracking, #quot;v1.0.0#quot;, whose grants also have:<br>API name: Label: Type<br>application: Application: number<br>fax: Fax: text")]:::setup
+T_2{{"And I am logged in as the admin"}}:::login
+T_3>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_4[/"And I search for plugin releases at #quot;example.org/g…"/]:::form
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I click #quot;Check what it adds#quot;"]:::clicks
+T_6(["Then the preview names the plugin #quot;Grant Tracking#quot;"]):::chk
+T_7["When I click #quot;Install#quot;"]:::clicks
+T_8(["Then the plugin #quot;Grant Tracking#quot; is at #quot;v1.0.0#quot;"]):::chk
+T_9["When I add these fields to the object #quot;Grant#quot;:<br>Label: Type<br>Stage: text<br>Contact: text"]:::clicks
+T_10[("And I create a new Grant:<br>Name: After-school grant<br>Amount: 5000<br>Application: {n}<br>Fax: 555-0100<br>Stage: Waiting on budget<br>Contact: Robin")]:::setup
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11[("When a new release of the plugin Grant Tracking, #quot;v2.0.0#quot;, whose grants also have:<br>API name: Label: Type<br>application: Application: text<br>stage: Review stage: text")]:::setup
+T_12>"And I open the address #quot;/admin/plugins#quot;"]:::go
+T_13["And I click #quot;Check for updates#quot;"]:::clicks
+T_14(["Then the plugin #quot;Grant Tracking#quot; is at #quot;v2.0.0 is available#quot;"]):::chk
+T_15["When I click #quot;Delete your field#quot;"]:::clicks
+T_16(["Then I see #quot;Delete Stage and its values from every record in Grants? This can’t be undone, and it could lock the database until it finishes.#quot;"]):::chk
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17["When I click #quot;Delete for good#quot;"]:::clicks
+T_18(["Then nothing is in the way of the update"]):::chk
+T_19["When I click #quot;Update#quot; for the plugin #quot;Grant Tracking#quot;"]:::clicks
+T_20["And I click #quot;Update to v2.0.0#quot;"]:::clicks
+T_21(["Then I see #quot;Updated Grant Tracking to v2.0.0#quot;"]):::chk
+T_22>"When I open the Grant #quot;After-school grant#quot;"]:::go
+T_turn3(("↴")):::turn
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_22
+T_22 --> T_turn3
+end
+subgraph T_r4[" "]
+direction LR
+T_23(["Then the record shows:<br>Application: {n}<br>Contact: Robin"]):::chk
+T_24(["And I don't see #quot;Waiting on budget#quot;"]):::chk
+T_25(["And I don't see #quot;555-0100#quot;"]):::chk
+T_26>"When I open the address #quot;/admin/objects/grants__grant#quot;"]:::go
+T_27(["Then the field #quot;stage#quot; is locked, as part of the plugin #quot;Grant Tracking#quot;"]):::chk
+T_28(["And the field #quot;contact#quot; can be edited"]):::chk
+T_turn4(("↴")):::turn
+T_23 --> T_24
+T_24 --> T_25
+T_25 --> T_26
+T_26 --> T_27
+T_27 --> T_28
+T_28 --> T_turn4
+end
+subgraph T_r5[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4 ~~~ T_r5
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T_r4 fill:none,stroke:none
+style T_r5 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```

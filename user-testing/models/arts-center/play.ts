@@ -47,7 +47,7 @@ export async function play({ browser, url, rand, ledger }: Play) {
     for (let i = 0; i < back; i++) {
       // Most joined in the last year; some end within the month, the first
       // always; some lapsed long ago.
-      const kind = i === 0 ? 'endingSoon' : rand.weighted({ recent: 6, endingSoon: 2, lapsed: 2 })
+      const kind = i === 0 ? 'endingSoon' : i === 1 ? 'lapsed' : rand.weighted({ recent: 6, endingSoon: 2, lapsed: 2 })
       const monthsAgo = kind === 'recent' ? rand.int(1, 9) : rand.int(16, 24)
       const j = joiner(monthsAfter(new Date(), -monthsAgo), kind === 'lapsed' ? 'Lapsed' : 'Active')
       // Ending soon: joined a plan's length ago, give or take, so it ends in 5 to 25 days.

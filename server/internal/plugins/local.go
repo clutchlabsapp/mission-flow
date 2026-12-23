@@ -115,7 +115,7 @@ func (i Installer) update(ctx context.Context, release Release) (Installed, erro
 		release.Tag, release.Commit, string(manifest), i.DB.Time(now)); err != nil {
 		return *p, err
 	}
-	if err := i.saveCode(ctx, release.Manifest, release.Code); err != nil {
+	if err := i.saveCode(ctx, release.Manifest, release.Code, true); err != nil {
 		return *p, err
 	}
 	p.Name, p.Version, p.Tag, p.Commit, p.Manifest, p.UpdatedAt =

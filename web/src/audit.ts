@@ -49,6 +49,7 @@ const LABELS: Record<string, string> = {
   get 'emailAccount.deleted'() { return t('audit.emailAccountDeleted') },
   get 'emailAccount.signedIn'() { return t('audit.emailAccountSignedIn') },
   get 'plugin.installed'() { return t('audit.pluginInstalled') },
+  get 'plugin.updated'() { return t('audit.pluginUpdated') },
   get 'plugin.removed'() { return t('audit.pluginRemoved') },
   get 'plugin.erased'() { return t('audit.pluginDeleted') },
   get 'plugin.turned_on'() { return t('audit.pluginTurnedOn') },

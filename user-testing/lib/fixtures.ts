@@ -10,6 +10,7 @@ import { NAMES, SECOND, readIn } from './language.ts'
 import { MODELS, type Model } from './models.ts'
 import { Notes } from './notes.ts'
 import { type PartnerSite, startPartnerSite } from './partner-site.ts'
+import { PluginReleases } from './plugin-releases.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
 import { type Desktop, ROOT, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
 import { type SquareStandIn, startSquare } from './square-stand-in.ts'
@@ -113,7 +114,7 @@ export const test = base.extend<Fixtures, { org: Running }>({
   },
 })
 
-type Options = { plugin?: string; standIn?: string; throughProxy?: boolean }
+type Options = { plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string }
 
 /** A server for one scenario, from the model's snapshot. `name` tells its
  *  database from the others'. */
@@ -146,6 +147,14 @@ export const onlineTest = test.extend<{ own: Running }>({
 /** On a server of its own with the grants sample plugin, turned off. */
 export const pluginTest = test.extend<{ own: Running }>({
   own: async ({}, use, info) => ownServer('plugin', info, use, { plugin: join(ROOT, 'examples/plugins/grants') }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own where every plugin address leads to a folder of
+ *  releases on this machine. */
+export const releasesTest = test.extend<{ releases: PluginReleases; own: Running }>({
+  releases: async ({}, use, info) => use(new PluginReleases(join(RUNS, `releases-${info.project.name.replace(/\W+/g, '-')}-${info.workerIndex}`))),
+  own: async ({ releases }, use, info) => ownServer('update', info, use, { releases: releases.folder }),
   baseURL: async ({ own }, use) => use(own.baseURL),
 })
 

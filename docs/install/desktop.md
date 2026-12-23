@@ -19,6 +19,7 @@ server instead: see [Running in containers](containers.md).
 | Forms | Filled in by signed-in people only. Public links and [embedded forms](../admin/forms.md) don't work | Open to the public |
 | Encryption key | Made at the first start and kept in a hidden file | You set `ENCRYPTION_KEY` |
 | Two-step sign-in | Off for the Admin profile at first; an admin can [turn it on](../admin/users-and-profiles.md#require-two-step-sign-in) | Required for Admin when there's a key |
+| Staying signed in | Until the app closes. Opening it again asks you to sign in | For two weeks, unless you [change it](configuration.md) |
 | Backups | Every day, to a folder you choose | Up to you |
 | Updates | The app offers them | You pull a new image |
 
@@ -146,8 +147,9 @@ everything, also delete the data folder and the key file listed in
 
 ## Building the installers
 
-Publishing a GitHub release builds both installers and attaches them to the
-release (see `.github/workflows/release.yml`). To build one yourself, from the
+Publishing a GitHub release builds both installers and attaches each to the
+release as soon as it's ready (see `.github/workflows/release.yml`). If GitHub
+has no Mac free, the Mac build is tried again for up to about 6 hours. To build one yourself, from the
 repository root:
 
 ```bash

@@ -88,6 +88,8 @@ const (
 
 	AuditPluginInstalled = "plugin.installed"
 	AuditPluginRemoved   = "plugin.removed"
+	// AuditPluginUpdated is an installed plugin moved to a newer release.
+	AuditPluginUpdated = "plugin.updated"
 	// AuditPluginErased is a plugin removed with its objects and records
 	// deleted for good.
 	AuditPluginErased = "plugin.erased"
