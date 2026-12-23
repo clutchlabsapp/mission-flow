@@ -12,6 +12,20 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
+// Sidebars are groups of links that administrators arrange, and give to
+// profiles or make the default.
+func (a *App) sidebarRoutes(router *api.Router) {
+	pages := arranged{app: a, kind: store.PageSidebar, missing: api.Fail(http.StatusNotFound, "Sidebar not found"),
+		target: "sidebar", created: store.AuditSidebarCreated, updated: store.AuditSidebarUpdated, deleted: store.AuditSidebarDeleted,
+		summarize: summarizeSidebar, apply: a.applySidebarInput}
+	router.Handle("GET /api/admin/sidebars", pages.list)
+	router.Handle("POST /api/admin/sidebars", pages.create)
+	router.Handle("GET /api/admin/sidebar-options", a.sidebarOptions)
+	router.Handle("GET /api/admin/sidebars/{id}", pages.show)
+	router.Handle("PATCH /api/admin/sidebars/{id}", pages.update)
+	router.Handle("DELETE /api/admin/sidebars/{id}", pages.delete)
+}
+
 type sidebarSummary struct {
 	ID          string           `json:"id"`
 	Name        string           `json:"name"`
@@ -22,89 +36,9 @@ type sidebarSummary struct {
 	UpdatedAt   *api.Time        `json:"updatedAt,omitempty"`
 }
 
-func summarizeSidebar(p store.Page) sidebarSummary {
+func summarizeSidebar(p store.Page) any {
 	return sidebarSummary{ID: p.ID, Name: p.Name, Description: p.Description, Groups: p.Groups, IsDefault: p.IsDefault,
 		Profiles: p.Profiles, UpdatedAt: api.TimeOf(p.UpdatedAt)}
-}
-
-func (a *App) listSidebars(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
-		return nil, err
-	}
-	pages, err := store.Pages(r.Context(), a.DB, store.PageSidebar)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]sidebarSummary, len(pages))
-	for i, p := range pages {
-		out[i] = summarizeSidebar(p)
-	}
-	return out, nil
-}
-
-func (a *App) findSidebar(r *http.Request) (*store.Page, *auth.Context, error) {
-	caller, err := auth.RequireType(r, meta.AdminLook)
-	if err != nil {
-		return nil, nil, err
-	}
-	p, err := store.PageByID(r.Context(), a.DB, store.PageSidebar, r.PathValue("id"))
-	if err == nil && p == nil {
-		err = api.Fail(http.StatusNotFound, "Sidebar not found")
-	}
-	return p, caller, err
-}
-
-func (a *App) showSidebar(r *http.Request) (any, error) {
-	p, _, err := a.findSidebar(r)
-	if err != nil {
-		return nil, err
-	}
-	return summarizeSidebar(*p), nil
-}
-
-func (a *App) createSidebar(r *http.Request) (any, error) {
-	caller, err := auth.RequireType(r, meta.AdminLook)
-	if err != nil {
-		return nil, err
-	}
-	p := store.Page{Kind: store.PageSidebar, CreatedBy: &caller.UserID}
-	if err := a.applySidebarInput(r, caller, &p); err != nil {
-		return nil, err
-	}
-	if err := store.SavePage(r.Context(), a.DB, &p); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditSidebarCreated, AuditOptions{Target: "sidebar", TargetID: p.ID,
-		Detail: map[string]any{"name": p.Name, "default": p.IsDefault, "profiles": p.Profiles}})
-	return summarizeSidebar(p), nil
-}
-
-func (a *App) updateSidebar(r *http.Request) (any, error) {
-	p, caller, err := a.findSidebar(r)
-	if err != nil {
-		return nil, err
-	}
-	if err := a.applySidebarInput(r, caller, p); err != nil {
-		return nil, err
-	}
-	if err := store.SavePage(r.Context(), a.DB, p); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditSidebarUpdated, AuditOptions{Target: "sidebar", TargetID: p.ID,
-		Detail: map[string]any{"name": p.Name, "default": p.IsDefault, "profiles": p.Profiles}})
-	return summarizeSidebar(*p), nil
-}
-
-func (a *App) deleteSidebar(r *http.Request) (any, error) {
-	p, _, err := a.findSidebar(r)
-	if err != nil {
-		return nil, err
-	}
-	if err := store.DeletePage(r.Context(), a.DB, store.PageSidebar, p.ID); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditSidebarDeleted, AuditOptions{Target: "sidebar", TargetID: p.ID, Detail: map[string]any{"name": p.Name}})
-	return nil, nil
 }
 
 const maxNavGroups, maxNavGroupItems = 30, 100
@@ -176,11 +110,8 @@ func (a *App) applySidebarInput(r *http.Request, caller *auth.Context, p *store.
 			}
 		}
 	}
-	p.Name, p.Description, p.Groups = strings.TrimSpace(input.Name), input.Description, input.Groups
-	p.IsDefault, p.Profiles = input.IsDefault, input.Profiles
-	if p.Profiles == nil {
-		p.Profiles = []string{}
-	}
+	p.Groups = input.Groups
+	describePage(p, input.Name, input.Description, input.IsDefault, input.Profiles)
 	return nil
 }
 

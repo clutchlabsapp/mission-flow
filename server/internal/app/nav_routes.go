@@ -8,18 +8,12 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-// The sidebar: groups of links that administrators arrange and share among
-// profiles, and the pages each person pins above them. Every link is checked
+// The sidebar as each person sees it: the groups of links arranged for their
+// profile in sidebar_routes.go, and the pages they pin above them. Every link is checked
 // against the person looking, so nobody sees a link they could not open.
 func (a *App) navRoutes(router *api.Router) {
 	router.Handle("GET /api/nav", a.myNav)
 	router.Handle("PUT /api/nav/pins", a.together((*App).savePins))
-	router.Handle("GET /api/admin/sidebars", a.listSidebars)
-	router.Handle("POST /api/admin/sidebars", a.createSidebar)
-	router.Handle("GET /api/admin/sidebar-options", a.sidebarOptions)
-	router.Handle("GET /api/admin/sidebars/{id}", a.showSidebar)
-	router.Handle("PATCH /api/admin/sidebars/{id}", a.updateSidebar)
-	router.Handle("DELETE /api/admin/sidebars/{id}", a.deleteSidebar)
 }
 
 type myNavOut struct {

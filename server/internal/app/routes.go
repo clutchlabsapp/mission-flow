@@ -66,6 +66,7 @@ func (a *App) router() *api.Router {
 	a.dashboardRoutes(router)
 	a.homeRoutes(router)
 	a.navRoutes(router)
+	a.sidebarRoutes(router)
 	a.eventRoutes(router)
 	a.emailRoutes(router)
 	a.pluginRoutes(router)
