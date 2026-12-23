@@ -51,6 +51,8 @@ interface Message {
   objectApiName?: string
   recordId?: string
   formId?: string
+  /** Set on an email about someone's password. */
+  kind?: string
   createdAt: string
 }
 
@@ -70,6 +72,17 @@ const router = useRouter()
 const accounts = ref<Account[]>([])
 const profiles = ref<Profile[]>([])
 const redirectUrl = ref('')
+/** The account chosen to send password emails, or '' for whichever can. */
+const passwordSender = ref('')
+const senderSaved = ref(false)
+const canSend = (account: Account) => account.isActive && account.isReady
+/** The ones that can send, and the chosen one even when it can't. */
+const senderChoices = computed(() => accounts.value.filter((a) => canSend(a) || a.id === passwordSender.value))
+/** The one sending instead, while the chosen one can't. */
+const standIn = computed(() => {
+  const chosen = accounts.value.find((a) => a.id === passwordSender.value)
+  return chosen && !canSend(chosen) ? { chosen: chosen.name, account: accounts.value.find(canSend)?.name } : null
+})
 const logOnly = ref(false)
 const error = ref('')
 const notice = ref('')
@@ -97,12 +110,27 @@ const more = ref(false)
 const opened = ref<string | null>(null)
 
 async function load() {
-  const list = await api.get<{ accounts: Account[]; redirectUrl: string; logOnly: boolean }>('/admin/email/accounts')
+  const list = await api.get<{ accounts: Account[]; redirectUrl: string; logOnly: boolean; passwordSender: string }>('/admin/email/accounts')
   accounts.value = list.accounts
   redirectUrl.value = list.redirectUrl
+  // One deleted since is the same as none.
+  passwordSender.value = list.accounts.some((a) => a.id === list.passwordSender) ? list.passwordSender : ''
   logOnly.value = list.logOnly
   profiles.value = await api.get<Profile[]>('/admin/profiles')
   await loadMessages()
+}
+
+async function choosePasswordSender(event: Event) {
+  const select = event.target as HTMLSelectElement
+  error.value = ''
+  senderSaved.value = false
+  try {
+    passwordSender.value = (await api.put<{ passwordSender: string }>('/admin/email/password-sender', { accountId: select.value })).passwordSender
+    senderSaved.value = true
+  } catch (e) {
+    error.value = (e as Error).message
+    select.value = passwordSender.value
+  }
 }
 
 async function loadMessages(offset = 0) {
@@ -402,6 +430,22 @@ onMounted(async () => {
         </tbody>
       </table>
     </div>
+    <div v-if="accounts.length" class="field password-sender">
+      <label for="email-password-sender">{{ t('email.passwordSender') }}</label>
+      <select
+        id="email-password-sender" class="form-select" :value="passwordSender" :disabled="!can('email')"
+        aria-describedby="email-password-sender-help" @change="choosePasswordSender"
+      >
+        <option value="">{{ t('email.anyThatCanSend') }}</option>
+        <option v-for="account in senderChoices" :key="account.id" :value="account.id">{{ account.name }} ({{ account.fromAddress }})</option>
+      </select>
+      <div id="email-password-sender-help" class="muted small">
+        {{ t('email.passwordSenderHelp') }} <span role="status"><template v-if="senderSaved">{{ t('common.saved') }}</template></span>
+      </div>
+      <div v-if="standIn" class="alert alert-warning small">
+        {{ standIn.account ? t('email.senderStandIn', { chosen: standIn.chosen, account: standIn.account }) : t('email.senderCannot', { chosen: standIn.chosen }) }}
+      </div>
+    </div>
   </div></div>
 
   <div class="card"><div class="card-body">
@@ -441,7 +485,7 @@ onMounted(async () => {
                   {{ t('email.from2', { fromAddress: m.fromAddress }) }}
                   <router-link v-if="m.recordId && m.objectApiName" :to="`/o/${m.objectApiName}/${m.recordId}`">{{ t('email.theRecord') }}</router-link>
                   <router-link v-else-if="m.formId" :to="`/entries/${m.formId}`">{{ t('email.formConfirmation') }}</router-link>
-                  <span v-else>{{ t('email.test') }}</span>
+                  <span v-else>{{ m.kind ? t('email.passwordEmail') : t('email.test') }}</span>
                 </div>
                 <pre class="email-body">{{ m.body }}</pre>
               </td>
@@ -458,6 +502,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.password-sender { max-width: 480px; margin-top: 16px; }
 .redirect-row { display: flex; gap: 8px; }
 .profile-list { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .log-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

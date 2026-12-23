@@ -9,8 +9,9 @@ sends three kinds of email today:
 - An **email written from a record**, by anyone whose profile you allow.
 - **Password emails**: a code for someone who
   [forgot their password](users-and-profiles.md#forgotten-passwords), and a note
-  once it has changed. They go from the first account by name that's on and
-  ready, and are in English only for now.
+  once it has changed. You choose
+  [which account sends them](#choosing-who-sends-password-emails). They're in
+  English only for now.
 
 Everything is plain text and goes to one person at a time. MissionFlow
 doesn't send newsletters or other bulk email.
@@ -61,6 +62,18 @@ keeps the one already saved.
 
 **Send test** emails you (or an address you type) from the account, so you can
 check it works. Watch the send log for the result.
+
+## Choosing who sends password emails
+
+Under the accounts, **Send password emails from** picks the account that sends
+password reset codes, and the note that a password changed. Pick an address
+people will recognize, such as your help desk's. An unexpected code from an
+address they've never seen looks like a scam.
+
+If you don't pick one, MissionFlow uses the first account by name that's on and
+ready. It does the same while the account you picked is switched off or needs
+its sign-in, so nobody is locked out in the meantime. The screen says which
+account is standing in.
 
 ## Choosing a provider
 

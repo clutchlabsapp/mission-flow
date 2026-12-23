@@ -97,6 +97,8 @@ const (
 	AuditEmailAccountUpdated = "emailAccount.updated"
 	AuditEmailAccountDeleted = "emailAccount.deleted"
 	AuditEmailSignedIn       = "emailAccount.signedIn"
+	// AuditPasswordSender is which account password emails are sent from.
+	AuditPasswordSender = "emailAccount.passwordSender"
 
 	AuditPluginInstalled = "plugin.installed"
 	AuditPluginRemoved   = "plugin.removed"

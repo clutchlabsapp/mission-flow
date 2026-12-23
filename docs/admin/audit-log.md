@@ -32,6 +32,7 @@ An audit rarely asks "who edited this donation?" That's what
 | Password reset refused | The email that was typed, and why: no such account, too many tries, or a wrong or expired code |
 | Password reset on the server | For whom. Someone ran `reset-password` on the command line |
 | Site address changed | The old and new address that links in emails open |
+| Password email sender chosen | The email account picked, or none |
 | Object created, changed, or deleted | Which fields and rules were added, removed, or changed, and whether its access rules changed |
 | Layout saved | The object |
 | User created or changed | What changed: profile, administrator, active, or password reset |

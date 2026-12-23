@@ -108,6 +108,7 @@ var adminRoutes = map[string][]meta.AdminType{
 	"DELETE /api/admin/email/accounts/{id}":                   {em},
 	"POST /api/admin/email/accounts/{id}/test":                {em},
 	"POST /api/admin/email/accounts/{id}/sign-in":             {em},
+	"PUT /api/admin/email/password-sender":                    {em},
 	"GET /api/admin/email/messages":                           {em, ov},
 	"POST /api/admin/email/messages/{id}/retry":               {em},
 	"GET /api/admin/forms":                                    {fo, lo},

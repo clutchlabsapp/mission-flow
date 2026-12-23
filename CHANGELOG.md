@@ -9,7 +9,8 @@ you upgrade.
 - People can reset a forgotten password themselves. "Forgot your password?" on
   the sign-in page emails a code, and on a server a link too. It needs
   `ENCRYPTION_KEY` and an email account that can send. Setup › Overview says
-  what's missing. The emails are in English only for now.
+  what's missing, and Setup › Email picks which account sends them. The emails
+  are in English only for now.
 - Change your password under My account. It signs you out everywhere else.
 - `reset-password --email someone@example.org` gives someone locked out a new
   password from the server's command line. The desktop app comes with a small

@@ -108,19 +108,31 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) (any, error
 	return nil, nil
 }
 
-// resetAccount is the email account resets are sent from: the first by name
-// that is on and ready. Nil if none.
+// resetAccount is the email account password emails are sent from: the one
+// chosen in Setup, or while that can't send, the first by name that is on and
+// ready, so nobody is locked out over it. Nil if none.
 func (a *App) resetAccount(ctx context.Context) (*email.Account, error) {
 	accounts, err := a.emailStore().Accounts(ctx)
 	if err != nil {
 		return nil, err
 	}
+	chosen, err := store.PasswordSender(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	var first *email.Account
 	for _, account := range accounts {
-		if account.IsActive && account.IsReady() {
+		if !account.IsActive || !account.IsReady() {
+			continue
+		}
+		if account.ID == chosen {
 			return &account, nil
 		}
+		if first == nil {
+			first = &account
+		}
 	}
-	return nil, nil
+	return first, nil
 }
 
 // missingForReset is what stops passwords being reset by email: "key" with

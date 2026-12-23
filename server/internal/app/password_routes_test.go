@@ -615,3 +615,56 @@ func newRequest(method, target, body string) *http.Request {
 	r.Header.Set("Content-Type", "application/json")
 	return r
 }
+
+func TestChoosingWhoSendsPasswordEmails(t *testing.T) {
+	x := newResetApp(t, config.Config{})
+	desk := email.Account{Name: "Support desk", FromAddress: "support@example.org", Provider: email.SMTP,
+		Settings: email.Settings{Host: "smtp.example.org"}, IsActive: true}
+	if err := x.emailStore().Save(context.Background(), &desk); err != nil {
+		t.Fatal(err)
+	}
+	from := func() string {
+		x.t.Helper()
+		code, _, _ := x.ask("ada@example.com")
+		if code == "" {
+			t.Fatal("no code came")
+		}
+		return x.mail.sent[len(x.mail.sent)-1].FromAddress
+	}
+	choose := func(id string) int {
+		return callAs(t, x.App, holding(meta.AdminEmail), "PUT", "/api/admin/email/password-sender", `{"accountId":"`+id+`"}`, nil).Code
+	}
+	if got := from(); got != "office@example.org" {
+		t.Errorf("with none chosen, sent from %s", got)
+	}
+	if code := choose(adaID); code != http.StatusNotFound {
+		t.Errorf("an account that isn't there = %d", code)
+	}
+	if code := choose(desk.ID); code != http.StatusOK {
+		t.Fatal(code)
+	}
+	var list struct{ PasswordSender string }
+	if getAs(t, x.App, holding(meta.AdminEmail), "/api/admin/email/accounts", &list); list.PasswordSender != desk.ID {
+		t.Errorf("chosen %q", list.PasswordSender)
+	}
+	if got := from(); got != "support@example.org" {
+		t.Errorf("sent from %s", got)
+	}
+	// The email saying the password changed comes from there too.
+	code, _, _ := x.ask("ada@example.com")
+	if x.finish(byCode(code)) != http.StatusOK {
+		t.Fatal("the code didn't work")
+	}
+	x.Email.RunOnce(context.Background())
+	if last := x.mail.sent[len(x.mail.sent)-1]; last.Kind != email.PasswordChanged || last.FromAddress != "support@example.org" {
+		t.Errorf("%s sent from %s", last.Kind, last.FromAddress)
+	}
+	// Switched off, another that can send takes over.
+	x.exec(`UPDATE email_accounts SET is_active = $1 WHERE id = $2`, false, x.DB.ID(desk.ID))
+	if got := from(); got != "office@example.org" {
+		t.Errorf("with the chosen one off, sent from %s", got)
+	}
+	if code := choose(""); code != http.StatusOK {
+		t.Error(code)
+	}
+}

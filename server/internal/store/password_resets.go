@@ -167,3 +167,20 @@ func RememberSiteAddress(ctx context.Context, d *db.DB, address string) error {
 func SaveSiteAddress(ctx context.Context, d *db.DB, address string) error {
 	return SaveSetting(ctx, d.Write, d, siteSetting, address, nil, time.Now())
 }
+
+// senderSetting names the setting that holds which email account password
+// emails are sent from.
+const senderSetting = "passwordSender"
+
+// PasswordSender is the ID of the email account chosen to send password
+// emails, or "" for none. The account may have been deleted since.
+func PasswordSender(ctx context.Context, d *db.DB) (string, error) {
+	var id string
+	_, _, _, err := Setting(ctx, d, senderSetting, &id)
+	return id, err
+}
+
+// SavePasswordSender chooses the account, or none with "".
+func SavePasswordSender(ctx context.Context, d *db.DB, id string) error {
+	return SaveSetting(ctx, d.Write, d, senderSetting, id, nil, time.Now())
+}
