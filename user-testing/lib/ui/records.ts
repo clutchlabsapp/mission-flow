@@ -25,12 +25,31 @@ export async function lookUp(page: Page, input: Locator, find: string, pick = fi
   await input.blur()
 }
 
+/** Text for a box that takes more than text, as a feature's table writes it:
+ *  "yes" or "no" for a tick, "Halal, Diabetic" for a pick-several list, a
+ *  record's name for a lookup, and "Name: Ana, Age: 9; Name: Ben, Age: 12"
+ *  for repeating rows. */
+async function asValue(block: Locator, text: string): Promise<Value> {
+  if (await block.locator('.repeat-input').count()) {
+    return text.split(/;\s*/).map((row) => Object.fromEntries(row.split(/,\s*/).map((pair) => pair.split(/:\s*/) as [string, string])))
+  }
+  if (await block.locator('.lookup').count()) return { find: text }
+  const ticks = await block.locator('input[type=checkbox]').count()
+  if (ticks > 1) return text.split(/,\s*/)
+  if (ticks) {
+    expect(['yes', 'no'], 'a tick box takes yes or no').toContain(text)
+    return text === 'yes'
+  }
+  return text
+}
+
 /** Fills each labelled box in `scope` (a record form, a public form, or one
  *  row of a repeating question). Labels are the ones on screen. */
 export async function fill(page: Page, scope: Locator, values: Record<string, Value>) {
-  for (const [label, value] of Object.entries(values)) {
+  for (const [label, given] of Object.entries(values)) {
     const block = fieldBlock(scope, label, true).first()
     await expect(block, `no box labelled "${label}"`).toBeVisible()
+    const value = typeof given === 'string' ? await asValue(block, given) : given
     if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
       for (const label of value as string[]) await block.getByLabel(label, { exact: true }).check()
       continue

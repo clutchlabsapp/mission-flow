@@ -118,7 +118,7 @@ export async function addAccessRules(page: Page, apiName: string, rules: AccessR
 
 /** The roll-up part of the field editor: what it counts, how, and which
  *  related records. */
-async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec) {
+export async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec) {
   await editor.locator('#rollup-object').selectOption({ label: rollup.of })
   if (rollup.via) await editor.locator('#rollup-via').selectOption({ label: rollup.via })
   await editor.locator('#rollup-function').selectOption({ label: rollup.fn })

@@ -2,7 +2,7 @@
 // process tests and the generator: households registering and getting
 // food, volunteers taking shifts, and food coming in.
 import type { Browser, Page } from '@playwright/test'
-import { type Someone, someone } from '../../lib/people.ts'
+import { type Someone, contact, someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
 import { escapeRegex, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
@@ -15,7 +15,6 @@ export const VOLUNTEER = 'luis@food.example.org'
 export const COORDINATOR = 'dana@food.example.org'
 export const WAREHOUSE = 'marcus@food.example.org'
 export const DIRECTOR = 'helen@food.example.org'
-export const DEVELOPMENT = 'priyanka@food.example.org'
 
 const DIETS = ['Vegetarian', 'Halal', 'Kosher', 'Diabetic', 'Gluten-free', 'No pork']
 const BANDS = ['Very low', 'Low', 'Moderate']
@@ -53,16 +52,6 @@ export function aHousehold(rand: Rand): Household {
 }
 
 export const size = (h: Household) => 1 + h.others.length
-
-/** A person's name and whatever way to reach them they gave. With none,
- *  staff tick Do Not Contact, as Mission Flow asks. */
-export function contact(p: Pick<Someone, 'first' | 'last' | 'email' | 'phone'>) {
-  return {
-    'First Name': p.first, 'Last Name': p.last,
-    ...(p.email ? { Email: p.email } : {}), ...(p.phone ? { Phone: p.phone } : {}),
-    ...(p.email || p.phone ? {} : { 'Do Not Contact': true }),
-  }
-}
 
 /** The household fills in /f/register on their own phone before coming. */
 export async function preRegister(browser: Browser, baseURL: string | undefined, rand: Rand, h: Household) {

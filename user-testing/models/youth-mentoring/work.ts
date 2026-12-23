@@ -3,7 +3,7 @@
 // applying and being cleared, young people referred and enrolled, matches
 // made and handed to a specialist, and monthly check-ins.
 import type { Browser, Page } from '@playwright/test'
-import { type Someone, someone } from '../../lib/people.ts'
+import { type Someone, contact, someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
 import { escapeRegex, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
@@ -59,15 +59,6 @@ export function aYouth(rand: Rand, schools: readonly string[]): Youth {
     guardian: { ...guardian, phone: guardian.phone || rand.faker.phone.number({ style: 'national' }) },
     interests: rand.some(INTERESTS, 1, 3),
     reason: rand.pick(['Needs a steady adult in their life', 'Struggling with attendance', 'New to the area', 'Recommended by their counselor']),
-  }
-}
-
-/** A person's name and how to reach them, for the New Person screen. */
-function contact(p: Someone) {
-  return {
-    'First Name': p.first, 'Last Name': p.last,
-    ...(p.email ? { Email: p.email } : {}), ...(p.phone ? { Phone: p.phone } : {}),
-    ...(p.email || p.phone ? {} : { 'Do Not Contact': true }),
   }
 }
 

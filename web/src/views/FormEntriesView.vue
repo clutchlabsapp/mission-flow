@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
 import FieldValue from '../components/FieldValue.vue'
+import { lookupsPicked } from '../lookups'
 import LookupInput from '../components/LookupInput.vue'
 import { can, session } from '../session'
 import type { EntryPayment, FieldDef, FormEntry, FormSummary } from '../types'
@@ -114,9 +115,10 @@ function startSave() {
   saved.value = null
   saveTo.value = { object: session.objects[0]?.apiName ?? '', recordId: null }
 }
+const saveBox = ref<HTMLElement | null>(null)
 async function savePDF(entry: FormEntry) {
   const target = saveTo.value
-  if (!target?.recordId) return
+  if (!target?.recordId || !lookupsPicked(saveBox.value)) return
   error.value = ''
   try {
     await api.post(`/entry-forms/${route.params.id}/entries/${entry.id}/pdf/save`, { object: target.object, recordId: target.recordId })
@@ -315,7 +317,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
         <button v-if="!saveTo && open.access === 'edit'" class="btn btn-outline-secondary" @click="startSave">{{ t('formEntries.savePdfToA') }}</button>
         <button v-if="session.user?.isAdmin" class="btn btn-outline-danger" @click="remove(open)">{{ t('formEntries.deleteEntry') }}</button>
       </div>
-      <div v-if="saveTo" class="save-to">
+      <div v-if="saveTo" ref="saveBox" class="save-to">
         <div class="field">
           <label for="save-object">{{ t('formEntries.typeOfRecord') }}</label>
           <select id="save-object" class="form-select" v-model="saveTo.object" @change="saveTo.recordId = null">

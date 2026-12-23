@@ -18,6 +18,16 @@ you upgrade.
   that uses the field, move with it.
 - Browse plugins opens straight away, from a list renewed each day, and sits
   below the plugins you have.
+- Fixed: roll-ups on two objects that each take the other's record changed last
+  could set each other off for ever. The save never finished, and nobody else
+  could save until the server restarted. They now settle, and a save that a
+  plugin keeps from settling is refused with the reason.
+- Fixed: text typed in a lookup without picking a record was dropped on save
+  with no word, or the record picked before was kept. Saving now stops, and the
+  box asks to pick one or clear it. This includes lookups on public
+  forms and a lookup's default value in Setup. Emptying a lookup's box now
+  clears it.
+- Links in lists on help pages are underlined, like those in paragraphs.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in

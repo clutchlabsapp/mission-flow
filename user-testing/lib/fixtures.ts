@@ -1,11 +1,20 @@
-// The fixtures every test file uses: a running Mission Flow for each
-// worker, started from its model's setup snapshot (or empty, for the setup
-// itself), and a random stream seeded from the run seed and the test's name.
-import { test as base, expect } from '@playwright/test'
+// The fixtures every step uses: a running Mission Flow for each worker,
+// started from its model's setup snapshot (or empty, for the setup itself),
+// a random stream seeded from the run seed and the scenario's name, and the
+// scenario's own notes. A scenario that changes the whole app gets a server
+// of its own: its first sentence says so (tests/steps/servers.ts).
+import { type Page, expect } from '@playwright/test'
+import { test as base } from 'playwright-bdd'
 import { join } from 'node:path'
 import { NAMES, SECOND, readIn } from './language.ts'
+import { MODELS, type Model } from './models.ts'
+import { Notes } from './notes.ts'
+import { type PartnerSite, startPartnerSite } from './partner-site.ts'
+import { PluginReleases } from './plugin-releases.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
-import { RUNS, SNAPSHOTS, type Running, startMissionFlow } from './server.ts'
+import { type Desktop, ROOT, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
+import { type SquareStandIn, startSquare } from './square-stand-in.ts'
+import { visitor } from './ui/visitor.ts'
 
 export interface ModelMeta {
   /** The model's folder under models/, such as "arts-center". */
@@ -16,11 +25,28 @@ export interface ModelMeta {
   second?: boolean
 }
 
-export const languageOf = (meta: ModelMeta) => meta.second ? { code: SECOND, label: NAMES[SECOND] ?? SECOND } : undefined
+const languageOf = (meta: ModelMeta) => meta.second ? { code: SECOND, label: NAMES[SECOND] ?? SECOND } : undefined
 
 export const snapshotOf = (model: string) => join(SNAPSHOTS, `${model}-setup.sqlite`)
 
-export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Running }>({
+interface Fixtures {
+  rand: Rand
+  notes: Notes
+  model: Model
+  /** Does `work` on a visitor's own device, with no sign-in. */
+  asVisitor: (work: (tab: Page) => Promise<void>) => Promise<void>
+  /** A second computer, for someone who works while `page` is in use. */
+  otherDesk: Page
+  /** Another organization's website. */
+  partner: PartnerSite
+  freshSignIns: void
+  browserErrors: void
+}
+
+/** Servers that a test has already run on. */
+const used = new WeakSet<Running>()
+
+export const test = base.extend<Fixtures, { org: Running }>({
   org: [async ({}, use, worker) => {
     const meta = worker.project.metadata as ModelMeta
     const dbFile = join(RUNS, `${worker.project.name.replace(/\W+/g, '-')}-${worker.workerIndex}`, 'mission-flow.sqlite')
@@ -30,6 +56,15 @@ export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Runn
   }, { scope: 'worker' }],
 
   baseURL: async ({ org }, use) => use(org.baseURL),
+
+  // The app allows 10 sign-ins to one account in 10 minutes. Scenarios share
+  // the staff's accounts, so between them they would use that up. The count
+  // is kept in memory: a restart starts it again.
+  freshSignIns: [async ({ org }, use) => {
+    if (used.has(org)) await org.restart()
+    used.add(org)
+    await use()
+  }, { auto: true }],
 
   // Fails a test when a page throws or logs an error. Failed requests are
   // left out: the screens show those, and some (a 401 before sign-in) are
@@ -52,22 +87,96 @@ export const test = base.extend<{ rand: Rand; browserErrors: void }, { org: Runn
     await info.attach('seed', { body: `SEED=${RUN_SEED} (this test: ${seed})` })
     await use(new Rand(seed))
   },
+
+  notes: async ({ rand }, use) => use(new Notes(rand)),
+
+  model: async ({}, use, info) => use(MODELS[(info.project.metadata as ModelMeta).model]),
+
+  asVisitor: async ({ browser, baseURL, rand }, use) => use(async (work) => {
+    const device = await visitor(browser, baseURL, rand)
+    await work(await device.newPage())
+    await device.close()
+  }),
+
+  otherDesk: async ({ browser, baseURL }, use, info) => {
+    const { viewport, userAgent, isMobile, hasTouch, deviceScaleFactor } = info.project.use
+    const device = await browser.newContext({ baseURL, viewport, userAgent, isMobile, hasTouch, deviceScaleFactor })
+    const page = await device.newPage()
+    if ((info.project.metadata as ModelMeta).second) await readIn(page, SECOND)
+    await use(page)
+    await device.close()
+  },
+
+  partner: async ({}, use) => {
+    const site = await startPartnerSite()
+    await use(site)
+    await site.stop()
+  },
 })
 
-/** The same test, on a server of its own: for work that changes the whole
- *  app, such as its plugins or its time zone, which the model's other tests
- *  don't expect. `name` tells its database from the others'. */
-export const testAlone = (name: string, options: { plugin?: string; throughProxy?: boolean } = {}) =>
-  test.extend<{}, { org: Running }>({
-    org: [async ({}, use, worker) => {
-      const meta = worker.project.metadata as ModelMeta
-      const running = await startMissionFlow({
-        dbFile: join(RUNS, `${name}-${worker.project.name.replace(/\W+/g, '-')}-${worker.workerIndex}`, 'mission-flow.sqlite'),
-        from: snapshotOf(meta.model), language: languageOf(meta), ...options,
-      })
-      await use(running)
-      await running.stop()
-    }, { scope: 'worker' }],
+type Options = { plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string }
+
+/** A server for one scenario, from the model's snapshot. `name` tells its
+ *  database from the others'. */
+async function ownServer(name: string, info: { project: { name: string; metadata: unknown }; workerIndex: number }, use: (running: Running) => Promise<void>, options: Options = {}) {
+  const meta = info.project.metadata as ModelMeta
+  const running = await startMissionFlow({
+    dbFile: join(RUNS, `${name}-${info.project.name.replace(/\W+/g, '-')}-${info.workerIndex}`, 'mission-flow.sqlite'),
+    from: snapshotOf(meta.model), language: languageOf(meta), ...options,
   })
+  try {
+    await use(running)
+  } finally {
+    await running.stop()
+  }
+}
+
+/** The same test on a server of its own, for work that changes the whole
+ *  app, such as its time zone, which the model's other tests don't expect. */
+export const aloneTest = test.extend<{ own: Running }>({
+  own: async ({}, use, info) => ownServer('alone', info, use),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own that can reach the plugin catalog. */
+export const onlineTest = test.extend<{ own: Running }>({
+  own: async ({}, use, info) => ownServer('online', info, use, { throughProxy: true }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own with the grants sample plugin, turned off. */
+export const pluginTest = test.extend<{ own: Running }>({
+  own: async ({}, use, info) => ownServer('plugin', info, use, { plugin: join(ROOT, 'examples/plugins/grants') }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own where every plugin address leads to a folder of
+ *  releases on this machine. */
+export const releasesTest = test.extend<{ releases: PluginReleases; own: Running }>({
+  releases: async ({}, use, info) => use(new PluginReleases(join(RUNS, `releases-${info.project.name.replace(/\W+/g, '-')}-${info.workerIndex}`))),
+  own: async ({ releases }, use, info) => ownServer('update', info, use, { releases: releases.folder }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own whose Square is a stand-in on this machine. */
+export const squareTest = test.extend<{ square: SquareStandIn; own: Running }>({
+  square: async ({}, use) => {
+    const square = await startSquare()
+    await use(square)
+    await square.stop()
+  },
+  own: async ({ square }, use, info) => ownServer('square', info, use, { standIn: square.url }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On the desktop app, on an empty folder, in place of any server. */
+export const desktopTest = test.extend<{ desktop: Desktop }>({
+  desktop: async ({}, use, info) => {
+    const app = await startDesktop(join(RUNS, `desktop-${info.project.name.replace(/\W+/g, '-')}-${info.workerIndex}`))
+    await use(app)
+    await app.stop()
+  },
+  baseURL: async ({ desktop }, use) => use(new URL('/', desktop.enter).href),
+})
 
 export { expect }

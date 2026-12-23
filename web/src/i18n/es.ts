@@ -1839,6 +1839,7 @@ export const words: Words = {
   'lookupEditor.theseRecords': 'Estos registros',
   'lookupEditor.yes': 'sí',
   'lookupInput.nothingMatches': 'Nada coincide',
+  'lookupInput.pickOne': 'Todavía no has elegido nada. Elige una opción de la lista o vacía esta casilla.',
   'lookupInput.search': 'Buscar…',
   'lookupInput.typeMoreToSee': 'Escribe más para ver otras coincidencias',
   'mfaSetup.account': 'Cuenta: {issuer} ({account})',
