@@ -454,24 +454,7 @@ func (s *Service) visibleData(schema meta.ObjectSchema, data meta.Data) meta.Dat
 
 // nameOwners fills in owner names with one query for the page.
 func (s *Service) nameOwners(ctx context.Context, records []Record) error {
-	owners := map[string]bool{}
-	for _, r := range records {
-		if r.OwnerID != nil {
-			owners[*r.OwnerID] = true
-		}
-	}
-	names, err := s.userNames(ctx, owners)
-	if err != nil {
-		return err
-	}
-	for i, r := range records {
-		if r.OwnerID != nil {
-			if name, ok := names[*r.OwnerID]; ok {
-				records[i].OwnerName = &name
-			}
-		}
-	}
-	return nil
+	return nameUsers(ctx, s, records, func(r *Record) (*string, **string) { return r.OwnerID, &r.OwnerName })
 }
 
 // labelReferences gives each visible lookup its target's name: one query

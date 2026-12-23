@@ -25,7 +25,7 @@ type Stored struct {
 const storedColumns = "id, object_api_name, owner_id, created_at, updated_at, data"
 
 // scanStored reads one row selected with storedColumns.
-func scanStored(scan func(...any) error) (Stored, error) {
+func scanStored(scan db.Scan) (Stored, error) {
 	var (
 		id, owner        db.NullID
 		created, updated db.NullTime
@@ -48,20 +48,7 @@ func scanStored(scan func(...any) error) (Stored, error) {
 
 // queryStored runs a query selecting storedColumns and reads every row.
 func queryStored(ctx context.Context, q sqlq.Querier, query sqlq.Frag) ([]Stored, error) {
-	rows, err := query.Query(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Stored
-	for rows.Next() {
-		record, err := scanStored(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, record)
-	}
-	return out, rows.Err()
+	return sqlq.List(ctx, q, scanStored, query)
 }
 
 // liveByIDs reads the live records of an object with these ids.

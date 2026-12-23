@@ -279,18 +279,39 @@ func (s *Service) userNames(ctx context.Context, ids map[string]bool) (map[strin
 	if len(args) == 0 {
 		return names, nil
 	}
-	rows, err := sqlq.Q("SELECT id, name FROM users WHERE id IN (", sqlq.Join(", ", args), ")").Query(ctx, s.DB.Read)
+	err := sqlq.Each(ctx, s.DB.Read, func(scan db.Scan) error {
+		var id db.NullID
+		var name string
+		err := scan(&id, &name)
+		names[id.ID] = name
+		return err
+	}, sqlq.Q("SELECT id, name FROM users WHERE id IN (", sqlq.Join(", ", args), ")"))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id db.NullID
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return nil, err
+	return names, nil
+}
+
+// nameUsers fills in the name of the user each item mentions, with one query
+// for the whole list. user is where an item keeps the id and the name. An
+// item with no user, or one that is gone, is left without a name.
+func nameUsers[T any](ctx context.Context, s *Service, list []T, user func(item *T) (id *string, name **string)) error {
+	ids := map[string]bool{}
+	for i := range list {
+		if id, _ := user(&list[i]); id != nil {
+			ids[*id] = true
 		}
-		names[id.ID] = name
 	}
-	return names, rows.Err()
+	names, err := s.userNames(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		if id, into := user(&list[i]); id != nil {
+			if name, ok := names[*id]; ok {
+				*into = &name
+			}
+		}
+	}
+	return nil
 }

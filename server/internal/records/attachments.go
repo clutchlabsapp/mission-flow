@@ -177,7 +177,7 @@ func (s *Service) Attachments(ctx context.Context, schema meta.ObjectSchema, rec
 	if !Visible(s.Caller, schema, row) {
 		return nil, errNotFound
 	}
-	rows, err := s.DB.Read.QueryContext(ctx, `SELECT a.id, a.file_id, f.filename, f.content_type, f.size, a.role, a.created_by, a.created_at,
+	list, err := db.List(ctx, s.DB.Read, scanAttachment, `SELECT a.id, a.file_id, f.filename, f.content_type, f.size, a.role, a.created_by, a.created_at,
 		(SELECT COUNT(*) FROM file_links o WHERE o.file_id = a.file_id AND o.record_id IS NOT NULL) - 1
 		FROM file_links a JOIN files f ON f.id = a.file_id
 		WHERE a.object_api_name = $1 AND a.record_id = $2
@@ -185,40 +185,21 @@ func (s *Service) Attachments(ctx context.Context, schema meta.ObjectSchema, rec
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	list := []Attachment{}
-	people := map[string]bool{}
-	for rows.Next() {
-		var (
-			a          Attachment
-			id, fileID db.NullID
-			by         db.NullID
-			at         db.NullTime
-		)
-		if err := rows.Scan(&id, &fileID, &a.Filename, &a.ContentType, &a.Size, &a.Role, &by, &at, &a.AttachedElsewhere); err != nil {
-			return nil, err
-		}
-		a.ID, a.FileID, a.AttachedBy, a.CreatedAt = id.ID, fileID.ID, by.Ptr(), api.TimeOf(at.Ptr())
-		if a.AttachedBy != nil {
-			people[*a.AttachedBy] = true
-		}
-		list = append(list, a)
-	}
-	if err := rows.Err(); err != nil {
+	if err := nameUsers(ctx, s, list, func(a *Attachment) (*string, **string) { return a.AttachedBy, &a.AttachedByName }); err != nil {
 		return nil, err
-	}
-	names, err := s.userNames(ctx, people)
-	if err != nil {
-		return nil, err
-	}
-	for i, a := range list {
-		if a.AttachedBy != nil {
-			if name, ok := names[*a.AttachedBy]; ok {
-				list[i].AttachedByName = &name
-			}
-		}
 	}
 	return list, nil
+}
+
+func scanAttachment(scan db.Scan) (Attachment, error) {
+	var (
+		a              Attachment
+		id, fileID, by db.NullID
+		at             db.NullTime
+	)
+	err := scan(&id, &fileID, &a.Filename, &a.ContentType, &a.Size, &a.Role, &by, &at, &a.AttachedElsewhere)
+	a.ID, a.FileID, a.AttachedBy, a.CreatedAt = id.ID, fileID.ID, by.Ptr(), api.TimeOf(at.Ptr())
+	return a, err
 }
 
 // File reads a file the caller may see. A file is not its own permission:

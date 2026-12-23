@@ -317,20 +317,7 @@ func (w RollupWorker) step(ctx context.Context) (bool, error) {
 }
 
 func (w RollupWorker) ids(ctx context.Context, query sqlq.Frag) ([]string, error) {
-	rows, err := query.Query(ctx, w.DB.Read)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+	return sqlq.List(ctx, w.DB.Read, db.ScanValue[string], query)
 }
 
 // problem describes a record whose rule refused its new roll-up value.

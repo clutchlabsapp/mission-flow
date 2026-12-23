@@ -10,6 +10,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
 )
@@ -173,13 +174,7 @@ func (s Summarizer) aggregate(aggregate meta.ViewAggregate) (sqlq.Frag, error) {
 // count, then the aggregates. The engines hand back numbers as integers,
 // floats or decimal text, which NullFloat64 takes in any form.
 func (s Summarizer) read(ctx context.Context, q sqlq.Querier, statement sqlq.Frag, definition meta.ViewDef, groupCount int) ([]Group, error) {
-	rows, err := statement.Query(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	groups := []Group{}
-	for rows.Next() {
+	return sqlq.List(ctx, q, func(scan db.Scan) (Group, error) {
 		keys := make([]any, groupCount)
 		var count sql.NullFloat64
 		values := make([]sql.NullFloat64, len(definition.Aggregates))
@@ -191,8 +186,8 @@ func (s Summarizer) read(ctx context.Context, q sqlq.Querier, statement sqlq.Fra
 		for i := range values {
 			targets = append(targets, &values[i])
 		}
-		if err := rows.Scan(targets...); err != nil {
-			return nil, err
+		if err := scan(targets...); err != nil {
+			return Group{}, err
 		}
 		group := Group{Keys: make([]*string, groupCount), Count: int(count.Float64), Values: map[string]*float64{}, Records: []Record{}}
 		for i, key := range keys {
@@ -211,9 +206,8 @@ func (s Summarizer) read(ctx context.Context, q sqlq.Querier, statement sqlq.Fra
 				group.Values[aggregate.Key()] = nil
 			}
 		}
-		groups = append(groups, group)
-	}
-	return groups, rows.Err()
+		return group, nil
+	}, statement)
 }
 
 // Bucket files each record under the group its own values put it in. A
