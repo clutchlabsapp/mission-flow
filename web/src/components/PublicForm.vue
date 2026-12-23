@@ -176,7 +176,7 @@ watch(() => props.slug, load, { immediate: true })
       <FormFields :sections="form.sections" :values="values" :worked="worked" :errors="fieldErrors" :find="find" />
       <p v-if="willPay" class="muted will-pay">{{ willPay }}</p>
       <button class="btn btn-primary" type="submit" :disabled="busy || leaving">
-        {{ leaving ? t('publicForm.takingYouToThe') : busy ? t('publicForm.sending') : form.submitLabel || t('publicForm.submit') }}
+        {{ leaving ? t('publicForm.takingYouToThe') : busy ? t('common.sending') : form.submitLabel || t('common.submit') }}
       </button>
     </div></form>
   </div>

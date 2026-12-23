@@ -1,6 +1,7 @@
 Feature: An administrator adds a language of their own
   They write one word by hand and the rest in a spreadsheet, and a
-  coordinator reads the app in it.
+  coordinator reads the app in it. Nothing can be typed while words
+  are being saved, so none are lost.
 
   @english-only
   Scenario: Swahili is added, translated and read
@@ -33,3 +34,17 @@ Feature: An administrator adds a language of their own
     And the browser has fetched the words 1 time
     When I choose the organization's language on my account
     Then the menu says "Home"
+
+  @english-only
+  Scenario: Words can't be changed while they are being saved
+    Given a new copy of MissionFlow just for this test
+    And I am logged in as the admin
+    When I open the languages
+    And I add the language Swahili
+    And I go to write the words for "Swahili"
+    And I type "Ondoa {title}" for "Unpin {title}"
+    And I save the words, and nothing can be changed until they are saved
+    And I type "Bandua {title}" for "Unpin {title}"
+    And I save the words
+    And I open the translations of "sw" again
+    Then "Unpin {title}" is written as "Bandua {title}"

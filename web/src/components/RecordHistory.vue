@@ -49,7 +49,7 @@ async function load() {
 /// named rather than shown as empty, and a snapshot lists what was set.
 function display(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'boolean') return value ? t('recordHistory.yes') : t('recordHistory.no')
+  if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no')
   // A repeating section's rows each read as (name: Ann, age: 7).
   if (Array.isArray(value)) {
     return value.map((v) => (v && typeof v === 'object' && !Array.isArray(v) ? `(${display(v)})` : display(v))).join('; ')
@@ -97,20 +97,20 @@ watch(page, load)
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th style="width: 170px">{{ t('recordHistory.when') }}</th>
+            <th style="width: 170px">{{ t('common.when') }}</th>
             <th style="width: 150px">{{ t('recordHistory.what') }}</th>
             <th>{{ t('recordHistory.from') }}</th>
             <th>{{ t('recordHistory.to') }}</th>
-            <th style="width: 150px">{{ t('recordHistory.by') }}</th>
+            <th style="width: 150px">{{ t('common.by') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td :data-label="t('recordHistory.when')" class="muted">{{ when(entry.changedAt) }}</td>
+            <td :data-label="t('common.when')" class="muted">{{ when(entry.changedAt) }}</td>
             <td :data-label="t('recordHistory.what')">{{ describe(entry) }}</td>
             <td :data-label="t('recordHistory.from')" class="muted">{{ entry.oldLabel ?? display(entry.oldValue) }}</td>
             <td :data-label="t('recordHistory.to')">{{ entry.newLabel ?? display(entry.newValue) }}</td>
-            <td :data-label="t('recordHistory.by')" class="muted">
+            <td :data-label="t('common.by')" class="muted">
               {{ entry.actorName ?? '—' }}
               <div v-if="entry.viaPlugin" class="small">{{ t('recordHistory.viaThePlugin', { viaPlugin: entry.viaPlugin }) }}</div>
             </td>
@@ -121,9 +121,9 @@ watch(page, load)
     <div v-else-if="loaded" class="empty">{{ t('recordHistory.noChangesRecordedYet') }}</div>
 
     <div v-if="pageCount > 1" class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('recordHistory.previous') }}</button>
-      <span class="muted">{{ t('recordHistory.pageOf', { page, pageCount }) }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('recordHistory.next') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('common.previous') }}</button>
+      <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('common.next') }}</button>
     </div>
   </div></div>
 </template>

@@ -29,9 +29,12 @@ const { markSaved, confirmLeave } = useUnsavedGuard(() => edits)
 const error = ref('')
 const notice = ref('')
 const busy = ref(false)
+const saving = ref(false)
 
 type State = 'missing' | 'unchecked' | 'outdated' | 'reviewed' | 'included'
 const SHOWING = ['work', 'missing', 'unchecked', 'outdated', 'reviewed', 'included', 'all'] as const
+/** A choice that is a state reads as the state does; the rest have words of their own. */
+const showing = (one: (typeof SHOWING)[number]) => t(one === 'work' || one === 'all' || one === 'outdated' ? `translations.showing.${one}` : `translations.state.${one}`)
 const filter = reactive<{ text: string; show: (typeof SHOWING)[number]; page: number }>({ text: '', show: 'work', page: 1 })
 
 /** How a word stands on the server. Typing doesn't change it, so a row stays
@@ -103,21 +106,30 @@ async function load() {
   }
 }
 
+/** Saves what has been typed. Nothing on the screen can be changed until the
+ *  answer is back, as the save then clears what was typed. */
 async function save() {
   error.value = ''
-  busy.value = true
+  notice.value = ''
+  busy.value = saving.value = true
+  const to = code.value
   try {
     const rows = Object.entries(edits).map(([key, one]) => ({ key, ...one, source: source.value[key] }))
     if (rows.length) {
-      keep(await api.patch<TranslationRow[]>(`/admin/translations/${code.value}`, { rows }))
-      forget()
+      const saved = await api.patch<TranslationRow[]>(`/admin/translations/${to}`, { rows })
+      // The back button may have gone to another language, whose words these aren't.
+      if (to === code.value) {
+        keep(saved)
+        forget()
+      }
       await refreshLanguages()
+      if (to !== code.value) return
     }
-    notice.value = t('translations.saved')
+    notice.value = t('common.saved')
   } catch (e) {
     error.value = (e as Error).message
   } finally {
-    busy.value = false
+    busy.value = saving.value = false
   }
 }
 
@@ -151,7 +163,10 @@ async function importFile(event: Event) {
   if (!file) return
   error.value = ''
   notice.value = ''
-  const [head = [], ...rows] = fromCsv(await file.text())
+  // No saving until the file is read, or its words would arrive mid-save.
+  busy.value = true
+  const text = await file.text().finally(() => { busy.value = false })
+  const [head = [], ...rows] = fromCsv(text)
   const column = (name: string) => head.findIndex((one) => one.trim().toLowerCase() === name.toLowerCase())
   const [atKey, atText, atChecked] = [column('Key'), column('Translation'), column('Checked')] // not words: as above
   if (atKey < 0 || atText < 0) {
@@ -192,12 +207,12 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('shell.translations') }}</h1>
+      <h1>{{ t('nav.admin.translations') }}</h1>
       <div class="sub">{{ t('translations.sub') }}</div>
     </div>
     <div v-if="code" class="btn-row">
-      <button class="btn btn-outline-secondary" @click="forget">{{ t('translations.revert') }}</button>
-      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('shell.save') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="saving" @click="forget">{{ t('common.undoChanges') }}</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
 
@@ -208,25 +223,25 @@ onMounted(async () => {
     <router-link to="/admin/languages">{{ t('translations.none') }}</router-link>
   </div></div>
 
-  <div v-else class="card"><div class="card-body">
+  <div v-else class="card"><fieldset class="card-body" :disabled="saving" :aria-busy="saving">
     <div class="grid cols-3">
       <div class="field">
-        <label for="translations-language">{{ t('translations.language') }}</label>
+        <label for="translations-language">{{ t('common.language') }}</label>
         <select id="translations-language" class="form-select" :value="code" @change="open">
           <option v-if="!languages.some((one) => one.code === code)" :value="code">{{ code }}</option>
           <option v-for="one in languages" :key="one.code" :value="one.code">{{ one.label }}</option>
         </select>
       </div>
       <div class="field">
-        <label for="translations-show">{{ t('translations.show') }}</label>
+        <label for="translations-show">{{ t('common.show') }}</label>
         <select id="translations-show" class="form-select" v-model="filter.show">
-          <option v-for="one in SHOWING" :key="one" :value="one">{{ t(`translations.showing.${one}`) }}</option>
+          <option v-for="one in SHOWING" :key="one" :value="one">{{ showing(one) }}</option>
         </select>
       </div>
       <div class="field">
         <label for="translations-search">
           {{ t('translations.search') }}
-          <HelpTip :text="t('translations.searchWhy')" :label="t('shell.helpFor', { label: t('translations.search') })" />
+          <HelpTip :text="t('translations.searchWhy')" :label="t('common.helpFor', { label: t('translations.search') })" />
         </label>
         <input id="translations-search" type="search" class="form-control" v-model="filter.text" />
       </div>
@@ -234,11 +249,11 @@ onMounted(async () => {
 
     <div class="btn-row mb-3">
       <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="exportFile">{{ t('translations.export') }}</button>
-      <label class="btn btn-sm btn-outline-secondary mb-0 file-button">
+      <label class="btn btn-sm btn-outline-secondary mb-0 file-button" :class="{ disabled: saving }">
         {{ t('translations.import') }}
         <input type="file" class="visually-hidden" accept=".csv,text/csv" @change="importFile" />
       </label>
-      <HelpTip :text="t('translations.fileWhy')" :label="t('shell.helpFor', { label: t('translations.import') })" />
+      <HelpTip :text="t('translations.fileWhy')" :label="t('common.helpFor', { label: t('translations.import') })" />
     </div>
 
     <p class="muted" role="status">{{ t('translations.count', written) }}</p>
@@ -275,7 +290,7 @@ onMounted(async () => {
                   :checked="reviewedOf(key)"
                   @change="edit(key, { reviewed: ($event.target as HTMLInputElement).checked })"
                 />
-                {{ t('translations.review') }}
+                {{ t('translations.state.reviewed') }}
               </label>
             </td>
           </tr>
@@ -284,10 +299,10 @@ onMounted(async () => {
     </div>
 
     <div v-if="pages > 1" class="btn-row">
-      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page <= 1" @click="filter.page--">{{ t('translations.previous') }}</button>
-      <span class="muted">{{ t('translations.page', { page: filter.page, pages }) }}</span>
-      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page >= pages" @click="filter.page++">{{ t('translations.next') }}</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page <= 1" @click="filter.page--">{{ t('common.previous') }}</button>
+      <span class="muted">{{ t('common.pageOf', { page: filter.page, pages }) }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page >= pages" @click="filter.page++">{{ t('common.next') }}</button>
     </div>
     <p class="muted mb-0">{{ t('translations.footer') }}</p>
-  </div></div>
+  </fieldset></div>
 </template>

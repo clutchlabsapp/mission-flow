@@ -121,7 +121,7 @@ async function save() {
 }
 
 function cancel() {
-  if (dirty.value && !confirm(t('helpEditor.youHaveUnsavedChanges'))) return
+  if (dirty.value && !confirm(t('common.leaveWithoutSaving'))) return
   markSaved()
   emit('cancel')
 }
@@ -132,7 +132,7 @@ function cancel() {
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="help-title">{{ t('helpEditor.title') }} <span class="req">*</span></label>
+        <label for="help-title">{{ t('common.title') }} <span class="req">*</span></label>
         <input id="help-title" v-model="title" class="form-control" type="text" />
       </div>
       <div class="field">
@@ -173,8 +173,8 @@ function cancel() {
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="busy || !title || !slug" @click="save">{{ t('helpEditor.save') }}</button>
-      <button class="btn btn-outline-secondary" :disabled="busy" @click="cancel">{{ t('helpEditor.cancel') }}</button>
+      <button class="btn btn-primary" :disabled="busy || !title || !slug" @click="save">{{ t('common.save') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="busy" @click="cancel">{{ t('common.cancel') }}</button>
     </div>
   </div>
 </template>

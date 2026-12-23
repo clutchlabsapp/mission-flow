@@ -82,8 +82,8 @@ const use = (u: { kind: string; label: string; on?: string }) =>
           <p v-else :id="idOf(p)" tabindex="-1">{{ t('pluginUpdate.deleteForGoodThis', { label: p.fieldLabel!, object: p.objectLabel! }) }}</p>
           <div class="btn-row">
             <button v-if="solving.how === 'rename'" class="btn btn-primary" type="submit" :disabled="busy || !solving.to">{{ t('objectBuilder.renameField2') }}</button>
-            <button v-else class="btn btn-danger" type="submit" :disabled="busy">{{ t('plugins.deleteForGood') }}</button>
-            <button class="btn btn-outline-secondary" type="button" :disabled="busy" @click="solving = null">{{ t('plugins.cancel') }}</button>
+            <button v-else class="btn btn-danger" type="submit" :disabled="busy">{{ t('common.deleteForGood') }}</button>
+            <button class="btn btn-outline-secondary" type="button" :disabled="busy" @click="solving = null">{{ t('common.cancel') }}</button>
           </div>
         </form>
         <div v-else class="btn-row solve">

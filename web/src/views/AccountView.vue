@@ -98,8 +98,8 @@ const notice = ref('')
 const busy = ref(false)
 
 const titles: Record<Action, string> = {
-  setup: 'account.setupTitle',
-  codes: 'account.codesTitle',
+  setup: 'common.setUpTwoStepSignIn',
+  codes: 'common.newRecoveryCodes',
   disable: 'account.disableTitle',
 }
 
@@ -153,7 +153,7 @@ async function setupDone() {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('shell.account') }}</h1>
+      <h1>{{ t('common.myAccount') }}</h1>
     </div>
   </div>
 
@@ -163,7 +163,7 @@ async function setupDone() {
     <div class="section-title">{{ t('account.details') }}</div>
     <form class="details" @submit.prevent="saveName">
       <div class="field" :class="{ invalid: nameError }">
-        <label for="account-name">{{ t('account.name') }}</label>
+        <label for="account-name">{{ t('common.personName') }}</label>
         <input
           id="account-name" v-model="name" class="form-control" autocomplete="name" maxlength="100" required
           @input="nameSaved = false"
@@ -186,7 +186,7 @@ async function setupDone() {
         <div class="muted">{{ t('account.pronunciationWhy') }}</div>
       </div>
       <div class="field">
-        <label for="account-language">{{ t('account.language') }}</label>
+        <label for="account-language">{{ t('common.language') }}</label>
         <select id="account-language" v-model="languageChoice" class="form-select" @change="nameSaved = false">
           <option value="">{{ t('account.followBrowser') }}</option>
           <option v-for="one in languageOptionsWithOwn" :key="one.code" :value="one.code">{{ one.label }}</option>
@@ -194,21 +194,21 @@ async function setupDone() {
         <div class="muted">{{ t('account.languageHint') }}</div>
       </div>
       <div class="field">
-        <label for="account-email">{{ t('account.email') }}</label>
+        <label for="account-email">{{ t('fieldType.email') }}</label>
         <input id="account-email" class="form-control" :value="session.user?.email" readonly disabled />
         <div class="muted">{{ t('account.emailHint') }}</div>
       </div>
       <div>
         <button class="btn btn-primary" :disabled="savingName || unchanged">
-          {{ savingName ? t('account.saving') : t('account.save') }}
+          {{ savingName ? t('common.saving') : t('account.save') }}
         </button>
-        <span v-if="nameSaved" class="muted"> {{ t('account.saved') }}</span>
+        <span v-if="nameSaved" class="muted"> {{ t('common.saved') }}</span>
       </div>
     </form>
   </div></div>
 
   <div class="card"><div class="card-body">
-    <div class="section-title">{{ t('account.mfa') }}</div>
+    <div class="section-title">{{ t('common.twoStepSignIn') }}</div>
     <p class="muted">
       {{ t('account.mfaIntro') }}
     </p>
@@ -220,7 +220,7 @@ async function setupDone() {
     <template v-else-if="!action">
       <p>
         <span class="badge rounded-pill" :class="session.mfa?.enabled ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
-          {{ session.mfa?.enabled ? t('account.on') : t('account.off') }}
+          {{ session.mfa?.enabled ? t('common.on') : t('common.off') }}
         </span>
         <span v-if="session.mfa?.required" class="muted"> · {{ t('account.required') }}</span>
         <span v-if="session.mfa?.enabled" class="muted">
@@ -235,12 +235,12 @@ async function setupDone() {
           {{ session.mfa?.enabled ? t('account.moveToNewPhone') : t('account.setUp') }}
         </button>
         <template v-if="session.mfa?.enabled">
-          <button class="btn btn-outline-secondary" @click="begin('codes')">{{ t('account.newCodes') }}</button>
+          <button class="btn btn-outline-secondary" @click="begin('codes')">{{ t('common.newRecoveryCodes') }}</button>
           <button
             class="btn btn-outline-danger" :disabled="session.mfa.required"
             :title="session.mfa.required ? t('account.turnOffBlocked') : ''"
             @click="begin('disable')"
-          >{{ t('account.turnOff') }}</button>
+          >{{ t('common.turnOff') }}</button>
         </template>
       </div>
     </template>
@@ -251,7 +251,7 @@ async function setupDone() {
 
       <form v-if="!started" class="password-step" @submit.prevent="go">
         <div class="field">
-          <label for="account-password">{{ t('account.password') }}</label>
+          <label for="account-password">{{ t('common.yourPassword') }}</label>
           <input
             id="account-password" v-model="password" class="form-control" type="password"
             autocomplete="current-password" required autofocus
@@ -261,9 +261,9 @@ async function setupDone() {
         <p v-if="action === 'setup' && session.mfa?.enabled" class="muted">{{ t('account.setupKeeps') }}</p>
         <div class="btn-row">
           <button class="btn" :class="action === 'disable' ? 'btn-danger' : 'btn-primary'" :disabled="busy">
-            {{ action === 'disable' ? t('account.turnOff') : t('account.continue') }}
+            {{ action === 'disable' ? t('common.turnOff') : t('account.continue') }}
           </button>
-          <button type="button" class="btn btn-outline-secondary" @click="close">{{ t('account.cancel') }}</button>
+          <button type="button" class="btn btn-outline-secondary" @click="close">{{ t('common.cancel') }}</button>
         </div>
       </form>
 

@@ -88,7 +88,7 @@ const sections = computed<Section[]>(() => {
       const record = recordOf(r.key)
       if (record) {
         const name = recordNames.value.get(r.key)
-        if (name !== undefined) rows.push({ key: `recent:${r.key}`, to: r.to, label: name, detail: objectLabel(record.object), tag: t('globalSearch.record') })
+        if (name !== undefined) rows.push({ key: `recent:${r.key}`, to: r.to, label: name, detail: objectLabel(record.object), tag: t('common.record') })
         continue
       }
       const d = known.get(r.key)
@@ -97,7 +97,7 @@ const sections = computed<Section[]>(() => {
     out.push({ title: t('globalSearch.recent'), rows })
   } else {
     const ranked = rank(term.value, inputs.value, (key) => recents.value.boost(key))
-    out.push({ title: actionsOnly.value ? t('globalSearch.actions') : t('globalSearch.goTo'), rows: ranked.map((r) => fromDestination(r.destination)) })
+    out.push({ title: actionsOnly.value ? t('common.actions') : t('globalSearch.goTo'), rows: ranked.map((r) => fromDestination(r.destination)) })
     if (searchesRecords.value && results.value) {
       for (const group of results.value.groups) {
         const rows: Omit<Row, 'index'>[] = group.matches.map((m) => ({

@@ -53,7 +53,7 @@ function measures(tile: DashboardTile): { value: string; label: string }[] {
     if (!aggregate.field) continue
     options.push({
       value: `${aggregate.function}:${aggregate.field}`,
-      label: t('dashboardBuilder.of', { function: aggregate.function, field: aggregate.field }),
+      label: t('common.of', { function: aggregate.function, name: aggregate.field }),
     })
   }
   return options
@@ -137,9 +137,9 @@ watch(() => route.params.id, load, { immediate: true })
 
 <template>
   <div class="page-header">
-    <h1>{{ isNew ? t('dashboardBuilder.newDashboard') : t('dashboardBuilder.editDashboard') }}</h1>
+    <h1>{{ isNew ? t('common.newDashboard') : t('dashboardBuilder.editDashboard') }}</h1>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!name" @click="save">{{ t('dashboardBuilder.save') }}</button>
+      <button class="btn btn-primary" :disabled="!name" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
 
@@ -153,25 +153,25 @@ watch(() => route.params.id, load, { immediate: true })
       </div>
       <div class="field">
         <label for="dashboard-who-can-see-it">
-          {{ t('dashboardBuilder.whoCanSeeIt') }}
+          {{ t('common.whoCanSeeIt') }}
           <HelpTip
             :text="t('dashboardBuilder.sharingTheDashboardDoes')"
             :label="t('dashboardBuilder.helpForDashboardVisibility')"
           />
         </label>
         <select id="dashboard-who-can-see-it" class="form-select" v-model="visibility">
-          <option value="private">{{ t('dashboardBuilder.onlyMe') }}</option>
-          <option value="shared">{{ t('dashboardBuilder.everyone') }}</option>
-          <option value="profiles">{{ t('dashboardBuilder.chosenProfiles') }}</option>
+          <option value="private">{{ t('common.onlyMe') }}</option>
+          <option value="shared">{{ t('common.everyone') }}</option>
+          <option value="profiles">{{ t('common.chosenProfiles') }}</option>
         </select>
       </div>
     </div>
     <div class="field">
-      <label for="dashboard-description">{{ t('dashboardBuilder.description') }}</label>
+      <label for="dashboard-description">{{ t('common.description') }}</label>
       <input id="dashboard-description" class="form-control" v-model="description" type="text" />
     </div>
     <div v-if="visibility === 'profiles'" class="field">
-      <label>{{ t('dashboardBuilder.profiles') }}</label>
+      <label>{{ t('nav.admin.profiles') }}</label>
       <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
         <input
           class="form-check-input"
@@ -186,7 +186,7 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      {{ t('dashboardBuilder.tiles') }}
+      {{ t('common.tiles') }}
       <HelpTip
         :text="t('dashboardBuilder.eachTileDrawsOne')"
         :label="t('dashboardBuilder.helpForTiles')"
@@ -196,7 +196,7 @@ watch(() => route.params.id, load, { immediate: true })
     <div v-for="(tile, index) in tiles" :key="tile.id" class="card tile-editor"><div class="card-body">
       <div class="grid cols-3">
         <div class="field">
-          <label :for="`dashboard-view-${index}`">{{ t('dashboardBuilder.view') }}</label>
+          <label :for="`dashboard-view-${index}`">{{ t('common.view') }}</label>
           <select :id="`dashboard-view-${index}`" class="form-select" v-model="tile.viewId" @change="onViewChange(tile)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
@@ -216,15 +216,15 @@ watch(() => route.params.id, load, { immediate: true })
           </select>
         </div>
         <div class="field">
-          <label :for="`dashboard-title-${index}`">{{ t('dashboardBuilder.title') }}</label>
+          <label :for="`dashboard-title-${index}`">{{ t('common.title') }}</label>
           <input :id="`dashboard-title-${index}`" class="form-control" v-model="tile.title as string" type="text" :placeholder="viewFor(tile)?.name" />
         </div>
         <div class="field">
-          <label :for="`dashboard-width-${index}`">{{ t('dashboardBuilder.width') }}</label>
+          <label :for="`dashboard-width-${index}`">{{ t('common.width') }}</label>
           <select :id="`dashboard-width-${index}`" class="form-select" v-model.number="tile.width">
             <option :value="1">{{ t('dashboardBuilder.quarter') }}</option>
-            <option :value="2">{{ t('dashboardBuilder.half') }}</option>
-            <option :value="3">{{ t('dashboardBuilder.threeQuarters') }}</option>
+            <option :value="2">{{ t('common.half') }}</option>
+            <option :value="3">{{ t('common.threeQuarters') }}</option>
             <option :value="4">{{ t('dashboardBuilder.fullWidth') }}</option>
           </select>
         </div>

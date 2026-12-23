@@ -97,17 +97,17 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
     <div class="page-header">
       <div>
         <h1>{{ detail.schema.labelPlural }}</h1>
-        <div class="sub">{{ t('recordList.recordS', { count: result?.page.total ?? 0 }) }}</div>
+        <div class="sub">{{ t('common.recordCount', { count: result?.page.total ?? 0 }) }}</div>
       </div>
       <router-link v-if="detail.permission.create" class="btn btn-primary" :to="`/o/${detail.schema.apiName}/new`">
-        {{ t('recordList.new', { label: detail.schema.label }) }}
+        {{ t('common.newOf', { label: detail.schema.label }) }}
       </router-link>
     </div>
 
     <div class="card"><div class="card-body">
       <div class="toolbar">
         <div class="view-picker">
-          <select v-if="views.length > 1" class="form-select" :aria-label="t('recordList.view')" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
+          <select v-if="views.length > 1" class="form-select" :aria-label="t('common.view')" :value="current?.id" @change="chooseView(($event.target as HTMLSelectElement).value)">
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
           <strong v-else-if="current">{{ current.name }}</strong>
@@ -116,18 +116,18 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
             :label="t('recordList.helpForViews')"
           />
         </div>
-        <input class="form-control" v-model="search" type="search" :placeholder="t('recordList.search')" @input="onSearch" />
+        <input class="form-control" v-model="search" type="search" :placeholder="t('common.search')" @input="onSearch" />
         <span class="spacer"></span>
         <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">{{ t('recordList.editView') }}</router-link>
-        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('recordList.newView') }}</router-link>
+        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
       </div>
 
       <ViewTable v-if="result" :result="result" :schema="detail" sortable :sort="sort" @sort="sortBy" />
 
       <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('recordList.previous') }}</button>
-        <span class="muted">{{ t('recordList.pageOf', { page, pageCount }) }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">{{ t('recordList.next') }}</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>
+        <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
+        <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">{{ t('common.next') }}</button>
       </div>
     </div></div>
   </template>

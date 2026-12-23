@@ -57,7 +57,7 @@ interface Message {
 interface Profile { id: string; name: string }
 
 const providers: { value: Provider; label: string; secret: string }[] = [
-  { value: 'smtp', label: t('email.smtpServer'), secret: t('email.password') },
+  { value: 'smtp', label: t('email.smtpServer'), secret: t('common.password') },
   { value: 'office365', label: t('email.office365'), secret: t('email.clientSecret') },
   { value: 'gmail', label: t('email.gmailGoogleWorkspace'), secret: t('email.clientSecret') },
   { value: 'ses', label: t('email.amazonSes'), secret: t('email.smtpPassword') },
@@ -88,7 +88,7 @@ interface Draft {
   isActive: boolean
 }
 const draft = ref<Draft | null>(null)
-const secretLabel = computed(() => providers.find((p) => p.value === draft.value?.provider)?.secret ?? t('email.password'))
+const secretLabel = computed(() => providers.find((p) => p.value === draft.value?.provider)?.secret ?? t('common.password'))
 const signsIn = computed(() => draft.value?.provider === 'office365' || draft.value?.provider === 'gmail')
 
 const messages = ref<Message[]>([])
@@ -228,7 +228,7 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('email.email') }}</h1>
+      <h1>{{ t('nav.admin.email') }}</h1>
       <div class="sub">{{ t('email.theAddressesMissionflowSends') }}</div>
     </div>
     <button v-if="can('email')" class="btn btn-primary" @click="startNew">{{ t('email.newAccount') }}</button>
@@ -244,7 +244,7 @@ onMounted(async () => {
     <div class="section-title">{{ draft.id ? t('email.change', { name: draft.name }) : t('email.newEmailAccount') }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="email-name">{{ t('email.name') }} <span class="req">*</span></label>
+        <label for="email-name">{{ t('common.name') }} <span class="req">*</span></label>
         <input id="email-name" class="form-control" v-model="draft.name" :placeholder="t('email.frontDesk')" />
       </div>
       <div class="field">
@@ -332,7 +332,7 @@ onMounted(async () => {
       <label>{{ t('email.redirectAddressToRegister') }}</label>
       <div class="redirect-row">
         <input class="form-control" :value="redirectUrl" readonly />
-        <button class="btn btn-outline-secondary" @click="copyRedirect">{{ t('email.copy') }}</button>
+        <button class="btn btn-outline-secondary" @click="copyRedirect">{{ t('common.copy') }}</button>
       </div>
       <div class="muted small">{{ t('email.afterSavingUseSign') }}</div>
     </div>
@@ -351,11 +351,11 @@ onMounted(async () => {
       </div>
     </div>
     <label class="form-check">
-      <input class="form-check-input" type="checkbox" v-model="draft.isActive" /> {{ t('email.on') }}
+      <input class="form-check-input" type="checkbox" v-model="draft.isActive" /> {{ t('common.on') }}
     </label>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!draft.name || !draft.fromAddress" @click="save">{{ t('email.save') }}</button>
-      <button class="btn btn-outline-secondary" @click="draft = null">{{ t('email.cancel') }}</button>
+      <button class="btn btn-primary" :disabled="!draft.name || !draft.fromAddress" @click="save">{{ t('common.save') }}</button>
+      <button class="btn btn-outline-secondary" @click="draft = null">{{ t('common.cancel') }}</button>
     </div>
   </div></div>
 
@@ -364,7 +364,7 @@ onMounted(async () => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>{{ t('email.name') }}</th><th>{{ t('email.from') }}</th><th>{{ t('email.provider') }}</th><th>{{ t('email.status') }}</th><th>{{ t('email.actions') }}</th></tr>
+          <tr><th>{{ t('common.name') }}</th><th>{{ t('common.fromSender') }}</th><th>{{ t('email.provider') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="account in accounts" :key="account.id">
@@ -377,7 +377,7 @@ onMounted(async () => {
             </td>
             <td>{{ providerLabel(account.provider) }}</td>
             <td>
-              <span v-if="!account.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('email.off') }}</span>
+              <span v-if="!account.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('common.off') }}</span>
               <span v-else-if="account.isReady" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('email.ready') }}</span>
               <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">
                 {{ account.provider === 'office365' || account.provider === 'gmail' ? t('email.needsSignIn') : t('email.needsItsPasswordOr') }}
@@ -389,10 +389,10 @@ onMounted(async () => {
                   v-if="account.provider === 'office365' || account.provider === 'gmail'"
                   class="btn btn-outline-secondary"
                   @click="signIn(account)"
-                >{{ account.isConnected ? t('email.signInAgain') : t('email.signIn') }}</button>
+                >{{ account.isConnected ? t('email.signInAgain') : t('common.signIn') }}</button>
                 <button class="btn btn-outline-secondary" :disabled="!account.isReady" @click="sendTest(account)">{{ t('email.sendTest') }}</button>
                 <button class="btn btn-outline-secondary" @click="edit(account)">{{ t('email.change2') }}</button>
-                <button class="btn btn-outline-secondary" @click="remove(account)">{{ t('email.delete') }}</button>
+                <button class="btn btn-outline-secondary" @click="remove(account)">{{ t('common.delete') }}</button>
               </div>
             </td>
           </tr>
@@ -407,17 +407,17 @@ onMounted(async () => {
   <div class="card"><div class="card-body">
     <div class="log-header">
       <div class="section-title">{{ t('email.sendLog') }}</div>
-      <select class="form-select log-filter" v-model="statusFilter" @change="loadMessages()" :aria-label="t('email.show')">
-        <option value="">{{ t('email.everything') }}</option>
+      <select class="form-select log-filter" v-model="statusFilter" @change="loadMessages()" :aria-label="t('common.show')">
+        <option value="">{{ t('common.everything') }}</option>
         <option value="queued">{{ t('email.waiting') }}</option>
         <option value="sent">{{ t('email.sent') }}</option>
-        <option value="failed">{{ t('email.failed') }}</option>
+        <option value="failed">{{ t('common.failed') }}</option>
       </select>
     </div>
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>{{ t('email.when') }}</th><th>{{ t('email.to') }}</th><th>{{ t('email.subject') }}</th><th>{{ t('email.from') }}</th><th>{{ t('email.status') }}</th><th>{{ t('email.actions') }}</th></tr>
+          <tr><th>{{ t('common.when') }}</th><th>{{ t('common.toRecipient') }}</th><th>{{ t('common.subject') }}</th><th>{{ t('common.fromSender') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <template v-for="m in messages" :key="m.id">

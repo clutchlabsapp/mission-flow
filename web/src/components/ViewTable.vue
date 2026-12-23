@@ -44,11 +44,11 @@ function label(apiName: string): string {
 }
 
 const AGGREGATE_WORDS: Record<string, string> = {
-  count: t('viewTable.count'), sum: t('viewTable.sumOf'), avg: t('viewTable.average'), min: t('viewTable.smallest'), max: t('viewTable.largest'),
+  count: t('common.count'), sum: t('viewTable.sumOf'), avg: t('common.average'), min: t('common.smallest'), max: t('common.largest'),
 }
 
 function aggregateLabel(aggregate: ViewAggregate): string {
-  if (!aggregate.field) return t('viewTable.records')
+  if (!aggregate.field) return t('common.records')
   if (aggregate.function === 'count') return t('viewTable.filledIn', { field: label(aggregate.field) })
   return `${AGGREGATE_WORDS[aggregate.function]} ${label(aggregate.field)}`
 }
@@ -60,7 +60,7 @@ const shownAggregates = computed(() => definition.value.aggregates.filter((a) =>
 /// Totals of a column on screen sit under it, a row per kind of total;
 /// the rest read as badges.
 const FOOT_ORDER: ViewAggregate['function'][] = ['sum', 'avg', 'min', 'max', 'count']
-const FOOT_WORDS: Record<string, string> = { sum: t('viewTable.sum'), avg: t('viewTable.average'), min: t('viewTable.smallest'), max: t('viewTable.largest'), count: t('viewTable.filledIn2') }
+const FOOT_WORDS: Record<string, string> = { sum: t('common.sum'), avg: t('common.average'), min: t('common.smallest'), max: t('common.largest'), count: t('viewTable.filledIn2') }
 const shownColumns = computed(() => new Set(props.result.columns.map((c) => c.apiName)))
 const footAggregates = computed(() => shownAggregates.value.filter((a) => shownColumns.value.has(a.field!)))
 const badgeAggregates = computed(() => shownAggregates.value.filter((a) => !shownColumns.value.has(a.field!)))
@@ -177,7 +177,7 @@ function recordLink(id: string): string {
       <thead>
         <tr>
           <th v-for="name in definition.summarizeBy" :key="name">{{ label(name) }}</th>
-          <th>{{ t('viewTable.records') }}</th>
+          <th>{{ t('common.records') }}</th>
           <th v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="right">
             {{ aggregateLabel(aggregate) }}
           </th>
@@ -194,7 +194,7 @@ function recordLink(id: string): string {
       </tbody>
       <tfoot v-if="result.summary">
         <tr>
-          <td :colspan="definition.summarizeBy.length"><strong>{{ t('viewTable.total') }}</strong></td>
+          <td :colspan="definition.summarizeBy.length"><strong>{{ t('common.total') }}</strong></td>
           <td><strong>{{ result.summary.total.count }}</strong></td>
           <td v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="right">
             <strong>{{ formatAggregate(result.summary.total, aggregate) }}</strong>
@@ -209,7 +209,7 @@ function recordLink(id: string): string {
     <div v-for="(group, index) in result.summary?.groups ?? []" :key="index" class="view-group">
       <div class="view-group-header">
         <strong>{{ groupHeading(group) }}</strong>
-        <span class="muted">{{ t('viewTable.recordS', { count: group.count }) }}</span>
+        <span class="muted">{{ t('common.recordCount', { count: group.count }) }}</span>
         <span class="spacer"></span>
         <span v-for="aggregate in badgeAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
           {{ aggregateLabel(aggregate) }}: {{ formatAggregate(group, aggregate) }}
@@ -256,8 +256,8 @@ function recordLink(id: string): string {
       </div>
     </div>
     <div v-if="result.summary" class="view-group-header total-row">
-      <strong>{{ t('viewTable.total') }}</strong>
-      <span class="muted">{{ t('viewTable.recordS', { count: result.summary.total.count }) }}</span>
+      <strong>{{ t('common.total') }}</strong>
+      <span class="muted">{{ t('common.recordCount', { count: result.summary.total.count }) }}</span>
       <span class="spacer"></span>
       <span v-for="aggregate in shownAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
         {{ aggregateLabel(aggregate) }}: {{ formatAggregate(result.summary.total, aggregate) }}
@@ -285,7 +285,7 @@ function recordLink(id: string): string {
               {{ column.label }}
               <span v-if="arrow(column)" class="sort-arrow">{{ arrow(column) }}<template v-if="shownSort?.field === column.apiName">*</template></span>
             </th>
-            <th v-if="!isForm">{{ t('viewTable.owner') }}</th>
+            <th v-if="!isForm">{{ t('common.owner') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -296,7 +296,7 @@ function recordLink(id: string): string {
               </router-link>
               <FieldValue v-else :field="column" :value="record.data[column.apiName]" :reference="record.references[column.apiName]" />
             </td>
-            <td v-if="!isForm" class="muted" :data-label="t('viewTable.owner')">{{ record.ownerName ?? '—' }}</td>
+            <td v-if="!isForm" class="muted" :data-label="t('common.owner')">{{ record.ownerName ?? '—' }}</td>
           </tr>
         </tbody>
         <tfoot v-if="result.summary && footFunctions.length" class="view-foot">
@@ -308,7 +308,7 @@ function recordLink(id: string): string {
       </table>
     </div>
     <div v-if="result.summary && badgeAggregates.length" class="view-group-header total-row">
-      <strong>{{ t('viewTable.total') }}</strong>
+      <strong>{{ t('common.total') }}</strong>
       <span class="spacer"></span>
       <span v-for="aggregate in badgeAggregates" :key="aggregateKey(aggregate)" class="badge rounded-pill bg-body text-body-secondary">
         {{ aggregateLabel(aggregate) }}: {{ formatAggregate(result.summary.total, aggregate) }}

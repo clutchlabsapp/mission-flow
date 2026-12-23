@@ -99,7 +99,7 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('recycleBin.recycleBin') }}</h1>
+      <h1>{{ t('nav.admin.recycleBin') }}</h1>
       <div class="sub">{{ t('recycleBin.recordsPeopleHaveDeleted') }}</div>
     </div>
   </div>
@@ -110,9 +110,9 @@ onMounted(async () => {
   <div class="card"><div class="card-body">
     <div class="toolbar">
       <label class="field">
-        {{ t('recycleBin.object') }}
+        {{ t('common.object') }}
         <select class="form-select" v-model="object">
-          <option value="">{{ t('recycleBin.everything') }}</option>
+          <option value="">{{ t('common.everything') }}</option>
           <option v-for="row in objects" :key="row.apiName" :value="row.apiName">{{ row.labelPlural }}</option>
         </select>
       </label>
@@ -127,28 +127,28 @@ onMounted(async () => {
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th>{{ t('recycleBin.record') }}</th>
-            <th style="width: 130px">{{ t('recycleBin.object') }}</th>
+            <th>{{ t('common.record') }}</th>
+            <th style="width: 130px">{{ t('common.object') }}</th>
             <th style="width: 180px">{{ t('recycleBin.deleted') }}</th>
-            <th style="width: 140px">{{ t('recycleBin.by') }}</th>
-            <th style="width: 250px">{{ t('recycleBin.actions') }}</th>
+            <th style="width: 140px">{{ t('common.by') }}</th>
+            <th style="width: 250px">{{ t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td :data-label="t('recycleBin.record')">
+            <td :data-label="t('common.record')">
               {{ entry.nameHidden ? t('recycleBin.aRecordYouCant') : entry.name || t('recycleBin.noName') }}
               <div v-if="entry.alsoDeleted" class="muted shared-note">
                 {{ t('recycleBin.withRelatedRecords', { count: entry.alsoDeleted }) }}
               </div>
             </td>
-            <td :data-label="t('recycleBin.object')" class="muted">{{ entry.objectLabel }}</td>
+            <td :data-label="t('common.object')" class="muted">{{ entry.objectLabel }}</td>
             <td :data-label="t('recycleBin.deleted')" class="muted">{{ when(entry.deletedAt) }}</td>
-            <td :data-label="t('recycleBin.by')" class="muted">{{ entry.deletedByName ?? '—' }}</td>
+            <td :data-label="t('common.by')" class="muted">{{ entry.deletedByName ?? '—' }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
                 <button class="btn btn-outline-secondary" :disabled="busy === entry.id" @click="restore(entry)">{{ t('recycleBin.restore') }}</button>
-                <button class="btn btn-outline-danger" :disabled="busy === entry.id" @click="purge(entry)">{{ t('recycleBin.deleteForGood') }}</button>
+                <button class="btn btn-outline-danger" :disabled="busy === entry.id" @click="purge(entry)">{{ t('common.deleteForGood') }}</button>
               </div>
             </td>
           </tr>
@@ -158,9 +158,9 @@ onMounted(async () => {
     <div v-else-if="loaded" class="empty">{{ t('recycleBin.nothingHasBeenDeleted') }}</div>
 
     <div v-if="pageCount > 1" class="btn-row" style="margin-top: 12px">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page--">{{ t('recycleBin.previous') }}</button>
-      <span class="muted">{{ t('recycleBin.pageOf', { page, pageCount }) }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page++">{{ t('recycleBin.next') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page--">{{ t('common.previous') }}</button>
+      <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page++">{{ t('common.next') }}</button>
     </div>
   </div></div>
 </template>

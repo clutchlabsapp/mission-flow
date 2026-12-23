@@ -20,7 +20,7 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('entryForms.formEntries') }}</h1>
+      <h1>{{ t('nav.page.entries') }}</h1>
       <div class="sub">{{ t('entryForms.whatPeopleSentThrough') }}</div>
     </div>
   </div>
@@ -31,15 +31,15 @@ onMounted(async () => {
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>{{ t('entryForms.form') }}</th><th>{{ t('entryForms.entries') }}</th><th>{{ t('entryForms.status') }}</th></tr>
+          <tr><th>{{ t('common.form') }}</th><th>{{ t('common.entries') }}</th><th>{{ t('common.status') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/entries/${form.id}`">{{ form.name }}</router-link></td>
-            <td :data-label="t('entryForms.entries')">{{ form.entries }}</td>
-            <td :data-label="t('entryForms.status')">
+            <td :data-label="t('common.entries')">{{ form.entries }}</td>
+            <td :data-label="t('common.status')">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
-                {{ form.isActive ? t('entryForms.open') : t('entryForms.closed') }}
+                {{ form.isActive ? t('common.isOpen') : t('common.closed') }}
               </span>
             </td>
           </tr>

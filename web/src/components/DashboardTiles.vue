@@ -41,7 +41,7 @@ const resultFor = (tileId: string) => results.value.find((r) => r.tileId === til
 /** A tile's field labels: its object's, or a form view's own. */
 function schemaFor(tileId: string): ObjectDetail | null {
   const result = resultFor(tileId)
-  if (result?.fields) return formDetail(result.fields, t('viewRun.entries'))
+  if (result?.fields) return formDetail(result.fields, t('common.entries'))
   return schemas.value[result?.objectApiName ?? ''] ?? null
 }
 

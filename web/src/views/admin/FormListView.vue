@@ -42,7 +42,7 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('formList.forms') }}</h1>
+      <h1>{{ t('nav.admin.forms') }}</h1>
       <div class="sub">
         {{ t('formList.pagesAnyoneWithThe') }}
         <HelpTip
@@ -51,7 +51,7 @@ onMounted(load)
         />
       </div>
     </div>
-    <router-link class="btn btn-primary" to="/admin/forms/new">{{ t('formList.newForm') }}</router-link>
+    <router-link class="btn btn-primary" to="/admin/forms/new">{{ t('common.newFormTitle') }}</router-link>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -60,23 +60,23 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>{{ t('formList.name') }}</th><th>{{ t('formList.entries') }}</th><th>{{ t('formList.link') }}</th><th>{{ t('formList.status') }}</th><th>{{ t('formList.actions') }}</th></tr>
+          <tr><th>{{ t('common.name') }}</th><th>{{ t('common.entries') }}</th><th>{{ t('common.link') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/admin/forms/${form.id}`">{{ form.name }}</router-link></td>
-            <td :data-label="t('formList.entries')"><router-link :to="`/entries/${form.id}`">{{ form.entries }}</router-link></td>
-            <td :data-label="t('formList.link')"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
-            <td :data-label="t('formList.status')">
+            <td :data-label="t('common.entries')"><router-link :to="`/entries/${form.id}`">{{ form.entries }}</router-link></td>
+            <td :data-label="t('common.link')"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
+            <td :data-label="t('common.status')">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
-                {{ form.isActive ? t('formList.open') : t('formList.closed') }}
+                {{ form.isActive ? t('common.isOpen') : t('common.closed') }}
               </span>
             </td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <button class="btn btn-outline-secondary" @click="copy(form)">{{ copied === form.id ? t('formList.copied') : t('formList.copyLink') }}</button>
-                <router-link class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">{{ t('formList.edit') }}</router-link>
-                <button class="btn btn-outline-danger" @click="remove(form)">{{ t('formList.delete') }}</button>
+                <button class="btn btn-outline-secondary" @click="copy(form)">{{ copied === form.id ? t('common.copied') : t('formList.copyLink') }}</button>
+                <router-link class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">{{ t('common.edit') }}</router-link>
+                <button class="btn btn-outline-danger" @click="remove(form)">{{ t('common.delete') }}</button>
               </div>
             </td>
           </tr>

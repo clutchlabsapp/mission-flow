@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="page-header">
-    <h1>{{ screen?.title ?? t('pluginScreen.loading') }}</h1>
+    <h1>{{ screen?.title ?? t('common.loading') }}</h1>
     <span class="spacer" />
     <span class="muted small" aria-live="polite">{{ busy ? t('pluginScreen.updating') : '' }}</span>
   </div>

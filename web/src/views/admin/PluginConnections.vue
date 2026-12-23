@@ -153,7 +153,7 @@ onMounted(() => step(load))
           <button class="btn btn-warning" :disabled="busy" @click="save(c, change.account.accountTo)">
             {{ t('pluginConnections.switchTo', { accountTo: change.account.nameTo || change.account.accountTo }) }}
           </button>
-          <button class="btn btn-outline-secondary" :disabled="busy" @click="change = null">{{ t('pluginConnections.cancel') }}</button>
+          <button class="btn btn-outline-secondary" :disabled="busy" @click="change = null">{{ t('common.cancel') }}</button>
         </div>
       </div>
 
@@ -166,7 +166,7 @@ onMounted(() => step(load))
         <label class="small">{{ t('pluginConnections.webhookAddressPasteIt', { label: c.label }) }}</label>
         <div class="input-group">
           <input class="form-control" readonly :value="c.webhookUrl" />
-          <button class="btn btn-outline-secondary" @click="copy(c.webhookUrl)">{{ t('pluginConnections.copy') }}</button>
+          <button class="btn btn-outline-secondary" @click="copy(c.webhookUrl)">{{ t('common.copy') }}</button>
         </div>
       </div>
     </div>
@@ -177,7 +177,7 @@ onMounted(() => step(load))
       </p>
       <div class="form-grid">
         <div class="field">
-          <label for="connection-password">{{ t('pluginConnections.yourPassword') }}</label>
+          <label for="connection-password">{{ t('common.yourPassword') }}</label>
           <input id="connection-password" class="form-control" type="password" autocomplete="current-password" v-model="password" />
         </div>
         <div class="field">

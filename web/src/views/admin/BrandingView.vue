@@ -111,12 +111,12 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('branding.branding') }}</h1>
+      <h1>{{ t('nav.admin.branding') }}</h1>
       <div class="sub">{{ t('branding.theNameLogoAnd') }}</div>
     </div>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" @click="revert">{{ t('branding.revert') }}</button>
-      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('branding.save') }}</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
 

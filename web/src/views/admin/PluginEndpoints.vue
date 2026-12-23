@@ -66,8 +66,8 @@ onMounted(() => attempt(load))
   <div v-for="e in endpoints" :key="e.id" class="endpoint">
     <div>
       <strong>{{ e.title }}</strong>
-      <span v-if="e.on" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginEndpoints.on') }}</span>
-      <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('pluginEndpoints.off') }}</span>
+      <span v-if="e.on" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('common.on') }}</span>
+      <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('common.off') }}</span>
       <div class="small"><code>{{ (e.methods ?? ['GET']).join(', ') }} {{ e.url }}</code></div>
       <div v-if="isPublic(e)" class="small text-danger">
         {{ t('pluginEndpoints.anyoneOnTheInternet') }}
@@ -77,8 +77,8 @@ onMounted(() => attempt(load))
       </div>
     </div>
     <template v-if="can('plugins')">
-    <button v-if="e.on" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginEndpoints.turnOff', { title: e.title })" @click="set(e, false)">{{ t('pluginEndpoints.turnOff2') }}</button>
-    <button v-else class="btn btn-primary" :disabled="busy" :aria-label="t('pluginEndpoints.turnOn', { title: e.title })" @click="set(e, true)">{{ t('pluginEndpoints.turnOn2') }}</button>
+    <button v-if="e.on" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginEndpoints.turnOff', { title: e.title })" @click="set(e, false)">{{ t('common.turnOff') }}</button>
+    <button v-else class="btn btn-primary" :disabled="busy" :aria-label="t('pluginEndpoints.turnOn', { title: e.title })" @click="set(e, true)">{{ t('common.turnOn') }}</button>
     </template>
   </div>
 

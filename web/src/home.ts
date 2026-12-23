@@ -30,8 +30,8 @@ export function fitRegions<T>(regions: T[][], layout: string): T[][] {
 }
 
 export const homeItemTypes: { id: 'view' | 'dashboard' | 'form' | 'newRecord'; label: string }[] = [
-  { id: 'view', get label() { return t('home.view') } },
-  { id: 'dashboard', get label() { return t('home.dashboard') } },
-  { id: 'form', get label() { return t('home.form') } },
+  { id: 'view', get label() { return t('common.view') } },
+  { id: 'dashboard', get label() { return t('common.dashboard') } },
+  { id: 'form', get label() { return t('common.form') } },
   { id: 'newRecord', get label() { return t('home.newRecord') } },
 ]

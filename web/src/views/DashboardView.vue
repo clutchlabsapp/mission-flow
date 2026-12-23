@@ -18,7 +18,7 @@ const tiles = ref<InstanceType<typeof DashboardTiles> | null>(null)
     </div>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" :disabled="tiles?.busy" @click="tiles?.load()">{{ tiles?.busy ? t('dashboard.refreshing') : t('dashboard.refresh') }}</button>
-      <router-link v-if="dashboard.canEdit" class="btn btn-outline-secondary" :to="`/dashboards/${dashboard.id}/edit`">{{ t('dashboard.edit') }}</router-link>
+      <router-link v-if="dashboard.canEdit" class="btn btn-outline-secondary" :to="`/dashboards/${dashboard.id}/edit`">{{ t('common.edit') }}</router-link>
     </div>
   </div>
   <DashboardTiles ref="tiles" :id="String(route.params.id)" @loaded="dashboard = $event" />

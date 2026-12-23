@@ -31,10 +31,10 @@ function figure(group: ViewGroup | undefined): number {
 }
 
 const measureLabel = computed(() => {
-  if (props.tile.measure === 'count') return t('dashboardTileCard.records')
+  if (props.tile.measure === 'count') return t('common.recordsLower')
   const [fn, field] = props.tile.measure.split(':')
   const label = props.schema?.schema.fields.find((f) => f.apiName === field)?.label ?? field
-  return t('dashboardTileCard.of2', { fn, label }).toLowerCase()
+  return t('common.of', { function: fn, name: label }).toLowerCase()
 })
 
 const formatted = (value: number) =>

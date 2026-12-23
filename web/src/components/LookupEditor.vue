@@ -40,7 +40,7 @@ const objectLabel = (object?: string) => setupObjects.value.find((o) => o.apiNam
 // How a rule may compare a field of each kind; the server allows the same.
 const opWords: Partial<Record<FilterOperator, string>> = {
   eq: t('dateFilters.equals'), ne: t('lookupEditor.doesNotEqual'), lt: t('lookupEditor.isLessThan'), lte: t('lookupEditor.isAtMost'), gt: t('lookupEditor.isMoreThan'), gte: t('lookupEditor.isAtLeast'),
-  contains: t('dateFilters.contains'), startsWith: t('lookupEditor.startsWith'), includes: t('dateFilters.includes'), isNull: t('lookupEditor.isBlank'), notNull: t('lookupEditor.isNotBlank'),
+  contains: t('dateFilters.contains'), startsWith: t('common.startsWith'), includes: t('dateFilters.includes'), isNull: t('common.isBlank'), notNull: t('common.isNotBlank'),
 }
 function operators(field?: FieldDef): FilterOperator[] {
   const blank: FilterOperator[] = ['isNull', 'notNull']
@@ -150,7 +150,7 @@ function useObjectFields() {
         <ol v-if="field.lookup?.filters?.length" class="rules-list">
           <li v-for="(rule, n) in field.lookup.filters" :key="n">{{ describe(rule) }}</li>
         </ol>
-        <span v-else class="muted">{{ t('lookupEditor.everyRecord') }}</span>
+        <span v-else class="muted">{{ t('common.everyRecord') }}</span>
         <span v-if="field.lookup?.logic" class="muted"><T k="lookupEditor.logic"><template #code><code>{{ field.lookup.logic }}</code></template></T></span>
         <button :id="`${idPrefix}-filter`" type="button" class="btn btn-sm btn-outline-secondary" :disabled="!field.referenceTo" @click="edit">
           {{ t('lookupEditor.editFilter') }}
@@ -182,7 +182,7 @@ function useObjectFields() {
       </div>
     </div>
 
-    <Lightbox :open="open" :title="t('lookupEditor.onlyOfferWhere', { labelPlural: setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? t('lookupEditor.records') })" wide @close="open = false">
+    <Lightbox :open="open" :title="t('lookupEditor.onlyOfferWhere', { labelPlural: setupObjects.find((o) => o.apiName === field.referenceTo)?.labelPlural ?? t('common.recordsLower') })" wide @close="open = false">
       <div v-for="(rule, n) in draft.rules" :key="n" class="rule-row">
         <span class="rule-number">{{ n + 1 }}</span>
         <select class="form-select" v-model="rule.field" :aria-label="t('lookupEditor.ruleField', { n: n + 1 })" @change="changedField(rule)">
@@ -212,7 +212,7 @@ function useObjectFields() {
           <input v-else class="form-control" v-model="rule.value" :type="inputType(fieldOf(rule.field))" :aria-label="t('lookupEditor.ruleValue', { n: n + 1 })" />
         </template>
         <template v-else><span></span><span></span></template>
-        <button type="button" class="btn btn-outline-danger" :aria-label="t('lookupEditor.removeRule', { n: n + 1 })" @click="draft.rules.splice(n, 1)">{{ t('lookupEditor.remove') }}</button>
+        <button type="button" class="btn btn-outline-danger" :aria-label="t('lookupEditor.removeRule', { n: n + 1 })" @click="draft.rules.splice(n, 1)">{{ t('common.remove') }}</button>
       </div>
       <button type="button" class="btn btn-outline-secondary" :disabled="!testable.length" @click="addRule">{{ t('lookupEditor.addARule') }}</button>
       <div v-if="draft.rules.length > 1" class="field logic">
@@ -223,7 +223,7 @@ function useObjectFields() {
         <input :id="logicId" class="form-control mono" v-model="draft.logic" type="text" :placeholder="draft.rules.map((_, i) => i + 1).join(' AND ')" />
       </div>
       <template #footer>
-        <button type="button" class="btn btn-outline-secondary" @click="open = false">{{ t('lookupEditor.cancel') }}</button>
+        <button type="button" class="btn btn-outline-secondary" @click="open = false">{{ t('common.cancel') }}</button>
         <button type="button" class="btn btn-primary" @click="save">{{ t('lookupEditor.saveFilter') }}</button>
       </template>
     </Lightbox>

@@ -133,7 +133,7 @@ onMounted(load)
 
 <template>
   <div class="page-header">
-    <h1>{{ t('profiles.profiles') }}</h1>
+    <h1>{{ t('nav.admin.profiles') }}</h1>
     <button class="btn btn-primary" @click="create">{{ t('profiles.newProfile') }}</button>
   </div>
 
@@ -143,7 +143,7 @@ onMounted(load)
   <div class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>{{ t('profiles.name') }}</th><th>{{ t('profiles.description') }}</th><th>{{ t('profiles.setup') }}</th><th>{{ t('profiles.users') }}</th><th>{{ t('profiles.twoStepSignIn') }}</th><th>{{ t('profiles.actions') }}</th></tr></thead>
+        <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('common.description') }}</th><th>{{ t('nav.section.setup') }}</th><th>{{ t('nav.admin.users') }}</th><th>{{ t('common.twoStepSignIn') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="profile in profiles" :key="profile.id">
             <td>
@@ -153,8 +153,8 @@ onMounted(load)
             <td class="muted">{{ profile.description }}</td>
             <td class="muted">{{ typesHeld(profile) }}</td>
             <td>{{ profile.userCount }}</td>
-            <td>{{ profile.requireMfa ? t('profiles.required') : t('profiles.optional') }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? t('profiles.edit') : t('profiles.editPermissions') }}</button></td>
+            <td>{{ profile.requireMfa ? t('common.required') : t('profiles.optional') }}</td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="select(profile)">{{ profile.builtin ? t('common.edit') : t('profiles.editPermissions') }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -248,9 +248,9 @@ onMounted(load)
         <table v-if="schemas[object.apiName]" class="table table-hover align-middle">
           <thead>
             <tr>
-              <th>{{ t('profiles.field') }}</th>
+              <th>{{ t('common.field') }}</th>
               <th style="width: 200px">
-                {{ t('profiles.access') }}
+                {{ t('common.access') }}
                 <HelpTip
                   :text="t('profiles.hiddenStripsTheField')"
                   :label="t('profiles.helpForFieldAccess')"
@@ -268,9 +268,9 @@ onMounted(load)
                   :value="fieldAccess(object.apiName, field.apiName)"
                   @change="setFieldAccess(object.apiName, field.apiName, ($event.target as HTMLSelectElement).value as FieldAccess)"
                 >
-                  <option value="edit">{{ t('profiles.edit') }}</option>
-                  <option value="read">{{ t('profiles.readOnly') }}</option>
-                  <option value="hidden">{{ t('profiles.hidden') }}</option>
+                  <option value="edit">{{ t('common.edit') }}</option>
+                  <option value="read">{{ t('common.readOnly') }}</option>
+                  <option value="hidden">{{ t('common.hidden') }}</option>
                 </select>
               </td>
             </tr>

@@ -68,7 +68,7 @@ function startOver() {
     <h1>{{ branding.appName }}</h1>
 
     <div v-if="challenge?.mfa === 'enroll'" class="card card-body">
-      <h2 class="h5">{{ t('login.setUpTwoStep') }}</h2>
+      <h2 class="h5">{{ t('common.setUpTwoStepSignIn') }}</h2>
       <p class="muted">{{ t('login.yourProfileRequiresA') }}</p>
       <MfaSetup :ticket="challenge.ticket" @done="enrolled" @cancel="startOver" />
     </div>
@@ -84,7 +84,7 @@ function startOver() {
         <div class="muted">{{ t('login.lostYourPhoneType') }}</div>
       </div>
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
-        {{ busy ? t('login.checking') : t('login.signIn') }}
+        {{ busy ? t('common.checking') : t('common.signIn') }}
       </button>
       <button type="button" class="btn btn-link" style="width: 100%" @click="startOver">{{ t('login.startOver') }}</button>
     </form>
@@ -92,15 +92,15 @@ function startOver() {
     <form v-else class="card card-body" @submit.prevent="submit">
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div class="field">
-        <label for="login-email">{{ t('login.email') }}</label>
+        <label for="login-email">{{ t('fieldType.email') }}</label>
         <input id="login-email" class="form-control" v-model="email" type="email" autocomplete="username" required />
       </div>
       <div class="field">
-        <label for="login-password">{{ t('login.password') }}</label>
+        <label for="login-password">{{ t('common.password') }}</label>
         <input id="login-password" class="form-control" v-model="password" type="password" autocomplete="current-password" required />
       </div>
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
-        {{ busy ? t('login.signingIn') : t('login.signIn') }}
+        {{ busy ? t('login.signingIn') : t('common.signIn') }}
       </button>
     </form>
   </div>

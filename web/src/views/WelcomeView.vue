@@ -83,11 +83,11 @@ async function chooseFolder() {
         <input id="welcome-name" v-model="name" class="form-control" autocomplete="name" required autofocus />
       </div>
       <div class="field">
-        <label for="welcome-email">{{ t('welcome.email') }}</label>
+        <label for="welcome-email">{{ t('fieldType.email') }}</label>
         <input id="welcome-email" v-model="email" type="email" class="form-control" autocomplete="email" required />
       </div>
       <div class="field">
-        <label for="welcome-password">{{ t('welcome.password') }}</label>
+        <label for="welcome-password">{{ t('common.password') }}</label>
         <input
           id="welcome-password" v-model="password" type="password" class="form-control"
           autocomplete="new-password" required aria-describedby="welcome-password-help"
@@ -120,14 +120,14 @@ async function chooseFolder() {
       </p>
       <p>
         <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="chooseFolder">
-          {{ busy ? t('welcome.backingUp') : t('welcome.chooseFolder') }}
+          {{ busy ? t('welcome.backingUp') : t('common.chooseAFolder') }}
         </button>
         <span v-if="folder" class="ms-2 text-success-emphasis">{{ t('welcome.backingUpTo', { where: folder }) }}</span>
       </p>
 
       <p class="muted">{{ t('welcome.later') }}</p>
       <button type="button" class="btn btn-primary w-100" @click="router.push('/')">
-        {{ keySaved && folder ? t('welcome.open', { app: branding.appName }) : t('welcome.openLater', { app: branding.appName }) }}
+        {{ keySaved && folder ? t('common.openName', { name: branding.appName }) : t('welcome.openLater', { app: branding.appName }) }}
       </button>
     </div>
   </div>

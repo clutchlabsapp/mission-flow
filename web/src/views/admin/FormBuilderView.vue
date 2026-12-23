@@ -77,7 +77,7 @@ const { markSaved } = useUnsavedGuard(() => ({
  *  kind of value it gives. */
 const ruleFields = computed<FieldDef[]>(() => [
   {
-    apiName: 'status', label: t('formBuilder.status2'), type: 'picklist',
+    apiName: 'status', label: t('common.status'), type: 'picklist',
     picklistValues: definition.value.statuses.filter((v) => v.trim()).map((v) => ({ value: v, label: v, active: true })),
   } as FieldDef,
   { apiName: 'submittedAt', label: t('formBuilder.submitted'), type: 'datetime' } as FieldDef,
@@ -100,31 +100,31 @@ function blankDefinition(): FormDefinition {
 const questionTypes: { value: FieldType; label: string }[] = [
   { value: 'text', label: t('formBuilder.shortAnswer') },
   { value: 'textarea', label: t('formBuilder.paragraph') },
-  { value: 'email', label: t('formBuilder.email') },
-  { value: 'phone', label: t('formBuilder.phone') },
-  { value: 'url', label: t('formBuilder.webAddress') },
-  { value: 'number', label: t('formBuilder.number') },
+  { value: 'email', label: t('fieldType.email') },
+  { value: 'phone', label: t('fieldType.phone') },
+  { value: 'url', label: t('fieldType.url') },
+  { value: 'number', label: t('fieldType.number') },
   { value: 'currency', label: t('formBuilder.amountOfMoney') },
-  { value: 'percent', label: t('formBuilder.percent') },
+  { value: 'percent', label: t('fieldType.percent') },
   { value: 'checkbox', label: t('formBuilder.tickBox') },
-  { value: 'date', label: t('formBuilder.date') },
-  { value: 'datetime', label: t('formBuilder.dateAndTime') },
+  { value: 'date', label: t('fieldType.date') },
+  { value: 'datetime', label: t('fieldType.datetime') },
   { value: 'picklist', label: t('formBuilder.pickOne') },
   { value: 'multipicklist', label: t('formBuilder.pickSeveral') },
   { value: 'repeat', label: t('formBuilder.repeatingRows') },
-  { value: 'formula', label: t('formBuilder.calculated') },
+  { value: 'formula', label: t('common.calculated') },
   { value: 'reference', label: t('formBuilder.recordLookup') },
 ]
 const columnTypes = questionTypes.filter((t) => t.value !== 'repeat')
 
 /** What a calculation's answer is shown as. */
 const resultTypes: { value: FieldType; label: string }[] = [
-  { value: 'number', label: t('formBuilder.number') },
+  { value: 'number', label: t('fieldType.number') },
   { value: 'currency', label: t('formBuilder.amountOfMoney') },
-  { value: 'percent', label: t('formBuilder.percent') },
-  { value: 'text', label: t('formBuilder.text') },
+  { value: 'percent', label: t('fieldType.percent') },
+  { value: 'text', label: t('fieldType.text') },
   { value: 'checkbox', label: t('formBuilder.yesOrNo') },
-  { value: 'date', label: t('formBuilder.date') },
+  { value: 'date', label: t('fieldType.date') },
 ]
 
 /** The answers a lookup's rules can compare with: the row's other fields
@@ -380,20 +380,20 @@ watch(() => route.params.id, () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ isNew ? t('formBuilder.newForm') : name || t('formBuilder.editForm') }}</h1>
+      <h1>{{ isNew ? t('common.newFormTitle') : name || t('formBuilder.editForm') }}</h1>
       <div v-if="!isNew" class="sub btn-row">
-        <a :href="`/f/${slug}`" target="_blank" rel="noopener">{{ t('formBuilder.openTheForm') }}</a>
-        <router-link :to="`/entries/${route.params.id}`">{{ t('formBuilder.countEntries', { count: entries }) }}</router-link>
+        <a :href="`/f/${slug}`" target="_blank" rel="noopener">{{ t('common.openTheForm') }}</a>
+        <router-link :to="`/entries/${route.params.id}`">{{ t('common.entryCount', { count: entries }) }}</router-link>
       </div>
     </div>
     <div class="btn-row">
       <router-link class="btn btn-outline-secondary" to="/admin/forms">{{ t('formBuilder.backToForms') }}</router-link>
-      <button class="btn btn-primary" :disabled="!name || !slug" @click="save">{{ t('formBuilder.save') }}</button>
+      <button class="btn btn-primary" :disabled="!name || !slug" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
-  <div v-else-if="saved" class="alert alert-success">{{ t('formBuilder.saved') }}</div>
+  <div v-else-if="saved" class="alert alert-success">{{ t('common.saved') }}</div>
 
   <!-- On a wide screen the preview sits beside the editor and stays in view;
        otherwise it follows it. -->
@@ -401,12 +401,12 @@ watch(() => route.params.id, () => {
   <div class="card"><div class="card-body">
     <div class="grid cols-2">
       <div class="field">
-        <label for="form-name">{{ t('formBuilder.name') }} <span class="req">*</span></label>
+        <label for="form-name">{{ t('common.name') }} <span class="req">*</span></label>
         <input id="form-name" class="form-control" v-model="name" type="text" maxlength="80" />
       </div>
       <div class="field">
         <label for="form-slug">
-          {{ t('formBuilder.link') }} <span class="req">*</span>
+          {{ t('common.link') }} <span class="req">*</span>
           <HelpTip :text="t('formBuilder.theFormIsAt')" :label="t('formBuilder.helpForTheLink')" />
         </label>
         <input id="form-slug" class="form-control" v-model="slug" type="text" maxlength="60" @input="slugTouched = true" />
@@ -434,13 +434,13 @@ watch(() => route.params.id, () => {
       </label>
     </div>
     <textarea class="form-control mono embed-code" readonly rows="2" :value="embedCode" :aria-label="t('formBuilder.codeToPutThe')" @focus="($event.target as HTMLTextAreaElement).select()" />
-    <button class="btn btn-outline-secondary btn-sm" type="button" @click="copyEmbed">{{ embedCopied ? t('formBuilder.copied') : t('formBuilder.copyTheCode') }}</button>
+    <button class="btn btn-outline-secondary btn-sm" type="button" @click="copyEmbed">{{ embedCopied ? t('common.copied') : t('formBuilder.copyTheCode') }}</button>
   </div></div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">{{ t('formBuilder.whatPeopleSee') }}</div>
     <div class="field">
-      <label for="form-title">{{ t('formBuilder.title') }} <span class="req">*</span></label>
+      <label for="form-title">{{ t('common.title') }} <span class="req">*</span></label>
       <input id="form-title" class="form-control" v-model="definition.title" type="text" />
     </div>
     <div class="field">
@@ -450,7 +450,7 @@ watch(() => route.params.id, () => {
     <div class="grid cols-2">
       <div class="field">
         <label for="form-submit">{{ t('formBuilder.buttonWording') }}</label>
-        <input id="form-submit" class="form-control" v-model="definition.submitLabel" type="text" :placeholder="t('formBuilder.submit')" />
+        <input id="form-submit" class="form-control" v-model="definition.submitLabel" type="text" :placeholder="t('common.submit')" />
       </div>
       <div class="field">
         <label for="form-thanks">{{ t('formBuilder.messageAfterSending') }}</label>
@@ -462,7 +462,7 @@ watch(() => route.params.id, () => {
   <div v-for="(section, s) in definition.sections" :key="s" class="card"><div class="card-body">
     <div class="section-head">
       <input class="form-control" v-model="section.label" type="text" :placeholder="t('formBuilder.sectionHeadingOptional')" :aria-label="t('formBuilder.sectionHeading')" />
-      <button class="btn btn-outline-danger" :disabled="definition.sections.length === 1" @click="definition.sections.splice(s, 1)">{{ t('formBuilder.removeSection') }}</button>
+      <button class="btn btn-outline-danger" :disabled="definition.sections.length === 1" @click="definition.sections.splice(s, 1)">{{ t('common.removeSection') }}</button>
     </div>
 
     <div v-for="(q, i) in section.fields" :key="i" class="question">
@@ -479,13 +479,13 @@ watch(() => route.params.id, () => {
         </div>
         <div class="field">
           <label :for="qid(s, i, 'name')">
-            {{ t('formBuilder.name') }}
+            {{ t('common.name') }}
             <HelpTip :text="t('formBuilder.whatConditionsCallThis')" :label="t('formBuilder.helpForTheName')" />
           </label>
           <input :id="qid(s, i, 'name')" class="form-control mono" v-model="q.apiName" type="text" :disabled="savedNames.has(q.apiName)" @input="nameTyped(q)" />
         </div>
         <div class="field">
-          <label :for="qid(s, i, 'help')">{{ t('formBuilder.helpText') }}</label>
+          <label :for="qid(s, i, 'help')">{{ t('common.helpText') }}</label>
           <input :id="qid(s, i, 'help')" class="form-control" v-model="q.helpText" type="text" />
         </div>
         <template v-if="q.type === 'formula'">
@@ -511,7 +511,7 @@ watch(() => route.params.id, () => {
           :locked="savedNames.has(q.apiName) && entries > 0"
         />
         <div v-if="q.type === 'picklist' || q.type === 'multipicklist'" class="field span-all">
-          <label :for="qid(s, i, 'choices')">{{ t('formBuilder.choicesSeparatedByCommas') }}</label>
+          <label :for="qid(s, i, 'choices')">{{ t('common.choicesSeparatedByCommas') }}</label>
           <input :id="qid(s, i, 'choices')" class="form-control" :value="choices(q)" type="text" @change="setChoices(q, ($event.target as HTMLInputElement).value)" />
         </div>
       </div>
@@ -522,7 +522,7 @@ watch(() => route.params.id, () => {
         <div class="muted">{{ t('formBuilder.eachRowAsksOr') }}</div>
         <div v-for="(c, ci) in q.fields" :key="ci" class="column">
         <div class="column-row">
-          <input class="form-control" v-model="c.label" type="text" :placeholder="t('formBuilder.label')" :aria-label="t('formBuilder.rowFieldLabel')" @input="renamedColumn(q, c)" />
+          <input class="form-control" v-model="c.label" type="text" :placeholder="t('common.label')" :aria-label="t('formBuilder.rowFieldLabel')" @input="renamedColumn(q, c)" />
           <input
             class="form-control mono" v-model="c.apiName" type="text" :placeholder="t('formBuilder.name2')" :aria-label="t('formBuilder.rowFieldName')"
             :title="t('formBuilder.whatFormulasCallThis')"
@@ -545,7 +545,7 @@ watch(() => route.params.id, () => {
             <option v-for="t in resultTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
           </select>
           <span v-else></span>
-          <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">{{ t('formBuilder.remove') }}</button>
+          <button class="btn btn-outline-danger" :disabled="(q.fields?.length ?? 0) === 1" @click="q.fields!.splice(ci, 1)">{{ t('common.remove') }}</button>
         </div>
         <LookupEditor
           v-if="c.type === 'reference'" :field="c" :id-prefix="qid(s, i, `c${ci}-lookup`)" :answers="answersFor(q, c)"
@@ -556,17 +556,17 @@ watch(() => route.params.id, () => {
         <div class="btn-row">
           <button class="btn btn-outline-secondary" @click="addColumn(q)">{{ t('formBuilder.addToEachRow') }}</button>
           <label class="check">
-            {{ t('formBuilder.atMost') }}
+            {{ t('common.atMost') }}
             <input class="form-control rows" v-model.number="q.maxRows" type="number" min="1" max="200" placeholder="200" :aria-label="t('formBuilder.mostRows')" />
-            {{ t('formBuilder.rows') }}
+            {{ t('common.rows') }}
           </label>
         </div>
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-outline-secondary" :disabled="i === 0" :aria-label="t('formBuilder.moveUp')" @click="move(section.fields, i, -1)">↑</button>
-        <button class="btn btn-outline-secondary" :disabled="i === section.fields.length - 1" :aria-label="t('formBuilder.moveDown')" @click="move(section.fields, i, 1)">↓</button>
-        <button class="btn btn-outline-danger" @click="section.fields.splice(i, 1)">{{ t('formBuilder.remove') }}</button>
+        <button class="btn btn-outline-secondary" :disabled="i === 0" :aria-label="t('common.moveUp')" @click="move(section.fields, i, -1)">↑</button>
+        <button class="btn btn-outline-secondary" :disabled="i === section.fields.length - 1" :aria-label="t('common.moveDown')" @click="move(section.fields, i, 1)">↓</button>
+        <button class="btn btn-outline-danger" @click="section.fields.splice(i, 1)">{{ t('common.remove') }}</button>
       </div>
     </div>
 
@@ -584,9 +584,9 @@ watch(() => route.params.id, () => {
     </div>
     <div v-for="(_, i) in definition.statuses" :key="i" class="status-row">
       <input class="form-control" v-model="definition.statuses[i]" type="text" maxlength="40" :aria-label="t('formBuilder.status', { i: i + 1 })" />
-      <button class="btn btn-outline-secondary" :disabled="i === 0" :aria-label="t('formBuilder.moveUp')" @click="move(definition.statuses, i, -1)">↑</button>
-      <button class="btn btn-outline-secondary" :disabled="i === definition.statuses.length - 1" :aria-label="t('formBuilder.moveDown')" @click="move(definition.statuses, i, 1)">↓</button>
-      <button class="btn btn-outline-danger" :disabled="definition.statuses.length === 1" @click="definition.statuses.splice(i, 1)">{{ t('formBuilder.remove') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="i === 0" :aria-label="t('common.moveUp')" @click="move(definition.statuses, i, -1)">↑</button>
+      <button class="btn btn-outline-secondary" :disabled="i === definition.statuses.length - 1" :aria-label="t('common.moveDown')" @click="move(definition.statuses, i, 1)">↓</button>
+      <button class="btn btn-outline-danger" :disabled="definition.statuses.length === 1" @click="definition.statuses.splice(i, 1)">{{ t('common.remove') }}</button>
     </div>
     <button class="btn btn-outline-secondary" @click="definition.statuses.push('')">{{ t('formBuilder.addAStatus') }}</button>
   </div></div>
@@ -613,7 +613,7 @@ watch(() => route.params.id, () => {
         <div class="field">
           <label for="confirm-from">{{ t('formBuilder.sendFrom') }} <span class="req">*</span></label>
           <select id="confirm-from" class="form-select" v-model="definition.confirmationEmail.accountId">
-            <option value="">{{ t('formBuilder.chooseAnAccount') }}</option>
+            <option value="">{{ t('common.chooseAnAccount') }}</option>
             <option v-for="a in emailAccounts" :key="a.id" :value="a.id">{{ a.name }} ({{ a.fromAddress }}){{ a.isActive ? '' : ' — off' }}</option>
           </select>
         </div>
@@ -626,11 +626,11 @@ watch(() => route.params.id, () => {
         </div>
       </div>
       <div class="field">
-        <label for="confirm-subject">{{ t('formBuilder.subject') }} <span class="req">*</span></label>
+        <label for="confirm-subject">{{ t('common.subject') }} <span class="req">*</span></label>
         <input id="confirm-subject" class="form-control" v-model="definition.confirmationEmail.subject" type="text" maxlength="300" />
       </div>
       <div class="field">
-        <label for="confirm-body">{{ t('formBuilder.message') }} <span class="req">*</span></label>
+        <label for="confirm-body">{{ t('common.message') }} <span class="req">*</span></label>
         <textarea id="confirm-body" class="form-control" v-model="definition.confirmationEmail.body" rows="5" />
       </div>
       <label class="form-check">
@@ -669,7 +669,7 @@ watch(() => route.params.id, () => {
           </select>
         </div>
         <div class="field">
-          <label for="pay-currency">{{ t('formBuilder.currency') }} <span class="req">*</span></label>
+          <label for="pay-currency">{{ t('fieldType.currency') }} <span class="req">*</span></label>
           <select id="pay-currency" class="form-select" v-model="definition.payment.currency">
             <option v-for="c in paymentPlugin?.currencies ?? []" :key="c" :value="c">{{ c }}</option>
           </select>
@@ -709,7 +709,7 @@ watch(() => route.params.id, () => {
             <input id="pay-min" class="form-control" v-model="definition.payment.minimum" inputmode="decimal" />
           </div>
           <div class="field">
-            <label for="pay-max">{{ t('formBuilder.atMost') }}</label>
+            <label for="pay-max">{{ t('common.atMost') }}</label>
             <input id="pay-max" class="form-control" v-model="definition.payment.maximum" inputmode="decimal" />
           </div>
         </div>
@@ -720,7 +720,7 @@ watch(() => route.params.id, () => {
 
   <aside class="builder-preview"><div class="card"><div class="card-body">
     <div class="section-title">
-      {{ t('formBuilder.preview') }}
+      {{ t('common.preview') }}
       <HelpTip :text="t('formBuilder.theFormAsPeople')" :label="t('formBuilder.helpForThePreview')" />
       <button class="btn btn-sm btn-outline-secondary preview-clear" @click="previewValues = {}">{{ t('formBuilder.clearAnswers') }}</button>
     </div>

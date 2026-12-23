@@ -49,7 +49,7 @@ function describe(s: JobSchedule): string {
         return t(`jobs.each.${unit.key}`, { count: n })
       }
     }
-    return t('jobs.everySeconds', { seconds })
+    return t('jobs.each.seconds', { count: seconds })
   }
   if (s.kind === 'daily') return t('jobs.dailyAt', { at: s.at ?? '' })
   return t('jobs.sAt', { weekday: WEEKDAYS[s.weekday ?? 0], at: s.at ?? '' })
@@ -133,7 +133,7 @@ async function saveZone() {
 <template>
   <div class="page-header">
     <h1>
-      {{ t('jobs.scheduledJobs') }}
+      {{ t('nav.admin.jobs') }}
       <HelpTip
         :text="t('jobs.workMissionflowAndPlugins')"
         :label="t('jobs.helpForScheduledJobs')"
@@ -168,7 +168,7 @@ async function saveZone() {
     <p v-if="jobs.length === 0" class="muted">{{ t('jobs.noJobsYet') }}</p>
     <div v-else class="table-wrap">
       <table class="table align-middle">
-        <thead><tr><th>{{ t('jobs.job') }}</th><th>{{ t('jobs.runs') }}</th><th>{{ t('jobs.lastRun') }}</th><th>{{ t('jobs.nextRun') }}</th><th>{{ t('jobs.actions') }}</th></tr></thead>
+        <thead><tr><th>{{ t('jobs.job') }}</th><th>{{ t('jobs.runs') }}</th><th>{{ t('jobs.lastRun') }}</th><th>{{ t('jobs.nextRun') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
         <tbody>
           <template v-for="job in jobs" :key="job.id">
             <tr>
@@ -226,9 +226,9 @@ async function saveZone() {
                     <input v-model="editing.schedule.at" class="form-control time" type="time" :aria-label="t('jobs.time')" />
                     <span class="muted">{{ timeZone }}</span>
                   </template>
-                  <button class="btn btn-primary" @click="saveSchedule(job)">{{ t('jobs.save') }}</button>
+                  <button class="btn btn-primary" @click="saveSchedule(job)">{{ t('common.save') }}</button>
                   <button v-if="job.custom" class="btn btn-outline-secondary" @click="reset(job)">{{ t('jobs.useItsOwnSchedule') }}</button>
-                  <button class="btn btn-link" @click="editing = null">{{ t('jobs.cancel') }}</button>
+                  <button class="btn btn-link" @click="editing = null">{{ t('common.cancel') }}</button>
                 </div>
               </td>
             </tr>

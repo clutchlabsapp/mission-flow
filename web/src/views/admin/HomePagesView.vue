@@ -17,19 +17,19 @@ onMounted(async () => {
 })
 
 const layoutLabel = (id: string) => homeLayouts.find((l) => l.id === id)?.label ?? id
-const profileName = (id: string) => profiles.value.find((p) => p.id.toUpperCase() === id.toUpperCase())?.name ?? t('homePages.unknownProfile')
+const profileName = (id: string) => profiles.value.find((p) => p.id.toUpperCase() === id.toUpperCase())?.name ?? t('common.unknownProfile')
 const hasDefault = computed(() => pages.value.some((p) => p.isDefault))
 function audience(p: HomePageDef) {
   const named = p.profiles.map(profileName)
-  if (p.isDefault) named.unshift(named.length ? t('homePages.everyoneElse') : t('homePages.everyone'))
-  return named.join(', ') || t('homePages.nobodyYet')
+  if (p.isDefault) named.unshift(named.length ? t('common.everyoneElse') : t('common.everyone'))
+  return named.join(', ') || t('common.nobodyYet')
 }
 </script>
 
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('homePages.homePages') }}</h1>
+      <h1>{{ t('nav.admin.homePages') }}</h1>
       <div class="sub">
         {{ t('homePages.whatPeopleSeeFirst') }}
         <HelpTip
@@ -38,7 +38,7 @@ function audience(p: HomePageDef) {
         />
       </div>
     </div>
-    <router-link class="btn btn-primary" to="/admin/home-pages/new">{{ t('homePages.newHomePage') }}</router-link>
+    <router-link class="btn btn-primary" to="/admin/home-pages/new">{{ t('common.newHomePage') }}</router-link>
   </div>
 
   <div v-if="pages.length && !hasDefault" class="alert alert-warning">
@@ -48,13 +48,13 @@ function audience(p: HomePageDef) {
   <div v-if="pages.length" class="card"><div class="card-body">
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
-        <thead><tr><th>{{ t('homePages.name') }}</th><th>{{ t('homePages.layout') }}</th><th>{{ t('homePages.whoSeesIt') }}</th><th>{{ t('homePages.actions') }}</th></tr></thead>
+        <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('common.layout') }}</th><th>{{ t('common.whoSeesIt') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="p in pages" :key="p.id">
             <td data-l="Name"><router-link :to="`/admin/home-pages/${p.id}`">{{ p.name }}</router-link></td>
             <td data-l="Layout">{{ layoutLabel(p.layout) }}</td>
             <td data-l="Who sees it">{{ audience(p) }}</td>
-            <td class="right"><router-link class="btn btn-sm btn-outline-secondary" :to="`/?page=${p.id}`">{{ t('homePages.preview') }}</router-link></td>
+            <td class="right"><router-link class="btn btn-sm btn-outline-secondary" :to="`/?page=${p.id}`">{{ t('common.preview') }}</router-link></td>
           </tr>
         </tbody>
       </table>

@@ -236,7 +236,7 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('plugins.plugins') }}</h1>
+      <h1>{{ t('nav.group.plugins') }}</h1>
       <div class="sub">{{ t('plugins.objectsAndCodeOther') }}</div>
     </div>
   </div>
@@ -253,7 +253,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>{{ t('plugins.plugin') }}</th><th>{{ t('plugins.release') }}</th><th>{{ t('plugins.repository') }}</th><th>{{ t('plugins.objects') }}</th><th>{{ t('plugins.status') }}</th><th>{{ t('plugins.actions') }}</th></tr>
+          <tr><th>{{ t('common.plugin') }}</th><th>{{ t('plugins.release') }}</th><th>{{ t('plugins.repository') }}</th><th>{{ t('nav.group.objects') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <template v-for="p in plugins" :key="p.id">
@@ -278,8 +278,8 @@ onMounted(load)
             </td>
             <td>
               <span v-if="!p.isActive" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('plugins.removed') }}</span>
-              <span v-else-if="p.enabled" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('plugins.on') }}</span>
-              <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('plugins.off') }}</span>
+              <span v-else-if="p.enabled" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('common.on') }}</span>
+              <span v-else class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ t('common.off') }}</span>
             </td>
             <td class="right">
               <div class="btn-row end">
@@ -293,13 +293,13 @@ onMounted(load)
                 <template v-if="!can('plugins')" />
                 <template v-else-if="p.isActive">
                   <button v-if="updateOf(p)?.commit && !updateOf(p)!.problem && !updateOf(p)!.problems.length" class="btn btn-primary" :disabled="busy" @click="openUpdate(updateOf(p)!)">{{ t('pluginUpdate.update') }}</button>
-                  <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">{{ t('plugins.turnOff') }}</button>
-                  <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">{{ t('plugins.turnOn') }}</button>
-                  <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">{{ t('plugins.remove') }}</button>
+                  <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">{{ t('common.turnOff') }}</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">{{ t('common.turnOn') }}</button>
+                  <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">{{ t('common.remove') }}</button>
                 </template>
                 <template v-else>
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="installAgain(p)">{{ t('plugins.installAgain') }}</button>
-                  <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">{{ t('plugins.delete') }}</button>
+                  <button class="btn btn-outline-danger" :disabled="busy" @click="startRemove(p, 'delete')">{{ t('common.delete') }}</button>
                 </template>
               </div>
             </td>
@@ -350,7 +350,7 @@ onMounted(load)
                       {{ pr.name }}
                     </label>
                     <div v-if="can('plugins')" class="btn-row">
-                      <button class="btn btn-primary" :disabled="busy" @click="saveScreen(p, s)">{{ t('plugins.save') }}</button>
+                      <button class="btn btn-primary" :disabled="busy" @click="saveScreen(p, s)">{{ t('common.save') }}</button>
                     </div>
                   </template>
                 </div>
@@ -372,7 +372,7 @@ onMounted(load)
           <tr v-if="removing?.id === p.id">
             <td colspan="6">
               <div class="remove-panel">
-                <div class="section-title">{{ t('plugins.remove2', { name: p.name }) }}</div>
+                <div class="section-title">{{ t('common.removeOf', { name: p.name }) }}</div>
                 <label v-if="p.isActive" class="form-check">
                   <input class="form-check-input" type="radio" value="hide" v-model="removeHow" />
                   <T k="plugins.itsObjectsAreHidden"><template #bold><strong>{{ t('plugins.hideIt') }}</strong></template></T>
@@ -391,9 +391,9 @@ onMounted(load)
                     class="btn btn-danger"
                     :disabled="busy || confirmText !== p.pluginId"
                     @click="remove"
-                  >{{ t('plugins.deleteForGood') }}</button>
-                  <button v-else class="btn btn-primary" :disabled="busy" @click="remove">{{ t('plugins.hideIt2') }}</button>
-                  <button class="btn btn-outline-secondary" @click="removing = null">{{ t('plugins.cancel') }}</button>
+                  >{{ t('common.deleteForGood') }}</button>
+                  <button v-else class="btn btn-primary" :disabled="busy" @click="remove">{{ t('common.hideIt') }}</button>
+                  <button class="btn btn-outline-secondary" @click="removing = null">{{ t('common.cancel') }}</button>
                 </div>
               </div>
             </td>
@@ -433,7 +433,7 @@ onMounted(load)
         <select class="form-select release-select" v-model="tag" :aria-label="t('plugins.release')" @change="preview = null">
           <option v-for="r in releases" :key="r" :value="r">{{ r }}</option>
         </select>
-        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">{{ t('plugins.checkWhatItAdds') }}</button>
+        <button class="btn btn-outline-secondary" :disabled="busy" @click="check()">{{ t('common.checkWhatItAdds') }}</button>
       </template>
     </div>
 

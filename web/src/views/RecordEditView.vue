@@ -21,10 +21,10 @@ function saved(record: RecordDTO) {
 
 <template>
   <div v-if="detail" class="page-header">
-    <h1>{{ recordId ? t('recordEdit.edit', { label: detail.schema.label }) : t('recordEdit.new', { label: detail.schema.label }) }}</h1>
+    <h1>{{ recordId ? t('recordEdit.edit', { label: detail.schema.label }) : t('common.newOf', { label: detail.schema.label }) }}</h1>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="router.back()">{{ t('recordEdit.cancel') }}</button>
-      <button class="btn btn-primary" :disabled="form?.busy" @click="form?.save()">{{ form?.busy ? t('recordEdit.saving') : t('recordEdit.save') }}</button>
+      <button class="btn btn-outline-secondary" @click="router.back()">{{ t('common.cancel') }}</button>
+      <button class="btn btn-primary" :disabled="form?.busy" @click="form?.save()">{{ form?.busy ? t('common.saving') : t('common.save') }}</button>
     </div>
   </div>
   <div class="card"><div class="card-body">
