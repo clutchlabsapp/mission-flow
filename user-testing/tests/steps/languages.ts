@@ -48,6 +48,11 @@ Then('{string} has {int} words written, of more than {int}', async ({ page }, na
   expect(total).toBeGreaterThan(least)
 })
 
+When('I add the language Swahili', async ({ page }) => {
+  await addLanguage(page, { name: 'Swahili' })
+  await saveWith(page, 'Save')
+})
+
 When('I go to write the words for {string}', async ({ page }, name: string) => {
   await page.getByRole('link', { name: `Write the words for ${name}` }).click()
   await expect(page.locator('#translations-language')).toHaveValue('sw')
@@ -84,6 +89,57 @@ Then("I'm told {int} word was read and {int} row was skipped", ({ page }, read: 
   expect(page.getByRole('status').filter({ hasText: `${read} word read from the file` })).toContainText(`${skipped} row was skipped`))
 
 When('I save the words', ({ page }) => saveWith(page, 'Save', 'Saved.'))
+
+/** What the words are in English, to bring their rows up in the long list. */
+const ENGLISH: Record<string, string> = { 'nav.unpin': 'Unpin {title}', 'nav.page.home': 'Home', 'org.object.person.labelPlural': 'People' }
+async function rowOf(page: Page, key: string) {
+  await findWord(page, ENGLISH[key])
+  return wordRow(page, key)
+}
+const typeFor = async (page: Page, key: string, text: string) => (await rowOf(page, key)).getByRole('textbox').fill(text)
+async function says(page: Page, key: string, text: string) {
+  await expect((await rowOf(page, key)).getByRole('textbox')).toHaveValue(text)
+}
+
+When('I type {string} for {string}, and {string} for {string}', async ({ page }, a: string, keyA: string, b: string, keyB: string) => {
+  await typeFor(page, keyA, a)
+  await typeFor(page, keyB, b)
+})
+
+/** The save is held at the browser's edge until both are typed. */
+When('I change {string} to {string} and {string} to {string} while the words are being saved', async ({ page }, keyA: string, a: string, keyB: string, b: string) => {
+  let release = () => {}
+  const typed = new Promise<void>((done) => { release = done })
+  const saves = '**/api/admin/translations/sw'
+  await page.route(saves, async (route) => {
+    if (route.request().method() === 'PATCH') await typed
+    await route.continue()
+  })
+  const sent = page.waitForRequest((r) => r.method() === 'PATCH')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await sent
+  await typeFor(page, keyA, a)
+  await typeFor(page, keyB, b)
+  release()
+  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible()
+  await page.unroute(saves)
+})
+
+Then('{string} still says {string}, and {string} says {string}', async ({ page }, keyA: string, a: string, keyB: string, b: string) => {
+  await says(page, keyA, a)
+  await says(page, keyB, b)
+})
+Then('{string} says {string}', ({ page }, key: string, text: string) => says(page, key, text))
+
+Then("I'm warned that leaving would lose them", async ({ page }) => {
+  const asked = page.waitForEvent('dialog').then(async (d) => { const m = d.message(); await d.dismiss(); return m })
+  await page.locator('main').getByRole('heading', { level: 1 }).waitFor()
+  await page.locator('nav.sidebar a[href="/admin/languages"]').dispatchEvent('click')
+  expect(await asked).toContain('Leave without saving?')
+  await expect(page).toHaveURL(/translations\/sw/)
+})
+
+When('I open the translations of {string} again', ({ page }, code: string) => openTranslations(page, code))
 
 /** Words are fetched when someone first reads the language, then kept. */
 Then('the browser has fetched the words {int} time(s)', ({ asked }, times: number) => { expect(asked).toHaveLength(times) })

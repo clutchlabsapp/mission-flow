@@ -146,6 +146,7 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [The concern comes in the online report, and another specialist's match stays closed to Ana](#the-concern-comes-in-the-online-report-and-another-specialists-match-stays-closed-to-ana)
   - [An administrator adds a language of their own](#an-administrator-adds-a-language-of-their-own)
     - [Swahili is added, translated and read](#swahili-is-added-translated-and-read)
+    - [Words typed during a slow save are kept](#words-typed-during-a-slow-save-are-kept)
   - [A password that is too long is refused, with the reason](#a-password-that-is-too-long-is-refused-with-the-reason)
     - [The administrator is told why, and exactly 72 characters works](#the-administrator-is-told-why-and-exactly-72-characters-works)
   - [An administrator turns on a plugin, and staff use its screen](#an-administrator-turns-on-a-plugin-and-staff-use-its-screen)
@@ -5793,6 +5794,90 @@ style T_r2 fill:none,stroke:none
 style T_r3 fill:none,stroke:none
 style T_r4 fill:none,stroke:none
 style T_r5 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Words typed during a slow save are kept
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2>"When I open the languages"]:::go
+T_3["And I add the language Swahili"]:::clicks
+T_4["And I go to write the words for #quot;Swahili#quot;"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5[/"And I enter #quot;Watu#quot; for #quot;People#quot;, and mark it check…"/]:::form
+T_6["And I type #quot;Ondoa {title}#quot; for #quot;nav.unpin#quot;, and #quot;Nyumbani#quot; for #quot;nav.page.home#quot;"]:::clicks
+T_7["And I change #quot;nav.unpin#quot; to #quot;Bandua {title}#quot; and #quot;org.object.person.labelPlural#quot; to #quot;Wote#quot; while the words are being saved"]:::clicks
+T_8(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;org.object.person.labelPlural#quot; says #quot;Wote#quot;"]):::chk
+T_9(["And I'm warned that leaving would lose them"]):::chk
+T_10[["When I save the words"]]:::save
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11>"And I open the translations of #quot;sw#quot; again"]:::go
+T_12(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;org.object.person.labelPlural#quot; says #quot;Wote#quot;"]):::chk
+T_13(["And #quot;nav.page.home#quot; says #quot;Nyumbani#quot;"]):::chk
+T_14["When I type #quot;Ondoa {title}#quot; for #quot;nav.unpin#quot;, and #quot;Nyumba#quot; for #quot;nav.page.home#quot;"]:::clicks
+T_15["And I change #quot;nav.unpin#quot; to #quot;Bandua {title}#quot; and #quot;nav.page.home#quot; to #quot;Nyumbani#quot; while the words are being saved"]:::clicks
+T_16(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;nav.page.home#quot; says #quot;Nyumbani#quot;"]):::chk
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17[["When I save the words"]]:::save
+T_18>"And I open the translations of #quot;sw#quot; again"]:::go
+T_19(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;nav.page.home#quot; says #quot;Nyumbani#quot;"]):::chk
+T_e((Pass)):::ends
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```

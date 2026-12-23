@@ -105,15 +105,29 @@ async function load() {
   }
 }
 
+/** Saves what has been typed. People can go on typing, or read a file in,
+ *  while it is sent, so only a word that is still as it was sent counts as
+ *  saved. */
 async function save() {
   error.value = ''
   busy.value = true
+  const to = code.value
   try {
     const rows = Object.entries(edits).map(([key, one]) => ({ key, ...one, source: source.value[key] }))
     if (rows.length) {
-      keep(await api.patch<TranslationRow[]>(`/admin/translations/${code.value}`, { rows }))
-      forget()
+      const saved = await api.patch<TranslationRow[]>(`/admin/translations/${to}`, { rows })
+      // They may have gone to another language meanwhile, whose words these aren't.
+      if (to === code.value) {
+        const typed = rows.map(({ key }) => ({ text: textOf(key), reviewed: reviewedOf(key) }))
+        keep(saved)
+        rows.forEach(({ key, text, reviewed }, i) => {
+          if (typed[i].text === text && typed[i].reviewed === reviewed) delete edits[key]
+          else edits[key] = typed[i]
+        })
+        markSaved({})
+      }
       await refreshLanguages()
+      if (to !== code.value) return
     }
     notice.value = t('common.saved')
   } catch (e) {
