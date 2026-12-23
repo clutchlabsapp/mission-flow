@@ -69,24 +69,20 @@ func MeasureStorage(ctx context.Context, d *db.DB) (Storage, error) {
 			JOIN pg_namespace n ON n.oid = c.relnamespace
 			WHERE c.relkind = 'r' AND n.nspname = current_schema()`
 	}
-	rows, err := d.Read.QueryContext(ctx, query)
-	if err != nil {
-		return s, err
-	}
-	defer rows.Close()
 	sizes := map[string]int64{}
-	for rows.Next() {
+	err := db.Each(ctx, d.Read, func(scan db.Scan) error {
 		var name string
 		var bytes int64
-		if err := rows.Scan(&name, &bytes); err != nil {
-			return s, err
+		if err := scan(&name, &bytes); err != nil {
+			return err
 		}
 		if strings.HasPrefix(name, searchTable) {
 			name = searchTable
 		}
 		sizes[name] += bytes
-	}
-	if err := rows.Err(); err != nil {
+		return nil
+	}, query)
+	if err != nil {
 		return s, err
 	}
 	for name, bytes := range sizes {
@@ -126,25 +122,18 @@ func MeasureTypes(ctx context.Context, d *db.DB) ([]TypeSize, error) {
 	if d.Flavor == db.Postgres {
 		size = `pg_column_size(data)`
 	}
-	rows, err := d.Read.QueryContext(ctx, `SELECT object_api_name, COUNT(*), COALESCE(SUM(`+size+`), 0)
+	byType := map[string]*TypeSize{}
+	err := db.Each(ctx, d.Read, func(scan db.Scan) error {
+		t := &TypeSize{}
+		err := scan(&t.Object, &t.Records, &t.DataBytes)
+		byType[t.Object] = t
+		return err
+	}, `SELECT object_api_name, COUNT(*), COALESCE(SUM(`+size+`), 0)
 		FROM records WHERE deleted_at IS NULL GROUP BY object_api_name`)
 	if err != nil {
 		return nil, err
 	}
-	byType := map[string]*TypeSize{}
-	for rows.Next() {
-		t := &TypeSize{}
-		if err := rows.Scan(&t.Object, &t.Records, &t.DataBytes); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		byType[t.Object] = t
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	rows, err = d.Read.QueryContext(ctx, `SELECT first.object_api_name, SUM(f.size) FROM (
+	fileBytes, err := db.Pairs[string, int64](ctx, d.Read, `SELECT first.object_api_name, SUM(f.size) FROM (
 			SELECT file_id, object_api_name,
 				ROW_NUMBER() OVER (PARTITION BY file_id ORDER BY created_at, id) AS n
 			FROM file_links WHERE record_id IS NOT NULL
@@ -153,20 +142,11 @@ func MeasureTypes(ctx context.Context, d *db.DB) ([]TypeSize, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var object string
-		var bytes int64
-		if err := rows.Scan(&object, &bytes); err != nil {
-			return nil, err
-		}
+	for object, bytes := range fileBytes {
 		if byType[object] == nil {
 			byType[object] = &TypeSize{Object: object}
 		}
 		byType[object].FileBytes = bytes
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
 	}
 	out := make([]TypeSize, 0, len(byType))
 	for _, t := range byType {
