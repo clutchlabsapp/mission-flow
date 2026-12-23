@@ -172,6 +172,41 @@ those made while it was off.
 While a plugin is off you can still save keys under its **Connections** and
 choose who may open its screens, so it's ready the moment you turn it on.
 
+## Letting a plugin delete records
+
+Some plugins ask to delete records, such as one that merges duplicates. A red
+box above the **Install** button says so, and lists your objects. Nothing is
+selected at first.
+
+![A plugin about to be installed, with a red box that says it can delete records, Person selected, and a button that says Install and allow deleting](../images/plugin-delete.png)
+
+1. Select each object the plugin may delete records in.
+2. Click **Install and allow deleting**. If you selected nothing, the button
+   says **Install**, and the plugin can delete only the records in its own
+   objects.
+
+In the objects you select, the plugin can read, change, and delete any record,
+without asking you first. These limits always hold:
+
+- Deleted records go to the [recycle bin](recycle-bin.md), under the plugin's
+  name. A plugin can't delete a record for good.
+- Your objects' delete rules apply. If a lookup stops a person with donations
+  from being deleted, it stops the plugin too. If a lookup deletes linked
+  records along with the person, those go to the recycle bin as well, even in
+  objects you didn't select.
+- On a plugin's screen, people can delete only what they could delete
+  themselves.
+
+To change the list later, click **Deleting** on the plugin's row in
+**Setup › Plugins**, select or deselect objects, and click **Save**. That's also
+where you add a custom object you've just made. The change takes effect right
+away. If you run several copies of the MissionFlow server, the others follow
+within 10 seconds.
+
+Your choices stay when you update the plugin. They end when you remove it. If an
+update asks to delete records for the first time, you see the same red box, and
+the button says **Update and allow deleting**.
+
 ## Turning on a plugin's endpoints
 
 An endpoint is a web address that another system can call to get an answer from
@@ -232,7 +267,8 @@ A plugin's code runs inside MissionFlow, in a locked box:
 | Permission | What it lets the plugin do |
 | --- | --- |
 | `records.read:person` | Read People records (any object's API name can follow the colon) |
-| `records.write:person` | Read, create, and change People records. It can never delete them |
+| `records.write:person` | Read, create, and change People records. It can't delete them |
+| `records.delete` | Read, change, and delete records in the objects you select, and no others. See [Letting a plugin delete records](#letting-a-plugin-delete-records) |
 | `email.send` | Send email from your [email accounts](email.md) |
 | `http:api.example.com` | Make web requests to that one address, over https. It can never reach addresses inside your own network |
 
@@ -358,6 +394,12 @@ names the file it starts from and when it runs:
 | `events` | Objects whose changes go to the exported `onEvent` function, a few seconds after they happen |
 | `schedules` | Functions under the exported `schedules` that run every `hour` or every `day` |
 
+To delete records outside the plugin's own objects, ask for `records.delete`. It
+names no object, because the administrator selects them, and may select none or
+change them at any time. So call `records.deletable()` to see what you can use.
+A MissionFlow older than this permission refuses the plugin, so set
+`minMissionFlowVersion` too.
+
 Each object in `beforeSave` must be the plugin's own, or have a
 `records.write` permission. Each in `events` must be its own, or have
 `records.read` or `records.write`.
@@ -404,7 +446,7 @@ It returns `{ changes: {...} }` to change values, `{ errors: [{ field, message }
 to stop the save with a message on a field, or nothing. Throwing a
 `ValidationError` does the same as returning errors. MissionFlow checks
 changes like anything a person types. While a save is under way, the code may
-read records but not create, change, email, or reach the web. Do that in
+read records but not create, change, delete, email, or reach the web. Do that in
 `onEvent`.
 
 **`onEvent(event)`** receives one change, as the
@@ -426,6 +468,8 @@ The kit gives the code these, each one only if its permissions allow:
 | `records.get(object, id)` | One record |
 | `records.create(object, data)` | Creates a record and returns it |
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
+| `records.delete(object, id)` | Moves the record to the recycle bin, with any linked records its delete rules take along. It works in the plugin's own objects, and in those an administrator selected |
+| `records.deletable()` | The API names of the objects an administrator selected. On a screen, only those the viewer may delete in too |
 | `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record |
 | `http.fetch(url, { method, headers, body, connection })` | Makes a web request to an allowed host, or with `connection`, to that connection's hosts with its keys (see [Connections](#connections)). Returns `{ status, ok, headers, body, json() }` |
 | `connections.get(id)` | Whether a connection is set up: `{ ready, settings, accountId, accountName }`, without its keys |

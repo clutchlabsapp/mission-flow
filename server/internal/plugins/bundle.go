@@ -28,6 +28,8 @@ export const records = Object.freeze({
   get: (object, id) => call("records.get", object, id),
   create: (object, data) => call("records.create", object, data),
   update: (object, id, data) => call("records.update", object, id, data),
+  delete: (object, id) => call("records.delete", object, id),
+  deletable: () => call("records.deletable"),
 });
 export const email = Object.freeze({
   send: (message) => call("email.send", message),

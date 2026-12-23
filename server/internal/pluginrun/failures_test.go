@@ -42,7 +42,7 @@ export const endpoints = { good: () => ({ body: "ok" }), odd: () => ({ nope: 1 }
 func everything(t *testing.T) (*fixture, *plugins.Loaded) {
 	t.Helper()
 	f := setupWith(t, plugins.Manifest{Format: 1, ID: "all", Name: "All", Version: "1.0.0",
-		Permissions: []string{"records.write:person", "email.send", "http:example.com"},
+		Permissions: []string{"records.write:person", "records.delete", "email.send", "http:example.com"},
 		Logic:       &plugins.Logic{Entry: "logic/index.ts", BeforeSave: []string{"person"}, Events: []string{"person"}},
 		Screens:     []plugins.Screen{{ID: "team", Title: "Team", Audience: plugins.AudienceEveryone}, {ID: "admin", Title: "Admin"}},
 		Endpoints:   []plugins.Endpoint{{ID: "good", Title: "Good"}, {ID: "odd", Title: "Odd"}},
@@ -80,6 +80,19 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	spare, err := f.admin.Create(ctx, f.person, meta.Data{"firstName": "Spare"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (plugins.Installer{DB: f.d}).SetDeletable(ctx, "all", []string{"person"}); err != nil {
+		t.Fatal(err)
+	}
+	f.runner.Reset()
+	if active, err := f.runner.Active(ctx); err != nil {
+		t.Fatal(err)
+	} else {
+		l = active[0]
+	}
 	if err := f.runner.setState(ctx, "all", sharedPrefix+"k", json.RawMessage(`1`), "", 0); err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +102,7 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 		"records.get":     list("person", person.ID),
 		"records.create":  list("person", map[string]any{"firstName": "Bo"}),
 		"records.update":  list("person", person.ID, map[string]any{"firstName": "Bo"}),
+		"records.delete":  list("person", spare.ID),
 		"store.get":       list("k"),
 		"store.getShared": list("k"),
 		"store.set":       list("new", 1),
@@ -101,6 +115,9 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 	narrow := f.runner.connectionHosts(l, "pay")
 	snapshot := dbtest.Take(t, f.d)
 	for name := range hosts {
+		if name == "records.deletable" {
+			continue // takes nothing and reads only what is loaded
+		}
 		if _, tested := good[name]; !tested {
 			t.Errorf("%s is not tested", name)
 		}
@@ -129,6 +146,7 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 		"finding a secret":       {"records.find", list("secret")},
 		"reading a secret":       {"records.get", list("secret", person.ID)},
 		"making a secret":        {"records.create", list("secret", map[string]any{})},
+		"deleting a secret":      {"records.delete", list("secret", person.ID)},
 		"changing a secret":      {"records.update", list("secret", person.ID, map[string]any{})},
 		"mail about a secret":    {"email.send", list(map[string]any{"to": "x@example.org", "subject": "Hi", "body": "Hello", "object": "secret", "recordId": person.ID})},
 		"mail about nothing":     {"email.send", list(map[string]any{"to": "x@example.org", "subject": "Hi", "body": "Hello", "object": "person", "recordId": adminID})},

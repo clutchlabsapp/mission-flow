@@ -101,6 +101,15 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 			}
 			return service.Get(ctx, schema, id)
 		},
+		"records.deletable": func(context.Context, json.RawMessage) (any, error) {
+			names := []string{}
+			for _, object := range l.Deletable {
+				if caller.Object(object).Delete {
+					names = append(names, object)
+				}
+			}
+			return names, nil
+		},
 		"store.get": func(ctx context.Context, raw json.RawMessage) (any, error) {
 			return r.getState(ctx, l, ownKeys, raw)
 		},
@@ -134,6 +143,17 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 			return nil, err
 		}
 		return service.Update(ctx, schema, id, data, nil)
+	}
+	h["records.delete"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
+		var object, id string
+		if err := args(raw, &object, &id); err != nil {
+			return nil, err
+		}
+		schema, err := r.schema(ctx, caller, object)
+		if err != nil {
+			return nil, err
+		}
+		return nil, service.Delete(ctx, schema, id)
 	}
 	h["store.set"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
 		var key string

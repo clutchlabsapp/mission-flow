@@ -30,6 +30,8 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/plugins/{id}/logs", a.pluginLogs)
 	router.Handle("GET /api/admin/plugins/{id}/screens", a.pluginScreenAccess)
 	router.Handle("PUT /api/admin/plugins/{id}/screens/{screen}", a.setPluginScreenAccess)
+	router.Handle("GET /api/admin/plugins/{id}/deletable", a.pluginDeletable)
+	router.Handle("PUT /api/admin/plugins/{id}/deletable", a.setPluginDeletable)
 	router.Handle("GET /api/plugin-screens", a.pluginScreens)
 	router.Handle("POST /api/plugin-screens/{plugin}/{screen}", a.drawPluginScreen)
 }
@@ -140,6 +142,44 @@ func (a *App) setPluginScreenAccess(r *http.Request) (any, error) {
 	return screenAccess{Screen: plugins.Screen{ID: screenID}, Profiles: input.Profiles}, nil
 }
 
+// pluginDeletable lists the objects a plugin that asks to delete records
+// could, and which of them it may.
+func (a *App) pluginDeletable(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
+		return nil, err
+	}
+	p, err := a.pluginInstaller().Find(r.Context(), r.PathValue("id"))
+	if err != nil {
+		return nil, err
+	}
+	if p == nil || !p.IsActive || !p.Manifest.AsksToDelete() {
+		return []plugins.DeletableObject{}, nil
+	}
+	return a.pluginInstaller().Deletable(r.Context(), p.Manifest)
+}
+
+// setPluginDeletable changes which objects a plugin may delete records in.
+func (a *App) setPluginDeletable(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
+		return nil, err
+	}
+	var input struct {
+		Objects []string `json:"objects"`
+	}
+	if err := api.DecodeRequired(r, &input, "objects"); err != nil {
+		return nil, err
+	}
+	pluginID := r.PathValue("id")
+	list, err := a.pluginInstaller().SetDeletable(r.Context(), pluginID, input.Objects)
+	a.Plugins.Reset()
+	if err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditPluginDeletable, AuditOptions{Target: "plugin", TargetID: pluginID,
+		Detail: map[string]any{"objects": input.Objects}})
+	return list, nil
+}
+
 // pluginLogs are what an installed plugin's code logged, and its failures,
 // newest first.
 func (a *App) pluginLogs(r *http.Request) (any, error) {
@@ -170,6 +210,8 @@ type pluginRequest struct {
 	// Commit is the one the administrator was shown, when installing, or
 	// the one the catalog lists, when checking a plugin picked from it.
 	Commit string `json:"commit"`
+	// DeleteIn are the objects a plugin that asks to delete records may.
+	DeleteIn []string `json:"deleteIn"`
 }
 
 func (a *App) adminPlugins(r *http.Request) (any, error) {
@@ -235,6 +277,9 @@ type pluginPreview struct {
 	// Limits are the network limits the plugin runs under, shown beside
 	// its permissions.
 	Limits pluginLimits `json:"limits"`
+	// Deletable are the objects to choose from when the release newly asks
+	// to delete records; null when it does not.
+	Deletable []plugins.DeletableObject `json:"deletable"`
 }
 
 // pluginLimits are fixed for every plugin: it reaches only public
@@ -286,11 +331,18 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 	if req.Commit != "" && release.Commit != req.Commit {
 		return nil, movedRelease(req.Tag)
 	}
+	var deletable []plugins.DeletableObject
+	if plan.AsksToDelete {
+		if deletable, err = a.pluginInstaller().Deletable(r.Context(), release.Manifest); err != nil {
+			return nil, err
+		}
+	}
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
 		Objects: plan.Objects, Reinstall: plan.Reinstall, Update: plan.Update, From: plan.From,
 		Changes: plan.Changes, Problems: problems, Sources: release.Code.Sources,
 		Limits: pluginLimits{PublicAddressesOnly: true, DownloadMB: plugins.MaxDownload >> 20,
-			WebResponseMB: pluginrun.MaxResponse >> 20}}, nil
+			WebResponseMB: pluginrun.MaxResponse >> 20},
+		Deletable: deletable}, nil
 }
 
 func (a *App) installPlugin(r *http.Request) (any, error) {
@@ -309,6 +361,7 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 	// A plugin an administrator installs from its repository starts on; an
 	// update leaves it as it was.
 	plan.Enabled = plan.Enabled || !plan.Update
+	plan.DeleteIn = req.DeleteIn
 	installed, err := a.pluginInstaller().Install(r.Context(), plan, &caller.UserID)
 	a.Plugins.Reset()
 	if err != nil {
@@ -316,6 +369,9 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 	}
 	action, detail := store.AuditPluginInstalled, map[string]any{"name": installed.Name, "repository": installed.RepositoryURL,
 		"tag": installed.Tag, "permissions": installed.Manifest.Permissions, "commit": installed.Commit, "objects": installed.Objects}
+	if plan.AsksToDelete {
+		detail["deleteIn"] = req.DeleteIn
+	}
 	if plan.Update {
 		action, detail["from"] = store.AuditPluginUpdated, plan.From
 	}

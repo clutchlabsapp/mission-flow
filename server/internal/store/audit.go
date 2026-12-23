@@ -99,6 +99,9 @@ const (
 	AuditPluginTurnedOff = "plugin.turned_off"
 	// AuditPluginScreenAccess is a change to who may open a plugin's screen.
 	AuditPluginScreenAccess = "plugin.screen_access"
+	// AuditPluginDeletable is a change to the objects a plugin may delete
+	// records in.
+	AuditPluginDeletable = "plugin.deletable"
 	// AuditPluginEndpointOn and Off are one of a plugin's web addresses
 	// opened to callers or closed.
 	AuditPluginEndpointOn  = "plugin.endpoint_on"

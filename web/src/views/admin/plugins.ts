@@ -29,6 +29,11 @@ export interface Logic {
   schedules?: { name: string; every: 'hour' | 'day' }[]
 }
 
+/** The permission to delete records, in objects an administrator selects. */
+export const DELETE_PERMISSION = 'records.delete'
+
+export interface DeletableObject { apiName: string; label: string; selected: boolean }
+
 export interface PlannedObject { apiName: string; label: string; fieldCount: number; restored: boolean }
 
 export interface Preview {
@@ -44,6 +49,8 @@ export interface Preview {
   changes: Change[]
   problems: Problem[]
   sources?: Record<string, string>
+  /** The objects to select from when it newly asks to delete records. */
+  deletable: DeletableObject[] | null
   limits: { publicAddressesOnly: boolean; downloadMB: number; webResponseMB: number }
 }
 
@@ -54,6 +61,7 @@ export function describe(permission: string, limits?: Preview['limits']): string
   switch (action) {
     case 'records.read': return t('plugins.readRecords', { target })
     case 'records.write': return t('plugins.readCreateAndChange', { target })
+    case DELETE_PERMISSION: return t('pluginDelete.deleteRecordsIn')
     case 'email.send': return t('plugins.sendEmailFromYour')
     case 'http':
       return limits

@@ -1,13 +1,29 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import PluginDeletable from './PluginDeletable.vue'
 import PluginProblems from './PluginProblems.vue'
-import { changeText, describe, moments, rewrites, type Preview } from './plugins'
+import { changeText, DELETE_PERMISSION, describe, moments, rewrites, type Preview } from './plugins'
 
 // What installing a release would add, or updating to it would change, for
 // an administrator to approve.
-defineProps<{ preview: Preview; busy: boolean }>()
-const emit = defineEmits<{ install: []; cancel: []; solved: [notice: string] }>()
+const props = defineProps<{ preview: Preview; busy: boolean }>()
+const emit = defineEmits<{ install: [deleteIn: string[]]; cancel: []; solved: [notice: string] }>()
+
+// The objects it may delete records in: none until someone selects them.
+const deleteIn = ref<string[]>([])
+watch(() => props.preview, () => { deleteIn.value = [] })
+
+// The rest of what it asks for; deleting has a warning of its own.
+const permissions = computed(() => (props.preview.manifest.permissions ?? []).filter((p) => p !== DELETE_PERMISSION))
+
+const action = computed(() => {
+  const deletes = deleteIn.value.length > 0
+  if (props.preview.update) return deletes ? t('pluginDelete.updateAndAllow') : t('common.updateTo', { version: props.preview.tag })
+  if (deletes) return t('pluginDelete.installAndAllow')
+  return props.preview.reinstall ? t('plugins.installAgain') : t('plugins.install')
+})
 
 const short = (commit: string) => commit.slice(0, 7)
 const label = (url: string) => url.replace(/^https:\/\//, '')
@@ -63,10 +79,10 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
       {{ t('plugins.theCodeRunsIn') }}
     </p>
   </template>
-  <div v-if="preview.manifest.permissions?.length && !preview.update">
+  <div v-if="permissions.length && !preview.update">
     <div class="section-title">{{ t('plugins.itAsksTo') }}</div>
     <ul class="plain-list">
-      <li v-for="p in preview.manifest.permissions" :key="p">{{ describe(p, preview.limits) }} <code class="muted small">{{ p }}</code></li>
+      <li v-for="p in permissions" :key="p">{{ describe(p, preview.limits) }} <code class="muted small">{{ p }}</code></li>
     </ul>
   </div>
   <details v-if="preview.sources && Object.keys(preview.sources).length" class="sources">
@@ -76,9 +92,10 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
       <pre class="code">{{ text }}</pre>
     </div>
   </details>
+  <PluginDeletable v-if="preview.deletable" v-model="deleteIn" :objects="preview.deletable" :disabled="busy" />
   <div class="btn-row">
-    <button class="btn btn-primary" :disabled="busy || preview.problems.length > 0" @click="emit('install')">
-      {{ preview.update ? t('common.updateTo', { version: preview.tag }) : preview.reinstall ? t('plugins.installAgain') : t('plugins.install') }}
+    <button class="btn" :class="deleteIn.length ? 'btn-danger' : 'btn-primary'" :disabled="busy || preview.problems.length > 0" @click="emit('install', deleteIn)">
+      {{ action }}
     </button>
     <button class="btn btn-outline-secondary" @click="emit('cancel')">{{ t('common.cancel') }}</button>
   </div>

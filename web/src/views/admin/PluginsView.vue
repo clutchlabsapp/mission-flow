@@ -4,10 +4,11 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import PluginConnections from './PluginConnections.vue'
 import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
+import PluginDeletable from './PluginDeletable.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
 import PluginPreview from './PluginPreview.vue'
 import PluginProblems from './PluginProblems.vue'
-import { moments, type Manifest, type Preview, type Screen, type Update } from './plugins'
+import { DELETE_PERMISSION, moments, type DeletableObject, type Manifest, type Preview, type Screen, type Update } from './plugins'
 import { docs } from '../../help'
 import { can, refreshObjects } from '../../session'
 import T from '../../components/T.vue'
@@ -122,9 +123,9 @@ async function pick(entry: CatalogEntry) {
   await check(entry.commit)
 }
 
-async function install(p: Preview) {
+async function install(p: Preview, deleteIn: string[]) {
   const installed = await step(() =>
-    api.post<Installed>('/admin/plugins/install', { repository: p.repository, tag: p.tag, commit: p.commit, token: token.value }))
+    api.post<Installed>('/admin/plugins/install', { repository: p.repository, tag: p.tag, commit: p.commit, token: token.value, deleteIn }))
   if (!installed) return
   reset()
   updating.value = null
@@ -185,11 +186,14 @@ function installAgain(p: Installed) {
   findReleases()
 }
 
-// An installed plugin's code, log, screens, endpoints or connections, opened below its row.
-type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'connections'
+// An installed plugin's code, log, screens, endpoints, connections or
+// deleting, opened below its row.
+type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'connections' | 'deleting'
 const opened = ref<{ id: string; kind: Panel } | null>(null)
 const openedSources = ref<Record<string, string>>({})
 const openedLogs = ref<LogLine[]>([])
+const deletable = ref<DeletableObject[]>([])
+const deleteIn = ref<string[]>([])
 const openedScreens = ref<ScreenAccess[]>([])
 const profiles = ref<Profile[]>([])
 
@@ -204,6 +208,7 @@ async function open(p: Installed, kind: Panel) {
   }
   const loaded = await step(async () => {
     if (kind === 'code') openedSources.value = await api.get<Record<string, string>>(`/admin/plugins/${p.pluginId}/sources`)
+    else if (kind === 'deleting') showDeletable(await api.get<DeletableObject[]>(`/admin/plugins/${p.pluginId}/deletable`))
     else if (kind === 'log') openedLogs.value = await api.get<LogLine[]>(`/admin/plugins/${p.pluginId}/logs`)
     else {
       const [screens, all] = await Promise.all([
@@ -216,6 +221,18 @@ async function open(p: Installed, kind: Panel) {
     return true
   })
   if (loaded) opened.value = { id: p.id, kind }
+}
+
+function showDeletable(list: DeletableObject[]) {
+  deletable.value = list
+  deleteIn.value = list.filter((o) => o.selected).map((o) => o.apiName)
+}
+
+async function saveDeletable(p: Installed) {
+  const list = await step(() => api.put<DeletableObject[]>(`/admin/plugins/${p.pluginId}/deletable`, { objects: deleteIn.value }))
+  if (!list) return
+  showDeletable(list)
+  notice.value = t('pluginDelete.savedWhat', { name: p.name })
 }
 
 // A screen for everyone can be narrowed to chosen profiles; none chosen
@@ -289,6 +306,7 @@ onMounted(load)
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">{{ t('plugins.screens') }}</button>
                   <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">{{ t('plugins.endpoints') }}</button>
                   <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">{{ t('plugins.connections') }}</button>
+                  <button v-if="p.isActive && p.manifest.permissions?.includes(DELETE_PERMISSION)" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'deleting')">{{ t('pluginDelete.deleting') }}</button>
                 </template>
                 <template v-if="!can('plugins')" />
                 <template v-else-if="p.isActive">
@@ -318,7 +336,7 @@ onMounted(load)
             </td>
           </tr>
           <tr v-if="updating && updating.manifest.id === p.pluginId">
-            <td colspan="6"><PluginPreview class="opened" :preview="updating" :busy="busy" @install="install(updating!)" @cancel="updating = null" @solved="solved" /></td>
+            <td colspan="6"><PluginPreview class="opened" :preview="updating" :busy="busy" @install="(deleteIn) => install(updating!, deleteIn)" @cancel="updating = null" @solved="solved" /></td>
           </tr>
           <tr v-if="opened?.id === p.id">
             <td colspan="6">
@@ -334,6 +352,12 @@ onMounted(load)
               </div>
               <div v-else-if="opened.kind === 'endpoints'" class="opened">
                 <PluginEndpoints :plugin-id="p.pluginId" />
+              </div>
+              <div v-else-if="opened.kind === 'deleting'" class="opened">
+                <PluginDeletable v-model="deleteIn" :objects="deletable" :disabled="busy || !can('plugins')" />
+                <div v-if="can('plugins')" class="btn-row">
+                  <button class="btn btn-primary" :disabled="busy" @click="saveDeletable(p)">{{ t('common.save') }}</button>
+                </div>
               </div>
               <div v-else-if="opened.kind === 'screens'" class="opened screens">
                 <div v-for="s in openedScreens" :key="s.id">
@@ -437,7 +461,7 @@ onMounted(load)
       </template>
     </div>
 
-    <PluginPreview v-if="preview" class="preview" :preview="preview" :busy="busy" @install="install(preview)" @cancel="reset" @solved="solved" />
+    <PluginPreview v-if="preview" class="preview" :preview="preview" :busy="busy" @install="(deleteIn) => install(preview!, deleteIn)" @cancel="reset" @solved="solved" />
   </div></div>
 </template>
 
