@@ -180,9 +180,15 @@ function classDefs() {
 /** A key showing each kind of step, for the top of the file. */
 function renderKey() {
   const items = [...TYPES, CHECK].map((t, i) => `K${i}${t.open}"${esc(`${t.name}<br><i>${t.example}</i>`)}"${t.close}:::${t.kind}`);
+  const allItems = [...items.map(i => i.split(/[^\w]/)[0]), 'K_loop', 'K_if'];
+  let connections = []
+  while(allItems.length > 3) {
+    connections.push( allItems.splice(0,3).join(' ~~~ '));
+  }
+  connections.push(allItems.join(' ~~~ '));
   return ['```mermaid', '%%{init: {"theme": "default"}}%%', 'flowchart LR', ...classDefs(), ...items,
     `K_loop["↻ a loop: for every ..."]`, `K_if["If ... (a choice)"]`,
-    [...items.map(i => i.split(/[^\w]/)[0]), 'K_loop', 'K_if'].join(' ~~~ '),
+    ...connections,
     `style K_loop ${STYLE.loop}`, `style K_if ${STYLE.branch}`, '```'].join('\n');
 }
 
