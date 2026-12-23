@@ -133,6 +133,7 @@ headings is **Summarize by**, never "Group by".
 | [Administrator guide](docs/admin/README.md) | Objects, fields, validation rules, layouts, permissions, history |
 | [Integrations](docs/integrations/README.md) | The event feed, API tokens, connecting Windmill, n8n or Power Automate |
 | [Architecture](docs/development/architecture.md) | How the metadata engine works inside |
+| [Reading the code](docs/development/reading-the-code.md) | A map of the code for developers |
 
 Start at the [documentation index](docs/README.md).
 

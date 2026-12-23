@@ -28,6 +28,9 @@ you upgrade.
   forms and a lookup's default value in Setup. Emptying a lookup's box now
   clears it.
 - Links in lists on help pages are underlined, like those in paragraphs.
+- About 200 more messages from the server, such as why a form or a plugin was
+  refused, can now be translated in Setup › Languages. Spanish, French and
+  Chinese don't have words for them yet.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in
