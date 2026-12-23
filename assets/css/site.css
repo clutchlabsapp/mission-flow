@@ -172,7 +172,9 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
   .hero-more { order: 1; }
   .hero-more h3 { margin-top: 0; }
   .stage { height: 380px; }
-  .big { height: 360px; }
+  /* The picture goes between the tabs and the steps that change it. */
+  .panel { gap: 20px; }
+  .big { height: 360px; order: -1; }
   .cards { grid-template-columns: 1fr; }
   .doc-side { display: none; }
   .doc-menu { display: block; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 15px; }
