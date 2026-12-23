@@ -37,7 +37,7 @@ You won't need a programmer or a database expert. You can run it for free, for a
 - Use the app in English, Spanish, French, or Chinese, or add another language
 - Secure your data with two-step sign-ins, encrypted fields, and a full history of changes
 - Integrate with automation platforms like Windmill.dev, Power Automate, and Zapier
-- [And much more](#tour)
+- [And much more](#features)
 
 [Get started](/get-started/) [See the screens](#tour)
 
@@ -96,7 +96,7 @@ MissionFlow gives each audience what it needs without being overwhelming
   Emails written from a person's page are saved there, so whoever helps them next can see what was said.
   ![The emails saved on a person's page](/docs/images/record-emails.png)
 
-## Built-in Features
+## Built-in Features {#features}
 
 [Read the administrator guide](/docs/admin/)
 
