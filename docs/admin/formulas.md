@@ -51,7 +51,7 @@ blocks the save with a message saying it couldn't be worked out.
 | `<` `<=` `>` `>=` | Less than, at most, more than, at least | `amount >= 100` | yes from 100 up |
 | `AND` or `&&` | Both | `amount > 0 AND stage = "Paid"` | yes when both are |
 | `OR` or `\|\|` | Either | `ISBLANK(email) OR doNotContact` | yes when either is |
-| `NOT` or `!` | The opposite | `NOT doNotContact` | yes when the box is unticked |
+| `NOT` or `!` | The opposite | `NOT doNotContact` | yes when the box isn't selected |
 
 **Order.** `*` and `/` go first, then `+`, `-`, and `&`, then comparisons, then
 `NOT`, `AND`, and `OR`, in that order. Use brackets when in doubt:
@@ -96,7 +96,7 @@ In the examples, *When* gives the field values the example assumes.
 | --- | --- | --- |
 | `IF(amount > 100, "Large", "Small")` | *amount* is 500 | Large |
 | `IF(amount > 100, "Large", "Small")` | *amount* is 20 | Small |
-| `IF(member, 0, 25)` | *member* is ticked | 0 |
+| `IF(member, 0, 25)` | *member* is selected | 0 |
 | `IF(ISBLANK(endDate), "Ongoing", "Ended")` | *endDate* is blank | Ongoing |
 
 IFs can sit inside each other:
@@ -127,7 +127,7 @@ and means the same as writing `AND` between them.
 
 | Formula | When | Gives |
 | --- | --- | --- |
-| `NOT(doNotContact)` | *doNotContact* is unticked | yes |
+| `NOT(doNotContact)` | *doNotContact* isn't selected | yes |
 | `NOT(ISBLANK(email))` | *email* is a@b.org | yes |
 
 ### Blanks
@@ -160,7 +160,7 @@ spreadsheets.
 | Formula | When | Gives |
 | --- | --- | --- |
 | `NOTBLANK(email)` | *email* is a@b.org | yes |
-| `NOTBLANK(email) AND doNotContact` | *email* is a@b.org, *doNotContact* is ticked | yes |
+| `NOTBLANK(email) AND doNotContact` | *email* is a@b.org, *doNotContact* is selected | yes |
 
 #### BLANKVALUE
 
@@ -261,7 +261,7 @@ count.
 #### INCLUDES
 
 `INCLUDES(field, "choice")` is yes when a multi-select field has *choice*
-ticked. Write the choice's stored value exactly, capitals included.
+selected. Write the choice's stored value exactly, capitals included.
 
 | Formula | When | Gives |
 | --- | --- | --- |

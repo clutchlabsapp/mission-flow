@@ -1281,7 +1281,6 @@ export const words: Words = {
   'formBuilder.theStepsAnEntry': 'Los pasos por los que pasa una entrada, como Nueva, En revisión y Lista. Una entrada nueva toma el primero. Cada paso llega al flujo de cambios, para que las integraciones puedan actuar.',
   'formBuilder.thereAreNoEmail': 'Aún no hay cuentas de correo desde las que enviar. Añade una en {link}.',
   'formBuilder.thisRows': '{apiName} de esta fila',
-  'formBuilder.tickBox': 'Casilla',
   'formBuilder.untitledForm': 'Formulario sin título',
   'formBuilder.weReceivedYourEntry': 'Hemos recibido tu entrada',
   'formBuilder.whatConditionsCallThis': 'Cómo llaman las condiciones a esta respuesta y con qué nombre se guarda. Queda fijo al guardar, para que las entradas existentes conserven sus respuestas.',

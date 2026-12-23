@@ -57,9 +57,9 @@ list the database keeps so it can find values without reading every record. At
 300,000 records, a search without one takes about 35 milliseconds, and the time
 grows in step with the number of records.
 
-Ticking **Indexed** on a field creates an index for it. Saving the object
+Selecting **Indexed** on a field creates an index for it. Saving the object
 builds the index right away, which takes a few seconds on a large object.
-Unticking it removes the index. You don't have to run anything by hand.
+Deselecting it removes the index. You don't have to run anything by hand.
 
 MissionFlow indexes three kinds of field by itself, because it looks them up
 all the time:
@@ -81,7 +81,7 @@ their values are lists rather than single values. Filtering them with
 **Search has its own index.** List-view search uses a "contains" match, which a
 normal index can't serve. So MissionFlow builds its own search index over each
 object's name field or, where the name is a formula, over its text fields. You
-don't tick anything to get it, and it keeps itself current as records change.
+don't select anything to get it, and it keeps itself current as records change.
 Terms shorter than 3 characters can't use it and fall back to a slower scan.
 
 If an index build ever fails, such as after a restore or a server stopped
@@ -106,7 +106,7 @@ See [Field history](field-history.md) for what the History list shows.
 
 ## Encrypted fields
 
-Tick **Encrypted** on a field and MissionFlow stores its values scrambled with
+Select **Encrypted** on a field and MissionFlow stores its values scrambled with
 a secret key: in the record, in its field history, and in the event feed, on
 both SQLite and Postgres. Anyone who copies the database file or reads a backup sees scrambled
 text. People using the app see the plain value as usual, under the normal
@@ -116,9 +116,9 @@ You can only encrypt text-like fields: `text`, `textarea`, `email`, `phone`,
 and `url`. Use it for things like tax ID numbers, account numbers, or private
 notes.
 
-![The field editor for Phone with Encrypted ticked, and the warning that encrypted fields cannot be searched or filtered on](../images/admin-field-encrypted.png)
+![The field editor for Phone with Encrypted selected, and the warning that encrypted fields cannot be searched or filtered on](../images/admin-field-encrypted.png)
 
-*Ticking Encrypted warns what the field gives up, and that saving encrypts the values already stored.*
+*Selecting Encrypted warns what the field gives up, and that saving encrypts the values already stored.*
 
 **What you give up.** Each value is scrambled differently, even when two values
 are the same, so the database can't compare one value with another. An
@@ -131,7 +131,7 @@ encrypted field:
 - can't be the field an import matches on.
 
 **Switching it on or off.** Saving the object converts the existing values in
-place. Ticking it encrypts every stored value of that field, and unticking it
+place. Selecting it encrypts every stored value of that field, and deselecting it
 decrypts them. You must first change any view that filters, sorts, summarizes
 by, or totals on the field. Saving tells you which ones. The conversion doesn't
 count as an edit, so records keep their *Last modified* time.
@@ -315,7 +315,7 @@ recount is the *Nightly roll-up recount* in
 After Save object, MissionFlow works the roll-up out for every existing record
 in the background. **Setup › Overview** shows its progress. If a record's
 rules refuse its new value, that record keeps its old value and the overview
-lists it. Fix the record or the rule, then press **Recalculate** in the
+lists it. Fix the record or the rule, then click **Recalculate** in the
 field's editor to recount every record.
 
 ### Limits

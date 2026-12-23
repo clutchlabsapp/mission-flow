@@ -1273,7 +1273,6 @@ export const words: Words = {
   'formBuilder.theStepsAnEntry': '条目经历的步骤，例如“新”“审核中”和“完成”。新条目采用第一个。每次变动都会进入更改流，集成可据此操作。',
   'formBuilder.thereAreNoEmail': '还没有可用于发送的电子邮件账户。请在 {link} 中添加。',
   'formBuilder.thisRows': '此行的 {apiName}',
-  'formBuilder.tickBox': '复选框',
   'formBuilder.untitledForm': '未命名表单',
   'formBuilder.weReceivedYourEntry': '我们已收到您的提交',
   'formBuilder.whatConditionsCallThis': '条件引用此答案时使用的名称，也是其存储名称。保存后不可更改，以便已有条目保留其答案。',

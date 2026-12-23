@@ -23,7 +23,7 @@ total as they type.*
 | --- | --- |
 | Name | What the form is called on the Forms list |
 | Link | The form is at `/f/` followed by this, such as `/f/volunteer`. Lowercase letters, numbers, and dashes. Changing it breaks links already shared |
-| Open | Untick to stop taking entries. The link then says the form is closed |
+| Open | Deselect to stop taking entries. The link then says the form is closed |
 | Title, Introduction | The heading and the words under it |
 | Button wording, Message after sending | Default to *Submit* and *Thank you. Your entry has been received.*, in the visitor's [language](languages.md) |
 
@@ -38,11 +38,11 @@ Each question has:
 | Setting | What it does |
 | --- | --- |
 | Question | The wording people see |
-| Kind of answer | Short answer, paragraph, email, phone, web address, number, amount of money, percent, tick box, date, date and time, pick one, pick several, repeating rows, calculated, or record lookup |
+| Kind of answer | Short answer, paragraph, email, phone, web address, number, amount of money, percent, checkbox, date, date and time, pick one, pick several, repeating rows, calculated, or record lookup |
 | Name | What the answer is stored under and what formulas call it. Made from the wording. It's fixed once saved, so entries already in keep their answers |
 | Help text | A hint beside the question |
 | Hidden | No, Yes, or Formula: keeps the question off the page. See [Hidden and required](#hidden-and-required) |
-| Required | No, Yes, or Formula: must be answered. A required tick box must be ticked, as in *I agree to the terms* |
+| Required | No, Yes, or Formula: must be answered. A required checkbox must be selected, as in *I agree to the terms* |
 | Default | None, Value, or Calculation: what the question starts with. See [Defaults](#defaults) |
 | Width, Start a new row | Where it sits on the page. See [Layout](#layout) |
 
@@ -98,19 +98,19 @@ that decides as the other answers change. Click the formula to change it.
 
 | Hidden when | Hides the question while |
 | --- | --- |
-| `NOT(hasChildren)` | The *Has children* box is not ticked |
+| `NOT(hasChildren)` | The *Has children* box is not selected |
 | `size <> 'L'` | *Size* is anything but L |
 | `total < 100` | The calculated *Total* is under 100 |
 | `COUNT(children) <= 2` | Two or fewer rows of *Children* are filled in |
 
 | Required when | Must be answered while |
 | --- | --- |
-| `wantsCall` | The *Call me* box is ticked |
+| `wantsCall` | The *Call me* box is selected |
 | `age < 18` | *Age* is under 18 |
 
 A formula on a row's field reads that row's fields and the questions people
 answer. On a *Children* row, `NOT(attending)` hides a field until that child's
-*Attending* box is ticked. A formula that can't be worked out counts as *No*.
+*Attending* box is selected. A formula that can't be worked out counts as *No*.
 
 **What a hidden question saves.** Only its default, or its calculation, never
 anything typed into it. So a hidden question with a default tags every entry,
@@ -165,7 +165,7 @@ a typed one. Don't use one to grant anything.
 
 ### Encrypted answers
 
-Text-like questions and row fields can tick **Store encrypted**, just as an
+You can select **Store encrypted** on text-like questions and row fields, just as an
 object's fields can be [encrypted](fields.md#encrypted-fields). Text-like means
 short answers, paragraphs, emails, phone numbers, and web addresses. Their
 answers are stored encrypted in the entry and in the event feed. Administrators
@@ -173,7 +173,7 @@ reading entries, and the event feed, see them as usual. Rules, calculations,
 and defaults still read the answer while someone fills in the form.
 
 The server needs `ENCRYPTION_KEY` set first. Until then the box is turned off.
-Ticking or unticking it rewrites the entries already in when you save the
+Selecting or deselecting it rewrites the entries already in when you save the
 form. [Changing the key](fields.md#changing-the-key) re-encrypts form answers
 too.
 
@@ -181,7 +181,7 @@ too.
 
 Each question takes a **width** of its row: a quarter, a third, a half, two
 thirds, three quarters, or the whole row. Questions sit side by side until a
-row is full, then wrap. Tick **Start a new row** to begin a row with a
+row is full, then wrap. Select **Start a new row** to begin a row with a
 question even if the one before has room. On a phone, every question takes
 the whole row.
 
@@ -200,10 +200,10 @@ volunteers at or the church that referred them. Choose:
 | --- | --- |
 | Records of | The object to pick from. Fixed once the form has entries |
 | Only offer records where | Rules on the record's own fields. See below. With no rules, it offers every record |
-| Show each choice as | The fields that label each choice, such as *Name* and *City*. With none ticked, it shows the record's name |
+| Show each choice as | The fields that label each choice, such as *Name* and *City*. With none selected, it shows the record's name |
 | Formulas can read | The fields of the picked record the form's formulas may read. See below |
 
-Both field lists are a box of tick boxes with a search above it, the same in
+Both field lists are a box of checkboxes with a search above it, the same in
 a question and in repeating rows.
 
 **Edit filter** opens a box of numbered rules. Each rule picks a field of the
@@ -220,7 +220,7 @@ blank.
 People type part of a name and pick from what matches, up to 25 at a time.
 The form searches once they pause typing, not on every letter.
 The form shows only records the filter lets through, and only the fields
-ticked to label them. Nothing else about the records leaves the server.
+selected to label them. Nothing else about the records leaves the server.
 Encrypted fields can't label a choice.
 
 A lookup on a **private** object, one whose
@@ -249,7 +249,7 @@ in the same row. Each row is checked on its own when the entry is sent.
 
 ### Reading the picked record
 
-Tick fields under **Formulas can read**, and the form's formulas can read
+Select fields under **Formulas can read**, and the form's formulas can read
 them by the lookup's name and the field's name: `product.price`,
 `customer.discount`. A bakery order can price each row from the product
 picked in it, and take the customer's discount off every row:
@@ -267,9 +267,9 @@ picked in it, and take the customer's discount off every row:
 - The server reads the picked records itself when the entry is sent, so the
   saved result uses their current values, whatever the page showed.
 
-The server sends the ticked fields of each choice to the page, so anyone
-filling in the form can see them. Tick only what people may see. You can't
-tick encrypted fields.
+The server sends the selected fields of each choice to the page, so anyone
+filling in the form can see them. Select only what people may see. You can't
+select encrypted fields.
 
 ## Putting a form on another site
 
@@ -317,12 +317,12 @@ for any number of forms. A page that adds a form after loading, such as a
 single-page app, calls `MissionFlow.embedForms()` to draw it.
 
 Any site can show the form, because anyone can copy the code, just as anyone
-can share its link. To stop it, untick **Open**.
+can share its link. To stop it, deselect **Open**.
 
 ## Confirmation email
 
 A form can email each person who fills it in, at the address they gave, once
-their entry is saved. Under **Confirmation email**, tick **Email a confirmation
+their entry is saved. Under **Confirmation email**, select **Email a confirmation
 to the person who fills it in**, then choose:
 
 | Setting | What it does |
@@ -377,14 +377,14 @@ blank are left out. Lookup answers show the record's name, and dates and
 amounts are written out in full.
 
 - **One entry.** Open it with **View**, then **Download PDF**.
-- **Several entries.** Tick them in the list, or tick the box in the header to
+- **Several entries.** Select them in the list, or select the box in the header to
   take the whole page, then **Download as one PDF**. Each entry starts on a new
-  page. The ticks stay as you move between pages, up to 200 entries at a time.
+  page. Your selections stay as you move between pages, up to 200 entries at a time.
 - **Save to a record.** Open an entry, choose **Save PDF to a record**, pick
   the type of record and the record, then **Save PDF**. The PDF goes into that
   record's files, and the [audit log](audit-log.md) records who saved it. You
   need to be able to edit that record.
-- **In the confirmation email.** Tick **Attach a PDF of their answers** under
+- **In the confirmation email.** Select **Attach a PDF of their answers** under
   [Confirmation email](#confirmation-email).
 
 ![An entry opened from the list, with Download PDF and Save PDF to a record below its answers](../images/form-entry-pdf.png)
@@ -444,7 +444,7 @@ scripts that send entries automatically.
 ## Deleting a form
 
 Deleting a form deletes its entries with it. To stop taking entries but keep
-them, untick **Open** instead. The [audit log](audit-log.md) records creating,
+them, deselect **Open** instead. The [audit log](audit-log.md) records creating,
 changing, and deleting forms.
 
 ---

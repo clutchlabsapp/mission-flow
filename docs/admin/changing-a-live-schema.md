@@ -19,9 +19,9 @@ protects data that already exists.
 | A field named `id`, `ownerId`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, or `objectApiName` | These are real columns on the records table | Pick another name |
 | A name field that doesn't exist, or is a multi-select | Records would have no title | Point it at a text, formula, or auto-number field |
 | A picklist with no values | Nobody could ever pick anything | Add at least one |
-| A required or unique formula field | The value isn't the user's to enter | Untick Required or Unique |
+| A required or unique formula field | The value isn't the user's to enter | Deselect Required or Unique |
 | Encrypting a field a view filters, sorts, summarizes by, or totals on | The database can't compare encrypted values, so the view would break | Change those views first. The message names them |
-| Encrypting a field that is unique, indexed, the name field, or not text-like | Those need values the database can compare | Untick that setting, or encrypt a different field. See [Encrypted fields](fields.md#encrypted-fields) |
+| Encrypting a field that is unique, indexed, the name field, or not text-like | Those need values the database can compare | Deselect that setting, or encrypt a different field. See [Encrypted fields](fields.md#encrypted-fields) |
 | Encrypting any field while the server has no `ENCRYPTION_KEY` | There's no key to encrypt with | Set the key and restart |
 
 MissionFlow allows these changes, but each has a side effect worth knowing.

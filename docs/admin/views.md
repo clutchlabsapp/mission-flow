@@ -6,7 +6,7 @@ A **view** is one saved question about one object, or about one form's
 entries: which records, which columns, in what order, and, when you summarize
 it, what the subtotals and totals are.
 
-The screen you get when you select an object in the left nav is a view. What
+The screen you get when you click an object in the left nav is a view. What
 other systems call a report is a view that summarizes. You build both in the
 same place, with the same filters, so there's nothing to learn twice.
 
@@ -117,9 +117,9 @@ column.
 You can summarize by up to two fields, such as stage, then month. **Keep the
 records on screen under each group** decides what the view looks like:
 
-- **Ticked**: headings with their totals, and the records underneath. Good for
+- **Selected**: headings with their totals, and the records underneath. Good for
   working through the records themselves.
-- **Unticked**: one row per heading and nothing else. Good for the numbers
+- **Deselected**: one row per heading and nothing else. Good for the numbers
   alone, and the shape a [dashboard](../guide/dashboards.md) chart reads.
 
 ![A view summarized by stage, one row per stage with totals](../images/view-summary.png)
@@ -173,7 +173,7 @@ default. A form with more than 50,000 entries is too big to report on.
 | --- | --- |
 | Only me | You alone |
 | Everyone | Anyone who can read the object |
-| Chosen profiles | Anyone who can read the object and carries one of the profiles you tick |
+| Chosen profiles | Anyone who can read the object and carries one of the profiles you select |
 
 Administrators can see and edit every view. Otherwise only the person who made
 a view can change or delete it. Sharing a view doesn't hand it over.

@@ -36,7 +36,7 @@ permissions to set, because administrators skip them all. It always holds every
 [admin permission type](#admin-permission-types), and none can be taken off it.
 
 It requires [two-step sign-in](#require-two-step-sign-in) from the start. Each
-administrator sets it up the first time they sign in. You can untick
+administrator sets it up the first time they sign in. You can deselect
 **Require two-step sign-in** on it, but we recommend leaving it on: an
 administrator's password opens everything.
 
@@ -46,7 +46,7 @@ about this. Set the key, and they set it up at their next sign-in.
 
 ### Admin permission types
 
-To let someone run part of Setup without making them an administrator, tick
+To let someone run part of Setup without making them an administrator, select
 **admin permission types** on their profile. A profile can hold any mix of them.
 
 | Type | Risk | What it opens |
@@ -61,7 +61,7 @@ To let someone run part of Setup without making them an administrator, tick
 | Look and navigation | Low | Home pages, sidebars, and branding |
 | Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
 
-![The admin permission types on a profile, with Forms and Look and navigation ticked](../images/admin-permission-types.png)
+![The admin permission types on a profile, with Forms and Look and navigation selected](../images/admin-permission-types.png)
 
 **They open Setup, not records.** Which records someone sees still comes from
 their profile's [permissions](permissions.md) and from
@@ -95,8 +95,8 @@ key.
 
 With [two-step sign-in](../guide/getting-started.md#two-step-sign-in), people
 type a code from an authenticator app after their password. Anyone can turn it
-on for themselves on **My account**. To make it required, open the profile, tick
-**Require two-step sign-in**, and select **Save profile**.
+on for themselves on **My account**. To make it required, open the profile, select
+**Require two-step sign-in**, and click **Save profile**.
 
 When you save:
 
@@ -106,7 +106,7 @@ When you save:
 - They can't turn it off while the profile requires it.
 
 Moving someone onto a profile that requires it works the same way. Two-step
-sign-in needs the server's `ENCRYPTION_KEY`, so the box can't be ticked until
+sign-in needs the server's `ENCRYPTION_KEY`, so the box can't be selected until
 it's [set](../install/configuration.md).
 
 The setting is per profile, except that profiles holding an

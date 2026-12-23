@@ -15,13 +15,13 @@ a team of coordinators and drivers can use the same one.
 ## Building a sidebar
 
 1. Click **New sidebar** and give it a name.
-2. Under **Who sees it**, tick the profiles that use it. Each profile has one
-   sidebar, so ticking a profile moves it here from any other. You can also
+2. Under **Who sees it**, select the profiles that use it. Each profile has one
+   sidebar, so selecting a profile moves it here from any other. You can also
    make it the default, for everyone whose profile has no sidebar of its own.
 3. Arrange the sections and links, then click **Save**.
 
 **Start from the standard sidebar** fills in the standard sections, leaving out
-anything none of the ticked profiles can open.
+anything none of the selected profiles can open.
 
 ## Arranging sections and links
 

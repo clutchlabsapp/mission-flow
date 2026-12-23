@@ -47,8 +47,8 @@ Built-in plugins can be turned off, but not removed.
 ## Browsing plugins
 
 **Browse plugins** under **Setup › Plugins** lists plugins MissionFlow's makers
-have looked at. Select **Check what it adds** on one to see everything it
-would add and do. Then select **Install**, as in step 5 below.
+have looked at. Click **Check what it adds** on one to see everything it
+would add and do. Then click **Install**, as in step 5 below.
 
 ![Browse plugins, listing two plugins with a button to check what each adds](../images/plugin-catalog.png)
 
@@ -78,12 +78,12 @@ To install a plugin that isn't on the list:
    `https` addresses work.
 2. For a private repository, add an **access token** that can read it. Mission
    Flow uses the token for this install and doesn't save it.
-3. Select **Find releases** and pick a release. A release is a tag such as
+3. Click **Find releases** and pick a release. A release is a tag such as
    `v1.2.0`. The newest is selected for you.
-4. Select **Check what it adds**. You see the plugin's name, author, the exact
+4. Click **Check what it adds**. You see the plugin's name, author, the exact
    commit (the saved version of its code), every object it would add, when its
    code runs, what it asks to do, and the code itself.
-5. Select **Install**.
+5. Click **Install**.
 
 Nothing changes until step 5. MissionFlow checks the whole release first. If
 any object is wrong, or its name is already taken, nothing is installed.
@@ -118,7 +118,7 @@ The rest is yours: add your own fields and rules, arrange the page layout,
 and choose who can see and edit the records.
 
 If you installed a plugin with an older MissionFlow, all the fields on its
-objects may be locked at first, your own included. Press **Check for updates**
+objects may be locked at first, your own included. Click **Check for updates**
 to have MissionFlow find out which came with it. If the release has changed
 since you installed it, they stay locked until you next update the plugin.
 
@@ -128,10 +128,10 @@ MissionFlow looks for new releases once a day. **Check for updates** looks now.
 A plugin with a new release says so on its row, such as **v2.0.0 is
 available**. MissionFlow never installs one by itself.
 
-1. Select **Update**. You see everything that would change: fields and objects
+1. Click **Update**. You see everything that would change: fields and objects
    added or deleted, new permissions it asks for, and new keys to enter. You
    can read its code too.
-2. Select **Update to** the new release.
+2. Click **Update to** the new release.
 
 Your records, saved keys, settings, and the fields you added are kept. Either
 the whole update happens or none of it does.
@@ -656,7 +656,7 @@ How it works:
 1. Opening the screen runs `render(null, context)`.
 2. A control with `onChange` or `onClick` names a function. When the control
    changes, the browser sends the change in the background: at once for a
-   dropdown, tick box, or date, and once typing pauses for a third of a
+   dropdown, checkbox, or date, and once typing pauses for a third of a
    second for a text box.
 3. That function gets `(state, event, context)` and returns the new
    **state**: any small JSON value the screen keeps while it's open, such
