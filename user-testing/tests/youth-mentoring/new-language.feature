@@ -1,7 +1,7 @@
 Feature: An administrator adds a language of their own
   They write one word by hand and the rest in a spreadsheet, and a
-  coordinator reads the app in it. Words typed while others are being saved
-  are not lost.
+  coordinator reads the app in it. Nothing can be typed while words
+  are being saved, so none are lost.
 
   @english-only
   Scenario: Swahili is added, translated and read
@@ -36,24 +36,15 @@ Feature: An administrator adds a language of their own
     Then the menu says "Home"
 
   @english-only
-  Scenario: Words typed during a slow save are kept
+  Scenario: Words can't be changed while they are being saved
     Given a new copy of MissionFlow just for this test
     And I am logged in as the admin
     When I open the languages
     And I add the language Swahili
     And I go to write the words for "Swahili"
-    And I enter "Watu" for "People", and mark it checked
-    And I type "Ondoa {title}" for "nav.unpin", and "Nyumbani" for "nav.page.home"
-    And I change "nav.unpin" to "Bandua {title}" and "org.object.person.labelPlural" to "Wote" while the words are being saved
-    Then "nav.unpin" still says "Bandua {title}", and "org.object.person.labelPlural" says "Wote"
-    And I'm warned that leaving would lose them
-    When I save the words
+    And I type "Ondoa {title}" for "Unpin {title}"
+    And I save the words, and nothing can be changed until they are saved
+    And I type "Bandua {title}" for "Unpin {title}"
+    And I save the words
     And I open the translations of "sw" again
-    Then "nav.unpin" still says "Bandua {title}", and "org.object.person.labelPlural" says "Wote"
-    And "nav.page.home" says "Nyumbani"
-    When I type "Ondoa {title}" for "nav.unpin", and "Nyumba" for "nav.page.home"
-    And I change "nav.unpin" to "Bandua {title}" and "nav.page.home" to "Nyumbani" while the words are being saved
-    Then "nav.unpin" still says "Bandua {title}", and "nav.page.home" says "Nyumbani"
-    When I save the words
-    And I open the translations of "sw" again
-    Then "nav.unpin" still says "Bandua {title}", and "nav.page.home" says "Nyumbani"
+    Then "Unpin {title}" is written as "Bandua {title}"

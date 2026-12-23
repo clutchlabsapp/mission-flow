@@ -7,20 +7,19 @@ const message = () => t('common.leaveWithoutSaving')
 /**
  * Asks before leaving a form with unsaved changes — by a link, the back
  * button, or closing the tab. Call `markSaved()` once the current state is
- * stored (and after loading), so it becomes the new baseline. Pass what was
- * stored when the form may have moved on while it was being saved.
+ * stored (and after loading), so it becomes the new baseline.
  */
 export function useUnsavedGuard(state: () => unknown) {
   const baseline = ref('')
   const dirty = ref(false)
 
-  function snapshot(of = state()) {
-    return JSON.stringify(of ?? null)
+  function snapshot() {
+    return JSON.stringify(state() ?? null)
   }
 
-  function markSaved(stored = state()) {
-    baseline.value = snapshot(stored)
-    dirty.value = snapshot() !== baseline.value
+  function markSaved() {
+    baseline.value = snapshot()
+    dirty.value = false
   }
 
   watch(() => snapshot(), (now) => { dirty.value = now !== baseline.value })

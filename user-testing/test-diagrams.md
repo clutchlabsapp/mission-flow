@@ -146,7 +146,7 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [The concern comes in the online report, and another specialist's match stays closed to Ana](#the-concern-comes-in-the-online-report-and-another-specialists-match-stays-closed-to-ana)
   - [An administrator adds a language of their own](#an-administrator-adds-a-language-of-their-own)
     - [Swahili is added, translated and read](#swahili-is-added-translated-and-read)
-    - [Words typed during a slow save are kept](#words-typed-during-a-slow-save-are-kept)
+    - [Words can't be changed while they are being saved](#words-cant-be-changed-while-they-are-being-saved)
   - [A password that is too long is refused, with the reason](#a-password-that-is-too-long-is-refused-with-the-reason)
     - [The administrator is told why, and exactly 72 characters works](#the-administrator-is-told-why-and-exactly-72-characters-works)
   - [An administrator turns on a plugin, and staff use its screen](#an-administrator-turns-on-a-plugin-and-staff-use-its-screen)
@@ -5798,7 +5798,7 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
-### Words typed during a slow save are kept
+### Words can't be changed while they are being saved
 
 ```mermaid
 %%{init: {"theme": "default"}}%%
@@ -5832,12 +5832,12 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_5[/"And I enter #quot;Watu#quot; for #quot;People#quot;, and mark it check…"/]:::form
-T_6["And I type #quot;Ondoa {title}#quot; for #quot;nav.unpin#quot;, and #quot;Nyumbani#quot; for #quot;nav.page.home#quot;"]:::clicks
-T_7["And I change #quot;nav.unpin#quot; to #quot;Bandua {title}#quot; and #quot;org.object.person.labelPlural#quot; to #quot;Wote#quot; while the words are being saved"]:::clicks
-T_8(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;org.object.person.labelPlural#quot; says #quot;Wote#quot;"]):::chk
-T_9(["And I'm warned that leaving would lose them"]):::chk
-T_10[["When I save the words"]]:::save
+T_5["And I type #quot;Ondoa {title}#quot; for #quot;Unpin {title}#quot;"]:::clicks
+T_6[["And I save the words, and nothing can be changed until they are saved"]]:::save
+T_7["And I type #quot;Bandua {title}#quot; for #quot;Unpin {title}#quot;"]:::clicks
+T_8[["And I save the words"]]:::save
+T_9>"And I open the translations of #quot;sw#quot; again"]:::go
+T_10(["Then #quot;Unpin {title}#quot; is written as #quot;Bandua {title}#quot;"]):::chk
 T_turn1(("↴")):::turn
 T_5 --> T_6
 T_6 --> T_7
@@ -5848,36 +5848,13 @@ T_10 --> T_turn1
 end
 subgraph T_r2[" "]
 direction LR
-T_11>"And I open the translations of #quot;sw#quot; again"]:::go
-T_12(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;org.object.person.labelPlural#quot; says #quot;Wote#quot;"]):::chk
-T_13(["And #quot;nav.page.home#quot; says #quot;Nyumbani#quot;"]):::chk
-T_14["When I type #quot;Ondoa {title}#quot; for #quot;nav.unpin#quot;, and #quot;Nyumba#quot; for #quot;nav.page.home#quot;"]:::clicks
-T_15["And I change #quot;nav.unpin#quot; to #quot;Bandua {title}#quot; and #quot;nav.page.home#quot; to #quot;Nyumbani#quot; while the words are being saved"]:::clicks
-T_16(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;nav.page.home#quot; says #quot;Nyumbani#quot;"]):::chk
-T_turn2(("↴")):::turn
-T_11 --> T_12
-T_12 --> T_13
-T_13 --> T_14
-T_14 --> T_15
-T_15 --> T_16
-T_16 --> T_turn2
-end
-subgraph T_r3[" "]
-direction LR
-T_17[["When I save the words"]]:::save
-T_18>"And I open the translations of #quot;sw#quot; again"]:::go
-T_19(["Then #quot;nav.unpin#quot; still says #quot;Bandua {title}#quot;, and #quot;nav.page.home#quot; says #quot;Nyumbani#quot;"]):::chk
 T_e((Pass)):::ends
-T_17 --> T_18
-T_18 --> T_19
-T_19 --> T_e
 end
-T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
+T_r0 ~~~ T_r1 ~~~ T_r2
 end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
-style T_r3 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```

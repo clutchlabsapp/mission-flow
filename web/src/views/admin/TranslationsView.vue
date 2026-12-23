@@ -29,6 +29,7 @@ const { markSaved, confirmLeave } = useUnsavedGuard(() => edits)
 const error = ref('')
 const notice = ref('')
 const busy = ref(false)
+const saving = ref(false)
 
 type State = 'missing' | 'unchecked' | 'outdated' | 'reviewed' | 'included'
 const SHOWING = ['work', 'missing', 'unchecked', 'outdated', 'reviewed', 'included', 'all'] as const
@@ -105,26 +106,21 @@ async function load() {
   }
 }
 
-/** Saves what has been typed. People can go on typing, or read a file in,
- *  while it is sent, so only a word that is still as it was sent counts as
- *  saved. */
+/** Saves what has been typed. Nothing on the screen can be changed until the
+ *  answer is back, as the save then clears what was typed. */
 async function save() {
   error.value = ''
-  busy.value = true
+  notice.value = ''
+  busy.value = saving.value = true
   const to = code.value
   try {
     const rows = Object.entries(edits).map(([key, one]) => ({ key, ...one, source: source.value[key] }))
     if (rows.length) {
       const saved = await api.patch<TranslationRow[]>(`/admin/translations/${to}`, { rows })
-      // They may have gone to another language meanwhile, whose words these aren't.
+      // The back button may have gone to another language, whose words these aren't.
       if (to === code.value) {
-        const typed = rows.map(({ key }) => ({ text: textOf(key), reviewed: reviewedOf(key) }))
         keep(saved)
-        rows.forEach(({ key, text, reviewed }, i) => {
-          if (typed[i].text === text && typed[i].reviewed === reviewed) delete edits[key]
-          else edits[key] = typed[i]
-        })
-        markSaved({})
+        forget()
       }
       await refreshLanguages()
       if (to !== code.value) return
@@ -133,7 +129,7 @@ async function save() {
   } catch (e) {
     error.value = (e as Error).message
   } finally {
-    busy.value = false
+    busy.value = saving.value = false
   }
 }
 
@@ -167,7 +163,10 @@ async function importFile(event: Event) {
   if (!file) return
   error.value = ''
   notice.value = ''
-  const [head = [], ...rows] = fromCsv(await file.text())
+  // No saving until the file is read, or its words would arrive mid-save.
+  busy.value = true
+  const text = await file.text().finally(() => { busy.value = false })
+  const [head = [], ...rows] = fromCsv(text)
   const column = (name: string) => head.findIndex((one) => one.trim().toLowerCase() === name.toLowerCase())
   const [atKey, atText, atChecked] = [column('Key'), column('Translation'), column('Checked')] // not words: as above
   if (atKey < 0 || atText < 0) {
@@ -212,7 +211,7 @@ onMounted(async () => {
       <div class="sub">{{ t('translations.sub') }}</div>
     </div>
     <div v-if="code" class="btn-row">
-      <button class="btn btn-outline-secondary" @click="forget">{{ t('common.undoChanges') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="saving" @click="forget">{{ t('common.undoChanges') }}</button>
       <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
@@ -224,7 +223,7 @@ onMounted(async () => {
     <router-link to="/admin/languages">{{ t('translations.none') }}</router-link>
   </div></div>
 
-  <div v-else class="card"><div class="card-body">
+  <div v-else class="card"><fieldset class="card-body" :disabled="saving" :aria-busy="saving">
     <div class="grid cols-3">
       <div class="field">
         <label for="translations-language">{{ t('common.language') }}</label>
@@ -250,7 +249,7 @@ onMounted(async () => {
 
     <div class="btn-row mb-3">
       <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="busy" @click="exportFile">{{ t('translations.export') }}</button>
-      <label class="btn btn-sm btn-outline-secondary mb-0 file-button">
+      <label class="btn btn-sm btn-outline-secondary mb-0 file-button" :class="{ disabled: saving }">
         {{ t('translations.import') }}
         <input type="file" class="visually-hidden" accept=".csv,text/csv" @change="importFile" />
       </label>
@@ -305,5 +304,5 @@ onMounted(async () => {
       <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page >= pages" @click="filter.page++">{{ t('common.next') }}</button>
     </div>
     <p class="muted mb-0">{{ t('translations.footer') }}</p>
-  </div></div>
+  </fieldset></div>
 </template>
