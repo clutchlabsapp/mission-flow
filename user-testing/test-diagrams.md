@@ -21,7 +21,9 @@ K5[["Save or delete<br><i>I save</i>"]]:::save
 K6(["Check<br><i>I see #quot;...#quot;</i>"]):::chk
 K_loop["↻ a loop: for every ..."]
 K_if["If ... (a choice)"]
-K0 ~~~ K1 ~~~ K2 ~~~ K3 ~~~ K4 ~~~ K5 ~~~ K6 ~~~ K_loop ~~~ K_if
+K0 ~~~ K1 ~~~ K2
+K3 ~~~ K4 ~~~ K5
+K6 ~~~ K_loop ~~~ K_if
 style K_loop fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 ```
