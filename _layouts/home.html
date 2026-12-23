@@ -24,9 +24,14 @@ layout: default
 {%- assign text = text | slice: 0, keep | replace: '<p><strong>', '<p class="includes"><strong>' -%}
 {%- assign buttons = last_p | remove: '</p>' | replace_first: '<a ', '<a class="btn p" ' | replace: '<a href', '<a class="btn s" href' -%}
 <div class="wrap hero">
-  <div>
-    {{ text }}
-    {{ buttons | strip }}
+  {%- comment -%} The feature list is apart from the words above it, so on a phone the pictures can go between them. {%- endcomment %}
+  {%- assign intro = text | split: '<h3' | first %}
+  <div class="hero-text">
+    <div>{{ intro }}</div>
+    <div class="hero-more">
+      {{ text | remove_first: intro }}
+      {{ buttons | strip }}
+    </div>
   </div>
   <figure class="stage">
     <div class="desk">
