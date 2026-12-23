@@ -46,14 +46,14 @@ func (p Page) Base() string { return BaseOf(p.Source, p.Slug) }
 
 const columnList = `id, slug, title, parent_id, position, body, admin_only, source, shipped_hash, updated_at, updated_by`
 
-func scan(row func(...any) error) (Page, error) {
+func scan(scan db.Scan) (Page, error) {
 	var (
 		p                  Page
 		id, parent, editor db.NullID
 		source, hash       sql.NullString
 		updated            db.NullTime
 	)
-	err := row(&id, &p.Slug, &p.Title, &parent, &p.Position, &p.Body, &p.AdminOnly, &source, &hash, &updated, &editor)
+	err := scan(&id, &p.Slug, &p.Title, &parent, &p.Position, &p.Body, &p.AdminOnly, &source, &hash, &updated, &editor)
 	p.ID, p.ParentID, p.Source, p.ShippedHash = id.ID, parent.Ptr(), source.String, hash.String
 	p.UpdatedAt, p.UpdatedBy = updated.Ptr(), editor.Ptr()
 	return p, err
@@ -61,21 +61,8 @@ func scan(row func(...any) error) (Page, error) {
 
 // All is every page, in order within its parent.
 func All(ctx context.Context, d *db.DB) ([]Page, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT `+columnList+` FROM help_pages
+	return db.List(ctx, d.Read, scan, `SELECT `+columnList+` FROM help_pages
 		WHERE deleted_at IS NULL ORDER BY position, title, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	pages := []Page{}
-	for rows.Next() {
-		p, err := scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		pages = append(pages, p)
-	}
-	return pages, rows.Err()
 }
 
 // Tree puts pages in reading order: each page, then the pages under it.
@@ -106,15 +93,8 @@ func Tree(pages []Page) []Page {
 }
 
 func one(ctx context.Context, d *db.DB, where string, arg any) (*Page, error) {
-	p, err := scan(d.Read.QueryRowContext(ctx, `SELECT `+columnList+` FROM help_pages
-		WHERE deleted_at IS NULL AND `+where, arg).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &p, nil
+	return db.One(ctx, d.Read, scan, `SELECT `+columnList+` FROM help_pages
+		WHERE deleted_at IS NULL AND `+where, arg)
 }
 
 // ByID is one page, or nil.

@@ -2,9 +2,7 @@ package forms
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -21,7 +19,7 @@ import (
 
 const columnList = `id, name, slug, definition, is_active, created_by, created_at, updated_at, access_rules`
 
-func scan(row func(...any) error) (Form, error) {
+func scan(scan db.Scan) (Form, error) {
 	var (
 		f                Form
 		id, createdBy    db.NullID
@@ -29,7 +27,7 @@ func scan(row func(...any) error) (Form, error) {
 		rules            []byte
 		created, updated db.NullTime
 	)
-	if err := row(&id, &f.Name, &f.Slug, &definition, &f.IsActive, &createdBy, &created, &updated, &rules); err != nil {
+	if err := scan(&id, &f.Name, &f.Slug, &definition, &f.IsActive, &createdBy, &created, &updated, &rules); err != nil {
 		return f, err
 	}
 	f.ID, f.CreatedBy = id.ID, createdBy.Ptr()
@@ -46,32 +44,12 @@ func scan(row func(...any) error) (Form, error) {
 }
 
 func one(ctx context.Context, d *db.DB, where string, arg any) (*Form, error) {
-	f, err := scan(d.Read.QueryRowContext(ctx, `SELECT `+columnList+` FROM forms WHERE `+where, arg).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &f, nil
+	return db.One(ctx, d.Read, scan, `SELECT `+columnList+` FROM forms WHERE `+where, arg)
 }
 
 // List is every form, by name.
 func List(ctx context.Context, d *db.DB) ([]Form, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT `+columnList+` FROM forms ORDER BY name, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Form{}
-	for rows.Next() {
-		f, err := scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, f)
-	}
-	return out, rows.Err()
+	return db.List(ctx, d.Read, scan, `SELECT `+columnList+` FROM forms ORDER BY name, id`)
 }
 
 // ByID is one form, or nil.
@@ -153,21 +131,18 @@ func Delete(ctx context.Context, d *db.DB, id string) error {
 
 // EntryCounts is how many entries each form holds, by form id.
 func EntryCounts(ctx context.Context, d *db.DB) (map[string]int, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT form_id, COUNT(*) FROM form_entries GROUP BY form_id`)
+	counts := map[string]int{}
+	err := db.Each(ctx, d.Read, func(scan db.Scan) error {
+		var id db.NullID
+		var count int
+		err := scan(&id, &count)
+		counts[id.ID] = count
+		return err
+	}, `SELECT form_id, COUNT(*) FROM form_entries GROUP BY form_id`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	counts := map[string]int{}
-	for rows.Next() {
-		var id db.NullID
-		var count int
-		if err := rows.Scan(&id, &count); err != nil {
-			return nil, err
-		}
-		counts[id.ID] = count
-	}
-	return counts, rows.Err()
+	return counts, nil
 }
 
 // Entry is one filled-in form.
@@ -183,14 +158,14 @@ type Entry struct {
 
 const entryColumns = `id, form_id, status, data, submitted_at, updated_at, updated_by`
 
-func scanEntry(row func(...any) error) (Entry, error) {
+func scanEntry(scan db.Scan) (Entry, error) {
 	var (
 		e                   Entry
 		id, formID, updater db.NullID
 		data                []byte
 		submitted, updated  db.NullTime
 	)
-	if err := row(&id, &formID, &e.Status, &data, &submitted, &updated, &updater); err != nil {
+	if err := scan(&id, &formID, &e.Status, &data, &submitted, &updated, &updater); err != nil {
 		return e, err
 	}
 	e.ID, e.FormID, e.UpdatedBy = id.ID, formID.ID, updater.Ptr()
@@ -217,21 +192,9 @@ func Entries(ctx context.Context, d *db.DB, formID string, q EntryQuery) ([]Entr
 	}
 	size := min(max(q.PageSize, 1), 500)
 	page := max(q.Page, 1)
-	rows, err := sqlq.Q("SELECT "+entryColumns+" FROM form_entries WHERE ", where,
-		" ORDER BY submitted_at DESC, id LIMIT ", sqlq.Arg(size), " OFFSET ", sqlq.Arg((page-1)*size)).Query(ctx, d.Read)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-	out := []Entry{}
-	for rows.Next() {
-		e, err := scanEntry(rows.Scan)
-		if err != nil {
-			return nil, 0, err
-		}
-		out = append(out, e)
-	}
-	return out, total, rows.Err()
+	entries, err := sqlq.List(ctx, d.Read, scanEntry, sqlq.Q("SELECT "+entryColumns+" FROM form_entries WHERE ", where,
+		" ORDER BY submitted_at DESC, id LIMIT ", sqlq.Arg(size), " OFFSET ", sqlq.Arg((page-1)*size)))
+	return entries, total, err
 }
 
 // AllEntries is every entry of a form, newest first, for a view of them;
@@ -246,21 +209,8 @@ func AllEntries(ctx context.Context, d *db.DB, formID string) ([]Entry, error) {
 		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf(
 			"This form has %d entries; a view can read at most %d. Delete old entries to report on it.", total, MaxReportEntries))
 	}
-	rows, err := sqlq.Text("SELECT "+entryColumns+" FROM form_entries WHERE form_id = ? ORDER BY submitted_at DESC, id",
-		d.ID(formID)).Query(ctx, d.Read)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := make([]Entry, 0, total)
-	for rows.Next() {
-		e, err := scanEntry(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, e)
-	}
-	return out, rows.Err()
+	return db.List(ctx, d.Read, scanEntry,
+		`SELECT `+entryColumns+` FROM form_entries WHERE form_id = $1 ORDER BY submitted_at DESC, id`, d.ID(formID))
 }
 
 // EntryByID is one of a form's entries, or nil.
@@ -268,15 +218,8 @@ func EntryByID(ctx context.Context, d *db.DB, formID, id string) (*Entry, error)
 	if _, err := uuid.Parse(id); err != nil {
 		return nil, nil
 	}
-	e, err := scanEntry(d.Read.QueryRowContext(ctx, `SELECT `+entryColumns+` FROM form_entries
-		WHERE id = $1 AND form_id = $2`, d.ID(id), d.ID(formID)).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &e, nil
+	return db.One(ctx, d.Read, scanEntry, `SELECT `+entryColumns+` FROM form_entries
+		WHERE id = $1 AND form_id = $2`, d.ID(id), d.ID(formID))
 }
 
 // Submit saves a new entry with the form's first status, and tells the

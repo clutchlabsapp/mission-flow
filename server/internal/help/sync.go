@@ -31,26 +31,21 @@ func Sync(ctx context.Context, d *db.DB, shipped []Shipped) (Synced, error) {
 	}
 	bySource := map[string]known{}
 	slugs := map[string]bool{}
-	rows, err := d.Read.QueryContext(ctx, `SELECT id, slug, title, body, source, shipped_hash, deleted_at FROM help_pages`)
-	if err != nil {
-		return done, err
-	}
-	for rows.Next() {
+	err := db.Each(ctx, d.Read, func(scan db.Scan) error {
 		var id db.NullID
 		var slug, title, body string
 		var source, hash sql.NullString
 		var deleted db.NullTime
-		if err := rows.Scan(&id, &slug, &title, &body, &source, &hash, &deleted); err != nil {
-			rows.Close()
-			return done, err
+		if err := scan(&id, &slug, &title, &body, &source, &hash, &deleted); err != nil {
+			return err
 		}
 		slugs[slug] = true
 		if source.Valid {
 			bySource[source.String] = known{id.ID, hash.String, Hash(title, body) != hash.String, deleted.Valid}
 		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		return nil
+	}, `SELECT id, slug, title, body, source, shipped_hash, deleted_at FROM help_pages`)
+	if err != nil {
 		return done, err
 	}
 	now := time.Now()

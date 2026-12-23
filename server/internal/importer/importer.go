@@ -379,19 +379,6 @@ func (im Importer) find(ctx context.Context, q sqlq.Querier, schema meta.ObjectS
 	if err != nil {
 		return nil, err
 	}
-	rows, err := sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(schema.APIName),
-		" AND deleted_at IS NULL AND ", clause, " LIMIT 2").Query(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id db.NullID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id.ID)
-	}
-	return ids, rows.Err()
+	return sqlq.List(ctx, q, db.ScanID, sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(schema.APIName),
+		" AND deleted_at IS NULL AND ", clause, " LIMIT 2"))
 }

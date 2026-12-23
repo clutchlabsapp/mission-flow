@@ -257,36 +257,21 @@ func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(ma
 		id   any
 		data []byte
 	}
-	read := func(query string, args ...any) ([]stored, error) {
-		rows, err := tx.QueryContext(ctx, query, args...)
-		if err != nil {
-			return nil, err
-		}
-		defer rows.Close()
-		var all []stored
-		for rows.Next() {
-			var s stored
-			var id db.NullID
-			var number int64
-			var data []byte
-			if query == entryRows {
-				if err := rows.Scan(&id, &data); err != nil {
-					return nil, err
-				}
-				s.id = d.ID(id.ID)
-			} else {
-				if err := rows.Scan(&number, &data); err != nil {
-					return nil, err
-				}
-				s.id = number
-			}
-			s.data = data
-			all = append(all, s)
-		}
-		return all, rows.Err()
+	// The entries' ids are uuids, and the change feed's are numbers.
+	entryRow := func(scan db.Scan) (stored, error) {
+		var id db.NullID
+		var data []byte
+		err := scan(&id, &data)
+		return stored{d.ID(id.ID), data}, err
+	}
+	eventRow := func(scan db.Scan) (stored, error) {
+		var number int64
+		var data []byte
+		err := scan(&number, &data)
+		return stored{number, data}, err
 	}
 	changed := 0
-	entries, err := read(entryRows, d.ID(formID))
+	entries, err := db.List(ctx, tx, entryRow, entryRows, d.ID(formID))
 	if err != nil {
 		return 0, err
 	}
@@ -310,7 +295,7 @@ func restore(ctx context.Context, tx *db.Tx, d *db.DB, formID string, fn func(ma
 		}
 		changed++
 	}
-	events, err := read(eventRows, EventObject)
+	events, err := db.List(ctx, tx, eventRow, eventRows, EventObject)
 	if err != nil {
 		return changed, err
 	}

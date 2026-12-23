@@ -104,21 +104,14 @@ func Calls(ctx context.Context, d *db.DB, pluginID string, limit int) ([]LogLine
 }
 
 func readLogs(ctx context.Context, d *db.DB, pluginID string, calls bool, limit int) ([]LogLine, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT id, at, hook, level, message FROM plugin_logs
+	return db.List(ctx, d.Read, scanLogLine, `SELECT id, at, hook, level, message FROM plugin_logs
 		WHERE plugin_id = $1 AND `+ofKind(calls)+` ORDER BY id DESC LIMIT $2`, pluginID, min(max(limit, 1), keepLogs))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	lines := []LogLine{}
-	for rows.Next() {
-		var line LogLine
-		var at db.NullTime
-		if err := rows.Scan(&line.ID, &at, &line.Hook, &line.Level, &line.Message); err != nil {
-			return nil, err
-		}
-		line.At = at.Time
-		lines = append(lines, line)
-	}
-	return lines, rows.Err()
+}
+
+func scanLogLine(scan db.Scan) (LogLine, error) {
+	var line LogLine
+	var at db.NullTime
+	err := scan(&line.ID, &at, &line.Hook, &line.Level, &line.Message)
+	line.At = at.Time
+	return line, err
 }
