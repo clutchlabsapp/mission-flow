@@ -221,7 +221,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
           <T k="recordComments.mentionedThisOn"><template #link><router-link :to="`/o/${comment.objectApiName}/${comment.recordId}`">{{ comment.recordLabel }}</router-link></template></T>
         </span>
         <span class="spacer"></span>
-        <button v-if="comment.canDelete" class="btn btn-outline-danger" @click="remove(comment)">{{ t('recordComments.delete') }}</button>
+        <button v-if="comment.canDelete" class="btn btn-outline-danger" @click="remove(comment)">{{ t('common.delete') }}</button>
       </div>
       <div class="comment-body">
         <template v-for="(part, index) in parts(comment.body)" :key="index">

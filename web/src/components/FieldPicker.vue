@@ -111,7 +111,7 @@ function onDrop(index: number) {
         {{ tokenLabel(value) }}
         <button type="button" :title="t('fieldPicker.moveEarlier')" :disabled="index === 0" @click="move(index, index - 1)">‹</button>
         <button type="button" :title="t('fieldPicker.moveLater')" :disabled="index === modelValue.length - 1" @click="move(index, index + 1)">›</button>
-        <button type="button" :title="t('fieldPicker.remove')" @click="remove(index)">×</button>
+        <button type="button" :title="t('common.remove')" @click="remove(index)">×</button>
       </span>
       <span v-if="!modelValue.length" class="muted">{{ t('fieldPicker.noneChosenYet') }}</span>
     </div>

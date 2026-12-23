@@ -24,7 +24,7 @@ async function load() {
   bytes.value = null
   try {
     const response = await fetch(props.src, { credentials: 'include' })
-    if (!response.ok) throw new Error(t('docxViewer.theFileCouldNot', { status: response.status }))
+    if (!response.ok) throw new Error(t('common.fileNotLoaded', { status: response.status }))
     bytes.value = await response.arrayBuffer()
   } catch (error) {
     failed.value = (error as Error).message
@@ -41,7 +41,7 @@ watch(() => props.src, load, { immediate: true })
     <p class="muted">{{ t('docxViewer.downloadItToOpen') }}</p>
   </div>
   <div v-else class="viewer-document">
-    <div v-if="loading" class="viewer-message">{{ t('docxViewer.loading', { filename: file.filename }) }}</div>
+    <div v-if="loading" class="viewer-message">{{ t('common.loadingFilename', { filename: file.filename }) }}</div>
     <VueOfficeDocx
       v-if="bytes"
       :src="bytes"

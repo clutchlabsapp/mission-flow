@@ -76,15 +76,15 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('adminOverview.setup') }}</h1>
+      <h1>{{ t('nav.section.setup') }}</h1>
       <div v-if="data" class="sub">{{ t('adminOverview.versionDatabase', { version: data.version, engineName }) }}</div>
     </div>
     <div class="btn-row">
-      <router-link v-if="can('data')" class="btn btn-primary" to="/admin/objects?new=1">{{ t('adminOverview.newObject') }}</router-link>
+      <router-link v-if="can('data')" class="btn btn-primary" to="/admin/objects?new=1">{{ t('common.newObject') }}</router-link>
       <router-link v-if="can('users')" class="btn btn-outline-secondary" to="/admin/users?new=1">{{ t('adminOverview.newUser') }}</router-link>
-      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages/new">{{ t('adminOverview.newHomePage') }}</router-link>
-      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/sidebars/new">{{ t('adminOverview.newSidebar') }}</router-link>
-      <router-link v-if="can('forms')" class="btn btn-outline-secondary" to="/admin/forms/new">{{ t('adminOverview.newForm') }}</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/home-pages/new">{{ t('common.newHomePage') }}</router-link>
+      <router-link v-if="can('look')" class="btn btn-outline-secondary" to="/admin/sidebars/new">{{ t('common.newSidebar') }}</router-link>
+      <router-link v-if="can('forms')" class="btn btn-outline-secondary" to="/admin/forms/new">{{ t('common.newForm') }}</router-link>
     </div>
   </div>
   <div v-if="session.mfa && !session.mfa.available" class="alert alert-warning">
@@ -92,22 +92,22 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
     <template v-if="session.mfa.required">{{ t('adminOverview.yourProfileRequiresIt') }}</template>
   </div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
-  <div v-else-if="!data" class="muted">{{ t('adminOverview.loading') }}</div>
+  <div v-else-if="!data" class="muted">{{ t('common.loading') }}</div>
 
   <template v-if="data">
     <div class="overview-tiles">
       <component :is="can('users', 'profiles') ? RouterLink : 'div'" class="card overview-tile" :to="can('users', 'profiles') ? '/admin/users' : undefined">
-        <span class="overview-tile-label">{{ t('adminOverview.users') }}</span>
+        <span class="overview-tile-label">{{ t('nav.admin.users') }}</span>
         <strong>{{ number(data.counts.users) }}</strong>
         <span class="muted">{{ t('adminOverview.active', { activeUsers: number(data.counts.activeUsers), admins: t('adminOverview.admins', { count: data.counts.admins }) }) }}</span>
       </component>
       <component :is="can('data') ? RouterLink : 'div'" class="card overview-tile" :to="can('data') ? '/admin/objects' : undefined">
-        <span class="overview-tile-label">{{ t('adminOverview.records') }}</span>
+        <span class="overview-tile-label">{{ t('common.records') }}</span>
         <strong>{{ number(data.counts.records) }}</strong>
         <span class="muted">{{ t('adminOverview.inRecordTypes', { count: data.types }) }}</span>
       </component>
       <div class="card overview-tile">
-        <span class="overview-tile-label">{{ t('adminOverview.files') }}</span>
+        <span class="overview-tile-label">{{ t('common.files') }}</span>
         <strong>{{ number(data.counts.files) }}</strong>
         <span class="muted">{{ fileSize(data.counts.fileBytes) }}</span>
       </div>
@@ -117,7 +117,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
         <span class="muted">{{ filesShare }}</span>
       </div>
       <component :is="can('plugins', 'oversight') ? RouterLink : 'div'" class="card overview-tile" :to="can('plugins', 'oversight') ? '/admin/plugins' : undefined">
-        <span class="overview-tile-label">{{ t('adminOverview.plugins') }}</span>
+        <span class="overview-tile-label">{{ t('nav.group.plugins') }}</span>
         <strong>{{ number(data.counts.plugins) }}</strong>
         <span class="muted">{{ data.counts.plugins ? t('adminOverview.running', { activePlugins: number(data.counts.activePlugins) }) : t('adminOverview.noneInstalled') }}</span>
       </component>
@@ -170,7 +170,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
         <h2 class="overview-heading">{{ t('adminOverview.spaceByRecordType') }}</h2>
         <div class="table-wrap">
           <table class="table align-middle overview-types">
-            <thead><tr><th>{{ t('adminOverview.type') }}</th><th class="right">{{ t('adminOverview.records') }}</th><th class="right">{{ t('adminOverview.data') }}</th><th class="right">{{ t('adminOverview.files') }}</th><th class="right">{{ t('adminOverview.total') }}</th></tr></thead>
+            <thead><tr><th>{{ t('common.type') }}</th><th class="right">{{ t('common.records') }}</th><th class="right">{{ t('adminOverview.data') }}</th><th class="right">{{ t('common.files') }}</th><th class="right">{{ t('common.total') }}</th></tr></thead>
             <tbody>
               <tr v-for="one in data.byType" :key="one.object">
                 <td>{{ one.label }} <span v-if="one.hidden" class="muted">{{ t('adminOverview.hidden') }}</span></td>

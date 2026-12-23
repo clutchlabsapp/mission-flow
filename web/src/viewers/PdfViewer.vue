@@ -19,7 +19,7 @@ async function load() {
   failed.value = ''
   try {
     const response = await fetch(props.src, { credentials: 'include' })
-    if (!response.ok) throw new Error(t('pdfViewer.theFileCouldNot', { status: response.status }))
+    if (!response.ok) throw new Error(t('common.fileNotLoaded', { status: response.status }))
     objectUrl.value = URL.createObjectURL(await response.blob())
   } catch (error) {
     failed.value = (error as Error).message
@@ -38,10 +38,10 @@ onBeforeUnmount(release)
 </script>
 
 <template>
-  <div v-if="loading" class="viewer-message">{{ t('pdfViewer.loading', { filename: file.filename }) }}</div>
+  <div v-if="loading" class="viewer-message">{{ t('common.loadingFilename', { filename: file.filename }) }}</div>
   <div v-else-if="failed" class="viewer-message">
     <p>{{ failed }}</p>
-    <p class="muted">{{ t('pdfViewer.downloadItToOpen') }}</p>
+    <p class="muted">{{ t('common.downloadItToOpen') }}</p>
   </div>
   <iframe v-else :src="objectUrl" :title="file.filename" class="viewer-frame"></iframe>
 </template>

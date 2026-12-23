@@ -10,10 +10,10 @@ export const OPERATORS: { value: FilterOperator; label: string }[] = [
   { value: 'gt', get label() { return t('dateFilters.greaterThan') } },
   { value: 'gte', get label() { return t('dateFilters.atLeast') } },
   { value: 'contains', get label() { return t('dateFilters.contains') } },
-  { value: 'startsWith', get label() { return t('dateFilters.startsWith') } },
+  { value: 'startsWith', get label() { return t('common.startsWith') } },
   { value: 'includes', get label() { return t('dateFilters.includes') } },
-  { value: 'isNull', get label() { return t('dateFilters.isBlank') } },
-  { value: 'notNull', get label() { return t('dateFilters.isNotBlank') } },
+  { value: 'isNull', get label() { return t('common.isBlank') } },
+  { value: 'notNull', get label() { return t('common.isNotBlank') } },
 ]
 
 /// Filters that compare a date with today, so a view keeps up by itself.
@@ -24,7 +24,7 @@ export const DATE_OPERATORS: { value: FilterOperator; label: string }[] = [
   { value: 'nextDays', get label() { return t('dateFilters.isInTheNext') } },
   { value: 'thisWeek', get label() { return t('dateFilters.isThisWeek') } },
   { value: 'thisMonth', get label() { return t('dateFilters.isThisMonth') } },
-  { value: 'thisYear', get label() { return t('dateFilters.isThisYear') } },
+  { value: 'thisYear', get label() { return t('common.isThisYear') } },
   { value: 'beforeToday', get label() { return t('dateFilters.isBeforeToday') } },
   { value: 'afterToday', get label() { return t('dateFilters.isAfterToday') } },
 ]

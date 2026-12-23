@@ -37,10 +37,10 @@ const previewing = ref(false)
 // offered — counting a *field* (how many have a value) is a different question.
 const aggregateFunctions: { value: AggregateFunction; label: string }[] = [
   { value: 'count', label: t('viewBuilder.countWithAValue') },
-  { value: 'sum', label: t('viewBuilder.sum') },
-  { value: 'avg', label: t('viewBuilder.average') },
-  { value: 'min', label: t('viewBuilder.smallest') },
-  { value: 'max', label: t('viewBuilder.largest') },
+  { value: 'sum', label: t('common.sum') },
+  { value: 'avg', label: t('common.average') },
+  { value: 'min', label: t('common.smallest') },
+  { value: 'max', label: t('common.largest') },
 ]
 
 const availableFields = computed(() => schema.value?.schema.fields ?? [])
@@ -111,7 +111,7 @@ async function loadObject(apiName: string) {
  *  of rows if set. */
 async function loadForm(id: string, rows?: string) {
   const fields = await api.get<FieldDef[]>(`/views/form-fields?${new URLSearchParams({ form: id, rows: rows ?? '' })}`)
-  schema.value = formDetail(fields, t('viewBuilder.entries', { name: forms.value.find((f) => f.id === id)?.name ?? t('viewBuilder.form') }))
+  schema.value = formDetail(fields, t('common.entriesOf', { name: forms.value.find((f) => f.id === id)?.name ?? t('common.form') }))
   relatedSchemas.value = {}
 }
 
@@ -263,10 +263,10 @@ watch(() => route.params.id, load, { immediate: true })
 
 <template>
   <div class="page-header">
-    <h1>{{ isNew ? t('viewBuilder.newView') : t('viewBuilder.editView') }}</h1>
+    <h1>{{ isNew ? t('common.newViewTitle') : t('viewBuilder.editView') }}</h1>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" @click="runPreview">{{ t('viewBuilder.refreshPreview') }}</button>
-      <button class="btn btn-primary" :disabled="!name || !definition.columns.length" @click="save">{{ t('viewBuilder.save') }}</button>
+      <button class="btn btn-primary" :disabled="!name || !definition.columns.length" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
 
@@ -283,11 +283,11 @@ watch(() => route.params.id, load, { immediate: true })
       <div class="field">
         <label for="view-source">{{ t('viewBuilder.reads') }}</label>
         <select id="view-source" class="form-select" :value="source" @change="changeSource(($event.target as HTMLSelectElement).value)">
-          <optgroup :label="t('viewBuilder.records')">
+          <optgroup :label="t('common.records')">
             <option v-for="o in session.objects" :key="o.apiName" :value="o.apiName">{{ o.labelPlural }}</option>
           </optgroup>
-          <optgroup v-if="forms.length" :label="t('viewBuilder.formEntries')">
-            <option v-for="f in forms" :key="f.id" :value="`form:${f.id}`">{{ t('viewBuilder.entries', { name: f.name }) }}</option>
+          <optgroup v-if="forms.length" :label="t('nav.page.entries')">
+            <option v-for="f in forms" :key="f.id" :value="`form:${f.id}`">{{ t('common.entriesOf', { name: f.name }) }}</option>
           </optgroup>
         </select>
       </div>
@@ -306,7 +306,7 @@ watch(() => route.params.id, load, { immediate: true })
       </select>
     </div>
     <div class="field">
-      <label for="view-description">{{ t('viewBuilder.description') }}</label>
+      <label for="view-description">{{ t('common.description') }}</label>
       <input id="view-description" class="form-control" v-model="description" type="text" />
     </div>
 
@@ -316,20 +316,20 @@ watch(() => route.params.id, load, { immediate: true })
     <div class="grid cols-2">
       <div class="field">
         <label for="view-who-can-see-it">
-          {{ t('viewBuilder.whoCanSeeIt') }}
+          {{ t('common.whoCanSeeIt') }}
           <HelpTip
             :text="t('viewBuilder.onlyMeKeepsThe')"
             :label="t('viewBuilder.helpForVisibility')"
           />
         </label>
         <select id="view-who-can-see-it" class="form-select" v-model="visibility">
-          <option value="private">{{ t('viewBuilder.onlyMe') }}</option>
-          <option value="shared">{{ t('viewBuilder.everyone') }}</option>
-          <option value="profiles">{{ t('viewBuilder.chosenProfiles') }}</option>
+          <option value="private">{{ t('common.onlyMe') }}</option>
+          <option value="shared">{{ t('common.everyone') }}</option>
+          <option value="profiles">{{ t('common.chosenProfiles') }}</option>
         </select>
       </div>
       <div v-if="visibility === 'profiles'" class="field">
-        <label>{{ t('viewBuilder.profiles') }}</label>
+        <label>{{ t('nav.admin.profiles') }}</label>
         <label v-for="profile in profiles" :key="profile.id" style="display: flex; gap: 6px; color: var(--text)">
           <input
             class="form-check-input"
@@ -356,7 +356,7 @@ watch(() => route.params.id, load, { immediate: true })
 
   <div class="card"><div class="card-body">
     <div class="section-title">
-      {{ t('viewBuilder.columns') }}
+      {{ t('common.columns') }}
       <HelpTip
         :text="t('viewBuilder.searchToAddA')"
         :label="t('viewBuilder.helpForColumns')"
@@ -378,7 +378,7 @@ watch(() => route.params.id, load, { immediate: true })
       {{ t('viewBuilder.areEncryptedSoThey', { count: encryptedLabels.length, encryptedLabels: encryptedLabels.join(', ') }) }}
     </p>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="addFilter">{{ t('viewBuilder.addFilter') }}</button>
+      <button class="btn btn-outline-secondary" @click="addFilter">{{ t('common.addFilter') }}</button>
       <input
         class="form-control"
         v-model="definition.filterLogic as string"
@@ -402,7 +402,7 @@ watch(() => route.params.id, load, { immediate: true })
       <select class="form-select" v-model="definition.summarizeBy[index]" style="max-width: 220px">
         <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
       </select>
-      <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">{{ t('viewBuilder.remove') }}</button>
+      <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">{{ t('common.remove') }}</button>
     </div>
 
     <div v-for="(aggregate, index) in definition.aggregates" :key="`a${index}`" class="toolbar">
@@ -418,7 +418,7 @@ watch(() => route.params.id, load, { immediate: true })
           {{ field.label }}
         </option>
       </select>
-      <button class="btn btn-outline-secondary" @click="definition.aggregates.splice(index, 1)">{{ t('viewBuilder.remove') }}</button>
+      <button class="btn btn-outline-secondary" @click="definition.aggregates.splice(index, 1)">{{ t('common.remove') }}</button>
     </div>
 
     <div class="btn-row">
@@ -447,7 +447,7 @@ watch(() => route.params.id, load, { immediate: true })
         <option value="asc">{{ t('viewBuilder.ascending') }}</option>
         <option value="desc">{{ t('viewBuilder.descending') }}</option>
       </select>
-      <button class="btn btn-outline-secondary" @click="definition.sorts.splice(index, 1)">{{ t('viewBuilder.remove') }}</button>
+      <button class="btn btn-outline-secondary" @click="definition.sorts.splice(index, 1)">{{ t('common.remove') }}</button>
     </div>
     <div class="btn-row">
       <button class="btn btn-outline-secondary" @click="addSort">{{ t('viewBuilder.addSort') }}</button>
@@ -460,7 +460,7 @@ watch(() => route.params.id, load, { immediate: true })
 
   <aside class="builder-preview card"><div class="card-body">
     <div class="section-title">
-      {{ t('viewBuilder.preview') }}<template v-if="preview"> {{ t('viewBuilder.recordS', { count: preview.page.total }) }}</template>
+      {{ t('common.preview') }}<template v-if="preview"> {{ t('viewBuilder.recordS', { count: preview.page.total }) }}</template>
       <span v-if="previewing" class="muted" style="margin-left: 6px">{{ t('viewBuilder.updating') }}</span>
     </div>
     <ViewTable v-if="preview" :result="preview" :schema="schema" :link-records="false" />

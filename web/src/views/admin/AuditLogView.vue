@@ -84,7 +84,7 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('auditLog.auditLog') }}</h1>
+      <h1>{{ t('nav.admin.audit') }}</h1>
       <div class="sub">{{ t('auditLog.schemaChangesPermissionChanges') }}</div>
     </div>
   </div>
@@ -95,14 +95,14 @@ onMounted(async () => {
     <div class="grid cols-3">
       <div class="field">
         <label for="audit-action">
-          {{ t('auditLog.action') }}
+          {{ t('common.action') }}
           <HelpTip
             :text="t('auditLog.aFamilySuchAs')"
             :label="t('auditLog.helpForAction')"
           />
         </label>
         <select id="audit-action" class="form-select" v-model="action">
-          <option value="">{{ t('auditLog.everything') }}</option>
+          <option value="">{{ t('common.everything') }}</option>
           <optgroup :label="t('auditLog.families')">
             <option v-for="family in families" :key="family" :value="family">{{ family }}</option>
           </optgroup>
@@ -129,8 +129,8 @@ onMounted(async () => {
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th style="width: 170px">{{ t('auditLog.when') }}</th>
-            <th style="width: 150px">{{ t('auditLog.action') }}</th>
+            <th style="width: 170px">{{ t('common.when') }}</th>
+            <th style="width: 150px">{{ t('common.action') }}</th>
             <th style="width: 190px">{{ t('auditLog.who') }}</th>
             <th>{{ t('auditLog.detail') }}</th>
             <th style="width: 120px">
@@ -144,8 +144,8 @@ onMounted(async () => {
         </thead>
         <tbody>
           <tr v-for="entry in entries" :key="entry.id">
-            <td :data-label="t('auditLog.when')" class="muted">{{ when(entry.at) }}</td>
-            <td :data-label="t('auditLog.action')">{{ label(entry) }}</td>
+            <td :data-label="t('common.when')" class="muted">{{ when(entry.at) }}</td>
+            <td :data-label="t('common.action')">{{ label(entry) }}</td>
             <td :data-label="t('auditLog.who')">
               {{ entry.actorName ?? entry.actorEmail ?? t('auditLog.unknown') }}
               <div v-if="entry.actorName && entry.actorEmail" class="muted" style="font-size: 12px">
@@ -161,9 +161,9 @@ onMounted(async () => {
     <div v-else class="empty">{{ t('auditLog.nothingRecordedYet') }}</div>
 
     <div v-if="pageCount > 1" class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('auditLog.previous') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('common.previous') }}</button>
       <span class="muted">{{ t('auditLog.pageOfEntries', { page, pageCount, count: total }) }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('auditLog.next') }}</button>
+      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('common.next') }}</button>
     </div>
   </div></div>
 </template>

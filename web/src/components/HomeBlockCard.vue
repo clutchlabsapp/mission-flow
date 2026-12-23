@@ -22,7 +22,7 @@ async function loadView() {
   error.value = ''
   try {
     const run = await api.get<ViewResult>(`/views/${props.block.ref}/run?page=1`)
-    if (run.fields) schema.value = formDetail(run.fields, t('viewRun.entries'))
+    if (run.fields) schema.value = formDetail(run.fields, t('common.entries'))
     else if (props.block.object) schema.value = await api.get<ObjectDetail>(`/metadata/objects/${props.block.object}`)
     result.value = run
   } catch (e) {
@@ -62,7 +62,7 @@ const savedName = computed(() => {
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div v-else class="card"><div class="card-body">
         <ViewTable v-if="shown" :result="shown" :schema="schema" />
-        <div v-else class="muted">{{ t('homeBlockCard.loading') }}</div>
+        <div v-else class="muted">{{ t('common.loading') }}</div>
         <div v-if="more > 0 && result?.definition.showRows" class="home-more">
           <router-link :to="`/views/${block.ref}`">{{ t('homeBlockCard.more', { more }) }}</router-link>
         </div>
@@ -87,7 +87,7 @@ const savedName = computed(() => {
           <T k="homeBlockCard.saved"><template #link><router-link :to="`/o/${block.object}/${savedRecord.id}`">{{ savedName }}</router-link></template></T>
         </div>
         <RecordForm ref="form" :object="block.object" @saved="saved" v-slot="{ busy }">
-          <button class="btn btn-primary" type="submit" :disabled="busy">{{ busy ? t('homeBlockCard.saving') : t('homeBlockCard.save') }}</button>
+          <button class="btn btn-primary" type="submit" :disabled="busy">{{ busy ? t('common.saving') : t('common.save') }}</button>
         </RecordForm>
       </div></div>
     </template>

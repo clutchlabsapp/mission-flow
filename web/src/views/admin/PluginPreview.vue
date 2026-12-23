@@ -18,7 +18,7 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
   <h2 class="h5">{{ preview.manifest.name }} <span class="muted">{{ preview.manifest.version }}</span></h2>
   <p v-if="preview.manifest.description">{{ preview.manifest.description }}</p>
   <div class="muted small">
-    <span v-if="preview.manifest.author">{{ t('plugins.by', { author: preview.manifest.author }) }} </span>
+    <span v-if="preview.manifest.author">{{ t('common.byAuthor', { author: preview.manifest.author }) }} </span>
     <a v-if="preview.manifest.homepage" :href="preview.manifest.homepage" target="_blank" rel="noopener">{{ t('plugins.homepage') }}</a>
     <template v-if="preview.manifest.homepage">{{ ' · ' }}</template>
     <T k="plugins.atCommit" :args="{ repository: label(preview.repository), tag: preview.tag }"><template #code><code>{{ short(preview.commit) }}</code></template></T>
@@ -43,7 +43,7 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
   <template v-else-if="preview.objects.length">
     <div class="section-title">{{ t('plugins.itAddsObjects', { count: preview.objects.length }) }}</div>
     <table class="table align-middle">
-      <thead><tr><th>{{ t('plugins.object') }}</th><th>{{ t('plugins.apiName') }}</th><th>{{ t('plugins.fields') }}</th><th>{{ t('plugins.actions') }}</th></tr></thead>
+      <thead><tr><th>{{ t('common.object') }}</th><th>{{ t('common.apiName') }}</th><th>{{ t('common.fields') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
       <tbody>
         <tr v-for="o in preview.objects" :key="o.apiName">
           <td>{{ o.label }}</td>
@@ -78,9 +78,9 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
   </details>
   <div class="btn-row">
     <button class="btn btn-primary" :disabled="busy || preview.problems.length > 0" @click="emit('install')">
-      {{ preview.update ? t('pluginUpdate.updateTo', { tag: preview.tag }) : preview.reinstall ? t('plugins.installAgain') : t('plugins.install') }}
+      {{ preview.update ? t('common.updateTo', { version: preview.tag }) : preview.reinstall ? t('plugins.installAgain') : t('plugins.install') }}
     </button>
-    <button class="btn btn-outline-secondary" @click="emit('cancel')">{{ t('plugins.cancel') }}</button>
+    <button class="btn btn-outline-secondary" @click="emit('cancel')">{{ t('common.cancel') }}</button>
   </div>
 </div>
 </template>

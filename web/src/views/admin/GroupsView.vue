@@ -55,7 +55,7 @@ const insideable = computed(() => {
 function members(group: UserGroup): string {
   const parts = [...group.users.map((id) => userNames.value.get(id) ?? t('groups.unknownPerson'))]
   parts.push(...group.groups.map((id) => `${groupNames.value.get(id) ?? t('groups.unknownGroup')} (group)`))
-  if (parts.length === 0) return t('groups.nobodyYet')
+  if (parts.length === 0) return t('common.nobodyYet')
   return parts.length > 4 ? t('groups.andMore', { names: parts.slice(0, 4).join(', '), count: parts.length - 4 }) : parts.join(', ')
 }
 
@@ -133,13 +133,13 @@ onMounted(load)
 <template>
   <div class="page-header">
     <h1>
-      {{ t('groups.userGroups') }}
+      {{ t('nav.admin.groups') }}
       <HelpTip
         :text="t('groups.aGroupIsA')"
         :label="t('groups.helpForUserGroups')"
       />
     </h1>
-    <button class="btn btn-primary" @click="startNew">{{ t('groups.newGroup') }}</button>
+    <button class="btn btn-primary" @click="startNew">{{ t('common.newGroup') }}</button>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -149,7 +149,7 @@ onMounted(load)
     <p v-if="groups.length === 0" class="muted">{{ t('groups.noGroupsYet') }}</p>
     <div v-else class="table-wrap">
       <table class="table table-hover align-middle">
-        <thead><tr><th>{{ t('groups.name') }}</th><th>{{ t('groups.whosInIt') }}</th><th>{{ t('groups.actions') }}</th></tr></thead>
+        <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('groups.whosInIt') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="group in groups" :key="group.id">
             <td>
@@ -157,7 +157,7 @@ onMounted(load)
               <div v-if="group.description" class="muted">{{ group.description }}</div>
             </td>
             <td class="muted">{{ members(group) }}</td>
-            <td class="right"><button class="btn btn-outline-secondary" @click="open(group)">{{ t('groups.edit') }}</button></td>
+            <td class="right"><button class="btn btn-outline-secondary" @click="open(group)">{{ t('common.edit') }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -166,17 +166,17 @@ onMounted(load)
 
   <template v-if="selected">
     <div id="group-editor" class="page-header">
-      <h1>{{ selected.id ? selected.name : t('groups.newGroup') }}</h1>
+      <h1>{{ selected.id ? selected.name : t('common.newGroup') }}</h1>
       <div class="toolbar">
-        <button v-if="selected.id" class="btn btn-outline-danger" @click="remove">{{ t('groups.delete') }}</button>
+        <button v-if="selected.id" class="btn btn-outline-danger" @click="remove">{{ t('common.delete') }}</button>
         <button class="btn btn-primary" :disabled="!selected.name.trim()" @click="save">{{ t('groups.saveGroup') }}</button>
       </div>
     </div>
 
     <div class="card"><div class="card-body">
-      <label for="group-name">{{ t('groups.name') }}</label>
+      <label for="group-name">{{ t('common.name') }}</label>
       <input id="group-name" v-model="selected.name" class="form-control" maxlength="100" />
-      <label for="group-description">{{ t('groups.description') }}</label>
+      <label for="group-description">{{ t('common.description') }}</label>
       <input id="group-description" v-model="selected.description" class="form-control" />
     </div></div>
 

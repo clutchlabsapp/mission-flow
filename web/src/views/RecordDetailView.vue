@@ -22,7 +22,7 @@ const error = ref('')
 
 const title = computed(() => {
   if (!record.value || !detail.value) return ''
-  return String(record.value.data[detail.value.schema.nameField] ?? t('recordDetail.record'))
+  return String(record.value.data[detail.value.schema.nameField] ?? t('common.record'))
 })
 
 /** The page's h1: the record's name, or what it is when the record won't open. */
@@ -89,9 +89,9 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
       <div v-if="record" class="btn-row">
         <router-link class="btn btn-outline-secondary" :to="`/o/${detail!.schema.apiName}`">{{ t('recordDetail.backToList') }}</router-link>
         <router-link v-if="record.canEdit" class="btn btn-primary" :to="`/o/${detail!.schema.apiName}/${record.id}/edit`">
-          {{ t('recordDetail.edit') }}
+          {{ t('common.edit') }}
         </router-link>
-        <button v-if="record.canDelete" class="btn btn-outline-danger" @click="remove">{{ t('recordDetail.delete') }}</button>
+        <button v-if="record.canDelete" class="btn btn-outline-danger" @click="remove">{{ t('common.delete') }}</button>
       </div>
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -108,7 +108,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
               <HelpTip
                 v-if="fieldDef(item.fieldApiName)!.helpText"
                 :text="fieldDef(item.fieldApiName)!.helpText!"
-                :label="t('recordDetail.helpFor', { label: fieldDef(item.fieldApiName)!.label })"
+                :label="t('common.helpFor', { label: fieldDef(item.fieldApiName)!.label })"
               />
             </label>
             <div>
@@ -129,14 +129,14 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
           class="btn btn-outline-secondary"
           :to="newChildLink(entry.list.childObject, entry.list.viaField)"
         >
-          {{ t('recordDetail.new') }}
+          {{ t('common.new') }}
         </router-link>
       </div>
       <table v-if="entry.page.records.length" class="table table-hover align-middle stack">
         <thead>
           <tr>
             <th v-for="column in entry.columns" :key="column.apiName">{{ column.label }}</th>
-            <th>{{ t('recordDetail.link') }}</th>
+            <th>{{ t('common.link') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -149,7 +149,7 @@ watch(() => [route.params.object, route.params.id], load, { immediate: true })
               />
             </td>
             <td class="right" style="width: 70px">
-              <router-link :to="`/o/${entry.list.childObject}/${child.id}`">{{ t('recordDetail.view') }}</router-link>
+              <router-link :to="`/o/${entry.list.childObject}/${child.id}`">{{ t('common.viewIt') }}</router-link>
             </td>
           </tr>
         </tbody>

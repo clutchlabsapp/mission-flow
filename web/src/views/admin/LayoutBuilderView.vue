@@ -117,8 +117,8 @@ watch(() => route.params.object, load, { immediate: true })
   <template v-if="schema && layout">
     <div class="page-header">
       <div>
-        <div class="sub">{{ t('layoutBuilder.layout') }}</div>
-        <h1>{{ t('layoutBuilder.pageLayout', { label: schema.label }) }}</h1>
+        <div class="sub">{{ t('common.layout') }}</div>
+        <h1>{{ t('common.pageLayout', { label: schema.label }) }}</h1>
       </div>
       <div class="btn-row">
         <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${schema.apiName}`">{{ t('layoutBuilder.backToObject') }}</router-link>
@@ -138,7 +138,7 @@ watch(() => route.params.object, load, { immediate: true })
           <option :value="3">{{ t('layoutBuilder.3Columns') }}</option>
         </select>
         <div class="spacer"></div>
-        <button class="btn btn-outline-danger" @click="layout.sections.splice(sectionIndex, 1)">{{ t('layoutBuilder.removeSection') }}</button>
+        <button class="btn btn-outline-danger" @click="layout.sections.splice(sectionIndex, 1)">{{ t('common.removeSection') }}</button>
       </div>
       <div class="table-wrap">
         <table class="table table-hover align-middle">
@@ -149,7 +149,7 @@ watch(() => route.params.object, load, { immediate: true })
                 <label style="margin: 0"><input class="form-check-input" v-model="field.readOnly" type="checkbox" /> {{ t('layoutBuilder.readOnly') }}</label>
               </td>
               <td style="width: 130px">
-                <label style="margin: 0"><input class="form-check-input" v-model="field.required" type="checkbox" /> {{ t('layoutBuilder.required') }}</label>
+                <label style="margin: 0"><input class="form-check-input" v-model="field.required" type="checkbox" /> {{ t('common.requiredLower') }}</label>
               </td>
               <td class="right" style="width: 160px">
                 <div class="btn-row" style="justify-content: flex-end">
@@ -175,7 +175,7 @@ watch(() => route.params.object, load, { immediate: true })
     <div class="card"><div class="card-body">
       <div class="section-title">{{ t('layoutBuilder.listColumns') }}</div>
       <p class="muted" style="margin: 0">
-        <T k="layoutBuilder.columnsOnTheList"><template #link><router-link :to="`/o/${route.params.object}`">{{ t('layoutBuilder.open', { labelPlural: schema.labelPlural }) }}</router-link></template></T>
+        <T k="layoutBuilder.columnsOnTheList"><template #link><router-link :to="`/o/${route.params.object}`">{{ t('common.openName', { name: schema.labelPlural }) }}</router-link></template></T>
       </p>
     </div></div>
 
@@ -189,7 +189,7 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div v-for="(list, index) in layout.relatedLists" :key="index" class="related-list-editor">
         <div class="toolbar">
-          <input class="form-control" v-model="list.label" :placeholder="t('layoutBuilder.label')" :aria-label="t('layoutBuilder.listLabel')" style="max-width: 200px" />
+          <input class="form-control" v-model="list.label" :placeholder="t('common.label')" :aria-label="t('layoutBuilder.listLabel')" style="max-width: 200px" />
           <select
             class="form-select"
             :aria-label="t('layoutBuilder.childObject')"
@@ -213,7 +213,7 @@ watch(() => route.params.object, load, { immediate: true })
             </option>
           </select>
           <div class="spacer"></div>
-          <button class="btn btn-outline-danger" @click="layout.relatedLists.splice(index, 1)">{{ t('layoutBuilder.remove') }}</button>
+          <button class="btn btn-outline-danger" @click="layout.relatedLists.splice(index, 1)">{{ t('common.remove') }}</button>
         </div>
         <div v-if="list.childObject && !backLookups(list.childObject).length" class="help" style="color: var(--danger)">
           {{ t('layoutBuilder.noLookupOnThis', { label: schema.label }) }}

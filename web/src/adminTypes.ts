@@ -18,12 +18,12 @@ export interface AdminTypeInfo {
 
 /** Every type, highest risk first, as the server orders them. */
 export const ADMIN_TYPES: AdminTypeInfo[] = [
-  { id: 'profiles', get label() { return t('adminTypes.profiles') }, risk: 'Full admin', get lets() { return t('adminTypes.createAndEditProfiles') } },
+  { id: 'profiles', get label() { return t('nav.admin.profiles') }, risk: 'Full admin', get lets() { return t('adminTypes.createAndEditProfiles') } },
   { id: 'plugins', get label() { return t('adminTypes.pluginsAndPayments') }, risk: 'Full admin', get lets() { return t('adminTypes.installPluginsTurnThem') } },
   { id: 'users', get label() { return t('adminTypes.usersAndAccess') }, risk: 'High', get lets() { return t('adminTypes.addPeopleResetPasswords') } },
   { id: 'data', get label() { return t('adminTypes.dataModel') }, risk: 'High', get lets() { return t('adminTypes.changeObjectsFieldsPage') } },
-  { id: 'email', get label() { return t('adminTypes.email') }, risk: 'High', get lets() { return t('adminTypes.setUpTheAccounts') } },
-  { id: 'forms', get label() { return t('adminTypes.forms') }, risk: 'Medium', get lets() { return t('adminTypes.buildFormsTheirPayments') } },
+  { id: 'email', get label() { return t('nav.admin.email') }, risk: 'High', get lets() { return t('adminTypes.setUpTheAccounts') } },
+  { id: 'forms', get label() { return t('nav.admin.forms') }, risk: 'Medium', get lets() { return t('adminTypes.buildFormsTheirPayments') } },
   { id: 'operations', get label() { return t('adminTypes.operations') }, risk: 'Medium', get lets() { return t('adminTypes.lookAfterScheduledJobs') } },
   { id: 'look', get label() { return t('adminTypes.lookAndNavigation') }, risk: 'Low', get lets() { return t('adminTypes.arrangeHomePagesAnd') } },
   { id: 'oversight', get label() { return t('adminTypes.oversight') }, risk: 'Low', get lets() { return t('adminTypes.readTheAuditLog') } },
@@ -47,7 +47,7 @@ export const SETUP_PAGES: SetupPage[] = [
   { path: '/admin/tokens', get label() { return t('nav.admin.tokens') }, key: 'nav.admin.tokens', types: ['users'] },
   { path: '/admin/forms', get label() { return t('nav.admin.forms') }, key: 'nav.admin.forms', types: ['forms'] },
   { path: '/admin/import', get label() { return t('nav.admin.import') }, key: 'nav.admin.import', types: ['data'] },
-  { path: '/admin/plugins', get label() { return t('nav.admin.plugins') }, key: 'nav.admin.plugins', types: ['plugins', 'oversight'] },
+  { path: '/admin/plugins', get label() { return t('nav.group.plugins') }, key: 'nav.group.plugins', types: ['plugins', 'oversight'] },
   { path: '/admin/jobs', get label() { return t('nav.admin.jobs') }, key: 'nav.admin.jobs', types: ['operations'] },
   { path: '/admin/recycle-bin', get label() { return t('nav.admin.recycleBin') }, key: 'nav.admin.recycleBin', types: ['data'] },
   { path: '/admin/audit', get label() { return t('nav.admin.audit') }, key: 'nav.admin.audit', types: ['oversight'] },

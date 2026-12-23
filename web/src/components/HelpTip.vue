@@ -43,7 +43,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
     <button
       type="button"
       class="help-tip-icon"
-      :aria-label="props.label ?? t('helpTip.help')"
+      :aria-label="props.label ?? t('nav.page.help')"
       :aria-expanded="open"
       @click.prevent.stop="show"
       @focus="show"

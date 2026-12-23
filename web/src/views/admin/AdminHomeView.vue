@@ -50,7 +50,7 @@ async function create() {
       nameField: 'name',
       sharingModel: 'publicRead',
       showInNavigation: true,
-      fields: [{ apiName: 'name', label: t('adminHome.name'), type: 'text', required: true, maxLength: 120 }],
+      fields: [{ apiName: 'name', label: t('common.name'), type: 'text', required: true, maxLength: 120 }],
       validationRules: [],
     })
     // A full load rather than a router push: the nav, lookups and every
@@ -72,7 +72,7 @@ onMounted(() => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('adminHome.objectManager') }}</h1>
+      <h1>{{ t('nav.admin.objects') }}</h1>
       <div class="sub">{{ t('adminHome.objectsFieldsValidationRules') }}</div>
     </div>
     <button class="btn btn-primary" @click="startCreating">{{ t('adminHome.newObject') }}</button>
@@ -81,24 +81,24 @@ onMounted(() => {
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
 
   <div v-if="creating" class="card"><div class="card-body">
-    <div class="section-title">{{ t('adminHome.newObject2') }}</div>
+    <div class="section-title">{{ t('common.newObject') }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="admin-api-name">{{ t('adminHome.apiName') }} <span class="req">*</span></label>
+        <label for="admin-api-name">{{ t('common.apiName') }} <span class="req">*</span></label>
         <input id="admin-api-name" class="form-control" v-model="draft.apiName" :placeholder="t('adminHome.grant')" />
       </div>
       <div class="field">
-        <label for="admin-label">{{ t('adminHome.label') }} <span class="req">*</span></label>
+        <label for="admin-label">{{ t('common.label') }} <span class="req">*</span></label>
         <input id="admin-label" class="form-control" v-model="draft.label" :placeholder="t('adminHome.grant2')" @input="labelTouched = true" />
       </div>
       <div class="field">
-        <label for="admin-plural-label">{{ t('adminHome.pluralLabel') }}</label>
+        <label for="admin-plural-label">{{ t('common.pluralLabel') }}</label>
         <input id="admin-plural-label" class="form-control" v-model="draft.labelPlural" :placeholder="t('adminHome.grants')" @input="pluralTouched = true" />
       </div>
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" :disabled="!draft.apiName || !draft.label" @click="create">{{ t('adminHome.create') }}</button>
-      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('adminHome.cancel') }}</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('common.cancel') }}</button>
     </div>
   </div></div>
 
@@ -106,7 +106,7 @@ onMounted(() => {
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
-          <tr><th>{{ t('adminHome.label') }}</th><th>{{ t('adminHome.apiName') }}</th><th>{{ t('adminHome.fields') }}</th><th>{{ t('adminHome.records') }}</th><th>{{ t('adminHome.actions') }}</th></tr>
+          <tr><th>{{ t('common.label') }}</th><th>{{ t('common.apiName') }}</th><th>{{ t('common.fields') }}</th><th>{{ t('common.records') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="object in objects" :key="object.apiName">
@@ -118,7 +118,7 @@ onMounted(() => {
             <td>{{ object.fieldCount }}</td>
             <td>{{ object.recordCount }}</td>
             <td class="right">
-              <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${object.apiName}/layout`">{{ t('adminHome.layout') }}</router-link>
+              <router-link class="btn btn-outline-secondary" :to="`/admin/objects/${object.apiName}/layout`">{{ t('common.layout') }}</router-link>
             </td>
           </tr>
         </tbody>

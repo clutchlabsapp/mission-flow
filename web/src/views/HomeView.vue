@@ -66,7 +66,7 @@ watch(preview, load, { immediate: true })
       <router-link v-for="o in objects" :key="o.apiName" class="card card-body" :to="`/o/${o.apiName}`">
         <strong>{{ o.labelPlural }}</strong>
         <div class="muted" style="margin-top: 6px">
-          {{ o.permission.create ? t('home.createView') : t('home.view') }}
+          {{ o.permission.create ? t('home.createView') : t('common.view') }}
           {{ o.permission.edit ? t('home.andEdit') : '' }}
         </div>
       </router-link>

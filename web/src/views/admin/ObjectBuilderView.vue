@@ -351,7 +351,7 @@ watch(() => route.params.object, load, { immediate: true })
   <template v-if="schema">
     <div class="page-header">
       <div>
-        <div class="sub">{{ t('objectBuilder.objectManager') }}</div>
+        <div class="sub">{{ t('nav.admin.objects') }}</div>
         <h1>{{ schema.labelPlural }}</h1>
         <div class="sub">{{ schema.apiName }}</div>
       </div>
@@ -372,11 +372,11 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">{{ t('objectBuilder.properties') }}</div>
       <div class="grid cols-3">
         <div class="field">
-          <label for="object-label">{{ t('objectBuilder.label') }}</label>
+          <label for="object-label">{{ t('common.label') }}</label>
           <input id="object-label" class="form-control" v-model="schema.label" :disabled="!!owner" />
         </div>
         <div class="field">
-          <label for="object-plural-label">{{ t('objectBuilder.pluralLabel') }}</label>
+          <label for="object-plural-label">{{ t('common.pluralLabel') }}</label>
           <input id="object-plural-label" class="form-control" v-model="schema.labelPlural" :disabled="!!owner" />
         </div>
         <div class="field">
@@ -426,18 +426,18 @@ watch(() => route.params.object, load, { immediate: true })
           <input id="object-navigation-order" class="form-control" v-model.number="schema.displayOrder as number" type="number" min="1" />
         </div>
         <div class="field span-all">
-          <label for="object-description">{{ t('objectBuilder.description') }}</label>
+          <label for="object-description">{{ t('common.description') }}</label>
           <input id="object-description" class="form-control" v-model="schema.description as string" :disabled="!!owner" />
         </div>
       </div>
     </div></div>
 
     <div class="card"><div class="card-body">
-      <div class="section-title">{{ t('objectBuilder.fields') }}</div>
+      <div class="section-title">{{ t('common.fields') }}</div>
       <div class="table-wrap">
         <table class="table table-hover align-middle">
           <thead>
-            <tr><th>{{ t('objectBuilder.label') }}</th><th>{{ t('objectBuilder.apiName') }}</th><th>{{ t('objectBuilder.type') }}</th><th>{{ t('objectBuilder.required') }}</th><th>{{ t('objectBuilder.indexed') }}</th><th>{{ t('objectBuilder.actions') }}</th></tr>
+            <tr><th>{{ t('common.label') }}</th><th>{{ t('common.apiName') }}</th><th>{{ t('common.type') }}</th><th>{{ t('common.required') }}</th><th>{{ t('objectBuilder.indexed') }}</th><th>{{ t('common.actions') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="(field, index) in schema.fields" :key="field.apiName">
@@ -449,20 +449,20 @@ watch(() => route.params.object, load, { immediate: true })
               <td>
                 {{ typeLabel(field.type) }}
                 <span v-if="field.referenceTo" class="badge rounded-pill bg-body-secondary text-body-secondary">→ {{ field.referenceTo }}</span>
-                <span v-if="field.rollup" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('objectBuilder.of', { function: field.rollup.function, object: field.rollup.object }) }}</span>
+                <span v-if="field.rollup" class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('common.of', { function: field.rollup.function, name: field.rollup.object }) }}</span>
               </td>
-              <td>{{ field.required ? t('objectBuilder.yes') : '' }}</td>
+              <td>{{ field.required ? t('common.yes') : '' }}</td>
               <td>
                 <span v-if="field.indexed || field.unique || field.type === 'reference' || field.type === 'autoNumber'">
-                  {{ t('objectBuilder.yes') }}
+                  {{ t('common.yes') }}
                 </span>
               </td>
               <td class="right">
                 <span v-if="locked(field)" class="muted small">{{ t('objectBuilder.partOf', { name: owner!.name }) }}</span>
                 <div v-else class="btn-row" style="justify-content: flex-end">
-                  <button class="btn btn-outline-secondary" @click="editField(index)">{{ t('objectBuilder.edit') }}</button>
+                  <button class="btn btn-outline-secondary" @click="editField(index)">{{ t('common.edit') }}</button>
                   <button v-if="isSaved(field)" class="btn btn-outline-secondary" @click="startRename(field)">{{ t('objectBuilder.rename') }}</button>
-                  <button class="btn btn-outline-danger" @click="removeField(index)">{{ t('objectBuilder.remove') }}</button>
+                  <button class="btn btn-outline-danger" @click="removeField(index)">{{ t('common.remove') }}</button>
                 </div>
               </td>
             </tr>
@@ -482,7 +482,7 @@ watch(() => route.params.object, load, { immediate: true })
       <p>{{ t('objectBuilder.renamingMovesItsValues') }}</p>
       <div class="btn-row">
         <button class="btn btn-primary" type="submit" :disabled="busy || dirty || !renaming.to || renaming.to === renaming.field.apiName">{{ t('objectBuilder.renameField2') }}</button>
-        <button class="btn btn-outline-secondary" type="button" :disabled="busy" @click="renaming = null">{{ t('objectBuilder.cancel') }}</button>
+        <button class="btn btn-outline-secondary" type="button" :disabled="busy" @click="renaming = null">{{ t('common.cancel') }}</button>
       </div>
     </div></form>
 
@@ -490,16 +490,16 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">{{ editingIndex >= 0 ? t('objectBuilder.editField') : t('objectBuilder.newField') }}</div>
       <div class="grid cols-3">
         <div class="field">
-          <label for="object-api-name">{{ t('objectBuilder.apiName') }}</label>
+          <label for="object-api-name">{{ t('common.apiName') }}</label>
           <input id="object-api-name" class="form-control" v-model="editingField.apiName" :disabled="editingIndex >= 0" />
         </div>
         <div class="field">
-          <label for="object-label-2">{{ t('objectBuilder.label') }}</label>
+          <label for="object-label-2">{{ t('common.label') }}</label>
           <input id="object-label-2" class="form-control" v-model="editingField.label" @input="fieldLabelTouched = true" />
         </div>
         <div class="field">
           <label for="object-type">
-            {{ t('objectBuilder.type') }}
+            {{ t('common.type') }}
             <HelpTip
               :text="t('objectBuilder.aFieldsTypeIs')"
               :label="t('objectBuilder.helpForType')"
@@ -512,7 +512,7 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <div class="grid cols-3">
         <div v-if="editingField.type !== 'rollup'" class="field">
-          <label for="object-required">{{ t('objectBuilder.required') }}</label>
+          <label for="object-required">{{ t('common.required') }}</label>
           <input id="object-required" class="form-check-input" v-model="editingField.required" type="checkbox" />
         </div>
         <div v-if="editingField.type !== 'repeat'" class="field">
@@ -544,10 +544,10 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <div v-if="canEncrypt || editingField.encrypted" class="field">
           <label for="object-encrypted">
-            {{ t('objectBuilder.encrypted2') }}
+            {{ t('common.encrypted') }}
             <HelpTip
               :text="t('objectBuilder.storesTheValueEncrypted')"
-              :label="t('objectBuilder.helpForEncrypted')"
+              :label="t('common.helpForEncrypted')"
             />
           </label>
           <input id="object-encrypted"
@@ -558,12 +558,12 @@ watch(() => route.params.object, load, { immediate: true })
             @change="setEncrypted(($event.target as HTMLInputElement).checked)"
           />
           <div v-if="!editingField.encrypted && encryption?.configured === false" class="help">
-            {{ t('objectBuilder.setEncryptionKeyOn', { minimumKeyLength: encryption.minimumKeyLength }) }}
+            {{ t('common.setEncryptionKey', { minimumKeyLength: encryption.minimumKeyLength }) }}
           </div>
         </div>
         <div class="field">
           <label for="object-help-text">
-            {{ t('objectBuilder.helpText') }}
+            {{ t('common.helpText') }}
             <HelpTip
               :text="t('objectBuilder.shownToUsersAs')"
               :label="t('objectBuilder.helpForHelpText')"
@@ -573,7 +573,7 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
         <FieldInput
           v-if="hasDefault && (!isPicklist || editingField.picklistValues?.length)"
-          :field="{ ...editingField, label: t('objectBuilder.defaultValue'), required: false, helpText: t('objectBuilder.whatANewRecord') }"
+          :field="{ ...editingField, label: t('common.defaultValue'), required: false, helpText: t('objectBuilder.whatANewRecord') }"
           v-model="editingField.defaultValue"
         />
         <div v-if="editingField.type !== 'formula'" class="field">
@@ -633,7 +633,7 @@ watch(() => route.params.object, load, { immediate: true })
 
       <div v-if="editingField.type === 'formula'" class="field">
         <label for="object-formula">
-          {{ t('objectBuilder.formula') }}
+          {{ t('fieldType.formula') }}
           <HelpTip
             :text="t('objectBuilder.calculatedWhenTheRecord')"
             :label="t('objectBuilder.helpForFormula')"
@@ -670,7 +670,7 @@ watch(() => route.params.object, load, { immediate: true })
         </p>
         <div v-for="(column, index) in editingField.fields ?? []" :key="index" class="toolbar" style="flex-wrap: wrap">
           <input class="form-control" v-model="column.apiName" placeholder="apiName" :disabled="columnNames.has(column)" style="max-width: 150px" />
-          <input class="form-control" v-model="column.label" :placeholder="t('objectBuilder.label')" style="max-width: 180px" />
+          <input class="form-control" v-model="column.label" :placeholder="t('common.label')" style="max-width: 180px" />
           <select class="form-select" v-model="column.type" style="max-width: 150px">
             <option v-for="type in columnTypes" :key="type" :value="type">{{ typeLabel(type) }}</option>
           </select>
@@ -678,19 +678,19 @@ watch(() => route.params.object, load, { immediate: true })
             v-if="column.type === 'picklist' || column.type === 'multipicklist'"
             class="form-control"
             :value="columnChoices(column)"
-            :placeholder="t('objectBuilder.choicesSeparatedByCommas')"
+            :placeholder="t('common.choicesSeparatedByCommas')"
             style="max-width: 240px"
             @change="setColumnChoices(column, ($event.target as HTMLInputElement).value)"
           />
-          <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> {{ t('objectBuilder.required2') }}</label>
-          <button class="btn btn-outline-secondary" @click="removeColumn(index)">{{ t('objectBuilder.remove') }}</button>
+          <label style="margin: 0"><input class="form-check-input" v-model="column.required" type="checkbox" /> {{ t('common.requiredLower') }}</label>
+          <button class="btn btn-outline-secondary" @click="removeColumn(index)">{{ t('common.remove') }}</button>
         </div>
         <div class="toolbar">
           <button class="btn btn-outline-secondary" @click="addColumn">{{ t('objectBuilder.addField') }}</button>
           <label style="margin: 0">
-            {{ t('objectBuilder.atMost') }}
+            {{ t('common.atMost') }}
             <input class="form-control d-inline-block" v-model.number="editingField.maxRows" type="number" min="1" max="200" style="width: 90px" />
-            {{ t('objectBuilder.rows') }}
+            {{ t('common.rows') }}
           </label>
         </div>
       </div>
@@ -699,19 +699,19 @@ watch(() => route.params.object, load, { immediate: true })
         <div class="section-title">{{ t('objectBuilder.picklistValues') }}</div>
         <div v-for="(option, index) in editingField.picklistValues ?? []" :key="index" class="toolbar">
           <input class="form-control" v-model="option.value" :placeholder="t('objectBuilder.value')" style="max-width: 180px" />
-          <input class="form-control" v-model="option.label" :placeholder="t('objectBuilder.label')" style="max-width: 220px" />
+          <input class="form-control" v-model="option.label" :placeholder="t('common.label')" style="max-width: 220px" />
           <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> {{ t('objectBuilder.active') }}</label>
-          <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
+          <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">{{ t('common.remove') }}</button>
         </div>
         <button class="btn btn-outline-secondary" @click="addPicklistValue">{{ t('objectBuilder.addValue') }}</button>
       </div>
 
       <div class="btn-row" style="margin-top: 14px">
         <button class="btn btn-primary" :disabled="!editingField.apiName || !editingField.label" @click="applyField">
-          {{ t('objectBuilder.apply') }}
+          {{ t('common.apply') }}
         </button>
-        <button class="btn btn-outline-secondary" @click="editingField = null">{{ t('objectBuilder.cancel') }}</button>
-        <span class="muted">{{ t('objectBuilder.applyingEditsTheDraft') }}</span>
+        <button class="btn btn-outline-secondary" @click="editingField = null">{{ t('common.cancel') }}</button>
+        <span class="muted">{{ t('common.applyingEditsTheDraft') }}</span>
       </div>
     </div></div>
 
@@ -720,19 +720,19 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="table-wrap">
         <table v-if="schema.validationRules.length" class="table table-hover align-middle">
           <thead>
-            <tr><th>{{ t('objectBuilder.rule') }}</th><th>{{ t('objectBuilder.condition') }}</th><th>{{ t('objectBuilder.message') }}</th><th>{{ t('objectBuilder.active2') }}</th><th>{{ t('objectBuilder.actions') }}</th></tr>
+            <tr><th>{{ t('common.rule') }}</th><th>{{ t('objectBuilder.condition') }}</th><th>{{ t('common.message') }}</th><th>{{ t('common.active') }}</th><th>{{ t('common.actions') }}</th></tr>
           </thead>
           <tbody>
             <tr v-for="(rule, index) in schema.validationRules" :key="rule.apiName">
               <td>{{ rule.label }}</td>
               <td><code>{{ rule.condition }}</code></td>
               <td>{{ rule.errorMessage }}</td>
-              <td>{{ rule.active ? t('objectBuilder.yes') : t('objectBuilder.no') }}</td>
+              <td>{{ rule.active ? t('common.yes') : t('common.no') }}</td>
               <td class="right">
                 <span v-if="lockedRule(rule)" class="muted small">{{ t('objectBuilder.partOf', { name: owner!.name }) }}</span>
                 <div v-else class="btn-row" style="justify-content: flex-end">
-                  <button class="btn btn-outline-secondary" @click="editRule(index)">{{ t('objectBuilder.edit') }}</button>
-                  <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">{{ t('objectBuilder.remove') }}</button>
+                  <button class="btn btn-outline-secondary" @click="editRule(index)">{{ t('common.edit') }}</button>
+                  <button class="btn btn-outline-danger" @click="schema.validationRules.splice(index, 1)">{{ t('common.remove') }}</button>
                 </div>
               </td>
             </tr>
@@ -747,11 +747,11 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="section-title">{{ ruleIndex >= 0 ? t('objectBuilder.editRule') : t('objectBuilder.newRule') }}</div>
       <div class="grid cols-2">
         <div class="field">
-          <label for="object-api-name-2">{{ t('objectBuilder.apiName') }}</label>
+          <label for="object-api-name-2">{{ t('common.apiName') }}</label>
           <input id="object-api-name-2" class="form-control" v-model="editingRule.apiName" />
         </div>
         <div class="field">
-          <label for="object-label-3">{{ t('objectBuilder.label') }}</label>
+          <label for="object-label-3">{{ t('common.label') }}</label>
           <input id="object-label-3" class="form-control" v-model="editingRule.label" @input="ruleLabelTouched = true" />
         </div>
       </div>
@@ -788,13 +788,13 @@ watch(() => route.params.object, load, { immediate: true })
         </div>
       </div>
       <div class="field">
-        <label for="object-active">{{ t('objectBuilder.active2') }}</label>
+        <label for="object-active">{{ t('common.active') }}</label>
         <input id="object-active" class="form-check-input" v-model="editingRule.active" type="checkbox" />
       </div>
       <div class="btn-row">
         <button class="btn btn-outline-secondary" @click="checkCondition">{{ t('objectBuilder.checkSyntax') }}</button>
-        <button class="btn btn-primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">{{ t('objectBuilder.apply') }}</button>
-        <button class="btn btn-outline-secondary" @click="editingRule = null">{{ t('objectBuilder.cancel') }}</button>
+        <button class="btn btn-primary" :disabled="!editingRule.apiName || !editingRule.condition" @click="applyRule">{{ t('common.apply') }}</button>
+        <button class="btn btn-outline-secondary" @click="editingRule = null">{{ t('common.cancel') }}</button>
       </div>
     </div></div>
 

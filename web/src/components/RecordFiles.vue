@@ -117,7 +117,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
 <template>
   <div class="card"><div class="card-body">
     <div class="section-title">
-      {{ t('recordFiles.files') }}
+      {{ t('common.files') }}
       <HelpTip
         :text="t('recordFiles.anythingAttachedToThis')"
         :label="t('recordFiles.helpForFiles')"
@@ -142,17 +142,17 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
       <table class="table table-hover align-middle stack">
         <thead>
           <tr>
-            <th>{{ t('recordFiles.name') }}</th>
+            <th>{{ t('common.name') }}</th>
             <th style="width: 90px">{{ t('recordFiles.kind') }}</th>
-            <th style="width: 90px">{{ t('recordFiles.size') }}</th>
+            <th style="width: 90px">{{ t('common.size') }}</th>
             <th style="width: 110px">{{ t('recordFiles.added') }}</th>
-            <th style="width: 140px">{{ t('recordFiles.by') }}</th>
-            <th style="width: 90px">{{ t('recordFiles.actions') }}</th>
+            <th style="width: 140px">{{ t('common.by') }}</th>
+            <th style="width: 90px">{{ t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="file in attached" :key="file.id">
-            <td :data-label="t('recordFiles.name')">
+            <td :data-label="t('common.name')">
               <a :href="downloadUrl(file)" target="_blank" rel="noopener" @click="openViewer(file, $event)">
                 <img v-if="isImage(file)" :src="downloadUrl(file)" alt="" class="file-thumb" />
                 {{ file.filename }}
@@ -162,11 +162,11 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
               </div>
             </td>
             <td :data-label="t('recordFiles.kind')" class="muted">{{ fileKind(file.contentType) }}</td>
-            <td :data-label="t('recordFiles.size')" class="muted">{{ fileSize(file.size) }}</td>
+            <td :data-label="t('common.size')" class="muted">{{ fileSize(file.size) }}</td>
             <td :data-label="t('recordFiles.added')" class="muted">{{ when(file.createdAt) }}</td>
-            <td :data-label="t('recordFiles.by')" class="muted">{{ file.attachedByName ?? '—' }}</td>
+            <td :data-label="t('common.by')" class="muted">{{ file.attachedByName ?? '—' }}</td>
             <td class="right">
-              <button v-if="canEdit" class="btn btn-outline-danger" @click="remove(file)">{{ t('recordFiles.remove') }}</button>
+              <button v-if="canEdit" class="btn btn-outline-danger" @click="remove(file)">{{ t('common.remove') }}</button>
             </td>
           </tr>
         </tbody>

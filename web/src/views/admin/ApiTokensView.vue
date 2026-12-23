@@ -97,7 +97,7 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('apiTokens.apiTokens') }}</h1>
+      <h1>{{ t('nav.admin.tokens') }}</h1>
       <div class="sub">{{ t('apiTokens.credentialsForIntegrationsReading') }}</div>
     </div>
     <button class="btn btn-primary" @click="creating = !creating">{{ t('apiTokens.newToken') }}</button>
@@ -114,8 +114,8 @@ onMounted(load)
       <input class="form-control" :value="issued.plaintext" readonly :aria-label="t('apiTokens.theToken', { name: issued.name })" @focus="($event.target as HTMLInputElement).select()" />
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" @click="copy">{{ copied ? t('apiTokens.copied') : t('apiTokens.copy') }}</button>
-      <button class="btn btn-outline-secondary" @click="issued = null">{{ t('apiTokens.done') }}</button>
+      <button class="btn btn-primary" @click="copy">{{ copied ? t('common.copied') : t('common.copy') }}</button>
+      <button class="btn btn-outline-secondary" @click="issued = null">{{ t('common.done') }}</button>
     </div>
   </div></div>
 
@@ -123,7 +123,7 @@ onMounted(load)
     <div class="section-title">{{ t('apiTokens.newToken2') }}</div>
     <div class="grid cols-3">
       <div class="field">
-        <label for="token-name">{{ t('apiTokens.name') }} <span class="req">*</span></label>
+        <label for="token-name">{{ t('common.name') }} <span class="req">*</span></label>
         <input id="token-name" class="form-control" v-model="draft.name" :placeholder="t('apiTokens.windmill')" />
       </div>
       <div class="field">
@@ -154,7 +154,7 @@ onMounted(load)
     </div>
     <div class="btn-row">
       <button class="btn btn-primary" :disabled="!draft.name || !draft.userId" @click="create">{{ t('apiTokens.createToken') }}</button>
-      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('apiTokens.cancel') }}</button>
+      <button class="btn btn-outline-secondary" @click="creating = false">{{ t('common.cancel') }}</button>
     </div>
   </div></div>
 
@@ -163,14 +163,14 @@ onMounted(load)
       <table class="table table-hover align-middle">
         <thead>
           <tr>
-            <th>{{ t('apiTokens.name') }}</th>
+            <th>{{ t('common.name') }}</th>
             <th>{{ t('apiTokens.token') }}</th>
             <th>{{ t('apiTokens.actsAs') }}</th>
             <th>
-              {{ t('apiTokens.active') }}
+              {{ t('common.active') }}
               <HelpTip
                 :text="t('apiTokens.untickingStopsTheToken')"
-                :label="t('apiTokens.helpForActive')"
+                :label="t('common.helpForActive')"
               />
             </th>
             <th>{{ t('apiTokens.expires') }}</th>
@@ -181,7 +181,7 @@ onMounted(load)
                 :label="t('apiTokens.helpForLastUsed')"
               />
             </th>
-            <th>{{ t('apiTokens.actions') }}</th>
+            <th>{{ t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -199,7 +199,7 @@ onMounted(load)
                 type="checkbox"
                 :checked="token.isActive"
                 :disabled="locked(token)"
-                :aria-label="t('apiTokens.isActive', { name: token.name })"
+                :aria-label="t('common.isActive', { name: token.name })"
                 @change="update(token, { isActive: ($event.target as HTMLInputElement).checked })"
               />
             </td>

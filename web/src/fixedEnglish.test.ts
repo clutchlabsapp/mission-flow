@@ -95,6 +95,41 @@ test('every key a screen asks for has words', () => {
   assert.deepEqual(missing, [])
 })
 
+/** Keys whose English is the same but which mean different things, so another
+ *  language may need a word for each. */
+const MEANS_ANOTHER: [string[], string][] = [
+  [['common.name', 'common.personName'], "a thing's name, a person's"],
+  [['common.view', 'common.viewIt'], 'a saved view, to look at'],
+  [['common.entriesOf', 'common.entryCount.other'], "a form's entries by its name, how many"],
+  [['common.isOpen', 'homeBlockCard.open'], 'a form taking entries, to open'],
+  [['common.fromSender', 'recordHistory.from', 'auditLog.from'], "an email's sender, the old value, where someone signed in"],
+  [['common.toRecipient', 'recordHistory.to'], "an email's recipient, the new value"],
+  [['common.new', 'formBuilder.new', 'plugins.new'], 'to make one, an entry nobody has read, an object being added'],
+  [['common.done', 'formBuilder.done'], 'a button that closes, an entry dealt with'],
+  [['common.created', 'recordHistory.created'], 'when, that it was'],
+  [['recycleBin.deleted', 'recordHistory.deleted'], 'when, that it was'],
+  [['email.sent', 'formEntries.sent'], 'that it was, when'],
+  [['fieldType.email', 'nav.admin.email'], 'an address, the page that sets up sending'],
+  [['formEntries.all', 'profiles.all'], 'entries, permission types'],
+  [['import.import', 'nav.admin.import'], 'the button, the page'],
+  [['languages.rows', 'nav.admin.languages'], 'the ones offered, the page'],
+  [['nav.admin.update', 'pluginUpdate.update'], 'there is one, to install it'],
+  [['pluginCatalog.installed', 'plugins.installed'], 'one plugin, the list of them'],
+]
+
+test('the same words have one key, unless they mean something else', () => {
+  const allowed = new Set(MEANS_ANOTHER.map(([keys]) => [...keys].sort().join(' ')))
+  const byText = new Map<string, string[]>()
+  for (const [key, text] of Object.entries(english)) {
+    // What goes in a phrase may be called something else on each screen.
+    const same = text.replace(/\{\w+\}/g, '{}')
+    byText.set(same, [...(byText.get(same) ?? []), key])
+  }
+  const repeated = [...byText.values()].filter((keys) => keys.length > 1).map((keys) => keys.sort().join(' '))
+  assert.deepEqual(repeated.filter((keys) => !allowed.has(keys)), [], 'share a common. key, or say in MEANS_ANOTHER how they differ')
+  assert.deepEqual([...allowed].filter((keys) => !repeated.includes(keys)), [], 'no longer the same words')
+})
+
 test('no screen has words typed straight into it', () => {
   const root = new URL('.', import.meta.url).pathname
   const left: string[] = []

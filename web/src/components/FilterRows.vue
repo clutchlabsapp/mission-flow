@@ -30,7 +30,7 @@ function onOp(filter: ViewFilter) {
 <template>
   <div v-for="(filter, index) in filters" :key="index" class="toolbar">
     <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index + 1 }}</span>
-    <select class="form-select" v-model="filter.field" style="max-width: 200px" :aria-label="t('filterRows.field')" @change="onField(filter)">
+    <select class="form-select" v-model="filter.field" style="max-width: 200px" :aria-label="t('common.field')" @change="onField(filter)">
       <option v-for="field in fields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
     </select>
     <select class="form-select" v-model="filter.op" style="max-width: 190px" :aria-label="t('filterRows.operator')" @change="onOp(filter)">
@@ -54,9 +54,9 @@ function onOp(filter: ViewFilter) {
       v-else-if="takesValue(filter.op)"
       v-model="filter.value as string"
       type="text"
-      :aria-label="t('filterRows.value')"
+      :aria-label="t('common.value')"
       style="max-width: 220px"
     />
-    <button class="btn btn-outline-secondary" type="button" @click="filters.splice(index, 1)">{{ t('filterRows.remove') }}</button>
+    <button class="btn btn-outline-secondary" type="button" @click="filters.splice(index, 1)">{{ t('common.remove') }}</button>
   </div>
 </template>

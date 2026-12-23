@@ -46,14 +46,14 @@ function download() {
       <li v-for="code in codes" :key="code"><code>{{ code }}</code></li>
     </ul>
     <div class="btn-row">
-      <button type="button" class="btn btn-outline-secondary" @click="copy">{{ copied ? t('recoveryCodes.copied') : t('recoveryCodes.copy') }}</button>
-      <button type="button" class="btn btn-outline-secondary" @click="download">{{ t('recoveryCodes.download') }}</button>
+      <button type="button" class="btn btn-outline-secondary" @click="copy">{{ copied ? t('common.copied') : t('common.copy') }}</button>
+      <button type="button" class="btn btn-outline-secondary" @click="download">{{ t('common.download') }}</button>
     </div>
     <label class="saved">
       <input v-model="saved" class="form-check-input" type="checkbox" />
       {{ t('recoveryCodes.iHaveSavedMy') }}
     </label>
-    <button type="button" class="btn btn-primary" :disabled="!saved" @click="emit('done')">{{ t('recoveryCodes.done') }}</button>
+    <button type="button" class="btn btn-primary" :disabled="!saved" @click="emit('done')">{{ t('common.done') }}</button>
   </div>
 </template>
 

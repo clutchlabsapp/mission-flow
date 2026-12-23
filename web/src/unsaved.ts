@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, type RouteLocationNormalized } from 'vue-router'
 import { t } from './i18n.ts'
 
-const message = () => t('unsaved.youHaveUnsavedChanges')
+const message = () => t('common.leaveWithoutSaving')
 
 /**
  * Asks before leaving a form with unsaved changes — by a link, the back

@@ -45,7 +45,7 @@ const display = computed(() => {
   if (v === null || v === undefined || v === '') return '—'
   switch (kind.value) {
     case 'checkbox':
-      return v ? t('fieldValue.yes') : t('fieldValue.no')
+      return v ? t('common.yes') : t('common.no')
     case 'currency':
       return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(v))
     case 'percent':

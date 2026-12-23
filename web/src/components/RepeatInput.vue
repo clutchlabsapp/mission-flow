@@ -42,7 +42,7 @@ function remove(index: number) {
     <div v-for="(row, index) in rows" :key="index" class="repeat-row">
       <div class="repeat-row-head">
         <span class="muted">{{ t('repeatInput.row', { index: index + 1 }) }}</span>
-        <button v-if="!disabled" class="btn btn-sm btn-outline-secondary" type="button" @click="remove(index)">{{ t('repeatInput.remove') }}</button>
+        <button v-if="!disabled" class="btn btn-sm btn-outline-secondary" type="button" @click="remove(index)">{{ t('common.remove') }}</button>
       </div>
       <div v-if="laidOut" class="form-grid">
         <template v-for="column in columns" :key="column.apiName">

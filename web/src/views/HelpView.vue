@@ -173,7 +173,7 @@ const remove = () => act(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('help.help') }}</h1>
+      <h1>{{ t('nav.page.help') }}</h1>
       <div class="sub">{{ t('help.howMissionflowWorksAnd') }}</div>
     </div>
     <button v-if="isAdmin && !editing" class="btn btn-outline-secondary" @click="startNew(null)">{{ t('help.newTopLevelPage') }}</button>
@@ -216,12 +216,12 @@ const remove = () => act(async () => {
         <div class="title-row">
           <h2>{{ page.title }}</h2>
           <div v-if="isAdmin" class="btn-row">
-            <button class="btn btn-outline-secondary" @click="editing = 'edit'">{{ t('help.edit') }}</button>
+            <button class="btn btn-outline-secondary" @click="editing = 'edit'">{{ t('common.edit') }}</button>
             <button class="btn btn-outline-secondary" @click="startNew(page.id)">{{ t('help.newPageUnderThis') }}</button>
-            <button class="btn btn-outline-secondary" :disabled="place <= 0" :aria-label="t('help.moveUp')" :title="t('help.moveUp')" @click="move(-1)">↑</button>
-            <button class="btn btn-outline-secondary" :disabled="place < 0 || place >= siblings.length - 1" :aria-label="t('help.moveDown')" :title="t('help.moveDown')" @click="move(1)">↓</button>
+            <button class="btn btn-outline-secondary" :disabled="place <= 0" :aria-label="t('common.moveUp')" :title="t('common.moveUp')" @click="move(-1)">↑</button>
+            <button class="btn btn-outline-secondary" :disabled="place < 0 || place >= siblings.length - 1" :aria-label="t('common.moveDown')" :title="t('common.moveDown')" @click="move(1)">↓</button>
             <button v-if="page.shipped && (page.edited || page.updateAvailable)" class="btn btn-outline-secondary" @click="reset">{{ t('help.resetToOriginal') }}</button>
-            <button class="btn btn-outline-danger" @click="remove">{{ t('help.delete') }}</button>
+            <button class="btn btn-outline-danger" @click="remove">{{ t('common.delete') }}</button>
           </div>
         </div>
         <div v-if="isAdmin && page.updateAvailable" class="alert alert-info">

@@ -65,7 +65,7 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
       <HelpTip :text="t('pluginCatalog.aListOfPlugins', { plugins: docs.plugins })" :label="t('pluginCatalog.helpForBrowsingPlugins')" />
     </div>
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
-    <div v-if="!catalog && loading" class="muted">{{ t('pluginCatalog.loading') }}</div>
+    <div v-if="!catalog && loading" class="muted">{{ t('common.loading') }}</div>
     <template v-else-if="!catalog" />
     <div v-else-if="catalog.off" class="muted">{{ t('pluginCatalog.theCatalogIsTurned') }}</div>
     <template v-else>
@@ -81,7 +81,7 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
           <strong>{{ p.name }}</strong> <span class="muted small">{{ p.version }}</span>
           <div v-if="p.summary">{{ p.summary }}</div>
           <div class="muted small">
-            <template v-if="p.author">{{ t('pluginCatalog.by', { author: p.author }) }} </template>
+            <template v-if="p.author">{{ t('common.byAuthor', { author: p.author }) }} </template>
             <template v-if="p.category">{{ p.category }} · </template>
             <a :href="p.repo" target="_blank" rel="noopener">{{ label(p.repo) }}</a>
           </div>
@@ -93,7 +93,7 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
         <span v-else-if="p.taken" class="muted small">{{ t('pluginCatalog.clashesWithBothUse', { taken: p.taken, id: p.id }) }}</span>
         <span v-else-if="!p.supported" class="muted small">{{ t('pluginCatalog.needsMissionflow', { requires: p.requires ?? '' }) }}</span>
         <button v-else class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.checkWhatAdds', { name: p.name })" @click="emit('pick', p)">
-          {{ t('pluginCatalog.checkWhatItAdds') }}
+          {{ t('common.checkWhatItAdds') }}
         </button>
       </div>
       <div v-if="!shown.length && !catalog.problem" class="muted">{{ t('pluginCatalog.noPluginsAreListed') }}</div>

@@ -15,7 +15,7 @@ import { t } from '../i18n'
 /// filter on; an object, its schema.
 const props = defineProps<{ schema?: ObjectSchema; fields?: FieldDef[] }>()
 const isForm = computed(() => !!props.fields)
-const things = computed(() => (isForm.value ? t('accessRulesEditor.entries') : t('accessRulesEditor.records')))
+const things = computed(() => (isForm.value ? t('accessRulesEditor.entries') : t('common.recordsLower')))
 const rules = defineModel<AccessRule[]>({ required: true })
 
 const groups = ref<UserGroup[]>([])
@@ -30,8 +30,8 @@ const groupName = (id: string) => groups.value.find((g) => g.id === id)?.name ??
 const usable = (f: FieldDef) => f.type !== 'formula' && f.type !== 'repeat' && !f.encrypted
 const filterFields = computed<FieldDef[]>(() => props.fields ?? [
   ...(props.schema?.fields ?? []).filter(usable),
-  { apiName: 'createdAt', label: t('accessRulesEditor.created'), type: 'datetime' } as FieldDef,
-  { apiName: 'updatedAt', label: t('accessRulesEditor.lastChanged'), type: 'datetime' } as FieldDef,
+  { apiName: 'createdAt', label: t('common.created'), type: 'datetime' } as FieldDef,
+  { apiName: 'updatedAt', label: t('common.lastChanged'), type: 'datetime' } as FieldDef,
 ])
 const fieldLabel = (name: string) => filterFields.value.find((f) => f.apiName === name)?.label ?? name
 
@@ -73,7 +73,7 @@ function apply() {
 
 /** A rule in words: which records, to whom, to do what. */
 function describe(rule: AccessRule): string {
-  if (!rule.filters?.length) return isForm.value ? t('accessRulesEditor.everyEntry') : t('accessRulesEditor.everyRecord')
+  if (!rule.filters?.length) return isForm.value ? t('accessRulesEditor.everyEntry') : t('common.everyRecord')
   return rule.filters.map((f) => {
     const op = [...OPERATORS, ...DATE_OPERATORS].find((o) => o.value === f.op)?.label ?? f.op
     const value = needsDays(f.op) ? ` ${t('accessRulesEditor.days', { count: Number(f.value) })}` : takesValue(f.op) ? ` ${String(f.value ?? '')}` : ''
@@ -103,18 +103,18 @@ function describe(rule: AccessRule): string {
     </p>
     <div class="table-wrap">
       <table v-if="rules.length" class="table table-hover align-middle">
-        <thead><tr><th>{{ t('accessRulesEditor.rule') }}</th><th>{{ isForm ? t('accessRulesEditor.entries') : t('accessRulesEditor.records') }}</th><th>{{ t('accessRulesEditor.sharedWith') }}</th><th>{{ t('accessRulesEditor.access') }}</th><th>{{ t('accessRulesEditor.active') }}</th><th>{{ t('accessRulesEditor.actions') }}</th></tr></thead>
+        <thead><tr><th>{{ t('common.rule') }}</th><th>{{ isForm ? t('accessRulesEditor.entries') : t('common.recordsLower') }}</th><th>{{ t('common.sharedWith') }}</th><th>{{ t('common.access') }}</th><th>{{ t('common.active') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="(rule, index) in rules" :key="rule.apiName">
             <td>{{ rule.label }}</td>
             <td class="muted">{{ describe(rule) }}</td>
             <td>{{ rule.groups.map(groupName).join(', ') }}</td>
-            <td>{{ rule.access === 'edit' ? t('accessRulesEditor.readAndEdit') : t('accessRulesEditor.readOnly') }}</td>
-            <td>{{ rule.active ? t('accessRulesEditor.yes') : t('accessRulesEditor.no') }}</td>
+            <td>{{ rule.access === 'edit' ? t('accessRulesEditor.readAndEdit') : t('common.readOnly') }}</td>
+            <td>{{ rule.active ? t('common.yes') : t('common.no') }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <button class="btn btn-outline-secondary" @click="edit(index)">{{ t('accessRulesEditor.edit') }}</button>
-                <button class="btn btn-outline-danger" @click="rules.splice(index, 1)">{{ t('accessRulesEditor.remove') }}</button>
+                <button class="btn btn-outline-secondary" @click="edit(index)">{{ t('common.edit') }}</button>
+                <button class="btn btn-outline-danger" @click="rules.splice(index, 1)">{{ t('common.remove') }}</button>
               </div>
             </td>
           </tr>
@@ -130,7 +130,7 @@ function describe(rule: AccessRule): string {
   <div v-if="editing" class="card"><div class="card-body">
     <div class="section-title">{{ editingIndex >= 0 ? t('accessRulesEditor.editAccessRule') : t('accessRulesEditor.newAccessRule') }}</div>
     <div class="field">
-      <label for="access-rule-label">{{ t('accessRulesEditor.label') }}</label>
+      <label for="access-rule-label">{{ t('common.label') }}</label>
       <input id="access-rule-label" v-model="editing.label" class="form-control" :placeholder="isForm ? t('accessRulesEditor.intakeTeamSeesNew') : t('accessRulesEditor.specialistsSeeTheirRegions')" />
     </div>
     <div class="field">
@@ -151,7 +151,7 @@ function describe(rule: AccessRule): string {
     <div class="field">
       <label for="access-rule-level">{{ t('accessRulesEditor.theyCan') }}</label>
       <select id="access-rule-level" v-model="editing.access" class="form-select" style="max-width: 260px">
-        <option value="read">{{ t('accessRulesEditor.readOnly') }}</option>
+        <option value="read">{{ t('common.readOnly') }}</option>
         <option value="edit">{{ t('accessRulesEditor.readAndEdit') }}</option>
       </select>
     </div>
@@ -159,17 +159,17 @@ function describe(rule: AccessRule): string {
       <label>{{ isForm ? t('accessRulesEditor.onlyEntriesWhere') : t('accessRulesEditor.onlyRecordsWhere') }}</label>
       <FilterRows v-model="editing.filters!" :fields="filterFields" />
       <div class="btn-row">
-        <button class="btn btn-outline-secondary" type="button" @click="addFilter">{{ t('accessRulesEditor.addFilter') }}</button>
+        <button class="btn btn-outline-secondary" type="button" @click="addFilter">{{ t('common.addFilter') }}</button>
         <span class="help">{{ isForm ? t('accessRulesEditor.allMustMatchEntry') : t('accessRulesEditor.allMustMatchRecord') }}</span>
       </div>
     </div>
     <div class="field">
-      <label><input v-model="editing.active" class="form-check-input" type="checkbox" /> {{ t('accessRulesEditor.active') }}</label>
+      <label><input v-model="editing.active" class="form-check-input" type="checkbox" /> {{ t('common.active') }}</label>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!editing.label.trim() || editing.groups.length === 0" @click="apply">{{ t('accessRulesEditor.apply') }}</button>
-      <button class="btn btn-outline-secondary" @click="editing = null">{{ t('accessRulesEditor.cancel') }}</button>
-      <span class="muted">{{ isForm ? t('accessRulesEditor.applyThenSaveForm') : t('accessRulesEditor.applyThenSaveObject') }}</span>
+      <button class="btn btn-primary" :disabled="!editing.label.trim() || editing.groups.length === 0" @click="apply">{{ t('common.apply') }}</button>
+      <button class="btn btn-outline-secondary" @click="editing = null">{{ t('common.cancel') }}</button>
+      <span class="muted">{{ isForm ? t('accessRulesEditor.applyThenSaveForm') : t('common.applyingEditsTheDraft') }}</span>
     </div>
   </div></div>
 </template>

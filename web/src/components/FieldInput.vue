@@ -99,7 +99,7 @@ const localDateTime = computed({
     <label :for="singleInput ? inputId : undefined">
       {{ field.label }}
       <span v-if="required || field.required" class="req">*</span>
-      <HelpTip v-if="field.helpText" :text="field.helpText" :label="t('fieldInput.helpFor', { label: field.label })" />
+      <HelpTip v-if="field.helpText" :text="field.helpText" :label="t('common.helpFor', { label: field.label })" />
     </label>
 
     <RepeatInput
@@ -114,7 +114,7 @@ const localDateTime = computed({
 
     <output v-else-if="field.type === 'formula' || field.type === 'rollup'" :id="inputId" class="form-control calculated" aria-live="polite">
       <FieldValue v-if="!isBlank(modelValue)" :field="field" :value="modelValue" />
-      <span v-else class="muted">{{ field.type === 'rollup' ? t('fieldInput.countedFromRelatedRecords') : t('fieldInput.calculated') }}</span>
+      <span v-else class="muted">{{ field.type === 'rollup' ? t('fieldInput.countedFromRelatedRecords') : t('common.calculated') }}</span>
     </output>
 
     <textarea v-else-if="field.type === 'textarea'" :id="inputId" class="form-control" v-model="value as string" :disabled="disabled" />

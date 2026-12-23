@@ -87,16 +87,16 @@ function when(value: string | null) {
   return value ? new Date(value).toLocaleString() : t('computer.never')
 }
 function size(bytes: number) {
-  return bytes < 1 << 20 ? t('computer.kb', { bytes: Math.max(1, Math.round(bytes / 1024)) }) : t('computer.mb', { toFixed: (bytes / (1 << 20)).toFixed(1) })
+  return bytes < 1 << 20 ? t('common.kilobytes', { bytes: Math.max(1, Math.round(bytes / 1024)) }) : t('common.megabytes', { toFixed: (bytes / (1 << 20)).toFixed(1) })
 }
 </script>
 
 <template>
-  <div class="page-header"><h1>{{ t('computer.thisComputer') }}</h1></div>
+  <div class="page-header"><h1>{{ t('nav.admin.computer') }}</h1></div>
   <div v-if="desktop.restoreError" class="alert alert-warning" role="alert">{{ desktop.restoreError }}</div>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <div v-if="notice" class="alert alert-success" role="status">{{ notice }}</div>
-  <div v-if="!backups || !update" class="muted">{{ t('computer.loading') }}</div>
+  <div v-if="!backups || !update" class="muted">{{ t('common.loading') }}</div>
 
   <template v-else>
     <section class="card mb-3"><div class="card-body">
@@ -112,7 +112,7 @@ function size(bytes: number) {
       </template>
       <div class="d-flex flex-wrap gap-2 mb-3">
         <button type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="chooseFolder">
-          {{ backups.folder ? t('computer.changeFolder') : t('computer.chooseAFolder') }}
+          {{ backups.folder ? t('computer.changeFolder') : t('common.chooseAFolder') }}
         </button>
         <button v-if="backups.folder" type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="backUpNow">
           {{ busy === 'backup' ? t('computer.backingUp') : t('computer.backUpNow') }}
@@ -121,12 +121,12 @@ function size(bytes: number) {
       </div>
       <div v-if="backups.backups.length" class="table-wrap">
         <table class="table table-sm stack">
-          <thead><tr><th>{{ t('computer.backup') }}</th><th>{{ t('computer.taken') }}</th><th>{{ t('computer.size') }}</th></tr></thead>
+          <thead><tr><th>{{ t('computer.backup') }}</th><th>{{ t('computer.taken') }}</th><th>{{ t('common.size') }}</th></tr></thead>
           <tbody>
             <tr v-for="b in backups.backups.slice(0, 10)" :key="b.name">
               <td :data-label="t('computer.backup')">{{ b.name }}</td>
               <td :data-label="t('computer.taken')">{{ when(b.taken) }}</td>
-              <td :data-label="t('computer.size')">{{ size(b.size) }}</td>
+              <td :data-label="t('common.size')">{{ size(b.size) }}</td>
             </tr>
           </tbody>
         </table>
@@ -157,10 +157,10 @@ function size(bytes: number) {
       </p>
       <div class="d-flex flex-wrap gap-2">
         <button v-if="update.available" type="button" class="btn btn-primary" :disabled="!!busy" @click="install">
-          {{ busy === 'update' ? t('computer.downloading') : t('computer.updateTo', { version: update.latest?.version ?? '' }) }}
+          {{ busy === 'update' ? t('computer.downloading') : t('common.updateTo', { version: update.latest?.version ?? '' }) }}
         </button>
         <button type="button" class="btn btn-outline-secondary" :disabled="!!busy" @click="checkNow">
-          {{ busy === 'check' ? t('computer.checking') : t('computer.checkNow') }}
+          {{ busy === 'check' ? t('common.checking') : t('computer.checkNow') }}
         </button>
       </div>
     </div></section>

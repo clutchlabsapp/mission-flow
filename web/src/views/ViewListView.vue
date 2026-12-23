@@ -29,7 +29,7 @@ const byObject = computed(() => {
   return [...groups.entries()].map(([key, list]) => ({
     apiName: key,
     label: key.startsWith('form:')
-      ? t('viewList.entries', { name: forms.value.find((f) => `form:${f.id}` === key)?.name ?? t('viewList.aForm') })
+      ? t('common.entriesOf', { name: forms.value.find((f) => `form:${f.id}` === key)?.name ?? t('viewList.aForm') })
       : session.objects.find((o) => o.apiName === key)?.labelPlural ?? key,
     views: list,
   }))
@@ -62,7 +62,7 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('viewList.views') }}</h1>
+      <h1>{{ t('nav.page.views') }}</h1>
       <div class="sub">
         {{ t('viewList.savedQuestionsAboutOne') }}
         <HelpTip
@@ -71,7 +71,7 @@ onMounted(load)
         />
       </div>
     </div>
-    <router-link class="btn btn-primary" to="/views/new">{{ t('viewList.newView') }}</router-link>
+    <router-link class="btn btn-primary" to="/views/new">{{ t('common.newViewTitle') }}</router-link>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -81,7 +81,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>{{ t('viewList.name') }}</th><th>{{ t('viewList.whatItIs') }}</th><th>{{ t('viewList.actions') }}</th></tr>
+          <tr><th>{{ t('common.name') }}</th><th>{{ t('viewList.whatItIs') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="view in group.views" :key="view.id">
@@ -93,8 +93,8 @@ onMounted(load)
             <td :data-label="t('viewList.whatItIs')" class="muted">{{ describe(view) }}</td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">{{ t('viewList.edit') }}</router-link>
-                <button v-if="view.canEdit" class="btn btn-outline-danger" @click="remove(view)">{{ t('viewList.delete') }}</button>
+                <router-link v-if="view.canEdit" class="btn btn-outline-secondary" :to="`/views/${view.id}/edit`">{{ t('common.edit') }}</router-link>
+                <button v-if="view.canEdit" class="btn btn-outline-danger" @click="remove(view)">{{ t('common.delete') }}</button>
               </div>
             </td>
           </tr>

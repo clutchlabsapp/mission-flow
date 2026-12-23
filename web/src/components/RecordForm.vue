@@ -131,7 +131,7 @@ defineExpose({ save, reset, busy, detail })
       <div class="grid cols-2">
         <div class="field">
           <label for="record-owner">
-            {{ t('recordForm.owner') }}
+            {{ t('common.owner') }}
             <HelpTip
               :text="t('recordForm.theOwnerCanAlways')"
               :label="t('recordForm.helpForOwner')"

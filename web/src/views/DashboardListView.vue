@@ -29,7 +29,7 @@ onMounted(load)
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('dashboardList.dashboards') }}</h1>
+      <h1>{{ t('nav.page.dashboards') }}</h1>
       <div class="sub">
         {{ t('dashboardList.pagesOfFiguresEach') }}
         <HelpTip
@@ -38,7 +38,7 @@ onMounted(load)
         />
       </div>
     </div>
-    <router-link class="btn btn-primary" to="/dashboards/new">{{ t('dashboardList.newDashboard') }}</router-link>
+    <router-link class="btn btn-primary" to="/dashboards/new">{{ t('common.newDashboard') }}</router-link>
   </div>
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
@@ -47,7 +47,7 @@ onMounted(load)
     <div class="table-wrap">
       <table class="table table-hover align-middle stack">
         <thead>
-          <tr><th>{{ t('dashboardList.name') }}</th><th>{{ t('dashboardList.tiles') }}</th><th>{{ t('dashboardList.sharedWith') }}</th><th>{{ t('dashboardList.actions') }}</th></tr>
+          <tr><th>{{ t('common.name') }}</th><th>{{ t('common.tiles') }}</th><th>{{ t('common.sharedWith') }}</th><th>{{ t('common.actions') }}</th></tr>
         </thead>
         <tbody>
           <tr v-for="dashboard in dashboards" :key="dashboard.id">
@@ -55,15 +55,15 @@ onMounted(load)
               <router-link :to="`/dashboards/${dashboard.id}`">{{ dashboard.name }}</router-link>
               <div v-if="dashboard.description" class="muted">{{ dashboard.description }}</div>
             </td>
-            <td :data-label="t('dashboardList.tiles')">{{ dashboard.tiles.length }}</td>
-            <td :data-label="t('dashboardList.sharedWith')" class="muted">
-              {{ dashboard.visibility === 'private' ? t('dashboardList.onlyMe')
-                : dashboard.visibility === 'shared' ? t('dashboardList.everyone') : t('dashboardList.chosenProfiles') }}
+            <td :data-label="t('common.tiles')">{{ dashboard.tiles.length }}</td>
+            <td :data-label="t('common.sharedWith')" class="muted">
+              {{ dashboard.visibility === 'private' ? t('common.onlyMe')
+                : dashboard.visibility === 'shared' ? t('common.everyone') : t('common.chosenProfiles') }}
             </td>
             <td class="right">
               <div class="btn-row" style="justify-content: flex-end">
-                <router-link v-if="dashboard.canEdit" class="btn btn-outline-secondary" :to="`/dashboards/${dashboard.id}/edit`">{{ t('dashboardList.edit') }}</router-link>
-                <button v-if="dashboard.canEdit" class="btn btn-outline-danger" @click="remove(dashboard)">{{ t('dashboardList.delete') }}</button>
+                <router-link v-if="dashboard.canEdit" class="btn btn-outline-secondary" :to="`/dashboards/${dashboard.id}/edit`">{{ t('common.edit') }}</router-link>
+                <button v-if="dashboard.canEdit" class="btn btn-outline-danger" @click="remove(dashboard)">{{ t('common.delete') }}</button>
               </div>
             </td>
           </tr>

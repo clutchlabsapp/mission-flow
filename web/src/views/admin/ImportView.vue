@@ -152,14 +152,14 @@ onMounted(async () => {
   <div class="card"><div class="card-body">
     <div class="grid cols-3">
       <div class="field">
-        <label for="import-object">{{ t('import.object') }}</label>
+        <label for="import-object">{{ t('common.object') }}</label>
         <select id="import-object" class="form-select" v-model="object" @change="chooseObject">
-          <option value="">{{ t('import.choose') }}</option>
+          <option value="">{{ t('common.choose') }}</option>
           <option v-for="row in objects" :key="row.apiName" :value="row.apiName">{{ row.labelPlural }}</option>
         </select>
       </div>
       <div class="field">
-        <label for="import-file">{{ t('import.file') }}</label>
+        <label for="import-file">{{ t('common.file') }}</label>
         <input id="import-file" class="form-control" type="file" accept=".csv,text/csv,text/plain" :disabled="!object" @change="chooseFile" />
       </div>
       <div class="field">
@@ -177,7 +177,7 @@ onMounted(async () => {
 
   <div v-if="preview" class="card"><div class="card-body">
     <div class="section-title">
-      {{ t('import.columns') }}
+      {{ t('common.columns') }}
       <HelpTip
         :text="t('import.eachColumnInThe')"
         :label="t('import.helpForColumnMapping')"
@@ -193,7 +193,7 @@ onMounted(async () => {
           <tr>
             <th style="width: 22%">{{ t('import.column') }}</th>
             <th style="width: 34%">{{ t('import.firstValues') }}</th>
-            <th>{{ t('import.field') }}</th>
+            <th>{{ t('common.field') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -202,7 +202,7 @@ onMounted(async () => {
             <td :data-label="t('import.firstValues')" class="muted">
               {{ preview.sample.map((row) => row[index]).filter(Boolean).slice(0, 3).join(' · ') || '—' }}
             </td>
-            <td :data-label="t('import.field')">
+            <td :data-label="t('common.field')">
               <select class="form-select" v-model="mapping[index]" :aria-label="t('import.fieldForTheColumn', { column })">
                 <option value="">{{ t('import.ignoreThisColumn') }}</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
@@ -235,7 +235,7 @@ onMounted(async () => {
 
     <div class="btn-row" style="margin-top: 12px">
       <button class="btn btn-outline-secondary" :disabled="!mappedCount || !!busy" @click="run(true)">
-        {{ busy === 'checking' ? t('import.checking') : t('import.check') }}
+        {{ busy === 'checking' ? t('common.checking') : t('import.check') }}
       </button>
       <button class="btn btn-primary" :disabled="!mappedCount || !!busy" @click="run(false)">
         {{ busy === 'importing' ? t('import.importing') : t('import.import') }}

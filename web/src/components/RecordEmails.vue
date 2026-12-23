@@ -96,14 +96,14 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
     <div v-if="writing" class="composer">
       <div class="grid cols-2">
         <div class="field">
-          <label :for="`${datalist}-from`">{{ t('recordEmails.from') }} <span class="req">*</span></label>
+          <label :for="`${datalist}-from`">{{ t('common.fromSender') }} <span class="req">*</span></label>
           <select :id="`${datalist}-from`" class="form-select" v-model="draft.accountId">
-            <option value="">{{ t('recordEmails.chooseAnAccount') }}</option>
+            <option value="">{{ t('common.chooseAnAccount') }}</option>
             <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.fromName ? `${a.fromName} <${a.fromAddress}>` : a.fromAddress }}</option>
           </select>
         </div>
         <div class="field">
-          <label :for="`${datalist}-to`">{{ t('recordEmails.to') }} <span class="req">*</span></label>
+          <label :for="`${datalist}-to`">{{ t('common.toRecipient') }} <span class="req">*</span></label>
           <input :id="`${datalist}-to`" class="form-control" v-model="draft.to" type="email" :list="datalist" />
           <datalist :id="datalist">
             <option v-for="address in addresses" :key="address" :value="address" />
@@ -111,11 +111,11 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         </div>
       </div>
       <div class="field">
-        <label :for="`${datalist}-subject`">{{ t('recordEmails.subject') }} <span class="req">*</span></label>
+        <label :for="`${datalist}-subject`">{{ t('common.subject') }} <span class="req">*</span></label>
         <input :id="`${datalist}-subject`" class="form-control" v-model="draft.subject" type="text" maxlength="300" />
       </div>
       <div class="field">
-        <label :for="`${datalist}-body`">{{ t('recordEmails.message') }} <span class="req">*</span></label>
+        <label :for="`${datalist}-body`">{{ t('common.message') }} <span class="req">*</span></label>
         <textarea :id="`${datalist}-body`" class="form-control" v-model="draft.body" rows="6" />
       </div>
       <div class="btn-row">
@@ -123,8 +123,8 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
           class="btn btn-primary"
           :disabled="busy || !draft.accountId || !draft.to.trim() || !draft.subject.trim() || !draft.body.trim()"
           @click="send"
-        >{{ busy ? t('recordEmails.sending') : t('recordEmails.send') }}</button>
-        <button class="btn btn-outline-secondary" @click="writing = false">{{ t('recordEmails.cancel') }}</button>
+        >{{ busy ? t('common.sending') : t('recordEmails.send') }}</button>
+        <button class="btn btn-outline-secondary" @click="writing = false">{{ t('common.cancel') }}</button>
       </div>
     </div>
 

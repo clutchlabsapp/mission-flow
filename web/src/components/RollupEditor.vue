@@ -14,11 +14,11 @@ const props = defineProps<{ parent: ObjectSchema }>()
 const rollup = defineModel<RollupDef>({ required: true })
 
 const functions: { value: RollupFunction; label: string }[] = [
-  { value: 'count', label: t('rollupEditor.count') },
-  { value: 'sum', label: t('rollupEditor.sum') },
-  { value: 'avg', label: t('rollupEditor.average') },
-  { value: 'min', label: t('rollupEditor.smallest') },
-  { value: 'max', label: t('rollupEditor.largest') },
+  { value: 'count', label: t('common.count') },
+  { value: 'sum', label: t('common.sum') },
+  { value: 'avg', label: t('common.average') },
+  { value: 'min', label: t('common.smallest') },
+  { value: 'max', label: t('common.largest') },
   { value: 'first', label: t('rollupEditor.first') },
   { value: 'last', label: t('rollupEditor.last') },
 ]
@@ -26,8 +26,8 @@ const NUMBER_TYPES = ['number', 'currency', 'percent']
 const DATE_TYPES = ['date', 'datetime']
 /** When a record was made or last changed: dates every record has. */
 const RECORD_DATES = [
-  { apiName: 'createdAt', label: t('rollupEditor.created') },
-  { apiName: 'updatedAt', label: t('rollupEditor.lastChanged') },
+  { apiName: 'createdAt', label: t('common.created') },
+  { apiName: 'updatedAt', label: t('common.lastChanged') },
 ]
 
 /** Every other object's saved definition; this object's own is the draft. */
@@ -101,7 +101,7 @@ function addFilter() {
 
 <template>
   <div class="section-title">
-    {{ t('rollupEditor.rollUp') }}
+    {{ t('fieldType.rollup') }}
     <HelpTip
       :text="t('rollupEditor.countsOrTotalsThe')"
       :label="t('rollupEditor.helpForRollUp')"
@@ -151,8 +151,8 @@ function addFilter() {
     <label>{{ t('rollupEditor.onlyCountRelatedRecords') }}</label>
     <FilterRows v-model="rollup.filters!" :fields="filterFields" />
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" type="button" :disabled="!filterFields.length" @click="addFilter">{{ t('rollupEditor.addFilter') }}</button>
-      <span class="help"><T k="rollupEditor.allFiltersMustMatch"><template #em><em>{{ t('rollupEditor.isThisYear') }}</em></template></T></span>
+      <button class="btn btn-outline-secondary" type="button" :disabled="!filterFields.length" @click="addFilter">{{ t('common.addFilter') }}</button>
+      <span class="help"><T k="rollupEditor.allFiltersMustMatch"><template #em><em>{{ t('common.isThisYear') }}</em></template></T></span>
     </div>
   </div>
 </template>

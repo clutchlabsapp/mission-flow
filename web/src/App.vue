@@ -160,9 +160,9 @@ async function signOut() {
           :aria-label="pinnedAt >= 0 ? t('shell.pin.unpin') : t('shell.pin.pin')" @click="togglePin"
         >{{ pinnedAt >= 0 ? '★' : '☆' }}</button>
         <GlobalSearch />
-        <router-link to="/account" class="hide-narrow account-link" :title="t('shell.account')"><strong>{{ session.user.name }}</strong></router-link>
+        <router-link to="/account" class="hide-narrow account-link" :title="t('common.myAccount')"><strong>{{ session.user.name }}</strong></router-link>
         <div class="btn-row">
-          <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? t('shell.role.admin') : session.user.profileName ?? t('shell.role.user') }}</span>
+          <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ session.user.isAdmin ? t('shell.role.admin') : session.user.profileName ?? t('common.user') }}</span>
           <button
             class="btn btn-outline-secondary icon-button"
             :title="preference.resolved === 'dark' ? t('shell.theme.light') : t('shell.theme.dark')"

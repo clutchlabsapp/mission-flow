@@ -123,12 +123,12 @@ onMounted(async () => {
 <template>
   <div class="page-header">
     <div>
-      <h1>{{ t('shell.languages') }}</h1>
+      <h1>{{ t('nav.admin.languages') }}</h1>
       <div class="sub">{{ t('languages.sub') }}</div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-outline-secondary" @click="revert">{{ t('languages.revert') }}</button>
-      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('shell.save') }}</button>
+      <button class="btn btn-outline-secondary" @click="revert">{{ t('common.undoChanges') }}</button>
+      <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('common.save') }}</button>
     </div>
   </div>
 
@@ -139,10 +139,10 @@ onMounted(async () => {
     <div class="field">
       <label for="languages-default">
         {{ t('languages.startIn') }}
-        <HelpTip :text="t('languages.startInWhy')" :label="t('shell.helpFor', { label: t('languages.startIn') })" />
+        <HelpTip :text="t('languages.startInWhy')" :label="t('common.helpFor', { label: t('languages.startIn') })" />
       </label>
       <select id="languages-default" class="form-select" v-model="draft.default" @change="saved = false">
-        <option value="">{{ t('languages.browser') }}</option>
+        <option value="">{{ t('common.theirBrowserDecides') }}</option>
         <option v-for="one in startable" :key="one.code" :value="one.code">{{ one.label }}</option>
       </select>
     </div>
@@ -159,8 +159,8 @@ onMounted(async () => {
       <div class="grid cols-2">
         <div class="field">
           <label :for="`languages-name-${one.code}`">
-            {{ t('languages.name') }}
-            <HelpTip :text="t('languages.nameWhy')" :label="t('shell.helpFor', { label: t('languages.name') })" />
+            {{ t('common.name') }}
+            <HelpTip :text="t('languages.nameWhy')" :label="t('common.helpFor', { label: t('common.name') })" />
           </label>
           <input :id="`languages-name-${one.code}`" class="form-control" v-model="one.label" maxlength="60" @input="saved = false" />
         </div>
@@ -168,12 +168,12 @@ onMounted(async () => {
           <div class="form-check">
             <input :id="`languages-on-${one.code}`" class="form-check-input" v-model="one.enabled" type="checkbox" :disabled="one.code === 'en'" @change="switched(one)" />
             <label class="form-check-label" :for="`languages-on-${one.code}`">{{ t('languages.onOffer') }}</label>
-            <HelpTip :text="t('languages.onOfferWhy')" :label="t('shell.helpFor', { label: t('languages.onOffer') })" />
+            <HelpTip :text="t('languages.onOfferWhy')" :label="t('common.helpFor', { label: t('languages.onOffer') })" />
           </div>
           <div v-if="one.code === 'en'" class="muted">{{ t('languages.englishLocked') }}</div>
           <div v-else class="btn-row">
             <router-link class="btn btn-sm btn-outline-secondary" :to="`/admin/translations/${one.code}`" :aria-label="t('languages.writeWordsOf', { name: one.label })">{{ t('languages.writeWords') }}</router-link>
-            <button v-if="!shipped[one.code]" type="button" class="btn btn-sm btn-outline-danger" :aria-label="t('languages.removeOf', { name: one.label })" @click="remove(one.code)">{{ t('languages.remove') }}</button>
+            <button v-if="!shipped[one.code]" type="button" class="btn btn-sm btn-outline-danger" :aria-label="t('common.removeOf', { name: one.label })" @click="remove(one.code)">{{ t('common.remove') }}</button>
           </div>
         </div>
       </div>
@@ -186,7 +186,7 @@ onMounted(async () => {
     <p class="muted">{{ t('languages.addWhy') }}</p>
     <div class="grid cols-2">
       <div class="field">
-        <label for="languages-pick">{{ t('languages.pick') }}</label>
+        <label for="languages-pick">{{ t('common.language') }}</label>
         <select id="languages-pick" class="form-select" v-model="picked" required @change="addError = ''">
           <option value="" disabled>{{ t('languages.pickOne') }}</option>
           <option v-for="one in choices" :key="one.code" :value="one.code">{{ one.name }}</option>
@@ -196,12 +196,12 @@ onMounted(async () => {
       <div v-if="picked === 'other'" class="field">
         <label for="languages-code">
           {{ t('languages.code') }}
-          <HelpTip :text="t('languages.codeWhy')" :label="t('shell.helpFor', { label: t('languages.code') })" />
+          <HelpTip :text="t('languages.codeWhy')" :label="t('common.helpFor', { label: t('languages.code') })" />
         </label>
         <input id="languages-code" class="form-control" v-model="typed" required maxlength="35" autocapitalize="off" spellcheck="false" />
       </div>
     </div>
     <div v-if="addError" class="alert alert-danger" role="alert">{{ addError }}</div>
-    <button class="btn btn-outline-secondary">{{ t('languages.addButton') }}</button>
+    <button class="btn btn-outline-secondary">{{ t('common.add') }}</button>
   </div></form>
 </template>

@@ -58,7 +58,7 @@ watch(open, async (entry) => {
   }
 })
 const paymentWords: Record<EntryPayment['status'], string> = {
-  created: t('formEntries.starting'), pending: t('formEntries.waitingForPayment'), completed: t('formEntries.paid'), failed: t('formEntries.failed'), cancelled: t('formEntries.cancelled'),
+  created: t('formEntries.starting'), pending: t('formEntries.waitingForPayment'), completed: t('formEntries.paid'), failed: t('common.failed'), cancelled: t('formEntries.cancelled'),
   expired: t('formEntries.expired'), mismatch: t('formEntries.needsALook'), refunded: t('formEntries.refunded'),
 }
 const paymentTone = (s: EntryPayment['status']) =>
@@ -213,12 +213,12 @@ watch(() => route.params.id, loadForm, { immediate: true })
   <template v-if="form">
     <div class="page-header">
       <div>
-        <div class="sub"><router-link to="/entries">{{ t('formEntries.formEntries') }}</router-link></div>
+        <div class="sub"><router-link to="/entries">{{ t('nav.page.entries') }}</router-link></div>
         <h1>{{ form.name }}</h1>
-        <div class="sub">{{ status ? t('formEntries.countWithStatus', { count: total, status }) : t('formEntries.countEntries', { count: total }) }}</div>
+        <div class="sub">{{ status ? t('formEntries.countWithStatus', { count: total, status }) : t('common.entryCount', { count: total }) }}</div>
       </div>
       <div class="btn-row">
-        <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">{{ t('formEntries.openTheForm') }}</a>
+        <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">{{ t('common.openTheForm') }}</a>
         <router-link v-if="can('forms')" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">{{ t('formEntries.editForm') }}</router-link>
         <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">{{ t('formEntries.reportOnEntries') }}</router-link>
       </div>
@@ -249,8 +249,8 @@ watch(() => route.params.id, loadForm, { immediate: true })
                 @change="tickPage(($event.target as HTMLInputElement).checked)" /></th>
               <th>{{ t('formEntries.sent') }}</th>
               <th v-for="c in columns" :key="c.apiName">{{ c.label }}</th>
-              <th>{{ t('formEntries.status') }}</th>
-              <th>{{ t('formEntries.actions') }}</th>
+              <th>{{ t('common.status') }}</th>
+              <th>{{ t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -261,7 +261,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
               <td v-for="c in columns" :key="c.apiName" :data-label="c.label">
                 <FieldValue :field="c" :value="entry.data[c.apiName]" :reference="refFor(c, entry.data[c.apiName])" />
               </td>
-              <td :data-label="t('formEntries.status')">
+              <td :data-label="t('common.status')">
                 <span v-if="entry.access !== 'edit'">{{ entry.status }}</span>
                 <select v-else class="form-select status" :value="entry.status" :aria-label="t('formEntries.statusOfTheEntry', { submittedAt: when(entry.submittedAt) })"
                   @change="move(entry, ($event.target as HTMLSelectElement).value)">
@@ -271,7 +271,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
               </td>
               <td class="right">
                 <button class="btn btn-outline-secondary" @click="open = open?.id === entry.id ? null : entry">
-                  {{ open?.id === entry.id ? t('formEntries.close') : t('formEntries.view') }}
+                  {{ open?.id === entry.id ? t('common.close') : t('common.viewIt') }}
                 </button>
               </td>
             </tr>
@@ -279,9 +279,9 @@ watch(() => route.params.id, loadForm, { immediate: true })
         </table>
       </div>
       <div v-if="pages > 1" class="btn-row pager">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turn(-1)">{{ t('formEntries.previous') }}</button>
-        <span class="muted">{{ t('formEntries.pageOf', { page, pages }) }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page === pages" @click="turn(1)">{{ t('formEntries.next') }}</button>
+        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turn(-1)">{{ t('common.previous') }}</button>
+        <span class="muted">{{ t('common.pageOf', { page, pages }) }}</span>
+        <button class="btn btn-outline-secondary" :disabled="page === pages" @click="turn(1)">{{ t('common.next') }}</button>
       </div>
     </div></div>
     <div v-else class="empty">{{ status ? t('formEntries.noEntriesWithStatus', { status }) : t('formEntries.noEntriesYet') }}</div>
@@ -325,12 +325,12 @@ watch(() => route.params.id, loadForm, { immediate: true })
           </select>
         </div>
         <div class="field">
-          <label for="save-record">{{ t('formEntries.record') }}</label>
+          <label for="save-record">{{ t('common.record') }}</label>
           <LookupInput :key="saveTo.object" v-model="saveTo.recordId" :reference-to="saveTo.object" input-id="save-record" />
         </div>
         <div class="btn-row">
           <button class="btn btn-primary" :disabled="!saveTo.recordId" @click="savePDF(open)">{{ t('formEntries.savePdf') }}</button>
-          <button class="btn btn-outline-secondary" @click="saveTo = null">{{ t('formEntries.cancel') }}</button>
+          <button class="btn btn-outline-secondary" @click="saveTo = null">{{ t('common.cancel') }}</button>
         </div>
       </div>
       <p v-if="saved" class="muted saved">

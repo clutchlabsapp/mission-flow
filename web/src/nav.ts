@@ -46,14 +46,14 @@ export function navLabel(link: { title: string; titleKey?: string }): string {
 
 export const navTypeLabels: Record<NavItemType, string> = {
   get page() { return t('navPage.appPage') },
-  get object() { return t('navPage.object') },
-  get view() { return t('navPage.view') },
-  get dashboard() { return t('navPage.dashboard') },
-  get form() { return t('navPage.form') },
+  get object() { return t('common.object') },
+  get view() { return t('common.view') },
+  get dashboard() { return t('common.dashboard') },
+  get form() { return t('common.form') },
   get screen() { return t('navPage.pluginScreen') },
   get help() { return t('navPage.helpPage') },
   get link() { return t('navPage.webLink') },
-  get record() { return t('navPage.record') },
+  get record() { return t('common.record') },
 }
 
 /** The pin for the page a route shows, or null for a page that can't be

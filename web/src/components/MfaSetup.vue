@@ -76,7 +76,7 @@ async function confirm() {
           <div class="mfa-secret">
             <code :aria-label="t('mfaSetup.yourSetupKey')">{{ info.secret }}</code>
             <button type="button" class="btn btn-outline-secondary btn-sm" @click="copySecret">
-              {{ copied ? t('mfaSetup.copied') : t('mfaSetup.copy') }}
+              {{ copied ? t('common.copied') : t('common.copy') }}
             </button>
           </div>
           <div class="muted">{{ t('mfaSetup.account', { issuer: info.issuer, account: info.account }) }}</div>
@@ -89,12 +89,12 @@ async function confirm() {
                 id="mfa-setup-code" v-model="code" class="form-control mfa-code" inputmode="numeric"
                 autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456" required
               />
-              <button class="btn btn-primary" :disabled="busy">{{ busy ? t('mfaSetup.checking') : t('mfaSetup.turnOn') }}</button>
+              <button class="btn btn-primary" :disabled="busy">{{ busy ? t('common.checking') : t('common.turnOn') }}</button>
             </div>
           </form>
         </li>
       </ol>
-      <button type="button" class="btn btn-link" @click="emit('cancel')">{{ t('mfaSetup.cancel') }}</button>
+      <button type="button" class="btn btn-link" @click="emit('cancel')">{{ t('common.cancel') }}</button>
     </template>
 
     <p v-else-if="busy" class="muted">{{ t('mfaSetup.makingYourKey') }}</p>

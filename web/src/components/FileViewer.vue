@@ -95,8 +95,8 @@ onBeforeUnmount(release)
               <template v-if="files.length > 1"> {{ t('fileViewer.of', { index: index + 1, count: files.length }) }}</template>
             </span>
           </div>
-          <a class="btn btn-outline-secondary" :href="src" :download="file.filename">{{ t('fileViewer.download') }}</a>
-          <button class="btn btn-outline-secondary" @click="close">{{ t('fileViewer.close') }}</button>
+          <a class="btn btn-outline-secondary" :href="src" :download="file.filename">{{ t('common.download') }}</a>
+          <button class="btn btn-outline-secondary" @click="close">{{ t('common.close') }}</button>
         </header>
 
         <div class="lightbox-body" :class="`fit-${viewer?.fit ?? 'contain'}`">
@@ -105,7 +105,7 @@ onBeforeUnmount(release)
           <component :is="viewer.component" v-if="viewer" :file="file" :src="src" />
           <div v-else class="viewer-message">
             <p>{{ t('fileViewer.thereIsNoPreview', { contentType: fileKind(file.contentType) }) }}</p>
-            <p class="muted">{{ t('fileViewer.downloadItToOpen') }}</p>
+            <p class="muted">{{ t('common.downloadItToOpen') }}</p>
           </div>
 
           <button v-if="files.length > 1" class="btn btn-outline-secondary lightbox-step" :aria-label="t('fileViewer.nextFile')" @click="step(1)">›</button>
