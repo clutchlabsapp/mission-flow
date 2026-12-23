@@ -4,11 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
@@ -141,8 +145,9 @@ func TestCommandsSayWhenTheDatabaseFails(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	on := func(d *db.DB) *serve.Prepared { return &serve.Prepared{DB: d, Cipher: p.Cipher, Schemas: p.Schemas} }
 	for name, work := range map[string]func(d *db.DB) error{
-		"reindex":   func(d *db.DB) error { return reindex(ctx, on(d), logger) },
-		"reset-mfa": func(d *db.DB) error { return resetMFA(ctx, on(d), "a@b.c", logger) },
+		"reindex":        func(d *db.DB) error { return reindex(ctx, on(d), logger) },
+		"reset-mfa":      func(d *db.DB) error { return resetMFA(ctx, on(d), "a@b.c", logger) },
+		"reset-password": func(d *db.DB) error { return resetPassword(ctx, on(d), "a@b.c", io.Discard, logger) },
 	} {
 		dbtest.Take(t, p.DB).Sweep(t, dbtest.SweepOptions{Name: name, Finish: func(d *db.DB) string {
 			if err := work(d); err != nil {
@@ -162,6 +167,37 @@ func TestCommandsSayWhenTheDatabaseFails(t *testing.T) {
 		if err := resetMFA(ctx, p, email, quiet); err == nil {
 			t.Errorf("reset-mfa accepted %q", email)
 		}
+		if err := resetPassword(ctx, p, email, io.Discard, quiet); err == nil {
+			t.Errorf("reset-password accepted %q", email)
+		}
+	}
+}
+
+// The way back in when nobody can sign in: a new password, shown once, that
+// works, with two-step sign-in left on and every session ended.
+func TestResettingAPasswordOnTheCommandLine(t *testing.T) {
+	ctx := context.Background()
+	p := everySecret(t, &cipher.Cipher{Current: cipher.Derive(strings.Repeat("k", 40))})
+	must(t, store.CreateSession(ctx, p.DB, "old", personID, time.Now().Add(time.Hour)))
+	var out, log bytes.Buffer
+	must(t, resetPassword(ctx, p, " A@b.c ", &out, slog.New(slog.NewTextHandler(&log, nil))))
+	shown := regexp.MustCompile(`a@b\.c: (\S+)`).FindStringSubmatch(out.String())
+	user, err := store.UserByEmail(ctx, p.DB, "a@b.c")
+	must(t, err)
+	if shown == nil || bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(shown[1])) != nil {
+		t.Fatalf("the password shown doesn't work: %s", out.String())
+	}
+	if strings.Contains(log.String(), shown[1]) {
+		t.Error("the password is in the log")
+	}
+	if session, _ := store.SessionByToken(ctx, p.DB, "old"); session != nil || !user.MFAEnabled {
+		t.Errorf("session %v, two-step sign-in %v", session, user.MFAEnabled)
+	}
+	_, err = p.DB.Write.Exec(`UPDATE users SET is_active = $1`, false)
+	must(t, err)
+	must(t, resetPassword(ctx, p, "a@b.c", io.Discard, slog.New(slog.NewTextHandler(&log, nil))))
+	if !strings.Contains(log.String(), "turned off") {
+		t.Error("nothing says the account is turned off")
 	}
 }
 

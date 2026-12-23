@@ -7,6 +7,8 @@ import { desktop } from './desktop'
 const routes: RouteRecordRaw[] = [
   { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { public: true } },
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { public: true } },
+  // Links in emails open this, with a secret after the #.
+  { path: '/reset-password', name: 'reset-password', component: () => import('./views/ResetPasswordView.vue'), meta: { public: true } },
   // A form anyone with the link can fill in, shown without the app around it.
   { path: '/f/:slug', name: 'public-form', component: () => import('./views/PublicFormView.vue'), meta: { public: true, bare: true } },
   { path: '/', name: 'home', component: () => import('./views/HomeView.vue') },
@@ -68,7 +70,7 @@ export const router = createRouter({
   // A link to a part of a page (#history, #validation-rules) scrolls to it.
   // Pages draw after their data arrives, so wait up to a few seconds for it.
   scrollBehavior(to) {
-    if (!to.hash) return false
+    if (!to.hash || to.name === 'reset-password') return false
     return new Promise((resolve) => {
       const started = Date.now()
       // By id rather than as a CSS selector: help headings such as

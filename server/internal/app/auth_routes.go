@@ -14,6 +14,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -66,7 +67,13 @@ func (a *App) startSession(w http.ResponseWriter, r *http.Request, user *store.U
 	}
 	token := auth.NewSessionToken()
 	expires := time.Now().Add(time.Duration(a.Config.SessionTTLDays) * 24 * time.Hour)
-	if err := store.CreateSession(ctx, a.DB, token, user.ID, expires); err != nil {
+	err := a.DB.InTx(ctx, func(d *db.DB) error {
+		if err := store.CreateSession(ctx, d, token, user.ID, expires); err != nil {
+			return err
+		}
+		return a.on(d).rememberSite(r, user)
+	})
+	if err != nil {
 		return "", err
 	}
 	// No target: the actor already names who signed in.

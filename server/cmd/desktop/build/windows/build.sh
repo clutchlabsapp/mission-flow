@@ -30,7 +30,14 @@ pkg=github.com/clutchlabsapp/mission-flow/server/internal/version
   -o "$work/MissionFlow.exe" ./cmd/desktop)
 rm server/cmd/desktop/rsrc_windows_amd64.syso
 
+# The command line beside it, for resetting a password. A terminal program,
+# so without -H windowsgui.
+(cd server && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+  -ldflags "-s -w -X $pkg.Number=$version -X $pkg.Commit=$commit" \
+  -o "$work/missionflow-command.exe" ./cmd/desktop-command)
+
 (cd "$here" && makensis -V2 -DVERSION="$version" -DNUMBER="$number" -DAPP="$work/MissionFlow.exe" \
+  -DCOMMAND="$work/missionflow-command.exe" \
   -DOUTFILE="$out/MissionFlow-$version-windows-x64-setup.exe" installer.nsi)
 
 rm -rf "$work"

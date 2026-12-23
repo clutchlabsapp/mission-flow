@@ -26,6 +26,11 @@ type Worker struct {
 	// such as to log it on the person it went to.
 	OnSent func(ctx context.Context, m Message)
 
+	// Fill, when set, finishes a message as it is sent, with what the outbox
+	// must not hold, such as a code to reset a password. Each try is filled
+	// afresh.
+	Fill func(ctx context.Context, m Message) (Message, error)
+
 	// OnQueued asks for a send soon; the scheduler sets it.
 	OnQueued func()
 }
@@ -125,6 +130,11 @@ func (w *Worker) deliver(ctx context.Context, m Message, accounts map[string]*Ac
 		return err
 	}
 	m.Attachments = attachments
+	if w.Fill != nil {
+		if m, err = w.Fill(ctx, m); err != nil {
+			return err
+		}
+	}
 	return w.Sender.Send(ctx, *account, m)
 }
 

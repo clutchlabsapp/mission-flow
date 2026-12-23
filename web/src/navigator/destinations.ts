@@ -86,6 +86,7 @@ export const COVERED_ROUTES = [
 /** Route names it deliberately leaves out. */
 export const NOT_DESTINATIONS = [
   'login', // only for people signed out, who have no search box
+  'reset-password', // the same, for someone who forgot theirs
   'public-form', // reached by a form's own link, and shown without the app
   'welcome', // the desktop app's first-run screen, before anyone signs in
 ]

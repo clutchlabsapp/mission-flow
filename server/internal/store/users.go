@@ -228,13 +228,14 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	return err
 }
 
-// UpdateUser saves a user's name, pronouns, name pronunciation, password
-// hash, active flag and profile.
-// IsAdmin follows the profile, as for CreateUser.
+// UpdateUser saves a user's name, pronouns, name pronunciation, active flag
+// and profile. IsAdmin follows the profile, as for CreateUser. Not their
+// password, which only SetPassword changes: saving a user read a moment ago
+// must not put back the password they had then.
 func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
-	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = `+adminFromProfile("$4")+`,
-		is_active = $3, profile_id = $4, updated_at = $5, pronouns = $7, name_pronunciation = $8, language = $9 WHERE id = $6`,
-		u.Name, u.PasswordHash, u.IsActive, d.OptionalID(u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, is_admin = `+adminFromProfile("$3")+`,
+		is_active = $2, profile_id = $3, updated_at = $4, pronouns = $6, name_pronunciation = $7, language = $8 WHERE id = $5`,
+		u.Name, u.IsActive, d.OptionalID(u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
 		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation), nullIfEmpty(u.Language))
 	return err
 }

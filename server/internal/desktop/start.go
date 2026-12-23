@@ -110,6 +110,7 @@ func Start(ctx context.Context, p Paths, shell Shell, log *slog.Logger) (*Runnin
 	if err != nil {
 		return nil, err
 	}
+	prepared.Config.Desktop = true
 	r.prepared = prepared
 	// Whoever opens the app signs in, however it closed last time and
 	// whatever a restored backup held.

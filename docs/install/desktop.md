@@ -115,6 +115,35 @@ Keep it somewhere other than your backups, such as a password manager.
 If the key file is deleted or empty, MissionFlow won't open and says where to put it
 back. Never make a new one for an existing database.
 
+## If you forget your password
+
+If you've set up [email](../admin/email.md), select **Forgot your password?**
+on the sign-in page and type the code it sends you. The email has no link,
+because the desktop app has no web address to open.
+
+Without email, ask another administrator to set you a new password. If there's
+nobody to ask, use the small command that comes with the app. It works only for
+the Windows or Mac account that installed MissionFlow.
+
+**On Windows**, open **Command Prompt** from the Start menu and run:
+
+```bat
+"%LOCALAPPDATA%\Programs\MissionFlow\missionflow-command.exe" reset-password --email you@example.org
+```
+
+**On a Mac**, open **Terminal** and run:
+
+```bash
+/Applications/MissionFlow.app/Contents/MacOS/missionflow-command reset-password --email you@example.org
+```
+
+Use the email you sign in with. The command shows a new password once. Sign in
+with it, then change it on **My account**.
+
+This means anyone who can use your Windows or Mac account can get into
+MissionFlow. So lock the computer when you leave it, and give that account a
+password of its own.
+
 ## Moving to a new computer
 
 1. Install MissionFlow on the new computer, but **don't open it yet**.
@@ -159,7 +188,8 @@ server/cmd/desktop/build/mac/bundle.sh 2026.12.21 dist      # on a Mac, with Xco
 ```
 
 The app's code is in `server/cmd/desktop` (the window) and
-`server/internal/desktop` (the data folder, key, backups and updates).
+`server/internal/desktop` (the data folder, key, backups and updates). The
+command is in `server/cmd/desktop-command`.
 
 ---
 

@@ -27,6 +27,11 @@ An audit rarely asks "who edited this donation?" That's what
 | Two-step code wrong | The account. A run of these means someone has the password |
 | Two-step sign-in on or off, recovery code used, recovery codes renewed | The account. A recovery code records how many are left |
 | Two-step sign-in reset | Who reset it, and for whom: an administrator, or the command line |
+| Password changed | The account. The person did it on **My account** |
+| Password reset asked for, password reset by email | The account, and the address it came from |
+| Password reset refused | The email that was typed, and why: no such account, too many tries, or a wrong or expired code |
+| Password reset on the server | For whom. Someone ran `reset-password` on the command line |
+| Site address changed | The old and new address that links in emails open |
 | Object created, changed, or deleted | Which fields and rules were added, removed, or changed, and whether its access rules changed |
 | Layout saved | The object |
 | User created or changed | What changed: profile, administrator, active, or password reset |
@@ -41,7 +46,7 @@ two copies of the schema. A profile change records the whole permission set,
 because "what could this profile do afterwards?" is the question a permissions
 audit actually asks, and profile edits are rare.
 
-The log never records passwords, codes, or secrets, in any form. For a reset,
+The log never records passwords, codes, links, or secrets, in any form. For a reset,
 it records only that one happened.
 
 ## Logging exports, not every view

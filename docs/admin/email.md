@@ -3,10 +3,14 @@
 # Email
 
 MissionFlow sends email through the accounts your organization already has. It
-sends two kinds of email today:
+sends three kinds of email today:
 
 - A **confirmation** to each person who fills in a [form](forms.md#confirmation-email).
 - An **email written from a record**, by anyone whose profile you allow.
+- **Password emails**: a code for someone who
+  [forgot their password](users-and-profiles.md#forgotten-passwords), and a note
+  once it has changed. They go from the first account by name that's on and
+  ready, and are in English only for now.
 
 Everything is plain text and goes to one person at a time. MissionFlow
 doesn't send newsletters or other bulk email.
@@ -192,6 +196,10 @@ status:
 | **sending** | Being handed to the provider now |
 | **sent** | The provider accepted it |
 | **failed** | The sender gave up. Open it to see why, fix the cause, then **Send again** |
+
+Password reset emails are in the log, but never the code or the link, so nobody
+can read one there and use it. A reset email that hasn't gone out within an hour
+is dropped, because the person has likely asked again or given up.
 
 Open a message to read it, see the error if it failed, and follow a link to the
 record or form it came from. Each record also lists the emails sent about it.

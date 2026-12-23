@@ -34,6 +34,9 @@ type Config struct {
 	// EmailLogOnly is EMAIL_DELIVERY=log: email is logged, marked sent, and
 	// never handed to a provider, for trying MissionFlow out.
 	EmailLogOnly bool
+	// Desktop is the app on one computer, set by the desktop app itself: its
+	// address works nowhere else, so emails carry no links to it.
+	Desktop bool
 	// FormsNeedSignIn is FORMS_NEED_SIGN_IN: forms are only for people
 	// signed in, as in the desktop app, where nobody else can reach them.
 	FormsNeedSignIn bool
