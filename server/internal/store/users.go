@@ -76,7 +76,7 @@ const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
 func UserByEmail(ctx context.Context, d *db.DB, email string) (*User, error) {
-	return scanUser(d.Read.QueryRowContext(ctx, userQuery+`WHERE u.email = $1`, strings.ToLower(email)))
+	return db.One(ctx, d.Read, scanUser, userQuery+`WHERE u.email = $1`, strings.ToLower(email))
 }
 
 // UserByID finds a user by id. Nil if none.
@@ -84,22 +84,19 @@ func UserByID(ctx context.Context, d *db.DB, id string) (*User, error) {
 	if !db.ValidID(id) {
 		return nil, nil
 	}
-	return scanUser(d.Read.QueryRowContext(ctx, userQuery+`WHERE u.id = $1`, d.ID(id)))
+	return db.One(ctx, d.Read, scanUser, userQuery+`WHERE u.id = $1`, d.ID(id))
 }
 
-func scanUser(row interface{ Scan(...any) error }) (*User, error) {
+func scanUser(scan db.Scan) (User, error) {
 	var u User
 	var id, profileID db.NullID
 	var profileName sql.NullString
 	var permissions []byte
 	var adminMFA bool
-	err := row.Scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
+	err := scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
 		&u.MFAEnabled, &u.MFARequired, &adminMFA, &u.Pronouns, &u.NamePronunciation, &u.Language)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
 	if err != nil {
-		return nil, err
+		return u, err
 	}
 	u.ID = id.ID
 	u.ProfileID = profileID.Ptr()
@@ -109,7 +106,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	u.Permissions = meta.PermissionSet{Objects: map[string]meta.ObjectPermission{}, Fields: map[string]meta.FieldAccess{}}
 	if permissions != nil {
 		if err := json.Unmarshal(permissions, &u.Permissions); err != nil {
-			return nil, err
+			return u, err
 		}
 	}
 	if u.IsAdmin {
@@ -117,7 +114,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	} else if u.Permissions.HoldsAdmin() {
 		u.MFARequired = adminMFA
 	}
-	return &u, nil
+	return u, nil
 }
 
 // Session is a browser session: the cookie holds only its token.
@@ -142,19 +139,14 @@ func CreateSession(ctx context.Context, d *db.DB, token, userID string, expires 
 
 // SessionByToken finds a session by its cookie token. Nil if none.
 func SessionByToken(ctx context.Context, d *db.DB, token string) (*Session, error) {
-	var s Session
+	return db.One(ctx, d.Read, scanSession, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, sessionKey(token))
+}
+
+func scanSession(scan db.Scan) (Session, error) {
 	var id, userID db.NullID
 	var expires db.NullTime
-	err := d.Read.QueryRowContext(ctx, `SELECT id, user_id, expires_at FROM user_sessions WHERE token = $1`, sessionKey(token)).
-		Scan(&id, &userID, &expires)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	s.ID, s.UserID, s.ExpiresAt = id.ID, userID.ID, expires.Time
-	return &s, nil
+	err := scan(&id, &userID, &expires)
+	return Session{ID: id.ID, UserID: userID.ID, ExpiresAt: expires.Time}, err
 }
 
 // DeleteSession signs a session out.
@@ -195,20 +187,7 @@ func (u *User) IsPluginUser() bool { return u.Kind == UserKindPlugin }
 // Users is every user who can sign in or be made able to, by email: not the
 // users plugins act as.
 func Users(ctx context.Context, d *db.DB) ([]User, error) {
-	rows, err := d.Read.QueryContext(ctx, userQuery+`WHERE u.kind = $1 ORDER BY u.email`, UserKindPerson)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	users := []User{}
-	for rows.Next() {
-		u, err := scanUser(rows)
-		if err != nil {
-			return nil, err
-		}
-		users = append(users, *u)
-	}
-	return users, rows.Err()
+	return db.List(ctx, d.Read, scanUser, userQuery+`WHERE u.kind = $1 ORDER BY u.email`, UserKindPerson)
 }
 
 // ErrEmailTaken is a second user with an email already in use.

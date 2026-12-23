@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 )
 
@@ -64,10 +65,39 @@ func One[T any](ctx context.Context, q Querier, read func(Scan) (T, error), quer
 	return &value, nil
 }
 
+// Pairs is a query of two columns as a map from the first to the second.
+func Pairs[K comparable, V any](ctx context.Context, q Querier, query string, args ...any) (map[K]V, error) {
+	pairs := map[K]V{}
+	err := Each(ctx, q, func(scan Scan) error {
+		var key K
+		var value V
+		if err := scan(&key, &value); err != nil {
+			return err
+		}
+		pairs[key] = value
+		return nil
+	}, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	return pairs, nil
+}
+
 // ScanValue reads a row of one column.
 func ScanValue[T any](scan Scan) (T, error) {
 	var value T
 	err := scan(&value)
+	return value, err
+}
+
+// ScanJSON reads a row that is one column of JSON.
+func ScanJSON[T any](scan Scan) (T, error) {
+	var value T
+	raw, err := ScanValue[[]byte](scan)
+	if err != nil {
+		return value, err
+	}
+	err = json.Unmarshal(raw, &value)
 	return value, err
 }
 

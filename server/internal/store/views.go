@@ -2,13 +2,9 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
-
-	"github.com/google/uuid"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -53,7 +49,7 @@ type SavedView struct {
 const viewColumns = `id, name, description, object_api_name, definition, visibility, visible_to_profiles,
 	is_default, created_by, created_at, updated_at`
 
-func scanView(scan func(...any) error) (SavedView, error) {
+func scanView(scan db.Scan) (SavedView, error) {
 	var (
 		v                  SavedView
 		id, createdBy      db.NullID
@@ -84,35 +80,15 @@ func Views(ctx context.Context, d *db.DB, object string) ([]SavedView, error) {
 		query += ` WHERE object_api_name = $1`
 		args = append(args, object)
 	}
-	rows, err := d.Read.QueryContext(ctx, query+` ORDER BY name, id`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	views := []SavedView{}
-	for rows.Next() {
-		v, err := scanView(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		views = append(views, v)
-	}
-	return views, rows.Err()
+	return db.List(ctx, d.Read, scanView, query+` ORDER BY name, id`, args...)
 }
 
 // ViewByID is one view, or nil if there is none.
 func ViewByID(ctx context.Context, d *db.DB, id string) (*SavedView, error) {
-	if _, err := uuid.Parse(id); err != nil {
+	if !db.ValidID(id) {
 		return nil, nil
 	}
-	v, err := scanView(d.Read.QueryRowContext(ctx, `SELECT `+viewColumns+` FROM views WHERE id = $1`, d.ID(id)).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &v, nil
+	return db.One(ctx, d.Read, scanView, `SELECT `+viewColumns+` FROM views WHERE id = $1`, d.ID(id))
 }
 
 // SaveView inserts a view without an id, giving it one, or updates one

@@ -30,20 +30,7 @@ const groupQuery = `SELECT id, name, description, users, subgroups FROM user_gro
 
 // Groups is every group, by name.
 func Groups(ctx context.Context, d *db.DB) ([]Group, error) {
-	rows, err := d.Read.QueryContext(ctx, groupQuery+`ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Group{}
-	for rows.Next() {
-		g, err := scanGroup(rows)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, *g)
-	}
-	return list, rows.Err()
+	return db.List(ctx, d.Read, scanGroup, groupQuery+`ORDER BY name`)
 }
 
 // GroupByID finds a group. Nil if none.
@@ -51,29 +38,26 @@ func GroupByID(ctx context.Context, d *db.DB, id string) (*Group, error) {
 	if !db.ValidID(id) {
 		return nil, nil
 	}
-	g, err := scanGroup(d.Read.QueryRowContext(ctx, groupQuery+`WHERE id = $1`, d.ID(id)))
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return g, err
+	return db.One(ctx, d.Read, scanGroup, groupQuery+`WHERE id = $1`, d.ID(id))
 }
 
-func scanGroup(row interface{ Scan(...any) error }) (*Group, error) {
+func scanGroup(scan db.Scan) (Group, error) {
 	var g Group
 	var id db.NullID
 	var description sql.NullString
 	var users, groups []byte
-	if err := row.Scan(&id, &g.Name, &description, &users, &groups); err != nil {
-		return nil, err
+	if err := scan(&id, &g.Name, &description, &users, &groups); err != nil {
+		return g, err
 	}
 	g.ID = id.ID
 	if description.Valid {
 		g.Description = &description.String
 	}
 	if err := json.Unmarshal(users, &g.Users); err != nil {
-		return nil, err
+		return g, err
 	}
-	return &g, json.Unmarshal(groups, &g.Groups)
+	err := json.Unmarshal(groups, &g.Groups)
+	return g, err
 }
 
 var (

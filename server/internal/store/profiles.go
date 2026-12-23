@@ -57,20 +57,7 @@ func AdminProfileID(ctx context.Context, d *db.DB) (string, error) {
 
 // Profiles is every profile, by name, with how many users have each.
 func Profiles(ctx context.Context, d *db.DB) ([]Profile, error) {
-	rows, err := d.Read.QueryContext(ctx, profileQuery+`ORDER BY p.name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Profile{}
-	for rows.Next() {
-		p, err := scanProfile(rows)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, *p)
-	}
-	return list, rows.Err()
+	return db.List(ctx, d.Read, scanProfile, profileQuery+`ORDER BY p.name`)
 }
 
 // ProfileByID finds a profile. Nil if none.
@@ -78,35 +65,31 @@ func ProfileByID(ctx context.Context, d *db.DB, id string) (*Profile, error) {
 	if !db.ValidID(id) {
 		return nil, nil
 	}
-	p, err := scanProfile(d.Read.QueryRowContext(ctx, profileQuery+`WHERE p.id = $1`, d.ID(id)))
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return p, err
+	return db.One(ctx, d.Read, scanProfile, profileQuery+`WHERE p.id = $1`, d.ID(id))
 }
 
-func scanProfile(row interface{ Scan(...any) error }) (*Profile, error) {
+func scanProfile(scan db.Scan) (Profile, error) {
 	var p Profile
 	var id db.NullID
 	var description sql.NullString
 	var permissions []byte
 	var adminMFA bool
-	if err := row.Scan(&id, &p.Name, &description, &permissions, &p.RequireMFA, &adminMFA, &p.Builtin, &p.UserCount); err != nil {
-		return nil, err
+	if err := scan(&id, &p.Name, &description, &permissions, &p.RequireMFA, &adminMFA, &p.Builtin, &p.UserCount); err != nil {
+		return p, err
 	}
 	p.ID = id.ID
 	if description.Valid {
 		p.Description = &description.String
 	}
 	if err := json.Unmarshal(permissions, &p.Permissions); err != nil {
-		return nil, err
+		return p, err
 	}
 	if p.IsAdmin() {
 		p.Permissions.AdminTypes = meta.AdminTypes()
 	} else if p.Permissions.HoldsAdmin() {
 		p.RequireMFA = adminMFA
 	}
-	return &p, nil
+	return p, nil
 }
 
 // ErrProfileNameTaken is a second profile with a name already in use.
