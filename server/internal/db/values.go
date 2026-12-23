@@ -34,6 +34,17 @@ func (f Flavor) ID(id string) string {
 	return id
 }
 
+// OptionalID is an id to store that may be missing, which is stored as NULL.
+func (d *DB) OptionalID(id *string) any { return d.Flavor.OptionalID(id) }
+
+// OptionalID is an id that may be missing, as this engine stores it.
+func (f Flavor) OptionalID(id *string) any {
+	if id == nil {
+		return nil
+	}
+	return f.ID(*id)
+}
+
 // Time is a moment as stored: seconds since 1970 as a REAL on SQLite, as
 // Fluent stored dates, and a timestamptz on Postgres.
 func (d *DB) Time(t time.Time) any { return d.Flavor.Time(t) }

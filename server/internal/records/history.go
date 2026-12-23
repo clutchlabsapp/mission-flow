@@ -67,32 +67,36 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 	if err := sqlq.Q("SELECT COUNT(*) FROM field_history WHERE ", where).QueryRow(ctx, s.DB.Read).Scan(&total); err != nil {
 		return HistoryPage{}, err
 	}
-	rows, err := sqlq.Q(`SELECT id, changed_at, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin
-		FROM field_history WHERE `, where, " ORDER BY id DESC LIMIT ", sqlq.Arg(pageSize),
-		" OFFSET ", sqlq.Arg((page-1)*pageSize)).Query(ctx, s.DB.Read)
-	if err != nil {
-		return HistoryPage{}, err
+	type row struct {
+		entry HistoryEntry
+		delta map[string]any
 	}
-	defer rows.Close()
-
-	entries := []HistoryEntry{}
-	deltas := []map[string]any{}
-	people := map[string]bool{}
-	for rows.Next() {
+	rows, err := sqlq.List(ctx, s.DB.Read, func(scan db.Scan) (row, error) {
 		var (
-			e     HistoryEntry
+			r     row
 			at    db.NullTime
 			raw   []byte
 			actor db.NullID
 		)
-		if err := rows.Scan(&e.ID, &at, &e.ChangeType, &e.Field, &raw, &e.ActorKind, &actor, &e.ViaPlugin); err != nil {
-			return HistoryPage{}, err
+		e := &r.entry
+		if err := scan(&e.ID, &at, &e.ChangeType, &e.Field, &raw, &e.ActorKind, &actor, &e.ViaPlugin); err != nil {
+			return r, err
 		}
 		e.ChangedAt, e.ActorID = api.Time{Time: at.Time}, actor.Ptr()
-		var delta map[string]any
-		if err := json.Unmarshal(raw, &delta); err != nil {
-			return HistoryPage{}, err
-		}
+		err := json.Unmarshal(raw, &r.delta)
+		return r, err
+	}, sqlq.Q(`SELECT id, changed_at, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin
+		FROM field_history WHERE `, where, " ORDER BY id DESC LIMIT ", sqlq.Arg(pageSize),
+		" OFFSET ", sqlq.Arg((page-1)*pageSize)))
+	if err != nil {
+		return HistoryPage{}, err
+	}
+
+	entries := make([]HistoryEntry, len(rows))
+	deltas := make([]map[string]any, len(rows))
+	people := map[string]bool{}
+	for i, r := range rows {
+		e := r.entry
 		if e.Field != nil {
 			if field, ok := schema.Field(*e.Field); ok {
 				e.FieldLabel = &field.Label
@@ -102,17 +106,13 @@ func (s *Service) History(ctx context.Context, schema meta.ObjectSchema, id stri
 			people[*e.ActorID] = true
 		}
 		if e.ChangeType == "ownerChanged" {
-			for _, value := range []any{delta["old"], delta["new"]} {
+			for _, value := range []any{r.delta["old"], r.delta["new"]} {
 				if id, ok := value.(string); ok {
 					people[id] = true
 				}
 			}
 		}
-		entries = append(entries, e)
-		deltas = append(deltas, delta)
-	}
-	if err := rows.Err(); err != nil {
-		return HistoryPage{}, err
+		entries[i], deltas[i] = e, r.delta
 	}
 
 	// Lookups are stored as record ids, and picklists as their choices'
@@ -279,18 +279,39 @@ func (s *Service) userNames(ctx context.Context, ids map[string]bool) (map[strin
 	if len(args) == 0 {
 		return names, nil
 	}
-	rows, err := sqlq.Q("SELECT id, name FROM users WHERE id IN (", sqlq.Join(", ", args), ")").Query(ctx, s.DB.Read)
+	err := sqlq.Each(ctx, s.DB.Read, func(scan db.Scan) error {
+		var id db.NullID
+		var name string
+		err := scan(&id, &name)
+		names[id.ID] = name
+		return err
+	}, sqlq.Q("SELECT id, name FROM users WHERE id IN (", sqlq.Join(", ", args), ")"))
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id db.NullID
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return nil, err
+	return names, nil
+}
+
+// nameUsers fills in the name of the user each item mentions, with one query
+// for the whole list. user is where an item keeps the id and the name. An
+// item with no user, or one that is gone, is left without a name.
+func nameUsers[T any](ctx context.Context, s *Service, list []T, user func(item *T) (id *string, name **string)) error {
+	ids := map[string]bool{}
+	for i := range list {
+		if id, _ := user(&list[i]); id != nil {
+			ids[*id] = true
 		}
-		names[id.ID] = name
 	}
-	return names, rows.Err()
+	names, err := s.userNames(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		if id, into := user(&list[i]); id != nil {
+			if name, ok := names[*id]; ok {
+				*into = &name
+			}
+		}
+	}
+	return nil
 }

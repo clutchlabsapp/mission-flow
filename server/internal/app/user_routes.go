@@ -156,6 +156,24 @@ func (a *App) createUser(r *http.Request) (any, error) {
 	return created.Public(), nil
 }
 
+// userInput is a change to a person. What it leaves out stays as it is.
+type userInput struct {
+	Name      *string    `json:"name"`
+	Password  *string    `json:"password"`
+	IsAdmin   *bool      `json:"isAdmin"`
+	IsActive  *bool      `json:"isActive"`
+	ProfileID optionalID `json:"profileId"`
+	Language  *string    `json:"language"`
+}
+
+// userChange is a person being changed: what to put in the audit log, and
+// whether the change signs them out.
+type userChange struct {
+	user    *store.User
+	audited map[string]any
+	signOut bool
+}
+
 // updateUser changes a person. Users and access may change anything about
 // them; Profiles, alone, only which profile they have.
 func (a *App) updateUser(r *http.Request) (any, error) {
@@ -173,93 +191,27 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	if err := checkMayChange(caller, user); err != nil {
 		return nil, err
 	}
-	var input struct {
-		Name      *string    `json:"name"`
-		Password  *string    `json:"password"`
-		IsAdmin   *bool      `json:"isAdmin"`
-		IsActive  *bool      `json:"isActive"`
-		ProfileID optionalID `json:"profileId"`
-		Language  *string    `json:"language"`
-	}
+	var input userInput
 	if err := api.Decode(r, &input); err != nil {
 		return nil, err
 	}
 	if (input.Name != nil || input.Password != nil || input.IsActive != nil) && !caller.Can(meta.AdminUsers) {
 		return nil, auth.NeedsType(meta.AdminUsers)
 	}
-	self := user.ID == caller.UserID
-	wasAdmin, wasActive := user.IsAdmin, user.IsActive
-	changed := map[string]any{}
-	signOut := false
-	if input.Name != nil {
-		if strings.TrimSpace(*input.Name) == "" {
-			return nil, api.Fail(http.StatusBadRequest, "A user needs a name")
-		}
-		user.Name = strings.TrimSpace(*input.Name)
-		changed["name"] = user.Name
-	}
-	if input.Password != nil {
-		if user.PasswordHash, err = passwordHash(*input.Password); err != nil {
-			return nil, err
-		}
-		// The fact of a reset is audited; the password never is.
-		changed["passwordReset"], signOut = true, true
-	}
-	adminID, err := store.AdminProfileID(r.Context(), a.DB)
-	if err != nil {
+	change := userChange{user: user, audited: map[string]any{}}
+	wasAdmin := user.IsAdmin && user.IsActive
+	if err := change.nameAndPassword(input); err != nil {
 		return nil, err
 	}
-	// isAdmin, from before administrators were a profile: true moves them onto
-	// the Admin profile, false off it to none, unless a profile is named too.
-	if input.IsAdmin != nil && !input.ProfileID.Set && *input.IsAdmin != user.IsAdmin {
-		input.ProfileID.Set, input.ProfileID.Value = true, nil
-		if *input.IsAdmin {
-			input.ProfileID.Value = &adminID
-		}
+	if err := a.changeProfile(r, caller, &change, input); err != nil {
+		return nil, err
 	}
-	if input.ProfileID.Set {
-		name, err := a.givenProfile(r, caller, input.ProfileID.Value)
-		if err != nil {
+	if err := change.active(caller, input); err != nil {
+		return nil, err
+	}
+	if wasAdmin && !(user.IsAdmin && user.IsActive) {
+		if err := a.keepAnAdmin(r, user); err != nil {
 			return nil, err
-		}
-		user.ProfileID = input.ProfileID.Value
-		changed["profile"] = name
-		if !user.MFAEnabled && input.ProfileID.Value != nil {
-			profile, err := store.ProfileByID(r.Context(), a.DB, *input.ProfileID.Value)
-			if err != nil {
-				return nil, err
-			}
-			// Onto a profile requiring two-step sign-in without it: signed out,
-			// to set it up when they sign in again.
-			signOut = signOut || profile.RequireMFA
-		}
-	}
-	// An administrator cannot lock themselves out.
-	nowAdmin := user.ProfileID != nil && *user.ProfileID == adminID
-	if self && user.IsAdmin && !nowAdmin {
-		return nil, api.Fail(http.StatusBadRequest, "You cannot remove your own admin access")
-	}
-	if nowAdmin != user.IsAdmin {
-		changed["isAdmin"] = nowAdmin
-	}
-	user.IsAdmin = nowAdmin
-	if input.IsActive != nil {
-		if self && !*input.IsActive {
-			return nil, api.Fail(http.StatusBadRequest, "You cannot deactivate yourself")
-		}
-		user.IsActive = *input.IsActive
-		changed["isActive"] = user.IsActive
-		signOut = signOut || !user.IsActive
-	}
-	// Someone who is not an administrator can take the profile from one, but
-	// never from the last.
-	if wasAdmin && wasActive && !(user.IsAdmin && user.IsActive) {
-		others, err := store.OtherActiveAdmins(r.Context(), a.DB, user.ID)
-		if err != nil {
-			return nil, err
-		}
-		if others == 0 {
-			return nil, api.Fail(http.StatusConflict, "This is the only active administrator. Put someone else on the Admin profile first")
 		}
 	}
 	// Which language someone reads is the administrator's to set as well as
@@ -269,23 +221,115 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		if err := a.offersLanguage(r, code); err != nil {
 			return nil, err
 		}
-		user.Language, changed["language"] = code, code
+		user.Language, change.audited["language"] = code, code
 	}
 	if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
 		return nil, err
 	}
-	if signOut {
+	if change.signOut {
 		if err := store.DeleteUserSessions(r.Context(), a.DB, user.ID); err != nil {
 			return nil, err
 		}
 	}
-	changed["email"] = user.Email
-	a.Audit(r, store.AuditUserUpdated, AuditOptions{Target: "user", TargetID: user.ID, Detail: changed})
+	change.audited["email"] = user.Email
+	a.Audit(r, store.AuditUserUpdated, AuditOptions{Target: "user", TargetID: user.ID, Detail: change.audited})
 	updated, err := store.UserByID(r.Context(), a.DB, user.ID)
 	if err != nil {
 		return nil, err
 	}
 	return updated.Public(), nil
+}
+
+func (c *userChange) nameAndPassword(input userInput) error {
+	if input.Name != nil {
+		if strings.TrimSpace(*input.Name) == "" {
+			return api.Fail(http.StatusBadRequest, "A user needs a name")
+		}
+		c.user.Name = strings.TrimSpace(*input.Name)
+		c.audited["name"] = c.user.Name
+	}
+	if input.Password != nil {
+		hash, err := passwordHash(*input.Password)
+		if err != nil {
+			return err
+		}
+		c.user.PasswordHash = hash
+		// The fact of a reset is audited; the password never is.
+		c.audited["passwordReset"], c.signOut = true, true
+	}
+	return nil
+}
+
+// changeProfile moves someone to another profile, and with it on or off
+// being an administrator.
+func (a *App) changeProfile(r *http.Request, caller *auth.Context, c *userChange, input userInput) error {
+	adminID, err := store.AdminProfileID(r.Context(), a.DB)
+	if err != nil {
+		return err
+	}
+	to := input.ProfileID
+	// isAdmin, from before administrators were a profile: true moves them onto
+	// the Admin profile, false off it to none, unless a profile is named too.
+	if input.IsAdmin != nil && !to.Set && *input.IsAdmin != c.user.IsAdmin {
+		to = optionalID{Set: true}
+		if *input.IsAdmin {
+			to.Value = &adminID
+		}
+	}
+	if to.Set {
+		name, err := a.givenProfile(r, caller, to.Value)
+		if err != nil {
+			return err
+		}
+		c.user.ProfileID = to.Value
+		c.audited["profile"] = name
+		if !c.user.MFAEnabled && to.Value != nil {
+			profile, err := store.ProfileByID(r.Context(), a.DB, *to.Value)
+			if err != nil {
+				return err
+			}
+			// Onto a profile requiring two-step sign-in without it: signed out,
+			// to set it up when they sign in again.
+			c.signOut = c.signOut || profile.RequireMFA
+		}
+	}
+	nowAdmin := c.user.ProfileID != nil && *c.user.ProfileID == adminID
+	// An administrator cannot lock themselves out.
+	if c.user.ID == caller.UserID && c.user.IsAdmin && !nowAdmin {
+		return api.Fail(http.StatusBadRequest, "You cannot remove your own admin access")
+	}
+	if nowAdmin != c.user.IsAdmin {
+		c.audited["isAdmin"] = nowAdmin
+	}
+	c.user.IsAdmin = nowAdmin
+	return nil
+}
+
+func (c *userChange) active(caller *auth.Context, input userInput) error {
+	if input.IsActive == nil {
+		return nil
+	}
+	if c.user.ID == caller.UserID && !*input.IsActive {
+		return api.Fail(http.StatusBadRequest, "You cannot deactivate yourself")
+	}
+	c.user.IsActive = *input.IsActive
+	c.audited["isActive"] = c.user.IsActive
+	c.signOut = c.signOut || !c.user.IsActive
+	return nil
+}
+
+// keepAnAdmin refuses to take the last active administrator away. Someone
+// who is not an administrator can take the profile from one, but never from
+// the last.
+func (a *App) keepAnAdmin(r *http.Request, user *store.User) error {
+	others, err := store.OtherActiveAdmins(r.Context(), a.DB, user.ID)
+	if err != nil {
+		return err
+	}
+	if others == 0 {
+		return api.Fail(http.StatusConflict, "This is the only active administrator. Put someone else on the Admin profile first")
+	}
+	return nil
 }
 
 // profileChoice is a profile to pick from, for the Setup pages that name

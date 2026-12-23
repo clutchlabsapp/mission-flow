@@ -2,13 +2,9 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
-
-	"github.com/google/uuid"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -53,7 +49,7 @@ type SavedView struct {
 const viewColumns = `id, name, description, object_api_name, definition, visibility, visible_to_profiles,
 	is_default, created_by, created_at, updated_at`
 
-func scanView(scan func(...any) error) (SavedView, error) {
+func scanView(scan db.Scan) (SavedView, error) {
 	var (
 		v                  SavedView
 		id, createdBy      db.NullID
@@ -84,35 +80,15 @@ func Views(ctx context.Context, d *db.DB, object string) ([]SavedView, error) {
 		query += ` WHERE object_api_name = $1`
 		args = append(args, object)
 	}
-	rows, err := d.Read.QueryContext(ctx, query+` ORDER BY name, id`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	views := []SavedView{}
-	for rows.Next() {
-		v, err := scanView(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		views = append(views, v)
-	}
-	return views, rows.Err()
+	return db.List(ctx, d.Read, scanView, query+` ORDER BY name, id`, args...)
 }
 
 // ViewByID is one view, or nil if there is none.
 func ViewByID(ctx context.Context, d *db.DB, id string) (*SavedView, error) {
-	if _, err := uuid.Parse(id); err != nil {
+	if !db.ValidID(id) {
 		return nil, nil
 	}
-	v, err := scanView(d.Read.QueryRowContext(ctx, `SELECT `+viewColumns+` FROM views WHERE id = $1`, d.ID(id)).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &v, nil
+	return db.One(ctx, d.Read, scanView, `SELECT `+viewColumns+` FROM views WHERE id = $1`, d.ID(id))
 }
 
 // SaveView inserts a view without an id, giving it one, or updates one
@@ -139,16 +115,12 @@ func SaveView(ctx context.Context, d *db.DB, v *SavedView) error {
 			return err
 		}
 	}
-	var createdBy any
-	if v.CreatedBy != nil {
-		createdBy = d.ID(*v.CreatedBy)
-	}
 	if v.ID == "" {
 		v.ID, v.CreatedAt = db.NewID(), &now
 		_, err = tx.ExecContext(ctx, `INSERT INTO views (`+viewColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
 			d.ID(v.ID), v.Name, v.Description, v.ObjectAPIName, string(definition), string(v.Visibility),
-			string(profiles), v.IsDefault, createdBy, d.Time(now))
+			string(profiles), v.IsDefault, d.OptionalID(v.CreatedBy), d.Time(now))
 	} else {
 		_, err = tx.ExecContext(ctx, `UPDATE views SET name = $1, description = $2, object_api_name = $3, definition = $4,
 			visibility = $5, visible_to_profiles = $6, is_default = $7, updated_at = $8 WHERE id = $9`,

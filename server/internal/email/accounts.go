@@ -211,7 +211,7 @@ type Store struct {
 	Cipher *cipher.Cipher
 }
 
-func (s Store) scan(scan func(...any) error) (Account, error) {
+func (s Store) scan(scan db.Scan) (Account, error) {
 	var (
 		a                   Account
 		id, createdBy       db.NullID
@@ -261,20 +261,7 @@ func (s Store) seal(value, field string) (any, error) {
 
 // Accounts is every account, by name.
 func (s Store) Accounts(ctx context.Context) ([]Account, error) {
-	rows, err := s.DB.Read.QueryContext(ctx, selectAccountsQ+`ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Account{}
-	for rows.Next() {
-		a, err := s.scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, a)
-	}
-	return list, rows.Err()
+	return db.List(ctx, s.DB.Read, s.scan, selectAccountsQ+`ORDER BY name`)
 }
 
 // Account finds an account. Nil if none.
@@ -282,11 +269,7 @@ func (s Store) Account(ctx context.Context, id string) (*Account, error) {
 	if !db.ValidID(id) {
 		return nil, nil
 	}
-	a, err := s.scan(s.DB.Read.QueryRowContext(ctx, selectAccountsQ+`WHERE id = $1`, s.DB.ID(id)).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return &a, err
+	return db.One(ctx, s.DB.Read, s.scan, selectAccountsQ+`WHERE id = $1`, s.DB.ID(id))
 }
 
 // ErrNameTaken is a second account with a name already in use.
@@ -324,7 +307,7 @@ func (s Store) Save(ctx context.Context, a *Account) error {
 		_, err = s.DB.Write.ExecContext(ctx, `INSERT INTO email_accounts (`+accountColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
 			s.DB.ID(a.ID), a.Name, a.FromAddress, nullable(a.FromName), string(a.Provider), string(settings), secret, refresh,
-			nullable(a.ConnectedAs), string(profiles), a.IsActive, idArg(s.DB, a.CreatedBy), s.DB.Time(now))
+			nullable(a.ConnectedAs), string(profiles), a.IsActive, s.DB.OptionalID(a.CreatedBy), s.DB.Time(now))
 	} else {
 		_, err = s.DB.Write.ExecContext(ctx, `UPDATE email_accounts SET name = $2, from_address = $3, from_name = $4,
 			provider = $5, settings = $6, secret = $7, refresh_token = $8, connected_as = $9, allowed_profiles = $10,
@@ -371,29 +354,18 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 // Rekey seals every secret again under the current key, inside the caller's
 // transaction, and counts the accounts it rewrote.
 func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, secret, refresh_token FROM email_accounts`)
-	if err != nil {
-		return 0, err
-	}
 	type sealed struct {
 		id              string
 		secret, refresh sql.NullString
 	}
-	var stale []sealed
-	for rows.Next() {
+	accounts, err := db.List(ctx, tx, func(scan db.Scan) (sealed, error) {
 		var row sealed
 		var id db.NullID
-		if err := rows.Scan(&id, &row.secret, &row.refresh); err != nil {
-			rows.Close()
-			return 0, err
-		}
+		err := scan(&id, &row.secret, &row.refresh)
 		row.id = id.ID
-		if (row.secret.Valid && !c.IsCurrent(row.secret.String)) || (row.refresh.Valid && !c.IsCurrent(row.refresh.String)) {
-			stale = append(stale, row)
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		return row, err
+	}, `SELECT id, secret, refresh_token FROM email_accounts`)
+	if err != nil {
 		return 0, err
 	}
 	reseal := func(value sql.NullString, field string) (any, error) {
@@ -402,7 +374,12 @@ func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, err
 		}
 		return c.Seal(c.Open(value.String, sealObject, field), sealObject, field)
 	}
-	for _, row := range stale {
+	current := func(value sql.NullString) bool { return !value.Valid || c.IsCurrent(value.String) }
+	changed := 0
+	for _, row := range accounts {
+		if current(row.secret) && current(row.refresh) {
+			continue
+		}
 		secret, err := reseal(row.secret, secretField)
 		if err != nil {
 			return 0, err
@@ -415,8 +392,9 @@ func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, err
 			d.ID(row.id), secret, refresh); err != nil {
 			return 0, err
 		}
+		changed++
 	}
-	return len(stale), nil
+	return changed, nil
 }
 
 func orNil(id string) string {
@@ -431,11 +409,4 @@ func nullable(value string) any {
 		return nil
 	}
 	return value
-}
-
-func idArg(d *db.DB, id *string) any {
-	if id == nil {
-		return nil
-	}
-	return d.ID(*id)
 }

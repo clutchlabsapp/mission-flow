@@ -55,7 +55,7 @@ func (l ChangeLog) event(ctx context.Context, at time.Time, change *Change, data
 		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, prior, via_plugin)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		l.Flavor.Time(at), change.Object, string(change.Kind), l.Flavor.ID(change.RecordID),
-		string(change.Actor.Kind), l.idArg(change.Actor.ID), l.idArg(change.OwnerID), encoded, priorArg,
+		string(change.Actor.Kind), l.Flavor.OptionalID(change.Actor.ID), l.Flavor.OptionalID(change.OwnerID), encoded, priorArg,
 		change.Actor.Via)
 	return err
 }
@@ -94,7 +94,7 @@ func (l ChangeLog) history(ctx context.Context, at time.Time, change *Change, da
 			(changed_at, object_api_name, record_id, change_type, field_api_name, delta, actor_kind, actor_id, via_plugin)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
 			l.Flavor.Time(at), change.Object, l.Flavor.ID(change.RecordID), r.changeType, r.field,
-			delta, string(change.Actor.Kind), l.idArg(change.Actor.ID), change.Actor.Via); err != nil {
+			delta, string(change.Actor.Kind), l.Flavor.OptionalID(change.Actor.ID), change.Actor.Via); err != nil {
 			return err
 		}
 	}
@@ -111,13 +111,6 @@ func (l ChangeLog) snapshot(data meta.Data) meta.Data {
 		}
 	}
 	return result
-}
-
-func (l ChangeLog) idArg(id *string) any {
-	if id == nil {
-		return nil
-	}
-	return l.Flavor.ID(*id)
 }
 
 func idValue(id *string) any {

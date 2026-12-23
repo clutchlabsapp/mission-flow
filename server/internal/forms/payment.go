@@ -44,45 +44,45 @@ func checkPayment(d Definition) error {
 		return nil
 	}
 	if strings.TrimSpace(p.PluginID) == "" {
-		return fail("Choose the plugin that takes the payment")
+		return api.BadRequest("Choose the plugin that takes the payment")
 	}
 	if !currencyPattern.MatchString(p.Currency) {
-		return fail("Choose the payment's currency, such as USD")
+		return api.BadRequest("Choose the payment's currency, such as USD")
 	}
 	description := strings.TrimSpace(p.Description)
 	if description == "" || strings.ContainsAny(description, "\r\n") || len([]rune(description)) > MaxPaymentDescription {
-		return fail("Describe the payment in one line of up to %d characters, such as Gala ticket", MaxPaymentDescription)
+		return api.BadRequest("Describe the payment in one line of up to %d characters, such as Gala ticket", MaxPaymentDescription)
 	}
 	switch {
 	case p.Amount != "" && p.AmountQuestion != "":
-		return fail("A payment's amount is fixed or comes from a question, not both")
+		return api.BadRequest("A payment's amount is fixed or comes from a question, not both")
 	case p.Amount != "":
 		if _, err := actions.Amount(p.Amount); err != nil {
-			return fail("The payment's amount: %s", err)
+			return api.BadRequest("The payment's amount: %s", err)
 		}
 		if p.Minimum != "" || p.Maximum != "" {
-			return fail("Only an amount from a question has a minimum and maximum")
+			return api.BadRequest("Only an amount from a question has a minimum and maximum")
 		}
 		return nil
 	case p.AmountQuestion != "":
 		q, ok := d.Question(p.AmountQuestion)
 		if !ok || !givesAmount(q.FieldDef) {
-			return fail("Choose the number or currency question, or the calculation shown as money, that the payment's amount comes from")
+			return api.BadRequest("Choose the number or currency question, or the calculation shown as money, that the payment's amount comes from")
 		}
 	default:
-		return fail("Give the payment a fixed amount, or choose the question it comes from")
+		return api.BadRequest("Give the payment a fixed amount, or choose the question it comes from")
 	}
 	for _, limit := range []string{p.Minimum, p.Maximum} {
 		if limit == "" {
 			continue
 		}
 		if _, err := actions.Amount(limit); err != nil {
-			return fail("The payment's limit: %s", err)
+			return api.BadRequest("The payment's limit: %s", err)
 		}
 	}
 	if p.Minimum != "" && p.Maximum != "" {
 		if n, _ := actions.CompareAmounts(p.Minimum, p.Maximum); n > 0 {
-			return fail("The payment's minimum is more than its maximum")
+			return api.BadRequest("The payment's minimum is more than its maximum")
 		}
 	}
 	return nil

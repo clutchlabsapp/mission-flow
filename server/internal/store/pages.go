@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
 
@@ -162,7 +161,7 @@ func (p *Page) FitRegions() {
 
 const pageColumns = `id, kind, name, description, layout, content, is_default, created_by, created_at, updated_at`
 
-func scanPage(scan func(...any) error) (Page, error) {
+func scanPage(scan db.Scan) (Page, error) {
 	var (
 		p                Page
 		id, createdBy    db.NullID
@@ -186,38 +185,19 @@ func scanPage(scan func(...any) error) (Page, error) {
 // pageProfiles is the profiles pointing at each page of a kind.
 func pageProfiles(ctx context.Context, d *db.DB, kind PageKind) (map[string][]string, error) {
 	column := kind.profileColumn()
-	rows, err := d.Read.QueryContext(ctx, `SELECT id, `+column+` FROM profiles WHERE `+column+` IS NOT NULL ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	out := map[string][]string{}
-	for rows.Next() {
+	return out, db.Each(ctx, d.Read, func(scan db.Scan) error {
 		var profile, page db.NullID
-		if err := rows.Scan(&profile, &page); err != nil {
-			return nil, err
-		}
+		err := scan(&profile, &page)
 		out[page.ID] = append(out[page.ID], profile.ID)
-	}
-	return out, rows.Err()
+		return err
+	}, `SELECT id, `+column+` FROM profiles WHERE `+column+` IS NOT NULL ORDER BY name`)
 }
 
 // Pages is every page of a kind, the default first, then by name.
 func Pages(ctx context.Context, d *db.DB, kind PageKind) ([]Page, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT `+pageColumns+` FROM pages WHERE kind = $1 ORDER BY is_default DESC, name, id`, string(kind))
+	out, err := db.List(ctx, d.Read, scanPage, `SELECT `+pageColumns+` FROM pages WHERE kind = $1 ORDER BY is_default DESC, name, id`, string(kind))
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Page{}
-	for rows.Next() {
-		p, err := scanPage(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, p)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	profiles, err := pageProfiles(ctx, d, kind)
@@ -262,26 +242,16 @@ func prefixed(prefix, columns string) string {
 }
 
 func onePage(ctx context.Context, d *db.DB, query string, args ...any) (*Page, error) {
-	p, err := scanPage(d.Read.QueryRowContext(ctx, query, args...).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+	p, err := db.One(ctx, d.Read, scanPage, query, args...)
+	if err != nil || p == nil {
+		return nil, err
 	}
+	p.Profiles, err = db.List(ctx, d.Read, db.ScanID,
+		`SELECT id FROM profiles WHERE `+p.Kind.profileColumn()+` = $1 ORDER BY name`, d.ID(p.ID))
 	if err != nil {
 		return nil, err
 	}
-	rows, err := d.Read.QueryContext(ctx, `SELECT id FROM profiles WHERE `+p.Kind.profileColumn()+` = $1 ORDER BY name`, d.ID(p.ID))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var profile db.NullID
-		if err := rows.Scan(&profile); err != nil {
-			return nil, err
-		}
-		p.Profiles = append(p.Profiles, profile.ID)
-	}
-	return &p, rows.Err()
+	return p, nil
 }
 
 // SavePage inserts a page without an id, giving it one, or updates one
@@ -330,13 +300,9 @@ func SavePage(ctx context.Context, d *db.DB, p *Page) error {
 		}
 	}
 	if p.ID == "" {
-		var createdBy any
-		if p.CreatedBy != nil {
-			createdBy = d.ID(*p.CreatedBy)
-		}
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = tx.ExecContext(ctx, `INSERT INTO pages (`+pageColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-			d.ID(p.ID), string(p.Kind), p.Name, p.Description, layout, string(raw), p.IsDefault, createdBy, d.Time(now))
+			d.ID(p.ID), string(p.Kind), p.Name, p.Description, layout, string(raw), p.IsDefault, d.OptionalID(p.CreatedBy), d.Time(now))
 	} else {
 		_, err = tx.ExecContext(ctx, `UPDATE pages SET name = $1, description = $2, layout = $3, content = $4,
 			is_default = $5, updated_at = $6 WHERE id = $7 AND kind = $8`,

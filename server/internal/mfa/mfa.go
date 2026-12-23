@@ -291,30 +291,19 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 // Rekey seals every stored secret, in use or pending, again under the
 // current key, and reports how many rows changed.
 func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, mfa_secret, mfa_pending FROM users
-		WHERE mfa_secret IS NOT NULL OR mfa_pending IS NOT NULL`)
-	if err != nil {
-		return 0, err
-	}
 	type stored struct {
 		id              string
 		secret, pending sql.NullString
 	}
-	var stale []stored
-	for rows.Next() {
+	users, err := db.List(ctx, tx, func(scan db.Scan) (stored, error) {
 		var row stored
 		var id db.NullID
-		if err := rows.Scan(&id, &row.secret, &row.pending); err != nil {
-			rows.Close()
-			return 0, err
-		}
+		err := scan(&id, &row.secret, &row.pending)
 		row.id = id.ID
-		if (row.secret.Valid && !c.IsCurrent(row.secret.String)) || (row.pending.Valid && !c.IsCurrent(row.pending.String)) {
-			stale = append(stale, row)
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		return row, err
+	}, `SELECT id, mfa_secret, mfa_pending FROM users
+		WHERE mfa_secret IS NOT NULL OR mfa_pending IS NOT NULL`)
+	if err != nil {
 		return 0, err
 	}
 	reseal := func(value sql.NullString) (any, error) {
@@ -327,7 +316,12 @@ func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, err
 		}
 		return Seal(c, secret)
 	}
-	for _, row := range stale {
+	current := func(value sql.NullString) bool { return !value.Valid || c.IsCurrent(value.String) }
+	changed := 0
+	for _, row := range users {
+		if current(row.secret) && current(row.pending) {
+			continue
+		}
 		secret, err := reseal(row.secret)
 		if err != nil {
 			return 0, err
@@ -340,6 +334,7 @@ func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, err
 			d.ID(row.id), secret, pending); err != nil {
 			return 0, err
 		}
+		changed++
 	}
-	return len(stale), nil
+	return changed, nil
 }

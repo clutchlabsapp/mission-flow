@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -52,11 +53,9 @@ func isFormula(schema meta.ObjectSchema, name string) bool {
 }
 
 // workedOut answers a query the database cannot answer alone. The database
-// still narrows what it can: the object, sharing, the search and, joined by
-// plain AND, the filters on stored fields; under other logic each stored
-// filter's result is read beside its record. It orders the records too,
-// unless a sort is on a formula. The rest is worked out here over at most
-// MaxWorkedOut records, and only the page shown is presented.
+// narrows and orders what it can (planWork); the rest is worked out here
+// over at most MaxWorkedOut records (matching), and only the page shown is
+// presented.
 func (s *Service) workedOut(ctx context.Context, schema meta.ObjectSchema, query ListQuery, definition meta.ViewDef, withRows bool) (Page, *Summary, error) {
 	if err := s.requireRead(schema); err != nil {
 		return Page{}, nil, err
@@ -66,130 +65,35 @@ func (s *Service) workedOut(ctx context.Context, schema meta.ObjectSchema, query
 			return Page{}, nil, err
 		}
 	}
-	q := Query{Schema: schema, Dialect: s.dialect()}
-	logic := strings.TrimSpace(query.FilterLogic)
-	if logic != "" {
-		if err := CheckLogic(len(query.Filters), logic); err != nil {
-			return Page{}, nil, err
-		}
-	}
-	narrowed := ListQuery{Search: query.Search, SearchFields: query.SearchFields}
-	var flags []sqlq.Frag
-	for _, filter := range query.Filters {
-		if err := s.requireVisible(schema, filter.Field, "filter on"); err != nil {
-			return Page{}, nil, err
-		}
-		switch {
-		case isFormula(schema, filter.Field):
-			if filter.Op.IsRelativeDate() {
-				field, _ := schema.Field(filter.Field)
-				if err := CheckDateFilter(filter, field, false); err != nil {
-					return Page{}, nil, err
-				}
-			}
-		case logic == "":
-			narrowed.Filters = append(narrowed.Filters, filter)
-		default:
-			clause, err := q.Clause(filter)
-			if err != nil {
-				return Page{}, nil, err
-			}
-			flags = append(flags, sqlq.Q(", CASE WHEN (", clause, ") THEN 1 ELSE 0 END"))
-		}
-	}
-	where, err := s.Where(schema, narrowed)
+	plan, err := s.planWork(schema, query)
 	if err != nil {
 		return Page{}, nil, err
 	}
-	// An encrypted field has no order, here as in SQL.
-	var sorts []meta.ViewSort
-	sortHere := false
-	for _, sort := range query.sorts() {
-		if err := s.requireVisible(schema, sort.Field, "sort by"); err != nil {
-			return Page{}, nil, err
-		}
-		if field, ok := schema.Field(sort.Field); ok && field.Incomparable() != "" {
-			continue
-		}
-		sorts = append(sorts, sort)
-		sortHere = sortHere || isFormula(schema, sort.Field)
-	}
-	order := sqlq.Text("updated_at DESC")
-	if !sortHere {
-		if byField, err := q.OrderBy(sorts); err != nil {
-			return Page{}, nil, err
-		} else if !byField.IsEmpty() {
-			order = byField
-		}
-	}
-
-	statement := sqlq.Q("SELECT "+storedColumns, sqlq.Join("", flags), " FROM records WHERE ", where,
-		" ORDER BY ", order, ", id LIMIT ", sqlq.Arg(workedOutLimit+1))
-	rows, err := statement.Query(ctx, s.DB.Read)
+	stored, passed, err := plan.read(ctx, s)
 	if err != nil {
-		return Page{}, nil, err
-	}
-	var stored []Stored
-	var passed [][]int64
-	for rows.Next() {
-		results := make([]int64, len(flags))
-		row, err := scanStored(func(targets ...any) error {
-			for i := range results {
-				targets = append(targets, &results[i])
-			}
-			return rows.Scan(targets...)
-		})
-		if err != nil {
-			rows.Close()
-			return Page{}, nil, err
-		}
-		stored, passed = append(stored, row), append(passed, results)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return Page{}, nil, err
 	}
 	checkedOnly := 0
 	if len(stored) > workedOutLimit {
 		stored, checkedOnly = stored[:workedOutLimit], workedOutLimit
 	}
-
 	data, err := s.computed(ctx, schema, stored)
 	if err != nil {
 		return Page{}, nil, err
 	}
 	fields := withSystemFields(schema)
-	var lines []Record
-	byID := make(map[string]Stored, len(stored))
-	for i, row := range stored {
-		values := withSystemValues(data[i], row)
-		results := make([]bool, len(query.Filters))
-		flag := 0
-		for j, filter := range query.Filters {
-			switch {
-			case isFormula(schema, filter.Field):
-				field, _ := schema.Field(filter.Field)
-				results[j] = must.Get(MatchFilter(filter, values[filter.Field], field)) // its date was checked above
-			case logic == "":
-				results[j] = true // the database applied it
-			default:
-				results[j] = passed[i][flag] == 1
-				flag++
-			}
-		}
-		if !must.Get(MatchFilters(results, logic)) { // CheckLogic passed it above
-			continue
-		}
-		lines = append(lines, Record{ID: row.ID, Data: values})
-		byID[row.ID] = row
-	}
-	if sortHere {
-		SortLines(lines, sorts, fields)
+	lines := plan.matching(stored, passed, data)
+	if plan.sortHere {
+		SortLines(lines, plan.sorts, fields)
 	}
 
 	page, size := max(query.Page, 1), pageSize(query.PageSize)
 	out := Page{Records: []Record{}, Total: len(lines), Page: page, PageSize: size, CheckedOnly: checkedOnly}
 	if withRows {
+		byID := make(map[string]Stored, len(stored))
+		for _, row := range stored {
+			byID[row.ID] = row
+		}
 		start := min((page-1)*size, len(lines))
 		shown := make([]Stored, 0, size)
 		for _, line := range lines[start:min(start+size, len(lines))] {
@@ -207,6 +111,130 @@ func (s *Service) workedOut(ctx context.Context, schema meta.ObjectSchema, query
 		summary.Groups = Bucket(out.Records, summary.Groups, definition, schema)
 	}
 	return out, &summary, nil
+}
+
+// workPlan is a query split between the database and here. The database
+// always applies sharing and the search. Joined by plain AND, it applies the
+// filters on stored fields too; under other logic each stored filter's
+// result is read beside its record instead, as a flag. It orders the records
+// unless a sort is on a formula.
+type workPlan struct {
+	schema  meta.ObjectSchema
+	filters []meta.ViewFilter
+	logic   string
+	// where and order are the database's part. flags are the columns giving
+	// the stored filters' results, in the filters' order.
+	where, order sqlq.Frag
+	flags        []sqlq.Frag
+	// sorts leaves out fields with no order. sortHere is whether they are
+	// done here, not by the database.
+	sorts    []meta.ViewSort
+	sortHere bool
+}
+
+// planWork checks a query and splits it.
+func (s *Service) planWork(schema meta.ObjectSchema, query ListQuery) (workPlan, error) {
+	plan := workPlan{schema: schema, filters: query.Filters, logic: strings.TrimSpace(query.FilterLogic)}
+	q := Query{Schema: schema, Dialect: s.dialect()}
+	if plan.logic != "" {
+		if err := CheckLogic(len(query.Filters), plan.logic); err != nil {
+			return plan, err
+		}
+	}
+	narrowed := ListQuery{Search: query.Search, SearchFields: query.SearchFields}
+	for _, filter := range query.Filters {
+		if err := s.requireVisible(schema, filter.Field, "filter on"); err != nil {
+			return plan, err
+		}
+		switch {
+		case isFormula(schema, filter.Field):
+			if filter.Op.IsRelativeDate() {
+				field, _ := schema.Field(filter.Field)
+				if err := CheckDateFilter(filter, field, false); err != nil {
+					return plan, err
+				}
+			}
+		case plan.logic == "":
+			narrowed.Filters = append(narrowed.Filters, filter)
+		default:
+			clause, err := q.Clause(filter)
+			if err != nil {
+				return plan, err
+			}
+			plan.flags = append(plan.flags, sqlq.Q(", CASE WHEN (", clause, ") THEN 1 ELSE 0 END"))
+		}
+	}
+	var err error
+	if plan.where, err = s.Where(schema, narrowed); err != nil {
+		return plan, err
+	}
+	for _, sort := range query.sorts() {
+		if err := s.requireVisible(schema, sort.Field, "sort by"); err != nil {
+			return plan, err
+		}
+		// An encrypted field has no order, here as in SQL.
+		if field, ok := schema.Field(sort.Field); ok && field.Incomparable() != "" {
+			continue
+		}
+		plan.sorts = append(plan.sorts, sort)
+		plan.sortHere = plan.sortHere || isFormula(schema, sort.Field)
+	}
+	plan.order = sqlq.Text("updated_at DESC")
+	if !plan.sortHere {
+		byField, err := q.OrderBy(plan.sorts)
+		if err != nil {
+			return plan, err
+		}
+		if !byField.IsEmpty() {
+			plan.order = byField
+		}
+	}
+	return plan, nil
+}
+
+// read is the records the database's part finds, one past the limit so the
+// caller can tell there were more, and each one's flags.
+func (p workPlan) read(ctx context.Context, s *Service) (stored []Stored, passed [][]int64, err error) {
+	err = sqlq.Each(ctx, s.DB.Read, func(scan db.Scan) error {
+		flags := make([]int64, len(p.flags))
+		row, err := scanStored(func(targets ...any) error {
+			for i := range flags {
+				targets = append(targets, &flags[i])
+			}
+			return scan(targets...)
+		})
+		stored, passed = append(stored, row), append(passed, flags)
+		return err
+	}, sqlq.Q("SELECT "+storedColumns, sqlq.Join("", p.flags), " FROM records WHERE ", p.where,
+		" ORDER BY ", p.order, ", id LIMIT ", sqlq.Arg(workedOutLimit+1)))
+	return stored, passed, err
+}
+
+// matching is the records that pass every filter, the formulas' now worked
+// out in data.
+func (p workPlan) matching(stored []Stored, passed [][]int64, data []meta.Data) []Record {
+	var lines []Record
+	for i, row := range stored {
+		values := withSystemValues(data[i], row)
+		results := make([]bool, len(p.filters))
+		flag := 0
+		for j, filter := range p.filters {
+			switch {
+			case isFormula(p.schema, filter.Field):
+				field, _ := p.schema.Field(filter.Field)
+				results[j] = must.Get(MatchFilter(filter, values[filter.Field], field)) // planWork checked its date
+			case p.logic == "":
+				results[j] = true // the database applied it
+			default:
+				results[j] = passed[i][flag] == 1
+				flag++
+			}
+		}
+		if must.Get(MatchFilters(results, p.logic)) { // planWork checked the logic
+			lines = append(lines, Record{ID: row.ID, Data: values})
+		}
+	}
+	return lines
 }
 
 // withSystemFields is the object's fields and the table columns every

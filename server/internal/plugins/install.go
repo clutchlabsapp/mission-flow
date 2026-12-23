@@ -2,7 +2,6 @@ package plugins
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -89,7 +88,7 @@ type Installer struct {
 const pluginColumns = `id, plugin_id, name, version, repository_url, tag, commit_hash, manifest, objects, is_active,
 	is_enabled, installed_by, created_at, updated_at, shipped`
 
-func (i Installer) scan(scan func(...any) error) (Installed, error) {
+func (i Installer) scan(scan db.Scan) (Installed, error) {
 	var (
 		p                 Installed
 		id, installedBy   db.NullID
@@ -123,29 +122,12 @@ func (i Installer) scan(scan func(...any) error) (Installed, error) {
 
 // List is every plugin installed, removed ones too, by name.
 func (i Installer) List(ctx context.Context) ([]Installed, error) {
-	rows, err := i.DB.Read.QueryContext(ctx, `SELECT `+pluginColumns+` FROM plugins ORDER BY name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Installed{}
-	for rows.Next() {
-		p, err := i.scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, p)
-	}
-	return list, rows.Err()
+	return db.List(ctx, i.DB.Read, i.scan, `SELECT `+pluginColumns+` FROM plugins ORDER BY name`)
 }
 
 // Find is an installed plugin by its id, or nil.
 func (i Installer) Find(ctx context.Context, pluginID string) (*Installed, error) {
-	p, err := i.scan(i.DB.Read.QueryRowContext(ctx, `SELECT `+pluginColumns+` FROM plugins WHERE plugin_id = $1`, pluginID).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return &p, err
+	return db.One(ctx, i.DB.Read, i.scan, `SELECT `+pluginColumns+` FROM plugins WHERE plugin_id = $1`, pluginID)
 }
 
 // Plan checks a release against this organization: its objects must be
@@ -198,7 +180,7 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 			others = append(others, p.schema)
 		}
 		if err := objects.Validate(schema, nil, others); err != nil {
-			return plan, fail("%s: %s", schema.APIName, reason(err))
+			return plan, api.BadRequest("%s: %s", schema.APIName, reason(err))
 		}
 		plan.Objects = append(plan.Objects, planned)
 	}
@@ -226,13 +208,13 @@ func parseObjects(release Release) ([]meta.ObjectSchema, error) {
 	for _, file := range m.Setup.Objects {
 		var schema meta.ObjectSchema
 		if err := json.Unmarshal(release.Files[file], &schema); err != nil {
-			return nil, fail("%s is not a valid object: %v", file, err)
+			return nil, api.BadRequest("%s is not a valid object: %v", file, err)
 		}
 		if err := m.CheckObject(schema); err != nil {
 			return nil, err
 		}
 		if slices.ContainsFunc(parsed, func(s meta.ObjectSchema) bool { return s.APIName == schema.APIName }) {
-			return nil, fail("The object '%s' is defined twice", schema.APIName)
+			return nil, api.BadRequest("The object '%s' is defined twice", schema.APIName)
 		}
 		parsed = append(parsed, schema)
 	}
@@ -247,7 +229,7 @@ func parseObjects(release Release) ([]meta.ObjectSchema, error) {
 			ordered, placed[schema.APIName], progress = append(ordered, schema), true, true
 		}
 		if !progress {
-			return nil, fail("The plugin's objects look each other up in a circle")
+			return nil, api.BadRequest("The plugin's objects look each other up in a circle")
 		}
 	}
 	return ordered, nil
@@ -340,13 +322,13 @@ func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) 
 		_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET name = $2, version = $3, tag = $4, commit_hash = $5,
 			manifest = $6, objects = $7, is_active = $8, is_enabled = $9, installed_by = $10, updated_at = $11, shipped = $12 WHERE plugin_id = $1`,
 			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true, p.Enabled,
-			idArg(i.DB, installedBy), i.DB.Time(now), asShipped)
+			i.DB.OptionalID(installedBy), i.DB.Time(now), asShipped)
 	} else {
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = i.DB.Write.ExecContext(ctx, `INSERT INTO plugins (`+pluginColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)`,
 			i.DB.ID(p.ID), p.PluginID, p.Name, p.Version, p.RepositoryURL, p.Tag, p.Commit, string(manifest), string(names),
-			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now), asShipped)
+			true, p.Enabled, i.DB.OptionalID(installedBy), i.DB.Time(now), asShipped)
 	}
 	if err != nil {
 		return p, err
@@ -420,26 +402,8 @@ func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Ins
 	if erase {
 		query, args = `SELECT schema FROM object_definitions`, nil
 	}
-	rows, err := i.DB.Read.QueryContext(ctx, query, args...)
+	others, err := db.List(ctx, i.DB.Read, db.ScanJSON[meta.ObjectSchema], query, args...)
 	if err != nil {
-		return *p, 0, err
-	}
-	var others []meta.ObjectSchema
-	for rows.Next() {
-		var raw []byte
-		var schema meta.ObjectSchema
-		if err := rows.Scan(&raw); err != nil {
-			rows.Close()
-			return *p, 0, err
-		}
-		if err := json.Unmarshal(raw, &schema); err != nil {
-			rows.Close()
-			return *p, 0, err
-		}
-		others = append(others, schema)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return *p, 0, err
 	}
 	for _, schema := range others {
@@ -522,11 +486,4 @@ func reason(err error) string {
 		return abort.Reason
 	}
 	return err.Error()
-}
-
-func idArg(d *db.DB, id *string) any {
-	if id == nil {
-		return nil
-	}
-	return d.ID(*id)
 }

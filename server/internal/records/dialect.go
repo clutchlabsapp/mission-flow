@@ -3,8 +3,6 @@
 package records
 
 import (
-	"fmt"
-	"net/http"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -34,7 +32,7 @@ func ValidKey(key string) error {
 }
 
 func invalidKey(key string) error {
-	return api.Fail(http.StatusBadRequest, fmt.Sprintf("Invalid field name '%s'", key))
+	return api.BadRequest("Invalid field name '%s'", key)
 }
 
 // TextSQL is the field as text. SQLite returns numbers and booleans typed,

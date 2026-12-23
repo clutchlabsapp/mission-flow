@@ -1,8 +1,6 @@
 package forms
 
 import (
-	"fmt"
-	"net/http"
 	"regexp"
 	"strings"
 
@@ -121,23 +119,23 @@ func (d Definition) CheckAccessRules(rules []meta.AccessRule) error {
 	seen := map[string]bool{}
 	for _, rule := range rules {
 		if !ruleName.MatchString(rule.APIName) {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule API name '%s' must start with a letter and use only letters, digits and underscores", rule.APIName))
+			return api.BadRequest("Access rule API name '%s' must start with a letter and use only letters, digits and underscores", rule.APIName)
 		}
 		if seen[rule.APIName] {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Duplicate access rule '%s'", rule.APIName))
+			return api.BadRequest("Duplicate access rule '%s'", rule.APIName)
 		}
 		seen[rule.APIName] = true
 		if strings.TrimSpace(rule.Label) == "" {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s' needs a label", rule.APIName))
+			return api.BadRequest("Access rule '%s' needs a label", rule.APIName)
 		}
 		if len(rule.Groups) == 0 {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s' needs at least one group to share with", rule.Label))
+			return api.BadRequest("Access rule '%s' needs at least one group to share with", rule.Label)
 		}
 		if rule.Access != meta.AccessRead && rule.Access != meta.AccessEdit {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s' must give read or edit access", rule.Label))
+			return api.BadRequest("Access rule '%s' must give read or edit access", rule.Label)
 		}
 		if err := CheckReport(meta.ViewDef{Filters: rule.Filters}, schema); err != nil {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("Access rule '%s': %s", rule.Label, err))
+			return api.BadRequest("Access rule '%s': %s", rule.Label, err)
 		}
 	}
 	return nil

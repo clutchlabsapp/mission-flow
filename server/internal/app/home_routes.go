@@ -15,12 +15,15 @@ import (
 // dashboards, public forms and new-record forms. Administrators build them
 // and give each profile one; everyone else sees the default.
 func (a *App) homeRoutes(router *api.Router) {
+	pages := arranged{app: a, kind: store.PageHome, missing: api.Fail(http.StatusNotFound, "Home page not found"),
+		target: "homePage", created: store.AuditHomePageCreated, updated: store.AuditHomePageUpdated, deleted: store.AuditHomePageDeleted,
+		summarize: summarizeHomePage, apply: a.applyHomePageInput}
 	router.Handle("GET /api/home", a.myHome)
-	router.Handle("GET /api/admin/home-pages", a.listHomePages)
-	router.Handle("POST /api/admin/home-pages", a.createHomePage)
-	router.Handle("GET /api/admin/home-pages/{id}", a.showHomePage)
-	router.Handle("PATCH /api/admin/home-pages/{id}", a.updateHomePage)
-	router.Handle("DELETE /api/admin/home-pages/{id}", a.deleteHomePage)
+	router.Handle("GET /api/admin/home-pages", pages.list)
+	router.Handle("POST /api/admin/home-pages", pages.create)
+	router.Handle("GET /api/admin/home-pages/{id}", pages.show)
+	router.Handle("PATCH /api/admin/home-pages/{id}", pages.update)
+	router.Handle("DELETE /api/admin/home-pages/{id}", pages.delete)
 }
 
 type homePageSummary struct {
@@ -34,47 +37,9 @@ type homePageSummary struct {
 	UpdatedAt   *api.Time          `json:"updatedAt,omitempty"`
 }
 
-func summarizeHomePage(p store.Page) homePageSummary {
+func summarizeHomePage(p store.Page) any {
 	return homePageSummary{ID: p.ID, Name: p.Name, Description: p.Description, Layout: p.Layout, Regions: p.Regions,
 		IsDefault: p.IsDefault, Profiles: p.Profiles, UpdatedAt: api.TimeOf(p.UpdatedAt)}
-}
-
-func (a *App) listHomePages(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
-		return nil, err
-	}
-	pages, err := store.Pages(r.Context(), a.DB, store.PageHome)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]homePageSummary, len(pages))
-	for i, p := range pages {
-		out[i] = summarizeHomePage(p)
-	}
-	return out, nil
-}
-
-func (a *App) findHomePage(r *http.Request) (*store.Page, *auth.Context, error) {
-	caller, err := auth.RequireType(r, meta.AdminLook)
-	if err != nil {
-		return nil, nil, err
-	}
-	p, err := store.PageByID(r.Context(), a.DB, store.PageHome, r.PathValue("id"))
-	if err != nil {
-		return nil, nil, err
-	}
-	if p == nil {
-		return nil, nil, api.Fail(http.StatusNotFound, "Home page not found")
-	}
-	return p, caller, nil
-}
-
-func (a *App) showHomePage(r *http.Request) (any, error) {
-	p, _, err := a.findHomePage(r)
-	if err != nil {
-		return nil, err
-	}
-	return summarizeHomePage(*p), nil
 }
 
 type homePageInput struct {
@@ -86,55 +51,9 @@ type homePageInput struct {
 	Profiles    []string           `json:"profiles"`
 }
 
-func (a *App) createHomePage(r *http.Request) (any, error) {
-	caller, err := auth.RequireType(r, meta.AdminLook)
-	if err != nil {
-		return nil, err
-	}
-	p := store.Page{Kind: store.PageHome, CreatedBy: &caller.UserID}
-	if err := a.applyHomePageInput(r, &p); err != nil {
-		return nil, err
-	}
-	if err := store.SavePage(r.Context(), a.DB, &p); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditHomePageCreated, AuditOptions{Target: "homePage", TargetID: p.ID,
-		Detail: map[string]any{"name": p.Name, "default": p.IsDefault, "profiles": p.Profiles}})
-	return summarizeHomePage(p), nil
-}
-
-func (a *App) updateHomePage(r *http.Request) (any, error) {
-	p, _, err := a.findHomePage(r)
-	if err != nil {
-		return nil, err
-	}
-	if err := a.applyHomePageInput(r, p); err != nil {
-		return nil, err
-	}
-	if err := store.SavePage(r.Context(), a.DB, p); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditHomePageUpdated, AuditOptions{Target: "homePage", TargetID: p.ID,
-		Detail: map[string]any{"name": p.Name, "default": p.IsDefault, "profiles": p.Profiles}})
-	return summarizeHomePage(*p), nil
-}
-
-func (a *App) deleteHomePage(r *http.Request) (any, error) {
-	p, _, err := a.findHomePage(r)
-	if err != nil {
-		return nil, err
-	}
-	if err := store.DeletePage(r.Context(), a.DB, store.PageHome, p.ID); err != nil {
-		return nil, err
-	}
-	a.Audit(r, store.AuditHomePageDeleted, AuditOptions{Target: "homePage", TargetID: p.ID,
-		Detail: map[string]any{"name": p.Name}})
-	return nil, nil
-}
-
 // applyHomePageInput reads and checks a page. Each item must name something
 // that exists; who may see it is decided whenever someone opens the page.
-func (a *App) applyHomePageInput(r *http.Request, p *store.Page) error {
+func (a *App) applyHomePageInput(r *http.Request, _ *auth.Context, p *store.Page) error {
 	var input homePageInput
 	if err := api.DecodeRequired(r, &input, "name", "layout", "regions"); err != nil {
 		return err
@@ -166,11 +85,8 @@ func (a *App) applyHomePageInput(r *http.Request, p *store.Page) error {
 			return api.Fail(http.StatusBadRequest, "The page names a profile that does not exist")
 		}
 	}
-	p.Name, p.Description, p.Layout, p.Regions = strings.TrimSpace(input.Name), input.Description, input.Layout, input.Regions
-	p.IsDefault, p.Profiles = input.IsDefault, input.Profiles
-	if p.Profiles == nil {
-		p.Profiles = []string{}
-	}
+	p.Layout, p.Regions = input.Layout, input.Regions
+	describePage(p, input.Name, input.Description, input.IsDefault, input.Profiles)
 	return nil
 }
 

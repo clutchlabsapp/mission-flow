@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/semver"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
@@ -60,10 +61,10 @@ func ParseCatalog(data []byte) ([]CatalogEntry, error) {
 		Plugins []yaml.Node `yaml:"plugins"`
 	}
 	if err := yaml.Unmarshal(data, &list); err != nil {
-		return nil, fail("The plugin catalog can't be read: %v", err)
+		return nil, api.BadRequest("The plugin catalog can't be read: %v", err)
 	}
 	if list.Format != CatalogFormat {
-		return nil, fail("The plugin catalog is in format %d; this MissionFlow reads format %d", list.Format, CatalogFormat)
+		return nil, api.BadRequest("The plugin catalog is in format %d; this MissionFlow reads format %d", list.Format, CatalogFormat)
 	}
 	entries, seen := []CatalogEntry{}, map[string]bool{}
 	for _, node := range list.Plugins {

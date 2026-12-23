@@ -61,7 +61,7 @@ func (s *Service) RecycleBin(ctx context.Context, object string, page, pageSize 
 	if object != "" {
 		where = sqlq.Q(where, " AND object_api_name = ", sqlq.Arg(object))
 	}
-	result := BinPage{Entries: []BinEntry{}, Page: page, PageSize: pageSize}
+	result := BinPage{Page: page, PageSize: pageSize}
 	if err := sqlq.Q("SELECT COUNT(*) FROM records WHERE ", where).QueryRow(ctx, s.DB.Read).Scan(&result.Total); err != nil {
 		return BinPage{}, err
 	}
@@ -69,62 +69,49 @@ func (s *Service) RecycleBin(ctx context.Context, object string, page, pageSize 
 	if err != nil {
 		return BinPage{}, err
 	}
-	rows, err := sqlq.Q(`SELECT id, object_api_name, owner_id, data, deleted_at, updated_by,
-		(SELECT COUNT(*) FROM records kin WHERE kin.delete_batch = records.delete_batch AND kin.id <> records.id)
-		FROM records WHERE `, where, ` ORDER BY deleted_at DESC, id LIMIT `, sqlq.Arg(pageSize),
-		` OFFSET `, sqlq.Arg((page-1)*pageSize)).Query(ctx, s.DB.Read)
+	result.Entries, err = sqlq.List(ctx, s.DB.Read, func(scan db.Scan) (BinEntry, error) { return s.scanBinEntry(scan, schemas) },
+		sqlq.Q(`SELECT id, object_api_name, owner_id, data, deleted_at, updated_by,
+			(SELECT COUNT(*) FROM records kin WHERE kin.delete_batch = records.delete_batch AND kin.id <> records.id)
+			FROM records WHERE `, where, ` ORDER BY deleted_at DESC, id LIMIT `, sqlq.Arg(pageSize),
+			` OFFSET `, sqlq.Arg((page-1)*pageSize)))
 	if err != nil {
 		return BinPage{}, err
 	}
-	defer rows.Close()
-	people := map[string]bool{}
-	for rows.Next() {
-		var (
-			e       BinEntry
-			id, by  db.NullID
-			owner   db.NullID
-			encoded []byte
-			at      db.NullTime
-		)
-		if err := rows.Scan(&id, &e.Object, &owner, &encoded, &at, &by, &e.AlsoDeleted); err != nil {
-			return BinPage{}, err
-		}
-		e.ID, e.DeletedAt, e.DeletedBy, e.ObjectLabel = id.ID, api.TimeOf(at.Ptr()), by.Ptr(), e.Object
-		if schema, ok := schemas[e.Object]; ok {
-			var data meta.Data
-			if err := json.Unmarshal(encoded, &data); err != nil {
-				return BinPage{}, err
-			}
-			data = s.Cipher.OpenRecord(data, schema)
-			e.ObjectLabel = schema.Label
-			// The bin is Setup's, but what a record says is still the
-			// record's: its name shows only to who could have read it.
-			if s.Caller.Object(e.Object).Read && Visible(s.Caller, schema, Stored{ID: e.ID, Object: e.Object, OwnerID: owner.Ptr(), Data: data}) {
-				e.Name = binName(s.visibleData(schema, data), schema)
-			} else {
-				e.NameHidden = true
-			}
-		}
-		if e.DeletedBy != nil {
-			people[*e.DeletedBy] = true
-		}
-		result.Entries = append(result.Entries, e)
-	}
-	if err := rows.Err(); err != nil {
+	if err := nameUsers(ctx, s, result.Entries, func(e *BinEntry) (*string, **string) { return e.DeletedBy, &e.DeletedByName }); err != nil {
 		return BinPage{}, err
-	}
-	names, err := s.userNames(ctx, people)
-	if err != nil {
-		return BinPage{}, err
-	}
-	for i, e := range result.Entries {
-		if e.DeletedBy != nil {
-			if name, ok := names[*e.DeletedBy]; ok {
-				result.Entries[i].DeletedByName = &name
-			}
-		}
 	}
 	return result, nil
+}
+
+func (s *Service) scanBinEntry(scan db.Scan, schemas map[string]meta.ObjectSchema) (BinEntry, error) {
+	var (
+		e             BinEntry
+		id, owner, by db.NullID
+		encoded       []byte
+		at            db.NullTime
+	)
+	if err := scan(&id, &e.Object, &owner, &encoded, &at, &by, &e.AlsoDeleted); err != nil {
+		return e, err
+	}
+	e.ID, e.DeletedAt, e.DeletedBy, e.ObjectLabel = id.ID, api.TimeOf(at.Ptr()), by.Ptr(), e.Object
+	schema, ok := schemas[e.Object]
+	if !ok {
+		return e, nil
+	}
+	var data meta.Data
+	if err := json.Unmarshal(encoded, &data); err != nil {
+		return e, err
+	}
+	data = s.Cipher.OpenRecord(data, schema)
+	e.ObjectLabel = schema.Label
+	// The bin is Setup's, but what a record says is still the record's: its
+	// name shows only to who could have read it.
+	if s.Caller.Object(e.Object).Read && Visible(s.Caller, schema, Stored{ID: e.ID, Object: e.Object, OwnerID: owner.Ptr(), Data: data}) {
+		e.Name = binName(s.visibleData(schema, data), schema)
+	} else {
+		e.NameHidden = true
+	}
+	return e, nil
 }
 
 // binName is what to call a deleted record. A formula name works from a
@@ -275,20 +262,7 @@ func (s *Service) batch(ctx context.Context, q sqlq.Querier, batch string) ([]St
 }
 
 func (s *Service) attachedFiles(ctx context.Context, q sqlq.Querier, in sqlq.Frag) ([]string, error) {
-	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE record_id IN ", in).Query(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id db.NullID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id.ID)
-	}
-	return ids, rows.Err()
+	return sqlq.List(ctx, q, db.ScanID, sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE record_id IN ", in))
 }
 
 // EraseObject deletes every record of an object for good, deleted ones too,
@@ -297,21 +271,8 @@ func (s *Service) attachedFiles(ctx context.Context, q sqlq.Querier, in sqlq.Fra
 // object that is itself being erased; nothing can bring the records back.
 func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, objectAPIName string) (int, error) {
 	object := sqlq.Arg(objectAPIName)
-	rows, err := sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE object_api_name = ", object).Query(ctx, q)
+	files, err := sqlq.List(ctx, q, db.ScanID, sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE object_api_name = ", object))
 	if err != nil {
-		return 0, err
-	}
-	var files []string
-	for rows.Next() {
-		var id db.NullID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		files = append(files, id.ID)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
 		return 0, err
 	}
 	steps := []sqlq.Frag{

@@ -57,7 +57,7 @@ func (q Query) now() time.Time {
 }
 
 func (q Query) unknownField(name string) error {
-	return api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown field '%s' on %s", name, q.Schema.APIName))
+	return api.BadRequest("Unknown field '%s' on %s", name, q.Schema.APIName)
 }
 
 // Expression is the field's value, cast so it compares and sorts by type.
@@ -187,7 +187,7 @@ func (q Query) Clause(filter meta.ViewFilter) (sqlq.Frag, error) {
 	}
 	op, ok := comparisons[filter.Op]
 	if !ok {
-		return sqlq.Frag{}, api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown filter operator '%s'", filter.Op))
+		return sqlq.Frag{}, api.BadRequest("Unknown filter operator '%s'", filter.Op)
 	}
 	lhs, err := q.Expression(filter.Field)
 	if err != nil {
@@ -240,10 +240,10 @@ func (q Query) dateRange(filter meta.ViewFilter) (sqlq.Frag, error) {
 func CheckDateFilter(filter meta.ViewFilter, field meta.FieldDef, system bool) error {
 	if system {
 		if systemColumns[filter.Field].kind != systemTime {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date, so it cannot be compared with today", filter.Field))
+			return api.BadRequest("'%s' is not a date, so it cannot be compared with today", filter.Field)
 		}
 	} else if t := field.ValueType(); t != meta.TypeDate && t != meta.TypeDatetime {
-		return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date, so it cannot be compared with today", field.Label))
+		return api.BadRequest("'%s' is not a date, so it cannot be compared with today", field.Label)
 	}
 	if _, _, err := filter.DateRange(time.Now()); err != nil {
 		return api.Fail(http.StatusBadRequest, err.Error())
@@ -279,13 +279,13 @@ func (q Query) systemArg(name string, value any) (sqlq.Frag, error) {
 	if systemColumns[name].kind == systemTime {
 		t, ok := meta.ParseDate(text)
 		if !ok {
-			return sqlq.Frag{}, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a date", text))
+			return sqlq.Frag{}, api.BadRequest("'%s' is not a date", text)
 		}
 		return sqlq.Arg(q.Dialect.Flavor.Time(t)), nil
 	}
 	id, err := uuid.Parse(text)
 	if err != nil {
-		return sqlq.Frag{}, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a record id", text))
+		return sqlq.Frag{}, api.BadRequest("'%s' is not a record id", text)
 	}
 	return sqlq.Arg(q.Dialect.Flavor.ID(id.String())), nil
 }

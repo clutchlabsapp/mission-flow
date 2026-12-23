@@ -61,20 +61,15 @@ func ensureLog(ctx context.Context, d *db.DB) error {
 }
 
 func applied(ctx context.Context, d *db.DB) (map[string]bool, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT name FROM schema_migrations`)
+	names, err := db.List(ctx, d.Read, db.ScanValue[string], `SELECT name FROM schema_migrations`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	done := map[string]bool{}
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
+	for _, name := range names {
 		done[name] = true
 	}
-	return done, rows.Err()
+	return done, nil
 }
 
 // Pending lists the migrations that have not run yet, in order.

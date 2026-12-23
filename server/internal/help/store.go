@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -46,14 +45,14 @@ func (p Page) Base() string { return BaseOf(p.Source, p.Slug) }
 
 const columnList = `id, slug, title, parent_id, position, body, admin_only, source, shipped_hash, updated_at, updated_by`
 
-func scan(row func(...any) error) (Page, error) {
+func scan(scan db.Scan) (Page, error) {
 	var (
 		p                  Page
 		id, parent, editor db.NullID
 		source, hash       sql.NullString
 		updated            db.NullTime
 	)
-	err := row(&id, &p.Slug, &p.Title, &parent, &p.Position, &p.Body, &p.AdminOnly, &source, &hash, &updated, &editor)
+	err := scan(&id, &p.Slug, &p.Title, &parent, &p.Position, &p.Body, &p.AdminOnly, &source, &hash, &updated, &editor)
 	p.ID, p.ParentID, p.Source, p.ShippedHash = id.ID, parent.Ptr(), source.String, hash.String
 	p.UpdatedAt, p.UpdatedBy = updated.Ptr(), editor.Ptr()
 	return p, err
@@ -61,21 +60,8 @@ func scan(row func(...any) error) (Page, error) {
 
 // All is every page, in order within its parent.
 func All(ctx context.Context, d *db.DB) ([]Page, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT `+columnList+` FROM help_pages
+	return db.List(ctx, d.Read, scan, `SELECT `+columnList+` FROM help_pages
 		WHERE deleted_at IS NULL ORDER BY position, title, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	pages := []Page{}
-	for rows.Next() {
-		p, err := scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		pages = append(pages, p)
-	}
-	return pages, rows.Err()
 }
 
 // Tree puts pages in reading order: each page, then the pages under it.
@@ -106,15 +92,8 @@ func Tree(pages []Page) []Page {
 }
 
 func one(ctx context.Context, d *db.DB, where string, arg any) (*Page, error) {
-	p, err := scan(d.Read.QueryRowContext(ctx, `SELECT `+columnList+` FROM help_pages
-		WHERE deleted_at IS NULL AND `+where, arg).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &p, nil
+	return db.One(ctx, d.Read, scan, `SELECT `+columnList+` FROM help_pages
+		WHERE deleted_at IS NULL AND `+where, arg)
 }
 
 // ByID is one page, or nil.
@@ -132,18 +111,14 @@ func BySlug(ctx context.Context, d *db.DB, slug string) (*Page, error) {
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(?:[-/][a-z0-9]+)*$`)
 
-func fail(format string, args ...any) error {
-	return api.Fail(http.StatusBadRequest, fmt.Sprintf(format, args...))
-}
-
 // check refuses a page that cannot be saved: no title, a bad or taken
 // address, or a parent that is missing or sits under the page itself.
 func check(ctx context.Context, d *db.DB, p Page) error {
 	if strings.TrimSpace(p.Title) == "" {
-		return fail("A page needs a title")
+		return api.BadRequest("A page needs a title")
 	}
 	if !slugPattern.MatchString(p.Slug) {
-		return fail("'%s' cannot be a page's address: use lowercase letters, numbers, dashes and slashes, such as volunteer-policy", p.Slug)
+		return api.BadRequest("'%s' cannot be a page's address: use lowercase letters, numbers, dashes and slashes, such as volunteer-policy", p.Slug)
 	}
 	var owner db.NullID
 	err := d.Read.QueryRowContext(ctx, `SELECT id FROM help_pages WHERE slug = $1`, p.Slug).Scan(&owner)
@@ -162,11 +137,11 @@ func check(ctx context.Context, d *db.DB, p Page) error {
 	}
 	for at := p.ParentID; at != nil; {
 		if *at == p.ID {
-			return fail("A page cannot sit under itself or one of its own pages")
+			return api.BadRequest("A page cannot sit under itself or one of its own pages")
 		}
 		i := slices.IndexFunc(pages, func(q Page) bool { return q.ID == *at })
 		if i < 0 {
-			return fail("The page it goes under no longer exists")
+			return api.BadRequest("The page it goes under no longer exists")
 		}
 		at = pages[i].ParentID
 	}
@@ -181,11 +156,8 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 		return err
 	}
 	now := time.Now()
-	var editor any
-	if by != nil {
-		editor = d.ID(*by)
-	}
-	return inTx(ctx, d, func(tx *db.Tx) error {
+	editor := d.OptionalID(by)
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
 		if p.ID != "" {
 			_, err := tx.ExecContext(ctx, `UPDATE help_pages SET slug = $1, title = $2, body = $3, admin_only = $4,
 				updated_at = $5, updated_by = $6 WHERE id = $7`,
@@ -203,16 +175,13 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 }
 
 func insert(ctx context.Context, tx *db.Tx, d *db.DB, p Page, editor any, now time.Time) error {
-	var parent, source, hash any
-	if p.ParentID != nil {
-		parent = d.ID(*p.ParentID)
-	}
+	var source, hash any
 	if p.Source != "" {
 		source, hash = p.Source, p.ShippedHash
 	}
 	_, err := tx.ExecContext(ctx, `INSERT INTO help_pages (id, slug, title, parent_id, position, body, admin_only,
 		source, shipped_hash, updated_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
-		d.ID(p.ID), p.Slug, p.Title, parent, p.Position, p.Body, p.AdminOnly, source, hash, editor, d.Time(now))
+		d.ID(p.ID), p.Slug, p.Title, d.OptionalID(p.ParentID), p.Position, p.Body, p.AdminOnly, source, hash, editor, d.Time(now))
 	return err
 }
 
@@ -247,11 +216,8 @@ func Move(ctx context.Context, d *db.DB, p *Page, parent *string, position int) 
 	}
 	position = min(max(position, 0), len(siblings))
 	siblings = slices.Insert(siblings, position, p.ID)
-	err = inTx(ctx, d, func(tx *db.Tx) error {
-		var parentArg any
-		if parent != nil {
-			parentArg = d.ID(*parent)
-		}
+	err = d.WriteTx(ctx, func(tx *db.Tx) error {
+		parentArg := d.OptionalID(parent)
 		if _, err := tx.ExecContext(ctx, `UPDATE help_pages SET parent_id = $1 WHERE id = $2`, parentArg, d.ID(p.ID)); err != nil {
 			return err
 		}
@@ -298,10 +264,7 @@ func Delete(ctx context.Context, d *db.DB, p Page) error {
 // with; where it sits and who sees it stay as they are.
 func Reset(ctx context.Context, d *db.DB, p *Page, shipped Shipped, by *string) error {
 	now := time.Now()
-	var editor any
-	if by != nil {
-		editor = d.ID(*by)
-	}
+	editor := d.OptionalID(by)
 	_, err := d.Write.ExecContext(ctx, `UPDATE help_pages SET title = $1, body = $2, shipped_hash = $3,
 		updated_at = $4, updated_by = $5 WHERE id = $6`,
 		shipped.Title, shipped.Body, shipped.Hash, d.Time(now), editor, d.ID(p.ID))
@@ -309,18 +272,6 @@ func Reset(ctx context.Context, d *db.DB, p *Page, shipped Shipped, by *string) 
 		p.Title, p.Body, p.ShippedHash, p.UpdatedAt, p.UpdatedBy = shipped.Title, shipped.Body, shipped.Hash, &now, by
 	}
 	return err
-}
-
-func inTx(ctx context.Context, d *db.DB, body func(*db.Tx) error) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := body(tx); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 var nonWord = regexp.MustCompile(`[^a-z0-9]+`)

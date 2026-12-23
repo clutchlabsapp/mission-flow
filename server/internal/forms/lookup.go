@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -222,15 +223,15 @@ func CheckLookups(definition Definition, schemas map[string]meta.ObjectSchema) e
 	for _, p := range definition.Pickers() {
 		schema, ok := schemas[*p.ReferenceTo]
 		if !ok {
-			return fail("%s looks up '%s', which is not an object", p.What(), *p.ReferenceTo)
+			return api.BadRequest("%s looks up '%s', which is not an object", p.What(), *p.ReferenceTo)
 		}
 		for _, name := range p.Shown(schema) {
 			field, ok := schema.Field(name)
 			if !ok {
-				return fail("%s shows '%s', which is not a field on %s", p.What(), name, schema.Label)
+				return api.BadRequest("%s shows '%s', which is not a field on %s", p.What(), name, schema.Label)
 			}
 			if field.Encrypted {
-				return fail("%s shows '%s', which is sealed, so it is never shown on a public form", p.What(), field.Label)
+				return api.BadRequest("%s shows '%s', which is sealed, so it is never shown on a public form", p.What(), field.Label)
 			}
 		}
 		if p.Lookup == nil {
@@ -240,11 +241,11 @@ func CheckLookups(definition Definition, schemas map[string]meta.ObjectSchema) e
 			field, ok := schema.Field(name)
 			switch {
 			case !ok:
-				return fail("%s lets formulas read '%s', which is not a field on %s", p.What(), name, schema.Label)
+				return api.BadRequest("%s lets formulas read '%s', which is not a field on %s", p.What(), name, schema.Label)
 			case field.Encrypted:
-				return fail("%s lets formulas read '%s', which is sealed, so it is never sent to a public form", p.What(), field.Label)
+				return api.BadRequest("%s lets formulas read '%s', which is sealed, so it is never sent to a public form", p.What(), field.Label)
 			case field.Type == meta.TypeRepeat:
-				return fail("%s lets formulas read '%s', which is repeating rows; formulas cannot read those through a lookup", p.What(), field.Label)
+				return api.BadRequest("%s lets formulas read '%s', which is repeating rows; formulas cannot read those through a lookup", p.What(), field.Label)
 			}
 		}
 		if err := checkFilters(p, schema, asked); err != nil {
@@ -262,16 +263,16 @@ func checkFilters(p Picker, schema meta.ObjectSchema, asked map[string]bool) err
 		what := fmt.Sprintf("Rule %d on %s", i+1, p.What())
 		field, ok := schema.Field(c.Field)
 		if !ok {
-			return fail("%s compares '%s', which is not a field on %s", what, c.Field, schema.Label)
+			return api.BadRequest("%s compares '%s', which is not a field on %s", what, c.Field, schema.Label)
 		}
 		if why := field.Incomparable(); why != "" || field.IsComputed() {
 			if why == "" {
 				why = "calculated"
 			}
-			return fail("%s compares '%s', which is %s, so it cannot be filtered on", what, field.Label, why)
+			return api.BadRequest("%s compares '%s', which is %s, so it cannot be filtered on", what, field.Label, why)
 		}
 		if !slices.Contains(Operators(field), c.Op) {
-			return fail("%s: '%s' cannot be compared with \"%s\"", what, field.Label, opWords[c.Op])
+			return api.BadRequest("%s: '%s' cannot be compared with \"%s\"", what, field.Label, opWords[c.Op])
 		}
 		if c.Op == meta.OpIsNull || c.Op == meta.OpNotNull {
 			continue
@@ -283,12 +284,12 @@ func checkFilters(p Picker, schema meta.ObjectSchema, asked map[string]bool) err
 			continue
 		}
 		if meta.IsBlank(c.Value) {
-			return fail("%s needs a value or an answer to compare '%s' with", what, field.Label)
+			return api.BadRequest("%s needs a value or an answer to compare '%s' with", what, field.Label)
 		}
 		as := field
 		as.MinValue, as.MaxValue, as.MaxLength, as.Required = nil, nil, nil, false
 		if _, wrong := records.Coerce(c.Value, as); wrong != nil {
-			return fail("%s: %s", what, wrong.Message)
+			return api.BadRequest("%s: %s", what, wrong.Message)
 		}
 	}
 	return checkLogic(p)
@@ -301,24 +302,24 @@ func checkAnswer(p Picker, what, name string, asked map[string]bool) error {
 	case strings.HasPrefix(name, FormPrefix):
 		answer := strings.TrimPrefix(name, FormPrefix)
 		if p.In == nil && answer == p.APIName {
-			return fail("%s cannot read its own answer", what)
+			return api.BadRequest("%s cannot read its own answer", what)
 		}
 		if !asked[answer] {
-			return fail("%s reads '%s', which the form does not ask", what, name)
+			return api.BadRequest("%s reads '%s', which the form does not ask", what, name)
 		}
 	case strings.HasPrefix(name, RowPrefix):
 		field := strings.TrimPrefix(name, RowPrefix)
 		if p.In == nil {
-			return fail("%s reads '%s', but only a lookup in repeating rows has a row", what, name)
+			return api.BadRequest("%s reads '%s', but only a lookup in repeating rows has a row", what, name)
 		}
 		if field == p.APIName {
-			return fail("%s cannot read its own answer", what)
+			return api.BadRequest("%s cannot read its own answer", what)
 		}
 		if !slices.ContainsFunc(p.In.Fields, func(c Column) bool { return c.APIName == field }) {
-			return fail("%s reads '%s', which '%s' rows do not ask", what, name, p.In.Label)
+			return api.BadRequest("%s reads '%s', which '%s' rows do not ask", what, name, p.In.Label)
 		}
 	default:
-		return fail("%s reads '%s'; it can read the form's answers as %sname, and in rows the row's as %sname",
+		return api.BadRequest("%s reads '%s'; it can read the form's answers as %sname, and in rows the row's as %sname",
 			what, name, FormPrefix, RowPrefix)
 	}
 	return nil
@@ -337,7 +338,7 @@ func checkLogic(p Picker) error {
 	for _, text := range logicNumber.FindAllString(logic, -1) {
 		n, _ := strconv.Atoi(text)
 		if n < 1 || n > count {
-			return fail("%s mentions rule %d, but there are only %d", what, n, count)
+			return api.BadRequest("%s mentions rule %d, but there are only %d", what, n, count)
 		}
 		used[n] = true
 	}
@@ -346,11 +347,11 @@ func checkLogic(p Picker) error {
 		clauses[i] = sqlq.Text("TRUE")
 	}
 	if _, err := records.CombineFilters(clauses, logic); err != nil {
-		return fail("%s does not read; join rule numbers with AND, OR and NOT, as in (1 OR 2) AND 3", what)
+		return api.BadRequest("%s does not read; join rule numbers with AND, OR and NOT, as in (1 OR 2) AND 3", what)
 	}
 	for n := 1; n <= count; n++ {
 		if !used[n] {
-			return fail("%s leaves out rule %d; add it, or remove the rule", what, n)
+			return api.BadRequest("%s leaves out rule %d; add it, or remove the rule", what, n)
 		}
 	}
 	return nil

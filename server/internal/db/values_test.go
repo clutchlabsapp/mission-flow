@@ -19,6 +19,16 @@ func TestIDsAreUppercase(t *testing.T) {
 	}
 }
 
+func TestAMissingIDIsStoredAsNothing(t *testing.T) {
+	id := "ab-cd"
+	if got := (&DB{Flavor: SQLite}).OptionalID(&id); got != "AB-CD" {
+		t.Error(got)
+	}
+	if got := (&DB{Flavor: SQLite}).OptionalID(nil); got != nil {
+		t.Error(got)
+	}
+}
+
 func TestSQLiteTimesAreFluentsSeconds(t *testing.T) {
 	moment := time.Date(2026, 10, 18, 21, 27, 48, 250_000_000, time.UTC)
 	stored := (&DB{Flavor: SQLite}).Time(moment)

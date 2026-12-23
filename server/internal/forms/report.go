@@ -60,7 +60,7 @@ func (d Definition) ReportFields(rows string) ([]meta.FieldDef, error) {
 		}
 	}
 	if !found {
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is not a repeating question on this form", rows))
+		return nil, api.BadRequest("'%s' is not a repeating question on this form", rows)
 	}
 	return fields, nil
 }
@@ -139,7 +139,7 @@ func CheckReport(view meta.ViewDef, schema meta.ObjectSchema) error {
 	known := func(name, what string) (meta.FieldDef, error) {
 		field, ok := schema.Field(name)
 		if !ok {
-			return field, api.Fail(http.StatusBadRequest, fmt.Sprintf("Unknown %s '%s'", what, name))
+			return field, api.BadRequest("Unknown %s '%s'", what, name)
 		}
 		return field, nil
 	}
@@ -178,7 +178,7 @@ func CheckReport(view meta.ViewDef, schema meta.ObjectSchema) error {
 		}
 	}
 	if len(view.SummarizeBy) > meta.MaximumGroupings {
-		return api.Fail(http.StatusBadRequest, fmt.Sprintf("A view can be summarized by at most %d fields", meta.MaximumGroupings))
+		return api.BadRequest("A view can be summarized by at most %d fields", meta.MaximumGroupings)
 	}
 	for _, name := range view.SummarizeBy {
 		field, err := comparable(name, "summarize by")
@@ -186,7 +186,7 @@ func CheckReport(view meta.ViewDef, schema meta.ObjectSchema) error {
 			return err
 		}
 		if field.Type == meta.TypeMultipicklist {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' holds several values, so it cannot be used to summarize by", field.Label))
+			return api.BadRequest("'%s' holds several values, so it cannot be used to summarize by", field.Label)
 		}
 	}
 	for _, aggregate := range view.Aggregates {
@@ -202,7 +202,7 @@ func CheckReport(view meta.ViewDef, schema meta.ObjectSchema) error {
 			return err
 		}
 		if aggregate.Function != meta.AggCount && !isNumber(field.Type) {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("%s needs a number field, and '%s' is not one", name, field.Label))
+			return api.BadRequest("%s needs a number field, and '%s' is not one", name, field.Label)
 		}
 	}
 	return nil

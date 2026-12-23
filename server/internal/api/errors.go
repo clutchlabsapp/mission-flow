@@ -4,6 +4,7 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -19,6 +20,12 @@ func (a Abort) Error() string { return a.Reason }
 
 // Fail is an Abort with the reason written out.
 func Fail(status int, reason string) Abort { return Abort{Status: status, Reason: reason} }
+
+// BadRequest is a 400 with a reason in fmt's format, for something asked for
+// in a way that can't be done as it is.
+func BadRequest(format string, args ...any) error {
+	return Fail(http.StatusBadRequest, fmt.Sprintf(format, args...))
+}
 
 // FieldError is one problem with one field, which the web app highlights.
 // Field is empty for a problem with the record as a whole.

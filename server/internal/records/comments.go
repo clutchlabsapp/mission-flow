@@ -3,7 +3,6 @@ package records
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"regexp"
 	"sort"
@@ -138,7 +137,7 @@ func (s *Service) postComment(ctx context.Context, schema meta.ObjectSchema, rec
 		return Comment{}, api.Fail(http.StatusBadRequest, "A comment needs some text")
 	}
 	if utf8.RuneCountInString(body) > MaxCommentLength {
-		return Comment{}, api.Fail(http.StatusBadRequest, fmt.Sprintf("Comments are limited to %d characters", MaxCommentLength))
+		return Comment{}, api.BadRequest("Comments are limited to %d characters", MaxCommentLength)
 	}
 	mentions := Mentions(body)
 	for _, mention := range mentions {
@@ -212,51 +211,27 @@ func removeComments(ctx context.Context, q sqlq.Querier, where sqlq.Frag) error 
 
 // queryComments reads comments, newest first, up to the feed's length.
 func (s *Service) queryComments(ctx context.Context, rest sqlq.Frag) ([]Comment, error) {
-	rows, err := sqlq.Q(`SELECT c.id, c.body, c.author_id, c.created_at, c.object_api_name, c.record_id
-		FROM record_comments c `, rest, ` ORDER BY c.created_at DESC, c.id LIMIT `, sqlq.Arg(FeedLimit)).Query(ctx, s.DB.Read)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Comment{}
-	for rows.Next() {
+	return sqlq.List(ctx, s.DB.Read, func(scan db.Scan) (Comment, error) {
 		var (
 			c                Comment
 			id, author, host db.NullID
 			at               db.NullTime
 		)
-		if err := rows.Scan(&id, &c.Body, &author, &at, &c.Object, &host); err != nil {
-			return nil, err
+		if err := scan(&id, &c.Body, &author, &at, &c.Object, &host); err != nil {
+			return c, err
 		}
 		c.ID, c.AuthorID, c.CreatedAt, c.RecordID = id.ID, author.Ptr(), api.TimeOf(at.Ptr()), host.ID
 		if t := at.Ptr(); t != nil {
 			c.at = *t
 		}
 		c.CanDelete = s.Caller.IsAdmin || (c.AuthorID != nil && *c.AuthorID == s.Caller.UserID)
-		list = append(list, c)
-	}
-	return list, rows.Err()
+		return c, nil
+	}, sqlq.Q(`SELECT c.id, c.body, c.author_id, c.created_at, c.object_api_name, c.record_id
+		FROM record_comments c `, rest, ` ORDER BY c.created_at DESC, c.id LIMIT `, sqlq.Arg(FeedLimit)))
 }
 
 func (s *Service) nameAuthors(ctx context.Context, comments []Comment) error {
-	ids := map[string]bool{}
-	for _, c := range comments {
-		if c.AuthorID != nil {
-			ids[*c.AuthorID] = true
-		}
-	}
-	names, err := s.userNames(ctx, ids)
-	if err != nil {
-		return err
-	}
-	for i, c := range comments {
-		if c.AuthorID != nil {
-			if name, ok := names[*c.AuthorID]; ok {
-				comments[i].AuthorName = &name
-			}
-		}
-	}
-	return nil
+	return nameUsers(ctx, s, comments, func(c *Comment) (*string, **string) { return c.AuthorID, &c.AuthorName })
 }
 
 // readableLabel is a record's name, when it is live and the caller may read

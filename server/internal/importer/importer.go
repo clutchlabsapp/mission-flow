@@ -254,7 +254,7 @@ func (im Importer) check(mapping Mapping) error {
 			return api.Fail(http.StatusBadRequest, "The match field must be one of the mapped columns")
 		}
 		if field, _ := im.Schema.Field(*mapping.MatchField); field.Encrypted {
-			return api.Fail(http.StatusBadRequest, fmt.Sprintf("'%s' is encrypted, so records cannot be matched on it", field.Label))
+			return api.BadRequest("'%s' is encrypted, so records cannot be matched on it", field.Label)
 		}
 	}
 	return nil
@@ -336,7 +336,7 @@ func (im Importer) value(ctx context.Context, q sqlq.Querier, raw string, field 
 	}
 	name, _ := target.Field(target.NameField)
 	if name.IsComputed() || name.Encrypted {
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("%s: %s records can only be given by id", field.Label, target.Label))
+		return nil, api.BadRequest("%s: %s records can only be given by id", field.Label, target.Label)
 	}
 	ids, err := im.find(ctx, q, target, target.NameField, raw)
 	if err != nil {
@@ -344,11 +344,11 @@ func (im Importer) value(ctx context.Context, q sqlq.Querier, raw string, field 
 	}
 	switch len(ids) {
 	case 0:
-		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("%s: no %s named %q", field.Label, target.Label, raw))
+		return nil, api.BadRequest("%s: no %s named %q", field.Label, target.Label, raw)
 	case 1:
 		return ids[0], nil
 	}
-	return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("%s: more than one %s is named %q", field.Label, target.Label, raw))
+	return nil, api.BadRequest("%s: more than one %s is named %q", field.Label, target.Label, raw)
 }
 
 // match is the record a row updates, if exactly one has its value. More
@@ -379,19 +379,6 @@ func (im Importer) find(ctx context.Context, q sqlq.Querier, schema meta.ObjectS
 	if err != nil {
 		return nil, err
 	}
-	rows, err := sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(schema.APIName),
-		" AND deleted_at IS NULL AND ", clause, " LIMIT 2").Query(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id db.NullID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id.ID)
-	}
-	return ids, rows.Err()
+	return sqlq.List(ctx, q, db.ScanID, sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(schema.APIName),
+		" AND deleted_at IS NULL AND ", clause, " LIMIT 2"))
 }

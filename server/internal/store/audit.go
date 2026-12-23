@@ -130,10 +130,7 @@ func WriteAudit(ctx context.Context, d *db.DB, entry AuditEntry) error {
 	if err != nil {
 		return err
 	}
-	var actor any
-	if entry.ActorID != nil {
-		actor = d.ID(*entry.ActorID)
-	}
+	actor := d.OptionalID(entry.ActorID)
 	_, err = d.Write.ExecContext(ctx, `INSERT INTO audit_log (at, actor_id, actor_email, action, target_type, target_id, detail, ip)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		d.Time(time.Now()), actor, entry.ActorEmail, entry.Action, entry.TargetType, entry.TargetID, string(encoded), entry.IP)
@@ -208,55 +205,44 @@ func ReadAudit(ctx context.Context, d *db.DB, q AuditQuery) (AuditPage, error) {
 			"%"+escapeLike(strings.ToLower(q.Search))+"%", q.Search))
 	}
 	filter := sqlq.Join(" AND ", where)
-	page := AuditPage{Entries: []AuditRow{}, Page: q.Page, PageSize: q.PageSize}
+	page := AuditPage{Page: q.Page, PageSize: q.PageSize}
 	if err := sqlq.Q("SELECT COUNT(*) FROM audit_log a WHERE ", filter).QueryRow(ctx, d.Read).Scan(&page.Total); err != nil {
 		return AuditPage{}, err
 	}
-	rows, err := sqlq.Q(`SELECT a.id, a.at, a.action, a.actor_id, a.actor_email, u.name, a.target_type, a.target_id, a.detail, a.ip
+	var err error
+	page.Entries, err = sqlq.List(ctx, d.Read, scanAuditRow, sqlq.Q(
+		`SELECT a.id, a.at, a.action, a.actor_id, a.actor_email, u.name, a.target_type, a.target_id, a.detail, a.ip
 		FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id WHERE `, filter,
-		` ORDER BY a.id DESC LIMIT `, sqlq.Arg(q.PageSize), ` OFFSET `, sqlq.Arg((q.Page-1)*q.PageSize)).Query(ctx, d.Read)
+		` ORDER BY a.id DESC LIMIT `, sqlq.Arg(q.PageSize), ` OFFSET `, sqlq.Arg((q.Page-1)*q.PageSize)))
 	if err != nil {
 		return AuditPage{}, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var (
-			e                                   AuditRow
-			at                                  db.NullTime
-			actor                               db.NullID
-			email, name, targetType, target, ip sql.NullString
-			detail                              []byte
-		)
-		if err := rows.Scan(&e.ID, &at, &e.Action, &actor, &email, &name, &targetType, &target, &detail, &ip); err != nil {
-			return AuditPage{}, err
-		}
-		e.At, e.ActorID = api.Time{Time: at.Time}, actor.Ptr()
-		e.ActorEmail, e.ActorName, e.TargetType, e.TargetID, e.IP = text(email), text(name), text(targetType), text(target), text(ip)
-		if err := json.Unmarshal(detail, &e.Detail); err != nil || e.Detail == nil {
-			e.Detail = map[string]any{}
-		}
-		page.Entries = append(page.Entries, e)
+	return page, nil
+}
+
+func scanAuditRow(scan db.Scan) (AuditRow, error) {
+	var (
+		e                                   AuditRow
+		at                                  db.NullTime
+		actor                               db.NullID
+		email, name, targetType, target, ip sql.NullString
+		detail                              []byte
+	)
+	if err := scan(&e.ID, &at, &e.Action, &actor, &email, &name, &targetType, &target, &detail, &ip); err != nil {
+		return e, err
 	}
-	return page, rows.Err()
+	e.At, e.ActorID = api.Time{Time: at.Time}, actor.Ptr()
+	e.ActorEmail, e.ActorName, e.TargetType, e.TargetID, e.IP = text(email), text(name), text(targetType), text(target), text(ip)
+	if err := json.Unmarshal(detail, &e.Detail); err != nil || e.Detail == nil {
+		e.Detail = map[string]any{}
+	}
+	return e, nil
 }
 
 // AuditActions are the actions the log holds, so a filter offers only
 // what has happened here.
 func AuditActions(ctx context.Context, d *db.DB) ([]string, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT DISTINCT action FROM audit_log ORDER BY action`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	actions := []string{}
-	for rows.Next() {
-		var action string
-		if err := rows.Scan(&action); err != nil {
-			return nil, err
-		}
-		actions = append(actions, action)
-	}
-	return actions, rows.Err()
+	return db.List(ctx, d.Read, db.ScanValue[string], `SELECT DISTINCT action FROM audit_log ORDER BY action`)
 }
 
 // escapeLike makes % and _ match themselves. Both engines treat backslash

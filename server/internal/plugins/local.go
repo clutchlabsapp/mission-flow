@@ -27,21 +27,21 @@ func ReadRelease(fsys fs.FS, url string) (Release, error) {
 	release := Release{URL: url}
 	data, err := fs.ReadFile(fsys, ManifestFile)
 	if err != nil {
-		return release, fail("The plugin has no %s", ManifestFile)
+		return release, api.BadRequest("The plugin has no %s", ManifestFile)
 	}
 	if release.Manifest, err = ParseManifest(data); err != nil {
 		return release, err
 	}
 	release.Tag = "v" + release.Manifest.Version
 	if len(release.Manifest.Setup.Objects) > maxFiles {
-		return release, fail("The plugin lists more than %d files", maxFiles)
+		return release, api.BadRequest("The plugin lists more than %d files", maxFiles)
 	}
 	sum := sha256.New()
 	sum.Write(data)
 	release.Files = map[string][]byte{}
 	for _, file := range release.Manifest.Setup.Objects {
 		if release.Files[file], err = fs.ReadFile(fsys, file); err != nil {
-			return release, fail("The plugin has no %s", file)
+			return release, api.BadRequest("The plugin has no %s", file)
 		}
 		sum.Write([]byte(file))
 		sum.Write(release.Files[file])
@@ -54,13 +54,13 @@ func ReadRelease(fsys fs.FS, url string) (Release, error) {
 				return err
 			}
 			if len(sources) == maxFiles {
-				return fail("%s holds more than %d code files", path.Dir(logic.Entry), maxFiles)
+				return api.BadRequest("%s holds more than %d code files", path.Dir(logic.Entry), maxFiles)
 			}
 			if sources[name], err = fs.ReadFile(fsys, name); err != nil {
 				return err
 			}
 			if total += len(sources[name]); total > maxCodeSize {
-				return fail("The code is larger than %d MB", maxCodeSize>>20)
+				return api.BadRequest("The code is larger than %d MB", maxCodeSize>>20)
 			}
 			return nil
 		})

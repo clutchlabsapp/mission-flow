@@ -194,24 +194,23 @@ func existingIndexes(ctx context.Context, d *db.DB, object string) (map[string]b
 			FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_class t ON t.oid = i.indrelid
 			WHERE t.relname = 'records' AND c.relname LIKE $1`
 	}
-	rows, err := d.Read.QueryContext(ctx, query, IndexPrefix+"%")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	found := map[string]bool{}
-	for rows.Next() {
+	err := db.Each(ctx, d.Read, func(scan db.Scan) error {
 		var name string
 		var definition sql.NullString
 		var valid int
-		if err := rows.Scan(&name, &definition, &valid); err != nil {
-			return nil, err
+		if err := scan(&name, &definition, &valid); err != nil {
+			return err
 		}
 		if strings.Contains(definition.String, "object_api_name = '"+object+"'") {
 			found[name] = valid == 1
 		}
+		return nil
+	}, query, IndexPrefix+"%")
+	if err != nil {
+		return nil, err
 	}
-	return found, rows.Err()
+	return found, nil
 }
 
 func sortedKeys[V any](m map[string]V) []string {

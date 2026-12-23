@@ -135,7 +135,7 @@ func serverMessages(t *testing.T) []string {
 						add(n.Args[1])
 					case spoken && name == "errors.New" && len(n.Args) == 1:
 						add(n.Args[0])
-					case spoken && name == "fmt.Errorf":
+					case name == "api.BadRequest" || name == "BadRequest" || spoken && name == "fmt.Errorf":
 						add(n)
 					}
 				case *ast.CompositeLit:
@@ -230,7 +230,7 @@ func (m *message) read(expr ast.Expr) string {
 			return text
 		}
 	case *ast.CallExpr:
-		if name := callee(e); (name == "fmt.Sprintf" || name == "fmt.Errorf") && len(e.Args) > 0 {
+		if name := callee(e); (name == "fmt.Sprintf" || name == "fmt.Errorf" || name == "api.BadRequest" || name == "BadRequest") && len(e.Args) > 0 {
 			format, next := m.read(e.Args[0]), 1
 			return verb.ReplaceAllStringFunc(format, func(v string) string {
 				if v == "%%" {

@@ -2,7 +2,6 @@ package objects
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -201,24 +201,15 @@ func graphWith(all []meta.ObjectSchema, gone []string, changed ...meta.ObjectSch
 
 // allDefinitions is every object, in use or not, by name.
 func (a Admin) allDefinitions(ctx context.Context) (map[string]meta.ObjectSchema, error) {
-	rows, err := a.DB.Read.QueryContext(ctx, `SELECT schema FROM object_definitions`)
+	all, err := db.List(ctx, a.DB.Read, db.ScanJSON[meta.ObjectSchema], `SELECT schema FROM object_definitions`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	graph := map[string]meta.ObjectSchema{}
-	for rows.Next() {
-		var raw []byte
-		var schema meta.ObjectSchema
-		if err := rows.Scan(&raw); err != nil {
-			return nil, err
-		}
-		if err := json.Unmarshal(raw, &schema); err != nil {
-			return nil, err
-		}
+	for _, schema := range all {
 		graph[schema.APIName] = schema
 	}
-	return graph, rows.Err()
+	return graph, nil
 }
 
 // Misfits finds the records whose values stop a field becoming to, the

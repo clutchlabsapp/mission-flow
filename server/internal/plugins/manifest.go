@@ -13,7 +13,6 @@ package plugins
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/url"
 	"path"
 	"regexp"
@@ -238,30 +237,30 @@ func (m Manifest) FindEndpoint(id string) *Endpoint {
 // call it, only reads.
 func (m Manifest) checkEndpoints() error {
 	if len(m.Endpoints) > 0 && m.Logic == nil {
-		return fail("A plugin's endpoints are answered by its logic: add logic with an entry file")
+		return api.BadRequest("A plugin's endpoints are answered by its logic: add logic with an entry file")
 	}
 	if len(m.Endpoints) > 20 {
-		return fail("A plugin can have up to 20 endpoints")
+		return api.BadRequest("A plugin can have up to 20 endpoints")
 	}
 	seen := map[string]bool{}
 	for _, e := range m.Endpoints {
 		switch {
 		case !namePattern.MatchString(e.ID):
-			return fail("An endpoint's id must be letters, numbers and underscores, starting with a letter")
+			return api.BadRequest("An endpoint's id must be letters, numbers and underscores, starting with a letter")
 		case seen[e.ID]:
-			return fail("The endpoint '%s' is listed twice", e.ID)
+			return api.BadRequest("The endpoint '%s' is listed twice", e.ID)
 		case strings.TrimSpace(e.Title) == "" || len(e.Title) > 60:
-			return fail("The endpoint '%s' needs a title of up to 60 characters", e.ID)
+			return api.BadRequest("The endpoint '%s' needs a title of up to 60 characters", e.ID)
 		case e.Access != "" && e.Access != AccessToken && e.Access != AccessPublic:
-			return fail("The endpoint '%s' has access '%s': use token or public", e.ID, e.Access)
+			return api.BadRequest("The endpoint '%s' has access '%s': use token or public", e.ID, e.Access)
 		case e.IsPublic() && e.Write:
-			return fail("The endpoint '%s' is public, so it can't write", e.ID)
+			return api.BadRequest("The endpoint '%s' is public, so it can't write", e.ID)
 		case e.IsPublic() && !slices.Equal(e.Answers(), []string{"GET"}):
-			return fail("The endpoint '%s' is public, so it can only answer GET", e.ID)
+			return api.BadRequest("The endpoint '%s' is public, so it can only answer GET", e.ID)
 		}
 		for _, method := range e.Methods {
 			if !slices.Contains(endpointMethods, method) {
-				return fail("The endpoint '%s' lists the method '%s': use GET, POST, PUT, PATCH or DELETE", e.ID, method)
+				return api.BadRequest("The endpoint '%s' lists the method '%s': use GET, POST, PUT, PATCH or DELETE", e.ID, method)
 			}
 		}
 		seen[e.ID] = true
@@ -321,7 +320,7 @@ func ParseManifest(data []byte) (Manifest, error) {
 	decoder := json.NewDecoder(strings.NewReader(string(data)))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&m); err != nil {
-		return m, fail("%s is not valid: %v", ManifestFile, err)
+		return m, api.BadRequest("%s is not valid: %v", ManifestFile, err)
 	}
 	return m, m.Check()
 }
@@ -330,50 +329,50 @@ func ParseManifest(data []byte) (Manifest, error) {
 func (m Manifest) Check() error {
 	switch {
 	case m.Format != Format:
-		return fail("This plugin is written for manifest format %d; this MissionFlow reads format %d", m.Format, Format)
+		return api.BadRequest("This plugin is written for manifest format %d; this MissionFlow reads format %d", m.Format, Format)
 	case !idPattern.MatchString(m.ID):
-		return fail("The plugin id must be 2-20 lowercase letters and numbers, starting with a letter")
+		return api.BadRequest("The plugin id must be 2-20 lowercase letters and numbers, starting with a letter")
 	case slices.Contains(reservedIDs, m.ID):
-		return fail("The plugin id '%s' is reserved", m.ID)
+		return api.BadRequest("The plugin id '%s' is reserved", m.ID)
 	case strings.TrimSpace(m.Name) == "" || len(m.Name) > 80:
-		return fail("The plugin needs a name of up to 80 characters")
+		return api.BadRequest("The plugin needs a name of up to 80 characters")
 	case !versionPattern.MatchString(m.Version):
-		return fail("The version must look like 1.2.3")
+		return api.BadRequest("The version must look like 1.2.3")
 	case m.MinMissionFlowVersion != "" && !versionValid(m.MinMissionFlowVersion):
-		return fail("minMissionFlowVersion must look like v2026.12.21")
+		return api.BadRequest("minMissionFlowVersion must look like v2026.12.21")
 	case m.MinMissionFlowVersion != "" && !version.AtLeast(m.MinMissionFlowVersion):
-		return fail("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
+		return api.BadRequest("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Screens) > 0 && m.Logic == nil:
-		return fail("A plugin's screens are drawn by its logic: add logic with an entry file")
+		return api.BadRequest("A plugin's screens are drawn by its logic: add logic with an entry file")
 	case len(m.Setup.Objects) == 0 && m.Logic == nil:
-		return fail("The plugin adds nothing: list its objects under setup, or its logic")
+		return api.BadRequest("The plugin adds nothing: list its objects under setup, or its logic")
 	}
 	for _, p := range m.Permissions {
 		if !permissionPattern.MatchString(p) {
-			return fail("Unknown permission '%s'", p)
+			return api.BadRequest("Unknown permission '%s'", p)
 		}
 		if action, _, _ := strings.Cut(p, ":"); action != "email.send" && !strings.Contains(p, ":") {
-			return fail("The permission '%s' needs what it is for, such as %s:person or http:api.example.com", p, action)
+			return api.BadRequest("The permission '%s' needs what it is for, such as %s:person or http:api.example.com", p, action)
 		}
 	}
 	for _, file := range m.Setup.Objects {
 		if !safePath(file) || path.Ext(file) != ".json" {
-			return fail("'%s' must be a .json file inside the plugin", file)
+			return api.BadRequest("'%s' must be a .json file inside the plugin", file)
 		}
 	}
 	seen := map[string]bool{}
 	for _, screen := range m.Screens {
 		switch {
 		case !namePattern.MatchString(screen.ID):
-			return fail("A screen's id must be letters, numbers and underscores, starting with a letter")
+			return api.BadRequest("A screen's id must be letters, numbers and underscores, starting with a letter")
 		case seen[screen.ID]:
-			return fail("The screen '%s' is listed twice", screen.ID)
+			return api.BadRequest("The screen '%s' is listed twice", screen.ID)
 		case strings.TrimSpace(screen.Title) == "" || len(screen.Title) > 60:
-			return fail("The screen '%s' needs a title of up to 60 characters", screen.ID)
+			return api.BadRequest("The screen '%s' needs a title of up to 60 characters", screen.ID)
 		case screen.Audience != "" && screen.Audience != AudienceAdmins && screen.Audience != AudienceEveryone:
-			return fail("The screen '%s' has audience '%s': use admins or everyone", screen.ID, screen.Audience)
+			return api.BadRequest("The screen '%s' has audience '%s': use admins or everyone", screen.ID, screen.Audience)
 		case screen.Fetch && !slices.ContainsFunc(m.Permissions, func(p string) bool { return strings.HasPrefix(p, "http:") }):
-			return fail("The screen '%s' makes web requests, which needs an http permission", screen.ID)
+			return api.BadRequest("The screen '%s' makes web requests, which needs an http permission", screen.ID)
 		}
 		seen[screen.ID] = true
 	}
@@ -399,53 +398,53 @@ var (
 // auth uses fields that are secret.
 func (m Manifest) checkConnections() error {
 	if len(m.Connections) > 0 && m.Logic == nil {
-		return fail("A plugin's connections are used by its logic: add logic with an entry file")
+		return api.BadRequest("A plugin's connections are used by its logic: add logic with an entry file")
 	}
 	seen := map[string]bool{}
 	for _, c := range m.Connections {
 		switch {
 		case !namePattern.MatchString(c.ID):
-			return fail("A connection's id must be letters, numbers and underscores, starting with a letter")
+			return api.BadRequest("A connection's id must be letters, numbers and underscores, starting with a letter")
 		case seen[c.ID]:
-			return fail("The connection '%s' is listed twice", c.ID)
+			return api.BadRequest("The connection '%s' is listed twice", c.ID)
 		case strings.TrimSpace(c.Label) == "" || len(c.Label) > 60:
-			return fail("The connection '%s' needs a label of up to 60 characters", c.ID)
+			return api.BadRequest("The connection '%s' needs a label of up to 60 characters", c.ID)
 		case len(c.Hosts) == 0 || len(c.Hosts) > 10:
-			return fail("The connection '%s' needs 1 to 10 hosts its keys go to", c.ID)
+			return api.BadRequest("The connection '%s' needs 1 to 10 hosts its keys go to", c.ID)
 		case len(c.Fields) == 0 || len(c.Fields) > 10:
-			return fail("The connection '%s' needs 1 to 10 fields", c.ID)
+			return api.BadRequest("The connection '%s' needs 1 to 10 fields", c.ID)
 		}
 		seen[c.ID] = true
 		for _, host := range c.Hosts {
 			if !hostPattern.MatchString(host) {
-				return fail("The connection '%s' lists '%s', which is not a host name in lowercase", c.ID, host)
+				return api.BadRequest("The connection '%s' lists '%s', which is not a host name in lowercase", c.ID, host)
 			}
 		}
 		fields := map[string]ConnectionField{}
 		for _, f := range c.Fields {
 			switch {
 			case !namePattern.MatchString(f.Key):
-				return fail("A field's key in the connection '%s' must be letters, numbers and underscores", c.ID)
+				return api.BadRequest("A field's key in the connection '%s' must be letters, numbers and underscores", c.ID)
 			case fields[f.Key].Key != "":
-				return fail("The connection '%s' lists the field '%s' twice", c.ID, f.Key)
+				return api.BadRequest("The connection '%s' lists the field '%s' twice", c.ID, f.Key)
 			case strings.TrimSpace(f.Label) == "" || len(f.Label) > 60:
-				return fail("The field '%s' in the connection '%s' needs a label of up to 60 characters", f.Key, c.ID)
+				return api.BadRequest("The field '%s' in the connection '%s' needs a label of up to 60 characters", f.Key, c.ID)
 			case f.Secret && len(f.Options) > 0:
-				return fail("The field '%s' in the connection '%s' can't be both secret and a choice", f.Key, c.ID)
+				return api.BadRequest("The field '%s' in the connection '%s' can't be both secret and a choice", f.Key, c.ID)
 			case f.Secret && f.Optional:
-				return fail("The secret field '%s' in the connection '%s' can't be optional", f.Key, c.ID)
+				return api.BadRequest("The secret field '%s' in the connection '%s' can't be optional", f.Key, c.ID)
 			}
 			fields[f.Key] = f
 		}
 		secret := func(key, what string) error {
 			if f, ok := fields[key]; !ok || !f.Secret {
-				return fail("The connection '%s' needs its %s in a secret field", c.ID, what)
+				return api.BadRequest("The connection '%s' needs its %s in a secret field", c.ID, what)
 			}
 			return nil
 		}
 		named := func(key, what string) error {
 			if _, ok := fields[key]; !ok {
-				return fail("The connection '%s' needs its %s in one of its fields", c.ID, what)
+				return api.BadRequest("The connection '%s' needs its %s in one of its fields", c.ID, what)
 			}
 			return nil
 		}
@@ -455,7 +454,7 @@ func (m Manifest) checkConnections() error {
 			err = secret(a.Token, "token")
 		case AuthHeader:
 			if err = secret(a.Token, "token"); err == nil && !headerPattern.MatchString(a.Header) {
-				err = fail("The connection '%s' needs the header its token goes in", c.ID)
+				err = api.BadRequest("The connection '%s' needs the header its token goes in", c.ID)
 			}
 		case AuthBasic, AuthOAuth2:
 			if err = named(a.Username, "user name or client id"); err == nil {
@@ -464,11 +463,11 @@ func (m Manifest) checkConnections() error {
 			if err == nil && a.Kind == AuthOAuth2 {
 				u, parseErr := url.Parse(a.TokenURL)
 				if parseErr != nil || u.Scheme != "https" || !c.HasHost(u.Hostname()) {
-					err = fail("The connection '%s' needs a tokenUrl on https at one of its hosts", c.ID)
+					err = api.BadRequest("The connection '%s' needs a tokenUrl on https at one of its hosts", c.ID)
 				}
 			}
 		default:
-			err = fail("The connection '%s' needs auth of kind bearer, header, basic or oauth2", c.ID)
+			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic or oauth2", c.ID)
 		}
 		if err != nil {
 			return err
@@ -477,15 +476,15 @@ func (m Manifest) checkConnections() error {
 	if p := m.Payments; p != nil {
 		switch {
 		case m.Logic == nil:
-			return fail("A plugin takes payments with its logic: add logic with an entry file")
+			return api.BadRequest("A plugin takes payments with its logic: add logic with an entry file")
 		case m.FindConnection(p.Connection) == nil:
-			return fail("payments.connection must name one of the plugin's connections")
+			return api.BadRequest("payments.connection must name one of the plugin's connections")
 		case len(p.Currencies) == 0:
-			return fail("payments.currencies must list the currencies it takes, such as USD")
+			return api.BadRequest("payments.currencies must list the currencies it takes, such as USD")
 		}
 		for _, currency := range p.Currencies {
 			if !currencyPattern.MatchString(currency) {
-				return fail("'%s' is not a currency code like USD", currency)
+				return api.BadRequest("'%s' is not a currency code like USD", currency)
 			}
 		}
 	}
@@ -507,27 +506,27 @@ func (m Manifest) FindScreen(id string) *Screen {
 func (m Manifest) checkLogic() error {
 	l := m.Logic
 	if !safePath(l.Entry) || !isCode(l.Entry) || path.Ext(l.Entry) == ".json" || path.Dir(l.Entry) == "." {
-		return fail("logic.entry must be a .ts or .js file inside a folder, such as logic/index.ts")
+		return api.BadRequest("logic.entry must be a .ts or .js file inside a folder, such as logic/index.ts")
 	}
 	for _, object := range l.BeforeSave {
 		if !m.owns(object) && !slices.Contains(m.Permissions, "records.write:"+object) {
-			return fail("Checking %s before it is saved needs the permission records.write:%s", object, object)
+			return api.BadRequest("Checking %s before it is saved needs the permission records.write:%s", object, object)
 		}
 	}
 	for _, object := range l.Events {
 		if !m.owns(object) && !m.Can("records.read", object) {
-			return fail("Watching %s for changes needs the permission records.read:%s", object, object)
+			return api.BadRequest("Watching %s for changes needs the permission records.read:%s", object, object)
 		}
 	}
 	seen := map[string]bool{}
 	for _, s := range l.Schedules {
 		switch {
 		case !namePattern.MatchString(s.Name):
-			return fail("A schedule's name must be letters, numbers and underscores, starting with a letter")
+			return api.BadRequest("A schedule's name must be letters, numbers and underscores, starting with a letter")
 		case seen[s.Name]:
-			return fail("The schedule '%s' is listed twice", s.Name)
+			return api.BadRequest("The schedule '%s' is listed twice", s.Name)
 		case s.Every != EveryHour && s.Every != EveryDay:
-			return fail("The schedule '%s' must run every \"hour\" or every \"day\"", s.Name)
+			return api.BadRequest("The schedule '%s' must run every \"hour\" or every \"day\"", s.Name)
 		}
 		seen[s.Name] = true
 	}
@@ -569,7 +568,7 @@ func safePath(p string) bool {
 // prefix, or one that looks up another plugin's objects.
 func (m Manifest) CheckObject(schema meta.ObjectSchema) error {
 	if !strings.HasPrefix(schema.APIName, m.Prefix()) || len(schema.APIName) == len(m.Prefix()) {
-		return fail("The object '%s' must be named %ssomething", schema.APIName, m.Prefix())
+		return api.BadRequest("The object '%s' must be named %ssomething", schema.APIName, m.Prefix())
 	}
 	for _, field := range schema.ReferenceFields() {
 		target := ""
@@ -577,12 +576,8 @@ func (m Manifest) CheckObject(schema meta.ObjectSchema) error {
 			target = *field.ReferenceTo
 		}
 		if strings.Contains(target, "__") && !strings.HasPrefix(target, m.Prefix()) {
-			return fail("'%s' looks up '%s', which belongs to another plugin", field.Label, target)
+			return api.BadRequest("'%s' looks up '%s', which belongs to another plugin", field.Label, target)
 		}
 	}
 	return nil
-}
-
-func fail(format string, args ...any) error {
-	return api.Fail(400, fmt.Sprintf(format, args...))
 }

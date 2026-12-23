@@ -2,13 +2,9 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"strings"
 	"time"
-
-	"github.com/google/uuid"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -94,7 +90,7 @@ type Dashboard struct {
 
 const dashboardColumns = `id, name, description, tiles, visibility, visible_to_profiles, created_by, created_at, updated_at`
 
-func scanDashboard(scan func(...any) error) (Dashboard, error) {
+func scanDashboard(scan db.Scan) (Dashboard, error) {
 	var (
 		b                Dashboard
 		id, createdBy    db.NullID
@@ -110,40 +106,21 @@ func scanDashboard(scan func(...any) error) (Dashboard, error) {
 	if err := json.Unmarshal(tiles, &b.Tiles); err != nil {
 		return b, err
 	}
-	return b, json.Unmarshal(profiles, &b.VisibleToProfiles)
+	err := json.Unmarshal(profiles, &b.VisibleToProfiles)
+	return b, err
 }
 
 // Dashboards is every dashboard, by name.
 func Dashboards(ctx context.Context, d *db.DB) ([]Dashboard, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT `+dashboardColumns+` FROM dashboards ORDER BY name, id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Dashboard{}
-	for rows.Next() {
-		b, err := scanDashboard(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, b)
-	}
-	return out, rows.Err()
+	return db.List(ctx, d.Read, scanDashboard, `SELECT `+dashboardColumns+` FROM dashboards ORDER BY name, id`)
 }
 
 // DashboardByID is one dashboard, or nil if there is none.
 func DashboardByID(ctx context.Context, d *db.DB, id string) (*Dashboard, error) {
-	if _, err := uuid.Parse(id); err != nil {
+	if !db.ValidID(id) {
 		return nil, nil
 	}
-	b, err := scanDashboard(d.Read.QueryRowContext(ctx, `SELECT `+dashboardColumns+` FROM dashboards WHERE id = $1`, d.ID(id)).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &b, nil
+	return db.One(ctx, d.Read, scanDashboard, `SELECT `+dashboardColumns+` FROM dashboards WHERE id = $1`, d.ID(id))
 }
 
 // SaveDashboard inserts a dashboard without an id, giving it one, or
@@ -162,14 +139,10 @@ func SaveDashboard(ctx context.Context, d *db.DB, b *Dashboard) error {
 	now := time.Now()
 	var err error
 	if b.ID == "" {
-		var createdBy any
-		if b.CreatedBy != nil {
-			createdBy = d.ID(*b.CreatedBy)
-		}
 		b.ID, b.CreatedAt = db.NewID(), &now
 		_, err = d.Write.ExecContext(ctx, `INSERT INTO dashboards (`+dashboardColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-			d.ID(b.ID), b.Name, b.Description, string(tiles), string(b.Visibility), string(profiles), createdBy, d.Time(now))
+			d.ID(b.ID), b.Name, b.Description, string(tiles), string(b.Visibility), string(profiles), d.OptionalID(b.CreatedBy), d.Time(now))
 	} else {
 		_, err = d.Write.ExecContext(ctx, `UPDATE dashboards SET name = $1, description = $2, tiles = $3, visibility = $4,
 			visible_to_profiles = $5, updated_at = $6 WHERE id = $7`,

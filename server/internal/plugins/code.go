@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -36,7 +38,7 @@ func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (stri
 	err := q.QueryRowContext(ctx, `SELECT id, kind FROM users WHERE email = $1`, UserEmail(m.ID)).Scan(&id, &kind)
 	if err == nil {
 		if kind != store.UserKindPlugin {
-			return "", fail("A person's account already uses %s, so this plugin cannot have its user. "+
+			return "", api.BadRequest("A person's account already uses %s, so this plugin cannot have its user. "+
 				"Deactivate that account or change its address first", UserEmail(m.ID))
 		}
 		_, err = q.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = $3, is_active = $4,
@@ -143,7 +145,7 @@ type Loaded struct {
 const loadQuery = `SELECT p.manifest, p.objects, p.logic, p.user_id, p.is_enabled FROM plugins p
 	WHERE p.logic IS NOT NULL AND p.is_active = $1`
 
-func scanLoaded(scan func(...any) error) (*Loaded, error) {
+func scanLoaded(scan db.Scan) (*Loaded, error) {
 	var (
 		manifest, objects []byte
 		logic             sql.NullString
@@ -168,31 +170,23 @@ func scanLoaded(scan func(...any) error) (*Loaded, error) {
 
 // LoadCode is the code of an installed plugin with logic, or nil.
 func (i Installer) LoadCode(ctx context.Context, pluginID string) (*Loaded, error) {
-	loaded, err := scanLoaded(i.DB.Read.QueryRowContext(ctx, loadQuery+` AND p.plugin_id = $2`, true, pluginID).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+	found, err := i.loadCode(ctx, ` AND p.plugin_id = $2`, pluginID)
+	if err != nil || len(found) == 0 {
+		return nil, err
 	}
-	return loaded, err
+	return found[0], nil
 }
 
 // ActiveCode is every installed plugin with logic, on or off, by id.
 func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
-	rows, err := i.DB.Read.QueryContext(ctx, loadQuery+` ORDER BY p.plugin_id`, true)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var all []*Loaded
-	for rows.Next() {
-		loaded, err := scanLoaded(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		if loaded != nil {
-			all = append(all, loaded)
-		}
-	}
-	return all, rows.Err()
+	return i.loadCode(ctx, ` ORDER BY p.plugin_id`)
+}
+
+// loadCode is loadQuery narrowed or sorted by rest, whose values start at $2,
+// without the plugins that turn out to have no code to run.
+func (i Installer) loadCode(ctx context.Context, rest string, args ...any) ([]*Loaded, error) {
+	all, err := db.List(ctx, i.DB.Read, scanLoaded, loadQuery+rest, append([]any{true}, args...)...)
+	return slices.DeleteFunc(all, func(loaded *Loaded) bool { return loaded == nil }), err
 }
 
 // Sources are the files an installed plugin's code was built from.

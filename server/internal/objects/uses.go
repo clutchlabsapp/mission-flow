@@ -334,22 +334,13 @@ type storedJSON struct {
 }
 
 func (a Admin) storedJSON(ctx context.Context, query string, args ...any) ([]storedJSON, error) {
-	rows, err := a.DB.Read.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var all []storedJSON
-	for rows.Next() {
+	return db.List(ctx, a.DB.Read, func(scan db.Scan) (storedJSON, error) {
 		var row storedJSON
 		var id db.NullID
-		if err := rows.Scan(&id, &row.object, &row.name, &row.raw); err != nil {
-			return nil, err
-		}
+		err := scan(&id, &row.object, &row.name, &row.raw)
 		row.id = a.DB.ID(id.ID)
-		all = append(all, row)
-	}
-	return all, rows.Err()
+		return row, err
+	}, query, args...)
 }
 
 const (

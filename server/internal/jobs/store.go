@@ -12,22 +12,16 @@ import (
 
 // read is every saved job's state.
 func (s *Scheduler) read(ctx context.Context) (map[string]*state, error) {
-	rows, err := s.DB.Read.QueryContext(ctx, `SELECT job_id, paused, schedule, last_started, last_finished,
-		last_status, last_error, last_duration_ms, next_run, updated_at FROM scheduled_jobs`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	states := map[string]*state{}
-	for rows.Next() {
+	err := db.Each(ctx, s.DB.Read, func(scan db.Scan) error {
 		var id string
 		var schedule []byte
 		var started, finished, next, updated db.NullTime
 		var status, message sql.NullString
 		var duration sql.NullInt64
 		st := &state{stored: true}
-		if err := rows.Scan(&id, &st.paused, &schedule, &started, &finished, &status, &message, &duration, &next, &updated); err != nil {
-			return nil, err
+		if err := scan(&id, &st.paused, &schedule, &started, &finished, &status, &message, &duration, &next, &updated); err != nil {
+			return err
 		}
 		if len(schedule) > 0 && string(schedule) != "null" {
 			var custom Schedule
@@ -39,8 +33,13 @@ func (s *Scheduler) read(ctx context.Context) (map[string]*state, error) {
 		st.lastStatus, st.lastError = status.String, message.String
 		st.lastDuration = time.Duration(duration.Int64) * time.Millisecond
 		states[id] = st
+		return nil
+	}, `SELECT job_id, paused, schedule, last_started, last_finished,
+		last_status, last_error, last_duration_ms, next_run, updated_at FROM scheduled_jobs`)
+	if err != nil {
+		return nil, err
 	}
-	return states, rows.Err()
+	return states, nil
 }
 
 // saveRun writes how a run went, leaving what an admin set alone.

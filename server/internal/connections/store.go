@@ -12,7 +12,6 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -69,7 +68,7 @@ type Store struct {
 const columns = `id, plugin_id, connection_id, settings, secrets, account_id, account_name, webhook_token,
 	updated_by, created_at, updated_at`
 
-func (s Store) scan(scan func(...any) error) (*Connection, error) {
+func (s Store) scan(scan db.Scan) (Connection, error) {
 	var (
 		c                Connection
 		id               db.NullID
@@ -81,7 +80,7 @@ func (s Store) scan(scan func(...any) error) (*Connection, error) {
 	)
 	if err := scan(&id, &c.PluginID, &c.ConnectionID, &settings, &sealed, &c.AccountID, &name, &c.webhookToken,
 		&updatedBy, &created, &updated); err != nil {
-		return nil, err
+		return c, err
 	}
 	c.ID, c.AccountName = id.ID, name.String
 	if updatedBy.Valid {
@@ -89,7 +88,7 @@ func (s Store) scan(scan func(...any) error) (*Connection, error) {
 	}
 	c.CreatedAt, c.UpdatedAt = &created.Time, &updated.Time
 	if err := json.Unmarshal(settings, &c.Settings); err != nil {
-		return nil, err
+		return c, err
 	}
 	c.secrets = map[string]string{}
 	if opened, ok := s.Cipher.Open(sealed, sealObject, sealField(c.PluginID, c.ConnectionID)).(map[string]any); ok {
@@ -105,36 +104,19 @@ func (s Store) scan(scan func(...any) error) (*Connection, error) {
 		}
 	}
 	slices.Sort(c.SecretsSet)
-	return &c, nil
+	return c, nil
 }
 
 // Find is a plugin's saved connection, or nil.
 func (s Store) Find(ctx context.Context, pluginID, connectionID string) (*Connection, error) {
-	c, err := s.scan(s.DB.Read.QueryRowContext(ctx, `SELECT `+columns+` FROM plugin_connections
-		WHERE plugin_id = $1 AND connection_id = $2`, pluginID, connectionID).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return c, err
+	return db.One(ctx, s.DB.Read, s.scan, `SELECT `+columns+` FROM plugin_connections
+		WHERE plugin_id = $1 AND connection_id = $2`, pluginID, connectionID)
 }
 
 // List is a plugin's saved connections.
 func (s Store) List(ctx context.Context, pluginID string) ([]Connection, error) {
-	rows, err := s.DB.Read.QueryContext(ctx, `SELECT `+columns+` FROM plugin_connections WHERE plugin_id = $1
+	return db.List(ctx, s.DB.Read, s.scan, `SELECT `+columns+` FROM plugin_connections WHERE plugin_id = $1
 		ORDER BY connection_id`, pluginID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Connection{}
-	for rows.Next() {
-		c, err := s.scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, *c)
-	}
-	return list, rows.Err()
 }
 
 // ErrNeedsKey is saving keys on a server with no encryption key.
@@ -168,7 +150,7 @@ func Candidate(def plugins.Connection, pluginID string, saved *Connection, input
 		case len(value) > 4000:
 			return nil, api.Fail(http.StatusBadRequest, f.Label+" is too long")
 		case len(f.Options) > 0 && !slices.Contains(f.Options, value):
-			return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("%s must be one of %s", f.Label, strings.Join(f.Options, ", ")))
+			return nil, api.BadRequest("%s must be one of %s", f.Label, strings.Join(f.Options, ", "))
 		}
 		if f.Secret {
 			c.secrets[f.Key] = value
@@ -274,31 +256,24 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 // Rekey seals every connection's keys again under the current key, inside
 // the caller's transaction, and counts the connections it rewrote.
 func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, plugin_id, connection_id, secrets FROM plugin_connections`)
-	if err != nil {
-		return 0, err
-	}
 	type row struct {
 		id, plugin, connection, sealed string
 	}
-	var stale []row
-	for rows.Next() {
+	all, err := db.List(ctx, tx, func(scan db.Scan) (row, error) {
 		var r row
 		var id db.NullID
-		if err := rows.Scan(&id, &r.plugin, &r.connection, &r.sealed); err != nil {
-			rows.Close()
-			return 0, err
-		}
+		err := scan(&id, &r.plugin, &r.connection, &r.sealed)
 		r.id = id.ID
-		if !c.IsCurrent(r.sealed) {
-			stale = append(stale, r)
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		return r, err
+	}, `SELECT id, plugin_id, connection_id, secrets FROM plugin_connections`)
+	if err != nil {
 		return 0, err
 	}
-	for _, r := range stale {
+	changed := 0
+	for _, r := range all {
+		if c.IsCurrent(r.sealed) {
+			continue
+		}
 		field := sealField(r.plugin, r.connection)
 		opened := c.Open(r.sealed, sealObject, field)
 		if _, ok := opened.(map[string]any); !ok {
@@ -311,6 +286,7 @@ func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, err
 		if _, err := tx.ExecContext(ctx, `UPDATE plugin_connections SET secrets = $1 WHERE id = $2`, resealed, d.ID(r.id)); err != nil {
 			return 0, err
 		}
+		changed++
 	}
-	return len(stale), nil
+	return changed, nil
 }

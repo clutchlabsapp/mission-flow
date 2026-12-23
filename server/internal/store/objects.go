@@ -2,9 +2,7 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -15,17 +13,9 @@ import (
 // Schema is an active object's definition, or nil if there is none. Read on
 // every request, so an administrator's change shows at once.
 func Schema(ctx context.Context, d *db.DB, apiName string) (*meta.ObjectSchema, error) {
-	var raw []byte
-	err := d.Read.QueryRowContext(ctx,
-		`SELECT schema FROM object_definitions WHERE api_name = $1 AND is_active = $2`, apiName, true).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var schema meta.ObjectSchema
-	if err := json.Unmarshal(raw, &schema); err != nil {
+	schema, err := db.One(ctx, d.Read, db.ScanJSON[meta.ObjectSchema],
+		`SELECT schema FROM object_definitions WHERE api_name = $1 AND is_active = $2`, apiName, true)
+	if err != nil || schema == nil {
 		return nil, err
 	}
 	// A first or last roll-up shows as the field it takes, which is on
@@ -43,30 +33,14 @@ func Schema(ctx context.Context, d *db.DB, apiName string) (*meta.ObjectSchema, 
 			}
 		}
 	}
-	return &schema, nil
+	return schema, nil
 }
 
 // Schemas is every active object, by API name.
 func Schemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
-	rows, err := d.Read.QueryContext(ctx,
+	schemas, err := db.List(ctx, d.Read, db.ScanJSON[meta.ObjectSchema],
 		`SELECT schema FROM object_definitions WHERE is_active = $1 ORDER BY api_name`, true)
 	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var schemas []meta.ObjectSchema
-	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
-			return nil, err
-		}
-		var schema meta.ObjectSchema
-		if err := json.Unmarshal(raw, &schema); err != nil {
-			return nil, err
-		}
-		schemas = append(schemas, schema)
-	}
-	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	meta.LinkRollups(schemas)
@@ -76,20 +50,8 @@ func Schemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 // DefaultLayout is an object's layout, the default one first, or nil if it
 // has none yet.
 func DefaultLayout(ctx context.Context, d *db.DB, objectAPIName string) (*meta.LayoutDef, error) {
-	var raw []byte
-	err := d.Read.QueryRowContext(ctx,
-		`SELECT definition FROM page_layouts WHERE object_api_name = $1 ORDER BY is_default DESC LIMIT 1`, objectAPIName).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var layout meta.LayoutDef
-	if err := json.Unmarshal(raw, &layout); err != nil {
-		return nil, err
-	}
-	return &layout, nil
+	return db.One(ctx, d.Read, db.ScanJSON[meta.LayoutDef],
+		`SELECT definition FROM page_layouts WHERE object_api_name = $1 ORDER BY is_default DESC LIMIT 1`, objectAPIName)
 }
 
 // LayoutSummary is one saved layout on the admin list.
@@ -102,22 +64,16 @@ type LayoutSummary struct {
 
 // Layouts is every saved layout, by object.
 func Layouts(ctx context.Context, d *db.DB) ([]LayoutSummary, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT id, object_api_name, name, is_default FROM page_layouts ORDER BY object_api_name, name`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []LayoutSummary{}
-	for rows.Next() {
-		var row LayoutSummary
-		var id db.NullID
-		if err := rows.Scan(&id, &row.ObjectAPIName, &row.Name, &row.IsDefault); err != nil {
-			return nil, err
-		}
-		row.ID = id.ID
-		list = append(list, row)
-	}
-	return list, rows.Err()
+	return db.List(ctx, d.Read, scanLayoutSummary,
+		`SELECT id, object_api_name, name, is_default FROM page_layouts ORDER BY object_api_name, name`)
+}
+
+func scanLayoutSummary(scan db.Scan) (LayoutSummary, error) {
+	var row LayoutSummary
+	var id db.NullID
+	err := scan(&id, &row.ObjectAPIName, &row.Name, &row.IsDefault)
+	row.ID = id.ID
+	return row, err
 }
 
 // SaveLayout replaces an object's default layout, or makes its first.

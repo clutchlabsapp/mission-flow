@@ -31,21 +31,14 @@ const orgWordsEnd = "org/"
 
 // SavedTranslations is one language's saved words, in key order.
 func SavedTranslations(ctx context.Context, d *db.DB, code string) ([]TranslationRow, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT word_key, word, source, reviewed FROM translations
+	return db.List(ctx, d.Read, scanTranslation, `SELECT word_key, word, source, reviewed FROM translations
 		WHERE language = $1 AND word <> '' ORDER BY word_key`, code)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	saved := []TranslationRow{}
-	for rows.Next() {
-		var one TranslationRow
-		if err := rows.Scan(&one.Key, &one.Text, &one.Source, &one.Reviewed); err != nil {
-			return nil, err
-		}
-		saved = append(saved, one)
-	}
-	return saved, rows.Err()
+}
+
+func scanTranslation(scan db.Scan) (TranslationRow, error) {
+	var one TranslationRow
+	err := scan(&one.Key, &one.Text, &one.Source, &one.Reviewed)
+	return one, err
 }
 
 // SaveTranslations writes the words it is given and no others. Each is a row
@@ -77,51 +70,20 @@ func SaveTranslations(ctx context.Context, d *db.DB, code string, words []Transl
 
 // AppWords is what has been saved over the web app's own words.
 func AppWords(ctx context.Context, d *db.DB, code string) (map[string]string, error) {
-	return words(ctx, d, `SELECT word_key, word FROM translations
+	return db.Pairs[string, string](ctx, d.Read, `SELECT word_key, word FROM translations
 		WHERE language = $1 AND word <> '' AND (word_key < $2 OR word_key >= $3)`, code, OrgWords, orgWordsEnd)
 }
 
 // OrganizationWords is a language's words for what the organization wrote.
 func OrganizationWords(ctx context.Context, d *db.DB, code string) (map[string]string, error) {
-	return words(ctx, d, `SELECT word_key, word FROM translations
+	return db.Pairs[string, string](ctx, d.Read, `SELECT word_key, word FROM translations
 		WHERE language = $1 AND word <> '' AND word_key >= $2 AND word_key < $3`, code, OrgWords, orgWordsEnd)
-}
-
-func words(ctx context.Context, d *db.DB, query string, args ...any) (map[string]string, error) {
-	rows, err := d.Read.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var key, text string
-		if err := rows.Scan(&key, &text); err != nil {
-			return nil, err
-		}
-		out[key] = text
-	}
-	return out, rows.Err()
 }
 
 // TranslationStamps is a number for each language with saved words, which
 // goes up with every word saved. A browser keeps the words and the stamp they
 // came with, and asks again only when the stamp has changed.
 func TranslationStamps(ctx context.Context, d *db.DB) (map[string]int64, error) {
-	rows, err := d.Read.QueryContext(ctx, `SELECT language, CAST(SUM(changes) AS BIGINT) FROM translations
+	return db.Pairs[string, int64](ctx, d.Read, `SELECT language, CAST(SUM(changes) AS BIGINT) FROM translations
 		WHERE word_key < $1 OR word_key >= $2 GROUP BY language`, OrgWords, orgWordsEnd)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	stamps := map[string]int64{}
-	for rows.Next() {
-		var code string
-		var stamp int64
-		if err := rows.Scan(&code, &stamp); err != nil {
-			return nil, err
-		}
-		stamps[code] = stamp
-	}
-	return stamps, rows.Err()
 }
