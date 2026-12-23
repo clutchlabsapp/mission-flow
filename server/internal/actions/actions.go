@@ -117,7 +117,7 @@ func (s Store) now() time.Time {
 const columns = `id, plugin_id, connection_id, account_id, kind, status, external_id, expected, actual, form_id,
 	entry_id, form_version, code, redirect_url, steps, error, expires_at, version, created_at, updated_at`
 
-func scan(scan func(...any) error) (*Action, error) {
+func scan(scan db.Scan) (Action, error) {
 	var (
 		a                                      Action
 		id, formID, entryID                    db.NullID
@@ -128,23 +128,23 @@ func scan(scan func(...any) error) (*Action, error) {
 	)
 	if err := scan(&id, &a.PluginID, &a.ConnectionID, &a.AccountID, &a.Kind, &a.Status, &external, &expected, &actual,
 		&formID, &entryID, &version, &a.Code, &redirect, &steps, &errorText, &expires, &a.Version, &created, &updated); err != nil {
-		return nil, err
+		return a, err
 	}
 	a.ID, a.FormID, a.EntryID = id.ID, formID.ID, entryID.ID
 	a.ExternalID, a.FormVersion, a.RedirectURL, a.Error = external.String, version.String, redirect.String, errorText.String
 	a.ExpiresAt, a.CreatedAt, a.UpdatedAt = expires.Ptr(), created.Time, updated.Time
 	if err := json.Unmarshal(expected, &a.Expected); err != nil {
-		return nil, err
+		return a, err
 	}
 	if len(actual) > 0 {
 		if err := json.Unmarshal(actual, &a.Actual); err != nil {
-			return nil, err
+			return a, err
 		}
 	}
 	if err := json.Unmarshal(steps, &a.Steps); err != nil {
-		return nil, err
+		return a, err
 	}
-	return &a, nil
+	return a, nil
 }
 
 // Create saves a new action as created. It takes the id it is given, so
@@ -187,29 +187,12 @@ func nullText(s string) any {
 
 // Get is one action, or nil.
 func (s Store) Get(ctx context.Context, id string) (*Action, error) {
-	a, err := scan(s.DB.Read.QueryRowContext(ctx, `SELECT `+columns+` FROM plugin_actions WHERE id = $1`,
-		s.DB.ID(id)).Scan)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return a, err
+	return db.One(ctx, s.DB.Read, scan, `SELECT `+columns+` FROM plugin_actions WHERE id = $1`,
+		s.DB.ID(id))
 }
 
 func (s Store) list(ctx context.Context, where string, args ...any) ([]Action, error) {
-	rows, err := s.DB.Read.QueryContext(ctx, `SELECT `+columns+` FROM plugin_actions WHERE `+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Action{}
-	for rows.Next() {
-		a, err := scan(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, *a)
-	}
-	return list, rows.Err()
+	return db.List(ctx, s.DB.Read, scan, `SELECT `+columns+` FROM plugin_actions WHERE `+where, args...)
 }
 
 // ByExternal is the plugin's actions with the service's id.

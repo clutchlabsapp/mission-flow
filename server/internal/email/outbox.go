@@ -98,7 +98,7 @@ func CheckMessage(to, subject, body string) error {
 const messageColumns = `id, account_id, from_address, to_address, subject, body, status, attempts, next_attempt_at,
 	last_error, sent_at, object_api_name, record_id, form_id, entry_id, created_by, created_at, updated_at`
 
-func scanMessage(scan func(...any) error) (Message, error) {
+func scanMessage(scan db.Scan) (Message, error) {
 	var (
 		m                                    Message
 		id, account, record, form, entry, by db.NullID
@@ -193,43 +193,23 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 
 // Attachments are a message's files, with their bytes, in order.
 func (o Outbox) Attachments(ctx context.Context, messageID string) ([]Attachment, error) {
-	rows, err := o.DB.Read.QueryContext(ctx, `SELECT f.filename, f.content_type, f.bytes FROM file_links l
+	return db.List(ctx, o.DB.Read, scanAttachment, `SELECT f.filename, f.content_type, f.bytes FROM file_links l
 		JOIN files f ON f.id = l.file_id WHERE l.email_message_id = $1 AND l.role = 'email' ORDER BY l.position`,
 		o.DB.ID(messageID))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var list []Attachment
-	for rows.Next() {
-		var a Attachment
-		if err := rows.Scan(&a.Filename, &a.ContentType, &a.Data); err != nil {
-			return nil, err
-		}
-		a.Size = len(a.Data)
-		list = append(list, a)
-	}
-	return list, rows.Err()
+}
+
+func scanAttachment(scan db.Scan) (Attachment, error) {
+	var a Attachment
+	err := scan(&a.Filename, &a.ContentType, &a.Data)
+	a.Size = len(a.Data)
+	return a, err
 }
 
 // Outbox reads the messages and moves them through their statuses.
 type Outbox struct{ DB *db.DB }
 
 func (o Outbox) list(ctx context.Context, where string, args ...any) ([]Message, error) {
-	rows, err := o.DB.Read.QueryContext(ctx, `SELECT `+messageColumns+` FROM email_messages `+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list := []Message{}
-	for rows.Next() {
-		m, err := scanMessage(rows.Scan)
-		if err != nil {
-			return nil, err
-		}
-		list = append(list, m)
-	}
-	return list, rows.Err()
+	return db.List(ctx, o.DB.Read, scanMessage, `SELECT `+messageColumns+` FROM email_messages `+where, args...)
 }
 
 // Message finds one message. Nil if none.
