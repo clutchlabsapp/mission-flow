@@ -60,7 +60,7 @@ test('an admin rebrands the center', async ({ page, rand }) => {
     await expect(name).not.toHaveValue('')
     before = { name: await name.inputValue(), colours: await colours.evaluateAll((all) => all.map((i) => (i as HTMLInputElement).value)) }
     await name.fill(appName)
-    await page.getByRole('button', { name: preset }).click()
+    await page.getByRole('button', { name: preset, exact: true }).click()
     await expect(colours.first()).not.toHaveValue(before.colours[0])
     await saveWith(page, 'Save', 'Everyone sees this')
     await page.getByLabel('Upload a logo').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: LOGO })

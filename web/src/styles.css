@@ -41,7 +41,7 @@ body { background: var(--bg); }
 a { color: var(--bs-link-color); text-decoration: none; }
 a:hover { text-decoration: underline; }
 /* A link in the middle of a sentence has to be told apart by more than its colour. */
-p a, .muted a, .comment-body a, .alert a:not(.btn), td > a:not(.btn):not(:only-child) { text-decoration: underline; }
+p a, .muted a, .comment-body a, .help-content a, .alert a:not(.btn), td > a:not(.btn):not(:only-child) { text-decoration: underline; }
 .btn:hover { text-decoration: none; }
 
 .layout { display: flex; min-height: 100vh; }
