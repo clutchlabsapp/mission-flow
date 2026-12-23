@@ -22,8 +22,10 @@ same screen. Keep to them when you name objects, fields, and views.
 - **Initiative**, not Program. "Program" already means the services you run in
   most mission-driven organizations.
 - **Interaction** is past tense, and **Task** is future tense.
-- API names are permanent, and labels aren't. Choose plain API names that will
-  still fit in five years, and let labels follow whatever words your
+- An object's API name is permanent. A field's can be
+  [renamed](changing-a-live-schema.html), but integrations that use the old name
+  then need changing by hand. Choose plain API names that will still fit in five
+  years, and let labels follow whatever words your
   organization actually uses.
 
 ---

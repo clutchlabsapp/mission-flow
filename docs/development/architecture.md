@@ -538,7 +538,11 @@ interface, so tests use a stand-in.
 `Installer.Plan` parses each object file, requires the `<id>__` prefix,
 orders the objects so each comes after the plugin objects it looks up, and
 runs `objects.Validate` on all of them before anything is written.
-`Install` creates each object with `objects.Admin` (or `Restore`s one a
+A release of an installed plugin plans as an update: `planUpdate` compares it
+with what the last release defined (`plugins.shipped`), merges the
+administrators' own fields and rules back in, and lists the changes and the
+problems that stop it. `Owner` answers which parts are locked.
+`Install` plans again inside its transaction, then creates each object with `objects.Admin` (or `Restore`s one a
 removed copy left) and writes a `plugins` row, all in one transaction, so an
 install that fails leaves nothing behind. The install route fetches again and refuses if the tag now
 resolves to a different commit than the preview showed. `Remove` deactivates
@@ -652,10 +656,13 @@ ones of the same name.
 ## Guardrails on schema edits
 
 `SchemaValidator` refuses changes that would strand data: renaming an object's
-API name, changing a field's type or lookup target, deleting an object other
+API name, changing a field's type or lookup target (a plugin's update may make the type
+changes in `objects/convert.go`), deleting an object other
 objects still reference, or a name field that does not exist. Deleting an object
-deactivates it; removing a field stops showing it but leaves the JSON key in
-place, so both are recoverable.
+deactivates it, so it is recoverable. Removing a field isn't: `objects/reshape.go`
+rewrites every record without it, and also moves values when a field is
+renamed. `objects/uses.go` finds what uses a field, to follow a rename or
+refuse a removal.
 
 Deleting a *record* honours each child lookup's `deleteConstraint`: `cascade`
 deletes the children, `restrict` blocks the delete, `setNull` clears the lookup.

@@ -17,7 +17,9 @@ protects data that already exists.
 | Change | Why it's blocked | What to do instead |
 | --- | --- | --- |
 | An object's API name | Every record, layout, and report refers to it | Change the label. Users don't see the API name |
-| A field's type | Stored values were written under the old type's rules | Add a new field, copy the data across, and remove the old one |
+| A field's type | Stored values were written under the old type's rules | Add a new field, copy the data across, and remove the old one. [A plugin's update](plugins.html#updating-a-plugin) can make some of these changes itself |
+| A field or rule that came with a plugin, or the names of its objects | The plugin's screens and code count on them | [Update the plugin](plugins.html#updating-a-plugin), or add a field of your own |
+| Removing a field that a formula, view, form, rule, roll-up, or lookup uses | It would stop working | Change what uses it first. The message names each one |
 | What a lookup points to | Existing values point at records of the old object | Add a new lookup field |
 | Deleting an object that other objects' lookups point to | Their lookups would point at nothing | Remove those lookups first |
 | A field named `id`, `ownerId`, `createdAt`, `updatedAt`, `createdBy`, `updatedBy`, or `objectApiName` | These are real columns on the records table | Pick another name |
@@ -30,13 +32,19 @@ protects data that already exists.
 
 MissionFlow allows these changes, but each has a side effect worth knowing.
 
-**Removing a field** stops showing it and stops writing it. The values stay in
-the database, and restoring the field with the same API name and type brings
-them back. We left that in on purpose as a way to undo a mistake, but we don't
-promise it. Don't treat it as a backup.
+**Removing a field** deletes its values from every record when you save the
+object, including records in the recycle bin. You can't undo it, and adding the
+field again brings nothing back. If you may want the values later, export them
+first.
 
-An encrypted field's values stay encrypted when you remove it. Restore it as
-encrypted to read them again.
+**Renaming a field** moves its values to the new API name in every record.
+Formulas, views, forms, layouts and everything else in MissionFlow that uses
+the field follows. Integrations, plugins and import files are outside its
+reach, so change the old name there yourself. **Rename** is beside the field on
+the object's page. To change only what people see, edit the label instead.
+
+Both rewrite every record on the object. On a large one that could lock the
+database until it finishes, so nobody can save meanwhile.
 
 **Deactivating an object** hides it from the app but keeps the records.
 
