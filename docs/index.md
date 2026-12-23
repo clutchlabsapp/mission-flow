@@ -77,7 +77,10 @@ Connecting MissionFlow to other systems.
 
 ## [Development](development/architecture.html)
 
-[Architecture](development/architecture.html): how the metadata engine works inside.
+| | |
+| --- | --- |
+| [Architecture](development/architecture.html) | How the metadata engine works inside |
+| [Reading the code](development/reading-the-code.html) | A map of the code for developers |
 
 ---
 
