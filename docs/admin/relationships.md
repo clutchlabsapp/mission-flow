@@ -33,6 +33,10 @@ When you delete a record, MissionFlow checks the setting on every record below
 it, all in one step. If a `restrict` anywhere below blocks the delete, Mission
 Flow undoes the whole delete, so nothing is left half-deleted.
 
+To fill in a lookup, people type part of a record's name and pick it from the
+list. Text that was only typed names no record, so the page won't save until
+they pick one or clear the box.
+
 A lookup can point at its own object (Initiative → Parent Initiative).
 
 ![The field editor showing a reference field with References, On parent delete and Relationship name](../images/admin-field-editor.png)

@@ -332,7 +332,12 @@ field's editor to recount every record.
 - It can't count by a [formula field](formulas.html), or filter on one, because
   formulas are worked out when read and aren't saved.
 - A roll-up can total another object's roll-up, such as gifts to campaigns to
-  funds, but not in a loop.
+  funds, but not in a loop. Saving one that would work on itself is refused,
+  and the message names the roll-ups in the loop.
+- Two objects can each take a first or last value from the other, by when a
+  record was last changed. One save counts as one moment for every record it
+  changes, so the values settle. If a plugin keeps such records changing each
+  other, the save is refused.
 - A related object that a roll-up counts can't be deactivated until the
   roll-up is removed.
 
