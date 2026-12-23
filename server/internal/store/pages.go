@@ -300,13 +300,9 @@ func SavePage(ctx context.Context, d *db.DB, p *Page) error {
 		}
 	}
 	if p.ID == "" {
-		var createdBy any
-		if p.CreatedBy != nil {
-			createdBy = d.ID(*p.CreatedBy)
-		}
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = tx.ExecContext(ctx, `INSERT INTO pages (`+pageColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-			d.ID(p.ID), string(p.Kind), p.Name, p.Description, layout, string(raw), p.IsDefault, createdBy, d.Time(now))
+			d.ID(p.ID), string(p.Kind), p.Name, p.Description, layout, string(raw), p.IsDefault, d.OptionalID(p.CreatedBy), d.Time(now))
 	} else {
 		_, err = tx.ExecContext(ctx, `UPDATE pages SET name = $1, description = $2, layout = $3, content = $4,
 			is_default = $5, updated_at = $6 WHERE id = $7 AND kind = $8`,

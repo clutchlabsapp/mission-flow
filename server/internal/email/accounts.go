@@ -307,7 +307,7 @@ func (s Store) Save(ctx context.Context, a *Account) error {
 		_, err = s.DB.Write.ExecContext(ctx, `INSERT INTO email_accounts (`+accountColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
 			s.DB.ID(a.ID), a.Name, a.FromAddress, nullable(a.FromName), string(a.Provider), string(settings), secret, refresh,
-			nullable(a.ConnectedAs), string(profiles), a.IsActive, idArg(s.DB, a.CreatedBy), s.DB.Time(now))
+			nullable(a.ConnectedAs), string(profiles), a.IsActive, s.DB.OptionalID(a.CreatedBy), s.DB.Time(now))
 	} else {
 		_, err = s.DB.Write.ExecContext(ctx, `UPDATE email_accounts SET name = $2, from_address = $3, from_name = $4,
 			provider = $5, settings = $6, secret = $7, refresh_token = $8, connected_as = $9, allowed_profiles = $10,
@@ -409,11 +409,4 @@ func nullable(value string) any {
 		return nil
 	}
 	return value
-}
-
-func idArg(d *db.DB, id *string) any {
-	if id == nil {
-		return nil
-	}
-	return d.ID(*id)
 }

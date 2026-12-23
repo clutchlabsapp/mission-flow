@@ -223,7 +223,7 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at,
 		pronouns, name_pronunciation)
 		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8, $9, $10)`,
-		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, idArg(d, u.ProfileID), now,
+		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, d.OptionalID(u.ProfileID), now,
 		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
 	return err
 }
@@ -234,7 +234,7 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 	_, err := d.Write.ExecContext(ctx, `UPDATE users SET name = $1, password_hash = $2, is_admin = `+adminFromProfile("$4")+`,
 		is_active = $3, profile_id = $4, updated_at = $5, pronouns = $7, name_pronunciation = $8, language = $9 WHERE id = $6`,
-		u.Name, u.PasswordHash, u.IsActive, idArg(d, u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
+		u.Name, u.PasswordHash, u.IsActive, d.OptionalID(u.ProfileID), d.Time(time.Now()), d.ID(u.ID),
 		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation), nullIfEmpty(u.Language))
 	return err
 }
@@ -259,11 +259,4 @@ func nullIfEmpty(s string) any {
 		return nil
 	}
 	return s
-}
-
-func idArg(d *db.DB, id *string) any {
-	if id == nil {
-		return nil
-	}
-	return d.ID(*id)
 }

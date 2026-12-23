@@ -194,10 +194,7 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 		return err
 	}
 	encoded := jsonMarshal(sealed)
-	var ownerArg any
-	if owner != nil {
-		ownerArg = s.DB.Flavor.ID(*owner)
-	}
+	ownerArg := s.DB.Flavor.OptionalID(owner)
 	if _, err := tx.ExecContext(ctx, `UPDATE records SET data = $1, owner_id = $2, updated_by = $3, updated_at = $4
 		WHERE id = $5`, encoded, ownerArg, s.DB.Flavor.ID(s.Caller.UserID),
 		s.DB.Flavor.Time(time.Now()), s.DB.Flavor.ID(row.ID)); err != nil {

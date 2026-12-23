@@ -115,16 +115,12 @@ func SaveView(ctx context.Context, d *db.DB, v *SavedView) error {
 			return err
 		}
 	}
-	var createdBy any
-	if v.CreatedBy != nil {
-		createdBy = d.ID(*v.CreatedBy)
-	}
 	if v.ID == "" {
 		v.ID, v.CreatedAt = db.NewID(), &now
 		_, err = tx.ExecContext(ctx, `INSERT INTO views (`+viewColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
 			d.ID(v.ID), v.Name, v.Description, v.ObjectAPIName, string(definition), string(v.Visibility),
-			string(profiles), v.IsDefault, createdBy, d.Time(now))
+			string(profiles), v.IsDefault, d.OptionalID(v.CreatedBy), d.Time(now))
 	} else {
 		_, err = tx.ExecContext(ctx, `UPDATE views SET name = $1, description = $2, object_api_name = $3, definition = $4,
 			visibility = $5, visible_to_profiles = $6, is_default = $7, updated_at = $8 WHERE id = $9`,

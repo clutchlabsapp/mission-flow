@@ -161,10 +161,7 @@ func Save(ctx context.Context, d *db.DB, p *Page, by *string) error {
 		return err
 	}
 	now := time.Now()
-	var editor any
-	if by != nil {
-		editor = d.ID(*by)
-	}
+	editor := d.OptionalID(by)
 	return inTx(ctx, d, func(tx *db.Tx) error {
 		if p.ID != "" {
 			_, err := tx.ExecContext(ctx, `UPDATE help_pages SET slug = $1, title = $2, body = $3, admin_only = $4,
@@ -228,10 +225,7 @@ func Move(ctx context.Context, d *db.DB, p *Page, parent *string, position int) 
 	position = min(max(position, 0), len(siblings))
 	siblings = slices.Insert(siblings, position, p.ID)
 	err = inTx(ctx, d, func(tx *db.Tx) error {
-		var parentArg any
-		if parent != nil {
-			parentArg = d.ID(*parent)
-		}
+		parentArg := d.OptionalID(parent)
 		if _, err := tx.ExecContext(ctx, `UPDATE help_pages SET parent_id = $1 WHERE id = $2`, parentArg, d.ID(p.ID)); err != nil {
 			return err
 		}
@@ -278,10 +272,7 @@ func Delete(ctx context.Context, d *db.DB, p Page) error {
 // with; where it sits and who sees it stay as they are.
 func Reset(ctx context.Context, d *db.DB, p *Page, shipped Shipped, by *string) error {
 	now := time.Now()
-	var editor any
-	if by != nil {
-		editor = d.ID(*by)
-	}
+	editor := d.OptionalID(by)
 	_, err := d.Write.ExecContext(ctx, `UPDATE help_pages SET title = $1, body = $2, shipped_hash = $3,
 		updated_at = $4, updated_by = $5 WHERE id = $6`,
 		shipped.Title, shipped.Body, shipped.Hash, d.Time(now), editor, d.ID(p.ID))

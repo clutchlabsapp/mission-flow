@@ -83,11 +83,7 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) er
 	rules := must.Get(json.Marshal(f.AccessRules))
 	now := time.Now()
 	inserting := f.ID == ""
-	var createdBy any
 	if inserting {
-		if f.CreatedBy != nil {
-			createdBy = d.ID(*f.CreatedBy)
-		}
 		f.ID, f.CreatedAt = db.NewID(), &now
 	}
 	err := inTx(ctx, d, func(tx *db.Tx) error {
@@ -95,7 +91,7 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) er
 		if inserting {
 			_, err = tx.ExecContext(ctx, `INSERT INTO forms (`+columnList+`)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)`,
-				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, createdBy, d.Time(now), string(rules))
+				d.ID(f.ID), f.Name, f.Slug, string(definition), f.IsActive, d.OptionalID(f.CreatedBy), d.Time(now), string(rules))
 		} else {
 			_, err = tx.ExecContext(ctx, `UPDATE forms SET name = $1, slug = $2, definition = $3,
 				is_active = $4, updated_at = $5, access_rules = $7 WHERE id = $6`,
@@ -246,10 +242,7 @@ func SetStatus(ctx context.Context, d *db.DB, form Form, entry *Entry, status st
 	prior := meta.Data{"status": entry.Status}
 	now := time.Now()
 	return inTx(ctx, d, func(tx *db.Tx) error {
-		var by any
-		if actor.ID != nil {
-			by = d.ID(*actor.ID)
-		}
+		by := d.OptionalID(actor.ID)
 		if _, err := tx.ExecContext(ctx, `UPDATE form_entries SET status = $1, updated_at = $2, updated_by = $3 WHERE id = $4`,
 			status, d.Time(now), by, d.ID(entry.ID)); err != nil {
 			return err

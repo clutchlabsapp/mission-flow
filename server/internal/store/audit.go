@@ -130,10 +130,7 @@ func WriteAudit(ctx context.Context, d *db.DB, entry AuditEntry) error {
 	if err != nil {
 		return err
 	}
-	var actor any
-	if entry.ActorID != nil {
-		actor = d.ID(*entry.ActorID)
-	}
+	actor := d.OptionalID(entry.ActorID)
 	_, err = d.Write.ExecContext(ctx, `INSERT INTO audit_log (at, actor_id, actor_email, action, target_type, target_id, detail, ip)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		d.Time(time.Now()), actor, entry.ActorEmail, entry.Action, entry.TargetType, entry.TargetID, string(encoded), entry.IP)

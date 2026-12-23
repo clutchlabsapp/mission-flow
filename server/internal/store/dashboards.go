@@ -139,14 +139,10 @@ func SaveDashboard(ctx context.Context, d *db.DB, b *Dashboard) error {
 	now := time.Now()
 	var err error
 	if b.ID == "" {
-		var createdBy any
-		if b.CreatedBy != nil {
-			createdBy = d.ID(*b.CreatedBy)
-		}
 		b.ID, b.CreatedAt = db.NewID(), &now
 		_, err = d.Write.ExecContext(ctx, `INSERT INTO dashboards (`+dashboardColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-			d.ID(b.ID), b.Name, b.Description, string(tiles), string(b.Visibility), string(profiles), createdBy, d.Time(now))
+			d.ID(b.ID), b.Name, b.Description, string(tiles), string(b.Visibility), string(profiles), d.OptionalID(b.CreatedBy), d.Time(now))
 	} else {
 		_, err = d.Write.ExecContext(ctx, `UPDATE dashboards SET name = $1, description = $2, tiles = $3, visibility = $4,
 			visible_to_profiles = $5, updated_at = $6 WHERE id = $7`,

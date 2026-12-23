@@ -322,13 +322,13 @@ func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) 
 		_, err = i.DB.Write.ExecContext(ctx, `UPDATE plugins SET name = $2, version = $3, tag = $4, commit_hash = $5,
 			manifest = $6, objects = $7, is_active = $8, is_enabled = $9, installed_by = $10, updated_at = $11, shipped = $12 WHERE plugin_id = $1`,
 			p.PluginID, p.Name, p.Version, p.Tag, p.Commit, string(manifest), string(names), true, p.Enabled,
-			idArg(i.DB, installedBy), i.DB.Time(now), asShipped)
+			i.DB.OptionalID(installedBy), i.DB.Time(now), asShipped)
 	} else {
 		p.ID, p.CreatedAt = db.NewID(), &now
 		_, err = i.DB.Write.ExecContext(ctx, `INSERT INTO plugins (`+pluginColumns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)`,
 			i.DB.ID(p.ID), p.PluginID, p.Name, p.Version, p.RepositoryURL, p.Tag, p.Commit, string(manifest), string(names),
-			true, p.Enabled, idArg(i.DB, installedBy), i.DB.Time(now), asShipped)
+			true, p.Enabled, i.DB.OptionalID(installedBy), i.DB.Time(now), asShipped)
 	}
 	if err != nil {
 		return p, err
@@ -486,11 +486,4 @@ func reason(err error) string {
 		return abort.Reason
 	}
 	return err.Error()
-}
-
-func idArg(d *db.DB, id *string) any {
-	if id == nil {
-		return nil
-	}
-	return d.ID(*id)
 }

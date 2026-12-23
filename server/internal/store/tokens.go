@@ -84,7 +84,7 @@ func CreateToken(ctx context.Context, d *db.DB, t *APIToken, hash string) error 
 	t.CreatedAt, t.UpdatedAt = &now, &now
 	_, err := d.Write.ExecContext(ctx, `INSERT INTO api_tokens (id, name, token_hash, prefix, user_id, is_active, expires_at,
 		created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-		d.ID(t.ID), t.Name, hash, t.Prefix, d.ID(t.UserID), true, timeArg(d, t.ExpiresAt), idArg(d, t.CreatedBy), d.Time(now))
+		d.ID(t.ID), t.Name, hash, t.Prefix, d.ID(t.UserID), true, timeArg(d, t.ExpiresAt), d.OptionalID(t.CreatedBy), d.Time(now))
 	return err
 }
 

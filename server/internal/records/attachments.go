@@ -327,13 +327,8 @@ func (s *Service) fileEvent(ctx context.Context, tx *db.Tx, kind string, schema 
 		"sha256": file.SHA256, "fileId": file.ID,
 	})
 	actor := s.Caller.Actor()
-	var actorID, ownerID any
-	if actor.ID != nil {
-		actorID = s.DB.Flavor.ID(*actor.ID)
-	}
-	if row.OwnerID != nil {
-		ownerID = s.DB.Flavor.ID(*row.OwnerID)
-	}
+	actorID := s.DB.Flavor.OptionalID(actor.ID)
+	ownerID := s.DB.Flavor.OptionalID(row.OwnerID)
 	_, err := tx.ExecContext(ctx, `INSERT INTO events
 		(occurred_at, object_api_name, type, record_id, actor_kind, actor_id, owner_id, data, via_plugin)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,

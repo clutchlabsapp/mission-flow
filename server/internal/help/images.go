@@ -45,10 +45,7 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 	if !ok {
 		return "", api.Fail(http.StatusBadRequest, "Pages can show PNG, JPEG, GIF and WebP pictures")
 	}
-	var editor any
-	if by != nil {
-		editor = d.ID(*by)
-	}
+	editor := d.OptionalID(by)
 	var name string
 	err := inTx(ctx, d, func(tx *db.Tx) error {
 		var err error
