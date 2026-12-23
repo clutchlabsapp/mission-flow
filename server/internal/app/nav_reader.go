@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
 	"net/url"
 	"sort"
 	"strings"
@@ -118,37 +117,25 @@ func (n *navReader) load(kind string) error {
 		if err != nil {
 			return err
 		}
-		n.views = map[string]store.SavedView{}
-		for _, v := range all {
-			n.views[strings.ToUpper(v.ID)] = v
-		}
+		n.views = byID(all, func(v store.SavedView) string { return v.ID })
 	case "dashboards":
 		all, err := store.Dashboards(n.ctx, n.a.DB)
 		if err != nil {
 			return err
 		}
-		n.dashboards = map[string]store.Dashboard{}
-		for _, b := range all {
-			n.dashboards[strings.ToUpper(b.ID)] = b
-		}
+		n.dashboards = byID(all, func(b store.Dashboard) string { return b.ID })
 	case "forms":
 		all, err := forms.List(n.ctx, n.a.DB)
 		if err != nil {
 			return err
 		}
-		n.forms = map[string]forms.Form{}
-		for _, f := range all {
-			n.forms[strings.ToUpper(f.ID)] = f
-		}
+		n.forms = byID(all, func(f forms.Form) string { return f.ID })
 	case "help":
 		all, err := help.All(n.ctx, n.a.DB)
 		if err != nil {
 			return err
 		}
-		n.pages = map[string]help.Page{}
-		for _, p := range all {
-			n.pages[strings.ToUpper(p.ID)] = p
-		}
+		n.pages = byID(all, func(p help.Page) string { return p.ID })
 	case "screens":
 		if n.a.Plugins == nil {
 			return nil
@@ -166,111 +153,9 @@ func (n *navReader) load(kind string) error {
 // or it is gone.
 func (n *navReader) link(item store.NavItem) (*navLink, error) {
 	out := navLink{Type: item.Type, Ref: item.Ref}
-	switch item.Type {
-	case store.NavPage:
-		page := navPages[item.Ref]
-		out.Title, out.To, out.TitleKey = page.Title, page.Path, page.Key
-		// Form entries is for those who may see some form's entries.
-		if item.Ref == "entries" {
-			if err := n.load("forms"); err != nil {
-				return nil, err
-			}
-			some := false
-			for _, f := range n.forms {
-				// A profile is in no group, so its rules never match: ask
-				// instead whether any form lets groups in at all.
-				some = some || f.EntriesOpenTo(n.viewer) || (n.profile && f.SharesWithGroups())
-			}
-			if !some {
-				return nil, nil
-			}
-		}
-	case store.NavObject:
-		if err := n.load("objects"); err != nil {
-			return nil, err
-		}
-		s, ok := n.schemas[item.Ref]
-		if !ok || !n.viewer.Object(s.APIName).Read {
-			return nil, nil
-		}
-		out.Title, out.To = say(n.words, objectRoot(s.APIName)+".labelPlural", s.LabelPlural), "/o/"+s.APIName
-	case store.NavRecord:
-		if err := n.load("objects"); err != nil {
-			return nil, err
-		}
-		object, id, _ := strings.Cut(item.Ref, "/")
-		s, ok := n.schemas[object]
-		if !ok || !n.viewer.Object(s.APIName).Read {
-			return nil, nil
-		}
-		record, err := n.a.newRecordService(n.viewer).Get(n.ctx, s, id)
-		var abort api.Abort
-		if errors.As(err, &abort) {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		out.Title, out.To = meta.DisplayString(record.Data[s.NameField]), "/o/"+s.APIName+"/"+record.ID
-		if out.Title == "" {
-			out.Title = say(n.words, objectRoot(s.APIName)+".label", s.Label)
-		}
-	case store.NavView:
-		if err := n.load("views"); err != nil {
-			return nil, err
-		}
-		v, ok := n.views[item.Ref]
-		if !ok {
-			return nil, nil
-		}
-		if open, err := n.a.canOpenView(n.ctx, &v, n.viewer); err != nil || !open {
-			return nil, err
-		}
-		out.Title, out.To = v.Name, "/views/"+v.ID
-	case store.NavDashboard:
-		if err := n.load("dashboards"); err != nil {
-			return nil, err
-		}
-		b, ok := n.dashboards[item.Ref]
-		if !ok || !sharedWith(n.viewer, b.Visibility, b.VisibleToProfiles, b.CreatedBy) {
-			return nil, nil
-		}
-		out.Title, out.To = b.Name, "/dashboards/"+b.ID
-	case store.NavForm:
-		if err := n.load("forms"); err != nil {
-			return nil, err
-		}
-		f, ok := n.forms[item.Ref]
-		if !ok || !f.IsActive {
-			return nil, nil
-		}
-		// A form's page has no sidebar, so it opens in a tab of its own.
-		out.Title, out.Href = f.Name, "/f/"+url.PathEscape(f.Slug)
-	case store.NavHelp:
-		if err := n.load("help"); err != nil {
-			return nil, err
-		}
-		p, ok := n.pages[item.Ref]
-		if !ok || (p.AdminOnly && !n.viewer.HoldsAdmin()) {
-			return nil, nil
-		}
-		out.Title, out.To = p.Title, "/help/"+p.Slug
-	case store.NavScreen:
-		if err := n.load("screens"); err != nil {
-			return nil, err
-		}
-		for _, s := range n.screens {
-			if s.Plugin+"/"+s.Screen == item.Ref {
-				out.Title, out.To = say(n.words, screenKey(pluginRoot(s.Plugin), s.Screen), s.Title), "/p/"+s.Plugin+"/"+s.Screen
-			}
-		}
-		if out.To == "" {
-			return nil, nil
-		}
-	case store.NavLink:
-		out.Href = item.Ref
-	default:
-		return nil, nil
+	opens, err := n.resolve(&out)
+	if err != nil || !opens {
+		return nil, err
 	}
 	if item.Title != nil {
 		out.Title = *item.Title
@@ -279,6 +164,144 @@ func (n *navReader) link(item store.NavItem) (*navLink, error) {
 		out.TitleKey = ""
 	}
 	return &out, nil
+}
+
+// resolve fills in what a link is called and where it goes, from its type
+// and what it names. It is false when the viewer may not open it.
+func (n *navReader) resolve(out *navLink) (bool, error) {
+	switch out.Type {
+	case store.NavPage:
+		return n.pageLink(out)
+	case store.NavObject:
+		return n.objectLink(out)
+	case store.NavRecord:
+		return n.recordLink(out)
+	case store.NavView:
+		return n.viewLink(out)
+	case store.NavDashboard:
+		return n.dashboardLink(out)
+	case store.NavForm:
+		return n.formLink(out)
+	case store.NavHelp:
+		return n.helpLink(out)
+	case store.NavScreen:
+		return n.screenLink(out)
+	case store.NavLink:
+		out.Href = out.Ref
+		return true, nil
+	}
+	return false, nil
+}
+
+func (n *navReader) pageLink(out *navLink) (bool, error) {
+	page := navPages[out.Ref]
+	out.Title, out.To, out.TitleKey = page.Title, page.Path, page.Key
+	if out.Ref != "entries" {
+		return true, nil
+	}
+	// Form entries is for those who may see some form's entries.
+	if err := n.load("forms"); err != nil {
+		return false, err
+	}
+	for _, f := range n.forms {
+		// A profile is in no group, so its rules never match: ask
+		// instead whether any form lets groups in at all.
+		if f.EntriesOpenTo(n.viewer) || (n.profile && f.SharesWithGroups()) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// readable is an object the viewer may read, by its API name.
+func (n *navReader) readable(object string) (schema meta.ObjectSchema, ok bool, err error) {
+	if err := n.load("objects"); err != nil {
+		return schema, false, err
+	}
+	schema, ok = n.schemas[object]
+	return schema, ok && n.viewer.Object(schema.APIName).Read, nil
+}
+
+func (n *navReader) objectLink(out *navLink) (bool, error) {
+	s, ok, err := n.readable(out.Ref)
+	if err != nil || !ok {
+		return false, err
+	}
+	out.Title, out.To = say(n.words, objectRoot(s.APIName)+".labelPlural", s.LabelPlural), "/o/"+s.APIName
+	return true, nil
+}
+
+func (n *navReader) recordLink(out *navLink) (bool, error) {
+	object, id, _ := strings.Cut(out.Ref, "/")
+	s, ok, err := n.readable(object)
+	if err != nil || !ok {
+		return false, err
+	}
+	record, err := n.a.newRecordService(n.viewer).Get(n.ctx, s, id)
+	if api.IsAbort(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	out.Title, out.To = meta.DisplayString(record.Data[s.NameField]), "/o/"+s.APIName+"/"+record.ID
+	if out.Title == "" {
+		out.Title = say(n.words, objectRoot(s.APIName)+".label", s.Label)
+	}
+	return true, nil
+}
+
+func (n *navReader) viewLink(out *navLink) (bool, error) {
+	if err := n.load("views"); err != nil {
+		return false, err
+	}
+	v, ok := n.views[out.Ref]
+	if !ok {
+		return false, nil
+	}
+	out.Title, out.To = v.Name, "/views/"+v.ID
+	return n.a.canOpenView(n.ctx, &v, n.viewer)
+}
+
+func (n *navReader) dashboardLink(out *navLink) (bool, error) {
+	if err := n.load("dashboards"); err != nil {
+		return false, err
+	}
+	b, ok := n.dashboards[out.Ref]
+	out.Title, out.To = b.Name, "/dashboards/"+b.ID
+	return ok && sharedWith(n.viewer, b.Visibility, b.VisibleToProfiles, b.CreatedBy), nil
+}
+
+func (n *navReader) formLink(out *navLink) (bool, error) {
+	if err := n.load("forms"); err != nil {
+		return false, err
+	}
+	f, ok := n.forms[out.Ref]
+	// A form's page has no sidebar, so it opens in a tab of its own.
+	out.Title, out.Href = f.Name, "/f/"+url.PathEscape(f.Slug)
+	return ok && f.IsActive, nil
+}
+
+func (n *navReader) helpLink(out *navLink) (bool, error) {
+	if err := n.load("help"); err != nil {
+		return false, err
+	}
+	p, ok := n.pages[out.Ref]
+	out.Title, out.To = p.Title, "/help/"+p.Slug
+	return ok && (!p.AdminOnly || n.viewer.HoldsAdmin()), nil
+}
+
+func (n *navReader) screenLink(out *navLink) (bool, error) {
+	if err := n.load("screens"); err != nil {
+		return false, err
+	}
+	for _, s := range n.screens {
+		if s.Plugin+"/"+s.Screen == out.Ref {
+			out.Title, out.To = say(n.words, screenKey(pluginRoot(s.Plugin), s.Screen), s.Title), "/p/"+s.Plugin+"/"+s.Screen
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // standard is the sidebar a profile has until an administrator arranges
@@ -409,6 +432,14 @@ func (n *navReader) options() ([]navLink, error) {
 		return strings.ToLower(links[i].Title) < strings.ToLower(links[j].Title)
 	})
 	return links, nil
+}
+
+func byID[T any](list []T, id func(T) string) map[string]T {
+	out := make(map[string]T, len(list))
+	for _, item := range list {
+		out[strings.ToUpper(id(item))] = item
+	}
+	return out
 }
 
 func keys[V any](m map[string]V) []string {
