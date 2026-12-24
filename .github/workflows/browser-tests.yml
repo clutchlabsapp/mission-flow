@@ -1,0 +1,73 @@
+# The browser tests: people's work in three sample organizations, clicked
+# through on a desktop, a phone and in a second language (user-testing/). Each
+# organization gets its own machine, so they run side by side.
+#
+# release.yml runs them before it builds anything. To run them any other time:
+# Actions → Browser tests → Run workflow.
+#
+# Uses, if it's set in Settings → Secrets and variables → Actions:
+#   secrets.SQUARE_SANDBOX_TOKEN  a Square sandbox access token. Without it the
+#                                 test that takes a payment is skipped
+name: Browser tests
+
+on:
+  workflow_call:
+    secrets:
+      SQUARE_SANDBOX_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: ${{ matrix.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [arts-center, food-bank, youth-mentoring]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # The version the tests' own packages are written for.
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            user-testing/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Build the app
+        run: npm run build:app
+        working-directory: user-testing
+      - name: Install the tests and their browser
+        run: npm ci && npx playwright install --with-deps chromium
+        working-directory: user-testing
+      - name: Run the tests
+        run: npm test -- --project "$MODEL" --project "$MODEL:*"
+        working-directory: user-testing
+        env:
+          MODEL: ${{ matrix.model }}
+          SQUARE_SANDBOX_TOKEN: ${{ secrets.SQUARE_SANDBOX_TOKEN }}
+      # A picture and a recording of each failure. Anyone can download these from
+      # a public repository, so not the gift shop's: it types in the Square token.
+      # The full HTML report would hold it too, so that isn't kept.
+      - name: Keep what a failed test saw
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failures-${{ matrix.model }}
+          path: |
+            user-testing/test-results/
+            !user-testing/test-results/*gift-sho*
+            !user-testing/test-results/*gift-sho*/**
+          retention-days: 14
+          if-no-files-found: ignore

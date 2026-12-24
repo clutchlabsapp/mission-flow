@@ -36,7 +36,7 @@ cd server && go run . serve --hostname 0.0.0.0 --port 9000
 
 MissionFlow runs on **SQLite** (the default) or **Postgres**, and
 `DATABASE_URL` alone decides which. We support both, and the same tests run
-against both on every change.
+against both when a pull request is opened and when it's merged.
 
 ```bash
 DATABASE_URL=sqlite://mission-flow.sqlite                     # the default: a file beside where the server starts

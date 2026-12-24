@@ -48,6 +48,10 @@ and mistakes, so a failure can be repeated exactly. A failed test keeps a
 Playwright trace in `test-results/`; open it with
 `npx playwright show-trace <path>/trace.zip`.
 
+GitHub runs them before each release's image and installers are built, one
+machine per model. To run them any other time, go to Actions → Browser tests →
+Run workflow. If a test fails, the run keeps its picture and trace for 14 days.
+
 The gift shop test takes a payment through Square's sandbox, which takes
 pretend payments. Set `SQUARE_SANDBOX_TOKEN` to a sandbox access token from
 developer.squareup.com (and `SQUARE_SANDBOX_LOCATION` for a location other

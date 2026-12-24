@@ -178,10 +178,11 @@ everything, also delete the data folder and the key file listed in
 
 ## Building the installers
 
-Publishing a GitHub release builds both installers and attaches each to the
-release as soon as it's ready (see `.github/workflows/release.yml`). If GitHub
-has no Mac free, the Mac build is tried again for up to about 6 hours. To build one yourself, from the
-repository root:
+Publishing a GitHub release runs the browser tests first. Once they pass, it
+builds both installers and attaches each to the release as soon as it's ready
+(see `.github/workflows/release.yml`). If a test fails, nothing is built. If
+GitHub has no Mac free, the Mac build is tried again for up to about 6 hours. To
+build one yourself, from the repository root:
 
 ```bash
 make build-web build-docs

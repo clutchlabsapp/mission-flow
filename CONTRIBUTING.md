@@ -112,8 +112,10 @@ and how you'd hand words back.
   changed in the code. Put `Fixed:`, `Changed:`, or nothing at the front, the
   way the entries around you do.
 - **Run `make test`,** on both databases if your change touches a query.
-- **No CI runs the tests for you.** The workflows here build the image and
-  copy the docs on a release, so read your own diff and run the tests.
+- **GitHub runs the quick tests once,** when you open the pull request or mark
+  it ready: the Go tests on both databases, the web app's tests and a build.
+  Later pushes don't run them again until it's merged, so run them yourself.
+  The [browser tests](user-testing/README.md) run before each release.
 - **Keep one idea per pull request.** A pull request that renames a field and
   fixes a bug can't be reviewed or reverted as one thing.
 

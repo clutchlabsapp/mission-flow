@@ -1,0 +1,91 @@
+# The quick tests: the Go tests on SQLite and Postgres, the web app's tests and
+# a build of the app. They run when a pull request into main is opened or marked
+# ready, and once more when it's merged. Pushes don't run them. To run them any
+# other time: Actions → Quick tests → Run workflow.
+#
+# The browser tests take longer, and run before a release: browser-tests.yml.
+name: Quick tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, ready_for_review, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quick-tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Go tests (${{ matrix.database }})
+    # A draft waits until it's ready, and closing without merging runs nothing.
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action == 'closed' && github.event.pull_request.merged)
+      || (github.event.action != 'closed' && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [SQLite, Postgres]
+    services:
+      postgres:
+        image: ${{ matrix.database == 'Postgres' && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: missionflow
+          POSTGRES_PASSWORD: missionflow
+          POSTGRES_DB: missionflow_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U missionflow"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      # Once merged, what main now holds; before that, main with the change in.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: go vet ./...
+        working-directory: server
+      - run: go test ./...
+        working-directory: server
+        env:
+          TEST_DATABASE_URL: ${{ matrix.database == 'Postgres' && 'postgres://missionflow:missionflow@localhost:5432/missionflow_test' || '' }}
+
+  web:
+    name: Web tests and build
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.action == 'closed' && github.event.pull_request.merged)
+      || (github.event.action != 'closed' && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merged && github.event.pull_request.merge_commit_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: npm ci
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: make build
