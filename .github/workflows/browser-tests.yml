@@ -16,8 +16,6 @@ on:
       SQUARE_SANDBOX_TOKEN:
         required: false
   workflow_dispatch:
-  push: # Only to try this out; removed in the next commit.
-    branches: [claude/adoring-cannon-fu7ige]
 
 permissions:
   contents: read
