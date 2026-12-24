@@ -61,9 +61,10 @@ done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/MissionFlow.icns"
 
 # Apple checks only apps that run under its stricter rules (--options runtime).
-# Those stop a program writing code as it runs, which is how plugins run, so
-# entitlements.plist asks for that one thing back. It has no comments because
-# macOS can refuse an entitlements file that does.
+# Those limit a program writing code as it runs, which is how plugins run, so
+# entitlements.plist asks for that one thing back. Plugins ran without it on
+# Apple silicon, but on Intel the engine asks for memory it can write and run at
+# once. The file has no comments because macOS can refuse one that does.
 sign() {
   if [ -n "${MAC_SIGN_AS:-}" ]; then
     codesign --force --sign "$MAC_SIGN_AS" --options runtime --timestamp "$@"
