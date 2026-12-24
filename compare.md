@@ -6,7 +6,7 @@ description: MissionFlow next to Salesforce Nonprofit Cloud, HubSpot, and Twenty
 body_class: page compare
 ---
 
-MissionFlow next to three other CRMs: Salesforce, HubSpot, and Twenty. Salesforce and HubSpot run in the company's own cloud, start free for a few users, and then charge for each user. Twenty is open source, like MissionFlow. You can run it on your own server, or pay for each user on Twenty's cloud.
+MissionFlow next to three other CRMs (customer relationship management systems): Salesforce, HubSpot, and Twenty. Salesforce and HubSpot run in the company's own cloud, start free for a few users, and then charge for each user. Twenty is open source, except for some paid features. You can run it on your own server, or pay for each user on Twenty's cloud.
 
 ## What all four have
 
@@ -24,7 +24,7 @@ MissionFlow next to three other CRMs: Salesforce, HubSpot, and Twenty. Salesforc
 
 | | MissionFlow | Salesforce Nonprofit Cloud | HubSpot | Twenty |
 | --- | --- | --- | --- | --- |
-| **Price of the software** | Free | 10 free licenses for eligible nonprofits, then a monthly fee for each user | Free plan for up to 2 users, then a monthly fee for each user | Free on your own server, without some features, such as validation rules and an audit log. On Twenty's cloud, a free trial, then a monthly fee for each user |
+| **Price of the software** | Free | 10 free licenses for eligible nonprofits, then a monthly fee for each user | Free plan for up to 2 users, then a monthly fee for each user | Free on your own server, but choosing who can see each record costs extra. On Twenty's cloud, a free trial, then a monthly fee for each user |
 | **Charge for each extra user** | No | Yes | Yes | Yes, except on the free plan on your own server |
 | **Made for nonprofits** | Yes | Yes, as an edition of a business CRM | No. It's a business CRM with a nonprofit discount | No. It's a business CRM |
 | **Open source** | Yes | No | No | Yes, except for some paid features |
@@ -34,7 +34,7 @@ MissionFlow next to three other CRMs: Salesforce, HubSpot, and Twenty. Salesforc
 | **Forms anyone can fill in** | Yes, on their own page or on your website | Through add-ons | Yes | Through another service, such as Typeform |
 | **Taking payments and donations online** | Yes, on a form, through your PayPal or Square account. One-time payments only | Through add-ons | Yes, on a form, through Stripe or HubSpot's own payments | Through another service, such as Stripe |
 | **Newsletters and bulk email** | No | Through a paid add-on | Yes | Yes, up to a daily limit. Not during the cloud's free trial |
-| **Built-in automation** | No. Connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Yes. On Twenty's cloud, it uses monthly credits |
+| **Built-in automation** | No. Connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Yes. On Twenty's cloud, each plan covers a set amount each month, and more costs extra |
 | **API for other systems** | Yes, with a feed of every change | Yes | Yes | Yes |
 | **On a phone** | Every screen works in the phone's browser | Mobile app | Mobile app | Works in the phone's browser |
 | **What you need to set it up** | Docker on a server, or the desktop installer | Often a Salesforce consultant | An account. There's nothing to install | Docker on a server, or an account on Twenty's cloud |
