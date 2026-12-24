@@ -247,7 +247,6 @@ default, so an empty file, or none, is fine to start with.
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's user name, password, and database |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `EVENT_RETENTION_DAYS`, `EVENT_LAG_SECONDS` | `7`, `5` | The [event feed](../integrations/events.md) |
-| `EMAIL_DELIVERY` | unset | `log` to log [email](../admin/email.md) instead of sending it |
 | `PLUGIN_CATALOG_URL` | MissionFlow's own list | Where the list under [Browse plugins](../admin/plugins.md#browsing-plugins) comes from. `off` turns it off |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), saved email passwords, and [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in), at least 32 characters. Keep a copy off the server |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
@@ -283,6 +282,9 @@ release in the compose file instead of `latest`:
 Then read what changed in the
 [changelog](https://github.com/clutchlabsapp/mission-flow/blob/main/CHANGELOG.md)
 before changing the number.
+
+**Upgrading from v2026.12.24-rc9 or earlier with more than one proxy in front?**
+Set `TRUSTED_PROXY` to [how many](#putting-a-reverse-proxy-in-front) first.
 
 ## Running without Compose
 

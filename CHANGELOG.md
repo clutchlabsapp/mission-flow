@@ -10,7 +10,8 @@ you upgrade.
   the sign-in page emails a code, and on a server a link too. It needs
   `ENCRYPTION_KEY` and an email account that can send. Setup › Overview says
   what's missing, and Setup › Email picks which account sends them. The emails
-  are in English only for now.
+  are in the person's language, with words you can change under Setup ›
+  Translations.
 - Change your password under My account. It signs you out everywhere else.
 - `reset-password --email someone@example.org` gives someone locked out a new
   password from the server's command line. The desktop app comes with a small
@@ -71,14 +72,14 @@ you upgrade.
   a `'` in front. A spreadsheet would have run it as a formula, and anyone can
   type one into a public form. Numbers and phone numbers don't change.
 - Links in lists on help pages are underlined, like those in paragraphs.
-- About 200 more messages from the server, such as why a form or a plugin was
-  refused, can now be translated in Setup › Languages. Spanish, French and
-  Chinese don't have words for them yet.
+- More messages from the server, such as why a form or a plugin was refused, can
+  now be translated under Setup › Translations. Spanish, French and Chinese
+  don't have words for 247 of the 742 yet, so those show in English.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in
-  a spreadsheet. Spanish, French and Chinese come fully written, by machine,
-  so have a fluent reader check them. Error messages follow the language too,
+  a spreadsheet. Spanish, French and Chinese come with every screen written,
+  by machine, so have a fluent reader check them. Error messages follow the language too,
   and forms on other websites follow the visitor's.
   With English alone, nothing changes and nothing more is downloaded.
 - Admin permission types: a profile can open parts of Setup without making its

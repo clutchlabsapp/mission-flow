@@ -19,7 +19,6 @@ shell or set them wherever you start the server.
 | `SESSION_COOKIE_SECURE` | worked out | Whether browsers send the sign-in cookie over HTTPS only. The app decides from the proxy's headers, or, with no proxy, assumes HTTPS when it runs with `--env production`, as the container does. Set `true` or `false` only to override that |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.md) keeps events before deleting them |
 | `EVENT_LAG_SECONDS` | `5` | How long the feed holds back an event, so saves that finish out of order settle first. Must be longer than your slowest save. The server warns when a save takes longer |
-| `EMAIL_DELIVERY` | unset | `log` writes [email](../admin/email.md) to the server log and marks it sent, without delivering it. For trying MissionFlow out |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), saved [email](../admin/email.md) passwords and sign-ins, and [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in), which can't be used without it. At least 32 characters. `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
 | `FORMS_NEED_SIGN_IN` | `false` | `true` makes every [form](../admin/forms.md) open only to signed-in people. The [desktop app](desktop.md) always sets it |
