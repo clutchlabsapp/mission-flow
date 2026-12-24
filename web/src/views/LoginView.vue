@@ -30,12 +30,15 @@ onMounted(async () => {
   const back = new URLSearchParams(window.location.hash.slice(1))
   const [mfa, ticket] = [back.get('mfa'), back.get('ticket')]
   if (ticket && (mfa === 'code' || mfa === 'enroll')) challenge.value = { mfa, ticket }
-  error.value = signInError(route.query.signInError)
-  if (ticket || error.value) {
+  const reason = route.query.signInError
+  error.value = signInError(reason)
+  if (ticket || reason) {
     const { signInError: _, ...query } = route.query
     router.replace({ query, hash: '' })
   }
   choices.value = await api.get<SignInChoice[]>('/sign-in').catch(() => [])
+  // With one to choose from, the message can name it.
+  if (error.value && error.value === signInError(reason) && choices.value.length === 1) error.value = signInError(reason, choices.value[0].label)
 })
 onMounted(async () => {
   byEmail.value = (await api.get<{ byEmail: boolean }>('/auth/password-reset').catch(() => null))?.byEmail ?? null
