@@ -25,6 +25,7 @@ func (a *App) emailRoutes(router *api.Router) {
 	router.Handle("POST /api/admin/email/accounts/{id}/test", a.testEmailAccount)
 	router.Handle("POST /api/admin/email/accounts/{id}/sign-in", a.beginEmailSignIn)
 	router.HandleWriter("GET "+emailSignInPath, a.finishEmailSignIn)
+	router.Handle("PUT /api/admin/email/password-sender", a.choosePasswordSender)
 	router.Handle("GET /api/admin/email/messages", a.adminEmailMessages)
 	router.Handle("POST /api/admin/email/messages/{id}/retry", a.together((*App).retryEmailMessage))
 }
@@ -95,6 +96,10 @@ func (a *App) adminEmailAccounts(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	sender, err := store.PasswordSender(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
 	views := make([]emailAccountView, len(accounts))
 	for i, account := range accounts {
 		views[i] = emailAccountJSON(account)
@@ -108,7 +113,40 @@ func (a *App) adminEmailAccounts(r *http.Request) (any, error) {
 		"redirectUrl": a.emailRedirectURL(r),
 		// logOnly warns that nothing is really being delivered.
 		"logOnly": a.Config.EmailLogOnly,
+		// passwordSender is the account chosen for password emails, or "".
+		"passwordSender": sender,
 	}, nil
+}
+
+// choosePasswordSender picks the account that password emails are sent from,
+// or none with an empty ID.
+func (a *App) choosePasswordSender(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminEmail); err != nil {
+		return nil, err
+	}
+	var input struct {
+		AccountID string `json:"accountId"`
+	}
+	if err := api.DecodeRequired(r, &input, "accountId"); err != nil {
+		return nil, err
+	}
+	var chosen email.Account
+	if input.AccountID != "" {
+		account, err := a.emailStore().Account(r.Context(), input.AccountID)
+		if err != nil {
+			return nil, err
+		}
+		if account == nil {
+			return nil, api.Fail(http.StatusNotFound, "No such email account")
+		}
+		chosen = *account
+	}
+	if err := store.SavePasswordSender(r.Context(), a.DB, chosen.ID); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditPasswordSender, AuditOptions{Target: "emailAccount", TargetID: chosen.ID,
+		Detail: map[string]any{"name": chosen.Name, "from": chosen.FromAddress}})
+	return map[string]string{"passwordSender": chosen.ID}, nil
 }
 
 // emailAccountInput is a create or a full update. A missing secret keeps the

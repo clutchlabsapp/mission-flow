@@ -32,6 +32,17 @@ func (s *Status) UnmarshalJSON(data []byte) error {
 	return meta.DecodeEnum(data, s, Queued, Sending, Sent, Failed)
 }
 
+// Kind is what a message about someone's own account is for.
+type Kind string
+
+const (
+	// PasswordReset carries a code to reset a password. The code is added
+	// as it is sent: the body in the outbox never has it.
+	PasswordReset Kind = "passwordReset"
+	// PasswordChanged tells someone their password was reset.
+	PasswordChanged Kind = "passwordChanged"
+)
+
 // Message is one email in the outbox.
 type Message struct {
 	ID            string     `json:"id"`
@@ -46,13 +57,15 @@ type Message struct {
 	LastError     *string    `json:"lastError,omitempty"`
 	SentAt        *time.Time `json:"sentAt,omitempty"`
 	// What it was sent about: a record, or a form entry.
-	ObjectAPIName *string    `json:"objectApiName,omitempty"`
-	RecordID      *string    `json:"recordId,omitempty"`
-	FormID        *string    `json:"formId,omitempty"`
-	EntryID       *string    `json:"entryId,omitempty"`
-	CreatedBy     *string    `json:"createdBy,omitempty"`
-	CreatedAt     time.Time  `json:"createdAt"`
-	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
+	ObjectAPIName *string `json:"objectApiName,omitempty"`
+	RecordID      *string `json:"recordId,omitempty"`
+	FormID        *string `json:"formId,omitempty"`
+	EntryID       *string `json:"entryId,omitempty"`
+	CreatedBy     *string `json:"createdBy,omitempty"`
+	// Kind marks a message about someone's own account; empty for the rest.
+	Kind      Kind       `json:"kind,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
 	// Attachments are the files sent with the message. Lists leave them
 	// out; the worker reads them just before sending.
 	Attachments []Attachment `json:"attachments,omitempty"`
@@ -96,21 +109,22 @@ func CheckMessage(to, subject, body string) error {
 }
 
 const messageColumns = `id, account_id, from_address, to_address, subject, body, status, attempts, next_attempt_at,
-	last_error, sent_at, object_api_name, record_id, form_id, entry_id, created_by, created_at, updated_at`
+	last_error, sent_at, object_api_name, record_id, form_id, entry_id, created_by, created_at, updated_at, kind`
 
 func scanMessage(scan db.Scan) (Message, error) {
 	var (
 		m                                    Message
 		id, account, record, form, entry, by db.NullID
 		next, sent, created, updated         db.NullTime
-		lastError, object                    sql.NullString
+		lastError, object, kind              sql.NullString
 	)
 	err := scan(&id, &account, &m.FromAddress, &m.ToAddress, &m.Subject, &m.Body, &m.Status, &m.Attempts, &next,
-		&lastError, &sent, &object, &record, &form, &entry, &by, &created, &updated)
+		&lastError, &sent, &object, &record, &form, &entry, &by, &created, &updated, &kind)
 	if err != nil {
 		return m, err
 	}
 	m.ID, m.AccountID, m.RecordID, m.FormID, m.EntryID, m.CreatedBy = id.ID, account.Ptr(), record.Ptr(), form.Ptr(), entry.Ptr(), by.Ptr()
+	m.Kind = Kind(kind.String)
 	m.NextAttemptAt, m.SentAt, m.UpdatedAt = next.Ptr(), sent.Ptr(), updated.Ptr()
 	if c := created.Ptr(); c != nil {
 		m.CreatedAt = *c
@@ -168,9 +182,9 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 		return flavor.ID(*value)
 	}
 	_, err := exec.ExecContext(ctx, `INSERT INTO email_messages (`+messageColumns+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, NULL, NULL, $9, $10, $11, $12, $13, $8, $8)`,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, NULL, NULL, $9, $10, $11, $12, $13, $8, $8, $14)`,
 		flavor.ID(m.ID), id(m.AccountID), m.FromAddress, m.ToAddress, m.Subject, m.Body, string(Queued), flavor.Time(now),
-		m.ObjectAPIName, id(m.RecordID), id(m.FormID), id(m.EntryID), id(m.CreatedBy))
+		m.ObjectAPIName, id(m.RecordID), id(m.FormID), id(m.EntryID), id(m.CreatedBy), nullable(string(m.Kind)))
 	if err != nil {
 		return err
 	}

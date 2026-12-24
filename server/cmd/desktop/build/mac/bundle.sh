@@ -30,10 +30,16 @@ for arch in arm64 amd64; do
   (cd server && GOARCH=$arch go build -trimpath -tags desktop,production \
     -ldflags "-s -w -X $pkg.Number=$version -X $pkg.Commit=$commit" \
     -o "$work/MissionFlow-$arch" ./cmd/desktop)
+  (cd server && GOARCH=$arch go build -trimpath \
+    -ldflags "-s -w -X $pkg.Number=$version -X $pkg.Commit=$commit" \
+    -o "$work/missionflow-command-$arch" ./cmd/desktop-command)
 done
 
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create -output "$app/Contents/MacOS/MissionFlow" "$work/MissionFlow-arm64" "$work/MissionFlow-amd64"
+# The command line beside it, for resetting a password.
+lipo -create -output "$app/Contents/MacOS/missionflow-command" \
+  "$work/missionflow-command-arm64" "$work/missionflow-command-amd64"
 sed "s/VERSION/$number/g" "$here/Info.plist" > "$app/Contents/Info.plist"
 
 # The icon, at every size the Finder and Dock ask for.

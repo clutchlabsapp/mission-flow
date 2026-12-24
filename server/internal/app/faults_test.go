@@ -290,6 +290,8 @@ func (a *App) onDatabase(d *db.DB, log io.Writer) *App {
 	copied.PluginSource, copied.FetchCatalog = a.PluginSource, a.FetchCatalog
 	copied.HelpDocs, copied.FormGuard = a.HelpDocs, a.FormGuard
 	copied.Plugins.HTTP = a.Plugins.HTTP
+	// What is done after the answer has tests of its own.
+	copied.Later = func(func()) {}
 	if a.Jobs != nil {
 		copied.Jobs = &jobs.Scheduler{DB: d, Log: copied.Log, Zone: a.Jobs.Zone, Sources: a.Jobs.Sources}
 	}

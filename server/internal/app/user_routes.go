@@ -226,6 +226,11 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 	if err := store.UpdateUser(r.Context(), a.DB, user); err != nil {
 		return nil, err
 	}
+	if input.Password != nil {
+		if err := store.SetPassword(r.Context(), a.DB, user.ID, user.PasswordHash); err != nil {
+			return nil, err
+		}
+	}
 	if change.signOut {
 		if err := store.DeleteUserSessions(r.Context(), a.DB, user.ID); err != nil {
 			return nil, err

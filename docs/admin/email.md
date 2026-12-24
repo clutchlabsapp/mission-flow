@@ -3,10 +3,15 @@
 # Email
 
 MissionFlow sends email through the accounts your organization already has. It
-sends two kinds of email today:
+sends three kinds of email today:
 
 - A **confirmation** to each person who fills in a [form](forms.md#confirmation-email).
 - An **email written from a record**, by anyone whose profile you allow.
+- **Password emails**: a code for someone who
+  [forgot their password](users-and-profiles.md#forgotten-passwords), and a note
+  once it has changed. You choose
+  [which account sends them](#choosing-who-sends-password-emails). They're in
+  English only for now.
 
 Everything is plain text and goes to one person at a time. MissionFlow
 doesn't send newsletters or other bulk email.
@@ -57,6 +62,18 @@ keeps the one already saved.
 
 **Send test** emails you (or an address you type) from the account, so you can
 check it works. Watch the send log for the result.
+
+## Choosing who sends password emails
+
+Under the accounts, **Send password emails from** picks the account that sends
+password reset codes, and the note that a password changed. Pick an address
+people will recognize, such as your help desk's. An unexpected code from an
+address they've never seen looks like a scam.
+
+If you don't pick one, MissionFlow uses the first account by name that's on and
+ready. It does the same while the account you picked is switched off or needs
+its sign-in, so nobody is locked out in the meantime. The screen says which
+account is standing in.
 
 ## Choosing a provider
 
@@ -192,6 +209,10 @@ status:
 | **sending** | Being handed to the provider now |
 | **sent** | The provider accepted it |
 | **failed** | The sender gave up. Open it to see why, fix the cause, then **Send again** |
+
+Password reset emails are in the log, but never the code or the link, so nobody
+can read one there and use it. A reset email that hasn't gone out within an hour
+is dropped, because the person has likely asked again or given up.
 
 Open a message to read it, see the error if it failed, and follow a link to the
 record or form it came from. Each record also lists the emails sent about it.

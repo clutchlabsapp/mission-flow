@@ -1,5 +1,5 @@
 // Package commands holds the maintenance commands: migrate, seed, reindex,
-// rekey and reset-mfa. Each opens the database as serve does, does one job,
+// rekey, reset-mfa and reset-password. Each opens the database as serve does, does one job,
 // and exits.
 package commands
 
@@ -8,12 +8,16 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 
+	"golang.org/x/crypto/bcrypt"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -36,14 +40,20 @@ var Names = map[string]string{
 	"rekey":   "Re-encrypts every encrypted field with the current ENCRYPTION_KEY",
 	"reset-mfa": "Turns off one person's two-step sign-in, for someone locked out: " +
 		"reset-mfa --email someone@example.org",
+	"reset-password": "Gives one person a new password, shown once, for someone locked out: " +
+		"reset-password --email someone@example.org",
 }
 
 // Run carries out one command and returns the process exit code.
-func Run(name string, args []string) int {
+func Run(name string, args []string) int { return RunWith(name, args, os.Getenv) }
+
+// RunWith is Run with the settings read through getenv, so the desktop app's
+// command line can hand over the desktop's own.
+func RunWith(name string, args []string, getenv func(string) string) int {
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	err := run(ctx, name, args, os.Getenv, log)
+	err := run(ctx, name, args, getenv, log)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
 	}
@@ -63,9 +73,9 @@ func run(ctx context.Context, name string, args []string, getenv func(string) st
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	admin := seed.AdminFromEnvironment(getenv)
 	var ifUnseeded bool
-	var mfaEmail string
-	if name == "reset-mfa" {
-		flags.StringVar(&mfaEmail, "email", "", "the email of the person to reset")
+	var person string
+	if name == "reset-mfa" || name == "reset-password" {
+		flags.StringVar(&person, "email", "", "the email of the person to reset")
 	}
 	if name == "seed" {
 		flags.StringVar(&admin.Email, "email", admin.Email, "administrator email")
@@ -80,7 +90,7 @@ func run(ctx context.Context, name string, args []string, getenv func(string) st
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
-	prepared, err := serve.Prepare(ctx, log)
+	prepared, err := serve.PrepareFrom(ctx, log, getenv)
 	if err != nil {
 		return err
 	}
@@ -96,7 +106,9 @@ func run(ctx context.Context, name string, args []string, getenv func(string) st
 	case "rekey":
 		return rekey(ctx, prepared, log)
 	case "reset-mfa":
-		return resetMFA(ctx, prepared, mfaEmail, log)
+		return resetMFA(ctx, prepared, person, log)
+	case "reset-password":
+		return resetPassword(ctx, prepared, person, os.Stdout, log)
 	}
 	return fmt.Errorf("unknown command %q", name)
 }
@@ -174,15 +186,9 @@ func rekeyAll(ctx context.Context, d *db.DB, p *serve.Prepared) (int, error) {
 // other administrator can reset it in the app. Their profile, if it requires
 // two-step sign-in, has them set it up again when they next sign in.
 func resetMFA(ctx context.Context, p *serve.Prepared, email string, log *slog.Logger) error {
-	if strings.TrimSpace(email) == "" {
-		return startup.Error("Name the person: reset-mfa --email someone@example.org")
-	}
-	user, err := store.UserByEmail(ctx, p.DB, strings.TrimSpace(email))
+	user, err := named(ctx, p, "reset-mfa", email)
 	if err != nil {
 		return err
-	}
-	if user == nil || user.IsPluginUser() {
-		return startup.Error("No one signs in as " + email)
 	}
 	err = p.DB.InTx(ctx, func(d *db.DB) error {
 		if err := store.ResetMFA(ctx, d, user.ID); err != nil {
@@ -199,6 +205,52 @@ func resetMFA(ctx context.Context, p *serve.Prepared, email string, log *slog.Lo
 		log.Warn("could not write the audit log", "error", err)
 	}
 	log.Info("two-step sign-in turned off; they are signed out", "email", user.Email)
+	return nil
+}
+
+// named is the person a command was given by email.
+func named(ctx context.Context, p *serve.Prepared, command, email string) (*store.User, error) {
+	if strings.TrimSpace(email) == "" {
+		return nil, startup.Error("Name the person: " + command + " --email someone@example.org")
+	}
+	user, err := store.UserByEmail(ctx, p.DB, strings.TrimSpace(email))
+	if err == nil && (user == nil || user.IsPluginUser()) {
+		err = startup.Error("No one signs in as " + email)
+	}
+	return user, err
+}
+
+// resetPassword gives one person a new password and signs them out: the way
+// back in when no administrator can sign in to set one. The password is
+// written to out, once, and nowhere else. Two-step sign-in stays on.
+func resetPassword(ctx context.Context, p *serve.Prepared, email string, out io.Writer, log *slog.Logger) error {
+	user, err := named(ctx, p, "reset-password", email)
+	if err != nil {
+		return err
+	}
+	password := auth.NewPassword()
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	err = p.DB.InTx(ctx, func(d *db.DB) error {
+		if err := store.SetPassword(ctx, d, user.ID, string(hash)); err != nil {
+			return err
+		}
+		return store.DeleteUserSessions(ctx, d, user.ID)
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "New password for %s: %s\nIt is shown only now. Sign in with it, then change it in My account.\n", user.Email, password)
+	entry := store.AuditEntry{Action: store.AuditPasswordReplaced, TargetType: ptr("user"), TargetID: &user.ID,
+		Detail: map[string]any{"email": user.Email, "from": "command line"}}
+	if err := store.WriteAudit(ctx, p.DB, entry); err != nil {
+		log.Warn("could not write the audit log", "error", err)
+	}
+	if !user.IsActive {
+		log.Warn("this account is turned off, so they still can't sign in until an administrator turns it on", "email", user.Email)
+	}
 	return nil
 }
 

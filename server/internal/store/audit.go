@@ -25,6 +25,16 @@ const (
 	AuditRecoveryCodeUsed   = "auth.recoveryCodeUsed"
 	AuditRecoveryCodesReset = "auth.recoveryCodesRenewed"
 	AuditMFAReset           = "user.mfaReset"
+	// AuditResetRequested is a password reset asked for by email, and
+	// AuditResetRefused one turned down, or a wrong code; the detail says why.
+	AuditResetRequested = "auth.passwordResetRequested"
+	AuditResetRefused   = "auth.passwordResetRefused"
+	// AuditPasswordReset is a new password chosen with an emailed code or
+	// link, AuditPasswordChanged one chosen in My account, and
+	// AuditPasswordReplaced one made on the command line.
+	AuditPasswordReset    = "auth.passwordReset"
+	AuditPasswordChanged  = "auth.passwordChanged"
+	AuditPasswordReplaced = "user.passwordReset"
 
 	AuditObjectCreated = "object.created"
 	AuditObjectUpdated = "object.updated"
@@ -47,6 +57,8 @@ const (
 	AuditJobUpdated      = "job.updated"
 	AuditJobRun          = "job.run"
 	AuditTimeZoneChanged = "timeZone.changed"
+	// AuditSiteAddressChanged is a new address for the links in emails.
+	AuditSiteAddressChanged = "siteAddress.changed"
 
 	AuditDataImported = "data.imported"
 
@@ -85,6 +97,8 @@ const (
 	AuditEmailAccountUpdated = "emailAccount.updated"
 	AuditEmailAccountDeleted = "emailAccount.deleted"
 	AuditEmailSignedIn       = "emailAccount.signedIn"
+	// AuditPasswordSender is which account password emails are sent from.
+	AuditPasswordSender = "emailAccount.passwordSender"
 
 	AuditPluginInstalled = "plugin.installed"
 	AuditPluginRemoved   = "plugin.removed"

@@ -13,13 +13,42 @@ Signing in, and what everything in the left nav is for.
 You stay signed in for two weeks unless you sign out. **Sign out** is at the top
 right. In the desktop app, closing the app signs you out too.
 
-Forgotten your password? There's no way to reset it yourself. Ask an
-administrator to set a new one.
+If you've forgotten your password, see
+[Reset a forgotten password](#reset-a-forgotten-password).
 
 If you use [two-step sign-in](#two-step-sign-in), the app asks for a code from
 your phone after your password.
 
 ![The MissionFlow sign-in page with email and password fields](../images/signin.png)
+
+## Reset a forgotten password
+
+1. On the sign-in page, select **Forgot your password?**
+2. Type the email you sign in with, and select **Send a code**.
+3. Type the 6-digit code from the email. Or open the link in it, if it has one.
+4. Choose a new password, and sign in with it.
+
+The code and the link work for 30 minutes, and only once. If you ask again, use
+the newest email, because the older ones stop working.
+
+You're signed out everywhere, and get an email saying your password changed. If
+you get that email and it wasn't you, tell an administrator straight away. If
+you use two-step sign-in, you still need the code from your phone.
+
+No email? Check your spam folder, and that you typed the address you sign in
+with. The page won't say whether an address has an account, because that would
+tell strangers too. If it still doesn't come, ask an administrator to set you a
+new password. If your organization hasn't set up email, the sign-in page says to
+ask an administrator from the start.
+
+## Change your password
+
+1. Select your name at the top right to open **My account**.
+2. Under **Password**, select **Change password**.
+3. Type your current password, then the new one twice.
+
+It needs at least 10 characters. A few words in a row is easy to remember.
+Changing it signs you out everywhere else.
 
 ## Change your name, pronouns and pronunciation
 

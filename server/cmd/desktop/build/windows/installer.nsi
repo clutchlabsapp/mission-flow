@@ -1,6 +1,7 @@
 ; The MissionFlow installer for Windows. The release workflow builds it with:
 ;
-;   makensis -DVERSION=2026.12.21 -DNUMBER=2026.12.21 -DAPP=MissionFlow.exe -DOUTFILE=setup.exe installer.nsi
+;   makensis -DVERSION=2026.12.21 -DNUMBER=2026.12.21 -DAPP=MissionFlow.exe \
+;     -DCOMMAND=missionflow-command.exe -DOUTFILE=setup.exe installer.nsi
 ;
 ; It installs for the person running it only (no administrator needed), into
 ; their own Programs folder, so the app can update itself without a prompt.
@@ -23,12 +24,16 @@ RequestExecutionLevel user
 !ifndef APP
   !error "Pass -DAPP=path\to\MissionFlow.exe"
 !endif
+!ifndef COMMAND
+  !error "Pass -DCOMMAND=path\to\missionflow-command.exe"
+!endif
 !ifndef OUTFILE
   !define OUTFILE "MissionFlow-${VERSION}-windows-x64-setup.exe"
 !endif
 
 !define NAME "MissionFlow"
 !define EXE "MissionFlow.exe"
+!define COMMAND_EXE "missionflow-command.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MissionFlow"
 ; WebView2, the part of Windows that draws the app's window.
 !define WEBVIEW2_KEY "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -102,6 +107,7 @@ Section "MissionFlow"
   SetOutPath "$INSTDIR"
   Call RemoveOldApp
   File "/oname=${EXE}" "${APP}"
+  File "/oname=${COMMAND_EXE}" "${COMMAND}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${EXE}"
@@ -138,6 +144,7 @@ SectionEnd
 ; reinstalling picks up where it left off.
 Section "Uninstall"
   Delete "$INSTDIR\${EXE}"
+  Delete "$INSTDIR\${COMMAND_EXE}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\${NAME}.lnk"

@@ -40,6 +40,7 @@ func (a *App) router() *api.Router {
 	})
 	a.authRoutes(router)
 	a.mfaRoutes(router)
+	a.passwordRoutes(router)
 	a.metadataRoutes(router)
 	a.recordRoutes(router)
 	a.attachmentRoutes(router)

@@ -175,6 +175,7 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 	handler := app.New(cfg, database, fields, log)
 	handler.Email, handler.SignIns = emailWorker(cfg, database, fields, log)
 	handler.Email.OnSent = handler.LogEmailInteraction
+	handler.Email.Fill = handler.FillEmail
 	handler.Jobs = scheduler(prepared, handler)
 	handler.Email.OnQueued = func() { handler.Jobs.Soon(emailJob) }
 	return handler, withWebApp(cfg.WebRoot, handler.Handler(), log), nil

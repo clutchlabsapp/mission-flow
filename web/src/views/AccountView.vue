@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
+import NewPassword from '../components/NewPassword.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
 import { refreshMe, session, refreshObjects } from '../session'
 import { offered, setLanguage, t } from '../i18n'
@@ -85,6 +86,33 @@ async function saveName() {
   }
 }
 
+/** The form for a new password is open. */
+const changing = ref(false)
+const currentPassword = ref('')
+const newPassword = ref('')
+const passwordError = ref('')
+const savingPassword = ref(false)
+
+function openPassword(open: boolean) {
+  changing.value = open
+  currentPassword.value = newPassword.value = passwordError.value = ''
+  notice.value = ''
+}
+
+async function changePassword() {
+  passwordError.value = ''
+  savingPassword.value = true
+  try {
+    await api.post('/auth/password', { currentPassword: currentPassword.value, newPassword: newPassword.value })
+    openPassword(false)
+    notice.value = t('account.passwordChanged')
+  } catch (e) {
+    passwordError.value = (e as Error).message
+  } finally {
+    savingPassword.value = false
+  }
+}
+
 /** What the person is doing to their two-step sign-in. Each change asks
  *  for their password first, so a computer left signed in cannot. */
 type Action = 'setup' | 'codes' | 'disable'
@@ -157,7 +185,7 @@ async function setupDone() {
     </div>
   </div>
 
-  <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
+  <div v-if="notice" class="alert alert-primary" role="status">{{ notice }}</div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">{{ t('account.details') }}</div>
@@ -203,6 +231,32 @@ async function setupDone() {
           {{ savingName ? t('common.saving') : t('account.save') }}
         </button>
         <span v-if="nameSaved" class="muted"> {{ t('common.saved') }}</span>
+      </div>
+    </form>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">{{ t('common.password') }}</div>
+    <template v-if="!changing">
+      <p class="muted">{{ t('account.passwordHint') }}</p>
+      <button class="btn btn-outline-secondary" @click="openPassword(true)">{{ t('account.changePassword') }}</button>
+    </template>
+    <form v-else class="password-step" @submit.prevent="changePassword">
+      <div v-if="passwordError" class="alert alert-danger" role="alert">{{ passwordError }}</div>
+      <input :value="session.user?.email" autocomplete="username" readonly hidden />
+      <div class="field">
+        <label for="account-current-password">{{ t('account.currentPassword') }}</label>
+        <input
+          id="account-current-password" v-model="currentPassword" class="form-control" type="password"
+          autocomplete="current-password" required autofocus
+        />
+      </div>
+      <NewPassword v-model="newPassword" />
+      <div class="btn-row">
+        <button class="btn btn-primary" :disabled="savingPassword">
+          {{ savingPassword ? t('common.saving') : t('account.changePassword') }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary" @click="openPassword(false)">{{ t('common.cancel') }}</button>
       </div>
     </form>
   </div></div>
@@ -261,7 +315,7 @@ async function setupDone() {
         <p v-if="action === 'setup' && session.mfa?.enabled" class="muted">{{ t('account.setupKeeps') }}</p>
         <div class="btn-row">
           <button class="btn" :class="action === 'disable' ? 'btn-danger' : 'btn-primary'" :disabled="busy">
-            {{ action === 'disable' ? t('common.turnOff') : t('account.continue') }}
+            {{ action === 'disable' ? t('common.turnOff') : t('common.continue') }}
           </button>
           <button type="button" class="btn btn-outline-secondary" @click="close">{{ t('common.cancel') }}</button>
         </div>
