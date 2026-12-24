@@ -133,6 +133,8 @@ func serverMessages(t *testing.T) []string {
 					switch name := callee(n); {
 					case (name == "api.Fail" || name == "Fail") && len(n.Args) == 2:
 						add(n.Args[1])
+					case name == "phrase" && len(n.Args) > 0:
+						add(n.Args[0])
 					case spoken && name == "errors.New" && len(n.Args) == 1:
 						add(n.Args[0])
 					case name == "api.BadRequest" || name == "BadRequest" || spoken && name == "fmt.Errorf":

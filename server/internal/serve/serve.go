@@ -178,7 +178,12 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 	handler.Email.Fill = handler.FillEmail
 	handler.Jobs = scheduler(prepared, handler)
 	handler.Email.OnQueued = func() { handler.Jobs.Soon(emailJob) }
-	return handler, handler.SecurityHeaders(withWebApp(cfg.WebRoot, handler.Handler(), log)), nil
+	handler.Site = webSite(cfg.WebRoot, log)
+	served := handler.Handler()
+	if handler.Site != nil {
+		served = webapp.Handler(handler.Site, served)
+	}
+	return handler, handler.SecurityHeaders(served), nil
 }
 
 // Background starts the work that runs beside the requests until ctx ends:
@@ -266,25 +271,25 @@ func ready(ctx context.Context, database *db.DB, fields *cipher.Cipher, log *slo
 	return schemas, fields.Verify(ctx, database, sealed)
 }
 
-// withWebApp serves the web app in front of the API: from WEB_ROOT when it
-// is set, else the build embedded in the binary. Without either, the API
-// runs alone, which is what the Vite dev server expects.
-func withWebApp(webRoot string, api http.Handler, log *slog.Logger) http.Handler {
+// webSite is the web app to serve in front of the API: from WEB_ROOT when it
+// is set, else the build embedded in the binary. Without either it is nil and
+// the API runs alone, which is what the Vite dev server expects.
+func webSite(webRoot string, log *slog.Logger) fs.FS {
 	if webRoot != "" {
 		site, err := webapp.Folder(webRoot)
 		if err != nil {
 			log.Warn("WEB_ROOT cannot be served; serving the API only", "error", err)
-			return api
+			return nil
 		}
 		log.Info("serving the web app", "from", webRoot)
-		return webapp.Handler(site, api)
+		return site
 	}
 	if site := webapp.Built(); site != nil {
 		log.Info("serving the built-in web app")
-		return webapp.Handler(site, api)
+		return site
 	}
 	log.Info("no web app built in and WEB_ROOT is unset; serving the API only")
-	return api
+	return nil
 }
 
 // syncHelp brings in the help pages this build shipped with. Help is not

@@ -51,7 +51,7 @@ Postgres), then one line for each migration, ending with the second:
 
 ```
 level=INFO msg="database open" engine=sqlite
-level=INFO msg=migrated migration=0025_plugin_services
+level=INFO msg=migrated migration=0026_reset_language
 ```
 
 ## 4. Load the starter schema

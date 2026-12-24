@@ -134,9 +134,8 @@ func TestALaterStartReportsWhatFails(t *testing.T) {
 }
 
 func TestAWebAppThatCannotBeServedLeavesTheAPI(t *testing.T) {
-	api := http.NotFoundHandler()
-	if got := withWebApp(filepath.Join(t.TempDir(), "nothing"), api, quiet); got == nil {
-		t.Error("nothing is served")
+	if got := webSite(filepath.Join(t.TempDir(), "nothing"), quiet); got != nil {
+		t.Error("a folder with no web app is served")
 	}
 }
 

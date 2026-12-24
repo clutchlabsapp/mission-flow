@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -233,16 +234,20 @@ func (a *App) sendPasswordReset(r *http.Request, address string) error {
 		a.auditResetRefused(r, address, "no email account can send")
 		return nil
 	}
+	page, err := a.emailLanguage(ctx, user, requestedLanguage(r))
+	if err != nil {
+		return err
+	}
 	err = a.DB.InTx(ctx, func(d *db.DB) error {
 		inside := a.on(d)
-		m, err := inside.resetEmail(ctx, account, user, "(added as this email is sent, and not kept here)", "")
+		m, err := inside.resetEmail(ctx, account, user, page, "", "")
 		if err != nil {
 			return err
 		}
 		if err := inside.queueEmail(ctx, &m); err != nil {
 			return err
 		}
-		made, err := store.CreatePasswordReset(ctx, d, user.ID, m.ID, ResetsPerHour, time.Now().Add(-time.Hour))
+		made, err := store.CreatePasswordReset(ctx, d, user.ID, m.ID, page, ResetsPerHour, time.Now().Add(-time.Hour))
 		if err != nil {
 			return err
 		}
@@ -292,22 +297,37 @@ func (a *App) othersManageEmail(ctx context.Context) (bool, error) {
 	return false, nil
 }
 
-// resetEmail is the email with a code and, unless link is empty, a link.
-func (a *App) resetEmail(ctx context.Context, account *email.Account, user *store.User, code, link string) (email.Message, error) {
+// resetEmail is the email with a code and, unless link is empty, a link. An
+// empty code is one still to come. page is the language of the page that asked.
+func (a *App) resetEmail(ctx context.Context, account *email.Account, user *store.User, page, code, link string) (email.Message, error) {
 	branding, err := store.CurrentBranding(ctx, a.DB)
 	if err != nil {
 		return email.Message{}, err
 	}
-	or := ""
-	if link != "" {
-		or = "Or open this link:\n\n" + link + "\n\n"
+	language, err := a.emailLanguage(ctx, user, page)
+	if err != nil {
+		return email.Message{}, err
 	}
+	phrase, err := a.phrasesIn(ctx, language)
+	if err != nil {
+		return email.Message{}, err
+	}
+	if code == "" {
+		code = phrase("(added as this email is sent, and not kept here)")
+	}
+	parts := []string{
+		phrase("Hello {name},", "name", user.Name),
+		phrase("Someone asked to reset your {app} password. If it was you, type this code on the page where you asked:", "app", branding.AppName),
+		code,
+	}
+	if link != "" {
+		parts = append(parts, phrase("Or open this link:"), link)
+	}
+	parts = append(parts,
+		phrase("It works once, for {minutes} minutes.", "minutes", strconv.Itoa(int(ResetLifetime.Minutes()))),
+		phrase("If it wasn't you, ignore this email. Your password stays the same. Don't give the code to anyone, even someone who says they work here."))
 	return email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: user.Email, Kind: email.PasswordReset,
-		Subject: "Reset your " + branding.AppName + " password",
-		Body: fmt.Sprintf("Hello %s,\n\nSomeone asked to reset your %s password. If it was you, type this code on the page where you asked:\n\n"+
-			"%s\n\n%sIt works once, for %d minutes.\n\n"+
-			"If it wasn't you, ignore this email. Your password stays the same. Don't give the code to anyone, even someone who says they work here.",
-			user.Name, branding.AppName, code, or, int(ResetLifetime.Minutes()))}, nil
+		Subject: phrase("Reset your {app} password", "app", branding.AppName), Body: strings.Join(parts, "\n\n")}, nil
 }
 
 // signReset is what is stored for a code or link: useless without the server's
@@ -377,7 +397,7 @@ func (a *App) FillEmail(ctx context.Context, m email.Message) (email.Message, er
 		if !armed {
 			return email.PermanentError{Err: errors.New("the password reset is no longer wanted")}
 		}
-		filled, err := inside.resetEmail(ctx, &email.Account{}, user, code, link)
+		filled, err := inside.resetEmail(ctx, &email.Account{}, user, reset.Language, code, link)
 		m.Subject, m.Body = filled.Subject, filled.Body
 		return err
 	})
@@ -529,7 +549,7 @@ func (a *App) finishPasswordReset(w http.ResponseWriter, r *http.Request) (any, 
 		}
 		a.Audit(r, store.AuditPasswordReset, AuditOptions{ActorEmail: user.Email, Target: "user", TargetID: user.ID,
 			Detail: map[string]any{"email": user.Email}})
-		return a.tellPasswordChanged(ctx, user, tokens)
+		return a.tellPasswordChanged(ctx, user, requestedLanguage(r), tokens)
 	})
 	if err != nil {
 		return nil, err
@@ -539,7 +559,7 @@ func (a *App) finishPasswordReset(w http.ResponseWriter, r *http.Request) (any, 
 
 // tellPasswordChanged emails someone that their password was reset, in case
 // it wasn't them.
-func (a *App) tellPasswordChanged(ctx context.Context, user *store.User, tokens int) error {
+func (a *App) tellPasswordChanged(ctx context.Context, user *store.User, page string, tokens int) error {
 	account, err := a.resetAccount(ctx)
 	if err != nil || account == nil {
 		return err
@@ -548,15 +568,25 @@ func (a *App) tellPasswordChanged(ctx context.Context, user *store.User, tokens 
 	if err != nil {
 		return err
 	}
-	reminder := ""
+	language, err := a.emailLanguage(ctx, user, page)
+	if err != nil {
+		return err
+	}
+	phrase, err := a.phrasesIn(ctx, language)
+	if err != nil {
+		return err
+	}
+	parts := []string{
+		phrase("Hello {name},", "name", user.Name),
+		phrase("Your {app} password was just reset, and you were signed out everywhere. If it was you, there's nothing more to do.", "app", branding.AppName),
+		phrase("If it wasn't you, tell an administrator straight away."),
+	}
 	if tokens > 0 {
-		reminder = "\n\nYour API tokens still work. If someone else may have had your password, ask an administrator to review them."
+		parts = append(parts, phrase("Your API tokens still work. If someone else may have had your password, ask an administrator to review them."))
 	}
 	return a.queueEmail(ctx, &email.Message{AccountID: &account.ID, FromAddress: account.FromAddress, ToAddress: user.Email,
-		Kind: email.PasswordChanged, Subject: "Your " + branding.AppName + " password was changed",
-		Body: fmt.Sprintf("Hello %s,\n\nYour %s password was just reset, and you were signed out everywhere. "+
-			"If it was you, there's nothing more to do.\n\nIf it wasn't you, tell an administrator straight away.%s",
-			user.Name, branding.AppName, reminder)})
+		Kind: email.PasswordChanged, Subject: phrase("Your {app} password was changed", "app", branding.AppName),
+		Body: strings.Join(parts, "\n\n")})
 }
 
 // isLoopback is an address only this computer reaches, such as localhost.

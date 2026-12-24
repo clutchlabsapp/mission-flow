@@ -18,24 +18,26 @@ type PasswordReset struct {
 	// CodeHash and LinkHash are signatures of the emailed code and of the
 	// link's secret; empty until the email is sent, and LinkHash for good
 	// when it carries no link.
-	CodeHash  string
-	LinkHash  string
+	CodeHash string
+	LinkHash string
+	// Language is the one the page that asked was in; empty is English.
+	Language  string
 	CreatedAt time.Time
 }
 
 // MaxResetTries is how many wrong codes one request takes.
 const MaxResetTries = 5
 
-const resetQuery = `SELECT id, user_id, message_id, code_hash, link_hash, created_at FROM password_resets `
+const resetQuery = `SELECT id, user_id, message_id, code_hash, link_hash, language, created_at FROM password_resets `
 
 func scanPasswordReset(scan db.Scan) (PasswordReset, error) {
 	var r PasswordReset
 	var id, user, message db.NullID
-	var code, link sql.NullString
+	var code, link, language sql.NullString
 	var created db.NullTime
-	err := scan(&id, &user, &message, &code, &link, &created)
+	err := scan(&id, &user, &message, &code, &link, &language, &created)
 	r.ID, r.UserID, r.MessageID = id.ID, user.ID, message.ID
-	r.CodeHash, r.LinkHash, r.CreatedAt = code.String, link.String, created.Time
+	r.CodeHash, r.LinkHash, r.Language, r.CreatedAt = code.String, link.String, language.String, created.Time
 	return r, err
 }
 
@@ -51,7 +53,7 @@ func changed(result sql.Result, err error) (bool, error) {
 // CreatePasswordReset stores a request, to be sent in the message given. It
 // is false, and stores nothing, when the user has made limit requests since
 // the time given. Call it in a transaction.
-func CreatePasswordReset(ctx context.Context, d *db.DB, userID, messageID string, limit int, since time.Time) (bool, error) {
+func CreatePasswordReset(ctx context.Context, d *db.DB, userID, messageID, language string, limit int, since time.Time) (bool, error) {
 	// Holding the user's row makes requests at the same moment take turns,
 	// so together they can't pass the limit.
 	if _, err := d.Write.ExecContext(ctx, `UPDATE users SET updated_at = updated_at WHERE id = $1`, d.ID(userID)); err != nil {
@@ -63,8 +65,8 @@ func CreatePasswordReset(ctx context.Context, d *db.DB, userID, messageID string
 	if err != nil || made >= limit {
 		return false, err
 	}
-	_, err = d.Write.ExecContext(ctx, `INSERT INTO password_resets (id, user_id, message_id, created_at) VALUES ($1, $2, $3, $4)`,
-		d.ID(db.NewID()), d.ID(userID), d.ID(messageID), d.Time(time.Now()))
+	_, err = d.Write.ExecContext(ctx, `INSERT INTO password_resets (id, user_id, message_id, language, created_at) VALUES ($1, $2, $3, $4, $5)`,
+		d.ID(db.NewID()), d.ID(userID), d.ID(messageID), nullIfEmpty(language), d.Time(time.Now()))
 	return err == nil, err
 }
 
