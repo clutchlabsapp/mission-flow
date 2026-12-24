@@ -27,7 +27,7 @@ public write-up is a working recipe while your users' records are still exposed.
 
 **Email:** security@getmissionflow.org
 
-If that address doesn't reach you, GitHub's private "Report a vulnerability"
+If you prefer, GitHub's private "Report a vulnerability"
 form on the Security tab works too. Either way, we answer the same.
 
 Tell us:
@@ -93,7 +93,10 @@ later in an advisory.
 
 ## What we do with a report
 
-1. We reply within 72 hours, so you know we're on it.
+Please bear in mind this project has very few contributors so please be patient as
+we try to follow these procedures.
+
+1. We try to reply within 72 hours, so you know we're on it.
 2. We reproduce it and judge how bad it is.
 3. We fix it on `main`.
 4. We ship a release, and note the fix in [CHANGELOG.md](CHANGELOG.md) under
@@ -101,7 +104,7 @@ later in an advisory.
 5. We publish a GitHub Security Advisory, crediting you if you're okay with it.
 
 We aim to ship a patch within 14 days of replying for something high or critical,
-and 30 days for something medium. Please hold off on publishing your findings
+and 60 days for something medium. Please hold off on publishing your findings
 until then. The whole point of reporting privately is to give organizations
 time to upgrade before the recipe is public.
 
