@@ -94,13 +94,99 @@ export async function newRecord(page: Page, object: string, values: Record<strin
   return page.url().split('/').pop()!
 }
 
-/** Changes a record from its Edit screen. */
+/** What one field's box holds on the Edit screen: the ways a record's page
+ *  could write it, a tick, or the boxes in each repeating row. A field the app
+ *  works out itself has none of these. */
+interface Box { label: string; reads?: string[]; ticked?: boolean; rows?: Box[][] }
+
+/** What a record's page shows for one field: its text, or each row's cells. */
+interface Shown { label: string; text: string; rows?: string[][] }
+
+/** Every box on the Edit screen, in the layout's order. */
+const boxes = (page: Page): Promise<Box[]> => page.locator('form.record-form').evaluate((form) => {
+  const tidy = (text: string) => text.replace(/\s+/g, ' ').trim()
+  const read = (field: Element): Box => {
+    const name = field.querySelector(':scope > label')!
+    const label = tidy([...name.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join(' '))
+    if (field.querySelector(':scope > output')) return { label }
+    const repeat = field.querySelector(':scope > .repeat-input')
+    if (repeat) {
+      return { label, rows: [...repeat.querySelectorAll(':scope > .repeat-row')].map((row) => [...row.querySelectorAll('.field')].map(read)) }
+    }
+    const several = [...field.querySelectorAll<HTMLInputElement>(':scope > div > label > input[type=checkbox]')]
+    if (several.length) {
+      return { label, reads: [several.filter((one) => one.checked).map((one) => tidy(one.parentElement!.textContent!)).sort().join(', ') || '—'] }
+    }
+    const input = field.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')!
+    if (input instanceof HTMLSelectElement) return { label, reads: [tidy(input.selectedOptions[0]?.textContent ?? '') || '—'] }
+    if (input.type === 'checkbox') return { label, ticked: (input as HTMLInputElement).checked }
+    if (!input.value) return { label, reads: ['—'] }
+    if (input.type === 'datetime-local') return { label, reads: [tidy(new Date(input.value).toLocaleString())] }
+    if (input.type === 'number') {
+      const money = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(input.value))
+      return { label, reads: [String(Number(input.value)), `${Number(input.value)}%`, tidy(money)] }
+    }
+    return { label, reads: [tidy(input.value)] }
+  }
+  // Not the owner, which a record's page doesn't list with its fields, nor
+  // the boxes inside a repeating row, which are read with their row.
+  return [...form.querySelectorAll('.field')]
+    .filter((field) => !field.querySelector('#record-owner') && !field.parentElement!.closest('.field')).map(read)
+})
+
+/** Every field a record's page shows, in the layout's order. */
+const fieldsShown = (page: Page): Promise<Shown[]> => page.locator('main.content').evaluate((main) => {
+  const tidy = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim()
+  return [...main.querySelectorAll('.card .grid > .field')].filter((field) => field.querySelector(':scope > label')).map((field) => {
+    const name = field.querySelector(':scope > label')!
+    const label = tidy([...name.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join(' '))
+    const table = field.querySelector('table.repeat-rows')
+    const rows = table ? [...table.querySelectorAll('tbody tr')].map((row) => [...row.querySelectorAll('td')].map((cell) => tidy(cell.textContent))) : undefined
+    return { label, text: tidy(field.querySelector(':scope > div')?.textContent ?? ''), rows }
+  })
+})
+
+/** Whether a box holds what the page shows. */
+function agrees(box: Box, text: string, rows: string[][] = []): boolean {
+  if (box.rows) {
+    return box.rows.length === rows.length
+      && box.rows.every((row, i) => row.length === rows[i].length && row.every((cell, j) => agrees(cell, rows[i][j])))
+  }
+  if (box.ticked !== undefined) return box.ticked ? says(text, 'Yes') : text === '—' || says(text, 'No')
+  return !box.reads || box.reads.includes(text) || box.reads.includes(text.split(', ').sort().join(', '))
+}
+
+/** The fields whose box and page disagree, in words. Empty when all agree. */
+function differences(held: Box[], page: Shown[]): string[] {
+  return held.flatMap((box, i) => {
+    const there = page[i]
+    if (there?.label !== box.label) return [`the box "${box.label}" is where the page shows "${there?.label}"`]
+    return agrees(box, there.text, there.rows) ? [] : [`${box.label}: the box holds ${JSON.stringify(box.rows ?? box.ticked ?? box.reads![0])}, the page shows "${there.text}"`]
+  })
+}
+
+/** Changes a record from its Edit screen. On the way it checks every field,
+ *  not only the ones changed: each box starts with what the record's page
+ *  shows, and after saving the page shows the new values, with the fields
+ *  nobody touched as they were. */
 export async function editRecord(page: Page, object: string, id: string, values: Record<string, Value>) {
+  await page.goto(`/o/${object}/${id}`)
+  await recordShown(page)
+  const before = await fieldsShown(page)
   await open(page, `/o/${object}/${id}/edit`)
+  const start = await boxes(page)
+  expect(start.length, 'boxes on the Edit screen').toBeGreaterThan(0)
+  expect(differences(start, before), 'the Edit screen starts with what the record holds').toEqual([])
+
   await fill(page, page.locator('form.record-form'), values)
+  const filled = await boxes(page)
   await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
   await landed(page, () => page.waitForURL(new RegExp(`/o/${object}/${id}$`)))
   await recordShown(page)
+
+  const after = await fieldsShown(page)
+  const changed = filled.filter((box, i) => JSON.stringify(box) !== JSON.stringify(start[i])).map((box) => box.label)
+  expect(differences(filled, after), `after changing ${changed.join(', ') || 'nothing'}, the record holds what its boxes did`).toEqual([])
   await checkA11y(page)
 }
 
