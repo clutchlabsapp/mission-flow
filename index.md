@@ -128,7 +128,7 @@ Store any text field scrambled in the database and its backups. People using the
 
 ![](/docs/images/record-files.png)
 
-Attach files to any record, such as a signed agreement on a gift or a photo on a person, and open them in the browser.
+Attach files to any record, such as a signed agreement on a gift or a photo on a person, and open them in the browser. You choose the largest size, up to 25 MB.
 
 ### [Formulas and validation rules](/docs/admin/formulas.html)
 
@@ -170,7 +170,7 @@ Download an entry as a PDF, save it to a record's files, or attach it to the con
 
 ![](/docs/images/plugin-catalog.png)
 
-Add what others have built, from a list in the app or by pasting the address of a git repository. You see everything a plugin adds and asks to do before you install it, and you can turn it off at any time.
+Add what others have built, from a list in the app or by pasting the address of a git repository. You see everything a plugin adds and asks to do before you install it, including whether it can delete records. When a new release comes out, you see what would change before you update. You can turn a plugin off at any time.
 
 ### [Roll-ups](/docs/admin/fields.html#roll-ups)
 
@@ -182,13 +182,13 @@ Count or total related records on the record itself, such as the gifts a person 
 
 ![](/docs/images/scheduled-jobs.png)
 
-See what MissionFlow does in the background, such as sending email, and whether it worked. Set your organization's time zone here, so "today" starts at your midnight.
+See what MissionFlow does in the background, such as sending email, and whether it worked. Choose when each job runs, such as every 15 minutes or every other Friday. Set your organization's time zone here, so "today" starts at your midnight.
 
-### [Two-step sign-in](/docs/guide/getting-started.html#two-step-sign-in)
+### [Signing in](/docs/guide/getting-started.html#sign-in)
 
 ![](/docs/images/my-account.png)
 
-Anyone can turn on two-step sign-in with an authenticator app. On a server, administrators always use it.
+Anyone can turn on two-step sign-in with an authenticator app. On a server, administrators always use it. Someone who forgets their password can reset it with a code sent by email, once you've connected an email account.
 
 ## Use your own name, logo, and colors
 
@@ -205,7 +205,7 @@ Every screen also works on a phone, including Setup. Our tests check screens for
 
 On a server, MissionFlow is one program with the web app built in, run with Docker. It stores everything in one SQLite file unless you point it at a Postgres database.
 
-For one office on one computer, install the desktop app on Windows or a Mac instead. It opens in its own window, backs itself up every day, and offers new versions as they come out. Forms there work only for people signed in on that computer.
+For one office on one computer, install the desktop app on Windows or a Mac instead. It opens in its own window, backs itself up every day, and offers new versions as they come out. Forms there work only for people signed in on that computer. Most plugins work, except ones that need other services to reach them.
 
 [Get started](/get-started/)
 
@@ -224,6 +224,9 @@ and actions, but also to send data to external systems. Similarly the event feed
 
 A plugin can also answer other systems at [a web address of its own](/docs/admin/plugins.html#turning-on-a-plugins-endpoints), once you turn it on. The Upcoming Events plugin lists your events for your
 website. The AI Assistant Tools plugin lets an AI assistant look up records and, if you allow it, add tasks and notes. Neither is installed unless you choose it.
+
+On a server, a plugin can also [receive webhooks](/docs/admin/plugins.html#receiving-webhooks), the calls another service makes when something happens there. If you write a plugin
+for your signing service, for example, it can save each signed agreement on the person's record.
 
 Tools like Windmill, Power Automate, or Zapier can follow every change to your records. Each save adds an event to a feed, allowing an automation to ask for
 everything since the last event it read with one line of code:
