@@ -902,7 +902,6 @@ shot('plugin-catalog', async () => {
   // The real list, so this one needs the internet.
   const page = await open({ height: 900, scale: 2 })
   await visit(page, '/admin/plugins')
-  await page.getByRole('button', { name: 'Show plugins' }).click()
   await page.locator('.entry').first().waitFor()
   await save('plugin-catalog', card(page, 'Browse plugins'))
 })

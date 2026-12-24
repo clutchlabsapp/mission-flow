@@ -46,12 +46,12 @@ make migrate
 The first run downloads the Go modules and compiles the server, which takes
 under a minute. Later runs take seconds.
 
-**Check:** the last lines read (with `postgres` instead of `sqlite` on
-Postgres):
+**Check:** the first line below appears (with `postgres` instead of `sqlite` on
+Postgres), then one line for each migration, ending with the second:
 
 ```
 level=INFO msg="database open" engine=sqlite
-level=INFO msg=migrated migration=0001_initial
+level=INFO msg=migrated migration=0025_plugin_services
 ```
 
 ## 4. Load the starter schema

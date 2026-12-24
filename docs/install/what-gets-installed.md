@@ -14,12 +14,15 @@ While you work on the web app, the Vite development server runs on
 localhost:5173 instead, passing `/api` requests on to port 8080. See the
 [Quickstart](quickstart.md).
 
-MissionFlow creates 28 tables, and adding fields and objects later never adds
+MissionFlow creates 36 tables, and adding fields and objects later never adds
 more.
 
 | Table | Holds |
 | --- | --- |
 | `users`, `user_sessions`, `profiles` | Accounts, sign-ins, permission sets |
+| `user_groups` | Groups of users, and of other groups |
+| `user_sign_ins` | Which outside account, such as Google or Microsoft, each person [signs in with](../admin/plugins.md#signing-in-through-a-plugin) |
+| `password_resets` | Requests to reset a forgotten password. The codes themselves are never stored, only a scrambled form (a hash) to check them against |
 | `api_tokens` | Bearer credentials for [integrations](../integrations/api-tokens.md) |
 | `object_definitions`, `page_layouts` | The metadata that defines every object and screen |
 | `views`, `dashboards` | Saved [views](../admin/views.md) and the dashboards drawn from them |
@@ -29,6 +32,11 @@ more.
 | `help_pages` | The in-app [help pages](../admin/help-pages.md) |
 | `email_accounts`, `email_messages` | [Email](../admin/email.md) sending accounts, and the outbox and send log |
 | `plugins`, `plugin_state`, `plugin_logs` | Installed [plugins](../admin/plugins.md) and their code, the data they keep, and their logs |
+| `plugin_connections` | The accounts plugins connect to, such as your PayPal, with their keys encrypted |
+| `plugin_actions` | Payments plugins have started, and how far each one got |
+| `webhook_calls` | Recent [webhook](../admin/plugins.md#receiving-webhooks) calls, so one sent twice runs once |
+| `scheduled_jobs` | When each background job last ran and runs next, and any schedule you changed |
+| `translations` | The words administrators write for each [language](../admin/languages.md) |
 | `records` | Every CRM record of every object, as JSON |
 | `record_counters` | Record counts for each object, kept current rather than counted when asked |
 | `record_comments`, `comment_mentions` | [Comments](../guide/activity.md#comment-on-a-record) on records, and the records each one mentions |
@@ -41,8 +49,10 @@ more.
 On Postgres, MissionFlow adds a search index for each object. On SQLite there's
 one full-text search (FTS5) table. You don't manage either by hand.
 
-`events` is the only table MissionFlow ever trims. It keeps the two history
-tables forever, which is why they're separate from it.
+MissionFlow deletes old rows from `events`, and from tables that are only useful
+for a while: expired sign-ins, finished password resets, old webhook calls, and
+plugin logs. It keeps the two history tables forever, which is why they're
+separate from `events`.
 
 ---
 
