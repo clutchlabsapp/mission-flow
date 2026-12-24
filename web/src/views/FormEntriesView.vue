@@ -9,6 +9,7 @@ import { can, session } from '../session'
 import type { EntryPayment, FieldDef, FormEntry, FormSummary } from '../types'
 import T from '../components/T.vue'
 import { t } from '../i18n'
+import { showMoment } from '../zone'
 
 const route = useRoute()
 const form = ref<FormSummary | null>(null)
@@ -42,7 +43,7 @@ function answers(entry: FormEntry): { field: FieldDef; value: unknown }[] {
   return [...known, ...removed]
 }
 
-const when = (iso: string) => new Date(iso).toLocaleString()
+const when = showMoment
 
 // An open entry's payments, when its form takes them.
 const payments = ref<EntryPayment[]>([])

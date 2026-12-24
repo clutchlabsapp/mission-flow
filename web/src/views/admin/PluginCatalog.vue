@@ -24,6 +24,7 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 // Plugins on offer in the catalog, from the copy the server keeps and
 // renews each day. Picking one starts the usual check before installing.
@@ -98,7 +99,7 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
       </div>
       <div v-if="!shown.length && !catalog.problem" class="muted">{{ t('pluginCatalog.noPluginsAreListed') }}</div>
       <div class="muted small checked">
-        <template v-if="catalog.checkedAt">{{ t('pluginCatalog.downloaded', { checkedAt: new Date(catalog.checkedAt).toLocaleString() }) }}</template>
+        <template v-if="catalog.checkedAt">{{ t('pluginCatalog.downloaded', { checkedAt: showMoment(catalog.checkedAt) }) }}</template>
         <button class="btn btn-link btn-sm" :disabled="loading" @click="load(true)">{{ t('pluginCatalog.downloadAgain') }}</button>
       </div>
     </template>

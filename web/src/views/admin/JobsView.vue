@@ -4,7 +4,8 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { JobSchedule, ScheduledJob } from '../../types'
 import { heard, t } from '../../i18n'
-import { asRepeat, nowIn, weekdayOf, type Repeat } from '../../schedules'
+import { asRepeat, weekdayOf, type Repeat } from '../../schedules'
+import { nowIn, setZone } from '../../zone'
 
 const jobs = ref<ScheduledJob[]>([])
 const timeZone = ref('UTC')
@@ -29,6 +30,7 @@ async function load() {
     jobs.value = result.jobs
     if (zoneChoice.value === timeZone.value) zoneChoice.value = result.timeZone
     timeZone.value = result.timeZone
+    setZone(result.timeZone)
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -70,7 +72,7 @@ function when(iso: string | null): string {
   try {
     return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: timeZone.value }).format(new Date(iso))
   } catch {
-    return new Date(iso).toLocaleString()
+    return iso
   }
 }
 

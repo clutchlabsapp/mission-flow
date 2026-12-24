@@ -5,8 +5,9 @@ import { api } from '../api'
 import ViewTable from '../components/ViewTable.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import { forSpreadsheet, saveText, toCsv } from '../csv'
-import { formDetail, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
+import { formDetail, valueType, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
 import { t } from '../i18n'
+import { momentCell } from '../zone'
 
 const route = useRoute()
 const view = ref<SavedView | null>(null)
@@ -55,7 +56,7 @@ function downloadCsv() {
     : (result.value.summary?.groups.flatMap((g) => g.records) ?? result.value.page.records)
   saveText(`${view.value?.name ?? 'view'}.csv`, toCsv([
     columns.map((c) => forSpreadsheet(c.label)),
-    ...rows.map((record) => columns.map((c) => forSpreadsheet(record.data[c.apiName]))),
+    ...rows.map((record) => columns.map((c) => forSpreadsheet(valueType(c) === 'datetime' ? momentCell(record.data[c.apiName]) : record.data[c.apiName]))),
   ]))
   // Tell the server the rows left as a file. The audit log records exports
   // rather than runs, because a view backs every list screen and runs fire on

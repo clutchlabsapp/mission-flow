@@ -14,6 +14,7 @@ import { docs } from '../../help'
 import { can, refreshObjects } from '../../session'
 import T from '../../components/T.vue'
 import { heard, t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 interface ScreenAccess extends Screen { profiles: string[] | null }
 
@@ -243,7 +244,7 @@ async function saveScreen(p: Installed, s: ScreenAccess) {
   if (saved) notice.value = t('plugins.savedWhoCanOpen', { title: s.title })
 }
 
-const when = (at: string) => new Date(at).toLocaleString()
+const when = showMoment
 
 const short = (commit: string) => commit.slice(0, 7)
 const label = (url: string) => url.replace(/^https:\/\//, '')

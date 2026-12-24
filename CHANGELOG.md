@@ -59,6 +59,12 @@ you upgrade.
   box asks to pick one or clear it. This includes lookups on public
   forms and a lookup's default value in Setup. Emptying a lookup's box now
   clears it.
+- Fixed: outside UTC, a date-and-time field showed a different time on the record's
+  page from the one typed. Dates with a time are now typed and shown in the
+  organization's time zone, everywhere and for everyone. **Set the zone under
+  Setup › Scheduled jobs, then check any times you already entered**: they were
+  kept as UTC, so they may read a few hours off. An API call or import that gives
+  a time with no zone now means the organization's too, not UTC.
 - Security: behind nginx, a visitor could make up their network address. That
   got them past the limits on wrong passwords and form entries, and put the
   made-up address in the audit log. The app now believes only the address your

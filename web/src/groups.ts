@@ -1,5 +1,6 @@
-import { shownAs, type ObjectDetail } from './types'
+import { shownAs, valueType, type ObjectDetail } from './types'
 import { t } from './i18n.ts'
+import { showMoment } from './zone.ts'
 
 /**
  * A group's heading, read the way the field itself reads: a picklist shows its
@@ -21,6 +22,7 @@ export function groupLabel(
       const field = found && shownAs(found)
       if (key === null || key === '') return '(blank)'
       if (field?.type === 'checkbox') return key === 'true' ? t('common.yes') : t('common.no')
+      if (valueType(field) === 'datetime') return showMoment(key)
       if (field?.type === 'reference' && labels[key]) return labels[key]
       return field?.picklistValues?.find((p) => p.value === key)?.label ?? key
     })

@@ -82,6 +82,7 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
 - [tests/food-bank](#testsfood-bank)
   - [Today follows the organization's time zone](#today-follows-the-organizations-time-zone)
     - [A view of today's loads changes with the time zone, and changes back](#a-view-of-todays-loads-changes-with-the-time-zone-and-changes-back)
+    - [A pickup time reads the same on a computer anywhere in the world](#a-pickup-time-reads-the-same-on-a-computer-anywhere-in-the-world)
   - [A new household gets food on their first visit](#a-new-household-gets-food-on-their-first-visit)
     - [A family registers before they come](#a-family-registers-before-they-come)
     - [Someone already in MissionFlow walks in, and isn't added again](#someone-already-in-missionflow-walks-in-and-isnt-added-again)
@@ -2543,6 +2544,69 @@ end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
 style T_5 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A pickup time reads the same on a computer anywhere in the world
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2[/"When I choose the time zone #quot;America/Chicago#quot;"/]:::form
+T_3["And I add these fields to the object #quot;Food Donation#quot;:<br>Label: Type<br>Pickup: datetime"]:::clicks
+T_4["And I use a computer set to the time zone #quot;Asia/Tokyo#quot;"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5[("And I create a new Food Donation:<br>Load: Bread run {n}<br>Received: today<br>Category: Bakery<br>Weight (lb): 40<br>Source: Grocery rescue<br>Pickup: 2027-05-01T18:00")]:::setup
+T_6(["Then the record shows:<br>Pickup: 5/1/2027, 6:00:00 PM"]):::chk
+T_7>"When I open the Food Donation #quot;Bread run {n}#quot; to edit"]:::go
+T_8(["Then the #quot;Pickup#quot; box holds #quot;2027-05-01T18:00#quot;, in the time zone #quot;America/Chicago#quot;"]):::chk
+T_9["When I edit the Food Donation #quot;Bread run {n}#quot;:<br>Weight (lb): 55"]:::clicks
+T_10["And I use a computer set to the time zone #quot;America/Los_Angeles#quot;"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then the Food Donation #quot;Bread run {n}#quot; shows:<br>Pickup: 5/1/2027, 6:00:00 PM<br>Weight (lb): 55"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none

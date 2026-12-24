@@ -10,6 +10,7 @@ import { session } from '../../session'
 import HelpTip from '../../components/HelpTip.vue'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 interface Backup { name: string; path: string; size: number; taken: string }
 interface Backups {
@@ -84,7 +85,7 @@ const install = () => run('update', async () => {
 })
 
 function when(value: string | null) {
-  return value ? new Date(value).toLocaleString() : t('computer.never')
+  return value ? showMoment(value) : t('computer.never')
 }
 function size(bytes: number) {
   return bytes < 1 << 20 ? t('common.kilobytes', { bytes: Math.max(1, Math.round(bytes / 1024)) }) : t('common.megabytes', { toFixed: (bytes / (1 << 20)).toFixed(1) })

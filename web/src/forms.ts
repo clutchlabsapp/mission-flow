@@ -1,6 +1,7 @@
 import type { FieldDef, FieldRules, FormColumn, FormQuestion } from './types'
 import { evaluate, truthy } from './formula/formula.ts'
 import { boolValue, displayString, doubleValue, isBlank, parseDate, roundHalfAway, trimSpace, type Value } from './formula/values.ts'
+import { asMoment } from './zone.ts'
 
 export type { FormQuestion }
 
@@ -68,6 +69,8 @@ function typedAs(value: unknown, field: FieldDef | FormQuestion): Value {
     }
     case 'picklist':
       return value === '' ? null : (value as Value)
+    case 'datetime':
+      return value === '' ? null : asMoment(String(value))
     case 'reference': {
       const id = trimSpace(String(value))
       return id === '' ? null : id.toUpperCase()

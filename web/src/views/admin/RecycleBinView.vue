@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 interface BinEntry {
   id: string
@@ -84,7 +85,7 @@ async function act(entry: BinEntry, call: () => Promise<{ records: number }>, ve
 }
 
 function when(value: string | null) {
-  return value ? new Date(value).toLocaleString() : '—'
+  return value ? showMoment(value) : '—'
 }
 
 watch(object, () => { page.value = 1; load() })

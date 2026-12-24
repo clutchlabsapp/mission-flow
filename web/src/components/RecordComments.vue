@@ -6,6 +6,7 @@ import { session } from '../session'
 import type { RecordComment } from '../types'
 import T from './T.vue'
 import { t } from '../i18n'
+import { showMoment } from '../zone'
 
 const props = defineProps<{ object: string; recordId: string }>()
 
@@ -175,7 +176,7 @@ function onBlur() {
 }
 
 function when(iso?: string) {
-  return iso ? new Date(iso).toLocaleString() : ''
+  return iso ? showMoment(iso) : ''
 }
 
 watch(() => [props.object, props.recordId], load, { immediate: true })

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { shownAs, valueType, type FieldDef } from '../types'
 import FieldValue from './FieldValue.vue'
 import { t } from '../i18n'
+import { showMoment } from '../zone'
 
 const props = defineProps<{
   field: FieldDef
@@ -59,7 +60,7 @@ const display = computed(() => {
     case 'repeat':
       return t('fieldValue.rows', { count: rows.value.length })
     case 'datetime':
-      return new Date(String(v)).toLocaleString()
+      return showMoment(String(v))
     default:
       return shown.value.type === 'reference' ? (props.reference?.label ?? String(v)) : String(v)
   }

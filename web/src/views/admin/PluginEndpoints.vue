@@ -6,6 +6,7 @@ import { docs } from '../../help'
 import { desktop } from '../../desktop'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 // A plugin's endpoints: web addresses other systems call. Each starts off,
 // and an administrator turns on the ones they want.
@@ -53,7 +54,7 @@ const set = (e: Endpoint, on: boolean) => attempt(async () => {
   await load()
 })
 
-const when = (at: string) => new Date(at).toLocaleString()
+const when = showMoment
 const titleOf = (id: string) => endpoints.value.find((e) => e.id === id)?.title ?? id
 
 onMounted(() => attempt(load))

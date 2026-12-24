@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { asRepeat, nowIn, weekdayOf } from './schedules.ts'
+import { asRepeat, weekdayOf } from './schedules.ts'
+import { nowIn } from './zone.ts'
 
 const NOW = '2026-12-24T10:05' // a Thursday
 

@@ -2,6 +2,7 @@ package document
 
 import (
 	"testing"
+	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -31,5 +32,14 @@ func TestShown(t *testing.T) {
 		if got := Shown(c.field, c.value, nil); got != c.want {
 			t.Errorf("%s %v = %q, want %q", c.field.Type, c.value, got, c.want)
 		}
+	}
+}
+
+func TestAMomentIsPrintedInTheOrganizationsZone(t *testing.T) {
+	chicago, _ := time.LoadLocation("America/Chicago")
+	meta.SetZone(chicago)
+	defer meta.SetZone(nil)
+	if got := Shown(meta.FieldDef{Type: meta.TypeDatetime}, "2026-05-03T01:05:00Z", nil); got != "2 May 2026, 20:05 CDT" {
+		t.Error(got)
 	}
 }

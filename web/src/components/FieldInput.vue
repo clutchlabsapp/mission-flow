@@ -7,6 +7,7 @@ import HelpTip from './HelpTip.vue'
 import LookupInput from './LookupInput.vue'
 import RepeatInput from './RepeatInput.vue'
 import { t } from '../i18n'
+import { elsewhere, fromBox, orgZone, toBox } from '../zone'
 
 const props = defineProps<{
   field: FieldDef
@@ -86,11 +87,16 @@ watch(() => props.modelValue, () => { serverErrorShown.value = false })
 
 const shownError = computed(() => (serverErrorShown.value && props.error) || localError.value)
 
-// <input type="datetime-local"> only accepts YYYY-MM-DDTHH:mm; the API stores
-// a full ISO timestamp.
+// A date and time is typed in the organization's time zone and kept in UTC.
+// The box shows what was typed for as long as it stands: a year half typed is
+// a date of its own, and must not be rewritten under the person's hands.
+const typed = ref<{ text: string; means: string } | null>(null)
 const localDateTime = computed({
-  get: () => String(props.modelValue ?? '').slice(0, 16),
-  set: (v: string) => emit('update:modelValue', v),
+  get: () => (typed.value && typed.value.means === props.modelValue ? typed.value.text : toBox(props.modelValue)),
+  set: (text: string) => {
+    typed.value = { text, means: text && fromBox(text) }
+    emit('update:modelValue', typed.value.means)
+  },
 })
 </script>
 
@@ -172,7 +178,13 @@ const localDateTime = computed({
     />
 
     <input v-else-if="field.type === 'date'" :id="inputId" class="form-control" v-model="value as string" type="date" :disabled="disabled" />
-    <input v-else-if="field.type === 'datetime'" :id="inputId" class="form-control" v-model="localDateTime" type="datetime-local" :disabled="disabled" />
+    <template v-else-if="field.type === 'datetime'">
+      <input
+        :id="inputId" class="form-control" v-model="localDateTime" type="datetime-local" :disabled="disabled"
+        :aria-describedby="elsewhere ? `${inputId}-zone` : undefined"
+      />
+      <small v-if="elsewhere" :id="`${inputId}-zone`" class="muted">{{ orgZone }}</small>
+    </template>
     <input v-else-if="field.type === 'email'" :id="inputId" class="form-control" v-model="value as string" type="email" :disabled="disabled" />
     <input v-else-if="field.type === 'url'" :id="inputId" class="form-control" v-model="value as string" type="url" :disabled="disabled" />
     <input

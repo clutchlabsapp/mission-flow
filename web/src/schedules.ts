@@ -3,14 +3,6 @@ import type { JobSchedule, RepeatUnit } from './types'
 /** What the schedule control holds: every so many units, from a start. */
 export interface Repeat { count: number; unit: RepeatUnit; start: string }
 
-/** The date and time it is now in a zone, as a date-and-time box takes it. */
-export function nowIn(zone: string, now = new Date()): string {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).formatToParts(now).map((p) => [p.type, p.value]))
-  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`
-}
-
 /** The day of the week of a start: 0 for Sunday through 6 for Saturday. */
 export const weekdayOf = (start: string) => new Date(`${start.slice(0, 10)}T00:00Z`).getUTCDay()
 

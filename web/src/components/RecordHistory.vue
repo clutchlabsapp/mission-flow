@@ -4,6 +4,7 @@ import HelpTip from './HelpTip.vue'
 import { api, type ApiError } from '../api'
 import { docs } from '../help'
 import { t } from '../i18n'
+import { isMoment, showMoment } from '../zone'
 
 const props = defineProps<{ object: string; recordId: string }>()
 
@@ -61,7 +62,7 @@ function display(value: unknown): string {
     if (!fields.length) return '—'
     return fields.map(([key, v]) => `${key}: ${display(v)}`).join(', ')
   }
-  return String(value)
+  return isMoment(String(value)) ? showMoment(String(value)) : String(value)
 }
 
 function describe(entry: HistoryEntry): string {
@@ -74,7 +75,7 @@ function describe(entry: HistoryEntry): string {
 }
 
 function when(value: string) {
-  return new Date(value).toLocaleString()
+  return showMoment(value)
 }
 
 watch(() => [props.object, props.recordId], () => { page.value = 1; load() }, { immediate: true })

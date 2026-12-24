@@ -36,14 +36,15 @@ func (a *App) branding(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return brandingOut{PublicBranding: b.Public(), Languages: languages}, nil
+	return brandingOut{PublicBranding: b.Public(), Languages: languages, TimeZone: meta.Zone().String()}, nil
 }
 
-// brandingOut is what the app reads before it draws anything: the look, and
-// the languages it may draw it in.
+// brandingOut is what the app reads before it draws anything: the look, the
+// languages it may draw it in, and the time zone it shows moments in.
 type brandingOut struct {
 	store.PublicBranding
 	Languages languagesOut `json:"languages"`
+	TimeZone  string       `json:"timeZone"`
 }
 
 // brandingLogo is cached hard, since its URL carries the logo's version,

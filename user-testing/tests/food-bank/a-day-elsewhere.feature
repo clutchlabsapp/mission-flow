@@ -22,3 +22,29 @@ Feature: Today follows the organization's time zone
     When I choose the time zone "UTC"
     And I open the "Loads today {n}" view
     Then the view lists only "Bread run {n}"
+
+  Scenario: A pickup time reads the same on a computer anywhere in the world
+    Given a new copy of MissionFlow just for this test
+    And I am logged in as the admin
+    When I choose the time zone "America/Chicago"
+    And I add these fields to the object "Food Donation":
+      | Label  | Type     |
+      | Pickup | datetime |
+    And I use a computer set to the time zone "Asia/Tokyo"
+    And I create a new Food Donation:
+      | Load        | Bread run {n}    |
+      | Received    | today            |
+      | Category    | Bakery           |
+      | Weight (lb) | 40               |
+      | Source      | Grocery rescue   |
+      | Pickup      | 2027-05-01T18:00 |
+    Then the record shows:
+      | Pickup | 5/1/2027, 6:00:00 PM |
+    When I open the Food Donation "Bread run {n}" to edit
+    Then the "Pickup" box holds "2027-05-01T18:00", in the time zone "America/Chicago"
+    When I edit the Food Donation "Bread run {n}":
+      | Weight (lb) | 55 |
+    And I use a computer set to the time zone "America/Los_Angeles"
+    Then the Food Donation "Bread run {n}" shows:
+      | Pickup      | 5/1/2027, 6:00:00 PM |
+      | Weight (lb) | 55                   |

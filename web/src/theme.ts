@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { api } from './api'
 import { derive, isLight } from './colours'
 import type { Branding, Palette, ThemeMode } from './types'
+import { setZone } from './zone'
 
 const STORAGE_KEY = 'mission-flow-theme'
 
@@ -107,6 +108,7 @@ export function previewTheme(light: Palette, dark: Palette) {
 
 export function applyBranding(next: Branding) {
   Object.assign(branding, next)
+  setZone(next.timeZone)
   applyTheme()
   applyIcon()
 }
