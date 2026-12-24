@@ -48,8 +48,12 @@ img { max-width: 100%; }
 .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 600; }
 .btn.s { border: 1px solid var(--line); color: var(--ink); margin-left: 8px; }
 
+/* Home: these two set only top and bottom padding, to keep .wrap's space at
+   the sides. The width is .wrap's 1180px plus that space. */
+.hero, .install { max-width: 1236px; }
+
 /* Home: first screen */
-.hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; padding: 64px 0 48px; }
+.hero { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; padding-top: 64px; padding-bottom: 48px; }
 .hero h1 { font-size: 46px; line-height: 1.1; margin: 0 0 20px; letter-spacing: -0.02em; }
 .hero p { font-size: 18px; color: var(--muted); margin: 0 0 16px; }
 .hero .includes { font-size: 15px; margin: 22px 0 28px; }
@@ -109,7 +113,7 @@ img { max-width: 100%; }
 .split img.d { clip-path: polygon(55% 0, 100% 0, 100% 100%, 45% 100%); }
 
 /* Home: install */
-.install { padding: 80px 0 90px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
+.install { padding-top: 80px; padding-bottom: 90px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; }
 .install h2 { font-size: 32px; margin: 0 0 12px; }
 .install p { color: var(--muted); font-size: 17px; margin: 0 0 14px; }
 .theme p:last-child, .install p:last-child { margin-bottom: 0; font-size: 16px; }
@@ -170,7 +174,10 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
   .hero-text { display: contents; }
   .hero-more { order: 1; }
   .hero-more h3 { margin-top: 0; }
-  .stage { height: 380px; }
+  /* The desktop picture sets the height, so on a tablet it can't cover the
+     feature list. The minimum leaves room for the phone picture. */
+  .stage { height: auto; min-height: 380px; padding-bottom: 40px; }
+  .stage .desk { position: relative; margin-left: auto; }
   /* The picture goes between the tabs and the steps that change it. */
   .panel { gap: 20px; }
   .big { height: 360px; order: -1; }
@@ -185,6 +192,6 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
   .site-nav .wrap { gap: 10px 16px; padding-top: 10px; padding-bottom: 10px; }
   .site-nav .links { order: 5; width: 100%; gap: 18px; }
   .stage .phone { width: 140px; }
-  .stage { height: 300px; }
+  .stage { min-height: 300px; padding-bottom: 0; }
   .btn.s { margin: 10px 0 0; }
 }
