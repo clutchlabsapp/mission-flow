@@ -20,7 +20,7 @@ Before you build something, check whether it belongs in a plugin. Plugins are
 separate repositories that add objects, fields, and screens, and they install
 without a fork. If your change is a new object for your own organization, or a
 screen only you need, write a plugin instead. See
-[Plugins](docs/admin/plugins.md) and the two sample plugins in
+[Plugins](docs/admin/plugins.md) and the three sample plugins in
 `examples/plugins`.
 
 ## Getting a copy running
@@ -31,7 +31,7 @@ containers and Postgres. See [Prerequisites](docs/install/prerequisites.md).
 ```bash
 git clone https://github.com/<you>/mission-flow.git
 cd mission-flow
-git submodule update --init   # two sample plugins the tests use
+git submodule update --init   # optional: the three sample plugins
 (cd web && npm ci)            # the web app's packages; make doesn't install them
 make serve-all               # builds the web app, serves everything on :8080
 ```
