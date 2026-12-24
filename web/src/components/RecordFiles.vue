@@ -8,6 +8,7 @@ import { canView } from '../viewers/registry'
 import type { AttachedFile } from '../types'
 import { session } from '../session'
 import { t } from '../i18n'
+import { showDay } from '../zone'
 
 const props = defineProps<{ object: string; recordId: string; canEdit: boolean }>()
 
@@ -109,7 +110,7 @@ function openViewer(file: AttachedFile, event: MouseEvent) {
 }
 
 function when(value?: string) {
-  return value ? new Date(value).toLocaleDateString() : ''
+  return value ? showDay(value) : ''
 }
 
 watch(() => [props.object, props.recordId], load, { immediate: true })

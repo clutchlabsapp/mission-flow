@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -132,8 +134,45 @@ func TestALaterStartReportsWhatFails(t *testing.T) {
 }
 
 func TestAWebAppThatCannotBeServedLeavesTheAPI(t *testing.T) {
-	api := http.NotFoundHandler()
-	if got := withWebApp(filepath.Join(t.TempDir(), "nothing"), api, quiet); got == nil {
-		t.Error("nothing is served")
+	if got := webSite(filepath.Join(t.TempDir(), "nothing"), quiet); got != nil {
+		t.Error("a folder with no web app is served")
+	}
+}
+
+// The web app's pages are served in front of the API, and need its headers as
+// much as it does: without them another site can put the sign-in page in its own.
+func TestWebPagesCarryTheSecurityHeaders(t *testing.T) {
+	ctx, d, root := context.Background(), dbtest.Empty(t), t.TempDir()
+	for name, content := range map[string]string{"index.html": "<html></html>", "assets/app.js": "let a"} {
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := &cipher.Cipher{Current: cipher.Derive(strings.Repeat("k", 40))}
+	if _, err := ready(ctx, d, c, quiet); err != nil {
+		t.Fatal(err)
+	}
+	admin := &seed.Admin{Email: "boss@example.org", Password: "a long password"}
+	_, site, err := Boot(ctx, &Prepared{Config: config.Config{WebRoot: root}, DB: d, Cipher: c}, admin, quiet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/", "/login", "/f/volunteer", "/assets/app.js", "/health", "/api/me"} {
+		w := httptest.NewRecorder()
+		site.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		for name, want := range map[string]string{
+			"X-Content-Type-Options":  "nosniff",
+			"Content-Security-Policy": "frame-ancestors 'self'",
+			"X-Frame-Options":         "SAMEORIGIN",
+			"Referrer-Policy":         "same-origin",
+		} {
+			if got := w.Header().Get(name); got != want {
+				t.Errorf("%s: %s is %q, want %q", path, name, got, want)
+			}
+		}
 	}
 }

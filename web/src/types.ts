@@ -430,6 +430,8 @@ export interface Palette {
 export interface Branding {
   /** The languages this install offers, sent with its look. */
   languages?: { default: string; offered: OfferedLanguage[] }
+  /** The organization's time zone, such as America/Chicago. */
+  timeZone?: string
   appName: string
   defaultMode: ThemeMode
   light: Palette

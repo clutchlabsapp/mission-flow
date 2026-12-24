@@ -5,6 +5,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
 import { actionLabel, auditLabel as label, type AuditEntry } from '../../audit'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 
 const entries = ref<AuditEntry[]>([])
@@ -69,7 +70,7 @@ function detailText(entry: AuditEntry) {
 }
 
 function when(value: string) {
-  return new Date(value).toLocaleString()
+  return showMoment(value)
 }
 
 watch([action, search], () => { page.value = 1; load() })

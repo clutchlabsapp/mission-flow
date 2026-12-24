@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { can } from '../../session'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 // A plugin's connections to outside services, such as a payment processor.
 // Saving keys asks for the admin's password and two-step code, and every
@@ -116,7 +117,7 @@ async function copy(text: string) {
   }
 }
 
-const when = (at?: string) => (at ? new Date(at).toLocaleString() : '')
+const when = (at?: string) => (at ? showMoment(at) : '')
 
 onMounted(() => step(load))
 </script>

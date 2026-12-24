@@ -266,6 +266,13 @@ func (q Query) typedArg(name string, value any) (sqlq.Frag, error) {
 			return sqlq.Arg(1), nil
 		}
 		return sqlq.Arg(0), nil
+	case meta.TypeDatetime:
+		// Stored as text in UTC, so it is compared as that.
+		text := meta.DisplayString(value)
+		if t, ok := meta.ParseMoment(text); ok {
+			text = t.Format(meta.DateTimeLayout)
+		}
+		return sqlq.Arg(text), nil
 	default:
 		return sqlq.Arg(meta.DisplayString(value)), nil
 	}
@@ -277,7 +284,7 @@ func (q Query) typedArg(name string, value any) (sqlq.Frag, error) {
 func (q Query) systemArg(name string, value any) (sqlq.Frag, error) {
 	text := meta.DisplayString(value)
 	if systemColumns[name].kind == systemTime {
-		t, ok := meta.ParseDate(text)
+		t, ok := meta.ParseMoment(text)
 		if !ok {
 			return sqlq.Frag{}, api.BadRequest("'%s' is not a date", text)
 		}

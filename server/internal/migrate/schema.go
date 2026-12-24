@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage}
 }
 
 func timestamps() []Column {
@@ -925,4 +925,10 @@ var pluginServices = Migration{Name: "0025_plugin_services", Prepare: func(ctx c
 		AddColumnSQL("email_messages", Column{Name: "reply_token", Type: Text}, tx.DB.Flavor),
 		AddColumnSQL("email_messages", Column{Name: "reply_plugin", Type: Text}, tx.DB.Flavor),
 		"CREATE INDEX email_messages_reply_idx ON email_messages (reply_token)")
+}}
+
+// resetLanguage keeps the language of the page a password reset was asked
+// from, because its email is written later. NULL is English.
+var resetLanguage = Migration{Name: "0026_reset_language", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, AddColumnSQL("password_resets", Column{Name: "language", Type: Text}, tx.DB.Flavor))
 }}

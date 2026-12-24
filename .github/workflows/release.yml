@@ -1,13 +1,20 @@
-# When a GitHub release is published: builds the MissionFlow image and pushes
-# it to Docker Hub tagged with the release's version, and builds the desktop
-# app's Windows and Mac installers and attaches them to the release. The
-# version comes from the release's tag (v1.2.3 gives 1.2.3) and is built into
-# the app, so the image tag, the installers and the version the app reports
-# always agree.
+# When a GitHub release is published: runs the browser tests. Once they pass,
+# builds the MissionFlow image and pushes it to Docker Hub tagged with the
+# release's version, and builds the desktop app's Windows and Mac installers
+# and attaches them to the release. The version comes from the release's tag
+# (v1.2.3 gives 1.2.3) and is built into the app, so the image tag, the
+# installers and the version the app reports always agree.
 #
 # Needs, in the repository's Settings → Secrets and variables → Actions:
 #   secrets.DOCKERHUB_USERNAME  the Docker Hub account that pushes
 #   secrets.DOCKERHUB_TOKEN     a Docker Hub access token with Read & Write
+#   secrets.MAC_CERT_P12        the "Developer ID Application" certificate and its
+#                               key, exported as a .p12, from: base64 -i cert.p12
+#   secrets.MAC_CERT_PASSWORD   the password that .p12 was exported with
+#   secrets.APPLE_ID            the Apple developer account's email
+#   secrets.APPLE_APP_PASSWORD  an app-specific password for it
+#   secrets.APPLE_TEAM_ID       its team ID
+#   secrets.SQUARE_SANDBOX_TOKEN  optional: see browser-tests.yml
 #   vars.DOCKERHUB_IMAGE        optional: the image name, if not clutchlabsapp/mission-flow.
 #                               A variable, not a secret: secrets aren't read here
 name: Release
@@ -24,7 +31,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Nothing is built until these pass, so a broken release reaches nobody. If
+  # one failed by chance, use Re-run failed jobs: the rest then carries on.
+  tests:
+    uses: ./.github/workflows/browser-tests.yml
+    secrets:
+      SQUARE_SANDBOX_TOKEN: ${{ secrets.SQUARE_SANDBOX_TOKEN }}
+
   image:
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -84,6 +99,7 @@ jobs:
   # The desktop app. The web app and docs are built into it the same way as
   # the image.
   windows:
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -116,11 +132,12 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  # The 90 minutes count only once a Mac is found. GitHub gives up looking after
+  # The 120 minutes count only once a Mac is found. GitHub gives up looking after
   # about 15, and release-mac-retry.yml then asks again.
   mac:
+    needs: tests
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -132,7 +149,7 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - name: Build the app
+      - name: Build the web app and docs
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
@@ -142,7 +159,21 @@ jobs:
           fi
           (cd web && npm ci)
           make build-web build-docs
-          server/cmd/desktop/build/mac/bundle.sh "${TAG#v}" dist
+      # Only from here on, so the packages npm installs never see the secrets.
+      - name: Get the signing certificate ready
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          identity="$(.github/scripts/mac-certificate.sh)"
+          echo "MAC_SIGN_AS=$identity" >> "$GITHUB_ENV"
+      - name: Build, sign and have Apple check the app
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: server/cmd/desktop/build/mac/bundle.sh "${TAG#v}" dist
       - uses: actions/upload-artifact@v7
         with:
           name: mac

@@ -10,6 +10,7 @@ import { fileSize } from '../../files'
 import { can, session } from '../../session'
 import T from '../../components/T.vue'
 import { heard, t } from '../../i18n'
+import { showDay, showMoment } from '../../zone'
 
 interface Overview {
   version: string
@@ -112,7 +113,7 @@ function ago(at: string): string {
   if (seconds < 3600) return say.format(-Math.max(1, Math.round(seconds / 60)), 'minute')
   if (seconds < 86400) return say.format(-Math.round(seconds / 3600), 'hour')
   if (seconds < 86400 * 7) return say.format(-Math.round(seconds / 86400), 'day')
-  return new Date(at).toLocaleDateString()
+  return showDay(at)
 }
 const who = (e: AuditEntry) => e.actorName ?? e.actorEmail ?? t('adminOverview.theSystem')
 const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName === apiName)?.labelPlural ?? apiName
@@ -222,7 +223,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
           <span>
             <T k="adminOverview.keptItsOld" :args="{ message: heard(p.message) }"><template #link><router-link :to="`/o/${p.object}/${p.recordId}`">{{ p.name || p.recordId }}</router-link></template><template #bold><strong>{{ p.field }}</strong></template></T>
           </span>
-          <time class="muted" :datetime="p.at" :title="new Date(p.at).toLocaleString()">{{ ago(p.at) }}</time>
+          <time class="muted" :datetime="p.at" :title="showMoment(p.at)">{{ ago(p.at) }}</time>
         </li>
       </ul>
     </div></section>
@@ -277,7 +278,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
       <ul class="overview-changes">
         <li v-for="c in data.changes" :key="c.id">
           <span>{{ who(c) }}: {{ auditLabel(c) }}<template v-if="auditSubject(c)">, {{ auditSubject(c) }}</template></span>
-          <time class="muted" :datetime="c.at" :title="new Date(c.at).toLocaleString()">{{ ago(c.at) }}</time>
+          <time class="muted" :datetime="c.at" :title="showMoment(c.at)">{{ ago(c.at) }}</time>
         </li>
       </ul>
     </div></section>

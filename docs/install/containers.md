@@ -207,6 +207,14 @@ while only your proxy can reach the app. If you publish the port to other
 machines without a proxy, set `TRUSTED_PROXY=false`, because anyone can send
 those headers.
 
+**With more than one proxy, say how many.** If visitors reach Cloudflare first
+and then your nginx, set `TRUSTED_PROXY=2`. Each proxy adds the address it was
+called from to the end of `X-Forwarded-For`, and a visitor can put anything
+before that. So the app counts back from the end and ignores the rest. Too low
+a number records a proxy's address for everyone, and then one person's wrong
+passwords can block the others. Too high a number lets visitors make up their
+address.
+
 ## Running on Postgres
 
 Put these two lines in `.env`, then `docker compose up -d`:
@@ -232,14 +240,13 @@ default, so an empty file, or none, is fine to start with.
 | --- | --- | --- |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin@missionflow.local`, and a password made up and shown once in the log | The first administrator, created on the first start |
 | `HTTP_PORT` | `8080` | The port on `127.0.0.1` the app is published on, for your reverse proxy |
-| `TRUSTED_PROXY` | `true` | Believe the forwarding headers your reverse proxy sets. Set `false` if people can reach the app without the proxy |
+| `TRUSTED_PROXY` | `true` | Believe the forwarding headers your reverse proxy sets. Set `false` if people can reach the app without the proxy, or the number of proxies if there's more than one |
 | `PUID`, `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
 | `DATABASE_URL` | `sqlite:///data/mission-flow.sqlite` | Which database the app uses |
 | `COMPOSE_PROFILES` | unset | `postgres` to run the `db` service |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `missionflow` | Postgres profile only: the `db` service's user name, password, and database |
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts |
 | `EVENT_RETENTION_DAYS`, `EVENT_LAG_SECONDS` | `7`, `5` | The [event feed](../integrations/events.md) |
-| `EMAIL_DELIVERY` | unset | `log` to log [email](../admin/email.md) instead of sending it |
 | `PLUGIN_CATALOG_URL` | MissionFlow's own list | Where the list under [Browse plugins](../admin/plugins.md#browsing-plugins) comes from. `off` turns it off |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.md#encrypted-fields), saved email passwords, and [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in), at least 32 characters. Keep a copy off the server |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.md#changing-the-key) |
@@ -275,6 +282,9 @@ release in the compose file instead of `latest`:
 Then read what changed in the
 [changelog](https://github.com/clutchlabsapp/mission-flow/blob/main/CHANGELOG.md)
 before changing the number.
+
+**Upgrading from v2026.12.24-rc9 or earlier with more than one proxy in front?**
+Set `TRUSTED_PROXY` to [how many](#putting-a-reverse-proxy-in-front) first.
 
 ## Running without Compose
 

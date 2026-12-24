@@ -26,8 +26,9 @@ type TranslationRow struct {
 // them into its own answers. Every other key is the web app's.
 const OrgWords = "org."
 
-// orgWordsEnd is the first key after all of those: '/' follows '.'.
-const orgWordsEnd = "org/"
+// isOrgWord picks out those keys. It compares letters, not order: Postgres
+// usually sorts by a language's rules, where nothing says what follows "org.".
+const isOrgWord = "SUBSTR(word_key, 1, 4) = '" + OrgWords + "'"
 
 // SavedTranslations is one language's saved words, in key order.
 func SavedTranslations(ctx context.Context, d *db.DB, code string) ([]TranslationRow, error) {
@@ -71,13 +72,13 @@ func SaveTranslations(ctx context.Context, d *db.DB, code string, words []Transl
 // AppWords is what has been saved over the web app's own words.
 func AppWords(ctx context.Context, d *db.DB, code string) (map[string]string, error) {
 	return db.Pairs[string, string](ctx, d.Read, `SELECT word_key, word FROM translations
-		WHERE language = $1 AND word <> '' AND (word_key < $2 OR word_key >= $3)`, code, OrgWords, orgWordsEnd)
+		WHERE language = $1 AND word <> '' AND NOT `+isOrgWord, code)
 }
 
 // OrganizationWords is a language's words for what the organization wrote.
 func OrganizationWords(ctx context.Context, d *db.DB, code string) (map[string]string, error) {
 	return db.Pairs[string, string](ctx, d.Read, `SELECT word_key, word FROM translations
-		WHERE language = $1 AND word <> '' AND word_key >= $2 AND word_key < $3`, code, OrgWords, orgWordsEnd)
+		WHERE language = $1 AND word <> '' AND `+isOrgWord, code)
 }
 
 // TranslationStamps is a number for each language with saved words, which
@@ -85,5 +86,5 @@ func OrganizationWords(ctx context.Context, d *db.DB, code string) (map[string]s
 // came with, and asks again only when the stamp has changed.
 func TranslationStamps(ctx context.Context, d *db.DB) (map[string]int64, error) {
 	return db.Pairs[string, int64](ctx, d.Read, `SELECT language, CAST(SUM(changes) AS BIGINT) FROM translations
-		WHERE word_key < $1 OR word_key >= $2 GROUP BY language`, OrgWords, orgWordsEnd)
+		WHERE NOT `+isOrgWord+` GROUP BY language`)
 }

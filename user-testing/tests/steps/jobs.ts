@@ -1,10 +1,10 @@
 // Scheduled jobs, and the time zone they and "today" follow.
-import type { Page } from '@playwright/test'
+import type { CDPSession, Page } from '@playwright/test'
 import type { DataTable } from 'playwright-bdd'
 import { createView } from '../../lib/admin/reports.ts'
 import { Given, Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
-import { landed, open, settled } from '../../lib/ui/basics.ts'
+import { fieldBlock, landed, open, settled } from '../../lib/ui/basics.ts'
 
 const PAGE = '/admin/jobs'
 
@@ -96,4 +96,19 @@ When('I create a new view {string} of the Food Donations received today with {st
     name: notes.text(name), object: 'foodDonation', columns: ['Load', 'Received'],
     filters: [{ field: 'Received', op: 'is today' }, { field: 'Load', op: 'contains', value: notes.text(words) }],
   })
+})
+
+/** The browser's own clock, not the organization's. Kept until the next. */
+const clocks = new WeakMap<Page, CDPSession>()
+When('I use a computer set to the time zone {string}', async ({ page }, timezoneId: string) => {
+  const clock = clocks.get(page) ?? await page.context().newCDPSession(page)
+  clocks.set(page, clock)
+  await clock.send('Emulation.setTimezoneOverride', { timezoneId })
+  expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)).toBe(timezoneId)
+})
+
+Then('the {string} box holds {string}, in the time zone {string}', async ({ page }, label: string, typed: string, zone: string) => {
+  const field = fieldBlock(page.locator('form.record-form'), label, true).first()
+  await expect(field.locator('input')).toHaveValue(typed)
+  await expect(field).toContainText(zone)
 })

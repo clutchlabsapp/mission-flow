@@ -17,9 +17,10 @@ type Config struct {
 	// Production is --env production: it hides error detail and
 	// marks the session cookie Secure unless told otherwise.
 	Production bool
-	// TrustedProxy says a reverse proxy sets X-Forwarded-For and -Proto, so
-	// they may be believed.
-	TrustedProxy   bool
+	// TrustedProxies is how many reverse proxies in front set X-Forwarded-For
+	// and -Proto, so they may be believed. None by default; TRUSTED_PROXY=true
+	// is one.
+	TrustedProxies int
 	SessionTTLDays int
 	// SessionCookieSecure overrides how the cookie's Secure flag is decided.
 	SessionCookieSecure *bool
@@ -49,7 +50,7 @@ type Config struct {
 func FromEnvironment(getenv func(string) string) Config {
 	c := Config{
 		DatabaseURL:        getenv("DATABASE_URL"),
-		TrustedProxy:       IsTrue(getenv("TRUSTED_PROXY")),
+		TrustedProxies:     proxies(getenv("TRUSTED_PROXY")),
 		SessionTTLDays:     intOr(getenv("SESSION_TTL_DAYS"), 14),
 		WebRoot:            getenv("WEB_ROOT"),
 		EventRetentionDays: max(intOr(getenv("EVENT_RETENTION_DAYS"), 7), 1),
@@ -80,6 +81,14 @@ func IsTrue(value string) bool {
 		return true
 	}
 	return false
+}
+
+// proxies reads TRUSTED_PROXY: true for one, or how many there are.
+func proxies(value string) int {
+	if IsTrue(value) {
+		return 1
+	}
+	return max(intOr(value, 0), 0)
 }
 
 func intOr(value string, fallback int) int {

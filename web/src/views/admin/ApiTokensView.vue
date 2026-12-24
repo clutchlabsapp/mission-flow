@@ -6,6 +6,7 @@ import { docs } from '../../help'
 import { can } from '../../session'
 import type { UserPublic } from '../../types'
 import { t } from '../../i18n'
+import { fromBox, showDay } from '../../zone'
 
 interface TokenDTO {
   id: string
@@ -46,7 +47,7 @@ async function create() {
     const result = await api.post<{ token: TokenDTO; plaintext: string }>('/admin/tokens', {
       name: draft.value.name,
       userId: draft.value.userId,
-      expiresAt: draft.value.expiresAt ? new Date(draft.value.expiresAt).toISOString() : null,
+      expiresAt: draft.value.expiresAt ? fromBox(`${draft.value.expiresAt}T00:00`) : null,
     })
     issued.value = { name: result.token.name, plaintext: result.plaintext }
     copied.value = false
@@ -86,7 +87,7 @@ async function copy() {
 }
 
 function formatDate(value: string | null) {
-  return value ? new Date(value).toLocaleDateString() : '—'
+  return value ? showDay(value) : '—'
 }
 
 const selectedUser = computed(() => users.value.find((user) => user.id === draft.value.userId))

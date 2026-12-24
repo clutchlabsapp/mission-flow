@@ -20,15 +20,19 @@ installation:
    requests on over plain HTTP, so the app reads the `X-Forwarded-Proto`
    header the proxy adds to know the browser is on HTTPS, and marks the session
    cookie `Secure`. Trusting that header is only safe while nothing but the
-   proxy can reach the app.
+   proxy can reach the app. **If visitors pass through more than one proxy**,
+   such as Cloudflare and then nginx, set it to how many: `TRUSTED_PROXY=2`.
+   Otherwise one person's wrong passwords can block everyone. See
+   [Putting a reverse proxy in front](containers.md#putting-a-reverse-proxy-in-front).
 5. **Back up the database.** It's the `data` folder beside the compose file,
    or Postgres. It holds every object definition, layout, view, and record.
 6. **On Postgres, set a strong password** in `DATABASE_URL` and
    `POSTGRES_PASSWORD` rather than the `missionflow` default.
-7. **If you plan to encrypt fields, set `ENCRYPTION_KEY` and keep a copy off
-   the server.** Without the key, a backup is useless for encrypted fields, and
-   the key isn't in the backup. See
-   [Encrypted fields](../admin/fields.md#encrypted-fields).
+7. **Set `ENCRYPTION_KEY` and keep a copy off the server.** Without it, nobody
+   can use [two-step sign-in](../admin/users-and-profiles.md#require-two-step-sign-in),
+   reset a forgotten password by email, or
+   [encrypt fields](../admin/fields.md#encrypted-fields). A backup doesn't
+   include the key, and its encrypted values can't be read without it.
 
 The API serves the web app itself, so there's no second service to set up and
 nothing in front that has to know the app's addresses. See

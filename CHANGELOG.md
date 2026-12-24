@@ -16,6 +16,30 @@ changed, so read the notes before you upgrade.
 - Fixed: the link to download the desktop app, on its help page, opens the
   releases page. The old link found nothing, because every version so far is a
   pre-release.
+- The Mac app is signed and checked by Apple, so it opens without the warning
+  about malicious software.
+- Fixed: outside UTC, a date-and-time field showed a different time on the record's
+  page from the one typed. Dates with a time are now typed and shown in the
+  organization's time zone, everywhere and for everyone. **Set the zone under
+  Setup › Scheduled jobs, then check any times you already entered**: they were
+  kept as UTC, so they may read a few hours off. An API call or import that gives
+  a time with no zone now means the organization's too, not UTC.
+- Security: behind nginx, a visitor could make up their network address. That
+  got them past the limits on wrong passwords and form entries, and put the
+  made-up address in the audit log. The app now believes only the address your
+  own proxy adds. **If visitors pass through more than one proxy, such as
+  Cloudflare and then nginx, set `TRUSTED_PROXY` to how many (`2`)**, or
+  everyone appears to come from the same few addresses.
+- Security: web pages now tell browsers not to show them inside another website,
+  as the API's answers already did. Someone could have put your sign-in page
+  inside theirs. Forms on your own website still work.
+- Security: **Export CSV** on a view keeps text such as `=1+1` as text, by putting
+  a `'` in front. A spreadsheet would have run it as a formula, and anyone can
+  type one into a public form. Numbers and phone numbers don't change.
+- Password emails are in the person's language, with words you can change under
+  Setup › Translations. They were always in English.
+- Fixed: on most Postgres installs, words you translated for your own objects,
+  fields and forms didn't show.
 
 ## v2026.12.24-rc9 (pre-release)
 
@@ -77,9 +101,9 @@ changed, so read the notes before you upgrade.
   forms and a lookup's default value in Setup. Emptying a lookup's box now
   clears it.
 - Links in lists on help pages are underlined, like those in paragraphs.
-- About 200 more messages from the server, such as why a form or a plugin was
-  refused, can now be translated in Setup › Languages. Spanish, French and
-  Chinese don't have words for them yet.
+- More messages from the server, such as why a form or a plugin was refused, can
+  now be translated under Setup › Translations. Spanish, French and Chinese
+  don't have words for 247 of the 731 yet, so those show in English.
 - Fixed in the desktop app: closing it signs everyone out, so opening it again
   always asks for a sign-in. It used to stay signed in for two weeks.
 
@@ -88,8 +112,8 @@ changed, so read the notes before you upgrade.
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in
-  a spreadsheet. Spanish, French and Chinese come fully written, by machine,
-  so have a fluent reader check them. Error messages follow the language too,
+  a spreadsheet. Spanish, French and Chinese come with every screen written,
+  by machine, so have a fluent reader check them. Error messages follow the language too,
   and forms on other websites follow the visitor's.
   With English alone, nothing changes and nothing more is downloaded.
 - Admin permission types: a profile can open parts of Setup without making its

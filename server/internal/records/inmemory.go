@@ -81,7 +81,7 @@ func MatchFilter(filter meta.ViewFilter, value any, field meta.FieldDef) (bool, 
 		want, _ := meta.DoubleValue(filter.Value)
 		c = cmp.Compare(have, want)
 	case kind == meta.TypeDatetime:
-		want, ok := meta.ParseDate(text)
+		want, ok := meta.ParseMoment(text)
 		if !ok {
 			return false, api.BadRequest("'%s' is not a date", text)
 		}

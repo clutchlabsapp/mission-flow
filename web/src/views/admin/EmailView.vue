@@ -7,6 +7,7 @@ import { can } from '../../session'
 import { docs } from '../../help'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import { showMoment } from '../../zone'
 
 type Provider = 'smtp' | 'office365' | 'gmail' | 'ses' | 'sendgrid'
 type Security = 'starttls' | 'tls' | 'none'
@@ -233,7 +234,7 @@ async function copyRedirect() {
 }
 
 function when(value?: string) {
-  return value ? new Date(value).toLocaleString() : '—'
+  return value ? showMoment(value) : '—'
 }
 
 const statusClass: Record<Message['status'], string> = {

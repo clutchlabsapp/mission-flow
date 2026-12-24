@@ -69,6 +69,9 @@ type App struct {
 	// HelpDocs is the documentation the help pages started from, which
 	// reset and the newer-version check compare against.
 	HelpDocs fs.FS
+	// Site is the built web app, whose words the app's own emails use. Nil
+	// when the API runs alone: they are then in English.
+	Site fs.FS
 	// PluginSource is where plugin releases are read from.
 	PluginSource plugins.Source
 	// FetchCatalog downloads the list of plugins on offer.

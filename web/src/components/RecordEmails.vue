@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
 import { t } from '../i18n'
+import { showMoment } from '../zone'
 
 /** Email written from a record, and everything sent about it. */
 const props = defineProps<{ object: string; recordId: string; addresses: string[] }>()
@@ -71,7 +72,7 @@ async function send() {
 }
 
 function when(m: Sent) {
-  return new Date(m.sentAt ?? m.createdAt).toLocaleString()
+  return showMoment(m.sentAt ?? m.createdAt)
 }
 
 const statusClass: Record<Sent['status'], string> = {

@@ -46,6 +46,13 @@ func TestAdminsManageScheduledJobsAndTheTimeZone(t *testing.T) {
 		t.Errorf("after the zone changed: %+v (was %s)", list, utcNext)
 	}
 
+	// Every page is told, the sign-in page and public forms included.
+	var look brandingOut
+	callAs(t, a, nil, "GET", "/api/branding", "", &look)
+	if look.TimeZone != "America/New_York" {
+		t.Errorf("pages are told %q", look.TimeZone)
+	}
+
 	var job jobs.Status
 	if w := callAs(t, a, admin, "PUT", "/api/admin/jobs/nightly", `{"paused":true}`, &job); w.Code != http.StatusOK || !job.Paused || job.NextRun != nil {
 		t.Errorf("pause = %d %+v", w.Code, job)

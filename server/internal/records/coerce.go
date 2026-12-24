@@ -91,7 +91,7 @@ func Coerce(value any, field meta.FieldDef) (any, *api.FieldError) {
 		return day, nil
 
 	case meta.TypeDatetime:
-		t, ok := meta.ParseDate(text)
+		t, ok := meta.ParseMoment(text)
 		if !ok {
 			return nil, fieldError(field, "%s must be a date and time", field.Label)
 		}

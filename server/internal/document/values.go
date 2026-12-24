@@ -63,7 +63,7 @@ func Shown(field meta.FieldDef, value any, labels map[string]string) string {
 	case meta.TypeDatetime:
 		if s, ok := value.(string); ok {
 			if t, err := time.Parse(time.RFC3339Nano, s); err == nil {
-				return t.UTC().Format("2 January 2006, 15:04 UTC")
+				return t.In(meta.Zone()).Format("2 January 2006, 15:04 MST")
 			}
 		}
 	case meta.TypeReference:

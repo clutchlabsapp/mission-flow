@@ -28,6 +28,7 @@ import { apiConfig } from '../api'
 import { readPrefill } from '../forms'
 import { derive } from '../colours'
 import { applyLanguage, offer, spoken } from '../i18n'
+import { setZone } from '../zone'
 import type { Branding, OfferedLanguage } from '../types'
 
 // Everything is fetched from the server this script came from.
@@ -96,7 +97,9 @@ async function mount(el: HTMLElement) {
   boxes.push(box)
   // The questions come from the server in the visitor's language, so that is
   // settled before asking for them.
-  offer((await look())?.languages)
+  const install = await look()
+  offer(install?.languages)
+  setZone(install?.timeZone)
   await applyLanguage()
   const app = createApp(PublicForm, { slug, prefill: prefillFor(el) })
   // Two forms on one page must not hand out the same element ids.
