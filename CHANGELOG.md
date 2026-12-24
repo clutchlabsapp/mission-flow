@@ -1,17 +1,53 @@
 # Changelog
 
-MissionFlow's releases, newest first. A version is the release's date, such as
-v2026.12.21. The date doesn't say how much changed, so read the notes before
-you upgrade.
+What changed in MissionFlow, newest first. Each heading says how far a change
+has got:
+
+- **Release:** finished, and what `latest` installs. There isn't one yet.
+- **Pre-release:** out for testing, with `-rc` and a number in its version. You
+  get one only by choosing it, so try it on a copy of your data first.
+- **Unreleased:** in the code, but not in any version you can download yet.
+
+A version is its date, such as v2026.12.21. The date doesn't say how much
+changed, so read the notes before you upgrade.
 
 ## Unreleased
+
+- Fixed: the link to download the desktop app, on its help page, opens the
+  releases page. The old link found nothing, because every version so far is a
+  pre-release.
+- The Mac app is signed and checked by Apple, so it opens without the warning
+  about malicious software.
+- Fixed: outside UTC, a date-and-time field showed a different time on the record's
+  page from the one typed. Dates with a time are now typed and shown in the
+  organization's time zone, everywhere and for everyone. **Set the zone under
+  Setup › Scheduled jobs, then check any times you already entered**: they were
+  kept as UTC, so they may read a few hours off. An API call or import that gives
+  a time with no zone now means the organization's too, not UTC.
+- Security: behind nginx, a visitor could make up their network address. That
+  got them past the limits on wrong passwords and form entries, and put the
+  made-up address in the audit log. The app now believes only the address your
+  own proxy adds. **If visitors pass through more than one proxy, such as
+  Cloudflare and then nginx, set `TRUSTED_PROXY` to how many (`2`)**, or
+  everyone appears to come from the same few addresses.
+- Security: web pages now tell browsers not to show them inside another website,
+  as the API's answers already did. Someone could have put your sign-in page
+  inside theirs. Forms on your own website still work.
+- Security: **Export CSV** on a view keeps text such as `=1+1` as text, by putting
+  a `'` in front. A spreadsheet would have run it as a formula, and anyone can
+  type one into a public form. Numbers and phone numbers don't change.
+- Password emails are in the person's language, with words you can change under
+  Setup › Translations. They were always in English.
+- Fixed: on most Postgres installs, words you translated for your own objects,
+  fields and forms didn't show.
+
+## v2026.12.24-rc9 (pre-release)
 
 - People can reset a forgotten password themselves. "Forgot your password?" on
   the sign-in page emails a code, and on a server a link too. It needs
   `ENCRYPTION_KEY` and an email account that can send. Setup › Overview says
   what's missing, and Setup › Email picks which account sends them. The emails
-  are in the person's language, with words you can change under Setup ›
-  Translations.
+  are in English only for now.
 - Change your password under My account. It signs you out everywhere else.
 - `reset-password --email someone@example.org` gives someone locked out a new
   password from the server's command line. The desktop app comes with a small
@@ -38,6 +74,11 @@ you upgrade.
   shows a webhook address for PayPal and Square, which never worked there.
 - **Setup › Support details** sums up your MissionFlow in a block you can copy when
   you ask for help. It leaves out names, addresses, passwords and keys.
+- [SECURITY.md](SECURITY.md) says how to report a security problem privately, and
+  [CONTRIBUTING.md](CONTRIBUTING.md) how to send in a change of your own.
+- Changed: the sample `grants` plugin has its own repository, like the other two
+  samples. If you work from a copy of the code, run
+  `git submodule update --init` to fill in its folder.
 - Plugins can run every minute, and can tell which record an email reply belongs
   to.
 - Setup › Scheduled jobs has one simpler, more flexible schedule: every so many
@@ -59,30 +100,15 @@ you upgrade.
   box asks to pick one or clear it. This includes lookups on public
   forms and a lookup's default value in Setup. Emptying a lookup's box now
   clears it.
-- The Mac app is signed and checked by Apple, so it opens without the warning
-  about malicious software.
-- Fixed: outside UTC, a date-and-time field showed a different time on the record's
-  page from the one typed. Dates with a time are now typed and shown in the
-  organization's time zone, everywhere and for everyone. **Set the zone under
-  Setup › Scheduled jobs, then check any times you already entered**: they were
-  kept as UTC, so they may read a few hours off. An API call or import that gives
-  a time with no zone now means the organization's too, not UTC.
-- Security: behind nginx, a visitor could make up their network address. That
-  got them past the limits on wrong passwords and form entries, and put the
-  made-up address in the audit log. The app now believes only the address your
-  own proxy adds. **If visitors pass through more than one proxy, such as
-  Cloudflare and then nginx, set `TRUSTED_PROXY` to how many (`2`)**, or
-  everyone appears to come from the same few addresses.
-- Security: web pages now tell browsers not to show them inside another website,
-  as the API's answers already did. Someone could have put your sign-in page
-  inside theirs. Forms on your own website still work.
-- Security: **Export CSV** on a view keeps text such as `=1+1` as text, by putting
-  a `'` in front. A spreadsheet would have run it as a formula, and anyone can
-  type one into a public form. Numbers and phone numbers don't change.
 - Links in lists on help pages are underlined, like those in paragraphs.
 - More messages from the server, such as why a form or a plugin was refused, can
   now be translated under Setup › Translations. Spanish, French and Chinese
-  don't have words for 247 of the 742 yet, so those show in English.
+  don't have words for 247 of the 731 yet, so those show in English.
+- Fixed in the desktop app: closing it signs everyone out, so opening it again
+  always asks for a sign-in. It used to stay signed in for two weeks.
+
+## v2026.12.22-rc7 (pre-release)
+
 - Languages: people can read the app in another language, chosen under My
   account. Administrators switch languages on under Setup › Languages, add any
   left-to-right language, and write its words under Setup › Translations or in
@@ -124,8 +150,6 @@ you upgrade.
   a server error. Accented letters count as two or more.
 - Fixed: changing the encryption key stops at a value it can't read, instead
   of skipping it, and saves everything or nothing.
-- Fixed in the desktop app: closing it signs everyone out, so opening it again
-  always asks for a sign-in. It used to stay signed in for two weeks.
 - Fixed in the desktop app: a restore that fails always leaves your data where
   it was, an empty key file no longer means running without encryption, and a
   backup folder that can't be used doesn't replace the one that works.
@@ -134,20 +158,26 @@ you upgrade.
 - Browse plugins: Setup › Plugins lists plugins from a public catalog, with
   the exact code that was reviewed. `PLUGIN_CATALOG_URL` changes or turns off
   the list.
+
+## v2026.12.21-rc6 (pre-release)
+
 - Plugin endpoints: a plugin can answer calls from other systems at its own web
   address. Callers use an API token, and the plugin does only what that token's
   user can, or an endpoint can be public and read-only. Each starts off, and
   an administrator turns it on under Setup › Plugins. Two new sample plugins
   use them: a public list of events, and tools for AI assistants over MCP. Both
   have their own repositories.
+- Forms can charge a calculated total. Zero means nothing to pay.
+
+## v2026.12.21-rc5v3 (pre-release)
+
 - Form entries use access rules instead of profiles. A form's entries are
   private to administrators; its rules share them with groups, all of them
   or those matching filters on status, date or answers, read only or able
   to change their status. This adds a database migration (0020), which
   drops each form's old list of profiles.
-
-- Forms can take payments through a payment plugin, a fixed amount, the
-  amount the person enters, or a calculated total (zero means nothing to pay). MissionFlow checks each payment with the service
+- Forms can take payments through a payment plugin, a fixed amount or the
+  amount the person enters. MissionFlow checks each payment with the service
   itself, holds mismatches for an administrator, and keeps only the
   service's id and amount. Staff with the new Refund payments permission can
   refund from the entry.
@@ -160,17 +190,10 @@ you upgrade.
   Keys are encrypted and added by the server, saving them needs two-step
   sign-in, and every administrator is emailed. This adds a database
   migration (0019).
-- Roll-up fields: count, sum, average, smallest or largest of related
-  records, with filters. Saved on the record and recounted when a related
-  record changes, and every night for date filters like *this year*.
 - First and Last roll-ups take any field from the related record with the
   earliest or latest date, such as the site of a household's latest visit.
 - Fixed: a new record's count and sum roll-ups start at 0, not blank.
 - Fixed: signing out no longer shows a "Not signed in" error.
-- PDFs of form entries: download one, download several as one PDF, save one
-  to a record's files, or attach it to the form's confirmation email.
-- Email can carry attachments. This adds a database migration (0016).
-- Fixed: editing a record no longer clears its auto-number.
 - User groups: groups of people, which can hold other groups.
 - Access rules share a private object's records with groups, read only or
   read and edit, chosen by filters on the record's fields. This adds a
@@ -186,9 +209,19 @@ you upgrade.
   and a plugin's daily schedule at 02:00. This adds a database migration
   (0018).
 
-## 0.1.0
+## v2026.12.19-rc4 (pre-release)
 
-The first numbered release.
+- Roll-up fields: count, sum, average, smallest or largest of related
+  records, with filters. Saved on the record and recounted when a related
+  record changes, and every night for date filters like *this year*.
+- PDFs of form entries: download one, download several as one PDF, save one
+  to a record's files, or attach it to the form's confirmation email.
+- Email can carry attachments. This adds a database migration (0016).
+- Fixed: editing a record no longer clears its auto-number.
+
+## v0.1.0-rc.1 to v0.1.0-rc.3 (pre-releases)
+
+The first numbered versions, from before versions were dates.
 
 - Objects, fields, lookups, formulas, validation rules, page layouts, and
   permissions, all set up in the app.
