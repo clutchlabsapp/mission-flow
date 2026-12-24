@@ -37,6 +37,11 @@ you upgrade.
   shows a webhook address for PayPal and Square, which never worked there.
 - **Setup › Support details** sums up your MissionFlow in a block you can copy when
   you ask for help. It leaves out names, addresses, passwords and keys.
+- [SECURITY.md](SECURITY.md) says how to report a security problem privately, and
+  [CONTRIBUTING.md](CONTRIBUTING.md) how to send in a change of your own.
+- Changed: the sample `grants` plugin has its own repository, like the other two
+  samples. If you work from a copy of the code, run
+  `git submodule update --init` to fill in its folder.
 - Plugins can run every minute, and can tell which record an email reply belongs
   to.
 - Setup › Scheduled jobs has one simpler, more flexible schedule: every so many
