@@ -235,6 +235,10 @@ async function saveZone() {
 </template>
 
 <style scoped>
+/* The schedule keeps to the width of the screen, while the table itself
+   scrolls sideways on a phone. */
+.table-wrap { container-type: inline-size; }
+td[colspan] > * { position: sticky; left: 10px; max-width: calc(100cqw - 20px); }
 .zone-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .zone-row select { max-width: 320px; }
 .schedule-editor { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

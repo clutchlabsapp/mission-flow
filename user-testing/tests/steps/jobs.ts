@@ -32,9 +32,9 @@ Then('the job {string} finishes, and says how long it took', async ({ page }, na
   }).toPass({ timeout: 30_000 })
 })
 
-When(/^I choose every (\d+) (minutes|hours|days) starting at "([^"]+)" for the job "([^"]+)"$/, async ({ page }, count: string, unit: string, start: string, name: string) => {
+When(/^I choose every (\d+) (minutes|hours|days) starting at "([^"]+)" for the job "([^"]+)"$/, async ({ page }, count: number, unit: string, start: string, name: string) => {
   await job(page, name).getByRole('button', { name: 'Schedule' }).click()
-  await page.getByLabel('How many').fill(count)
+  await page.getByLabel('How many').fill(String(count))
   await page.getByLabel('Unit').selectOption(unit)
   await page.getByLabel('starting at').fill(start)
   await settled(page)
