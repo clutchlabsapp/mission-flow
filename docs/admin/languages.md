@@ -18,7 +18,7 @@ Both screens need the **Look and navigation** admin permission type.
 2. To add one that isn't listed, choose it under **Add a language**. If it
    isn't among the choices either, pick **Another, by its code** and type its
    code, such as `sw` or `pt-br`.
-3. Tick **People may choose it** when its words are good enough, and save.
+3. Select **People may choose it** when its words are good enough, and save.
 
 **Start people in** is what someone sees before they choose. Left alone, each
 person's browser decides. People choose for themselves under **My account**, and

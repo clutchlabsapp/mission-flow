@@ -45,6 +45,7 @@ An audit rarely asks "who edited this donation?" That's what
 | Profile created, changed, or deleted | The full set of permissions after the change |
 | Group created, changed, or deleted | The group's name, and the people and groups in it after the change |
 | API token issued, changed, or revoked | The token's name and the user it acts as |
+| Objects a plugin can delete in changed | The plugin, and the objects now selected |
 | Plugin endpoint turned on or off | The plugin, the endpoint, and whether it's public or can change records |
 | View exported | The view, its object, and how many rows went into the file |
 

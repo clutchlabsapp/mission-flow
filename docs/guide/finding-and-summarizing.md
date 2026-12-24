@@ -13,7 +13,7 @@ spreadsheet.
 
 ## Views: the list and the report are the same thing
 
-When you select an object in the left nav, you're looking at a **view**: a
+When you click an object in the left nav, you're looking at a **view**: a
 saved set of choices about which records show, which columns, and in what order.
 The picker at the top left of the list switches between the views you can see.
 
@@ -25,7 +25,7 @@ view with more switched on. There's no second place to go.
 ## Search or jump anywhere
 
 The **Search or jump to…** box at the top of every page finds both records
-and places in the app. Select it, or press **Ctrl+K** (**⌘K** on a Mac) from
+and places in the app. Click it, or press **Ctrl+K** (**⌘K** on a Mac) from
 anywhere.
 
 - **Pages first.** As soon as you type, it offers lists, views, dashboards,
@@ -43,7 +43,7 @@ anywhere.
 - **Actions only.** Start with `>` to list only things that do something,
   like `> new` for every "New …".
 
-Use the arrow keys and Enter, or select a result. It shows only records,
+Use the arrow keys and Enter, or click a result. It shows only records,
 fields, and pages you're allowed to see.
 
 **People who can open Setup** can also jump straight into their parts of it. "Person fields", "person
@@ -53,11 +53,11 @@ you can find users, profiles, and forms by name.
 
 ## Search and sort a list
 
-1. Select any object in the left nav.
+1. Click any object in the left nav.
 2. Type in the **Search** box to narrow the view as you type. Search matches the
    record's name. On People it matches email, phone, and notes as well, because
    their name is calculated from other fields.
-3. Select a column header to sort by it. Select it again to reverse the order.
+3. Click a column header to sort by it. Click it again to reverse the order.
    This sorts what you're looking at without changing the saved view.
 
    Calculated columns like People's Full Name sort the whole list too.
@@ -76,21 +76,21 @@ any other field, make a view.
 
 Say you want every gift over $1,000 received this spring.
 
-1. On the Transactions list, select **New view**.
+1. On the Transactions list, click **New view**.
 2. Name it "Spring gifts over $1,000".
 3. Under **Columns**, search for each field you want and press Enter. Remove
    one with its ×, and drag or use ‹ › to change the order. The first few are
    there for you. For this view, choose Transaction Number, Amount, Stage,
    Date, and Person. You can show fields from a linked record, like **Person ›
    Email**, but you can't filter or sort on them.
-4. Under Filters, select **Add filter** three times and set:
+4. Under Filters, click **Add filter** three times and set:
    - Amount, *at least*, 1000
    - Stage, *equals*, Received
    - Date, *at least*, 2026-03-01
 5. Check the rows in the preview on the right. It updates as you go.
-6. Under Sort & limit, select **Add sort**, then choose Amount and Descending.
+6. Under Sort & limit, click **Add sort**, then choose Amount and Descending.
 7. Choose **Who can see it**: only you, everyone, or the profiles you pick.
-8. Select **Save**.
+8. Click **Save**.
 
 Your new view now appears in the picker on the Transactions list, and under
 **Views** in the left nav.
@@ -116,7 +116,7 @@ from a colleague's on the same view.
 
 ## Summarize it
 
-To add up a column, edit the view, find **Summarize**, select **Add total**,
+To add up a column, edit the view, find **Summarize**, click **Add total**,
 and choose what to work out, such as Sum of Amount. The sum shows under the
 Amount column.
 
@@ -125,10 +125,10 @@ Amount column.
 To turn that list into a subtotal for each stage:
 
 1. Edit the view and find **Summarize**.
-2. Select **Add grouping** and choose the field to summarize by, such as Stage.
-3. Select **Add total** and choose what to work out, such as Sum of Amount.
-4. Leave **Keep the records on screen under each group** ticked to see the
-   records beneath their headings, or untick it for one row per stage.
+2. Click **Add grouping** and choose the field to summarize by, such as Stage.
+3. Click **Add total** and choose what to work out, such as Sum of Amount.
+4. Leave **Keep the records on screen under each group** selected to see the
+   records beneath their headings, or deselect it for one row per stage.
 
 ![A view summarized by stage, one row per stage with totals](../images/view-summary.png)
 
@@ -141,7 +141,7 @@ records, and the view warns you when more matched; see
 ## Export to a spreadsheet
 
 1. Open the view from **Views**.
-2. Select **Export CSV**.
+2. Click **Export CSV**.
 3. Open the downloaded file in Excel, Numbers, or Google Sheets.
 
 The export contains the rows the view shows now, so if you need everything,

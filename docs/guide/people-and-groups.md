@@ -12,16 +12,16 @@ Adding the people and organizations you work with, and connecting them.
 
 ## Add a person
 
-1. Select **People**.
-2. Select **New Person**.
+1. Click **People**.
+2. Click **New Person**.
 3. Fill in **First Name** and **Last Name**. Both are required.
-4. Add an **Email** or a **Phone**. One of the two is required unless you tick
+4. Add an **Email** or a **Phone**. One of the two is required unless you select
    **Do Not Contact**.
 5. Set **Primary Group** if they belong to a family or organization: start
    typing and pick from the list. Leave it empty if they don't.
 6. Set **Type**: Supporter, Volunteer, Staff, Board Member, Program
    Participant, or Other.
-7. Select **Save**.
+7. Click **Save**.
 
 **Full Name** fills in by itself from the first and last name. You can't type
 into it.
@@ -34,14 +34,14 @@ first, because you're probably about to create a duplicate.
 
 ## Add a group
 
-1. Select **Groups**.
-2. Select **New Group**.
+1. Click **Groups**.
+2. Click **New Group**.
 3. Enter the **Name**: a family name ("The Chen Family") or an organization
    name ("Bright Futures Foundation").
 4. Choose the **Type**: Family, Household, Company, Foundation, Congregation,
    School, Government, Coalition, or Other. It's required.
 5. Add contact details and an address if you have them.
-6. Select **Save**.
+6. Click **Save**.
 
 Families and organizations are both Groups on purpose, because they behave the
 same way here. Money comes from them, people belong to them, and the Type field
@@ -54,14 +54,14 @@ record their role and dates. A **Membership** is the link between the two.
 
 1. Open the person or the group. Either works.
 2. Scroll to the **Group Memberships** related list (on a group, it's called **People**).
-3. Select **New**.
+3. Click **New**.
 4. The person is already filled in. Pick the **Group**. If you started from the
    group, the group is filled in and you pick the **Person**.
 5. Choose a **Role**: Member, Head of Household, Spouse / Partner, Child,
    Employee, Board Member, Volunteer, Program Officer, or Other.
-6. Tick **Primary** if this is their main group.
+6. Select **Primary** if this is their main group.
 7. Add a **Start Date** and **End Date** if you know them.
-8. Select **Save**.
+8. Click **Save**.
 
 MissionFlow gives each membership a number (MEM-1, MEM-2…) by itself.
 
@@ -86,9 +86,9 @@ keeping.
 ## Edit or delete a record
 
 1. Open the record.
-2. Select **Edit**, change what you need, and select **Save**.
+2. Click **Edit**, change what you need, and click **Save**.
 
-To delete, open the record and select **Delete**. MissionFlow asks you to
+To delete, open the record and click **Delete**. MissionFlow asks you to
 confirm.
 
 MissionFlow refuses some deletes on purpose, to protect financial history.

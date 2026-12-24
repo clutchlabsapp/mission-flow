@@ -16,13 +16,13 @@ Interactions are things that already happened. Log them so the next person to
 pick up the relationship knows where it stands.
 
 1. Open the person, group, or initiative it was about.
-2. In the **Interactions** related list, select **New**.
+2. In the **Interactions** related list, click **New**.
 3. Enter a **Subject**. Keep it short and specific, such as "Thank-you call for
    spring gift".
 4. Choose the **Type**: Call, Email, Meeting, Note, or Event.
 5. Set the **Date** it happened.
 6. Write what came of it in **Summary**.
-7. Select **Save**.
+7. Click **Save**.
 
 If it hasn't happened yet, it's a [task](#create-a-task), not an interaction.
 
@@ -31,12 +31,12 @@ If it hasn't happened yet, it's a [task](#create-a-task), not an interaction.
 ## Create a task
 
 1. Open the person, group, or initiative it relates to. For a task that stands
-   alone, select **Tasks**.
-2. In the **Tasks** related list, select **New**.
+   alone, click **Tasks**.
+2. In the **Tasks** related list, click **New**.
 3. Enter the **Subject**: what needs doing.
 4. Leave **Status** as *Open*.
 5. Set the **Priority** and a **Due Date**.
-6. Select **Save**.
+6. Click **Save**.
 
 The task belongs to whoever created it, and the owner is the person it's
 assigned to. To hand a task to a colleague, ask an administrator. They see an
@@ -48,8 +48,8 @@ because the record of what was handled is often the useful part.
 
 ## See what's due
 
-1. Select **Tasks**.
-2. Select the **Due Date** column header to sort by date. Select it again to
+1. Click **Tasks**.
+2. Click the **Due Date** column header to sort by date. Click it again to
    flip the order.
 
 For a saved list you can come back to, such as "my open tasks, soonest first",
@@ -68,7 +68,7 @@ between colleagues: "Called back, she wants the gala date".
 1. Type your comment.
 2. To link another record, type **@** and the start of its name, then pick it
    from the list. It shows as a link in the comment.
-3. Select **Post**, or press Ctrl+Enter.
+3. Click **Post**, or press Ctrl+Enter.
 
 A comment that mentions a record also appears in that record's comments, marked
 "mentioned this on" with a link back. You can delete your own comments, and
@@ -79,15 +79,15 @@ administrators can delete anyone's.
 Records show an **Emails** box when your administrator has given your profile
 an email account to send from.
 
-1. Select **Write an email**.
+1. Click **Write an email**.
 2. Pick the account it goes **From**.
 3. Check **To**: it starts with the record's email address, and offers the
    others it has.
 4. Write a **Subject** and **Message**. Email is plain text.
-5. Select **Send**.
+5. Click **Send**.
 
 MissionFlow sends the message within a few seconds and lists it in the box
-with its status: **waiting**, **sent**, or **failed**. Select one to read it
+with its status: **waiting**, **sent**, or **failed**. Click one to read it
 again.
 
 ![An email listed on a person's page, opened to show its text](../images/record-emails.png)

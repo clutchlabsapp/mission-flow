@@ -19,8 +19,8 @@ a row they couldn't have saved by hand fails.
 
 ## Choosing the file
 
-Pick the object first, then the file. Tick **First row is a header** when row
-one holds column names rather than a record. It starts ticked, because almost
+Pick the object first, then the file. Select **First row is a header** when row
+one holds column names rather than a record. It starts selected, because almost
 every export has one.
 
 Files exported from Excel, Google Sheets, and LibreOffice all work. Quoted

@@ -58,7 +58,7 @@ An account is one address MissionFlow sends from, such as
 | **From address** and **From name** | What the person receiving it sees |
 | **Provider** | Who delivers it. See below |
 | **Profiles that may send from it** | People with these profiles can choose it when they email from a record. Administrators always can |
-| **On** | Untick to stop all sending from it without deleting it |
+| **On** | Deselect to stop all sending from it without deleting it |
 
 MissionFlow encrypts passwords, keys, and sign-ins with the server's
 `ENCRYPTION_KEY`, the same key as [encrypted fields](fields.html#encrypted-fields),
@@ -121,11 +121,11 @@ the way Microsoft asks apps to. You do this once:
    find **Office 365 Exchange Online**, then **Delegated permissions**, and
    add **SMTP.Send**.
 6. Make sure the mailbox may send by SMTP: in the Microsoft 365 admin center,
-   open the user, then **Mail › Manage email apps**, and tick **Authenticated
+   open the user, then **Mail › Manage email apps**, and select **Authenticated
    SMTP**.
 
 Then, in MissionFlow, add the account with that client ID, tenant ID, and
-secret, save it, and press **Sign in**. Sign in as the mailbox it should send
+secret, save it, and click **Sign in**. Sign in as the mailbox it should send
 from and accept the permissions. You come back to the email screen, and the
 account shows **Ready**.
 
@@ -144,7 +144,7 @@ a shared mailbox, give that person **Send As** permission on it in Exchange.
    address shown in MissionFlow.
 3. Copy the **Client ID** and **Client secret**.
 
-Add the account in MissionFlow, save it, and press **Sign in**. Sign in as the
+Add the account in MissionFlow, save it, and click **Sign in**. Sign in as the
 mailbox it should send from and allow access. Google asks for full access to
 Gmail because that's the only permission that allows sending by SMTP. Mission
 Flow uses it only to send.

@@ -43,7 +43,7 @@ the object's page.
 
 ### Saving an object
 
-The object page is a draft until you press **Save object**. Adding a field with
+The object page is a draft until you click **Save object**. Adding a field with
 **Apply** changes only the draft. If you leave the page first, nothing is saved.
 
 ### Deleting an object

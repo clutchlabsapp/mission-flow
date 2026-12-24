@@ -16,7 +16,7 @@ photo on a person, or a grant report on an initiative. They live in the
 
 ## Add a file
 
-Select **Choose Files**, or drag files onto the box. You can add several at
+Click **Choose Files**, or drag files onto the box. You can add several at
 once.
 
 Each file can be up to **10 MB** (megabytes). MissionFlow refuses anything
@@ -27,7 +27,7 @@ You need permission to edit the record to add or remove files. Anyone who can
 
 ## Open a file
 
-Select the name. An image opens in place, over the record:
+Click the name. An image opens in place, over the record:
 
 ![An image open in the file viewer](../images/file-viewer.png)
 

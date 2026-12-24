@@ -18,10 +18,10 @@ runs the view behind it again.
 
 ## Make a dashboard
 
-1. Select **Dashboards** in the left nav, then **New Dashboard**.
+1. Click **Dashboards** in the left nav, then **New Dashboard**.
 2. Name it, and choose who can see it: only you, everyone, or the profiles you
    pick.
-3. Select **Add tile** for each figure you want.
+3. Click **Add tile** for each figure you want.
 
 For each tile:
 

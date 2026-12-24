@@ -36,7 +36,7 @@ Group deletes its Memberships, each Membership gets its own deletion entry.
 **Tracking is on by default.** Every field is tracked unless you turn it off, on
 the field's editor in the Object Manager.
 
-![The field editor, with the Track history checkbox ticked](../images/admin-field-editor.png)
+![The field editor, with the Track history checkbox selected](../images/admin-field-editor.png)
 
 *Track history sits with the other field settings, on by default.*
 

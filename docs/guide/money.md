@@ -16,7 +16,7 @@ A pledge is money someone has promised but not sent. Record it now so it shows
 up in your forecast, then update it when the money arrives.
 
 1. Open the person or group who made the pledge.
-2. In the **Transactions** related list, select **New**.
+2. In the **Transactions** related list, click **New**.
 3. Leave **Direction** as *Incoming*.
 4. Enter the **Amount**.
 5. Set **Stage** to **Pledged**.
@@ -25,7 +25,7 @@ up in your forecast, then update it when the money arrives.
    event.
 8. Set **Restriction** if the money is earmarked: Unrestricted, Program
    Restricted, Capital, or Endowment.
-9. Select **Save**.
+9. Click **Save**.
 
 MissionFlow gives each transaction a number (TXN-1, TXN-2…) by itself.
 
@@ -41,14 +41,14 @@ fills that in for you.
 ## Mark a pledge as received
 
 1. Open the transaction. In the person's or group's **Transactions** related
-   list, select **View**.
-2. Select **Edit**.
+   list, click **View**.
+2. Click **Edit**.
 3. Change **Stage** to **Received**.
 4. Update the **Date** to the date the money arrived.
 5. Set the **Method**: Cash, Check, Card, Bank Transfer, Stock, In Kind, or
    Other.
 6. Put the check or receipt number in **Reference**.
-7. Select **Save**.
+7. Click **Save**.
 
 Update the existing record rather than creating a second one. Otherwise your
 totals count the same gift twice, once as a pledge and once as a receipt.
@@ -61,13 +61,13 @@ totals count the same gift twice, once as a pledge and once as a receipt.
 
 Grants you pay, stipends, and refunds are Transactions too, going the other way.
 
-1. Select **Transactions**, then **New Transaction**.
+1. Click **Transactions**, then **New Transaction**.
 2. Set **Direction** to **Outgoing**.
 3. Enter the **Amount** and **Date**.
 4. Set **Stage**: *Committed* when you've promised it, *Received* once it's
    paid.
 5. Set the **Person** or **Group** you're paying.
-6. Select **Save**.
+6. Click **Save**.
 
 When you report on income, filter on Direction *equals* Incoming. Otherwise
 your totals add in the outgoing money.

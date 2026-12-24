@@ -14,7 +14,7 @@ Signing in, and what everything in the left nav is for.
 
 1. Open the address your administrator gave you.
 2. Enter your email and password.
-3. Select **Sign in**.
+3. Click **Sign in**.
 
 You stay signed in for two weeks unless you sign out. **Sign out** is at the top
 right. In the desktop app, closing the app signs you out too.
@@ -58,7 +58,7 @@ Changing it signs you out everywhere else.
 
 ## Change your name, pronouns and pronunciation
 
-Select your name at the top right to open **My account**. There you can change:
+Click your name at the top right to open **My account**. There you can change:
 
 - **Name**: it needs at least two letters.
 - **Pronouns**: choose from the list, or **Prefer not to say**. New accounts
@@ -67,7 +67,7 @@ Select your name at the top right to open **My account**. There you can change:
 - **Language**: the language you read MissionFlow in. It shows only if your
   organization [offers more than one](../admin/languages.html).
 
-Then select **Save details**.
+Then click **Save details**.
 
 You can't change your email there. It's how you sign in, so ask an
 administrator to change it.
@@ -88,11 +88,11 @@ Authenticator, 1Password, or Authy.
 
 ### Set it up
 
-1. Select your name at the top right to open **My account**.
-2. Under **Two-step sign-in**, select **Set up**, then enter your password.
+1. Click your name at the top right to open **My account**.
+2. Under **Two-step sign-in**, click **Set up**, then enter your password.
 3. In your authenticator app, scan the QR code. If you can't scan it, type the
    key shown below it into the app instead.
-4. Type the 6-digit code the app shows, and select **Turn on**.
+4. Type the 6-digit code the app shows, and click **Turn on**.
 5. Save your 10 recovery codes somewhere safe, such as a password manager.
    **Copy** and **Download** help. The app doesn't show them again.
 
@@ -111,7 +111,7 @@ After your email and password, type the code your app shows. Codes change every
 ### If you lose your phone
 
 Type one of your recovery codes instead of a code from the app. Each recovery
-code works once. Then open **My account** and select **Move to a new phone** to
+code works once. Then open **My account** and click **Move to a new phone** to
 set up your new phone.
 
 No phone and no recovery codes? Ask an administrator to reset your two-step

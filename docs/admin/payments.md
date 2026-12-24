@@ -25,7 +25,7 @@ payment, the amount, the currency and how it went.
 3. Click **Turn on**. Until the plugin is on and has keys, a form that takes
    payments through it doesn't accept entries, so nobody sends one they can't
    pay for.
-4. Open the form in **Setup › Forms**. Under **Payment**, tick **Ask each
+4. Open the form in **Setup › Forms**. Under **Payment**, select **Ask each
    person to pay once their entry is saved**, then choose:
 
 | Setting | What it does |
@@ -121,7 +121,7 @@ service said.
 
 **Refund** gives a paid payment back in full, through the payment service.
 Administrators can refund. So can people on a profile with **Refund
-payments** ticked under **Setup › Profiles**, for entries they can see. API tokens can't refund. Each refund is recorded in the
+payments** selected under **Setup › Profiles**, for entries they can see. API tokens can't refund. Each refund is recorded in the
 [audit log](audit-log.html).
 
 A refund made in the service's own dashboard shows here too, once the
