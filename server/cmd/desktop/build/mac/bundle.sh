@@ -5,8 +5,16 @@
 #
 #   server/cmd/desktop/build/mac/bundle.sh 2026.12.21 dist
 #
-# The app is not signed with an Apple Developer ID yet, only "ad hoc", which
-# Apple silicon needs before it will run anything.
+# To sign it, so a Mac opens it without a warning, set:
+#
+#   MAC_SIGN_AS         a "Developer ID Application" certificate in the
+#                       keychain, by name or fingerprint
+#   APPLE_ID            the developer account's email
+#   APPLE_APP_PASSWORD  an app-specific password for it
+#   APPLE_TEAM_ID       the account's team
+#
+# Apple then checks ("notarizes") the app, usually within minutes. Without
+# MAC_SIGN_AS it's signed "ad hoc", which is enough to run it on this Mac.
 set -euo pipefail
 
 version="$1"
@@ -52,15 +60,58 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/MissionFlow.icns"
 
-codesign --force --deep --sign - "$app"
+# Apple checks only apps that run under its stricter rules (--options runtime).
+# Those stop a program writing code as it runs, which is how plugins run, so
+# entitlements.plist asks for that one thing back. It has no comments because
+# macOS can refuse an entitlements file that does.
+sign() {
+  if [ -n "${MAC_SIGN_AS:-}" ]; then
+    codesign --force --sign "$MAC_SIGN_AS" --options runtime --timestamp "$@"
+  else
+    codesign --force --sign - "$@"
+  fi
+}
 
-ditto -c -k --keepParent "$app" "$out/MissionFlow-$version-mac.zip"
+# Sends a file to Apple, waits for the answer, and attaches Apple's ticket to
+# $2, so a Mac can check it with no internet.
+notarize() {
+  local answer id
+  answer="$(xcrun notarytool submit "$1" --wait --timeout 45m --output-format json \
+    --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID")" || true
+  if ! grep -q '"status" *: *"Accepted"' <<< "$answer"; then
+    echo "Apple didn't accept $(basename "$1"): $answer" >&2
+    id="$(sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p' <<< "$answer" | head -1)"
+    if [ -n "$id" ]; then
+      xcrun notarytool log "$id" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" >&2 || true
+    fi
+    exit 1
+  fi
+  xcrun stapler staple "$2"
+}
+
+# The program inside first: signing the app seals what's in it.
+sign "$app/Contents/MacOS/missionflow-command"
+sign --entitlements "$here/entitlements.plist" "$app"
+codesign --verify --deep --strict "$app"
+
+# Without the Finder's extra details: the updater would unpack them as files of
+# their own, and an app with files added no longer matches its signature.
+pack() { ditto -c -k --norsrc --noextattr --noqtn --keepParent "$app" "$1"; }
+if [ -n "${MAC_SIGN_AS:-}" ]; then
+  pack "$work/to-check.zip"
+  notarize "$work/to-check.zip" "$app"
+fi
+pack "$out/MissionFlow-$version-mac.zip"
 
 # The disk image: the app next to a shortcut to Applications to drag it onto.
 staging="$work/dmg"
 mkdir "$staging"
-cp -R "$app" "$staging/"
+ditto "$app" "$staging/MissionFlow.app"
 ln -s /Applications "$staging/Applications"
 hdiutil create -volname MissionFlow -srcfolder "$staging" -ov -format UDZO "$out/MissionFlow-$version-mac.dmg"
+if [ -n "${MAC_SIGN_AS:-}" ]; then
+  sign "$out/MissionFlow-$version-mac.dmg"
+  notarize "$out/MissionFlow-$version-mac.dmg" "$out/MissionFlow-$version-mac.dmg"
+fi
 
 rm -rf "$work"

@@ -59,6 +59,8 @@ you upgrade.
   box asks to pick one or clear it. This includes lookups on public
   forms and a lookup's default value in Setup. Emptying a lookup's box now
   clears it.
+- The Mac app is signed and checked by Apple, so it opens without the warning
+  about malicious software.
 - Fixed: outside UTC, a date-and-time field showed a different time on the record's
   page from the one typed. Dates with a time are now typed and shown in the
   organization's time zone, everywhere and for everyone. **Set the zone under

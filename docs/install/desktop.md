@@ -33,8 +33,9 @@ Download the installer for your computer from the newest release on the
 [releases page](https://github.com/clutchlabsapp/mission-flow/releases), under
 **Assets**.
 
-The installers aren't signed by Microsoft or Apple yet, so each system warns
-you the first time. The steps below get past the warning.
+The Mac app is signed, and Apple has checked it. The Windows installer isn't
+signed yet, so Windows warns you the first time. The steps below get past the
+warning.
 
 ### Windows 10 and 11
 
@@ -52,13 +53,10 @@ doesn't, the installer offers to download it.
 
 1. Download `MissionFlow-<version>-mac.dmg` and open it.
 2. Drag **MissionFlow** onto **Applications**.
-3. Open MissionFlow from Applications. The Mac says it can't check it for
-   malicious software. Click **Done**.
-4. Open **System Settings › Privacy & Security**, scroll down to the message
-   about MissionFlow, and click **Open Anyway**. Enter your Mac password if
-   asked.
+3. Open MissionFlow from Applications. The Mac says it was downloaded from the
+   internet and asks if you're sure. Click **Open**.
 
-From then on it opens normally. The same app runs on Apple silicon and Intel
+The same app runs on Apple silicon and Intel
 Macs.
 
 ## The first start
@@ -189,6 +187,11 @@ make build-web build-docs
 server/cmd/desktop/build/windows/build.sh 2026.12.21 dist   # on Linux or a Mac, with NSIS's makensis
 server/cmd/desktop/build/mac/bundle.sh 2026.12.21 dist      # on a Mac, with Xcode's command line tools
 ```
+
+A Mac app you build yourself isn't signed with a certificate, so it's only for
+your own Mac. The top of `bundle.sh` lists what to set to sign it. Releases take
+the same things from the repository's secrets, listed at the top of
+`release.yml`.
 
 The app's code is in `server/cmd/desktop` (the window) and
 `server/internal/desktop` (the data folder, key, backups and updates). The
