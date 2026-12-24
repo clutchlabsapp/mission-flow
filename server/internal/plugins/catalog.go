@@ -45,9 +45,6 @@ type CatalogEntry struct {
 	Commit  string `yaml:"commit" json:"commit"`
 	// Requires is the oldest MissionFlow it works with, such as v2026.12.21.
 	Requires string `yaml:"requires" json:"requires,omitempty"`
-	// Server is a plugin that doesn't work on the desktop app. Its manifest
-	// decides that; this lets the list say so before anyone looks.
-	Server bool `yaml:"server" json:"-"`
 }
 
 // Supported is whether this MissionFlow is new enough for the plugin.

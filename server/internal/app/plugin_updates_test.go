@@ -271,12 +271,9 @@ func (f *serverPlugins) Fetch(ctx context.Context, repoURL, tag, token string) (
 }
 
 func TestTheDesktopAppRefusesPluginsThatNeedAServer(t *testing.T) {
-	a := testApp(t, config.Config{PluginCatalogURL: "https://example.com/plugins.yaml"})
+	a := testApp(t, config.Config{})
 	seedAda(t, a, "x")
 	a.PluginSource = &serverPlugins{releasedPlugins{fields: map[string]string{"v1.0.0": "", "v2.0.0": ""}}}
-	a.FetchCatalog = func(context.Context, string) ([]byte, error) {
-		return []byte(strings.Replace(catalogYAML, "    repo:", "    server: true\n    repo:", 1)), nil
-	}
 	admin := &auth.Context{UserID: adaID, IsAdmin: true}
 	body := func(tag string) string {
 		return `{"repository": "github.com/acme/grants", "tag": "` + tag + `", "commit": "` + commitOf(tag) + `"}`
@@ -288,19 +285,13 @@ func TestTheDesktopAppRefusesPluginsThatNeedAServer(t *testing.T) {
 		}
 		return out
 	}
-	var catalog pluginCatalog
-	callAs(t, a, admin, "GET", "/api/admin/plugin-catalog", "", &catalog)
-	if len(preview("v2.0.0").NoDesktop) != 0 || len(catalog.Plugins) == 0 || catalog.Plugins[0].NoDesktop {
-		t.Errorf("on a server: %+v", catalog)
+	if got := preview("v2.0.0").NoDesktop; len(got) != 0 {
+		t.Errorf("on a server: %v", got)
 	}
 
 	a.Config.Desktop = true
 	if got := preview("v2.0.0").NoDesktop; len(got) != 1 || got[0] != plugins.NeedsSignIn {
 		t.Errorf("needs %v", got)
-	}
-	callAs(t, a, admin, "GET", "/api/admin/plugin-catalog", "", &catalog)
-	if !catalog.Plugins[0].NoDesktop {
-		t.Errorf("listed as %+v", catalog.Plugins[0])
 	}
 	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/install", body("v2.0.0"), nil); w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "desktop") {
 		t.Errorf("installed: %d %s", w.Code, w.Body)
@@ -310,7 +301,6 @@ func TestTheDesktopAppRefusesPluginsThatNeedAServer(t *testing.T) {
 		t.Fatalf("install = %d %s", w.Code, w.Body)
 	}
 	var updates []pluginUpdate
-	a.Config.PluginCatalogURL = ""
 	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/check-updates", "{}", &updates); w.Code != http.StatusOK || len(updates) != 1 ||
 		!strings.Contains(updates[0].Problem, "desktop") {
 		t.Errorf("updates = %d %+v", w.Code, updates)

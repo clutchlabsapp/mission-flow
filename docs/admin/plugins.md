@@ -91,7 +91,8 @@ nothing on the internet can reach it. Most plugins don't mind. These parts do:
 | Runs on a schedule | Only while MissionFlow is open. A job missed while it was closed runs once when you open it |
 | Objects, screens, checks before saving, email, files, and web requests | Works as on a server |
 
-A plugin that needs something marked **Not supported** can't be installed. After
+MissionFlow works this out from what the plugin asks for, so its makers don't mark
+it. One that asks for something **Not supported** can't be installed. After
 **Check what it adds**, you see **Not supported on desktop** where the
 **Install** button would be, and why. An update that newly needs one can't be
 installed either, and the release you have keeps working.
