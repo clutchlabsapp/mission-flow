@@ -71,6 +71,7 @@ docker compose run --rm mission-flow migrate   # apply migrations without starti
 docker compose run --rm mission-flow generate-key  # print a new ENCRYPTION_KEY
 docker compose run --rm mission-flow rekey     # re-encrypt with a new ENCRYPTION_KEY
 docker compose run --rm mission-flow reset-mfa --email someone@example.org  # turn off someone's two-step sign-in
+docker compose run --rm mission-flow reset-password --email someone@example.org  # give someone a new password, shown once
 docker compose run --rm mission-flow --help    # every command the binary has
 ```
 

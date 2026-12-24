@@ -171,6 +171,51 @@ docker compose run --rm mission-flow reset-mfa --email someone@example.org
 
 It signs them out and writes the reset to the [audit log](audit-log.html).
 
+### Forgotten passwords
+
+People can reset a forgotten password themselves. **Forgot your password?** on
+the sign-in page emails them a code, good for 30 minutes, and a link that does
+the same. Afterwards they're signed out everywhere, and get an email saying the
+password changed. Their two-step sign-in stays on.
+
+It needs three things: the server's `ENCRYPTION_KEY`, an
+[email account](email.html) that can send, and email delivery that isn't set to
+`log`. [**Setup › Overview**](overview.html#forgotten-passwords) says which are
+missing. Until they're all there, the sign-in page says to ask an administrator.
+
+The page never says whether an email has an account, so nobody can use it to
+find out who does. If someone says their code didn't arrive, look for
+**Password reset refused** in the [audit log](audit-log.html). It gives the
+reason:
+
+| Reason | What to do |
+| --- | --- |
+| No active account | Check the spelling, and that the user is **Active** |
+| Admin permissions without two-step sign-in | See below |
+| Too many codes in the last hour | Wait. Each account gets 5 an hour |
+
+**People with admin permissions may need two-step sign-in to get a code.**
+Whoever can change the email accounts could send everyone's codes to
+themselves. So while anyone outside the Admin profile holds the **Email** type,
+people with admin permissions get a code only if their two-step sign-in is on.
+Otherwise an administrator sets their password for them. The desktop app doesn't
+have this rule.
+
+API tokens keep working after a reset, so integrations don't break. If someone
+else may have had the password, review that person's
+[tokens](../integrations/api-tokens.html) too.
+
+If no administrator can sign in, someone with access to the server can set a new
+password from the command line:
+
+```bash
+docker compose run --rm mission-flow reset-password --email someone@example.org
+```
+
+It shows the new password once, signs them out everywhere, and writes the reset
+to the audit log. For the desktop app, see
+[If you forget your password](../install/desktop.html#if-you-forget-your-password).
+
 ### Users for integrations
 
 An [API token](../integrations/api-tokens.html) acts as a user and inherits that

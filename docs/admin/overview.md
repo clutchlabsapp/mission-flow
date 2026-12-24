@@ -31,6 +31,18 @@ The buttons at the top start the things administrators make most:
 - **Database size:** the whole database, and how much of it is files.
 - **Plugins:** plugins installed, and how many are switched on.
 
+## Forgotten passwords
+
+Whether people can [reset a forgotten password](users-and-profiles.html#forgotten-passwords)
+by email. If they can't yet, it lists what to set up.
+
+On a server it also shows the address that links in those emails open.
+MissionFlow saves it the first time an administrator signs in at a real address,
+not `localhost`, and never changes it by itself. If you open MissionFlow at
+another address, the overview asks whether to switch. Select **Use this address**
+only if MissionFlow has moved for everyone. Otherwise the links could open
+somewhere other people can't reach.
+
 ## Roll-ups
 
 This card appears only while there's something to show. It lists

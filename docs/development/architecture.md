@@ -113,6 +113,19 @@ step is stored per user, and an update that checks it stops a code
 working twice, even when two requests arrive at once. API tokens never meet any of
 this, because a token is already a secret.
 
+Password resets (`app/password_routes.go`, `store/password_resets.go`) are made
+in two halves. The request only queues an email with no code in it. The worker's
+`Fill` hook (`App.FillEmail`) makes the code and link as each try is sent, and
+stores only their HMACs, so the send log and the database never hold either.
+The page always gives the same answer: the account is looked up in the background after
+the reply, and a refused code takes at least `resetRefusalTime`. The link's
+secret comes after the `#`, which browsers don't send, so no server log has it,
+and only finishing a reset uses it up, because mail scanners open links.
+`store.SetPassword` is the only way a password changes, and it closes any open
+reset. The links' address is saved from an administrator's own sign-in, never
+from the request for a reset, where a faked `Host` header could point a real
+email at someone else's site.
+
 Administrators are the people on the built-in Admin profile (`profiles.builtin
 = 'admin'`). `users.is_admin` is kept, because the middleware and every
 `auth.Context` read it, but the store writes it only from the profile, so the
@@ -494,7 +507,8 @@ state for the authorization-code flow is random and held in memory for 15
 minutes, tied to the admin who started it. `EMAIL_DELIVERY=log` swaps in
 `LogSender`.
 
-The worker's `OnSent` hook runs after a message is marked sent; `serve` sets
+The worker's `Fill` hook finishes a message just before it is sent, for what the
+log must not hold. Its `OnSent` hook runs after a message is marked sent; `serve` sets
 it to `App.LogEmailInteraction`, which creates an `interaction` record on the
 person: the record it was sent from, or else the first person whose
 unencrypted email field matches the recipient, ignoring case. Fields are
