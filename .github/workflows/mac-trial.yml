@@ -1,0 +1,71 @@
+# Only to try the Mac signing once; removed in the next commit. Uploads nothing.
+name: Mac signing trial
+on:
+  push:
+    branches: [claude/adoring-cannon-fu7ige]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Build the web app and docs
+        run: |
+          (cd web && npm ci)
+          make build-web build-docs
+      - name: Get the signing certificate ready
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          identity="$(.github/scripts/mac-certificate.sh)"
+          echo "MAC_SIGN_AS=$identity" >> "$GITHUB_ENV"
+      - name: Plugins under Apple's stricter rules, with the exception and without
+        run: |
+          cd server/internal/pluginrun
+          go test -c -o /tmp/plugins .
+          e=../../cmd/desktop/build/mac/entitlements.plist
+          codesign --force --sign "$MAC_SIGN_AS" --options runtime /tmp/plugins
+          /tmp/plugins -test.run 'TestBeforeSaveRunsThePluginsCheck' 2>&1 | tail -5 || true
+          echo "--- with the exception"
+          codesign --force --sign "$MAC_SIGN_AS" --options runtime --entitlements "$e" /tmp/plugins
+          /tmp/plugins -test.run 'TestBeforeSaveRunsThePluginsCheck|TestAWebhookChangesRecordsOnce' -test.v 2>&1 | tail -15
+          exit "${PIPESTATUS[0]}"
+      - name: Build, sign and have Apple check the app
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: server/cmd/desktop/build/mac/bundle.sh 2026.12.24-trial dist
+      - name: Check it as a person's Mac would
+        run: |
+          ls -la dist
+          python3 - <<'P'
+          import zipfile, glob
+          names = zipfile.ZipFile(glob.glob('dist/*.zip')[0]).namelist()
+          print(*names, sep='\n')
+          assert not [n for n in names if '/._' in n or '__MACOSX' in n]
+          P
+          mkdir /tmp/out && unzip -q dist/*.zip -d /tmp/out
+          app=/tmp/out/MissionFlow.app
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements - "$app"
+          xcrun stapler validate "$app"
+          xcrun stapler validate dist/*.dmg
+          spctl --assess --type execute --verbose=2 "$app"
+          spctl --assess --type open --context context:primary-signature --verbose=2 dist/*.dmg
+          "$app/Contents/MacOS/MissionFlow" > /tmp/app.log 2>&1 & pid=$!
+          sleep 15
+          tail -20 /tmp/app.log
+          kill -0 "$pid" && echo "the app is still running" && kill "$pid"
