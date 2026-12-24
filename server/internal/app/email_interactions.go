@@ -35,6 +35,10 @@ func (a *App) LogEmailInteraction(ctx context.Context, m email.Message) {
 }
 
 func (a *App) logEmailInteraction(ctx context.Context, m email.Message) error {
+	// About someone's own account, not the organization's work with them.
+	if m.Kind != "" {
+		return nil
+	}
 	owner, err := a.emailOwner(ctx, m)
 	if err != nil {
 		return err

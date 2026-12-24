@@ -27,6 +27,16 @@ interface Overview {
     pending: { object: string; field: string; done: number; since: string }[]
     problems: { object: string; field: string; recordId: string; name: string; message: string; at: string }[]
   }
+  passwordReset: {
+    /** What stops passwords being reset by email; empty when it works. */
+    missing: ('key' | 'delivery' | 'account')[]
+    desktop: boolean
+    /** Where the links in emails go, and where this administrator is now
+     *  when that is somewhere else. */
+    siteAddress: string
+    currentAddress?: string
+    adminsNeedMfa: boolean
+  }
 }
 
 const data = ref<Overview | null>(null)
@@ -39,6 +49,24 @@ onMounted(async () => {
     error.value = (e as Error).message
   }
 })
+
+const resetNeeds = { key: 'adminOverview.resetNeedsKey', delivery: 'adminOverview.resetNeedsDelivery', account: 'adminOverview.resetNeedsAccount' }
+const switching = ref(false)
+const switchError = ref('')
+
+async function switchAddress() {
+  const reset = data.value!.passwordReset
+  switching.value = true
+  switchError.value = ''
+  try {
+    reset.siteAddress = (await api.put<{ siteAddress: string }>('/admin/site-address', { address: reset.currentAddress })).siteAddress
+    reset.currentAddress = undefined
+  } catch (e) {
+    switchError.value = (e as Error).message
+  } finally {
+    switching.value = false
+  }
+}
 
 const shown = 7
 const number = (n: number) => n.toLocaleString()
@@ -122,6 +150,29 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
         <span class="muted">{{ data.counts.plugins ? t('adminOverview.running', { activePlugins: number(data.counts.activePlugins) }) : t('adminOverview.noneInstalled') }}</span>
       </component>
     </div>
+
+    <section class="card"><div class="card-body">
+      <h2 class="overview-heading">{{ t('adminOverview.forgottenPasswords') }}</h2>
+      <template v-if="data.passwordReset.missing.length">
+        <p>{{ t('adminOverview.resetOff') }}</p>
+        <ul class="mb-0">
+          <li v-for="one in data.passwordReset.missing" :key="one">{{ t(resetNeeds[one]) }}</li>
+        </ul>
+      </template>
+      <p v-else class="mb-0">{{ t('adminOverview.resetOn') }}</p>
+      <p v-if="data.passwordReset.adminsNeedMfa" class="muted mt-2 mb-0">{{ t('adminOverview.resetAdminsNeedMfa') }}</p>
+      <template v-if="!data.passwordReset.desktop">
+        <p class="muted mt-2 mb-0">
+          <T v-if="data.passwordReset.siteAddress" k="adminOverview.linksOpen"><template #address><strong>{{ data.passwordReset.siteAddress }}</strong></template></T>
+          <template v-else>{{ t('adminOverview.noSiteAddress') }}</template>
+        </p>
+        <div v-if="data.passwordReset.currentAddress" class="alert alert-warning mt-2 mb-0">
+          <p><T k="adminOverview.addressDiffers"><template #address><strong>{{ data.passwordReset.currentAddress }}</strong></template></T></p>
+          <div v-if="switchError" class="error" role="alert">{{ switchError }}</div>
+          <button class="btn btn-sm btn-outline-secondary" :disabled="switching" @click="switchAddress">{{ t('adminOverview.useThisAddress') }}</button>
+        </div>
+      </template>
+    </div></section>
 
     <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">
       <h2 class="overview-heading">

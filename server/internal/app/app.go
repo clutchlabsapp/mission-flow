@@ -42,6 +42,15 @@ type App struct {
 	// MFALimiter caps two-step sign-in codes, and passwords typed again to
 	// change it, per user: a 6-digit code is guessable without a cap.
 	MFALimiter *ratelimit.Limiter
+	// ResetAddressLimiter caps password resets asked for and tried per
+	// client address, and ResetEmailLimiter those asked for, and
+	// ResetCodeLimiter codes tried, per email.
+	ResetAddressLimiter *ratelimit.Limiter
+	ResetEmailLimiter   *ratelimit.Limiter
+	ResetCodeLimiter    *ratelimit.Limiter
+	// Later runs work after a request is answered, so how long the answer
+	// took says nothing about the work.
+	Later func(work func())
 	// SearchLimiter caps app-wide searches per user.
 	SearchLimiter *ratelimit.Limiter
 	// EndpointLimiter caps calls to plugins' endpoints, per token or, on a
@@ -104,6 +113,10 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		SignInAddressLimiter: &ratelimit.Limiter{Limit: SignInAddressLimit, Window: SignInWindow},
 		SignInEmailLimiter:   &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
 		MFALimiter:           &ratelimit.Limiter{Limit: MFALimit, Window: SignInWindow},
+		ResetAddressLimiter:  &ratelimit.Limiter{Limit: SignInAddressLimit, Window: SignInWindow},
+		ResetEmailLimiter:    &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
+		ResetCodeLimiter:     &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
+		Later:                func(work func()) { go work() },
 		SearchLimiter:        &ratelimit.Limiter{Limit: SearchLimit, Window: SearchWindow},
 		EndpointLimiter:      &ratelimit.Limiter{Limit: EndpointLimit, Window: EndpointWindow},
 		HelpDocs:             help.Docs(),

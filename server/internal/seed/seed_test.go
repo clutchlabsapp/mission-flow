@@ -111,7 +111,7 @@ func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
 	old, _ := bcrypt.GenerateFromPassword([]byte("changeme123"), bcrypt.MinCost)
 	boss := users[0]
 	boss.PasswordHash = string(old)
-	if err := store.UpdateUser(ctx, d, &boss); err != nil {
+	if err := store.SetPassword(ctx, d, boss.ID, boss.PasswordHash); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.CreateSession(ctx, d, "token", boss.ID, time.Now().Add(time.Hour)); err != nil {

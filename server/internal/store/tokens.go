@@ -107,3 +107,11 @@ func timeArg(d *db.DB, t *time.Time) any {
 	}
 	return d.Time(*t)
 }
+
+// WorkingTokens is how many of a user's tokens can be used now.
+func WorkingTokens(ctx context.Context, d *db.DB, userID string, now time.Time) (int, error) {
+	var n int
+	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM api_tokens WHERE user_id = $1 AND is_active = $2
+		AND (expires_at IS NULL OR expires_at > $3)`, d.ID(userID), true, d.Time(now)).Scan(&n)
+	return n, err
+}

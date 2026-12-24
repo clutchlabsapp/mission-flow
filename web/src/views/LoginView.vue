@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import { login, signedIn, verifyCode } from '../session'
 import { branding, logoUrl } from '../theme'
@@ -16,6 +17,13 @@ const busy = ref(false)
 const challenge = ref<MfaChallenge | null>(null)
 const route = useRoute()
 const router = useRouter()
+
+/** Whether a forgotten password can be reset by email here; null until the
+ *  server says. */
+const byEmail = ref<boolean | null>(null)
+onMounted(async () => {
+  byEmail.value = (await api.get<{ byEmail: boolean }>('/auth/password-reset').catch(() => null))?.byEmail ?? null
+})
 
 function goOn() {
   router.push((route.query.redirect as string) || '/')
@@ -102,6 +110,11 @@ function startOver() {
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
         {{ busy ? t('login.signingIn') : t('common.signIn') }}
       </button>
+      <router-link v-if="byEmail" class="btn btn-link w-100" to="/reset-password">{{ t('login.forgot') }}</router-link>
+      <details v-else-if="byEmail === false" class="muted mt-3">
+        <summary>{{ t('login.forgot') }}</summary>
+        {{ t('common.askForAPassword') }}
+      </details>
     </form>
   </div>
 </template>

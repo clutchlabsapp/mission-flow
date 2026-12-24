@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets}
 }
 
 func timestamps() []Column {
@@ -857,4 +857,33 @@ var translations = Migration{Name: "0022_translations", Prepare: func(ctx contex
 // installed before this, until the next check for updates reads its release.
 var pluginShipped = Migration{Name: "0023_plugin_shipped", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("plugins", Column{Name: "shipped", Type: JSON}, tx.DB.Flavor))
+}}
+
+// passwordResets holds each request to reset a password by email. The code
+// and the link's secret are kept only as signatures made with the server's
+// key, and are missing until the email that carries them is sent. A request
+// that is used or cancelled is closed rather than deleted, because how many
+// one account made in the last hour is limited.
+//
+// An email's kind marks one MissionFlow sends about someone's own account.
+var passwordResets = Migration{Name: "0024_password_resets", Prepare: func(ctx context.Context, tx *Tx) error {
+	err := tx.Create(ctx, Table{Name: "password_resets", Columns: []Column{
+		IDColumn,
+		{Name: "user_id", Type: UUID, Required: true, References: "users", OnDelete: "CASCADE"},
+		{Name: "message_id", Type: UUID, Required: true},
+		{Name: "code_hash", Type: Text},
+		{Name: "link_hash", Type: Text},
+		{Name: "wrong_tries", Type: Int, Required: true, Default: "0"},
+		{Name: "expires_at", Type: DateTime},
+		{Name: "closed_at", Type: DateTime},
+		{Name: "created_at", Type: DateTime, Required: true},
+	}})
+	if err != nil {
+		return err
+	}
+	return tx.Exec(ctx,
+		"CREATE INDEX password_resets_user_idx ON password_resets (user_id, created_at)",
+		"CREATE INDEX password_resets_message_idx ON password_resets (message_id)",
+		"CREATE INDEX password_resets_link_idx ON password_resets (link_hash)",
+		AddColumnSQL("email_messages", Column{Name: "kind", Type: Text}, tx.DB.Flavor))
 }}

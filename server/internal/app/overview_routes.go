@@ -40,6 +40,8 @@ type overviewOut struct {
 	// Rollups is the roll-ups being worked out for every record, and the
 	// records whose rules refused a new value.
 	Rollups records.RollupState `json:"rollups"`
+	// PasswordReset is whether people can reset a forgotten password.
+	PasswordReset resetStatus `json:"passwordReset"`
 }
 
 func (a *App) overview(r *http.Request) (any, error) {
@@ -88,6 +90,9 @@ func (a *App) overview(r *http.Request) (any, error) {
 	}
 	out.Changes = changes.Entries
 	if out.Rollups, err = records.ReadRollupState(ctx, a.DB); err != nil {
+		return nil, err
+	}
+	if out.PasswordReset, err = a.resetStatus(r); err != nil {
 		return nil, err
 	}
 	return out, nil

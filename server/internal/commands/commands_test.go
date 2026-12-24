@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -22,7 +23,7 @@ var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 func command(t *testing.T, name string, args ...string) error {
 	t.Helper()
-	return run(context.Background(), name, args, func(string) string { return "" }, quiet)
+	return run(context.Background(), name, args, os.Getenv, quiet)
 }
 
 func prepared(t *testing.T) *serve.Prepared {

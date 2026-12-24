@@ -27,7 +27,7 @@ const folder = ref('')
 async function createAccount() {
   error.value = ''
   if (password.value !== again.value) {
-    error.value = t('welcome.mismatch')
+    error.value = t('common.passwordMismatch')
     return
   }
   busy.value = true
@@ -92,10 +92,10 @@ async function chooseFolder() {
           id="welcome-password" v-model="password" type="password" class="form-control"
           autocomplete="new-password" required aria-describedby="welcome-password-help"
         />
-        <div id="welcome-password-help" class="muted">{{ t('welcome.passwordWhy') }}</div>
+        <div id="welcome-password-help" class="muted">{{ t('common.passwordWhy') }}</div>
       </div>
       <div class="field">
-        <label for="welcome-again">{{ t('welcome.passwordAgain') }}</label>
+        <label for="welcome-again">{{ t('common.passwordAgain') }}</label>
         <input id="welcome-again" v-model="again" type="password" class="form-control" autocomplete="new-password" required />
       </div>
       <button class="btn btn-primary w-100" :disabled="busy">{{ busy ? t('welcome.busy') : t('welcome.create') }}</button>

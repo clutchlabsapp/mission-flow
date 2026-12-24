@@ -62,6 +62,7 @@ var adminRoutes = map[string][]meta.AdminType{
 	"POST /api/admin/tokens":               {us},
 	"PATCH /api/admin/tokens/{id}":         {us},
 	"DELETE /api/admin/tokens/{id}":        {us},
+	"PUT /api/admin/site-address":          {},
 
 	"GET /api/admin/plugins":                                  {pl, ov},
 	"GET /api/admin/plugin-catalog":                           {pl},
@@ -109,6 +110,7 @@ var adminRoutes = map[string][]meta.AdminType{
 	"DELETE /api/admin/email/accounts/{id}":                   {em},
 	"POST /api/admin/email/accounts/{id}/test":                {em},
 	"POST /api/admin/email/accounts/{id}/sign-in":             {em},
+	"PUT /api/admin/email/password-sender":                    {em},
 	"GET /api/admin/email/messages":                           {em, ov},
 	"POST /api/admin/email/messages/{id}/retry":               {em},
 	"GET /api/admin/forms":                                    {fo, lo},
