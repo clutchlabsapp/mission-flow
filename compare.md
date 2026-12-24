@@ -33,12 +33,12 @@ MissionFlow next to three other CRMs (customer relationship management systems):
 | **Add your own fields and record types** | Both, from the browser | Both | Fields on any plan. New record types on Enterprise plans only | Both, from the browser or in code |
 | **Forms anyone can fill in** | Yes, on their own page or on your website | Through add-ons | Yes | Through another service, such as Typeform |
 | **Taking payments and donations online** | Yes, on a form, through your PayPal or Square account. One-time payments only | Through add-ons | Yes, on a form, through Stripe or HubSpot's own payments | Through another service, such as Stripe |
-| **Newsletters and bulk email** | No | Through a paid add-on | Yes | Yes, up to a daily limit. Not during the cloud's free trial |
-| **Built-in automation** | No. Connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Yes. On Twenty's cloud, each plan covers a set amount each month, and more costs extra |
+| **Newsletters and bulk email** | Through plugins | Through a paid add-on | Yes | Yes, up to a daily limit. Not during the cloud's free trial |
+| **Built-in automation** | Through plugins or connect Windmill, n8n, Power Automate, Zapier, or a script | Yes | Yes, on Professional and Enterprise plans | Yes. On Twenty's cloud, each plan covers a set amount each month, and more costs extra |
 | **API for other systems** | Yes, with a feed of every change | Yes | Yes | Yes |
-| **On a phone** | Every screen works in the phone's browser | Mobile app | Mobile app | Works in the phone's browser |
+| **On a phone** | Works in the phone's browser | Mobile app | Mobile app | Works in the phone's browser |
 | **What you need to set it up** | Docker on a server, or the desktop installer | Often a Salesforce consultant | An account. There's nothing to install | Docker on a server, or an account on Twenty's cloud |
 
-If you need bulk email or built-in automation, the other three have them and MissionFlow doesn't, though an automation platform can fill the second gap. If you need monthly gifts that repeat by themselves, MissionFlow doesn't take those.
+If you need bulk email or built-in automation, the other three have them included and MissionFlow doesn't, though plugins can add those features.
 
 We checked this table in December 2026. Prices and plans change, so check each company's own site before you decide.
