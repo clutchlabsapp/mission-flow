@@ -13,6 +13,10 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+Nothing yet.
+
+## v2026.12.24-rc10 (pre-release)
+
 - Fixed: the link to download the desktop app, on its help page, opens the
   releases page. The old link found nothing, because every version so far is a
   pre-release.
