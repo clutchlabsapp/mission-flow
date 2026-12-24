@@ -158,6 +158,19 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 .doc-sections ul a[aria-current] { border-left: 2px solid var(--brand); margin-left: -1px; }
 .doc-menu { display: none; }
 
+/* Long docs pages: the list of headings, and the link up from each one */
+.toc { border: 1px solid var(--line); border-radius: 8px; background: var(--shade); padding: 14px 18px; margin: 0 0 24px; font-size: 15px; line-height: 1.5; }
+.toc p { font-weight: 700; color: var(--heading); margin: 0 0 8px; }
+.toc ul { list-style: none; margin: 0; padding: 0; }
+.toc > ul { columns: 2; column-gap: 32px; }
+.toc > ul > li { margin: 0 0 6px; }
+.toc a { display: block; padding: 2px 0; break-inside: avoid; }
+.toc ul ul { padding-left: 14px; border-left: 1px solid var(--line); }
+.toc ul ul li { margin: 0; }
+.heading { position: relative; }
+.heading h2, .heading h3, .heading h4 { padding-right: 64px; }
+.to-top { position: absolute; right: 0; bottom: 2px; font-size: 14px; color: var(--muted); }
+
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted); font-size: 14px; }
 .site-footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
@@ -165,6 +178,9 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 
 /* Tablets and phones */
 @media (max-width: 900px) {
+  /* The top bar wraps onto more lines here, and must not cover a heading
+     that a link jumps to. */
+  html { scroll-padding-top: 108px; }
   /* minmax(0, 1fr), not 1fr: a long line of code must not widen the column
      past the screen. */
   .hero, .panel, .theme .wrap, .install, .doc-grid { grid-template-columns: minmax(0, 1fr); }
@@ -188,6 +204,7 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
   .doc-menu .doc-sections { margin-top: 12px; }
 }
 @media (max-width: 640px) {
+  html { scroll-padding-top: 156px; }
   .wrap { padding-left: 18px; padding-right: 18px; }
   .site-nav .wrap { gap: 10px 16px; padding-top: 10px; padding-bottom: 10px; }
   .site-nav .links { order: 5; width: 100%; gap: 18px; }

@@ -19,6 +19,51 @@ body_class: doc
   {% endfor %}
 </ul>
 {% endcapture %}
+{%- comment -%}
+  A page of 1,000 words or more gets a list of its headings under its title,
+  and a link back to the top on each heading. Both are made here from the
+  HTML, so nothing has to be added to the markdown, which is copied from main.
+{%- endcomment -%}
+{%- assign body = content -%}
+{%- assign words = content | strip_html | number_of_words -%}
+{%- if words >= 1000 -%}
+  {%- comment -%} The list has two levels: ## and ###, or only ### on a page with no ##. {%- endcomment -%}
+  {%- assign top_level = '3' -%}
+  {%- if content contains '<h2' -%}{%- assign top_level = '2' -%}{%- endif -%}
+  {%- assign parts = content | split: '<h' -%}
+  {%- assign body = parts[0] -%}
+  {%- assign toc = '' -%}
+  {%- assign sub_open = false -%}
+  {%- for part in parts offset: 1 -%}
+    {%- assign level = part | slice: 0 -%}
+    {%- assign opening = part | split: '>' | first | append: '>' -%}
+    {%- if opening contains 'id="' and level == '2' or level == '3' or level == '4' -%}
+      {%- assign close = '</h' | append: level | append: '>' -%}
+      {%- assign heading = part | split: close | first -%}
+      {%- assign rest = part | remove_first: heading | remove_first: close -%}
+      {%- capture body %}{{ body }}<div class="heading"><h{{ heading }}{{ close }}<a class="to-top" href="#content" aria-label="Back to top">↑ Top</a></div>{{ rest }}{% endcapture -%}
+      {%- assign id = opening | split: 'id="' | last | split: '"' | first -%}
+      {%- capture link %}<a href="#{{ id }}">{{ heading | remove_first: opening | strip_html | strip }}</a>{% endcapture -%}
+      {%- if level == top_level -%}
+        {%- if sub_open -%}{%- assign toc = toc | append: '</ul>' -%}{%- assign sub_open = false -%}{%- endif -%}
+        {%- if toc != '' -%}{%- assign toc = toc | append: '</li>' -%}{%- endif -%}
+        {%- assign toc = toc | append: '<li>' | append: link -%}
+      {%- elsif level == '3' -%}
+        {%- unless sub_open -%}{%- assign toc = toc | append: '<ul>' -%}{%- assign sub_open = true -%}{%- endunless -%}
+        {%- assign toc = toc | append: '<li>' | append: link | append: '</li>' -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- assign body = body | append: '<h' | append: part -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if sub_open -%}{%- assign toc = toc | append: '</ul>' -%}{%- endif -%}
+  {%- capture toc %}</h1>
+<nav class="toc" aria-labelledby="toc-title">
+<p id="toc-title">On this page</p>
+<ul>{{ toc }}</li></ul>
+</nav>{% endcapture -%}
+  {%- assign body = body | replace_first: '</h1>', toc -%}
+{%- endif %}
 <div class="wrap doc-grid">
   <details class="doc-menu">
     <summary>Documentation pages</summary>
@@ -28,7 +73,7 @@ body_class: doc
     {{ nav }}
   </aside>
   <article class="prose doc-body">
-    {{ content }}
+    {{ body }}
     <p class="edit"><a href="{{ site.repo_url }}/blob/main/{{ page.source }}">Edit this page on GitHub</a></p>
   </article>
 </div>
