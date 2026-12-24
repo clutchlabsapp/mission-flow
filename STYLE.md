@@ -101,6 +101,8 @@ From [Choose your words carefully](https://github.com/GSA/plainlanguage.gov/tree
 | Summarize by | Group by | A view buckets rows with Summarize by. "Group by" would clash with Group. |
 | Object, field, record | entity, attribute, row | These are the words the app shows. |
 | Setup › Branding | the branding settings | Give the path the reader will click. |
+| click (a button) | press, hit, select | A button does something as soon as you click it: "Click **Save**." |
+| select, deselect (a choice) | tick, untick, click | Checkboxes, lists and other choices are things you select: "Select **Encrypted**." |
 | administrator, admin | power user, super user | |
 | anyone with the link, people outside your organization | the public | In the app, a "Public read" object is one every signed-in user can see. Calling outside people "the public" mixes the two up. |
 

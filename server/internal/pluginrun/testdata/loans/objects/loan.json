@@ -1,0 +1,19 @@
+{
+  "apiName": "loans__loan",
+  "label": "Loan",
+  "labelPlural": "Loans",
+  "nameField": "name",
+  "fields": [
+    { "apiName": "name", "label": "Name", "type": "text", "required": true },
+    { "apiName": "item", "label": "Item", "type": "reference", "referenceTo": "loans__item" },
+    { "apiName": "deposit", "label": "Deposit", "type": "currency" },
+    {
+      "apiName": "status", "label": "Status", "type": "picklist",
+      "picklistValues": [
+        { "value": "reserved", "label": "Reserved", "active": true },
+        { "value": "out", "label": "Out", "active": true }
+      ]
+    },
+    { "apiName": "dueDate", "label": "Due date", "type": "date" }
+  ]
+}

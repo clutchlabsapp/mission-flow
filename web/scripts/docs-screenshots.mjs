@@ -877,6 +877,27 @@ shot('payments', async () => {
   await save('form-payment', payment)
 })
 
+shot('plugin-delete', async () => {
+  const page = await open({ height: 1100, scale: 2 })
+  // No repository to read here: the server's answer about one is made up.
+  const object = (apiName, label) => ({ apiName, label, selected: false })
+  const release = { repository: 'https://github.com/example-nonprofit/duplicates', tag: 'v1.0.0', commit: '3f9c2ab71d5e8046a1b2c3d4e5f60718293a4b5c' }
+  await page.route('**/api/admin/plugins/releases', (route) => route.fulfill({ json: { repository: release.repository, releases: [release.tag] } }))
+  await page.route('**/api/admin/plugins/preview', (route) => route.fulfill({ json: {
+    ...release, reinstall: false, update: false, changes: [], problems: [], objects: [], sources: {},
+    limits: { publicAddressesOnly: true, downloadMB: 20, webResponseMB: 5 },
+    manifest: { name: 'Duplicates', version: '1.0.0', description: 'Finds people who are in twice, and merges them.', author: 'Example Nonprofit Tech',
+      permissions: ['records.read:membership', 'records.delete'], logic: { entry: 'logic/index.ts' }, screens: [{ id: 'review', title: 'Duplicates' }] },
+    deletable: [object('group', 'Group'), object('initiative', 'Initiative'), object('membership', 'Membership'), object('person', 'Person'), object('transaction', 'Transaction')],
+  } }))
+  await visit(page, '/admin/plugins')
+  await page.getByLabel('Repository address').fill(release.repository)
+  await page.getByRole('button', { name: 'Find releases' }).click()
+  await page.getByRole('button', { name: 'Check what it adds' }).click()
+  await page.getByRole('checkbox', { name: /^Person/ }).check()
+  await save('plugin-delete', page.locator('.preview'))
+})
+
 shot('plugin-catalog', async () => {
   // The real list, so this one needs the internet.
   const page = await open({ height: 900, scale: 2 })

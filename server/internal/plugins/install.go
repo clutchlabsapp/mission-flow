@@ -75,6 +75,11 @@ type Plan struct {
 	// stops it until someone deals with them.
 	Changes  []Change
 	Problems []Problem
+	// AsksToDelete is a release that newly asks to delete records, so the
+	// administrator selects the objects it may; DeleteIn are the ones they
+	// did.
+	AsksToDelete bool
+	DeleteIn     []string
 	// dropped are the objects the release no longer has.
 	dropped []string
 }
@@ -141,6 +146,7 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 	if err != nil {
 		return plan, err
 	}
+	plan.AsksToDelete = m.AsksToDelete() && (previous == nil || !previous.IsActive || !previous.Manifest.AsksToDelete())
 	if previous != nil {
 		if previous.IsActive {
 			if previous.RepositoryURL != release.URL || !Newer(release.Tag, previous.Tag) {
@@ -264,10 +270,11 @@ func (i Installer) Install(ctx context.Context, plan Plan, installedBy *string) 
 		if plan.Update || plan.Reinstall {
 			// Checked again now nothing else can change: a record or a
 			// custom field may be new since the plan was shown.
-			enabled := plan.Enabled
+			enabled, deleteIn := plan.Enabled, plan.DeleteIn
 			if plan, err = i.Plan(ctx, plan.Release); err != nil {
 				return err
 			}
+			plan.DeleteIn = deleteIn
 			if !plan.Update {
 				plan.Enabled = enabled
 			}
@@ -329,6 +336,17 @@ func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) 
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14)`,
 			i.DB.ID(p.ID), p.PluginID, p.Name, p.Version, p.RepositoryURL, p.Tag, p.Commit, string(manifest), string(names),
 			true, p.Enabled, i.DB.OptionalID(installedBy), i.DB.Time(now), asShipped)
+	}
+	if err != nil {
+		return p, err
+	}
+	// An update that could delete before keeps the objects selected then.
+	if plan.AsksToDelete {
+		err = i.saveDeletable(ctx, r.Manifest, plan.DeleteIn)
+	} else if len(plan.DeleteIn) > 0 {
+		err = api.BadRequest("%s doesn't newly ask to delete records, so no objects can be selected for it here", p.Name)
+	} else if !r.Manifest.AsksToDelete() {
+		err = i.clearDeletable(ctx, p.PluginID)
 	}
 	if err != nil {
 		return p, err
@@ -425,6 +443,10 @@ func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Ins
 	// Its endpoints go back to off, so installing it again opens none.
 	if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND SUBSTR(key, 1, $2) = $3`,
 		pluginID, len(EndpointKeys), EndpointKeys); err != nil {
+		return *p, 0, err
+	}
+	// Nor may it delete anything until someone selects the objects again.
+	if err := i.clearDeletable(ctx, pluginID); err != nil {
 		return *p, 0, err
 	}
 	if !erase {

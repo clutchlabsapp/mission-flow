@@ -308,7 +308,7 @@ var (
 	namePattern    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,39}$`)
 	versionPattern = regexp.MustCompile(`^v?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 	// A permission is an action, and for most a target: records.read:person.
-	permissionPattern = regexp.MustCompile(`^(records\.(read|write)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
+	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
 )
 
 // reservedIDs would read as MissionFlow's own.
@@ -351,7 +351,14 @@ func (m Manifest) Check() error {
 		if !permissionPattern.MatchString(p) {
 			return api.BadRequest("Unknown permission '%s'", p)
 		}
-		if action, _, _ := strings.Cut(p, ":"); action != "email.send" && !strings.Contains(p, ":") {
+		action, _, named := strings.Cut(p, ":")
+		if action == DeletePermission {
+			if named {
+				return api.BadRequest("The permission records.delete names no object: the administrator selects them. Ask for records.delete alone")
+			}
+			continue
+		}
+		if action != "email.send" && !named {
 			return api.BadRequest("The permission '%s' needs what it is for, such as %s:person or http:api.example.com", p, action)
 		}
 	}

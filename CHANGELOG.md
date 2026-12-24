@@ -19,6 +19,9 @@ you upgrade.
   shows what would change, and updates it with one button, keeping its records,
   keys and settings. If something is in the way, such as a field of yours with
   the same name, it says so and offers to rename or delete it.
+- Plugins can ask to delete records. A red box warns you before you install one,
+  and you select which objects it may delete in. You can change them at any time
+  under Setup › Plugins. Deleted records go to the recycle bin.
 - The fields, rules and object names that come with a plugin are locked, so
   nobody can break its screens by changing them. You can still add your own.
 - Changed: removing a field now deletes its values from every record, after a

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "desk",
+  "name": "Front Desk",
+  "version": "1.0.0",
+  "permissions": ["records.read:initiative", "records.read:person", "records.write:task"],
+  "setup": {},
+  "logic": { "entry": "logic/index.ts" },
+  "endpoints": [
+    { "id": "upcoming", "title": "Upcoming events", "access": "public" },
+    { "id": "read", "title": "Find people", "methods": ["POST"] },
+    { "id": "write", "title": "Find people and add tasks", "methods": ["POST"], "write": true }
+  ]
+}

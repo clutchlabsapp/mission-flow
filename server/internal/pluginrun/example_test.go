@@ -4,10 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"io/fs"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,45 +18,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 )
 
-// examplePlugin is the sample plugin in examples/plugins/grants, read from
-// disk as Fetch would read it from its repository.
-const examplePlugin = "../../../examples/plugins/grants"
-
-func readExample(t *testing.T) plugins.Release {
-	t.Helper()
-	files := map[string][]byte{}
-	err := filepath.WalkDir(examplePlugin, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return err
-		}
-		data, err := os.ReadFile(path)
-		rel, _ := filepath.Rel(examplePlugin, path)
-		files[filepath.ToSlash(rel)] = data
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	manifest, err := plugins.ParseManifest(files[plugins.ManifestFile])
-	if err != nil {
-		t.Fatal(err)
-	}
-	sources := map[string][]byte{}
-	code := map[string]string{}
-	for name, data := range files {
-		if strings.HasPrefix(name, "logic/") {
-			sources[name], code[name] = data, string(data)
-		}
-	}
-	bundle, err := plugins.Bundle(sources, manifest.Logic.Entry)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return plugins.Release{URL: "https://example.com/grants", Tag: "v" + manifest.Version, Commit: strings.Repeat("e", 40),
-		Manifest: manifest, Files: files, Code: plugins.Code{Logic: bundle, Sources: code}}
-}
-
-func TestTheExamplePluginWorks(t *testing.T) {
+// The plugin in testdata/loans is read from its files, as an install reads one
+// from its repository, and then used.
+func TestAPluginWorksFromItsFiles(t *testing.T) {
 	ctx := context.Background()
 	d := dbtest.Empty(t)
 	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
@@ -71,7 +33,11 @@ func TestTheExamplePluginWorks(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	admin := objects.Admin{DB: d, Cipher: &cipher.Cipher{}, Log: log}
 	installer := plugins.Installer{DB: d, Objects: admin}
-	plan, err := installer.Plan(ctx, readExample(t))
+	release, err := plugins.ReadRelease(os.DirFS("testdata/loans"), "https://example.com/loans")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := installer.Plan(ctx, release)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,60 +55,60 @@ func TestTheExamplePluginWorks(t *testing.T) {
 		}
 		return found.Schema
 	}
-	funders, grants := schema("grants__funder"), schema("grants__grant")
+	items, loans := schema("loans__item"), schema("loans__loan")
 
-	// Objects and logic: an awarded grant gets a deadline; a bad amount is refused.
-	arts, err := service.Create(ctx, funders, meta.Data{"name": "Arts Council"}, nil)
+	// Objects and logic: a loan that goes out gets a due date; a bad deposit is refused.
+	tent, err := service.Create(ctx, items, meta.Data{"name": "Tent"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Create(ctx, funders, meta.Data{"name": "City Fund"}, nil); err != nil {
-		t.Fatal(err)
+	out, err := service.Create(ctx, loans, meta.Data{"name": "Camp", "item": tent.ID, "deposit": 50.0, "status": "out"}, nil)
+	if err != nil || out.Data["dueDate"] == nil {
+		t.Fatalf("out = %v, %v", out.Data, err)
 	}
-	awarded, err := service.Create(ctx, grants, meta.Data{"name": "Murals", "funder": arts.ID, "amount": 5000.0, "status": "awarded"}, nil)
-	if err != nil || awarded.Data["deadline"] == nil {
-		t.Fatalf("awarded = %v, %v", awarded.Data, err)
+	if _, err := service.Create(ctx, loans, meta.Data{"name": "Bad", "deposit": -1.0}, nil); err == nil {
+		t.Fatal("a negative deposit was saved")
 	}
-	if _, err := service.Create(ctx, grants, meta.Data{"name": "Bad", "amount": -1.0}, nil); err == nil {
-		t.Fatal("a negative amount was saved")
-	}
-	if _, err := service.Create(ctx, grants, meta.Data{"name": "Pending", "status": "applied"}, nil); err != nil {
+	if _, err := service.Create(ctx, loans, meta.Data{"name": "Fair", "status": "reserved"}, nil); err != nil {
 		t.Fatal(err)
 	}
 
-	// The screen: drawn, then narrowed to a funder in the background.
+	// The screen: drawn, then narrowed to a status in the background.
 	links, err := runner.ScreenLinks(ctx, viewer)
-	if err != nil || len(links) != 1 || links[0].Title != "Grants by funder" {
+	if err != nil || len(links) != 1 || links[0].Title != "Loans by status" {
 		t.Fatalf("links = %+v, %v", links, err)
 	}
-	first, err := runner.Screen(ctx, viewer, "grants", "overview", ScreenRequest{})
+	first, err := runner.Screen(ctx, viewer, "loans", "overview", ScreenRequest{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stats := find(first.View, "stats"); stats == nil || stats.Items[0].Value != 2.0 || stats.Items[1].Value != "$5,000" {
+	if stats := find(first.View, "stats"); stats == nil || stats.Items[0].Value != 2.0 || stats.Items[1].Value != "$50" {
 		t.Fatalf("first draw = %s", mustJSON(first.View))
 	}
-	narrowed, err := runner.Screen(ctx, viewer, "grants", "overview", ScreenRequest{State: first.State, Token: first.Token,
-		Event: &ScreenEvent{Handler: "pickStatus", Name: "status", Value: "applied"}})
+	narrowed, err := runner.Screen(ctx, viewer, "loans", "overview", ScreenRequest{State: first.State, Token: first.Token,
+		Event: &ScreenEvent{Handler: "pickStatus", Name: "status", Value: "out"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	table := find(narrowed.View, "table")
-	if table == nil || len(table.Rows) != 1 || table.Rows[0]["name"] != "Pending" || find(narrowed.View, "button") == nil {
+	if table == nil || len(table.Rows) != 1 || table.Rows[0]["name"] != "Camp" || table.Rows[0]["item"] != "Tent" || find(narrowed.View, "button") == nil {
 		t.Fatalf("narrowed = %s", mustJSON(narrowed.View))
 	}
 
 	// A state changed in the browser is refused.
-	forged := strings.Replace(narrowed.State, "applied", "awarded", 1)
-	if _, err := runner.Screen(ctx, viewer, "grants", "overview", ScreenRequest{State: forged, Token: narrowed.Token}); err == nil {
+	forged := strings.Replace(narrowed.State, "out", "reserved", 1)
+	if forged == narrowed.State {
+		t.Fatalf("nothing to forge in %s", narrowed.State)
+	}
+	if _, err := runner.Screen(ctx, viewer, "loans", "overview", ScreenRequest{State: forged, Token: narrowed.Token}); err == nil {
 		t.Fatal("a changed state was accepted")
 	}
-	// Someone who may not read grants sees none, though the plugin may.
+	// Someone who may not read loans sees none, though the plugin may.
 	reader := &auth.Context{UserID: adminID, Name: "Reader", Permissions: meta.PermissionSet{
-		Objects: map[string]meta.ObjectPermission{"grants__funder": {Read: true, ViewAll: true}}}}
-	limited, err := runner.Screen(ctx, reader, "grants", "overview", ScreenRequest{})
+		Objects: map[string]meta.ObjectPermission{"loans__item": {Read: true, ViewAll: true}}}}
+	limited, err := runner.Screen(ctx, reader, "loans", "overview", ScreenRequest{})
 	if err == nil {
-		t.Fatalf("a viewer without grants drew %s", mustJSON(limited.View))
+		t.Fatalf("a viewer without loans drew %s", mustJSON(limited.View))
 	}
 }
 

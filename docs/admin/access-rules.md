@@ -38,7 +38,7 @@ group takes it out of any group it was inside. The people stay.
 ## Access rules
 
 You add rules at the bottom of an object's page in **Setup › Object Manager**,
-then press **Save object**.
+then click **Save object**.
 
 ![The access rules on a private Matches object: active matches are shared with the Program specialists group, read only](../images/access-rules.png)
 

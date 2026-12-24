@@ -353,9 +353,9 @@ func (noReleases) Releases(context.Context, string, string) ([]string, error) { 
 
 func TestAnEndpointsBodyCutOffIsRefused(t *testing.T) {
 	a, admin := endpointApp(t)
-	installSample(t, a, "mcp")
-	answers(t, a, admin, 200, `PUT /api/admin/plugins/mcp/endpoints/read {"on":true,"access":"token","write":false}`)
-	r := httptest.NewRequest("POST", "/api/plugins/mcp/read", broken{})
+	installDesk(t, a)
+	answers(t, a, admin, 200, `PUT /api/admin/plugins/desk/endpoints/read {"on":true,"access":"token","write":false}`)
+	r := httptest.NewRequest("POST", "/api/plugins/desk/read", broken{})
 	r.Header.Set("Authorization", tokenFor(t, a, adaID))
 	w := httptest.NewRecorder()
 	a.Handler().ServeHTTP(w, r)

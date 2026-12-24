@@ -176,7 +176,7 @@ function useObjectFields() {
         </div>
         <FieldChecklist
           :options="options" :model-value="field.lookup?.expose ?? []" :id-prefix="`${idPrefix}-expose`" :label="t('lookupEditor.formulasCanRead')"
-          none="None ticked"
+          none="None selected"
           @update:model-value="setPicked('expose', $event)"
         />
       </div>

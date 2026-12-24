@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "loans",
+  "name": "Equipment Loans",
+  "version": "1.0.0",
+  "setup": { "objects": ["objects/item.json", "objects/loan.json"] },
+  "logic": { "entry": "logic/index.ts", "beforeSave": ["loans__loan"] },
+  "screens": [{ "id": "overview", "title": "Loans by status", "audience": "everyone" }]
+}

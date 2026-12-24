@@ -21,7 +21,7 @@ The time zone at the top of the page is used across MissionFlow:
   counts from midnight in this zone.
 
 A new install uses UTC (Greenwich time). Pick your organization's zone, such
-as America/Chicago, and press **Save time zone**. Daily and weekly jobs move
+as America/Chicago, and click **Save time zone**. Daily and weekly jobs move
 to the new zone straight away. If your browser is set to a different zone, the
 page offers it.
 
@@ -47,7 +47,7 @@ each one. An hourly schedule runs every hour. A daily one runs at 02:00.
 | Button | What it does |
 | --- | --- |
 | **Run now** | Runs the job once, straight away, even if it's paused |
-| **Pause** | Stops the job running on its schedule until you press **Resume** |
+| **Pause** | Stops the job running on its schedule until you click **Resume** |
 | **Schedule** | Changes when the job runs: every so many seconds, minutes or hours, daily at a time, or weekly on a day at a time. Jobs can't run more often than every 5 seconds |
 | **Use its own schedule** | Under **Schedule** once you've changed it: goes back to the job's own schedule |
 

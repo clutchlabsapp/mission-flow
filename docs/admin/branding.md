@@ -81,7 +81,7 @@ one.
 ## Previewing your changes
 
 The branding screen applies your changes as you make them, so you're looking at
-the real thing rather than a sample. Nothing is saved until you press **Save**.
+the real thing rather than a sample. Nothing is saved until you click **Save**.
 **Revert**, or leaving the page, puts back what was saved. Use the sun or moon
 in the top bar while editing to check the other theme before saving.
 

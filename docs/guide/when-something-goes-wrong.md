@@ -11,7 +11,7 @@ and it highlights the field the message is about.
 
 | Message | What it means |
 | --- | --- |
-| *Add an email or phone number, or mark this person Do Not Contact* | People need at least one way to be reached. Tick Do Not Contact if that's on purpose |
+| *Add an email or phone number, or mark this person Do Not Contact* | People need at least one way to be reached. Select Do Not Contact if that's on purpose |
 | *Amount must be greater than zero* | Transactions can't be zero or negative. For money going out, use Direction: Outgoing |
 | *Link this transaction to a person or a group* | Every transaction needs a person or group on the other side. Starting from their record fills this in |
 | *End date cannot be before the start date* | Check the two dates |

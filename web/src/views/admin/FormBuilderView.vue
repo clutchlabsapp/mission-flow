@@ -106,7 +106,7 @@ const questionTypes: { value: FieldType; label: string }[] = [
   { value: 'number', label: t('fieldType.number') },
   { value: 'currency', label: t('formBuilder.amountOfMoney') },
   { value: 'percent', label: t('fieldType.percent') },
-  { value: 'checkbox', label: t('formBuilder.tickBox') },
+  { value: 'checkbox', label: t('fieldType.checkbox') },
   { value: 'date', label: t('fieldType.date') },
   { value: 'datetime', label: t('fieldType.datetime') },
   { value: 'picklist', label: t('formBuilder.pickOne') },

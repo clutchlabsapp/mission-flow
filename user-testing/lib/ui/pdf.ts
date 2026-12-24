@@ -38,7 +38,7 @@ export function entryPdf(page: Page): Promise<Pdf> {
 /** Ticks each row, then downloads them as one PDF. */
 export async function tickedPdf(page: Page, rows: Locator[]): Promise<Pdf> {
   for (const row of rows) await row.locator('td.tick input').check()
-  await expect(page.getByText(new RegExp(`^\\s*${rows.length} (entry|entries) ticked`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`^\\s*${rows.length} (entry|entries) selected`))).toBeVisible()
   return saved(page, () => page.getByRole('button', { name: 'Download as one PDF' }).click())
 }
 

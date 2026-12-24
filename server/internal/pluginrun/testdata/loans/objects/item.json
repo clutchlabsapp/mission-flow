@@ -1,0 +1,7 @@
+{
+  "apiName": "loans__item",
+  "label": "Item",
+  "labelPlural": "Items",
+  "nameField": "name",
+  "fields": [{ "apiName": "name", "label": "Name", "type": "text", "required": true }]
+}

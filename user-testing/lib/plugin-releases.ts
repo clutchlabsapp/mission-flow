@@ -3,7 +3,10 @@
 // so a scenario can publish a new release itself.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT } from './server.ts'
+import { HERE } from './server.ts'
+
+/** The small plugin the plugin tests install. */
+export const TEST_PLUGIN = join(HERE, 'plugins/grant-tracking')
 
 export interface ReleasedField { apiName: string; label: string; type: string }
 
@@ -13,11 +16,10 @@ export class PluginReleases {
     mkdirSync(folder, { recursive: true })
   }
 
-  /** Publishes the grants sample from examples/plugins, with extra fields
-   *  on its grants. */
+  /** Publishes the test plugin, with extra fields on its grants. */
   publish(tag: string, fields: ReleasedField[]) {
     const release = join(this.folder, tag)
-    cpSync(join(ROOT, 'examples/plugins/grants'), release, { recursive: true })
+    cpSync(TEST_PLUGIN, release, { recursive: true })
     const change = (file: string, work: (content: any) => void) => {
       const content = JSON.parse(readFileSync(join(release, file), 'utf8'))
       work(content)

@@ -16,7 +16,7 @@ volunteers see only their own list.
 1. Click **New home page** and give it a name.
 2. Pick a layout. This sets how many columns the page has and how wide each
    one is.
-3. Under **Who sees it**, tick the profiles that get this page. You can also
+3. Under **Who sees it**, select the profiles that get this page. You can also
    make it the default.
 4. Under **Columns**, click **Add to this column** and choose what goes there.
    Use the arrows to move things up, down, or into the next column.
@@ -60,7 +60,7 @@ item's own name.
 
 ## Who sees which page
 
-Each profile gets at most one home page. Ticking a profile that already has a
+Each profile gets at most one home page. Selecting a profile that already has a
 page moves it to this one, and the builder says so next to the profile's name.
 
 The **default** page is for everyone whose profile has no page of its own.

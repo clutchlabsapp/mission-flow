@@ -8,7 +8,7 @@ import { addAccessRule } from './objects.ts'
 /** The form builder's words for each kind of answer. */
 const KINDS: Record<QuestionSpec['type'], string> = {
   text: 'Short answer', textarea: 'Paragraph', email: 'Email', phone: 'Phone', url: 'Web address',
-  number: 'Number', currency: 'Amount of money', percent: 'Percent', checkbox: 'Tick box',
+  number: 'Number', currency: 'Amount of money', percent: 'Percent', checkbox: 'Checkbox',
   date: 'Date', datetime: 'Date and time', picklist: 'Pick one', multipicklist: 'Pick several',
   repeat: 'Repeating rows', formula: 'Calculated', reference: 'Record lookup', autoNumber: 'Short answer',
 }

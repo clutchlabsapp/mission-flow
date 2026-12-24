@@ -139,6 +139,9 @@ type Loaded struct {
 	// Enabled is turned on. A plugin that is off only checks keys for its
 	// connections.
 	Enabled bool
+	// Deletable are the objects, not its own, an administrator lets it
+	// delete records in.
+	Deletable []string
 }
 
 // loadQuery reads the installed plugins that have code, on or off.
@@ -186,7 +189,11 @@ func (i Installer) ActiveCode(ctx context.Context) ([]*Loaded, error) {
 // without the plugins that turn out to have no code to run.
 func (i Installer) loadCode(ctx context.Context, rest string, args ...any) ([]*Loaded, error) {
 	all, err := db.List(ctx, i.DB.Read, scanLoaded, loadQuery+rest, append([]any{true}, args...)...)
-	return slices.DeleteFunc(all, func(loaded *Loaded) bool { return loaded == nil }), err
+	if err != nil {
+		return nil, err
+	}
+	all = slices.DeleteFunc(all, func(loaded *Loaded) bool { return loaded == nil })
+	return all, i.withDeletable(ctx, all)
 }
 
 // Sources are the files an installed plugin's code was built from.
