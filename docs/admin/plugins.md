@@ -26,11 +26,11 @@ when installing it. None of it runs in anyone's browser.
 
 There are three sample plugins, each in its own repository.
 [`grants`](https://github.com/clutchlabsapp/mf-plugins-grants) has objects,
-logic, and a screen, and is the best place to start writing one. Two more have
-endpoints: [`events`](https://github.com/clutchlabsapp/mf-plugins-events)
+logic, and a screen, and is the best place to start writing one. The other two
+have endpoints: [`events`](https://github.com/clutchlabsapp/mf-plugins-events)
 lists upcoming events for your website, and
 [`mcp`](https://github.com/clutchlabsapp/mf-plugins-mcp) gives AI assistants
-tools. The folder `examples/plugins` in MissionFlow's own repository links to
+tools. In MissionFlow's own repository, the folder `examples/plugins` links to
 all three, and `git submodule update --init` fills in their folders.
 
 **Setup › Plugins** installs, [updates](#updating-a-plugin) and removes them,
@@ -54,7 +54,7 @@ Built-in plugins can be turned off, but not removed.
 have looked at. Click **Check what it adds** on one to see everything it
 would add and do. Then click **Install**, as in step 5 below.
 
-![Browse plugins, listing two plugins with a button to check what each adds](../images/plugin-catalog.png)
+![Browse plugins, listing three plugins with a button to check what each adds](../images/plugin-catalog.png)
 
 The list names one release of each plugin and its exact commit. If the
 release's code has changed since it was listed, MissionFlow refuses it. A
