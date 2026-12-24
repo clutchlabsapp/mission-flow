@@ -35,8 +35,9 @@ Everything else, such as objects, views, dashboards and email, works the same.
 
 ## Installing
 
-Download the installer for your computer from the
-[latest release](https://github.com/clutchlabsapp/mission-flow/releases/latest).
+Download the installer for your computer from the newest release on the
+[releases page](https://github.com/clutchlabsapp/mission-flow/releases), under
+**Assets**.
 
 The installers aren't signed by Microsoft or Apple yet, so each system warns
 you the first time. The steps below get past the warning.
