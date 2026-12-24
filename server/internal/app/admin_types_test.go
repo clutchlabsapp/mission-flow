@@ -131,6 +131,7 @@ var adminRoutes = map[string][]meta.AdminType{
 	"GET /api/admin/time-zone":                                {op},
 	"PUT /api/admin/time-zone":                                {op},
 	"GET /api/admin/overview":                                 {op},
+	"GET /api/admin/support-details":                          {op},
 	"PUT /api/admin/branding":                                 {lo},
 	"POST /api/admin/branding/logo":                           {lo},
 	"DELETE /api/admin/branding/logo":                         {lo},

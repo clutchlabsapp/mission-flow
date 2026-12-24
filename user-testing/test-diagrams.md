@@ -2278,7 +2278,7 @@ T_2[("When I create a new profile #quot;Setup helper#quot; that opens nothing")]
 T_3[("And I create a new user, #quot;Noor Haddad#quot;, with the profile #quot;Setup helper#quot;")]:::setup
 subgraph T_4["↻ for every admin permission type"]
 direction LR
-T_4_0(["Then every admin permission type opens only its own pages for the helper:<br>Type: Pages<br>Look and navigation: /admin/home-pages, /admin/sidebars, /admin/branding, /admin/languages, /admin/translations<br>Profiles: /admin/users, /admin/profiles<br>Plugins and payments: /admin/plugins<br>Operations: /admin, /admin/jobs<br>Data model: /admin/objects, /admin/import, /admin/recycle-bin<br>Email: /admin/email<br>Forms: /admin/forms<br>Users and access: /admin/users, /admin/groups, /admin/tokens<br>Oversight: /admin/email, /admin/plugins, /admin/audit"]):::chk
+T_4_0(["Then every admin permission type opens only its own pages for the helper:<br>Type: Pages<br>Look and navigation: /admin/home-pages, /admin/sidebars, /admin/branding, /admin/languages, /admin/translations<br>Profiles: /admin/users, /admin/profiles<br>Plugins and payments: /admin/plugins<br>Operations: /admin, /admin/jobs, /admin/support<br>Data model: /admin/objects, /admin/import, /admin/recycle-bin<br>Email: /admin/email<br>Forms: /admin/forms<br>Users and access: /admin/users, /admin/groups, /admin/tokens<br>Oversight: /admin/email, /admin/plugins, /admin/audit"]):::chk
 T_4_0 -->|"next"| T_4_0
 end
 T_turn0(("↴")):::turn

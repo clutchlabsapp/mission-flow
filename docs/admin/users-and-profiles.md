@@ -57,7 +57,7 @@ To let someone run part of Setup without making them an administrator, select
 | Data model | High | Objects, fields, page layouts, access rules on objects, importing, and the recycle bin |
 | Email | High | The accounts email is sent from, and the send log |
 | Forms | Medium | Forms, their confirmations and payments, and who sees their entries |
-| Operations | Medium | The Setup overview, scheduled jobs, the time zone, and the desktop app's backups and updates |
+| Operations | Medium | The Setup overview, scheduled jobs, the time zone, support details, and the desktop app's backups and updates |
 | Look and navigation | Low | Home pages, sidebars, and branding |
 | Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
 

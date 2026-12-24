@@ -35,6 +35,8 @@ you upgrade.
 - The desktop app says **Not supported on desktop** instead of offering to install
   a plugin that needs sign-in with another service, or webhooks. It no longer
   shows a webhook address for PayPal and Square, which never worked there.
+- **Setup › Support details** sums up your MissionFlow in a block you can copy when
+  you ask for help. It leaves out names, addresses, passwords and keys.
 - Plugins can run every minute, and can tell which record an email reply belongs
   to.
 - Setup › Scheduled jobs has one simpler, more flexible schedule: every so many

@@ -1726,6 +1726,7 @@ export const words: Words = {
   'nav.admin.profiles': '配置文件',
   'nav.admin.recycleBin': '回收站',
   'nav.admin.sidebars': '侧边栏',
+  'nav.admin.support': '支持详情',
   'nav.admin.tokens': 'API 令牌',
   'nav.admin.translations': '翻译',
   'nav.admin.update': '更新',
@@ -2393,4 +2394,7 @@ export const words: Words = {
   'signInError.theProvider': '对方服务',
   'signInError.tooMany': '登录尝试次数过多。请等待几分钟后重试。',
   'signInError.twoStep': '此服务器上的两步登录无法使用。请联系管理员。',
+  'support.couldNotCopy': '浏览器无法复制。请选中文本后自行复制。',
+  'support.pasteThisWhen': '寻求帮助时粘贴此内容，方便他人了解您的运行环境',
+  'support.whatIsLeftOut': '其中不含姓名、电子邮件地址、网址、密码、密钥或记录中的任何内容，但会列出您的插件。公开发布前请先阅读。',
 }

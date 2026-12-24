@@ -57,6 +57,7 @@ func (a *App) router() *api.Router {
 	a.tokenRoutes(router)
 	a.auditRoutes(router)
 	a.overviewRoutes(router)
+	a.supportRoutes(router)
 	a.brandingRoutes(router)
 	a.languageRoutes(router)
 	a.importRoutes(router)

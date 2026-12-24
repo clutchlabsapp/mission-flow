@@ -14,7 +14,7 @@ Feature: The admin shares out Setup, one part at a time
       | Look and navigation  | /admin/home-pages, /admin/sidebars, /admin/branding, /admin/languages, /admin/translations |
       | Profiles             | /admin/users, /admin/profiles                                                                 |
       | Plugins and payments | /admin/plugins                                                                                |
-      | Operations           | /admin, /admin/jobs                                                                           |
+      | Operations           | /admin, /admin/jobs, /admin/support                                                           |
       | Data model           | /admin/objects, /admin/import, /admin/recycle-bin                                             |
       | Email                | /admin/email                                                                                  |
       | Forms                | /admin/forms                                                                                  |

@@ -86,7 +86,7 @@ nothing on the internet can reach it. Most plugins don't mind. These parts do:
 | --- | --- |
 | Lets people [sign in with another service](#signing-in-through-a-plugin) | **Not supported.** The service has no web address to send people back to |
 | [Receives webhooks](#receiving-webhooks) from other services | **Not supported.** Services can't call this computer |
-| Takes [payments](payments.md) | Works. There's no webhook address, so MissionFlow asks the service about each payment instead |
+| Takes [payments](payments.md) | Works for someone signed in at that computer, since [forms aren't public there](payments.md#on-the-desktop-app). There's no webhook address, so MissionFlow asks the service about each payment instead |
 | Answers calls at [endpoints](#turning-on-a-plugins-endpoints) | Only for programs on the same computer, while MissionFlow is open |
 | Runs on a schedule | Only while MissionFlow is open. A job missed while it was closed runs once when you open it |
 | Objects, screens, checks before saving, email, files, and web requests | Works as on a server |

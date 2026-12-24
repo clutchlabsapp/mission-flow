@@ -1743,6 +1743,7 @@ export const words: Words = {
   'nav.admin.profiles': 'Perfiles',
   'nav.admin.recycleBin': 'Papelera de reciclaje',
   'nav.admin.sidebars': 'Barras laterales',
+  'nav.admin.support': 'Datos para soporte',
   'nav.admin.tokens': 'Tokens de API',
   'nav.admin.translations': 'Traducciones',
   'nav.admin.update': 'Actualización',
@@ -2428,4 +2429,7 @@ export const words: Words = {
   'signInError.theProvider': 'el otro servicio',
   'signInError.tooMany': 'Demasiados intentos de inicio de sesión. Espera unos minutos e inténtalo de nuevo.',
   'signInError.twoStep': 'El inicio de sesión en dos pasos no funciona en este servidor. Pregunta a un administrador.',
+  'support.couldNotCopy': 'El navegador no ha podido copiarlo. Selecciona el texto y cópialo tú.',
+  'support.pasteThisWhen': 'Pega esto cuando pidas ayuda, para que se vea qué estás usando',
+  'support.whatIsLeftOut': 'No incluye nombres, direcciones de correo, direcciones web, contraseñas, claves ni nada de tus registros. Sí incluye la lista de tus complementos. Léelo antes de publicarlo.',
 }

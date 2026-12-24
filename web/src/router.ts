@@ -60,6 +60,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/forms/:id', name: 'admin-form', component: () => import('./views/admin/FormBuilderView.vue') },
   { path: '/admin/import', name: 'admin-import', component: () => import('./views/admin/ImportView.vue') },
   { path: '/admin/recycle-bin', name: 'admin-recycle-bin', component: () => import('./views/admin/RecycleBinView.vue') },
+  { path: '/admin/support', name: 'admin-support', component: () => import('./views/admin/SupportView.vue') },
   { path: '/admin/computer', name: 'admin-computer', component: () => import('./views/admin/ComputerView.vue') },
   { path: '/admin/audit', name: 'admin-audit', component: () => import('./views/admin/AuditLogView.vue') },
 ]

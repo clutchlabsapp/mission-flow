@@ -1743,6 +1743,7 @@ export const words: Words = {
   'nav.admin.profiles': 'Profils',
   'nav.admin.recycleBin': 'Corbeille',
   'nav.admin.sidebars': 'Barres latérales',
+  'nav.admin.support': 'Informations pour l’assistance',
   'nav.admin.tokens': 'Jetons d’API',
   'nav.admin.translations': 'Traductions',
   'nav.admin.update': 'Mise à jour',
@@ -2428,4 +2429,7 @@ export const words: Words = {
   'signInError.theProvider': 'l’autre service',
   'signInError.tooMany': 'Trop de tentatives de connexion. Attendez quelques minutes et réessayez.',
   'signInError.twoStep': 'La connexion en deux étapes ne fonctionne pas sur ce serveur. Demandez à un administrateur.',
+  'support.couldNotCopy': 'Votre navigateur n’a pas pu le copier. Sélectionnez le texte et copiez-le vous-même.',
+  'support.pasteThisWhen': 'Collez ceci quand vous demandez de l’aide, pour montrer ce que vous utilisez',
+  'support.whatIsLeftOut': 'Les noms, adresses e-mail, adresses web, mots de passe, clés et le contenu de vos fiches n’y figurent pas. Vos extensions y sont listées. Relisez-le avant de le publier.',
 }

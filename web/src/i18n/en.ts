@@ -1264,6 +1264,7 @@ export const english: Words = {
   'nav.admin.profiles': 'Profiles',
   'nav.admin.recycleBin': 'Recycle Bin',
   'nav.admin.sidebars': 'Sidebars',
+  'nav.admin.support': 'Support details',
   'nav.admin.tokens': 'API Tokens',
   'nav.admin.translations': 'Translations',
   'nav.admin.update': 'Update',
@@ -1949,4 +1950,7 @@ export const english: Words = {
   'signInError.theProvider': 'the other service',
   'signInError.tooMany': 'Too many sign-in attempts. Wait a few minutes and try again.',
   'signInError.twoStep': 'Two-step sign-in isn’t working on this server. Ask an administrator.',
+  'support.couldNotCopy': 'Your browser wouldn’t copy it. Select the text and copy it yourself.',
+  'support.pasteThisWhen': 'Paste this when you ask for help, so people can see what you’re running',
+  'support.whatIsLeftOut': 'It leaves out names, email addresses, web addresses, passwords, keys, and anything in your records. It does list your plugins. Read it before you post it in public.',
 }
