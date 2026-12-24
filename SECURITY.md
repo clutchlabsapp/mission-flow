@@ -18,7 +18,7 @@ A fix isn't backported to an older build: you get it by upgrading.
 
 Testing against an older build costs you time and ours, because the code has
 moved on. If the bug only reproduces on a version you're running, say so and we
-still want it — we just need to know which one.
+still want it. We just need to know which one.
 
 ## Reporting a vulnerability
 
@@ -69,7 +69,7 @@ someone reach outside the app. Concretely:
   not a quota. Say which one you got past.
 
 A missing feature, a confusing message, or a slow screen is an issue, not a
-vulnerability. So is a weak default in a setup you chose yourself — but tell us
+vulnerability. So is a weak default in a setup you chose yourself. But tell us
 anyway if the docs led you there, because that's a docs bug we can fix.
 
 ### Keep real records out of your report
@@ -114,12 +114,12 @@ add it below with the version it was fixed in.
 
 | Advisory | What it let someone do | Fixed in |
 | --- | --- | --- |
-| — | — | — |
+| None yet | | |
 
 ## Writing to us in English
 
 Reports in English are quickest for us to triage. A report in Spanish, French,
-or Chinese is fine — we'll translate it.
+or Chinese is fine. We'll translate it.
 
 Note that the app's own words in those three languages were written by machine
 and haven't been read by a fluent speaker yet. A wrong or odd word there is a

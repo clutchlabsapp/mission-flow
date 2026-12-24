@@ -7,8 +7,8 @@ into the project, so it helps everyone else too.
 Start by reading [the README](README.md) for what the app does, and
 [the docs](docs/README.md) for how it's used. For a question rather than a
 change, open an issue or read
-[Going to production](docs/install/production.md) first — most support
-questions are answered there.
+[Going to production](docs/install/production.md) first. Most support questions
+are answered there.
 
 ## What counts as a contribution
 
@@ -32,6 +32,7 @@ containers and Postgres. See [Prerequisites](docs/install/prerequisites.md).
 git clone https://github.com/<you>/mission-flow.git
 cd mission-flow
 git submodule update --init   # two sample plugins the tests use
+(cd web && npm ci)            # the web app's packages; make doesn't install them
 make serve-all               # builds the web app, serves everything on :8080
 ```
 
@@ -67,9 +68,9 @@ in plain words, and that's usually the fix.
 
 ## Writing anything people read
 
-Every page you write — docs, help text, screen text, release notes — follows
-[STYLE.md](STYLE.md). It's the project's own writing guide, and it says to
-follow it even when its sources disagree.
+Everything you write for people to read, including docs, help text, screen text,
+and release notes, follows [STYLE.md](STYLE.md). It's the project's own writing
+guide, and it says to follow it even when its sources disagree.
 
 The parts people hit most:
 
@@ -125,13 +126,13 @@ Your contribution is licensed under the AGPL, the same as everything else here.
 You don't sign anything, and there's no contributor agreement to agree to.
 
 One consequence worth knowing: the AGPL means anyone running a changed copy of
-MissionFlow as a service owes its source to their users. That's deliberate —
-see the [License](README.md#license) section in the README. If the AGPL doesn't
+MissionFlow as a service owes its source to their users. That's deliberate.
+See the [License](README.md#license) section in the README. If the AGPL doesn't
 suit your situation, ask us; other arrangements are possible, and we'd rather
 hear from you than lose your work.
 
-Copyright stays with Clutch Labs. We don't ask you to assign copyright away,
-because the AGPL already covers sharing the source.
+You keep the copyright to what you write. We don't ask you to assign it to
+Clutch Labs, because the AGPL already lets us share your work with everyone else.
 
 ## What happens to your pull request
 
