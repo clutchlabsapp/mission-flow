@@ -4,3 +4,6 @@
 [submodule "examples/plugins/events"]
 	path = examples/plugins/events
 	url = https://github.com/clutchlabsapp/mf-plugins-events
+[submodule "examples/plugins/grants"]
+	path = examples/plugins/grants
+	url = https://github.com/clutchlabsapp/mf-plugins-grants
