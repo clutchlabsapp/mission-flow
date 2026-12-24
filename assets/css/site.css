@@ -138,6 +138,11 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 .prose table { border-collapse: collapse; width: 100%; margin: 0 0 20px; font-size: 15px; display: block; overflow-x: auto; }
 .prose th, .prose td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .prose th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+/* A table's columns make room for whole code words, rather than splitting them.
+   On a phone only the first column does, so that long paths in the others
+   don't make the table much wider than the screen. */
+.prose td:first-child code { overflow-wrap: break-word; }
+@media (min-width: 641px) { .prose td code { overflow-wrap: break-word; } }
 .prose thead th:empty { padding: 0; }
 .prose blockquote { margin: 0 0 16px; padding: 4px 18px; border-left: 3px solid var(--brand); color: var(--muted); }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0; }
