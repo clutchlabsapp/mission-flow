@@ -38,6 +38,7 @@ saving it is all it takes.
 | [Forms](forms.html) | Pages anyone can fill in, on their own or on your site, and the entries they collect |
 | [Email](email.html) | Accounts to send from, setting up each provider, getting mail delivered, and the send log |
 | [Scheduled jobs](scheduled-jobs.html) | Background work such as sending email, when it runs, and the organization's time zone |
+| [Support details](support-details.html) | A summary of your MissionFlow to paste when you ask for help |
 | [Taking payments](payments.html) | Asking people to pay on a form, through a payment plugin, and refunds |
 | [Plugins](plugins.html) | Installing objects others publish in git repositories, removing them, and writing your own |
 | [Importing records](importing.html) | Loading a CSV into an object: mapping, matching, and checking first |

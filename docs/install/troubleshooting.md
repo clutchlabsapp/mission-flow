@@ -8,7 +8,9 @@ source: "docs/install/troubleshooting.md"
 
 # Troubleshooting
 
-Failures people actually hit, and what fixes each one.
+Failures people actually hit, and what fixes each one. If yours isn't here and
+you ask someone for help, send them your
+[support details](../admin/support-details.html).
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |

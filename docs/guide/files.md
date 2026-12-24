@@ -19,7 +19,8 @@ photo on a person, or a grant report on an initiative. They live in the
 Click **Choose Files**, or drag files onto the box. You can add several at
 once.
 
-Each file can be up to **10 MB** (megabytes). MissionFlow refuses anything
+Each file can be up to **10 MB** (megabytes), unless your administrator has
+[set another size](../admin/overview.html#files). MissionFlow refuses anything
 larger before sending it, with a message naming the file.
 
 You need permission to edit the record to add or remove files. Anyone who can

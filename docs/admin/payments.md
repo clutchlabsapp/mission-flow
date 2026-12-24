@@ -100,7 +100,17 @@ and the plugin's code never sees them.
 
 If the service can call a webhook, the connection shows its **Webhook
 address**. Paste it into the service's dashboard so payments update straight
-away.
+away. The [desktop app](plugins.html#plugins-on-the-desktop-app) shows no address,
+because services can't call it. Payments there update when MissionFlow next asks,
+while the app is open.
+
+## On the desktop app
+
+PayPal and Square both work, but only at the computer MissionFlow is on, because
+[forms aren't public there](../install/desktop.html). It suits taking a payment in
+person: someone signed in opens the form and sends it, and the payer finishes on
+PayPal's or Square's page in the same window. For people to pay from their own
+phone or computer, run MissionFlow on a [server](../install/containers.html).
 
 ## Payments on entries
 

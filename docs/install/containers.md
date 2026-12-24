@@ -143,7 +143,10 @@ Whichever proxy you use, it must:
 - pass the original `Host` header on, so links in emails point at your address;
 - set `X-Forwarded-Proto` and `X-Forwarded-For`, so the app knows the browser is
   on HTTPS and records the real client address;
-- accept request bodies of at least 11 MB, so 10 MB file uploads get through.
+- accept request bodies a little bigger than the
+  [largest file you allow](../admin/overview.html#files): 11 MB for the usual 10 MB,
+  or 26 MB for the most, 25 MB. If a plugin receives files through a webhook,
+  allow twice your largest file and 1 MB more.
 
 Caddy and Traefik do all three without being told. nginx needs the lines below.
 
@@ -358,7 +361,7 @@ to the source alone doesn't download Go modules or run `npm ci` again.
 | The log says the web app has no `index.html`, and only the API answers | An image from before 17 October 2026, run as a user other than its own | `docker compose pull`; newer images are readable by any user |
 | Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or serve the app over HTTPS through a [reverse proxy](#putting-a-reverse-proxy-in-front) |
 | `502` or `504` from your reverse proxy | The app isn't up, or the proxy can't reach it | Run `docker compose ps`. A proxy on the same machine uses `127.0.0.1:8080`; one in Docker needs to share a network with `mission-flow` |
-| File uploads fail through the proxy, but work at `localhost:8080` | The proxy limits request size (nginx allows 1 MB by default) | Allow at least 11 MB, such as `client_max_body_size 11m;` |
+| File uploads fail through the proxy, but work at `localhost:8080` | The proxy limits request size (nginx allows 1 MB by default) | Allow 1 MB more than your [largest file](../admin/overview.html#files), such as `client_max_body_size 11m;` for 10 MB |
 | Port already allocated | Something else uses 8080 | Change `HTTP_PORT` in `.env` |
 | The first build takes a long time | npm and Go are downloading dependencies | This happens once. Later builds reuse the cached dependencies |
 

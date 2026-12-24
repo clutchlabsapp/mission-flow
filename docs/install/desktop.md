@@ -23,14 +23,15 @@ server instead: see [Running in containers](containers.html).
 | Who can use it | People signed in on that one computer | Anyone who can reach the server |
 | Database | SQLite, in the computer's app data folder | SQLite or Postgres |
 | Forms | Filled in by signed-in people only. Public links and [embedded forms](../admin/forms.html) don't work | Open to the public |
+| Plugins | Most work. Ones that need [sign-in with another service or webhooks](../admin/plugins.html#plugins-on-the-desktop-app) can't be installed | All work |
+| Scheduled jobs | Run while the app is open. One missed while it was closed runs once when you open it | Run day and night |
 | Encryption key | Made at the first start and kept in a hidden file | You set `ENCRYPTION_KEY` |
 | Two-step sign-in | Off for the Admin profile at first; an admin can [turn it on](../admin/users-and-profiles.html#require-two-step-sign-in) | Required for Admin when there's a key |
 | Staying signed in | Until the app closes. Opening it again asks you to sign in | For two weeks, unless you [change it](configuration.html) |
 | Backups | Every day, to a folder you choose | Up to you |
 | Updates | The app offers them | You pull a new image |
 
-Everything else, such as objects, views, dashboards, plugins and email, works
-the same.
+Everything else, such as objects, views, dashboards and email, works the same.
 
 ## Installing
 

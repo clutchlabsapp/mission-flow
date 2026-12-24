@@ -56,6 +56,24 @@ ask an administrator from the start.
 It needs at least 10 characters. A few words in a row is easy to remember.
 Changing it signs you out everywhere else.
 
+## Sign in with another account
+
+If your organization has set it up, you can sign in with an account you already
+have, such as Google or Microsoft. Connect it once first:
+
+1. Sign in with your password, and click your name at the top right to open
+   **My account**.
+2. Under **Sign in with another account**, click **Connect**.
+3. Type your MissionFlow password, click **Continue**, and pick the account.
+
+From then on, click **Sign in with** on the sign-in page. Your password still
+works too. If you use two-step sign-in, you still need the code from your phone.
+
+If your administrator has turned on automatic accounts and you're new, there's
+nothing to connect. The button makes your account the first time.
+
+To stop using it, click **Disconnect** under **My account**.
+
 ## Change your name, pronouns and pronunciation
 
 Click your name at the top right to open **My account**. There you can change:

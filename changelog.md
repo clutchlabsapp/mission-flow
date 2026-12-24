@@ -27,6 +27,25 @@ you upgrade.
 - Plugins can ask to delete records. A red box warns you before you install one,
   and you select which objects it may delete in. You can change them at any time
   under Setup › Plugins. Deleted records go to the recycle bin.
+- Plugins can receive webhooks for anything, not only payments, with files too. A
+  call sent twice runs once. If a webhook address leaks, click **Replace
+  address** under the plugin's Connections.
+- Plugins can read and save files on records, each with its own permission that
+  you see before installing. They can download files too.
+- Setup › Overview sets the largest file, from 1 to 25 MB, for people and plugins
+  alike. It was always 10 MB before.
+- Plugins can add a way to sign in with Google Workspace or Microsoft Entra.
+  People connect their account under My account, or you can have new people get
+  an account by themselves, on a profile you choose. No plugin does this yet.
+- The desktop app says **Not supported on desktop** instead of offering to install
+  a plugin that needs sign-in with another service, or webhooks. It no longer
+  shows a webhook address for PayPal and Square, which never worked there.
+- **Setup › Support details** sums up your MissionFlow in a block you can copy when
+  you ask for help. It leaves out names, addresses, passwords and keys.
+- Plugins can run every minute, and can tell which record an email reply belongs
+  to.
+- Setup › Scheduled jobs has one simpler, more flexible schedule: every so many
+  minutes, hours or days, starting at a date and time you choose.
 - The fields, rules and object names that come with a plugin are locked, so
   nobody can break its screens by changing them. You can still add your own.
 - Changed: removing a field now deletes its values from every record, after a
