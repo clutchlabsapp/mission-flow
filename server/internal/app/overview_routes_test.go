@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -65,5 +66,34 @@ func TestOverviewCountsAndSizes(t *testing.T) {
 
 	if w := callAs(t, a, standardUser, "GET", "/api/admin/overview", "", nil); w.Code != http.StatusForbidden {
 		t.Errorf("as staff = %d", w.Code)
+	}
+}
+
+func TestTheLargestFileIsAnAdministratorsChoice(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	for _, mb := range []string{"0", "26", "1.5"} {
+		if w := callAs(t, a, admin, "PUT", "/api/admin/file-limit", `{"maximumMB":`+mb+`}`, nil); w.Code != http.StatusBadRequest {
+			t.Errorf("%s MB = %d", mb, w.Code)
+		}
+	}
+	var person records.Record
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Ada"}}`, &person)
+	path := "/api/records/person/" + person.ID + "/attachments"
+	put := func(size int) int { return upload(t, a, admin, path, "a.bin", strings.Repeat("x", size), "").Code }
+	if w := callAs(t, a, admin, "PUT", "/api/admin/file-limit", `{"maximumMB":1}`, nil); w.Code != http.StatusOK {
+		t.Fatalf("1 MB = %d %s", w.Code, w.Body)
+	}
+	if small, big := put(1<<20), put(1<<20+1); small != http.StatusOK || big != http.StatusRequestEntityTooLarge {
+		t.Errorf("with 1 MB allowed: %d, %d", small, big)
+	}
+	var me meResponse
+	callAs(t, a, admin, "GET", "/api/auth/me", "", &me)
+	var out overviewOut
+	callAs(t, a, admin, "GET", "/api/admin/overview", "", &out)
+	if me.FileLimitMB != 1 || out.FileLimitMB != 1 || !strings.Contains(auditActions(t, a), "fileLimit.changed") {
+		t.Errorf("me %d, overview %d, audit %s", me.FileLimitMB, out.FileLimitMB, auditActions(t, a))
 	}
 }

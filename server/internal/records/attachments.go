@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -14,6 +15,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // AttachmentRole is why a file is on a record.
@@ -82,20 +84,44 @@ func (s *Service) Attach(ctx context.Context, schema meta.ObjectSchema, recordID
 	return together(ctx, s, func(s *Service) (Attached, error) { return s.attach(ctx, schema, recordID, upload) })
 }
 
+// FileTooBig refuses a file over the largest allowed, in bytes.
+func FileTooBig(limit int) error {
+	return api.Fail(http.StatusRequestEntityTooLarge, fmt.Sprintf("A file must be under %d MB", limit>>20))
+}
+
+// NoteSkippedFile leaves a comment on a record the caller may edit, saying
+// a file meant for it was too big to keep. size is 0 when nobody knows it.
+func (s *Service) NoteSkippedFile(ctx context.Context, schema meta.ObjectSchema, recordID, filename string, size int64, limit int) error {
+	if _, err := s.editable(ctx, s.DB.Read, schema, recordID); err != nil {
+		return err
+	}
+	// A name can't pass for a mention of a record.
+	name := strings.ReplaceAll(files.SafeName(filename), "@[", "[")
+	how := ""
+	if size > 0 {
+		how = fmt.Sprintf(" (%.1f MB)", float64(size)/(1<<20))
+	}
+	_, err := s.PostComment(ctx, schema, recordID, fmt.Sprintf("%s%s was not saved: it is over the %d MB a file can be.", name, how, limit>>20))
+	return err
+}
+
 func (s *Service) attach(ctx context.Context, schema meta.ObjectSchema, recordID string, upload Upload) (Attached, error) {
 	if len(upload.Bytes) == 0 {
 		return Attached{}, api.Fail(http.StatusBadRequest, "The file is empty")
 	}
-	if len(upload.Bytes) > files.MaximumBytes {
-		return Attached{}, api.Fail(http.StatusRequestEntityTooLarge,
-			fmt.Sprintf("A file must be under %d MB", files.MaximumBytes/1024/1024))
+	limit, err := store.FileLimit(ctx, s.DB)
+	if err != nil {
+		return Attached{}, err
+	}
+	if len(upload.Bytes) > limit {
+		return Attached{}, FileTooBig(limit)
 	}
 	if upload.Role == "" {
 		upload.Role = RoleAttachment
 	}
 	var result Attached
 	var fileID string
-	err := s.Write(ctx, "file upload", func(tx *db.Tx) error {
+	err = s.Write(ctx, "file upload", func(tx *db.Tx) error {
 		row, err := s.editable(ctx, tx, schema, recordID)
 		if err != nil {
 			return err

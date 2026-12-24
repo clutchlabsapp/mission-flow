@@ -14,9 +14,17 @@ import (
 	"unicode/utf8"
 )
 
-// MaximumBytes is big enough for a scan or a deck, small enough that a
-// request holds one in memory without thought. Raising it means streaming.
+// MaximumBytes is the most a picture in a help page may be.
 const MaximumBytes = 10 * 1024 * 1024
+
+// The largest file a record takes is an administrator's choice, in MB: big
+// enough for a scan or a deck, small enough that a request holds one in
+// memory without thought. Raising the most means streaming.
+const (
+	LeastLimitMB   = 1
+	MostLimitMB    = 25
+	DefaultLimitMB = 10
+)
 
 // Digest is the content's identity: the same bytes are stored once.
 func Digest(content []byte) string {

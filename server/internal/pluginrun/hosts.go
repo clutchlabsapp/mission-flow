@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/mail"
 	"slices"
 	"strings"
 	"time"
@@ -67,6 +68,11 @@ type onScreen struct {
 // what its permissions allow is there; the record service checks again.
 // With a screen, caller is the viewer through the plugin.
 func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onScreen) map[string]jsvm.Host {
+	return r.hostsHolding(l, caller, m, on, r.newHeld())
+}
+
+// hostsHolding is hosts for a run that starts with files open.
+func (r *Runner) hostsHolding(l *plugins.Loaded, caller *auth.Context, m mode, on *onScreen, open *held) map[string]jsvm.Host {
 	service := r.Service(caller)
 	// A screen's own keys are each viewer's; the shared ones it only reads.
 	ownKeys, ownLimit := sharedPrefix, maxStateKeys
@@ -117,6 +123,7 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 			return r.getState(ctx, l, sharedPrefix, raw)
 		},
 	}
+	r.fileHosts(h, l, caller, m, open)
 	if m == readOnly {
 		return h
 	}
@@ -178,9 +185,14 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 				Body     string `json:"body"`
 				Object   string `json:"object"`
 				RecordID string `json:"recordId"`
+				// TrackReplies lets matchReply find the record from a reply.
+				TrackReplies bool `json:"trackReplies"`
 			}
 			if err := args(raw, &message); err != nil {
 				return nil, err
+			}
+			if message.TrackReplies && (message.Object == "" || message.RecordID == "") {
+				return nil, errors.New("trackReplies needs the object and recordId that replies belong to")
 			}
 			if message.Object != "" && message.RecordID != "" {
 				// A message listed on a record needs that record to be
@@ -193,7 +205,17 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 					return nil, err
 				}
 			}
-			return r.sendEmail(ctx, l, on, message.From, message.To, message.Subject, message.Body, message.Object, message.RecordID)
+			return r.sendEmail(ctx, l, on, message.From, message.To, message.Subject, message.Body, message.Object, message.RecordID, message.TrackReplies)
+		}
+		h["email.matchReply"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
+			var reply struct {
+				Text string `json:"text"`
+				From string `json:"from"`
+			}
+			if err := args(raw, &reply); err != nil {
+				return nil, err
+			}
+			return r.matchReply(ctx, l, caller, reply.Text, reply.From)
 		}
 	}
 	if len(l.Manifest.Connections) > 0 {
@@ -216,6 +238,7 @@ func (r *Runner) hosts(l *plugins.Loaded, caller *auth.Context, m mode, on *onSc
 			if err := args(raw, &url, &options); err != nil {
 				return nil, err
 			}
+			options.open = open
 			if options.Connection != "" {
 				if !connected {
 					return nil, errors.New("only background code can use a connection's keys")
@@ -296,7 +319,7 @@ func (r *Runner) schema(ctx context.Context, caller *auth.Context, object string
 // sendEmail queues a message from an active account: the one with the
 // from address given, or else the first by name. From a screen, only the
 // accounts the viewer may send from count, and the message is theirs.
-func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, on *onScreen, from, to, subject, body, object, recordID string) (any, error) {
+func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, on *onScreen, from, to, subject, body, object, recordID string, trackReplies bool) (any, error) {
 	if err := email.CheckMessage(to, subject, body); err != nil {
 		return nil, err
 	}
@@ -329,10 +352,48 @@ func (r *Runner) sendEmail(ctx context.Context, l *plugins.Loaded, on *onScreen,
 	if object != "" && recordID != "" {
 		m.ObjectAPIName, m.RecordID = &object, &recordID
 	}
+	if trackReplies {
+		m.TrackReplies(l.Manifest.ID)
+	}
 	if err := r.QueueEmail(ctx, m); err != nil {
 		return nil, err
 	}
 	return map[string]string{"id": m.ID}, nil
+}
+
+// matchedReply is the record a reply belongs to.
+type matchedReply struct {
+	Object   string `json:"object"`
+	RecordID string `json:"recordId"`
+	// SenderKnown is the reply coming from the address the message went to.
+	SenderKnown bool `json:"senderKnown"`
+}
+
+// matchReply finds the record behind a reply to an email this plugin sent
+// with trackReplies. Nil when it isn't one, or the record is gone or not
+// one the code may read.
+func (r *Runner) matchReply(ctx context.Context, l *plugins.Loaded, caller *auth.Context, text, from string) (any, error) {
+	found, err := email.Outbox{DB: r.DB}.MatchReply(ctx, l.Manifest.ID, text)
+	if err != nil || found == nil || found.ObjectAPIName == nil || found.RecordID == nil {
+		return nil, err
+	}
+	schema, err := r.schema(ctx, caller, *found.ObjectAPIName)
+	if err == nil {
+		_, err = r.Service(caller).Get(ctx, schema, *found.RecordID)
+	}
+	var abort api.Abort
+	if errors.As(err, &abort) && (abort.Status == http.StatusNotFound || abort.Status == http.StatusForbidden) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sender := strings.TrimSpace(from)
+	if parsed, err := mail.ParseAddress(from); err == nil {
+		sender = parsed.Address
+	}
+	return matchedReply{Object: *found.ObjectAPIName, RecordID: *found.RecordID,
+		SenderKnown: strings.EqualFold(sender, strings.TrimSpace(found.ToAddress))}, nil
 }
 
 // state is a value a plugin saved, or nil.

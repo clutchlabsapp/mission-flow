@@ -61,6 +61,11 @@ func retryAfter(w http.ResponseWriter, err error) {
 // startSession signs a user in: a new session, its cookie, and the audit
 // entry. It returns the session's token.
 func (a *App) startSession(w http.ResponseWriter, r *http.Request, user *store.User) (string, error) {
+	return a.startSessionWith(w, r, user, nil)
+}
+
+// startSessionWith is startSession, with more to say in the audit entry.
+func (a *App) startSessionWith(w http.ResponseWriter, r *http.Request, user *store.User, detail map[string]any) (string, error) {
 	ctx := r.Context()
 	if err := store.DeleteExpiredSessions(ctx, a.DB); err != nil {
 		a.Log.Warn("could not remove expired sessions", "error", err)
@@ -77,7 +82,7 @@ func (a *App) startSession(w http.ResponseWriter, r *http.Request, user *store.U
 		return "", err
 	}
 	// No target: the actor already names who signed in.
-	a.Audit(r, store.AuditSignIn, AuditOptions{ActorEmail: user.Email})
+	a.Audit(r, store.AuditSignIn, AuditOptions{ActorEmail: user.Email, Detail: detail})
 	http.SetCookie(w, &http.Cookie{
 		Name:     auth.CookieName,
 		Value:    token,
@@ -167,6 +172,8 @@ type meResponse struct {
 	User        store.PublicUser   `json:"user"`
 	Permissions meta.PermissionSet `json:"permissions"`
 	MFA         mfaStatus          `json:"mfa"`
+	// FileLimitMB is the largest file they can put on a record.
+	FileLimitMB int `json:"fileLimitMB"`
 }
 
 // me is the signed-in user and their permissions.
@@ -186,7 +193,11 @@ func (a *App) me(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return meResponse{User: user.Public(), Permissions: caller.Permissions, MFA: status}, nil
+	limit, err := store.FileLimit(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	return meResponse{User: user.Public(), Permissions: caller.Permissions, MFA: status, FileLimitMB: limit >> 20}, nil
 }
 
 // MinNameLetters is the fewest letters a name may have.

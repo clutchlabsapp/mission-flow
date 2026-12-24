@@ -1,10 +1,13 @@
 package app
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -14,12 +17,40 @@ import (
 // The Setup overview: what the system holds and what takes up its space.
 func (a *App) overviewRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/overview", a.overview)
+	router.Handle("PUT /api/admin/file-limit", a.updateFileLimit)
 }
 
 // setupFamilies are the audit actions that change how the app is set up,
 // as against signing in or working with records.
 var setupFamilies = []string{"object", "layout", "user", "profile", "form", "homePage", "sidebar", "help",
-	"token", "emailAccount", "plugin"}
+	"token", "emailAccount", "plugin", "fileLimit"}
+
+// updateFileLimit changes the largest file a record takes.
+func (a *App) updateFileLimit(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+		return nil, err
+	}
+	var input struct {
+		MaximumMB int `json:"maximumMB"`
+	}
+	if err := api.DecodeRequired(r, &input, "maximumMB"); err != nil {
+		return nil, err
+	}
+	before, err := store.FileLimit(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	if err := store.SaveFileLimit(r.Context(), a.DB, input.MaximumMB); errors.Is(err, store.ErrFileLimit) {
+		return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("The largest file must be from %d to %d MB", files.LeastLimitMB, files.MostLimitMB))
+	} else if err != nil {
+		return nil, err
+	}
+	if before>>20 != input.MaximumMB {
+		a.Audit(r, store.AuditFileLimitChanged, AuditOptions{Target: "settings", Detail: map[string]any{
+			"from": before >> 20, "to": input.MaximumMB}})
+	}
+	return map[string]int{"maximumMB": input.MaximumMB}, nil
+}
 
 type typeSizeOut struct {
 	store.TypeSize
@@ -37,6 +68,8 @@ type overviewOut struct {
 	Storage store.Storage    `json:"storage"`
 	ByType  []typeSizeOut    `json:"byType"`
 	Changes []store.AuditRow `json:"changes"`
+	// FileLimitMB is the largest file a record takes.
+	FileLimitMB int `json:"fileLimitMB"`
 	// Rollups is the roll-ups being worked out for every record, and the
 	// records whose rules refused a new value.
 	Rollups records.RollupState `json:"rollups"`
@@ -92,6 +125,11 @@ func (a *App) overview(r *http.Request) (any, error) {
 	if out.Rollups, err = records.ReadRollupState(ctx, a.DB); err != nil {
 		return nil, err
 	}
+	limit, err := store.FileLimit(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	out.FileLimitMB = limit >> 20
 	if out.PasswordReset, err = a.resetStatus(r); err != nil {
 		return nil, err
 	}

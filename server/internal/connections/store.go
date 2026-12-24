@@ -165,6 +165,10 @@ func Candidate(def plugins.Connection, pluginID string, saved *Connection, input
 		}
 	}
 	slices.Sort(c.SecretsSet)
+	// A value that goes in an address is refused now, not on first use.
+	if _, err := plugins.FillBlanks(def.Auth.TokenURL, c.Settings); err != nil {
+		return nil, err
+	}
 	return c, nil
 }
 
@@ -212,6 +216,17 @@ func (s Store) Save(ctx context.Context, c *Connection, by string) error {
 	_, err := s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET settings = $1, secrets = $2, account_id = $3,
 		account_name = $4, updated_by = $5, updated_at = $6 WHERE id = $7`,
 		string(settings), sealed, c.AccountID, c.AccountName, s.DB.ID(by), s.DB.Time(now), s.DB.ID(c.ID))
+	return err
+}
+
+// ReplaceWebhook gives the connection a new webhook address. Calls to the
+// old one stop working at once.
+func (s Store) ReplaceWebhook(ctx context.Context, c *Connection) error {
+	token := newToken()
+	_, err := s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET webhook_token = $1 WHERE id = $2`, token, s.DB.ID(c.ID))
+	if err == nil {
+		c.webhookToken = token
+	}
 	return err
 }
 

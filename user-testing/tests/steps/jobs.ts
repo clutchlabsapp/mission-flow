@@ -7,7 +7,6 @@ import { expect } from '../../lib/fixtures.ts'
 import { landed, open, settled } from '../../lib/ui/basics.ts'
 
 const PAGE = '/admin/jobs'
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 const job = (page: Page, name: string) => page.locator('tbody tr').filter({ hasText: name }).first()
 /** A job's columns after its name. */
@@ -33,11 +32,11 @@ Then('the job {string} finishes, and says how long it took', async ({ page }, na
   }).toPass({ timeout: 30_000 })
 })
 
-When(/^I choose (daily|weekly)(?:, (\w+))? at "([^"]+)" for the job "([^"]+)"$/, async ({ page }, often: string, day: string | undefined, time: string, name: string) => {
+When(/^I choose every (\d+) (minutes|hours|days) starting at "([^"]+)" for the job "([^"]+)"$/, async ({ page }, count: number, unit: string, start: string, name: string) => {
   await job(page, name).getByRole('button', { name: 'Schedule' }).click()
-  await page.getByLabel('How often').selectOption(often)
-  if (day) await page.getByLabel('Day', { exact: true }).selectOption(String(DAYS.indexOf(day)))
-  await page.getByLabel('Time', { exact: true }).fill(time)
+  await page.getByLabel('How many').fill(String(count))
+  await page.getByLabel('Unit').selectOption(unit)
+  await page.getByLabel('starting at').fill(start)
   await settled(page)
   await page.locator('.schedule-editor').getByRole('button', { name: 'Save', exact: true }).click()
 })

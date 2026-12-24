@@ -63,6 +63,109 @@ type Manifest struct {
 	// Payments says the plugin takes payments on forms through one of its
 	// connections.
 	Payments *Payments `json:"payments,omitempty"`
+	// SignIn says people can sign in to MissionFlow with accounts from the
+	// provider behind one of its connections.
+	SignIn *SignIn `json:"signIn,omitempty"`
+}
+
+// SignIn describes a provider people sign in with, such as Google. It is
+// only a description: MissionFlow talks to the provider itself, and none of
+// the plugin's code has a part in letting anyone in.
+type SignIn struct {
+	// Connection holds the client id and secret, with auth of kind signin.
+	Connection string `json:"connection"`
+	// Label names the provider: Sign in with <label>.
+	Label string `json:"label"`
+	// Issuer is the provider's OpenID Connect address. Like a tokenUrl, it
+	// may have blanks.
+	Issuer string `json:"issuer"`
+	// Scope is what to ask for; DefaultScope when empty.
+	Scope string `json:"scope,omitempty"`
+	// Organization is whose accounts may sign in. A provider vouches for
+	// everyone with an account there, so there is always one.
+	Organization SignInOrganization `json:"organization"`
+}
+
+// SignInOrganization is how a provider's answer names an organization.
+type SignInOrganization struct {
+	// Claim is ClaimGoogle or ClaimEntra. It also says which permanent id
+	// the provider's people have.
+	Claim string `json:"claim"`
+	// Field is the connection's field holding the value it must have.
+	Field string `json:"field"`
+}
+
+const (
+	// ClaimGoogle is a Google Workspace domain. People are known by sub.
+	ClaimGoogle = "hd"
+	// ClaimEntra is a Microsoft Entra tenant. People are known by oid.
+	ClaimEntra = "tid"
+	// DefaultScope is enough to know who someone is.
+	DefaultScope = "openid email profile"
+)
+
+// Scopes is what to ask the provider for.
+func (s SignIn) Scopes() string {
+	if s.Scope == "" {
+		return DefaultScope
+	}
+	return s.Scope
+}
+
+// Parts of a plugin that only work where others can reach MissionFlow.
+const (
+	NeedsSignIn   = "signIn"
+	NeedsWebhooks = "webhooks"
+)
+
+// NeedsServer is what the plugin does that the desktop app can't, since
+// nothing outside the computer can reach it: signing people in, and
+// webhooks. Payments are asked about too, so their webhook can be missed.
+// Endpoints work for programs on the same computer.
+func (m Manifest) NeedsServer() []string {
+	needs := []string{}
+	if m.SignIn != nil {
+		needs = append(needs, NeedsSignIn)
+	}
+	if slices.ContainsFunc(m.Connections, func(c Connection) bool {
+		return c.Webhooks && (m.Payments == nil || m.Payments.Connection != c.ID)
+	}) {
+		needs = append(needs, NeedsWebhooks)
+	}
+	return needs
+}
+
+// checkSignIn: the sign-in uses a connection made for it, at an address and
+// for an organization its fields fill in.
+func (m Manifest) checkSignIn() error {
+	used := ""
+	if s := m.SignIn; s != nil {
+		used = s.Connection
+		c := m.FindConnection(s.Connection)
+		switch {
+		case c == nil || c.Auth.Kind != AuthSignIn:
+			return api.BadRequest("signIn.connection must name one of the plugin's connections, with auth of kind signin")
+		case strings.TrimSpace(s.Label) == "" || len(s.Label) > 40:
+			return api.BadRequest("signIn needs a label of up to 40 characters, such as Google")
+		case !slices.Contains(strings.Fields(s.Scopes()), "openid"):
+			return api.BadRequest("signIn.scope must include openid")
+		case s.Organization.Claim != ClaimGoogle && s.Organization.Claim != ClaimEntra:
+			return api.BadRequest("signIn.organization.claim must be hd, for Google, or tid, for Microsoft Entra")
+		case !slices.ContainsFunc(c.Fields, func(f ConnectionField) bool {
+			return f.Key == s.Organization.Field && !f.Secret && !f.Optional
+		}):
+			return api.BadRequest("signIn.organization.field must be one of the connection's fields that isn't secret or optional")
+		}
+		if err := c.checkAddress("signIn.issuer", s.Issuer); err != nil {
+			return err
+		}
+	}
+	for _, c := range m.Connections {
+		if c.Auth.Kind == AuthSignIn && (c.ID != used || c.Webhooks) {
+			return api.BadRequest("The connection '%s' has auth of kind signin, which is only for signIn", c.ID)
+		}
+	}
+	return nil
 }
 
 // Connection is an outside service, such as a payment processor, that a
@@ -81,9 +184,13 @@ type Connection struct {
 	Auth   ConnectionAuth    `json:"auth"`
 	Fields []ConnectionField `json:"fields"`
 	// Webhooks gives the connection an address the service can call when
-	// something changes, such as a payment completing. A call there only
-	// makes MissionFlow check with the service; it is not trusted itself.
+	// something changes, such as a payment completing. The code answers
+	// with webhooks.<id>().
 	Webhooks bool `json:"webhooks,omitempty"`
+	// WebhookID is the header holding the service's own id for each call,
+	// which tells one sent again from a new one. Without it, a call is the
+	// same as an earlier one when what it says is.
+	WebhookID string `json:"webhookId,omitempty"`
 }
 
 // ConnectionAuth says how the keys go on a request. Each names fields by
@@ -97,7 +204,55 @@ type ConnectionAuth struct {
 	Header   string `json:"header,omitempty"`
 	Username string `json:"username,omitempty"`
 	Password string `json:"password,omitempty"`
+	// TokenURL may hold blanks in its path, such as {tenantId}, filled in
+	// from the connection's fields.
 	TokenURL string `json:"tokenUrl,omitempty"`
+	// Scope is what an oauth2 connection asks its token for.
+	Scope string `json:"scope,omitempty"`
+}
+
+var blankPattern = regexp.MustCompile(`\{([A-Za-z][A-Za-z0-9_]*)\}`)
+
+// blankValue is a value fit for a blank in an address: it can't add a path,
+// a query or another host.
+var blankValue = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$`)
+
+// Blanks are the fields an address has blanks for.
+func Blanks(address string) []string {
+	var keys []string
+	for _, match := range blankPattern.FindAllStringSubmatch(address, -1) {
+		keys = append(keys, match[1])
+	}
+	return keys
+}
+
+// FillBlanks puts a connection's settings in an address's blanks.
+func FillBlanks(address string, settings map[string]string) (string, error) {
+	for _, key := range Blanks(address) {
+		if !blankValue.MatchString(settings[key]) {
+			return "", api.BadRequest("'%s' can hold only letters, numbers, dots and hyphens", key)
+		}
+		address = strings.ReplaceAll(address, "{"+key+"}", settings[key])
+	}
+	return address, nil
+}
+
+// checkAddress: an address is on https at one of the connection's hosts,
+// with blanks only in its path, each for a setting that is always there.
+func (c Connection) checkAddress(what, address string) error {
+	u, err := url.Parse(blankPattern.ReplaceAllString(address, "blank"))
+	rest, _ := strings.CutPrefix(address, "https://")
+	host, _, _ := strings.Cut(rest, "/")
+	if err != nil || u.Scheme != "https" || u.User != nil || !c.HasHost(u.Hostname()) || strings.Contains(host, "{") {
+		return api.BadRequest("The connection '%s' needs a %s on https at one of its hosts", c.ID, what)
+	}
+	for _, key := range Blanks(address) {
+		if !slices.ContainsFunc(c.Fields, func(f ConnectionField) bool { return f.Key == key && !f.Secret && !f.Optional }) {
+			return api.BadRequest("The %s of the connection '%s' has a blank for '%s', which must be a field that isn't secret or optional",
+				what, c.ID, key)
+		}
+	}
+	return nil
 }
 
 // ConnectionField is one value an administrator fills in for a connection.
@@ -121,6 +276,9 @@ const (
 	AuthHeader = "header"
 	AuthBasic  = "basic"
 	AuthOAuth2 = "oauth2"
+	// AuthSignIn is a client id and secret MissionFlow uses to sign people
+	// in. The plugin's code can't make requests with it.
+	AuthSignIn = "signin"
 )
 
 // Payments says which connection a plugin takes payments through, and in
@@ -281,11 +439,12 @@ type Logic struct {
 	// Events are the objects whose changes are passed to the exported
 	// onEvent function, shortly after they happen.
 	Events []string `json:"events,omitempty"`
-	// Schedules run an exported function of schedules every hour or day.
+	// Schedules run an exported function of schedules every minute, hour or
+	// day.
 	Schedules []Schedule `json:"schedules,omitempty"`
 }
 
-// Schedule runs schedules.<name> every hour or every day.
+// Schedule runs schedules.<name> every minute, every hour or every day.
 type Schedule struct {
 	Name  string `json:"name"`
 	Every string `json:"every"`
@@ -293,8 +452,9 @@ type Schedule struct {
 
 // How often a schedule may run.
 const (
-	EveryHour = "hour"
-	EveryDay  = "day"
+	EveryMinute = "minute"
+	EveryHour   = "hour"
+	EveryDay    = "day"
 )
 
 // Setup is what a plugin adds that runs no code. Each entry is the path of a
@@ -308,7 +468,14 @@ var (
 	namePattern    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,39}$`)
 	versionPattern = regexp.MustCompile(`^v?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 	// A permission is an action, and for most a target: records.read:person.
-	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
+	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|files\.(read|write)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
+)
+
+// The permissions for files on records: opening those on records the plugin
+// may read, and adding them to records it may change.
+const (
+	FilesRead  = "files.read"
+	FilesWrite = "files.write"
 )
 
 // reservedIDs would read as MissionFlow's own.
@@ -344,7 +511,7 @@ func (m Manifest) Check() error {
 		return api.BadRequest("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Screens) > 0 && m.Logic == nil:
 		return api.BadRequest("A plugin's screens are drawn by its logic: add logic with an entry file")
-	case len(m.Setup.Objects) == 0 && m.Logic == nil:
+	case len(m.Setup.Objects) == 0 && m.Logic == nil && m.SignIn == nil:
 		return api.BadRequest("The plugin adds nothing: list its objects under setup, or its logic")
 	}
 	for _, p := range m.Permissions {
@@ -355,6 +522,12 @@ func (m Manifest) Check() error {
 		if action == DeletePermission {
 			if named {
 				return api.BadRequest("The permission records.delete names no object: the administrator selects them. Ask for records.delete alone")
+			}
+			continue
+		}
+		if action == FilesRead || action == FilesWrite {
+			if named {
+				return api.BadRequest("The permission %s names no object: it covers files on every record the plugin may use. Ask for %s alone", action, action)
 			}
 			continue
 		}
@@ -389,6 +562,9 @@ func (m Manifest) Check() error {
 	if err := m.checkConnections(); err != nil {
 		return err
 	}
+	if err := m.checkSignIn(); err != nil {
+		return err
+	}
 	if m.Logic != nil {
 		return m.checkLogic()
 	}
@@ -404,7 +580,7 @@ var (
 // checkConnections: each connection names real hosts and fields, and its
 // auth uses fields that are secret.
 func (m Manifest) checkConnections() error {
-	if len(m.Connections) > 0 && m.Logic == nil {
+	if m.Logic == nil && slices.ContainsFunc(m.Connections, func(c Connection) bool { return c.Auth.Kind != AuthSignIn }) {
 		return api.BadRequest("A plugin's connections are used by its logic: add logic with an entry file")
 	}
 	seen := map[string]bool{}
@@ -420,6 +596,10 @@ func (m Manifest) checkConnections() error {
 			return api.BadRequest("The connection '%s' needs 1 to 10 hosts its keys go to", c.ID)
 		case len(c.Fields) == 0 || len(c.Fields) > 10:
 			return api.BadRequest("The connection '%s' needs 1 to 10 fields", c.ID)
+		case c.WebhookID != "" && (!c.Webhooks || !headerPattern.MatchString(c.WebhookID)):
+			return api.BadRequest("The connection '%s' has a webhookId that isn't a header's name, or no webhooks", c.ID)
+		case c.Auth.Scope != "" && c.Auth.Kind != AuthOAuth2:
+			return api.BadRequest("The connection '%s' has a scope, which only auth of kind oauth2 uses", c.ID)
 		}
 		seen[c.ID] = true
 		for _, host := range c.Hosts {
@@ -463,18 +643,15 @@ func (m Manifest) checkConnections() error {
 			if err = secret(a.Token, "token"); err == nil && !headerPattern.MatchString(a.Header) {
 				err = api.BadRequest("The connection '%s' needs the header its token goes in", c.ID)
 			}
-		case AuthBasic, AuthOAuth2:
+		case AuthBasic, AuthOAuth2, AuthSignIn:
 			if err = named(a.Username, "user name or client id"); err == nil {
 				err = secret(a.Password, "password or client secret")
 			}
 			if err == nil && a.Kind == AuthOAuth2 {
-				u, parseErr := url.Parse(a.TokenURL)
-				if parseErr != nil || u.Scheme != "https" || !c.HasHost(u.Hostname()) {
-					err = api.BadRequest("The connection '%s' needs a tokenUrl on https at one of its hosts", c.ID)
-				}
+				err = c.checkAddress("tokenUrl", a.TokenURL)
 			}
 		default:
-			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic or oauth2", c.ID)
+			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic, oauth2 or signin", c.ID)
 		}
 		if err != nil {
 			return err
@@ -484,7 +661,7 @@ func (m Manifest) checkConnections() error {
 		switch {
 		case m.Logic == nil:
 			return api.BadRequest("A plugin takes payments with its logic: add logic with an entry file")
-		case m.FindConnection(p.Connection) == nil:
+		case m.FindConnection(p.Connection) == nil || m.FindConnection(p.Connection).Auth.Kind == AuthSignIn:
 			return api.BadRequest("payments.connection must name one of the plugin's connections")
 		case len(p.Currencies) == 0:
 			return api.BadRequest("payments.currencies must list the currencies it takes, such as USD")
@@ -532,8 +709,8 @@ func (m Manifest) checkLogic() error {
 			return api.BadRequest("A schedule's name must be letters, numbers and underscores, starting with a letter")
 		case seen[s.Name]:
 			return api.BadRequest("The schedule '%s' is listed twice", s.Name)
-		case s.Every != EveryHour && s.Every != EveryDay:
-			return api.BadRequest("The schedule '%s' must run every \"hour\" or every \"day\"", s.Name)
+		case s.Every != EveryMinute && s.Every != EveryHour && s.Every != EveryDay:
+			return api.BadRequest("The schedule '%s' must run every \"minute\", \"hour\" or \"day\"", s.Name)
 		}
 		seen[s.Name] = true
 	}

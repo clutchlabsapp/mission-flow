@@ -16,8 +16,9 @@ export interface Manifest {
   logic?: Logic
   screens?: Screen[]
   endpoints?: { id: string; title: string; access?: 'token' | 'public'; write?: boolean }[]
-  connections?: { id: string; label: string; hosts: string[] }[]
+  connections?: { id: string; label: string; hosts: string[]; webhooks?: boolean }[]
   payments?: { connection: string; currencies: string[] }
+  signIn?: { connection: string; label: string }
 }
 
 export interface Screen { id: string; title: string; audience?: 'admins' | 'everyone'; fetch?: boolean }
@@ -26,7 +27,7 @@ export interface Logic {
   entry: string
   beforeSave?: string[]
   events?: string[]
-  schedules?: { name: string; every: 'hour' | 'day' }[]
+  schedules?: { name: string; every: 'minute' | 'hour' | 'day' }[]
 }
 
 /** The permission to delete records, in objects an administrator selects. */
@@ -51,6 +52,8 @@ export interface Preview {
   sources?: Record<string, string>
   /** The objects to select from when it newly asks to delete records. */
   deletable: DeletableObject[] | null
+  /** What it needs that the desktop app can't do, when this is one. */
+  noDesktop?: ('signIn' | 'webhooks')[]
   limits: { publicAddressesOnly: boolean; downloadMB: number; webResponseMB: number }
 }
 
@@ -62,6 +65,8 @@ export function describe(permission: string, limits?: Preview['limits']): string
     case 'records.read': return t('plugins.readRecords', { target })
     case 'records.write': return t('plugins.readCreateAndChange', { target })
     case DELETE_PERMISSION: return t('pluginDelete.deleteRecordsIn')
+    case 'files.read': return t('plugins.filesRead')
+    case 'files.write': return t('plugins.filesWrite')
     case 'email.send': return t('plugins.sendEmailFromYour')
     case 'http':
       return limits
@@ -71,17 +76,20 @@ export function describe(permission: string, limits?: Preview['limits']): string
   return permission
 }
 
+const RUNS = { minute: 'plugins.runsEveryMinute', hour: 'plugins.runsEveryHour', day: 'plugins.runsEveryDay' }
+
 /// When the plugin's code runs, in words.
 export function moments(m: Manifest): string[] {
   const logic = m.logic
-  if (!logic) return []
   return [
-    ...(logic.beforeSave ?? []).map((o) => t('plugins.checksRecordsBeforeEach', { o })),
-    ...(logic.events ?? []).map((o) => t('plugins.isToldWhenRecords', { o })),
-    ...(logic.schedules ?? []).map((s) => t('plugins.runsEvery', { name: s.name, every: s.every })),
+    ...(logic?.beforeSave ?? []).map((o) => t('plugins.checksRecordsBeforeEach', { o })),
+    ...(logic?.events ?? []).map((o) => t('plugins.isToldWhenRecords', { o })),
+    ...(logic?.schedules ?? []).map((s) => t(RUNS[s.every], { name: s.name })),
     ...(m.screens ?? []).map((s) => s.fetch ? t('plugins.addsScreenThatFetches', { title: s.title, audience: audience(s) }) : t('plugins.addsScreen', { title: s.title, audience: audience(s) })),
     ...(m.endpoints ?? []).map((e) => t('plugins.canAnswerCallsFrom', { title: e.title, e: callers(e) })),
     ...(m.connections ?? []).map((c) => t('plugins.connectsToAtWith', { label: c.label, hosts: c.hosts.join(', ') })),
+    ...(m.connections ?? []).filter((c) => c.webhooks).map((c) => t('plugins.takesCalls', { label: c.label })),
+    ...(m.signIn ? [t('plugins.signsPeopleIn', { label: m.signIn.label })] : []),
     ...(m.payments ? [t('plugins.takesPaymentsOnForms', { currencies: m.payments.currencies.join(', ') })] : []),
   ]
 }

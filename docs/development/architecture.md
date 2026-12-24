@@ -362,8 +362,9 @@ link to them is removed, so unused files don't build up.
 
 The content decides the media type, never the filename or the browser's header,
 and downloads carry the hash as their ETag under a policy that lets an uploaded
-SVG do nothing. 10 MB is the cap: what fits in memory per request without
-streaming. To raise it, we would have to store files in chunks.
+SVG do nothing. An administrator sets the cap from 1 to 25 MB, and it
+starts at 10: what fits in memory per request without streaming. To go past 25,
+we would have to store files in chunks.
 
 ### Showing a file
 
@@ -512,7 +513,7 @@ returned, so it cannot resend the email.
 ## Scheduled jobs
 
 `server/internal/jobs` runs everything in the background. A `Job` has an id,
-a default `Schedule` (every N seconds, daily at HH:MM, or weekly) and a `Run`
+a default `Schedule` (every N seconds, daily at HH:MM, weekly, or every N minutes, hours or days from a start, which is what administrators set) and a `Run`
 function; `serve.scheduler` lists MissionFlow's own, and `Runner.Jobs` adds
 one per plugin schedule. The `Scheduler` asks its sources for jobs every 30
 seconds, so plugins' come and go, sleeps until the next one is due, and runs

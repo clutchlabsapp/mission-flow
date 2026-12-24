@@ -52,6 +52,7 @@ export const SETUP_PAGES: SetupPage[] = [
   { path: '/admin/recycle-bin', get label() { return t('nav.admin.recycleBin') }, key: 'nav.admin.recycleBin', types: ['data'] },
   { path: '/admin/audit', get label() { return t('nav.admin.audit') }, key: 'nav.admin.audit', types: ['oversight'] },
   { path: '/admin/computer', get label() { return t('nav.admin.computer') }, key: 'nav.admin.computer', types: ['operations'], desktop: true },
+  { path: '/admin/support', get label() { return t('nav.admin.support') }, key: 'nav.admin.support', types: ['operations'] },
 ]
 
 /** The Setup page an address belongs to: /admin/forms/new is Forms'. */

@@ -440,6 +440,9 @@ func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Ins
 	if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_connections WHERE plugin_id = $1`, pluginID); err != nil {
 		return *p, 0, err
 	}
+	if err := store.DeleteSignInSettings(ctx, i.DB, pluginID); err != nil {
+		return *p, 0, err
+	}
 	// Its endpoints go back to off, so installing it again opens none.
 	if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND SUBSTR(key, 1, $2) = $3`,
 		pluginID, len(EndpointKeys), EndpointKeys); err != nil {

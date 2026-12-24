@@ -116,7 +116,7 @@ func (i Installer) startEvents(ctx context.Context, tx *db.Tx, pluginID string) 
 // code goes with its row in plugins. Its user stays, so changes it made
 // still name it.
 func (i Installer) forget(ctx context.Context, pluginID string) error {
-	for _, table := range []string{"plugin_logs", "plugin_state"} {
+	for _, table := range []string{"plugin_logs", "plugin_state", "webhook_calls", "user_sign_ins"} {
 		if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM `+table+` WHERE plugin_id = $1`, pluginID); err != nil {
 			return err
 		}

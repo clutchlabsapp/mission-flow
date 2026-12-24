@@ -17,7 +17,9 @@ import (
 // Files on records: list, upload, remove, and download.
 func (a *App) attachmentRoutes(router *api.Router) {
 	router.Handle("GET /api/records/{object}/{id}/attachments", a.listAttachments)
-	router.Handle("POST /api/records/{object}/{id}/attachments", a.uploadAttachment)
+	// Room for the largest file an administrator can allow, and the form
+	// around it.
+	router.HandleUpTo("POST /api/records/{object}/{id}/attachments", (files.MostLimitMB+1)<<20, a.uploadAttachment)
 	router.Handle("DELETE /api/records/{object}/{id}/attachments/{attachmentId}", a.detachAttachment)
 	router.HandleWriter("GET /api/files/{fileId}", a.downloadFile)
 }
@@ -36,7 +38,11 @@ func (a *App) uploadAttachment(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	upload, err := readUpload(r)
+	limit, err := store.FileLimit(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	upload, err := readUpload(r, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -52,11 +58,11 @@ func (a *App) uploadAttachment(r *http.Request) (any, error) {
 	return attached.Attachment, nil
 }
 
-func readUpload(r *http.Request) (records.Upload, error) {
+func readUpload(r *http.Request, limit int) (records.Upload, error) {
 	if err := r.ParseMultipartForm(1 << 20); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return records.Upload{}, api.Fail(http.StatusRequestEntityTooLarge, "A file must be under 10 MB")
+			return records.Upload{}, records.FileTooBig(limit)
 		}
 		return records.Upload{}, api.Fail(http.StatusBadRequest, "Send the file as multipart form data, under 'file'")
 	}
@@ -66,7 +72,7 @@ func readUpload(r *http.Request) (records.Upload, error) {
 		return records.Upload{}, api.Fail(http.StatusBadRequest, "Send the file as multipart form data, under 'file'")
 	}
 	defer part.Close()
-	content, err := io.ReadAll(io.LimitReader(part, files.MaximumBytes+1))
+	content, err := io.ReadAll(io.LimitReader(part, int64(limit)+1))
 	if err != nil {
 		return records.Upload{}, err
 	}

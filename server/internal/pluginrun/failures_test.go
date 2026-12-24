@@ -20,6 +20,8 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 )
 
 // everythingLogic does whatever it is told to get wrong.
@@ -42,7 +44,7 @@ export const endpoints = { good: () => ({ body: "ok" }), odd: () => ({ nope: 1 }
 func everything(t *testing.T) (*fixture, *plugins.Loaded) {
 	t.Helper()
 	f := setupWith(t, plugins.Manifest{Format: 1, ID: "all", Name: "All", Version: "1.0.0",
-		Permissions: []string{"records.write:person", "records.delete", "email.send", "http:example.com"},
+		Permissions: []string{"records.write:person", "records.delete", "email.send", "http:example.com", "files.read", "files.write"},
 		Logic:       &plugins.Logic{Entry: "logic/index.ts", BeforeSave: []string{"person"}, Events: []string{"person"}},
 		Screens:     []plugins.Screen{{ID: "team", Title: "Team", Audience: plugins.AudienceEveryone}, {ID: "admin", Title: "Admin"}},
 		Endpoints:   []plugins.Endpoint{{ID: "good", Title: "Good"}, {ID: "odd", Title: "Odd"}},
@@ -97,21 +99,41 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 		t.Fatal(err)
 	}
 	list := func(args ...any) json.RawMessage { raw, _ := json.Marshal(args); return raw }
+	kept, err := f.admin.Attach(ctx, f.person, person.ID, records.Upload{Bytes: []byte("hello"), Filename: "a.txt"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	good := map[string]json.RawMessage{
-		"records.find":    list("person", map[string]any{}),
-		"records.get":     list("person", person.ID),
-		"records.create":  list("person", map[string]any{"firstName": "Bo"}),
-		"records.update":  list("person", person.ID, map[string]any{"firstName": "Bo"}),
-		"records.delete":  list("person", spare.ID),
-		"store.get":       list("k"),
-		"store.getShared": list("k"),
-		"store.set":       list("new", 1),
-		"connections.get": list("pay"),
-		"http.fetch":      list("https://example.com/me", map[string]any{"connection": "pay"}),
+		"records.find":     list("person", map[string]any{}),
+		"records.get":      list("person", person.ID),
+		"records.create":   list("person", map[string]any{"firstName": "Bo"}),
+		"records.update":   list("person", person.ID, map[string]any{"firstName": "Bo"}),
+		"records.delete":   list("person", spare.ID),
+		"store.get":        list("k"),
+		"store.getShared":  list("k"),
+		"store.set":        list("new", 1),
+		"connections.get":  list("pay"),
+		"http.fetch":       list("https://example.com/me", map[string]any{"connection": "pay"}),
+		"files.list":       list("person", person.ID),
+		"files.open":       list(kept.Attachment.FileID),
+		"files.create":     list(map[string]any{"filename": "b.txt", "content": "hi"}),
+		"files.read":       list("1", map[string]any{}),
+		"files.append":     list("1", " there", ""),
+		"files.close":      list("1"),
+		"files.attach":     list("person", person.ID, "1"),
+		"email.matchReply": list(map[string]any{"text": "mf-" + strings.Repeat("a", 32), "from": "x@example.org"}),
 		"email.send": list(map[string]any{"to": "x@example.org", "subject": "Hi", "body": "Hello", "object": "person",
 			"recordId": person.ID}),
 	}
-	hosts := f.runner.hosts(l, Caller(l), readWrite, nil)
+	// Each run starts with a file open, as a webhook's may.
+	holding := func(r *Runner) map[string]jsvm.Host {
+		open := r.newHeld()
+		if _, err := open.add(ctx, &heldFile{name: "c.txt", data: []byte("held"), size: 4}); err != nil {
+			return map[string]jsvm.Host{}
+		}
+		return r.hostsHolding(l, Caller(l), readWrite, nil, open)
+	}
+	hosts := holding(f.runner)
 	narrow := f.runner.connectionHosts(l, "pay")
 	snapshot := dbtest.Take(t, f.d)
 	for name := range hosts {
@@ -134,7 +156,11 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 			}
 		}
 		snapshot.SweepNew(t, dbtest.SweepOptions{Name: name}, func(d *db.DB) dbtest.Outcome {
-			_, err := f.on(d).hosts(l, Caller(l), readWrite, nil)[name](ctx, args)
+			host := holding(f.on(d))[name]
+			if host == nil {
+				return dbtest.Outcome{Failed: true}
+			}
+			_, err := host(ctx, args)
 			return dbtest.Outcome{Failed: err != nil}
 		})
 	}

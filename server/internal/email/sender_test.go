@@ -223,3 +223,17 @@ func TestSMTPSendsAttachments(t *testing.T) {
 		}
 	}
 }
+
+func TestSMTPSendsTheReplyToken(t *testing.T) {
+	server := &fakeSMTP{}
+	account := Account{Name: "Relay", FromAddress: "hello@example.org", Provider: SMTP,
+		Settings: Settings{Host: "localhost", Port: 25, Security: NoTLS}}
+	m := message()
+	m.TrackReplies("inbox")
+	if err := (SMTPSender{Dial: server.dial}).Send(context.Background(), account, m); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(server.data, "<"+m.ReplyToken+"@example.org>") || !strings.Contains(server.data, "["+m.ReplyToken+"]") {
+		t.Errorf("sent without its token:\n%s", server.data)
+	}
+}

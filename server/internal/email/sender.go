@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/wneessen/go-mail"
@@ -79,6 +80,10 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 		return PermanentError{err}
 	}
 	msg.Subject(m.Subject)
+	if m.ReplyToken != "" {
+		_, domain, _ := strings.Cut(m.FromAddress, "@")
+		msg.SetMessageIDWithValue(m.ReplyToken + "@" + domain)
+	}
 	msg.SetBodyString(mail.TypeTextPlain, m.Body)
 	for _, a := range m.Attachments {
 		must.Do(msg.AttachReader(a.Filename, bytes.NewReader(a.Data), mail.WithFileContentType(mail.ContentType(a.ContentType))))

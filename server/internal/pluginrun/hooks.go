@@ -165,8 +165,8 @@ func (r *Runner) Events(ctx context.Context) error {
 }
 
 // Jobs is a scheduled job for each schedule an active plugin has, for the
-// scheduler. An hourly schedule runs every hour from when the plugin is
-// installed; a daily one at 2 am in the organization's time zone.
+// scheduler. One for every minute or hour runs that often from when the
+// plugin is installed; a daily one at 2 am in the organization's time zone.
 func (r *Runner) Jobs(ctx context.Context) ([]jobs.Job, error) {
 	active, err := r.Active(ctx)
 	if err != nil {
@@ -176,7 +176,10 @@ func (r *Runner) Jobs(ctx context.Context) ([]jobs.Job, error) {
 	for _, l := range active {
 		for _, s := range l.Manifest.Logic.Schedules {
 			schedule := jobs.Every(time.Hour)
-			if s.Every == plugins.EveryDay {
+			switch s.Every {
+			case plugins.EveryMinute:
+				schedule = jobs.Every(time.Minute)
+			case plugins.EveryDay:
 				schedule = jobs.DailyAt("02:00")
 			}
 			list = append(list, jobs.Job{

@@ -7,6 +7,7 @@ import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginDeletable from './PluginDeletable.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
 import PluginPreview from './PluginPreview.vue'
+import PluginSignIn from './PluginSignIn.vue'
 import PluginProblems from './PluginProblems.vue'
 import { DELETE_PERMISSION, moments, type DeletableObject, type Manifest, type Preview, type Screen, type Update } from './plugins'
 import { docs } from '../../help'
@@ -305,9 +306,9 @@ onMounted(load)
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">{{ t('plugins.log') }}</button>
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">{{ t('plugins.screens') }}</button>
                   <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">{{ t('plugins.endpoints') }}</button>
-                  <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">{{ t('plugins.connections') }}</button>
                   <button v-if="p.isActive && p.manifest.permissions?.includes(DELETE_PERMISSION)" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'deleting')">{{ t('pluginDelete.deleting') }}</button>
                 </template>
+                <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">{{ t('plugins.connections') }}</button>
                 <template v-if="!can('plugins')" />
                 <template v-else-if="p.isActive">
                   <button v-if="updateOf(p)?.commit && !updateOf(p)!.problem && !updateOf(p)!.problems.length" class="btn btn-primary" :disabled="busy" @click="openUpdate(updateOf(p)!)">{{ t('pluginUpdate.update') }}</button>
@@ -349,6 +350,7 @@ onMounted(load)
               </div>
               <div v-else-if="opened.kind === 'connections'" class="opened">
                 <PluginConnections :plugin-id="p.pluginId" />
+                <PluginSignIn v-if="p.manifest.signIn" class="mt-3" :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'endpoints'" class="opened">
                 <PluginEndpoints :plugin-id="p.pluginId" />

@@ -204,6 +204,12 @@ func (r *Runner) takeTurn(ctx context.Context, public bool) (func(), error) {
 	if public {
 		turns = r.publicCalls
 	}
+	return waitTurn(ctx, turns)
+}
+
+// waitTurn waits a little for a place in turns, and returns how to give it
+// back.
+func waitTurn(ctx context.Context, turns chan struct{}) (func(), error) {
 	timer := time.NewTimer(callWait)
 	defer timer.Stop()
 	select {

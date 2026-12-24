@@ -65,6 +65,9 @@ func (r *Runner) connectedFetch(ctx context.Context, l *plugins.Loaded, url stri
 	if c == nil {
 		return nil, fmt.Errorf("the %s connection isn't set up: an administrator adds its keys under Setup › Plugins", def.Label)
 	}
+	if def.Auth.Kind == plugins.AuthSignIn {
+		return nil, fmt.Errorf("the %s keys only sign people in", def.Label)
+	}
 	return r.fetchConnected(ctx, *def, c, url, options)
 }
 

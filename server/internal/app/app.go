@@ -16,6 +16,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
+	"github.com/clutchlabsapp/mission-flow/server/internal/oidc"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
@@ -48,6 +49,11 @@ type App struct {
 	ResetAddressLimiter *ratelimit.Limiter
 	ResetEmailLimiter   *ratelimit.Limiter
 	ResetCodeLimiter    *ratelimit.Limiter
+	// SignInTripLimiter caps trips to outside sign-in providers per client
+	// address: two a sign-in, for a whole office at once.
+	SignInTripLimiter *ratelimit.Limiter
+	// OIDC checks who people are with outside sign-in providers.
+	OIDC *oidc.Client
 	// Later runs work after a request is answered, so how long the answer
 	// took says nothing about the work.
 	Later func(work func())
@@ -85,6 +91,7 @@ const (
 	// once; one account sees far fewer attempts unless it is being guessed.
 	SignInAddressLimit = 30
 	SignInEmailLimit   = 10
+	SignInTripLimit    = 200
 	SignInWindow       = 10 * time.Minute
 	// Each code tried checks three, so ten tries a window is 30 in a
 	// million: years of guessing on average.
@@ -116,6 +123,7 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		ResetAddressLimiter:  &ratelimit.Limiter{Limit: SignInAddressLimit, Window: SignInWindow},
 		ResetEmailLimiter:    &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
 		ResetCodeLimiter:     &ratelimit.Limiter{Limit: SignInEmailLimit, Window: SignInWindow},
+		SignInTripLimiter:    &ratelimit.Limiter{Limit: SignInTripLimit, Window: SignInWindow},
 		Later:                func(work func()) { go work() },
 		SearchLimiter:        &ratelimit.Limiter{Limit: SearchLimit, Window: SearchWindow},
 		EndpointLimiter:      &ratelimit.Limiter{Limit: EndpointLimit, Window: EndpointWindow},
@@ -125,5 +133,6 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 	}
 	a.Plugins = &pluginrun.Runner{DB: database, Cipher: fields, Log: log,
 		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction}
+	a.OIDC = &oidc.Client{HTTP: a.Plugins.HTTPClient}
 	return a
 }

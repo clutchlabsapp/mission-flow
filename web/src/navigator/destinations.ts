@@ -81,7 +81,7 @@ export const COVERED_ROUTES = [
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
   'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-jobs', 'admin-branding', 'admin-languages', 'admin-translations', 'admin-translations-language',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
-  'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer',
+  'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer', 'admin-support',
 ]
 /** Route names it deliberately leaves out. */
 export const NOT_DESTINATIONS = [
@@ -122,6 +122,7 @@ const PAGES: Page[] = [
   { path: '/admin/forms', get label() { return t('nav.admin.forms') }, get keywords() { return [...SETUP, t('destinations.publicForms'), 'surveys', t('destinations.signUp')] }, admin: true },
   { path: '/admin/forms/new', get label() { return t('common.newForm') }, get keywords() { return [t('destinations.createForm'), t('destinations.addForm'), t('destinations.newSurvey')] }, admin: true, action: true },
   { path: '/admin/computer', get label() { return t('nav.admin.computer') }, keywords: [...SETUP, 'backup', 'restore', 'key', 'update', 'version'], admin: true, desktop: true },
+  { path: '/admin/support', get label() { return t('nav.admin.support') }, keywords: [...SETUP, 'help', 'version', 'environment', 'system', 'troubleshooting', 'bug', 'diagnostics'], admin: true },
   { path: '/admin/import', get label() { return t('nav.admin.import') }, keywords: [...SETUP, 'csv', 'upload', 'bulk', 'spreadsheet'], admin: true },
   { path: '/admin/plugins', get label() { return t('nav.group.plugins') }, keywords: [...SETUP, 'extensions', 'apps', 'install'], admin: true },
   { path: '/admin/recycle-bin', get label() { return t('nav.admin.recycleBin') }, keywords: [...SETUP, 'trash', 'deleted', 'restore', 'undelete', 'bin'], admin: true },

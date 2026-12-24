@@ -280,10 +280,25 @@ type pluginPreview struct {
 	// Deletable are the objects to choose from when the release newly asks
 	// to delete records; null when it does not.
 	Deletable []plugins.DeletableObject `json:"deletable"`
+	// NoDesktop is what it needs that the desktop app can't do, when this is
+	// the desktop app. It can't be installed then.
+	NoDesktop []string `json:"noDesktop,omitempty"`
 }
 
+// noDesktop is what a plugin needs that isn't possible here: nothing on a
+// server.
+func (a *App) noDesktop(m plugins.Manifest) []string {
+	if !a.Config.Desktop {
+		return nil
+	}
+	return m.NeedsServer()
+}
+
+var errNoDesktop = api.Fail(http.StatusConflict, "This plugin isn't supported on desktop. It needs MissionFlow running on a server")
+
 // pluginLimits are fixed for every plugin: it reaches only public
-// addresses, and what it may download is capped.
+// addresses, and what it may download is capped, a web request at the largest
+// file allowed.
 type pluginLimits struct {
 	PublicAddressesOnly bool `json:"publicAddressesOnly"`
 	DownloadMB          int  `json:"downloadMB"`
@@ -337,12 +352,16 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
+	fileLimit, err := store.FileLimit(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
 		Objects: plan.Objects, Reinstall: plan.Reinstall, Update: plan.Update, From: plan.From,
 		Changes: plan.Changes, Problems: problems, Sources: release.Code.Sources,
 		Limits: pluginLimits{PublicAddressesOnly: true, DownloadMB: plugins.MaxDownload >> 20,
-			WebResponseMB: pluginrun.MaxResponse >> 20},
-		Deletable: deletable}, nil
+			WebResponseMB: fileLimit >> 20},
+		Deletable: deletable, NoDesktop: a.noDesktop(release.Manifest)}, nil
 }
 
 func (a *App) installPlugin(r *http.Request) (any, error) {
@@ -357,6 +376,9 @@ func (a *App) installPlugin(r *http.Request) (any, error) {
 	if plan.Release.Commit != req.Commit {
 		return nil, api.Fail(http.StatusConflict, "The release "+req.Tag+" changed since it was shown to you. "+
 			"Check what it adds again before installing")
+	}
+	if len(a.noDesktop(plan.Release.Manifest)) > 0 {
+		return nil, errNoDesktop
 	}
 	// A plugin an administrator installs from its repository starts on; an
 	// update leaves it as it was.

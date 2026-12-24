@@ -14,15 +14,15 @@ and from installed plugins.
 
 The time zone at the top of the page is used across MissionFlow:
 
-- Daily and weekly jobs run at their time in this zone.
+- Scheduled jobs run at their time in this zone.
 - Date filters such as *today*, *this week* and *this year*, and the
   `TODAY()` formula, turn over at midnight in this zone.
 - A date-and-time field compared with a day, such as *created today*,
   counts from midnight in this zone.
 
 A new install uses UTC (Greenwich time). Pick your organization's zone, such
-as America/Chicago, and click **Save time zone**. Daily and weekly jobs move
-to the new zone straight away. If your browser is set to a different zone, the
+as America/Chicago, and click **Save time zone**. Jobs that run at a set time
+move to the new zone straight away. If your browser is set to a different zone, the
 page offers it.
 
 Times stored on records don't change. A date-and-time is still stored in UTC
@@ -40,7 +40,7 @@ and shown in each person's own time. `NOW()` also stays in UTC.
 | Send changes to plugins | Every 5 seconds | Hands [plugins](plugins.md) the record changes they listen for |
 
 A plugin's schedules are listed after these, with the plugin's name beside
-each one. An hourly schedule runs every hour. A daily one runs at 02:00.
+each one. One can run every minute, every hour, or daily. A daily one runs at 02:00.
 
 ## Managing a job
 
@@ -48,8 +48,30 @@ each one. An hourly schedule runs every hour. A daily one runs at 02:00.
 | --- | --- |
 | **Run now** | Runs the job once, straight away, even if it's paused |
 | **Pause** | Stops the job running on its schedule until you click **Resume** |
-| **Schedule** | Changes when the job runs: every so many seconds, minutes or hours, daily at a time, or weekly on a day at a time. Jobs can't run more often than every 5 seconds |
+| **Schedule** | Changes when the job runs. See [Changing when a job runs](#changing-when-a-job-runs) |
 | **Use its own schedule** | Under **Schedule** once you've changed it: goes back to the job's own schedule |
+
+### Changing when a job runs
+
+Click **Schedule**, and fill in the line: every *2* *days* starting at *a date
+and time*. The number can be anything from 1 to 10,000, in minutes, hours, or
+days. The start is filled in with the time now, or the time the job already
+runs at.
+
+| To run it | Set |
+| --- | --- |
+| Every 15 minutes | 15 minutes, starting now |
+| Every night at 02:00 | 1 day, starting at 02:00 on any date |
+| Every Monday at 09:00 | 7 days, starting on a Monday at 09:00 |
+| Every other Friday | 14 days, starting on the first Friday |
+
+- The start is in the [organization's time zone](#the-organizations-time-zone).
+- With a start still to come, the first run is at the start.
+- With a start that has passed, the runs count on from it. So "every 2 hours
+  starting now" first runs in two hours. To run it right away too, click
+  **Run now**.
+- A job set in days keeps its time of day when the clocks change.
+- A run that takes long, or a missed one, doesn't shift the runs after it.
 
 Pausing has side effects, so take care:
 
@@ -61,7 +83,9 @@ Pausing has side effects, so take care:
   the changes when it resumes, as long as the changes are still kept (see
   the event retention).
 
-A job that was due while the server was off runs once when it starts again.
+A job that was due while the server was off runs once when it starts again,
+however many runs it missed. The desktop app is the same: jobs run only while it's
+open.
 If a job fails, the page shows **failed** and the error, and the job tries
 again at its next time. Pausing, rescheduling, running a job and changing the
 time zone are each recorded in the [audit log](audit-log.md).

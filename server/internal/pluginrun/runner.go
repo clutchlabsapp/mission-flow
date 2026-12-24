@@ -67,6 +67,9 @@ type Runner struct {
 	// tokenCalls and publicCalls limit endpoint calls running at once.
 	callsOnce               sync.Once
 	tokenCalls, publicCalls chan struct{}
+	// hookCalls limits webhook calls running at once.
+	hooksOnce sync.Once
+	hookCalls chan struct{}
 	// tokens adds connections' keys to requests.
 	tokens *connections.Tokens
 
