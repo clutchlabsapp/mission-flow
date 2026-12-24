@@ -77,7 +77,7 @@ func (a *App) siteOrigin(r *http.Request) string {
 		scheme = "https"
 	}
 	host := r.Host
-	if a.Config.TrustedProxy {
+	if a.Config.TrustedProxies > 0 {
 		if forwarded := firstForwarded(r, "X-Forwarded-Host"); forwarded != "" {
 			host = forwarded
 		}

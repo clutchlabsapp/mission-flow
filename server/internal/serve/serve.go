@@ -178,7 +178,7 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 	handler.Email.Fill = handler.FillEmail
 	handler.Jobs = scheduler(prepared, handler)
 	handler.Email.OnQueued = func() { handler.Jobs.Soon(emailJob) }
-	return handler, withWebApp(cfg.WebRoot, handler.Handler(), log), nil
+	return handler, handler.SecurityHeaders(withWebApp(cfg.WebRoot, handler.Handler(), log)), nil
 }
 
 // Background starts the work that runs beside the requests until ctx ends:

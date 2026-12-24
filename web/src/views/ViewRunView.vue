@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { api } from '../api'
 import ViewTable from '../components/ViewTable.vue'
 import { addSortParams, nextSort } from '../columnSort'
+import { forSpreadsheet, saveText, toCsv } from '../csv'
 import { formDetail, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
 import { t } from '../i18n'
 
@@ -52,16 +53,10 @@ function downloadCsv() {
   const rows = result.value.summary && !result.value.definition.showRows
     ? []
     : (result.value.summary?.groups.flatMap((g) => g.records) ?? result.value.page.records)
-  const escape = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`
-  const body = [
-    columns.map((c) => escape(c.label)).join(','),
-    ...rows.map((record) => columns.map((c) => escape(record.data[c.apiName])).join(',')),
-  ].join('\n')
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' }))
-  link.download = `${view.value?.name ?? 'view'}.csv`
-  link.click()
-  URL.revokeObjectURL(link.href)
+  saveText(`${view.value?.name ?? 'view'}.csv`, toCsv([
+    columns.map((c) => forSpreadsheet(c.label)),
+    ...rows.map((record) => columns.map((c) => forSpreadsheet(record.data[c.apiName]))),
+  ]))
   // Tell the server the rows left as a file. The audit log records exports
   // rather than runs, because a view backs every list screen and runs fire on
   // ordinary browsing. A failure here must not lose the user their download.

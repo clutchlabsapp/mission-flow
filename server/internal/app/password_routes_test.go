@@ -388,7 +388,7 @@ func TestAStaleOrUnwantedResetIsNeverSent(t *testing.T) {
 }
 
 func TestAFakedAddressNeverReachesALink(t *testing.T) {
-	x := newResetApp(t, config.Config{TrustedProxy: true})
+	x := newResetApp(t, config.Config{TrustedProxies: 1})
 	faked := func(body, path string) int {
 		r := newRequest("POST", "http://evil.example"+path, body)
 		r.Header.Set("X-Forwarded-Host", "evil.example")

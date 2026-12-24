@@ -207,6 +207,14 @@ while only your proxy can reach the app. If you publish the port to other
 machines without a proxy, set `TRUSTED_PROXY=false`, because anyone can send
 those headers.
 
+**With more than one proxy, say how many.** If visitors reach Cloudflare first
+and then your nginx, set `TRUSTED_PROXY=2`. Each proxy adds the address it was
+called from to the end of `X-Forwarded-For`, and a visitor can put anything
+before that. So the app counts back from the end and ignores the rest. Too low
+a number records a proxy's address for everyone, and then one person's wrong
+passwords can block the others. Too high a number lets visitors make up their
+address.
+
 ## Running on Postgres
 
 Put these two lines in `.env`, then `docker compose up -d`:
@@ -232,7 +240,7 @@ default, so an empty file, or none, is fine to start with.
 | --- | --- | --- |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin@missionflow.local`, and a password made up and shown once in the log | The first administrator, created on the first start |
 | `HTTP_PORT` | `8080` | The port on `127.0.0.1` the app is published on, for your reverse proxy |
-| `TRUSTED_PROXY` | `true` | Believe the forwarding headers your reverse proxy sets. Set `false` if people can reach the app without the proxy |
+| `TRUSTED_PROXY` | `true` | Believe the forwarding headers your reverse proxy sets. Set `false` if people can reach the app without the proxy, or the number of proxies if there's more than one |
 | `PUID`, `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
 | `DATABASE_URL` | `sqlite:///data/mission-flow.sqlite` | Which database the app uses |
 | `COMPOSE_PROFILES` | unset | `postgres` to run the `db` service |

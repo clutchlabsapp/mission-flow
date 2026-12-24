@@ -18,10 +18,14 @@ func firstForwarded(r *http.Request, header string) string {
 
 // ClientIP is the caller's address. X-Forwarded-For is believed only when
 // TRUSTED_PROXY says a proxy sets it: anyone can send that header, and the
-// server may be reached directly.
+// server may be reached directly. Each proxy adds the address it was called
+// from to the end, so only as many as there are proxies are theirs. Anything
+// before those came with the request, and may be made up.
 func (a *App) ClientIP(r *http.Request) string {
-	if a.Config.TrustedProxy {
-		if forwarded := firstForwarded(r, "X-Forwarded-For"); forwarded != "" {
+	if a.Config.TrustedProxies > 0 {
+		// Some proxies add a header of their own rather than to the one there.
+		hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+		if forwarded := strings.TrimSpace(hops[max(len(hops)-a.Config.TrustedProxies, 0)]); forwarded != "" {
 			return forwarded
 		}
 	}
@@ -41,7 +45,7 @@ func (a *App) BrowserIsOnHTTPS(r *http.Request) bool {
 	if a.Config.SessionCookieSecure != nil {
 		return *a.Config.SessionCookieSecure
 	}
-	if a.Config.TrustedProxy {
+	if a.Config.TrustedProxies > 0 {
 		if proto := firstForwarded(r, "X-Forwarded-Proto"); proto != "" {
 			return strings.EqualFold(proto, "https")
 		}

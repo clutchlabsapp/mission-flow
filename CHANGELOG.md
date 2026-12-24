@@ -58,6 +58,18 @@ you upgrade.
   box asks to pick one or clear it. This includes lookups on public
   forms and a lookup's default value in Setup. Emptying a lookup's box now
   clears it.
+- Security: behind nginx, a visitor could make up their network address. That
+  got them past the limits on wrong passwords and form entries, and put the
+  made-up address in the audit log. The app now believes only the address your
+  own proxy adds. **If visitors pass through more than one proxy, such as
+  Cloudflare and then nginx, set `TRUSTED_PROXY` to how many (`2`)**, or
+  everyone appears to come from the same few addresses.
+- Security: web pages now tell browsers not to show them inside another website,
+  as the API's answers already did. Someone could have put your sign-in page
+  inside theirs. Forms on your own website still work.
+- Security: **Export CSV** on a view keeps text such as `=1+1` as text, by putting
+  a `'` in front. A spreadsheet would have run it as a formula, and anyone can
+  type one into a public form. Numbers and phone numbers don't change.
 - Links in lists on help pages are underlined, like those in paragraphs.
 - About 200 more messages from the server, such as why a form or a plugin was
   refused, can now be translated in Setup › Languages. Spanish, French and

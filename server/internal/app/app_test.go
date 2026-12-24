@@ -36,17 +36,43 @@ func TestForwardedHeadersNeedATrustedProxy(t *testing.T) {
 	if direct.ClientIP(r) != "192.0.2.7" || direct.BrowserIsOnHTTPS(r) {
 		t.Error("an untrusted header was believed")
 	}
-	proxied := &App{Config: config.Config{TrustedProxy: true}}
+	proxied := &App{Config: config.Config{TrustedProxies: 2}}
 	if proxied.ClientIP(r) != "203.0.113.9" || !proxied.BrowserIsOnHTTPS(r) {
 		t.Error("a trusted proxy's headers were ignored")
 	}
 	no := false
-	overridden := &App{Config: config.Config{TrustedProxy: true, SessionCookieSecure: &no}}
+	overridden := &App{Config: config.Config{TrustedProxies: 1, SessionCookieSecure: &no}}
 	if overridden.BrowserIsOnHTTPS(r) {
 		t.Error("SESSION_COOKIE_SECURE did not win")
 	}
 	if !(&App{Config: config.Config{Production: true}}).BrowserIsOnHTTPS(httptest.NewRequest("GET", "/", nil)) {
 		t.Error("production defaults to Secure")
+	}
+}
+
+// A visitor can send X-Forwarded-For too, and the proxy adds to what they sent.
+func TestAVisitorCannotMakeUpTheirAddress(t *testing.T) {
+	for _, tc := range []struct {
+		proxies int
+		sent    []string
+		want    string
+	}{
+		{1, []string{"203.0.113.9"}, "203.0.113.9"},
+		{1, []string{"1.2.3.4, 203.0.113.9"}, "203.0.113.9"},
+		{1, []string{"1.2.3.4", "203.0.113.9"}, "203.0.113.9"},
+		{2, []string{"1.2.3.4, 203.0.113.9, 10.0.0.1"}, "203.0.113.9"},
+		{2, []string{"203.0.113.9"}, "203.0.113.9"},
+		{1, []string{"1.2.3.4, "}, "192.0.2.7"},
+		{1, nil, "192.0.2.7"},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = "192.0.2.7:51000"
+		for _, value := range tc.sent {
+			r.Header.Add("X-Forwarded-For", value)
+		}
+		if got := (&App{Config: config.Config{TrustedProxies: tc.proxies}}).ClientIP(r); got != tc.want {
+			t.Errorf("%d proxies, %q: %s, want %s", tc.proxies, tc.sent, got, tc.want)
+		}
 	}
 }
 

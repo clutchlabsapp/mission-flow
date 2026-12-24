@@ -14,8 +14,7 @@ import (
 func (a *App) Handler() http.Handler {
 	router := a.router()
 	authenticated := a.Authenticate(router)
-	return api.CORS(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		a.securityHeaders(w, r)
+	return api.CORS(a.SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// /health is authenticated too, only to decide whether to show the
 		// version: a check with no credentials touches no database.
 		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/health" {
@@ -23,7 +22,7 @@ func (a *App) Handler() http.Handler {
 			return
 		}
 		router.ServeHTTP(w, r)
-	}))
+	})))
 }
 
 // router is every route, without authentication or CORS around it.
@@ -79,9 +78,10 @@ func (a *App) router() *api.Router {
 	return router
 }
 
-// securityHeaders are set on every response before a handler runs, so a
-// handler that serves stored content can tighten them (attachments add a
-// sandbox policy) but none starts without them.
+// SecurityHeaders are set on every response before next runs, so a handler
+// that serves stored content can tighten them (attachments add a sandbox
+// policy) but none starts without them. The web app's own pages are served in
+// front of Handler, so the server wraps those in this too.
 //
 //   - nosniff: a browser takes the declared type and never guesses HTML.
 //   - frame-ancestors and X-Frame-Options: only the app may frame itself, so
@@ -89,13 +89,16 @@ func (a *App) router() *api.Router {
 //   - Referrer-Policy: record ids in the app's URLs stay off other sites.
 //   - Strict-Transport-Security, on HTTPS only: the browser refuses to come
 //     back over plain HTTP.
-func (a *App) securityHeaders(w http.ResponseWriter, r *http.Request) {
-	headers := w.Header()
-	headers.Set("X-Content-Type-Options", "nosniff")
-	headers.Set("Content-Security-Policy", "frame-ancestors 'self'")
-	headers.Set("X-Frame-Options", "SAMEORIGIN")
-	headers.Set("Referrer-Policy", "same-origin")
-	if a.BrowserIsOnHTTPS(r) {
-		headers.Set("Strict-Transport-Security", "max-age=31536000")
-	}
+func (a *App) SecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		headers := w.Header()
+		headers.Set("X-Content-Type-Options", "nosniff")
+		headers.Set("Content-Security-Policy", "frame-ancestors 'self'")
+		headers.Set("X-Frame-Options", "SAMEORIGIN")
+		headers.Set("Referrer-Policy", "same-origin")
+		if a.BrowserIsOnHTTPS(r) {
+			headers.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		next.ServeHTTP(w, r)
+	})
 }

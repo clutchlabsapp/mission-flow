@@ -154,7 +154,7 @@ func (a *App) supportSettings(ctx context.Context, s *supportText) error {
 	s.line("Largest file", "%d MB", limit>>20)
 	s.line("Encryption key", "%s", key)
 	s.line("Production mode", "%s", onOff(a.Config.Production))
-	s.line("Trusted proxy", "%s", onOff(a.Config.TrustedProxy))
+	s.line("Trusted proxy", "%s", onOff(a.Config.TrustedProxies > 0))
 	s.line("Email sending", "%s", delivery)
 	s.line("Plugin catalog", "%s", catalog)
 	return nil
