@@ -513,7 +513,7 @@ returned, so it cannot resend the email.
 ## Scheduled jobs
 
 `server/internal/jobs` runs everything in the background. A `Job` has an id,
-a default `Schedule` (every N seconds, daily at HH:MM, or weekly) and a `Run`
+a default `Schedule` (every N seconds, daily at HH:MM, weekly, or every N minutes, hours or days from a start, which is what administrators set) and a `Run`
 function; `serve.scheduler` lists MissionFlow's own, and `Runner.Jobs` adds
 one per plugin schedule. The `Scheduler` asks its sources for jobs every 30
 seconds, so plugins' come and go, sleeps until the next one is due, and runs

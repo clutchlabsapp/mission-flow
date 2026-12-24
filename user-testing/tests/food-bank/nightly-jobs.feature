@@ -25,7 +25,7 @@ Feature: An administrator checks the nightly jobs
     And the job "Clean up" is not paused
 
   Scenario Outline: The clean-up moves to <schedule>, then back to its own schedule
-    When I choose <how often> at "<time>" for the job "Clean up"
+    When I choose every <how often> starting at "<start>" for the job "Clean up"
     Then the jobs page says "Clean up's schedule is saved."
     And the job "Clean up" runs "<schedule>"
     And the job "Clean up" runs "Changed from every hour"
@@ -35,6 +35,8 @@ Feature: An administrator checks the nightly jobs
     And the job "Clean up" runs only "Every hour"
 
     Examples:
-      | how often         | time  | schedule            |
-      | daily             | 04:20 | Daily at 04:20      |
-      | weekly, Wednesday | 02:45 | Wednesdays at 02:45 |
+      | how often  | start            | schedule                    |
+      | 1 days     | 2026-12-01T04:20 | Daily at 04:20              |
+      | 7 days     | 2026-12-02T02:45 | Wednesdays at 02:45         |
+      | 3 days     | 2026-12-01T02:45 | Every 3 days at 02:45       |
+      | 15 minutes | 2026-12-01T09:05 | Every 15 minutes, from 09:05 |

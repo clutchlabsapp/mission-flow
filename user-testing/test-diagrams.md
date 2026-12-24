@@ -100,7 +100,7 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [A misspelt church stops one household until the file is corrected](#a-misspelt-church-stops-one-household-until-the-file-is-corrected)
   - [An administrator checks the nightly jobs](#an-administrator-checks-the-nightly-jobs)
     - [The clean-up runs now, is paused, and goes again](#the-clean-up-runs-now-is-paused-and-goes-again)
-    - [The clean-up moves to <schedule>, then back to its own schedule (↻ for each how often in 'daily', 'weekly, Wednesday'; time in '04:20', '02:45'; schedule in 'Daily at 04:20', 'Wednesdays at 02:45')](#the-clean-up-moves-to-schedule-then-back-to-its-own-schedule--for-each-how-often-in-daily-weekly-wednesday-time-in-0420-0245-schedule-in-daily-at-0420-wednesdays-at-0245)
+    - [The clean-up moves to <schedule>, then back to its own schedule (↻ for each how often in '1 days', '7 days', '3 days', '15 minutes'; start in '2026-12-01T04:20', '2026-12-02T02:45', '2026-12-01T02:45', '2026-12-01T09:05'; schedule in 'Daily at 04:20', 'Wednesdays at 02:45', 'Every 3 days at 02:45', 'Every 15 minutes, from 09:05')](#the-clean-up-moves-to-schedule-then-back-to-its-own-schedule--for-each-how-often-in-1-days-7-days-3-days-15-minutes-start-in-2026-12-01t0420-2026-12-02t0245-2026-12-01t0245-2026-12-01t0905-schedule-in-daily-at-0420-wednesdays-at-0245-every-3-days-at-0245-every-15-minutes-from-0905)
   - [A deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
     - [One of two deleted loads is restored, and the other is deleted for good](#one-of-two-deleted-loads-is-restored-and-the-other-is-deleted-for-good)
   - [Setting up the food bank](#setting-up-the-food-bank)
@@ -3436,7 +3436,7 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
-### The clean-up moves to <schedule>, then back to its own schedule (↻ for each how often in 'daily', 'weekly, Wednesday'; time in '04:20', '02:45'; schedule in 'Daily at 04:20', 'Wednesdays at 02:45')
+### The clean-up moves to <schedule>, then back to its own schedule (↻ for each how often in '1 days', '7 days', '3 days', '15 minutes'; start in '2026-12-01T04:20', '2026-12-02T02:45', '2026-12-01T02:45', '2026-12-01T09:05'; schedule in 'Daily at 04:20', 'Wednesdays at 02:45', 'Every 3 days at 02:45', 'Every 15 minutes, from 09:05')
 
 ```mermaid
 %%{init: {"theme": "default"}}%%
@@ -3458,14 +3458,18 @@ T_s((Start)):::ends
 T_0{{"Given I am logged in as the admin"}}:::login
 T_1>"When I go to the #quot;Scheduled jobs#quot; page from the menu"]:::go
 T_2(["Then the job #quot;Clean up#quot; runs #quot;Every hour#quot;"]):::chk
-T_3[/"When I choose <how often> at #quot;<time>#quot; for the job…"/]:::form
+subgraph T_3["↻ for every <how often> starting at #quot;#quot; for the job #quot;#quot;"]
+direction LR
+T_3_0[/"When I choose every <how often> starting at #quot;<star…"/]:::form
+T_3_0 -->|"next"| T_3_0
+end
 T_4(["Then the jobs page says #quot;Clean up's schedule is saved.#quot;"]):::chk
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
 T_1 --> T_2
-T_2 --> T_3
-T_3 --> T_4
+T_2 --> T_3_0
+T_3_0 --> T_4
 T_4 --> T_turn0
 end
 subgraph T_r1[" "]
@@ -3490,6 +3494,7 @@ T_e((Pass)):::ends
 end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
+style T_3 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none

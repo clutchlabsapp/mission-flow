@@ -4,11 +4,12 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { JobSchedule, ScheduledJob } from '../../types'
 import { heard, t } from '../../i18n'
+import { asRepeat, nowIn, weekdayOf, type Repeat } from '../../schedules'
 
 const jobs = ref<ScheduledJob[]>([])
 const timeZone = ref('UTC')
 const zoneChoice = ref('UTC')
-const editing = ref<{ id: string; schedule: JobSchedule; amount: number; unit: number } | null>(null)
+const editing = ref<(Repeat & { id: string }) | null>(null)
 const error = ref('')
 const notice = ref('')
 
@@ -41,6 +42,14 @@ onMounted(() => {
 onUnmounted(() => window.clearInterval(timer))
 
 function describe(s: JobSchedule): string {
+  if (s.kind === 'repeat') {
+    const count = s.count!
+    const at = s.start!.slice(11)
+    if (s.unit === 'days' && count === 1) return t('jobs.dailyAt', { at })
+    if (s.unit === 'days' && count === 7) return t('jobs.sAt', { weekday: WEEKDAYS[weekdayOf(s.start!)], at })
+    const each = t(`jobs.each.${s.unit}`, { count })
+    return s.unit === 'days' ? t('jobs.eachAt', { each, at }) : t('jobs.eachFrom', { each, at })
+  }
   if (s.kind === 'interval') {
     const seconds = s.seconds ?? 0
     for (const unit of [...UNITS].reverse()) {
@@ -95,19 +104,13 @@ function setPaused(job: ScheduledJob, paused: boolean) {
 }
 
 function edit(job: ScheduledJob) {
-  const s = { ...job.schedule }
-  const unit = [...UNITS].reverse().find((u) => (s.seconds ?? 0) % u.seconds === 0 && (s.seconds ?? 0) >= u.seconds) ?? UNITS[0]
-  editing.value = { id: job.id, schedule: { kind: s.kind, seconds: s.seconds, at: s.at ?? '09:00', weekday: s.weekday ?? 1 }, amount: (s.seconds ?? 3600) / unit.seconds, unit: unit.seconds }
+  editing.value = { id: job.id, ...asRepeat(job.schedule, nowIn(timeZone.value)) }
 }
 
 function saveSchedule(job: ScheduledJob) {
-  const e = editing.value!
-  const s: JobSchedule = e.schedule.kind === 'interval'
-    ? { kind: 'interval', seconds: Math.round(e.amount * e.unit) }
-    : e.schedule.kind === 'daily'
-      ? { kind: 'daily', at: e.schedule.at }
-      : { kind: 'weekly', at: e.schedule.at, weekday: e.schedule.weekday }
-  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { schedule: s }), t('jobs.sScheduleIsSaved', { name: heard(job.name) }))
+  const { count, unit, start } = editing.value!
+  const schedule: JobSchedule = { kind: 'repeat', count, unit, start }
+  act(job, () => api.put<ScheduledJob>(`/admin/jobs/${encodeURIComponent(job.id)}`, { schedule }), t('jobs.sScheduleIsSaved', { name: heard(job.name) }))
     .then(() => { if (!error.value) editing.value = null })
 }
 
@@ -206,30 +209,22 @@ async function saveZone() {
             </tr>
             <tr v-if="editing?.id === job.id">
               <td colspan="5">
-                <div class="schedule-editor">
-                  <select v-model="editing.schedule.kind" class="form-select" :aria-label="t('jobs.howOften')">
-                    <option value="interval">{{ t('jobs.every') }}</option>
-                    <option value="daily">{{ t('jobs.daily') }}</option>
-                    <option value="weekly">{{ t('jobs.weekly') }}</option>
+                <form class="schedule-editor" @submit.prevent="saveSchedule(job)">
+                  <span>{{ t('jobs.every') }}</span>
+                  <input v-model.number="editing.count" class="form-control amount" type="number" min="1" max="10000" step="1" required :aria-label="t('jobs.howMany')" />
+                  <select v-model="editing.unit" class="form-select" :aria-label="t('jobs.unit')">
+                    <option value="minutes">{{ t('jobs.minutes') }}</option>
+                    <option value="hours">{{ t('jobs.hours') }}</option>
+                    <option value="days">{{ t('common.days') }}</option>
                   </select>
-                  <template v-if="editing.schedule.kind === 'interval'">
-                    <input v-model.number="editing.amount" class="form-control amount" type="number" min="1" :aria-label="t('jobs.howMany')" />
-                    <select v-model.number="editing.unit" class="form-select" :aria-label="t('jobs.unit')">
-                      <option v-for="unit in UNITS" :key="unit.seconds" :value="unit.seconds">{{ unit.label }}</option>
-                    </select>
-                  </template>
-                  <template v-else>
-                    <select v-if="editing.schedule.kind === 'weekly'" v-model.number="editing.schedule.weekday" class="form-select" :aria-label="t('jobs.day')">
-                      <option v-for="(day, i) in WEEKDAYS" :key="day" :value="i">{{ t('jobs.on', { day }) }}</option>
-                    </select>
-                    <span>{{ t('jobs.at') }}</span>
-                    <input v-model="editing.schedule.at" class="form-control time" type="time" :aria-label="t('jobs.time')" />
-                    <span class="muted">{{ timeZone }}</span>
-                  </template>
-                  <button class="btn btn-primary" @click="saveSchedule(job)">{{ t('common.save') }}</button>
-                  <button v-if="job.custom" class="btn btn-outline-secondary" @click="reset(job)">{{ t('jobs.useItsOwnSchedule') }}</button>
-                  <button class="btn btn-link" @click="editing = null">{{ t('common.cancel') }}</button>
-                </div>
+                  <label :for="`start-${job.id}`" class="start">{{ t('jobs.startingAt') }}</label>
+                  <input :id="`start-${job.id}`" v-model="editing.start" class="form-control" type="datetime-local" min="2000-01-01T00:00" max="2199-12-31T23:59" required />
+                  <span class="muted">{{ timeZone }}</span>
+                  <button class="btn btn-primary">{{ t('common.save') }}</button>
+                  <button v-if="job.custom" type="button" class="btn btn-outline-secondary" @click="reset(job)">{{ t('jobs.useItsOwnSchedule') }}</button>
+                  <button type="button" class="btn btn-link" @click="editing = null">{{ t('common.cancel') }}</button>
+                </form>
+                <div class="muted">{{ t('jobs.startPassed') }}</div>
               </td>
             </tr>
           </template>
@@ -244,7 +239,8 @@ async function saveZone() {
 .zone-row select { max-width: 320px; }
 .schedule-editor { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .schedule-editor select, .schedule-editor input { width: auto; }
-.amount { max-width: 90px; }
+.amount { max-width: 100px; }
+.start { margin: 0; }
 .error-text { overflow-wrap: anywhere; max-width: 320px; }
 .toolbar { justify-content: flex-end; flex-wrap: wrap; }
 </style>

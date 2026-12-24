@@ -35,6 +35,8 @@ you upgrade.
   the desktop app can't.
 - Plugins can run every minute, and can tell which record an email reply belongs
   to.
+- Setup › Scheduled jobs has one simpler, more flexible schedule: every so many
+  minutes, hours or days, starting at a date and time you choose.
 - The fields, rules and object names that come with a plugin are locked, so
   nobody can break its screens by changing them. You can still add your own.
 - Changed: removing a field now deletes its values from every record, after a

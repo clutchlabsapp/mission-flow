@@ -47,7 +47,7 @@ function onOp(filter: ViewFilter) {
         :aria-label="t('filterRows.numberOfDays')"
         style="max-width: 100px"
       />
-      <span class="muted">{{ t('filterRows.days') }}</span>
+      <span class="muted">{{ t('common.days') }}</span>
     </template>
     <input
       class="form-control"

@@ -746,13 +746,20 @@ export interface HomeOut {
 
 /** When a scheduled job runs. Times of day are in the organization's time zone. */
 export interface JobSchedule {
-  kind: 'interval' | 'daily' | 'weekly'
+  kind: 'interval' | 'daily' | 'weekly' | 'repeat'
   seconds?: number
   /** "HH:MM", for daily and weekly. */
   at?: string
   /** 0 for Sunday through 6 for Saturday, for weekly. */
   weekday?: number
+  /** For repeat: every so many units, counting from start, which is
+   *  "YYYY-MM-DDTHH:MM". */
+  count?: number
+  unit?: RepeatUnit
+  start?: string
 }
+
+export type RepeatUnit = 'minutes' | 'hours' | 'days'
 
 /** A scheduled job as Setup › Scheduled jobs shows it. */
 export interface ScheduledJob {
