@@ -21,9 +21,10 @@ shell or set them wherever you start the server.
 | `SESSION_TTL_DAYS` | `14` | How long a sign-in lasts before it expires |
 | `ADMIN_EMAIL` | `admin@missionflow.local` | The first administrator: used when the server starts on an empty database, and by `seed` |
 | `ADMIN_PASSWORD` | made up, shown once in the log | That administrator's password, used the same way. At least 10 characters. `changeme123` is never allowed |
+| `TRUSTED_PROXY` | `false` | `true` when a [reverse proxy](containers.html#putting-a-reverse-proxy-in-front) sits in front, so the app believes the headers it sends about who is calling and whether they're on HTTPS. With more than one proxy, how many, such as `2`. The example compose file sets it to `true` |
+| `SESSION_COOKIE_SECURE` | worked out | Whether browsers send the sign-in cookie over HTTPS only. The app decides from the proxy's headers, or, with no proxy, assumes HTTPS when it runs with `--env production`, as the container does. Set `true` or `false` only to override that |
 | `EVENT_RETENTION_DAYS` | `7` | How long the [event feed](../integrations/events.html) keeps events before deleting them |
 | `EVENT_LAG_SECONDS` | `5` | How long the feed holds back an event, so saves that finish out of order settle first. Must be longer than your slowest save. The server warns when a save takes longer |
-| `EMAIL_DELIVERY` | unset | `log` writes [email](../admin/email.html) to the server log and marks it sent, without delivering it. For trying MissionFlow out |
 | `ENCRYPTION_KEY` | unset | The key for [encrypted fields](../admin/fields.html#encrypted-fields), saved [email](../admin/email.html) passwords and sign-ins, and [two-step sign-in](../admin/users-and-profiles.html#require-two-step-sign-in), which can't be used without it. At least 32 characters. `go run . generate-key` (in `server/`) makes one |
 | `ENCRYPTION_KEY_PREVIOUS` | unset | The old key, only while [changing keys](../admin/fields.html#changing-the-key) |
 | `FORMS_NEED_SIGN_IN` | `false` | `true` makes every [form](../admin/forms.html) open only to signed-in people. The [desktop app](desktop.html) always sets it |
@@ -41,7 +42,7 @@ cd server && go run . serve --hostname 0.0.0.0 --port 9000
 
 MissionFlow runs on **SQLite** (the default) or **Postgres**, and
 `DATABASE_URL` alone decides which. We support both, and the same tests run
-against both on every change.
+against both when a pull request is opened and when it's merged.
 
 ```bash
 DATABASE_URL=sqlite://mission-flow.sqlite                     # the default: a file beside where the server starts

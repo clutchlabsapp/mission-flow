@@ -47,7 +47,8 @@ services:
       # session cookie Secure when the proxy says the browser is on HTTPS, and
       # records the real client address rather than the proxy's. Safe while
       # only this machine can reach the port below; set it to false if you
-      # publish the port to other machines without a proxy.
+      # publish the port to other machines without a proxy. With more than one
+      # proxy in front, set it to how many, such as 2.
       TRUSTED_PROXY: ${TRUSTED_PROXY:-true}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

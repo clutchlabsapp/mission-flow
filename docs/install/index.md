@@ -22,7 +22,7 @@ once. Just one office on one computer? Install
 | [Quickstart](quickstart.html) | Clone → database → migrate → seed → API → web app |
 | [Running in containers](containers.html) | Everything from one compose file, which is the way to run a server |
 | [The desktop app](desktop.html) | MissionFlow on one office computer: installing, backups, the key, updates |
-| [What gets installed](what-gets-installed.html) | Which programs run where, and the 28 tables created |
+| [What gets installed](what-gets-installed.html) | Which programs run where, and the 36 tables created |
 | [Configuration](configuration.html) | Environment variables, your own ports, using an existing Postgres, and running tests |
 | [Going to production](production.html) | 7 things to change before real users |
 | [Troubleshooting](troubleshooting.html) | Symptom → cause → fix, plus how to start over |

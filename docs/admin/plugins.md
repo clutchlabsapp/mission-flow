@@ -60,7 +60,7 @@ Built-in plugins can be turned off, but not removed.
 have looked at. Click **Check what it adds** on one to see everything it
 would add and do. Then click **Install**, as in step 5 below.
 
-![Browse plugins, listing two plugins with a button to check what each adds](../images/plugin-catalog.png)
+![Browse plugins, listing three plugins with a button to check what each adds](../images/plugin-catalog.png)
 
 The list names one release of each plugin and its exact commit. If the
 release's code has changed since it was listed, MissionFlow refuses it. A

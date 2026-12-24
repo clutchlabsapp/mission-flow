@@ -16,8 +16,8 @@ sends three kinds of email today:
 - **Password emails**: a code for someone who
   [forgot their password](users-and-profiles.html#forgotten-passwords), and a note
   once it has changed. You choose
-  [which account sends them](#choosing-who-sends-password-emails). They're in
-  English only for now.
+  [which account sends them](#choosing-who-sends-password-emails). They're
+  in [the person's language](languages.html#emails).
 
 Everything is plain text and goes to one person at a time. MissionFlow
 doesn't send newsletters or other bulk email.
@@ -224,12 +224,6 @@ Open a message to read it, see the error if it failed, and follow a link to the
 record or form it came from. Each record also lists the emails sent about it.
 See [Activity](../guide/activity.html#email-someone-from-a-record).
 
-## Trying MissionFlow without sending
-
-Set `EMAIL_DELIVERY=log` on the server, and MissionFlow writes email to the
-server's log and marks it sent, but never delivers it. The email screen shows a
-warning while this is on. See [Configuration](../install/configuration.html).
-
 ## What MissionFlow records
 
 MissionFlow saves every email that goes out as an **Interaction** of type
@@ -247,8 +241,7 @@ summary holds the address and the text.
 
 MissionFlow saves the Interaction once the email is sent, and doesn't save one
 for a failed email. It belongs to whoever sent the email. A form confirmation
-belongs to whoever made the form. Email "sent" with `EMAIL_DELIVERY=log` is
-saved too.
+belongs to whoever made the form.
 
 The [audit log](audit-log.html) records adding, changing, deleting, and signing
 in an account. The send log keeps every message, including its text, for as

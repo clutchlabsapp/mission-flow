@@ -21,6 +21,10 @@ and from installed plugins.
 The time zone at the top of the page is used across MissionFlow:
 
 - Scheduled jobs run at their time in this zone.
+- Dates with a time are typed and shown in this zone, on every screen, public
+  form, printed entry and CSV export. 6:00 PM is 6:00 PM to everyone, wherever
+  they are. If someone's computer is set to another zone, the box they type in
+  names this one.
 - Date filters such as *today*, *this week* and *this year*, and the
   `TODAY()` formula, turn over at midnight in this zone.
 - A date-and-time field compared with a day, such as *created today*,
@@ -31,8 +35,10 @@ as America/Chicago, and click **Save time zone**. Jobs that run at a set time
 move to the new zone straight away. If your browser is set to a different zone, the
 page offers it.
 
-Times stored on records don't change. A date-and-time is still stored in UTC
-and shown in each person's own time. `NOW()` also stays in UTC.
+Pick the zone before you start entering times. MissionFlow stores them in UTC,
+so changing the zone later doesn't change a stored time, only how it reads:
+6:00 PM entered while the zone was UTC shows as 1:00 PM in Chicago in summer.
+`NOW()` stays in UTC.
 
 ## MissionFlow's own jobs
 

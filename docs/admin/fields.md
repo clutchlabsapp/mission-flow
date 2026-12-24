@@ -209,7 +209,7 @@ start rather than run without them.
 | --- | --- | --- |
 | `checkbox` | true or false | Never blank. Starts as false |
 | `date` | `YYYY-MM-DD` | Stored as text, sorts and filters as a date |
-| `datetime` | An ISO 8601 date and time | Stored in UTC (Coordinated Universal Time) as `YYYY-MM-DDTHH:mm:ssZ` |
+| `datetime` | An ISO 8601 date and time | Typed and shown in the [organization's time zone](scheduled-jobs.html#the-organizations-time-zone). Stored in UTC (Coordinated Universal Time) as `YYYY-MM-DDTHH:mm:ssZ`. A value sent or imported with no zone, such as `2027-05-01T18:00`, is in the organization's |
 
 ## Choices
 

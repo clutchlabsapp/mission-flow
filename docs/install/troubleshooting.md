@@ -21,6 +21,7 @@ you ask someone for help, send them your
 | `address already in use` on port 8080 | Another server is running | Stop it, or use `--port` |
 | Sign-in page loads but login fails with a network error | API isn't running | Check `curl http://localhost:8080/health` in another terminal |
 | Login says "Invalid email or password" after seeding | Different `ADMIN_EMAIL` or `ADMIN_PASSWORD` values were exported when you seeded | [Set a new password from the command line](#nobody-can-sign-in). Running seed again doesn't change an account that's already there |
+| "Too many sign-in attempts" for people who typed nothing wrong, or everyone has the same address in the audit log | Visitors pass through more than one proxy, such as Cloudflare and then nginx, so they all seem to come from one | Set `TRUSTED_PROXY` to [how many proxies there are](containers.html#putting-a-reverse-proxy-in-front) |
 | Password must be at least 10 characters | Seed or user creation with a short password | Use a longer one |
 | Password must be 72 characters or fewer | A longer password than MissionFlow can store. Accented letters and emoji count as two or more | Use a shorter one |
 | First build seems slow | Go is downloading modules | Give it a minute or two. Later builds take seconds |

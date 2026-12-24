@@ -52,6 +52,12 @@ To work in a spreadsheet, or send the words to a translator:
 The Spanish, French and Chinese that come with MissionFlow were translated by
 machine. Have someone fluent read them before you rely on them.
 
+## Emails
+
+Password emails are in the language the person chose, or else the one the page
+they asked from was in. Their words are under **Setup › Translations** with the
+rest. A form's confirmation email is sent as you wrote it.
+
 ## What it costs
 
 With English alone, the app never downloads another language. Otherwise a

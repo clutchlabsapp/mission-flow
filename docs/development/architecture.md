@@ -532,7 +532,9 @@ every few seconds writes its row at most once a minute unless its result
 changes. A `next_run` already past at start runs straight away. Daily and
 weekly times are read in `meta.Zone()`, the organization's time zone from
 the `timeZone` setting, which also sets where `meta.Today` and the date
-filters turn over. There is no lock between servers: run one copy.
+filters turn over. Date-and-time values are stored in UTC and typed and shown
+in that zone: `meta.ParseMoment` reads one on the server, and `web/src/zone.ts`,
+told the zone by `/api/branding`, does both in the browser. There is no lock between servers: run one copy.
 
 ## Plugins
 
