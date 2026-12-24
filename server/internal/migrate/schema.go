@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices}
 }
 
 func timestamps() []Column {
@@ -886,4 +886,43 @@ var passwordResets = Migration{Name: "0024_password_resets", Prepare: func(ctx c
 		"CREATE INDEX password_resets_message_idx ON password_resets (message_id)",
 		"CREATE INDEX password_resets_link_idx ON password_resets (link_hash)",
 		AddColumnSQL("email_messages", Column{Name: "kind", Type: Text}, tx.DB.Flavor))
+}}
+
+// pluginServices adds what plugins need to work with outside services: the
+// webhook calls already handled, so one sent twice runs once; the accounts
+// elsewhere people sign in with; and the token that ties a reply to the
+// email it answers.
+var pluginServices = Migration{Name: "0025_plugin_services", Prepare: func(ctx context.Context, tx *Tx) error {
+	err := tx.Create(ctx, Table{Name: "webhook_calls", Unique: [][]string{{"plugin_id", "connection_id", "call_key"}}, Columns: []Column{
+		IDColumn,
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "connection_id", Type: Text, Required: true},
+		// call_key is a hash of the service's id for the call, or of what
+		// the call said.
+		{Name: "call_key", Type: Text, Required: true},
+		// attempt goes up each time the call is run again.
+		{Name: "attempt", Type: Int, Required: true},
+		{Name: "started_at", Type: DateTime, Required: true},
+		{Name: "finished_at", Type: DateTime},
+	}}, Table{Name: "user_sign_ins", Unique: [][]string{{"plugin_id", "issuer", "subject"}, {"plugin_id", "user_id"}}, Columns: []Column{
+		IDColumn,
+		{Name: "user_id", Type: UUID, Required: true, References: "users", OnDelete: "CASCADE"},
+		{Name: "plugin_id", Type: Text, Required: true},
+		// issuer is the provider, and subject its permanent id for the
+		// person there. Together they are who may sign in as this user.
+		{Name: "issuer", Type: Text, Required: true},
+		{Name: "subject", Type: Text, Required: true},
+		// account is what the person calls it, such as their email there.
+		{Name: "account", Type: Text},
+		{Name: "created_at", Type: DateTime, Required: true},
+	}})
+	if err != nil {
+		return err
+	}
+	return tx.Exec(ctx,
+		"CREATE INDEX webhook_calls_started_idx ON webhook_calls (started_at)",
+		"CREATE INDEX user_sign_ins_user_idx ON user_sign_ins (user_id)",
+		AddColumnSQL("email_messages", Column{Name: "reply_token", Type: Text}, tx.DB.Flavor),
+		AddColumnSQL("email_messages", Column{Name: "reply_plugin", Type: Text}, tx.DB.Flavor),
+		"CREATE INDEX email_messages_reply_idx ON email_messages (reply_token)")
 }}

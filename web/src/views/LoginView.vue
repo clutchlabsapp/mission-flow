@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import { login, signedIn, verifyCode } from '../session'
+import { signInAddress, signInError, type SignInChoice } from '../signIns'
 import { branding, logoUrl } from '../theme'
 import type { MfaChallenge, MfaConfirmed } from '../types'
 import { t } from '../i18n'
@@ -21,12 +22,29 @@ const router = useRouter()
 /** Whether a forgotten password can be reset by email here; null until the
  *  server says. */
 const byEmail = ref<boolean | null>(null)
+/** Outside accounts to sign in with, such as Google. */
+const choices = ref<SignInChoice[]>([])
+onMounted(async () => {
+  // Someone back from an outside account with two-step sign-in still to do.
+  // The ticket is taken out of the address at once.
+  const back = new URLSearchParams(window.location.hash.slice(1))
+  const [mfa, ticket] = [back.get('mfa'), back.get('ticket')]
+  if (ticket && (mfa === 'code' || mfa === 'enroll')) challenge.value = { mfa, ticket }
+  error.value = signInError(route.query.signInError)
+  if (ticket || error.value) {
+    const { signInError: _, ...query } = route.query
+    router.replace({ query, hash: '' })
+  }
+  choices.value = await api.get<SignInChoice[]>('/sign-in').catch(() => [])
+})
 onMounted(async () => {
   byEmail.value = (await api.get<{ byEmail: boolean }>('/auth/password-reset').catch(() => null))?.byEmail ?? null
 })
 
+const next = () => (route.query.redirect as string) || '/'
+
 function goOn() {
-  router.push((route.query.redirect as string) || '/')
+  router.push(next())
 }
 
 async function submit() {
@@ -110,6 +128,10 @@ function startOver() {
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
         {{ busy ? t('login.signingIn') : t('common.signIn') }}
       </button>
+      <template v-if="choices.length">
+        <div class="or muted">{{ t('login.or') }}</div>
+        <a v-for="one in choices" :key="one.plugin" class="btn btn-outline-secondary w-100 mb-2" :href="signInAddress(one.plugin, next())">{{ t('login.signInWith', { label: one.label }) }}</a>
+      </template>
       <router-link v-if="byEmail" class="btn btn-link w-100" to="/reset-password">{{ t('login.forgot') }}</router-link>
       <details v-else-if="byEmail === false" class="muted mt-3">
         <summary>{{ t('login.forgot') }}</summary>
@@ -118,3 +140,7 @@ function startOver() {
     </form>
   </div>
 </template>
+
+<style scoped>
+.or { text-align: center; margin: 10px 0; }
+</style>

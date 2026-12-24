@@ -33,12 +33,24 @@ export const records = Object.freeze({
 });
 export const email = Object.freeze({
   send: (message) => call("email.send", message),
+  matchReply: (reply) => call("email.matchReply", reply),
 });
 export const http = Object.freeze({
   fetch: (url, options) => {
-    const response = call("http.fetch", String(url), options || {});
+    const { file, ...rest } = options || {};
+    const response = call("http.fetch", String(url), file ? { ...rest, file: handle(file) } : rest);
     return Object.freeze({ ...response, ok: response.status >= 200 && response.status < 300, json: () => JSON.parse(response.body) });
   },
+});
+const handle = (file) => String((file && file.handle) || file);
+export const files = Object.freeze({
+  list: (object, id) => call("files.list", object, id),
+  open: (fileId) => call("files.open", fileId),
+  read: (file, options) => call("files.read", handle(file), options || {}),
+  create: (file) => call("files.create", file),
+  append: (file, content, encoding) => call("files.append", handle(file), content, encoding || ""),
+  attach: (object, id, file) => call("files.attach", object, id, handle(file)),
+  close: (file) => call("files.close", handle(file)),
 });
 export const connections = Object.freeze({
   get: (id) => call("connections.get", id),

@@ -37,6 +37,17 @@ another address, the overview asks whether to switch. Select **Use this address*
 only if MissionFlow has moved for everyone. Otherwise the links could open
 somewhere other people can't reach.
 
+## Files
+
+**Largest file, in MB** is the biggest file people can add to a record, from 1
+to 25 MB. It's 10 MB until you change it. Type a number and click **Save**.
+
+It covers files that [plugins](plugins.md#files) download, receive, or save too.
+Files already saved stay, even if they're bigger than a new limit. Bigger files
+make the database and its backups bigger. If you run a server behind a reverse
+proxy, check that it
+[lets them through](../install/containers.md#putting-a-reverse-proxy-in-front).
+
 ## Roll-ups
 
 This card appears only while there's something to show. It lists

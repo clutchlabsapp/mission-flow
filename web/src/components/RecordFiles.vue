@@ -6,6 +6,7 @@ import { api, type ApiError, refusal } from '../api'
 import { fileKind, fileSize } from '../files'
 import { canView } from '../viewers/registry'
 import type { AttachedFile } from '../types'
+import { session } from '../session'
 import { t } from '../i18n'
 
 const props = defineProps<{ object: string; recordId: string; canEdit: boolean }>()
@@ -18,9 +19,9 @@ const picker = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
 
 /// The server is the authority on this — it refuses anything larger — but
-/// checking here means an 11 MB file fails in a moment with a message that
+/// checking here means one that is too big fails in a moment with a message that
 /// names it, rather than after it has been sent.
-const MAXIMUM_BYTES = 10 * 1024 * 1024
+const maximum = computed(() => session.fileLimitMB * 1024 * 1024)
 
 /// A file referred to from inside the record's own content is listed apart
 /// from one simply attached to it: removing it breaks something.
@@ -46,8 +47,8 @@ async function upload(list: FileList | null) {
   busy.value = true
   try {
     for (const file of Array.from(list)) {
-      if (file.size > MAXIMUM_BYTES) {
-        throw new Error(t('recordFiles.isFilesMustBe', { name: file.name, size: fileSize(file.size), MAXIMUM_BYTES: fileSize(MAXIMUM_BYTES) }))
+      if (file.size > maximum.value) {
+        throw new Error(t('recordFiles.isFilesMustBe', { name: file.name, size: fileSize(file.size), MAXIMUM_BYTES: fileSize(maximum.value) }))
       }
       const body = new FormData()
       body.append('file', file)
@@ -119,7 +120,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
     <div class="section-title">
       {{ t('common.files') }}
       <HelpTip
-        :text="t('recordFiles.anythingAttachedToThis')"
+        :text="t('recordFiles.anythingAttachedToThis', { size: fileSize(maximum) })"
         :label="t('recordFiles.helpForFiles')"
       />
     </div>

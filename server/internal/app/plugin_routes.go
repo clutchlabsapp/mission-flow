@@ -283,7 +283,8 @@ type pluginPreview struct {
 }
 
 // pluginLimits are fixed for every plugin: it reaches only public
-// addresses, and what it may download is capped.
+// addresses, and what it may download is capped, a web request at the largest
+// file allowed.
 type pluginLimits struct {
 	PublicAddressesOnly bool `json:"publicAddressesOnly"`
 	DownloadMB          int  `json:"downloadMB"`
@@ -337,11 +338,15 @@ func (a *App) previewPlugin(r *http.Request) (any, error) {
 			return nil, err
 		}
 	}
+	fileLimit, err := store.FileLimit(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
 	return pluginPreview{Repository: release.URL, Tag: release.Tag, Commit: release.Commit, Manifest: release.Manifest,
 		Objects: plan.Objects, Reinstall: plan.Reinstall, Update: plan.Update, From: plan.From,
 		Changes: plan.Changes, Problems: problems, Sources: release.Code.Sources,
 		Limits: pluginLimits{PublicAddressesOnly: true, DownloadMB: plugins.MaxDownload >> 20,
-			WebResponseMB: pluginrun.MaxResponse >> 20},
+			WebResponseMB: fileLimit >> 20},
 		Deletable: deletable}, nil
 }
 

@@ -1,6 +1,7 @@
 package pluginrun
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -18,7 +19,8 @@ import (
 
 // Limits on a plugin's web requests.
 const (
-	// MaxResponse is the most a web request may bring back.
+	// MaxResponse is the most a web request may bring back, unless as a
+	// file, which may be as large as an administrator allows.
 	MaxResponse  = 1 << 20
 	maxRedirects = 3
 )
@@ -31,6 +33,12 @@ type fetchOptions struct {
 	// Connection sends the request with that connection's keys, which the
 	// server adds; it may go only to the connection's hosts.
 	Connection string `json:"connection"`
+	// File is the handle of a file to send as the body, and Download keeps
+	// the response's body as a file.
+	File     string `json:"file"`
+	Download bool   `json:"download"`
+	// open are the run's files; nil where the code can't use any.
+	open *held
 }
 
 // fetched is a response as the plugin sees it.
@@ -38,6 +46,7 @@ type fetched struct {
 	Status  int               `json:"status"`
 	Headers map[string]string `json:"headers"`
 	Body    string            `json:"body"`
+	File    *fileView         `json:"file,omitempty"`
 }
 
 // webHosts are the hosts a plugin's http permissions name.
@@ -67,6 +76,9 @@ func allowedURL(raw string, hosts []string) (*url.URL, error) {
 }
 
 // httpClient is the client plugins' requests go through.
+// HTTPClient makes web requests that reach only public addresses.
+func (r *Runner) HTTPClient() *http.Client { return r.httpClient() }
+
 func (r *Runner) httpClient() *http.Client {
 	if r.HTTP != nil {
 		return r.HTTP
@@ -90,6 +102,19 @@ func request(ctx context.Context, hosts []string, raw string, options fetchOptio
 	var body io.Reader
 	if options.Body != "" {
 		body = strings.NewReader(options.Body)
+	}
+	if options.File != "" {
+		f, err := options.open.find(options.File)
+		if err != nil {
+			return nil, err
+		}
+		if f.tooBig {
+			return nil, errors.New("that file is too big to send")
+		}
+		body = bytes.NewReader(f.data)
+	}
+	if options.Download && options.open == nil {
+		return nil, errors.New("files can't be used here")
 	}
 	req := must.Get(http.NewRequestWithContext(ctx, method, u.String(), body)) // both were just checked
 	for name, value := range options.Headers {
@@ -119,7 +144,7 @@ func (r *Runner) fetch(ctx context.Context, hosts []string, raw string, options 
 	if err != nil {
 		return nil, err
 	}
-	return read(resp)
+	return read(ctx, resp, options)
 }
 
 // fetchConnected makes a request with a connection's keys, which the
@@ -144,7 +169,7 @@ func (r *Runner) fetchConnected(ctx context.Context, def plugins.Connection, c *
 	if resp.StatusCode == http.StatusUnauthorized {
 		tokens.Forget(def, c)
 	}
-	return read(resp)
+	return read(ctx, resp, options)
 }
 
 // connectionTokens adds connections' keys, keeping OAuth tokens.
@@ -158,8 +183,15 @@ func (r *Runner) connectionTokens() *connections.Tokens {
 }
 
 // read is a response as the plugin sees it.
-func read(resp *http.Response) (any, error) {
+func read(ctx context.Context, resp *http.Response, options fetchOptions) (any, error) {
 	defer resp.Body.Close()
+	out := fetched{Status: resp.StatusCode, Headers: flat(resp.Header)}
+	// What a failure says is a message, not the file asked for.
+	if options.Download && resp.StatusCode/100 == 2 {
+		file, err := options.open.download(ctx, resp)
+		out.File = &file
+		return out, err
+	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxResponse+1))
 	if err != nil {
 		return nil, err
@@ -167,9 +199,6 @@ func read(resp *http.Response) (any, error) {
 	if len(data) > MaxResponse {
 		return nil, fmt.Errorf("the response is larger than %d MB", MaxResponse>>20)
 	}
-	out := fetched{Status: resp.StatusCode, Headers: map[string]string{}, Body: string(data)}
-	for name := range resp.Header {
-		out.Headers[strings.ToLower(name)] = resp.Header.Get(name)
-	}
+	out.Body = string(data)
 	return out, nil
 }

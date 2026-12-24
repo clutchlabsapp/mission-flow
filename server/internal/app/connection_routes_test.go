@@ -18,6 +18,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
 	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
+	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -56,6 +57,12 @@ func installShop(t *testing.T, a *App, logic string, handler http.Handler) {
 		t.Fatal(err)
 	}
 	a.Plugins.Reset()
+	reach(t, a, handler)
+}
+
+// reach sends plugins' web requests to handler, as if it were example.com.
+func reach(t *testing.T, a *App, handler http.Handler) {
+	t.Helper()
 	server := httptest.NewTLSServer(handler)
 	t.Cleanup(server.Close)
 	transport := server.Client().Transport.(*http.Transport).Clone()
@@ -206,6 +213,20 @@ func TestConnectionKeysNeedTwoStepAndTellEveryAdmin(t *testing.T) {
 	}
 }
 
+// shopKeys saves keys for the shop's connection.
+func shopKeys(t *testing.T, a *App) *connections.Connection {
+	t.Helper()
+	c, err := connections.Candidate(shopManifest.Connections[0], "shop", nil, map[string]string{"key": "k-1", "mode": "sandbox"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.AccountID = "ACC1"
+	if err := a.Plugins.Connections().Save(context.Background(), c, adaID); err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
 func fmtJSON(v any) string {
 	raw, _ := json.Marshal(v)
 	return string(raw)
@@ -247,7 +268,7 @@ export const webhooks = {
 	if w := post(c.WebhookToken(), "1", `{"order":"O-1"}`); w.Code != http.StatusOK {
 		t.Errorf("taken = %d %s", w.Code, w.Body)
 	}
-	if w := post(c.WebhookToken(), "1", strings.Repeat("x", maxWebhookBody+1)); w.Code != http.StatusRequestEntityTooLarge {
+	if w := post(c.WebhookToken(), "1", strings.Repeat("x", pluginrun.MaxPaymentWebhook+1)); w.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("too large = %d", w.Code)
 	}
 }

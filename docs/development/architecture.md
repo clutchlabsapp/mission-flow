@@ -362,8 +362,9 @@ link to them is removed, so unused files don't build up.
 
 The content decides the media type, never the filename or the browser's header,
 and downloads carry the hash as their ETag under a policy that lets an uploaded
-SVG do nothing. 10 MB is the cap: what fits in memory per request without
-streaming. To raise it, we would have to store files in chunks.
+SVG do nothing. An administrator sets the cap from 1 to 25 MB, and it
+starts at 10: what fits in memory per request without streaming. To go past 25,
+we would have to store files in chunks.
 
 ### Showing a file
 

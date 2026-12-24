@@ -7,6 +7,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/importer"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -27,7 +28,7 @@ func (a *App) importFile(r *http.Request) (*auth.Context, meta.ObjectSchema, [][
 	if err != nil {
 		return nil, meta.ObjectSchema{}, nil, "", err
 	}
-	upload, err := readUpload(r)
+	upload, err := readUpload(r, files.MaximumBytes)
 	if err != nil {
 		return nil, meta.ObjectSchema{}, nil, "", err
 	}

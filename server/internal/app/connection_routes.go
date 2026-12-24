@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
+	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
@@ -27,29 +27,21 @@ func (a *App) connectionRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/plugins/{id}/connections", a.pluginConnections)
 	router.Handle("PUT /api/admin/plugins/{id}/connections/{connection}", a.savePluginConnection)
 	router.Handle("DELETE /api/admin/plugins/{id}/connections/{connection}", a.deletePluginConnection)
-	router.Handle("POST /api/hooks/{plugin}/{connection}/{token}", a.receiveWebhook)
+	router.Handle("POST /api/admin/plugins/{id}/connections/{connection}/replace-address", a.replaceWebhook)
+	router.HandleUpTo("POST /api/hooks/{plugin}/{connection}/{token}", pluginrun.MaxWebhookBody(files.MostLimitMB<<20), a.receiveWebhook)
 }
 
-// maxWebhookBody bounds what a service can send to a webhook.
-const maxWebhookBody = 256 << 10
-
 // receiveWebhook hands a service's call to its plugin. The address's token
-// is the only sign-in, and what the call says is never trusted: the plugin
-// only names the payments to ask the service about again.
+// is the only sign-in, checked before the call is read.
 func (a *App) receiveWebhook(r *http.Request) (any, error) {
 	if a.Plugins == nil {
 		return nil, api.Fail(http.StatusNotFound, "Not Found")
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxWebhookBody+1))
+	webhook, err := a.Plugins.OpenWebhook(r.Context(), r.PathValue("plugin"), r.PathValue("connection"), r.PathValue("token"))
 	if err != nil {
 		return nil, err
 	}
-	if len(body) > maxWebhookBody {
-		return nil, api.Fail(http.StatusRequestEntityTooLarge, "The webhook's body is too large")
-	}
-	err = a.Plugins.Webhook(r.Context(), r.PathValue("plugin"), r.PathValue("connection"), r.PathValue("token"),
-		r.Header, string(body))
-	if err != nil {
+	if err := webhook.Receive(r.Context(), pluginrun.WebhookRequest{Header: r.Header, Query: r.URL.Query(), Body: r.Body}); err != nil {
 		// Anything else is an error answer, so the service sends it again.
 		if !errors.Is(err, pluginrun.ErrCheckLater) {
 			return nil, err
@@ -172,7 +164,12 @@ func (a *App) savePluginConnection(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	account, err := a.Plugins.VerifyConnection(ctx, p.PluginID, candidate)
+	var account pluginrun.Account
+	if def.Auth.Kind == plugins.AuthSignIn {
+		account.ID, err = a.checkSignInKeys(ctx, p, candidate)
+	} else {
+		account, err = a.Plugins.VerifyConnection(ctx, p.PluginID, candidate)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -253,6 +250,34 @@ func (a *App) deletePluginConnection(r *http.Request) (any, error) {
 				who, def.Label, p.Name, def.Label), "")
 	}
 	return nil, nil
+}
+
+// replaceWebhook gives a connection a new webhook address, for when the
+// old one leaked. The old one stops at once.
+func (a *App) replaceWebhook(r *http.Request) (any, error) {
+	p, err := a.installedPlugin(r)
+	if err != nil {
+		return nil, err
+	}
+	ctx := r.Context()
+	def := p.Manifest.FindConnection(r.PathValue("connection"))
+	if def == nil || !def.Webhooks {
+		return nil, api.Fail(http.StatusNotFound, "This plugin has no such connection")
+	}
+	keys := a.Plugins.Connections()
+	saved, err := keys.Find(ctx, p.PluginID, def.ID)
+	if err != nil {
+		return nil, err
+	}
+	if saved == nil {
+		return nil, api.Fail(http.StatusConflict, "This connection has no address yet: save its keys first")
+	}
+	if err := keys.ReplaceWebhook(ctx, saved); err != nil {
+		return nil, err
+	}
+	a.Audit(r, store.AuditWebhookReplaced, AuditOptions{Target: "plugin", TargetID: p.PluginID,
+		Detail: map[string]any{"plugin": p.Name, "connection": def.Label}})
+	return map[string]string{"webhookUrl": a.siteOrigin(r) + webhookPath(p.PluginID, def.ID, saved.WebhookToken())}, nil
 }
 
 func describeAccount(id, name string) string {

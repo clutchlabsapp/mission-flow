@@ -8,14 +8,18 @@ Grants for tracking grant money. You pick one from a
 repository. Anyone can publish a plugin on GitHub, GitLab, Codeberg, or their
 own git server, and you choose whose to trust.
 
-A plugin can add four things:
+A plugin can add five things:
 
 - **Objects**, like Funders and Grants.
 - **Logic**: code that checks records before they're saved, reacts when
-  records change, or runs every hour or day.
+  records change, or runs every minute, hour or day. Other services can call it
+  through a [webhook](#receiving-webhooks).
 - **Screens**: pages of its own, listed under **Plugins** in the side menu.
 - **Endpoints**: web addresses other systems can call, such as your website or
   an AI assistant. Each stays off until you turn it on.
+- **A way to sign in** to MissionFlow, with an account people already have, such
+  as Google or Microsoft. See
+  [Signing in through a plugin](#signing-in-through-a-plugin).
 
 Its code runs on the server in a locked box and can only do what you approved
 when installing it. None of it runs in anyone's browser.
@@ -231,6 +235,45 @@ Removing the plugin turns them all off.
 
 The [audit log](audit-log.md) records who turned each one on or off.
 
+## Signing in through a plugin
+
+Some plugins let people sign in to MissionFlow with an account from another
+service, such as Google Workspace or Microsoft Entra. The plugin only says which
+service to ask. MissionFlow checks the answer and signs the person in itself,
+so the plugin's code can't let anyone in.
+
+To set one up, open **Connections** on the plugin's row in
+**Setup › Plugins**:
+
+1. In the other service, make an app for MissionFlow. Paste in the **Return
+   address** shown under **Signing in with**.
+2. Copy the keys that service gives you into the connection, and click
+   **Save keys**.
+
+The sign-in page now has a **Sign in with** button. Only accounts from your own
+organization are let in.
+
+Each person then connects their account once, under **My account**. See
+[Sign in with another account](../guide/getting-started.md#sign-in-with-another-account).
+MissionFlow never matches people by email address, because an address can pass
+from one person to another.
+
+**Creating accounts automatically.** To let people in who have no account yet,
+select **Create an account for anyone new who signs in**, select a profile for
+them, and click **Save**. This needs the **Users and access**
+[admin permission type](users-and-profiles.md#admin-permission-types) as well.
+The profile can't be one that opens any part of Setup. If you change the
+organization in the connection, this stops until you save it again.
+
+Worth knowing:
+
+- Passwords keep working, and so do your
+  [two-step sign-in](users-and-profiles.md#require-two-step-sign-in) rules.
+- When someone leaves, turn off their account in MissionFlow too. Closing their
+  Google or Microsoft account doesn't sign them out of MissionFlow.
+- The desktop app can't offer this, because it has no web address to send
+  people back to.
+
 ## Removing a plugin
 
 **Remove** asks how:
@@ -269,6 +312,8 @@ A plugin's code runs inside MissionFlow, in a locked box:
 | `records.read:person` | Read People records (any object's API name can follow the colon) |
 | `records.write:person` | Read, create, and change People records. It can't delete them |
 | `records.delete` | Read, change, and delete records in the objects you select, and no others. See [Letting a plugin delete records](#letting-a-plugin-delete-records) |
+| `files.read` | Open files on the records it can read |
+| `files.write` | Add files to the records it can change |
 | `email.send` | Send email from your [email accounts](email.md) |
 | `http:api.example.com` | Make web requests to that one address, over https. It can never reach addresses inside your own network |
 
@@ -320,6 +365,9 @@ top level:
 | `setup.objects` | The object files, as paths in the repository |
 | `logic` | Optional: its code. See [Logic](#logic) |
 | `endpoints` | Optional: web addresses its code answers. See [Endpoints](#endpoints) |
+| `connections` | Optional: services it reaches with keys, or that call it. See [Connections](#connections) |
+| `payments` | Optional: takes payments on forms. See [Payments](#payments) |
+| `signIn` | Optional: a way to sign in. See [Sign-in](#sign-in) |
 
 Each object file is an object definition, the same shape as the Object Manager
 saves:
@@ -392,7 +440,7 @@ names the file it starts from and when it runs:
 | `entry` | The file the code starts from. It can import other files in its folder and below |
 | `beforeSave` | Objects whose records go to the exported `beforeSave` function before each save |
 | `events` | Objects whose changes go to the exported `onEvent` function, a few seconds after they happen |
-| `schedules` | Functions under the exported `schedules` that run every `hour` or every `day` |
+| `schedules` | Functions under the exported `schedules` that run every `minute`, `hour` or `day` |
 
 To delete records outside the plugin's own objects, ask for `records.delete`. It
 names no object, because the administrator selects them, and may select none or
@@ -454,9 +502,10 @@ read records but not create, change, delete, email, or reach the web. Do that in
 `updated`, or `deleted`), `recordId`, `data`, and `prior` for the old values of
 what changed. A plugin isn't told about the changes its own code made.
 
-**`schedules`** functions take nothing. An hourly schedule first runs an hour
-after the plugin is installed. A daily one runs at 02:00 in the
-organization's time zone. Each schedule is listed in
+**`schedules`** functions take nothing. One that runs every
+minute or hour first runs that long after the plugin is installed. A daily one
+runs at 02:00 in the organization's time zone. A schedule never overlaps
+itself: if a run takes longer than a minute, the next one waits. Each schedule is listed in
 [Setup › Scheduled jobs](scheduled-jobs.md), where an admin can pause it,
 change when it runs, or run it now.
 
@@ -470,8 +519,10 @@ The kit gives the code these, each one only if its permissions allow:
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
 | `records.delete(object, id)` | Moves the record to the recycle bin, with any linked records its delete rules take along. It works in the plugin's own objects, and in those an administrator selected |
 | `records.deletable()` | The API names of the objects an administrator selected. On a screen, only those the viewer may delete in too |
-| `email.send({ to, subject, body, from, object, recordId })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record |
-| `http.fetch(url, { method, headers, body, connection })` | Makes a web request to an allowed host, or with `connection`, to that connection's hosts with its keys (see [Connections](#connections)). Returns `{ status, ok, headers, body, json() }` |
+| `email.send({ to, subject, body, from, object, recordId, trackReplies })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record. `trackReplies: true` lets the plugin recognize a reply (see [Matching replies](#matching-replies)) |
+| `email.matchReply({ text, from })` | The record a reply belongs to, or null. See [Matching replies](#matching-replies) |
+| `http.fetch(url, { method, headers, body, connection })` | Makes a web request to an allowed host, or with `connection`, to that connection's hosts with its keys (see [Connections](#connections)). Returns `{ status, ok, headers, body, json() }`. `file` sends a file, and `download: true` brings one back (see [Files](#files)) |
+| `files` | Reads and saves files. See [Files](#files) |
 | `connections.get(id)` | Whether a connection is set up: `{ ready, settings, accountId, accountName }`, without its keys |
 | `store.get(key)`, `store.set(key, value)` | Keeps small values between runs, up to 64 KB each and 1,000 keys. On a screen, these are the viewer's own values (see [Screens](#screens)) |
 | `store.getShared(key)` | Reads a value the plugin's background code kept. Lets a screen read what `onEvent` or a schedule saved |
@@ -479,6 +530,60 @@ The kit gives the code these, each one only if its permissions allow:
 
 Each function waits for its answer, so there's no need for `await`, though
 `async` functions work too.
+
+### Files
+
+A plugin can work with files up to the size an administrator sets under
+[Setup › Overview](overview.md#files), 10 MB to start with. MissionFlow holds
+each file outside the plugin's memory and gives the code a small object for it:
+`{ handle, filename, contentType, size, tooBig }`. It lasts until the run ends.
+
+```ts
+import { files, http } from "mission-flow"
+
+const { file } = http.fetch("https://api.example.com/report.pdf", { download: true })
+files.attach("grants__grant", grantId, file)
+```
+
+| Function | What it does | Needs |
+| --- | --- | --- |
+| `files.list(object, id)` | The files on a record, each `{ fileId, filename, contentType, size }` | `files.read` |
+| `files.open(fileId)` | Opens one of them | `files.read` |
+| `files.read(file, { offset, length, encoding })` | Up to 1 MB of its contents, as `text` (the default) or `base64` | |
+| `files.create({ filename, contentType, content, encoding })` | Starts a new file with up to 1 MB | |
+| `files.append(file, content, encoding)` | Adds up to 1 MB more to the end | |
+| `files.attach(object, id, file)` | Saves the file on a record. Returns `{ attached, fileId }` | `files.write` |
+| `files.close(file)` | Lets go of a file, to make room for another | |
+
+Both permissions cover only records the plugin can already read or change.
+Neither names an object. To send a file to a web address, pass
+`http.fetch(url, { method: "POST", file })`.
+
+A file over the size limit has `tooBig` set, and its contents are dropped.
+Attaching it saves no file. It leaves a comment on the record with the file's
+name and size instead, and returns `{ attached: false }`.
+
+### Matching replies
+
+A plugin that brings email into MissionFlow can put a reply on the record it
+belongs to:
+
+1. Send the first email with `trackReplies: true`, an `object`, and a
+   `recordId`. MissionFlow adds a random code to the email's `Message-ID`
+   header, and to its last line.
+2. When a reply comes in, give its text to `email.matchReply`. Put the
+   `In-Reply-To` and `References` headers first, then the body. Pass the
+   sender's address as `from`.
+
+It returns `{ object, recordId, senderKnown }`, or null when no code matches. It
+finds only emails this plugin sent, and only records it can read.
+
+Some mail services replace the `Message-ID`. The code in the last line is there
+for that.
+
+**A sender's address is easy to fake.** `senderKnown` says the reply claims to
+come from the address you wrote to. It doesn't prove it, so don't send private
+details because of it.
 
 ### Connections
 
@@ -508,7 +613,8 @@ keys: MissionFlow keeps them encrypted and adds them to each request itself.
 | `hosts` | The only hosts requests with these keys may go to |
 | `fields` | What an administrator fills in. `secret` fields are encrypted and never shown again. `options` makes a field a list to pick from. `optional` lets a field that isn't secret be left blank |
 | `auth` | How MissionFlow adds the keys, below |
-| `webhooks` | Gives the connection a webhook address to paste into the service's settings |
+| `webhooks` | Gives the connection a webhook address to paste into the service's settings. See [Receiving webhooks](#receiving-webhooks) |
+| `webhookId` | Optional: the header in which the service gives each call its own ID, such as `X-Request-Id` |
 
 `auth.kind` is one of these. Each names the fields that hold the keys, and
 those fields must be `secret`:
@@ -518,7 +624,20 @@ those fields must be `secret`:
 | `bearer` | `Authorization: Bearer <token>` |
 | `header` | The `token` field in the header named by `header` |
 | `basic` | The `username` and `password` fields as Basic sign-in |
-| `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts |
+| `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts. `scope` is what to ask for, if the service wants one |
+| `signin` | Nothing. The keys are only for [Sign-in](#sign-in) |
+
+Some services put the customer's own ID in the address. Put the name of a field
+in braces, and MissionFlow fills in what the administrator typed:
+
+```json
+"auth": {"kind": "oauth2", "username": "clientId", "password": "secret",
+         "tokenUrl": "https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
+         "scope": "https://graph.microsoft.com/.default"}
+```
+
+The field can't be secret or optional. It can fill in part of the path, but
+never the host.
 
 The code makes requests with `http.fetch(url, { connection: "pay", ... })`.
 These go only to the connection's hosts and follow no redirects. A plugin
@@ -552,6 +671,51 @@ Setup › Plugins. Saving keys needs:
 If the new keys belong to a different account than before, MissionFlow says
 so and asks again before saving. This stops someone quietly swapping in keys
 for their own account. Removing a plugin removes its keys.
+
+### Receiving webhooks
+
+A webhook is another service calling MissionFlow when something happens. A
+connection with `"webhooks": true` gets an address of its own, ending in a long
+secret code, once its keys are saved. The code exports one function per
+connection:
+
+```ts
+import { files, records } from "mission-flow"
+
+export const webhooks = {
+  intake({ headers, query, body, fields, files: sent }) {
+    if (!fields.name) throw new Error("No name was sent")
+    const person = records.create("person", { name: fields.name })
+    for (const file of sent) files.attach("person", person.id, file)
+  },
+}
+```
+
+| It receives | What it is |
+| --- | --- |
+| `headers` | By lowercase name |
+| `query` | The values after `?` in the address |
+| `body` | What was sent, as text, such as JSON |
+| `fields` | A form's fields, by name |
+| `files` | The files sent, each with the `field` it came in. See [Files](#files) |
+
+It runs as the plugin, and can do whatever the plugin's permissions allow.
+
+**Calls sent twice.** Services often send a call again when they aren't sure it
+arrived. MissionFlow runs each call once. With `webhookId`, it remembers a
+call's ID for 7 days. Without it, a call that says exactly the same thing within
+24 hours counts as a repeat.
+
+**When something goes wrong.** If the code throws an error, the service gets a
+400 with the message, and MissionFlow forgets the call so it can be sent again.
+Records saved before the error stay. So check everything first, and save last.
+
+**The address is the secret.** Anyone who has it can call it. If it leaks, open
+**Connections** and click **Replace address**. The old address stops working at
+once, and you paste the new one into the service's settings.
+
+The connection used for [payments](#payments) works differently: its webhook can
+only read records and name payments to check.
 
 ### Payments
 
@@ -600,6 +764,50 @@ saved with, is held for an administrator, and a `start` that sends
 the payer anywhere but the connection's hosts fails. Webhook headers arrive
 with lowercase names. See [Taking payments](payments.md) for how this looks
 to administrators.
+
+### Sign-in
+
+A plugin can add a way to sign in with Google Workspace or Microsoft Entra. It
+needs no code:
+
+```json
+"connections": [{
+  "id": "entra",
+  "label": "Microsoft Entra",
+  "hosts": ["login.microsoftonline.com", "graph.microsoft.com"],
+  "auth": {"kind": "signin", "username": "clientId", "password": "secret"},
+  "fields": [
+    {"key": "tenantId", "label": "Tenant ID"},
+    {"key": "clientId", "label": "Client ID"},
+    {"key": "secret", "label": "Client secret", "secret": true}
+  ]
+}],
+"signIn": {
+  "connection": "entra",
+  "label": "Microsoft",
+  "issuer": "https://login.microsoftonline.com/{tenantId}/v2.0",
+  "organization": {"claim": "tid", "field": "tenantId"}
+}
+```
+
+| Key | What it is |
+| --- | --- |
+| `connection` | A connection with `auth` of kind `signin` |
+| `label` | What the button says after "Sign in with", up to 40 characters |
+| `issuer` | The provider's address. MissionFlow finds the rest from it. A field's name in braces is filled in |
+| `scope` | Optional: what to ask for. It must include `openid`. Without it, `openid email profile` |
+| `organization.claim` | How the provider names the person's organization: `hd` for Google, or `tid` for Microsoft Entra |
+| `organization.field` | The field where the administrator types that organization. Accounts from any other are refused |
+
+For Google, `issuer` is `https://accounts.google.com`, the claim is `hd`, and
+the field holds the organization's domain, such as `example.org`. `hosts` must
+list every host the provider's own settings name. For Google, those are
+`accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, and
+`openidconnect.googleapis.com`.
+
+MissionFlow asks for a code and trades it for a signed answer, using PKCE, a
+state, and a nonce. It takes only answers signed with RS256. It knows people by
+the provider's permanent ID for them.
 
 ### Screens
 
@@ -787,30 +995,86 @@ to MissionFlow in a browser doesn't count as a token. The two MCP headers are
 
 ### Limits
 
-- Each file can be up to 256 KB, and a release can list up to 200 files. A
-  logic folder can hold up to 200 code files and 2 MB.
-- Fetching a release can take up to 60 seconds, and a release can download up
-  to 20 MB.
-- Plugins reach only public internet addresses, both when MissionFlow
-  downloads them and when their code makes web requests. MissionFlow refuses
-  private, shared (such as `100.64.0.0/10`), loopback, link-local, test, and
-  reserved addresses. It checks the address it actually connects to, so it
-  also refuses a host name that points inside the network. The install screen
-  shows these limits beside the permissions.
-- MissionFlow downloads only the tagged commit, not the history.
-- Each run has a memory limit of 64 MB, and a time limit: 2 seconds for
-  `beforeSave`, 10 for `onEvent` and for each step of a screen, and 30 for a
-  schedule.
-- A screen's state can be up to 64 KB. A screen can have up to 2,000 pieces,
-  nested 12 deep, with up to 500 rows in a table.
-- A web request can bring back up to 1 MB.
-- An endpoint has 10 seconds to answer. A call can send up to 256 KB and get
-  back up to 1 MB. Each token, or each internet address on a public endpoint,
-  can call one endpoint 60 times a minute.
-- Up to 4 calls with tokens and 4 public calls run at once, across all plugins.
-  Others wait up to 2 seconds, then get a 503, "try again".
-- The list of recent calls shows the latest 50. MissionFlow keeps 500 for each
-  plugin.
+**Every run**
+
+| What | Limit |
+| --- | --- |
+| Memory | 64 MB |
+| What the code returns | 4 MB |
+| Time for `beforeSave` | 2 seconds |
+| Time for `onEvent`, a step of a screen, an endpoint, a webhook, a payment, or checking keys | 10 seconds |
+| Time for a schedule | 30 seconds |
+| Log | 100 lines a run, of up to 2,000 characters. MissionFlow keeps the last 500 lines for each plugin |
+
+**Records and stored values**
+
+| What | Limit |
+| --- | --- |
+| Records in one page of `records.find` | 200 |
+| Stored values | 1,000 for each plugin, and 100 for each person on its screens |
+| A stored value | 64 KB, under a name of up to 200 characters |
+
+**Files**
+
+| What | Limit |
+| --- | --- |
+| One file | What an administrator sets, from 1 to 25 MB. 10 MB to start with |
+| Read or added in one call | 1 MB |
+| Open at once in one run | 100 files, and twice the size of the largest file allowed |
+
+**Web requests**
+
+| What | Limit |
+| --- | --- |
+| An answer read as text | 1 MB |
+| An answer downloaded as a file | The largest file allowed |
+| Redirects followed | 3, and none with a connection's keys |
+| From screens | 30 every 10 minutes for each person |
+
+Plugins reach only public internet addresses, both when MissionFlow downloads
+them and when their code makes web requests. MissionFlow refuses private, shared
+(such as `100.64.0.0/10`), loopback, link-local, test, and reserved addresses. It
+checks the address it actually connects to, so it also refuses a host name that
+points inside the network. The install screen shows these limits beside the
+permissions.
+
+**Webhooks**
+
+| What | Limit |
+| --- | --- |
+| A whole call | Twice the largest file allowed, and 1 MB more |
+| The files in one call | The largest file allowed, all together. Any past that arrive as `tooBig` |
+| A text body, or one form field | 1 MB. A longer body arrives as a file |
+| Fields and files in one call | 100 |
+| Calls running at once, across all plugins | 4. Others wait up to 2 seconds, then get a 503, "try again" |
+| A payment webhook | 256 KB, naming up to 20 payments |
+
+**Endpoints**
+
+| What | Limit |
+| --- | --- |
+| A call | 256 KB sent, and 1 MB back |
+| Calls to one endpoint | 60 a minute for each token, or for each internet address on a public one |
+| Calls running at once, across all plugins | 4 with tokens and 4 public. Others wait up to 2 seconds, then get a 503, "try again" |
+| Recent calls | The list shows the latest 50. MissionFlow keeps 500 for each plugin |
+
+**Screens**
+
+| What | Limit |
+| --- | --- |
+| State | 64 KB |
+| Pieces | 2,000, nested 12 deep |
+| Rows in a table | 500 |
+| One piece of text | 10,000 characters |
+
+**The repository**
+
+| What | Limit |
+| --- | --- |
+| A file | 256 KB |
+| A release | 200 files |
+| A logic folder | 200 code files, and 2 MB |
+| Downloading a release | 20 MB, and 60 seconds. MissionFlow downloads only the tagged commit, not the history |
 
 ---
 

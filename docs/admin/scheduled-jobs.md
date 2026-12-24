@@ -40,7 +40,7 @@ and shown in each person's own time. `NOW()` also stays in UTC.
 | Send changes to plugins | Every 5 seconds | Hands [plugins](plugins.md) the record changes they listen for |
 
 A plugin's schedules are listed after these, with the plugin's name beside
-each one. An hourly schedule runs every hour. A daily one runs at 02:00.
+each one. One can run every minute, every hour, or daily. A daily one runs at 02:00.
 
 ## Managing a job
 

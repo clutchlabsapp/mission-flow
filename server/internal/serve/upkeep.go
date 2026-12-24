@@ -61,12 +61,13 @@ func scheduler(prepared *Prepared, handler *app.App) *jobs.Scheduler {
 	}}
 }
 
-// upkeep prunes old events, expired sessions and finished password resets.
+// upkeep prunes old events, expired sessions, finished password resets and
+// webhook calls long since handled.
 func upkeep(ctx context.Context, d *db.DB, retentionDays int, log *slog.Logger) error {
 	n, pruneErr := events.Prune(ctx, d, retentionDays)
 	if n > 0 {
 		log.Info("pruned events", "count", n, "olderThanDays", retentionDays)
 	}
 	return errors.Join(pruneErr, store.DeleteExpiredSessions(ctx, d),
-		store.DeleteOldPasswordResets(ctx, d, time.Now().Add(-24*time.Hour)))
+		store.DeleteOldPasswordResets(ctx, d, time.Now().Add(-24*time.Hour)), pluginrun.DeleteOldCalls(ctx, d))
 }

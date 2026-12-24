@@ -10,8 +10,8 @@ import (
 	"runtime/debug"
 )
 
-// MaxBodySize is the largest request body accepted: a 10 MB file upload
-// with room for the form around it.
+// MaxBodySize is the largest request body accepted, except where a route
+// takes files: a 10 MB picture with room for the form around it.
 const MaxBodySize = 11 << 20
 
 // HandlerFunc answers a request with a value to send as JSON, or an error.
@@ -43,7 +43,10 @@ func (s *Server) Handle(h HandlerFunc) http.Handler {
 }
 
 // HandleWriter is Handle for a WriterFunc.
-func (s *Server) HandleWriter(h WriterFunc) http.Handler {
+func (s *Server) HandleWriter(h WriterFunc) http.Handler { return s.HandleUpTo(MaxBodySize, h) }
+
+// HandleUpTo is HandleWriter for a body of up to limit bytes.
+func (s *Server) HandleUpTo(limit int64, h WriterFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if recovered := recover(); recovered != nil {
@@ -51,11 +54,11 @@ func (s *Server) HandleWriter(h WriterFunc) http.Handler {
 				s.WriteError(w, r, errors.New("panic"))
 			}
 		}()
-		if r.ContentLength > MaxBodySize {
+		if r.ContentLength > limit {
 			s.WriteError(w, r, Fail(http.StatusRequestEntityTooLarge, "Payload Too Large"))
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, MaxBodySize)
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		value, err := h(w, r)
 		if err != nil {
 			s.WriteError(w, r, err)

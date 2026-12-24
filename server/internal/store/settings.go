@@ -8,10 +8,37 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 )
 
 // A setting is one named value the whole app has, such as the branding,
 // kept as JSON, with an optional file beside it, such as the logo.
+
+// ErrFileLimit is a largest file outside what the server can take.
+var ErrFileLimit = errors.New("the largest file must be a whole number of MB in range")
+
+type fileLimit struct {
+	MaximumMB int `json:"maximumMB"`
+}
+
+// FileLimit is the largest file a record takes, in bytes.
+func FileLimit(ctx context.Context, d *db.DB) (int, error) {
+	saved := fileLimit{}
+	_, _, _, err := Setting(ctx, d, "files", &saved)
+	if saved.MaximumMB < files.LeastLimitMB || saved.MaximumMB > files.MostLimitMB {
+		saved.MaximumMB = files.DefaultLimitMB
+	}
+	return saved.MaximumMB << 20, err
+}
+
+// SaveFileLimit changes the largest file a record takes, in MB. Files
+// already kept stay.
+func SaveFileLimit(ctx context.Context, d *db.DB, mb int) error {
+	if mb < files.LeastLimitMB || mb > files.MostLimitMB {
+		return ErrFileLimit
+	}
+	return SaveSetting(ctx, d.Write, d, "files", fileLimit{MaximumMB: mb}, nil, time.Now())
+}
 
 // Setting reads a setting into value. Found is false when it was never saved.
 func Setting(ctx context.Context, d *db.DB, name string, value any) (data []byte, updated time.Time, found bool, err error) {

@@ -41,8 +41,8 @@ func (t *Tokens) now() time.Time {
 	return time.Now()
 }
 
-// value is a field's value, secret or not.
-func (c *Connection) value(key string) string {
+// Value is a field's value, secret or not.
+func (c *Connection) Value(key string) string {
 	if v, ok := c.secrets[key]; ok {
 		return v
 	}
@@ -68,11 +68,11 @@ func (t *Tokens) Authorize(ctx context.Context, def plugins.Connection, c *Conne
 	a := def.Auth
 	switch a.Kind {
 	case plugins.AuthBearer:
-		req.Header.Set("Authorization", "Bearer "+c.value(a.Token))
+		req.Header.Set("Authorization", "Bearer "+c.Value(a.Token))
 	case plugins.AuthHeader:
-		req.Header.Set(a.Header, c.value(a.Token))
+		req.Header.Set(a.Header, c.Value(a.Token))
 	case plugins.AuthBasic:
-		req.SetBasicAuth(c.value(a.Username), c.value(a.Password))
+		req.SetBasicAuth(c.Value(a.Username), c.Value(a.Password))
 	case plugins.AuthOAuth2:
 		value, err := t.oauth(ctx, def, c)
 		if err != nil {
@@ -92,10 +92,12 @@ func (t *Tokens) Forget(def plugins.Connection, c *Connection) {
 	delete(t.cache, cacheKey(def, c))
 }
 
-// cacheKey changes with the keys, so new keys never use an old token.
+// cacheKey changes with the keys and with what the token is for, so new keys
+// never use an old token.
 func cacheKey(def plugins.Connection, c *Connection) string {
-	sum := sha256.Sum256([]byte(c.PluginID + "\x00" + c.ConnectionID + "\x00" + c.value(def.Auth.Username) + "\x00" +
-		c.value(def.Auth.Password)))
+	address, _ := plugins.FillBlanks(def.Auth.TokenURL, c.Settings) // oauth refuses one that can't be filled
+	sum := sha256.Sum256([]byte(c.PluginID + "\x00" + c.ConnectionID + "\x00" + c.Value(def.Auth.Username) + "\x00" +
+		c.Value(def.Auth.Password) + "\x00" + def.Auth.Scope + "\x00" + address))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -111,11 +113,18 @@ func (t *Tokens) oauth(ctx context.Context, def plugins.Connection, c *Connectio
 		return cached.value, nil
 	}
 	form := url.Values{"grant_type": {"client_credentials"}}
+	if def.Auth.Scope != "" {
+		form.Set("scope", def.Auth.Scope)
+	}
+	address, err := plugins.FillBlanks(def.Auth.TokenURL, c.Settings)
+	if err != nil {
+		return "", err
+	}
 	// The manifest's check has seen that the address is one.
-	req := must.Get(http.NewRequestWithContext(ctx, http.MethodPost, def.Auth.TokenURL, strings.NewReader(form.Encode())))
+	req := must.Get(http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(form.Encode())))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	req.SetBasicAuth(c.value(def.Auth.Username), c.value(def.Auth.Password))
+	req.SetBasicAuth(c.Value(def.Auth.Username), c.Value(def.Auth.Password))
 	client := t.Client
 	if client == nil {
 		client = http.DefaultClient

@@ -21,6 +21,8 @@ interface SessionState {
   pins: NavLink[]
   /** The person's two-step sign-in. */
   mfa: MfaStatus | null
+  /** The largest file a record takes. */
+  fileLimitMB: number
 }
 
 export const session = reactive<SessionState>({
@@ -33,13 +35,14 @@ export const session = reactive<SessionState>({
   nav: [],
   pins: [],
   mfa: null,
+  fileLimitMB: 10,
 })
 
 /** Whether the signed-in person holds any of these admin permission types.
  *  Administrators hold them all. */
 export const can = (...types: AdminType[]) => holdsAny(session.permissions?.adminTypes ?? [], types)
 
-interface Me { user: UserPublic; permissions: PermissionSet; mfa: MfaStatus }
+interface Me { user: UserPublic; permissions: PermissionSet; mfa: MfaStatus; fileLimitMB: number }
 
 /** Reads the server's release number, which the navigation shows. */
 async function loadVersion() {
@@ -58,6 +61,7 @@ export async function loadSession() {
     loadVersion()
     session.permissions = me.permissions
     session.mfa = me.mfa
+    session.fileLimitMB = me.fileLimitMB
     await follow(me.user)
     await refreshObjects()
   } catch {
@@ -140,6 +144,7 @@ export async function refreshMe() {
   session.user = me.user
   session.permissions = me.permissions
   session.mfa = me.mfa
+  session.fileLimitMB = me.fileLimitMB
   await follow(me.user)
 }
 

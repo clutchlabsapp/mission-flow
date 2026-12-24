@@ -40,7 +40,7 @@ func TestManifestsAreChecked(t *testing.T) {
 		"entry out":      {`"setup":`, `"logic":{"entry":"../logic/index.ts"},"setup":`, "inside a folder"},
 		"save needs":     {`"setup":`, `"logic":{"entry":"logic/index.ts","beforeSave":["person"]},"setup":`, "records.write:person"},
 		"event needs":    {`"setup":`, `"logic":{"entry":"logic/index.ts","events":["task"]},"setup":`, "records.read:task"},
-		"schedule":       {`"setup":`, `"logic":{"entry":"logic/index.ts","schedules":[{"name":"n","every":"week"}]},"setup":`, "every \"hour\""},
+		"schedule":       {`"setup":`, `"logic":{"entry":"logic/index.ts","schedules":[{"name":"n","every":"week"}]},"setup":`, "\"minute\", \"hour\" or \"day\""},
 		"sched name":     {`"setup":`, `"logic":{"entry":"logic/index.ts","schedules":[{"name":"9x","every":"day"}]},"setup":`, "letters"},
 		"endpoints":      {`"setup":`, `"endpoints":[{"id":"x","title":"X"}],"setup":`, "answered by its logic"},
 		"endpoint id":    {`"setup":`, `"logic":{"entry":"logic/index.ts"},"endpoints":[{"id":"a/b","title":"X"}],"setup":`, "endpoint's id"},
@@ -50,6 +50,8 @@ func TestManifestsAreChecked(t *testing.T) {
 		"public write":   {`"setup":`, `"logic":{"entry":"logic/index.ts"},"endpoints":[{"id":"a","title":"X","access":"public","write":true}],"setup":`, "can't write"},
 		"public post":    {`"setup":`, `"logic":{"entry":"logic/index.ts"},"endpoints":[{"id":"a","title":"X","access":"public","methods":["POST"]}],"setup":`, "only answer GET"},
 		"method":         {`"setup":`, `"logic":{"entry":"logic/index.ts"},"endpoints":[{"id":"a","title":"X","methods":["get"]}],"setup":`, "lists the method"},
+		"named files":    {`"email.send"`, `"files.read:person"`, "names no object"},
+		"adds nothing":   {`"setup":`, `"connections":[{"id":"x","label":"X","hosts":["a.example.com"],"auth":{"kind":"bearer","token":"k"},"fields":[{"key":"k","label":"K","secret":true}]}],"setup":`, "used by its logic"},
 		"unknown":        {`"setup":`, `"sneaky":true,"setup":`, "not valid"},
 		"too new":        {`"setup":`, `"minMissionFlowVersion":"v2099.1.1","setup":`, "needs MissionFlow v2099.1.1"},
 		"bad minimum":    {`"setup":`, `"minMissionFlowVersion":"soon","setup":`, "look like v2026.12.21"},
@@ -126,7 +128,9 @@ func TestConnectionsAreChecked(t *testing.T) {
 		"token host":   {`https://api-m.paypal.com/v1`, `https://evil.example.com/v1`, "tokenUrl"},
 		"open secret":  {`"secret":true}`, `"secret":false}`, "secret field"},
 		"unknown user": {`"username":"clientId"`, `"username":"who"`, "client id"},
-		"kind":         {`"kind":"oauth2"`, `"kind":"cookie"`, "bearer, header, basic or oauth2"},
+		"kind":         {`"kind":"oauth2"`, `"kind":"cookie"`, "bearer, header, basic, oauth2 or signin"},
+		"scope":        {`"kind":"oauth2",`, `"kind":"basic","scope":"x",`, "only auth of kind oauth2"},
+		"call id":      {`"webhooks":true`, `"webhookId":"X-Id"`, "webhookId"},
 		"choice":       {`"secret":true}`, `"secret":true,"options":["a"]}`, "both secret and a choice"},
 		"optional":     {`"secret":true}`, `"secret":true,"optional":true}`, "can't be optional"},
 		"pay conn":     {`"connection":"paypal"`, `"connection":"square"`, "one of the plugin's connections"},
@@ -140,6 +144,60 @@ func TestConnectionsAreChecked(t *testing.T) {
 		}
 		if _, err := ParseManifest([]byte(changed)); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+const signInManifest = `{"format":1,"id":"entra","name":"Entra","version":"1.0.0",
+	"connections":[{"id":"entra","label":"Microsoft Entra","hosts":["login.microsoftonline.com"],
+		"auth":{"kind":"signin","username":"clientId","password":"secret"},
+		"fields":[{"key":"tenantId","label":"Tenant ID"},{"key":"clientId","label":"Client ID"},{"key":"secret","label":"Secret","secret":true}]}],
+	"signIn":{"connection":"entra","label":"Microsoft","issuer":"https://login.microsoftonline.com/{tenantId}/v2.0",
+		"organization":{"claim":"tid","field":"tenantId"}}}`
+
+func TestSignInsAreChecked(t *testing.T) {
+	m, err := ParseManifest([]byte(signInManifest))
+	if err != nil || m.SignIn == nil || m.SignIn.Scopes() != DefaultScope {
+		t.Fatalf("%+v %v", m, err)
+	}
+	for name, c := range map[string]struct{ from, to, want string }{
+		"no connection":      {`"signIn":{"connection":"entra"`, `"signIn":{"connection":"other"`, "signIn.connection"},
+		"another kind":       {`"kind":"signin"`, `"kind":"basic"`, "used by its logic"},
+		"label":              {`"label":"Microsoft",`, `"label":" ",`, "needs a label"},
+		"scope":              {`"label":"Microsoft",`, `"label":"Microsoft","scope":"email",`, "include openid"},
+		"claim":              {`"claim":"tid"`, `"claim":"email"`, "must be hd"},
+		"any organization":   {`"field":"tenantId"`, `"field":""`, "organization.field"},
+		"a secret one":       {`"field":"tenantId"`, `"field":"secret"`, "organization.field"},
+		"issuer elsewhere":   {`"issuer":"https://login.microsoftonline.com`, `"issuer":"https://evil.example.com`, "signIn.issuer"},
+		"issuer in the open": {`"issuer":"https://`, `"issuer":"http://`, "on https"},
+		"a host to fill in":  {`"issuer":"https://login.microsoftonline.com/{tenantId}`, `"issuer":"https://{tenantId}/x`, "signIn.issuer"},
+		"an unknown blank":   {`{tenantId}/v2.0`, `{who}/v2.0`, "a blank for 'who'"},
+		"a secret blank":     {`{tenantId}/v2.0`, `{secret}/v2.0`, "a blank for 'secret'"},
+		"webhooks":           {`"fields":`, `"webhooks":true,"fields":`, "only for signIn"},
+		"an unused one":      {`"signIn":{`, `"setup":{"objects":["a/b.json"]},"signOut":{`, "not valid"},
+	} {
+		changed := strings.Replace(signInManifest, c.from, c.to, 1)
+		if changed == signInManifest {
+			t.Fatalf("%s: nothing replaced", name)
+		}
+		if _, err := ParseManifest([]byte(changed)); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	m.SignIn, m.Setup.Objects = nil, []string{"a/b.json"}
+	if err := m.Check(); err == nil || !strings.Contains(err.Error(), "only for signIn") {
+		t.Errorf("a sign-in connection nothing uses: %v", err)
+	}
+}
+
+func TestBlanksHoldOnlySafeValues(t *testing.T) {
+	const address = "https://login.example.com/{tenantId}/token"
+	if got, err := FillBlanks(address, map[string]string{"tenantId": "contoso.example-1"}); err != nil || got != "https://login.example.com/contoso.example-1/token" {
+		t.Errorf("filled %s, %v", got, err)
+	}
+	for _, bad := range []string{"", "..", ".", "a/b", "a?b", "a#b", "a%2fb", "a b", "a..b", "@evil.example"} {
+		if _, err := FillBlanks(address, map[string]string{"tenantId": bad}); err == nil {
+			t.Errorf("took %q", bad)
 		}
 	}
 }

@@ -23,6 +23,8 @@ interface Overview {
   storage: { bytes: number; unused: number; tables: { name: string; bytes: number }[] }
   byType: { object: string; label: string; hidden?: boolean; records: number; dataBytes: number; fileBytes: number }[]
   changes: AuditEntry[]
+  /** The largest file a record takes. */
+  fileLimitMB: number
   rollups: {
     pending: { object: string; field: string; done: number; since: string }[]
     problems: { object: string; field: string; recordId: string; name: string; message: string; at: string }[]
@@ -45,6 +47,7 @@ const error = ref('')
 onMounted(async () => {
   try {
     data.value = await api.get<Overview>('/admin/overview')
+    fileLimit.value = data.value.fileLimitMB
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -65,6 +68,20 @@ async function switchAddress() {
     switchError.value = (e as Error).message
   } finally {
     switching.value = false
+  }
+}
+
+const fileLimit = ref(0)
+const limitSaved = ref(false)
+const limitError = ref('')
+async function saveLimit() {
+  limitError.value = ''
+  try {
+    data.value!.fileLimitMB = (await api.put<{ maximumMB: number }>('/admin/file-limit', { maximumMB: fileLimit.value })).maximumMB
+    session.fileLimitMB = data.value!.fileLimitMB
+    limitSaved.value = true
+  } catch (e) {
+    limitError.value = (e as Error).message
   }
 }
 
@@ -174,6 +191,20 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
       </template>
     </div></section>
 
+    <section class="card"><div class="card-body">
+      <h2 class="overview-heading">{{ t('common.files') }}</h2>
+      <form class="file-limit" @submit.prevent="saveLimit">
+        <div class="field">
+          <label for="file-limit">{{ t('adminOverview.fileLimit') }}</label>
+          <input id="file-limit" v-model.number="fileLimit" class="form-control" type="number" min="1" max="25" step="1" required @input="limitSaved = false" />
+        </div>
+        <button class="btn btn-outline-secondary" :disabled="fileLimit === data.fileLimitMB">{{ t('common.save') }}</button>
+        <span v-if="limitSaved" class="muted" role="status">{{ t('common.saved') }}</span>
+      </form>
+      <div v-if="limitError" class="error" role="alert">{{ limitError }}</div>
+      <p class="muted mt-2 mb-0">{{ t('adminOverview.fileLimitWhy') }}</p>
+    </div></section>
+
     <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">
       <h2 class="overview-heading">
         {{ t('adminOverview.rollUps') }}
@@ -254,6 +285,8 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
 </template>
 
 <style scoped>
+.file-limit { display: flex; align-items: flex-end; gap: 10px; }
+.file-limit .field { margin: 0; width: 180px; }
 .overview-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .overview-tile { display: flex; flex-direction: column; gap: 2px; padding: 16px; margin: 0; color: inherit; }
 a.overview-tile:hover { text-decoration: none; border-color: var(--brand); }

@@ -94,6 +94,14 @@ function remove(c: ConnectionView) {
   })
 }
 
+function replaceAddress(c: ConnectionView) {
+  if (!confirm(t('pluginConnections.replaceAddressConfirm', { label: c.label }))) return
+  return step(async () => {
+    c.webhookUrl = (await api.post<{ webhookUrl: string }>(`/admin/plugins/${props.pluginId}/connections/${c.id}/replace-address`, {})).webhookUrl
+    notice.value = t('pluginConnections.replacedTheAddress', { label: c.label })
+  })
+}
+
 async function copy(text: string) {
   try {
     await navigator.clipboard.writeText(text)
@@ -163,10 +171,11 @@ onMounted(() => step(load))
       </div>
 
       <div v-if="c.webhooks && c.webhookUrl" class="webhook">
-        <label class="small">{{ t('pluginConnections.webhookAddressPasteIt', { label: c.label }) }}</label>
+        <label class="small" :for="`${c.id}-webhook`">{{ t('pluginConnections.webhookAddressPasteIt', { label: c.label }) }}</label>
         <div class="input-group">
-          <input class="form-control" readonly :value="c.webhookUrl" />
+          <input :id="`${c.id}-webhook`" class="form-control" readonly :value="c.webhookUrl" />
           <button class="btn btn-outline-secondary" @click="copy(c.webhookUrl)">{{ t('common.copy') }}</button>
+          <button class="btn btn-outline-secondary" :disabled="busy" @click="replaceAddress(c)">{{ t('pluginConnections.replaceAddress') }}</button>
         </div>
       </div>
     </div>

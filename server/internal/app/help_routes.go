@@ -7,6 +7,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
@@ -356,7 +357,7 @@ func (a *App) uploadHelpImage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	upload, err := readUpload(r)
+	upload, err := readUpload(r, files.MaximumBytes)
 	if err != nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -87,4 +88,36 @@ func mustHost(t *testing.T, raw string) string {
 		t.Fatal(err)
 	}
 	return u.Hostname()
+}
+
+func TestOAuthAsksForItsScopeAtItsTenant(t *testing.T) {
+	asked := []string{}
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		asked = append(asked, r.URL.Path+" "+r.Form.Get("scope"))
+		w.Write([]byte(`{"access_token":"tok","expires_in":3600}`))
+	}))
+	defer server.Close()
+	def := plugins.Connection{ID: "graph", Label: "Graph", Hosts: []string{mustHost(t, server.URL)},
+		Auth: plugins.ConnectionAuth{Kind: plugins.AuthOAuth2, Username: "clientId", Password: "secret",
+			TokenURL: server.URL + "/{tenantId}/token", Scope: "https://graph.example.com/.default"},
+		Fields: []plugins.ConnectionField{{Key: "tenantId"}, {Key: "clientId"}, {Key: "secret", Secret: true}}}
+	tokens := &Tokens{Client: server.Client()}
+	for _, tenant := range []string{"one", "two", "one"} {
+		c, err := Candidate(def, "mail", nil, map[string]string{"tenantId": tenant, "clientId": "id", "secret": "shh"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req, _ := http.NewRequest(http.MethodGet, server.URL+"/messages", nil)
+		if err := tokens.Authorize(t.Context(), def, c, req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Each tenant has a token of its own, which is kept.
+	if got := strings.Join(asked, ", "); got != "/one/token https://graph.example.com/.default, /two/token https://graph.example.com/.default" {
+		t.Errorf("asked %s", got)
+	}
+	if _, err := Candidate(def, "mail", nil, map[string]string{"tenantId": "../x", "clientId": "id", "secret": "shh"}); err == nil {
+		t.Error("saved a tenant that changes the address")
+	}
 }

@@ -24,6 +24,11 @@ func (r *Router) HandleWriter(pattern string, h WriterFunc) {
 	r.mux.Handle(pattern, r.server.HandleWriter(h))
 }
 
+// HandleUpTo adds a route whose body may be up to limit bytes.
+func (r *Router) HandleUpTo(pattern string, limit int64, h HandlerFunc) {
+	r.mux.Handle(pattern, r.server.HandleUpTo(limit, func(_ http.ResponseWriter, req *http.Request) (any, error) { return h(req) }))
+}
+
 // HandleHTTP adds a route answered by a plain handler, for files and streams.
 func (r *Router) HandleHTTP(pattern string, h http.Handler) {
 	r.mux.Handle(pattern, h)
