@@ -10,6 +10,8 @@ export interface CatalogEntry {
   commit: string
   requires?: string
   supported: boolean
+  // This is the desktop app, and it needs a server.
+  noDesktop?: boolean
   // The release installed here, if any, and whether the catalog's is newer.
   installed?: string
   update: boolean
@@ -86,7 +88,8 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
             <a :href="p.repo" target="_blank" rel="noopener">{{ label(p.repo) }}</a>
           </div>
         </div>
-        <button v-if="p.update && p.supported" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.seeTheUpdateTo', { name: p.name })" @click="emit('pick', p)">
+        <span v-if="p.noDesktop && (p.update || !p.installed)" class="muted small">{{ t('pluginDesktop.notSupported') }}</span>
+        <button v-else-if="p.update && p.supported" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.seeTheUpdateTo', { name: p.name })" @click="emit('pick', p)">
           {{ t('pluginCatalog.seeTheUpdate') }}
         </button>
         <span v-else-if="p.installed && !p.update" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginCatalog.installed') }}</span>

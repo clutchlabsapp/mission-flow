@@ -197,6 +197,13 @@ func TestConnectionKeysNeedTwoStepAndTellEveryAdmin(t *testing.T) {
 	if len(list) != 1 || list[0].Saved.AccountID != "ACC2" || !strings.Contains(list[0].WebhookURL, "/api/hooks/shop/pay/") ||
 		strings.Contains(fmtJSON(list), "k-2") {
 		t.Errorf("list = %+v", list)
+	} // Nothing can call the desktop app, so it gives no address.
+	a.Config.Desktop = true
+	var onDesktop []connectionView
+	callAs(t, a, admin, "GET", "/api/admin/plugins/shop/connections", "", &onDesktop)
+	a.Config.Desktop = false
+	if len(onDesktop) != 1 || onDesktop[0].WebhookURL != "" || !onDesktop[0].Desktop {
+		t.Errorf("on the desktop: %+v", onDesktop)
 	}
 
 	// Without two-step sign-in, keys can't be saved at all.

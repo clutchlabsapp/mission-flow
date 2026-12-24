@@ -31,8 +31,10 @@ you upgrade.
   alike. It was always 10 MB before.
 - Plugins can add a way to sign in with Google Workspace or Microsoft Entra.
   People connect their account under My account, or you can have new people get
-  an account by themselves, on a profile you choose. No plugin does this yet, and
-  the desktop app can't.
+  an account by themselves, on a profile you choose. No plugin does this yet.
+- The desktop app says **Not supported on desktop** instead of offering to install
+  a plugin that needs sign-in with another service, or webhooks. It no longer
+  shows a webhook address for PayPal and Square, which never worked there.
 - Plugins can run every minute, and can tell which record an email reply belongs
   to.
 - Setup › Scheduled jobs has one simpler, more flexible schedule: every so many

@@ -83,7 +83,9 @@ Pausing has side effects, so take care:
   the changes when it resumes, as long as the changes are still kept (see
   the event retention).
 
-A job that was due while the server was off runs once when it starts again.
+A job that was due while the server was off runs once when it starts again,
+however many runs it missed. The desktop app is the same: jobs run only while it's
+open.
 If a job fails, the page shows **failed** and the error, and the job tries
 again at its next time. Pausing, rescheduling, running a job and changing the
 time zone are each recorded in the [audit log](audit-log.md).

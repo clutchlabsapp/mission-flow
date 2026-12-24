@@ -74,6 +74,31 @@ the background, and shows the copy it kept. **Download again** gets it now. To u
 A plugin on the list still runs its own code, so read what it asks to do. To
 add yours, follow the steps in that repository.
 
+On the desktop app, some plugins say **Not supported on desktop** instead of
+offering to install. See [Plugins on the desktop app](#plugins-on-the-desktop-app).
+
+## Plugins on the desktop app
+
+The [desktop app](../install/desktop.md) keeps everything on one computer, and
+nothing on the internet can reach it. Most plugins don't mind. These parts do:
+
+| What a plugin does | On the desktop app |
+| --- | --- |
+| Lets people [sign in with another service](#signing-in-through-a-plugin) | **Not supported.** The service has no web address to send people back to |
+| [Receives webhooks](#receiving-webhooks) from other services | **Not supported.** Services can't call this computer |
+| Takes [payments](payments.md) | Works. There's no webhook address, so MissionFlow asks the service about each payment instead |
+| Answers calls at [endpoints](#turning-on-a-plugins-endpoints) | Only for programs on the same computer, while MissionFlow is open |
+| Runs on a schedule | Only while MissionFlow is open. A job missed while it was closed runs once when you open it |
+| Objects, screens, checks before saving, email, files, and web requests | Works as on a server |
+
+A plugin that needs something marked **Not supported** can't be installed. After
+**Check what it adds**, you see **Not supported on desktop** where the
+**Install** button would be, and why. An update that newly needs one can't be
+installed either, and the release you have keeps working.
+
+If you need such a plugin, run MissionFlow on a
+[server](../install/containers.md).
+
 ## Installing a plugin
 
 To install a plugin that isn't on the list:
@@ -271,8 +296,8 @@ Worth knowing:
   [two-step sign-in](users-and-profiles.md#require-two-step-sign-in) rules.
 - When someone leaves, turn off their account in MissionFlow too. Closing their
   Google or Microsoft account doesn't sign them out of MissionFlow.
-- The desktop app can't offer this, because it has no web address to send
-  people back to.
+- The desktop app doesn't support this. See
+  [Plugins on the desktop app](#plugins-on-the-desktop-app).
 
 ## Removing a plugin
 
@@ -714,6 +739,10 @@ Records saved before the error stay. So check everything first, and save last.
 **Connections** and click **Replace address**. The old address stops working at
 once, and you paste the new one into the service's settings.
 
+**The desktop app can't receive webhooks**, so it won't install a plugin that has
+them, unless they're only for payments. If yours can do without, such as by
+checking on a schedule, publish that version as a plugin of its own.
+
 The connection used for [payments](#payments) works differently: its webhook can
 only read records and name payments to check.
 
@@ -804,6 +833,8 @@ the field holds the organization's domain, such as `example.org`. `hosts` must
 list every host the provider's own settings name. For Google, those are
 `accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, and
 `openidconnect.googleapis.com`.
+
+The desktop app won't install a plugin with `signIn`.
 
 MissionFlow asks for a code and trades it for a signed answer, using PKCE, a
 state, and a nonce. It takes only answers signed with RS256. It knows people by

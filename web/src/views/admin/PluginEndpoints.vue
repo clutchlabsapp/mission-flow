@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
 import { docs } from '../../help'
+import { desktop } from '../../desktop'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
 
@@ -63,6 +64,7 @@ onMounted(() => attempt(load))
   <p class="muted small">
     <T k="pluginEndpoints.webAddressesOtherSystems"><template #link><a :href="docs.plugins + '#turning-on-a-plugins-endpoints'">{{ t('pluginEndpoints.howEndpointsWork') }}</a></template></T>
   </p>
+  <p v-if="desktop.on" class="alert alert-secondary small">{{ t('pluginDesktop.endpoints') }}</p>
   <div v-for="e in endpoints" :key="e.id" class="endpoint">
     <div>
       <strong>{{ e.title }}</strong>

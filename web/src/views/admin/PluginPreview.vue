@@ -44,7 +44,15 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
     {{ t('plugins.installPluginsOnlyFrom', { downloadMB: preview.limits.downloadMB }) }}
   </div>
 
-  <div v-if="preview.problems.length" class="alert alert-warning">
+  <div v-if="preview.noDesktop" class="alert alert-secondary">
+    <strong>{{ t('pluginDesktop.notSupported') }}</strong>
+    <ul class="plain-list mt-2 mb-2">
+      <li v-for="need in preview.noDesktop" :key="need">{{ t(`pluginDesktop.needs.${need}`) }}</li>
+    </ul>
+    {{ t('pluginDesktop.runAServer') }}
+  </div>
+
+  <div v-if="preview.problems.length && !preview.noDesktop" class="alert alert-warning">
     <p>{{ preview.update ? t('pluginUpdate.cantBeInstalledUntil', { tag: preview.tag }) : t('pluginUpdate.cantComeBackUntil') }}</p>
     <PluginProblems :problems="preview.problems" @solved="emit('solved', $event)" />
   </div>
@@ -70,12 +78,12 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
       </tbody>
     </table>
   </template>
-  <template v-if="preview.manifest.logic && !preview.update">
-    <div class="section-title">{{ t('plugins.itRunsCode') }}</div>
+  <template v-if="(preview.manifest.logic || preview.manifest.signIn) && !preview.update">
+    <div class="section-title">{{ preview.manifest.logic ? t('plugins.itRunsCode') : t('plugins.whatItDoes') }}</div>
     <ul class="plain-list">
       <li v-for="m in moments(preview.manifest)" :key="m">{{ m }}</li>
     </ul>
-    <p class="muted small">
+    <p v-if="preview.manifest.logic" class="muted small">
       {{ t('plugins.theCodeRunsIn') }}
     </p>
   </template>
@@ -92,9 +100,10 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
       <pre class="code">{{ text }}</pre>
     </div>
   </details>
-  <PluginDeletable v-if="preview.deletable" v-model="deleteIn" :objects="preview.deletable" :disabled="busy" />
+  <PluginDeletable v-if="preview.deletable && !preview.noDesktop" v-model="deleteIn" :objects="preview.deletable" :disabled="busy" />
   <div class="btn-row">
-    <button class="btn" :class="deleteIn.length ? 'btn-danger' : 'btn-primary'" :disabled="busy || preview.problems.length > 0" @click="emit('install', deleteIn)">
+    <span v-if="preview.noDesktop" class="unsupported">{{ t('pluginDesktop.notSupported') }}</span>
+    <button v-else class="btn" :class="deleteIn.length ? 'btn-danger' : 'btn-primary'" :disabled="busy || preview.problems.length > 0" @click="emit('install', deleteIn)">
       {{ action }}
     </button>
     <button class="btn btn-outline-secondary" @click="emit('cancel')">{{ t('common.cancel') }}</button>
@@ -103,6 +112,7 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
 </template>
 
 <style scoped>
+.unsupported { align-self: center; font-weight: 600; }
 .plain-list { margin: 0 0 12px; padding-left: 20px; }
 .sources { margin: 12px 0; }
 .sources summary { cursor: pointer; font-weight: 600; }

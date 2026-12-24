@@ -57,6 +57,9 @@ type connectionView struct {
 	plugins.Connection
 	Saved      *connections.Connection `json:"saved"`
 	WebhookURL string                  `json:"webhookUrl,omitempty"`
+	// Desktop is the desktop app, where no service can call a webhook or
+	// send people back from signing in.
+	Desktop bool `json:"desktop,omitempty"`
 }
 
 // webhookPath is where a service calls a connection's webhook.
@@ -97,11 +100,11 @@ func (a *App) pluginConnections(r *http.Request) (any, error) {
 	}
 	views := []connectionView{}
 	for _, def := range p.Manifest.Connections {
-		view := connectionView{Connection: def}
+		view := connectionView{Connection: def, Desktop: a.Config.Desktop}
 		for i := range saved {
 			if saved[i].ConnectionID == def.ID {
 				view.Saved = &saved[i]
-				if def.Webhooks && auth.From(r).Can(meta.AdminPlugins) {
+				if def.Webhooks && !a.Config.Desktop && auth.From(r).Can(meta.AdminPlugins) {
 					view.WebhookURL = a.siteOrigin(r) + webhookPath(p.PluginID, def.ID, saved[i].WebhookToken())
 				}
 			}

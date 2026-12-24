@@ -94,7 +94,9 @@ and the plugin's code never sees them.
 
 If the service can call a webhook, the connection shows its **Webhook
 address**. Paste it into the service's dashboard so payments update straight
-away.
+away. The [desktop app](plugins.md#plugins-on-the-desktop-app) shows no address,
+because services can't call it. Payments there update when MissionFlow next asks,
+while the app is open.
 
 ## Payments on entries
 

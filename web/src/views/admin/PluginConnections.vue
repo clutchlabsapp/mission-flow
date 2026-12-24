@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
 import T from '../../components/T.vue'
@@ -28,6 +28,9 @@ interface ConnectionView {
   webhooks?: boolean
   saved: Saved | null
   webhookUrl?: string
+  /** The desktop app, which no service can call. */
+  desktop?: boolean
+  auth: { kind: string }
 }
 
 interface AccountChange { message: string; accountFrom: string; accountTo: string; nameTo: string }
@@ -35,6 +38,8 @@ interface AccountChange { message: string; accountFrom: string; accountTo: strin
 const props = defineProps<{ pluginId: string }>()
 
 const list = ref<ConnectionView[]>([])
+/** Those whose keys do something here: signing in needs a server. */
+const usable = computed(() => list.value.filter((c) => !(c.desktop && c.auth.kind === 'signin')))
 const values = ref<Record<string, Record<string, string>>>({})
 const password = ref('')
 const code = ref('')
@@ -121,7 +126,7 @@ onMounted(() => step(load))
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
-    <div v-for="c in list" :key="c.id" class="connection">
+    <div v-for="c in usable" :key="c.id" class="connection">
       <div class="section-title">{{ c.label }}</div>
       <p class="small">
         <template v-if="c.saved">
@@ -170,6 +175,7 @@ onMounted(() => step(load))
         <button v-if="c.saved" class="btn btn-outline-danger" :disabled="busy" @click="remove(c)">{{ t('pluginConnections.removeKeys') }}</button>
       </div>
 
+      <div v-if="c.webhooks && c.desktop" class="muted small">{{ t('pluginDesktop.noWebhooks', { label: c.label }) }}</div>
       <div v-if="c.webhooks && c.webhookUrl" class="webhook">
         <label class="small" :for="`${c.id}-webhook`">{{ t('pluginConnections.webhookAddressPasteIt', { label: c.label }) }}</label>
         <div class="input-group">
@@ -180,7 +186,7 @@ onMounted(() => step(load))
       </div>
     </div>
 
-    <div v-if="list.length && can('plugins')" class="confirm">
+    <div v-if="usable.length && can('plugins')" class="confirm">
       <p class="muted small">
         {{ t('pluginConnections.savingKeysNeedsYour') }}
       </p>

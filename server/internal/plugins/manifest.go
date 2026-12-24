@@ -112,6 +112,29 @@ func (s SignIn) Scopes() string {
 	return s.Scope
 }
 
+// Parts of a plugin that only work where others can reach MissionFlow.
+const (
+	NeedsSignIn   = "signIn"
+	NeedsWebhooks = "webhooks"
+)
+
+// NeedsServer is what the plugin does that the desktop app can't, since
+// nothing outside the computer can reach it: signing people in, and
+// webhooks. Payments are asked about too, so their webhook can be missed.
+// Endpoints work for programs on the same computer.
+func (m Manifest) NeedsServer() []string {
+	needs := []string{}
+	if m.SignIn != nil {
+		needs = append(needs, NeedsSignIn)
+	}
+	if slices.ContainsFunc(m.Connections, func(c Connection) bool {
+		return c.Webhooks && (m.Payments == nil || m.Payments.Connection != c.ID)
+	}) {
+		needs = append(needs, NeedsWebhooks)
+	}
+	return needs
+}
+
 // checkSignIn: the sign-in uses a connection made for it, at an address and
 // for an organization its fields fill in.
 func (m Manifest) checkSignIn() error {

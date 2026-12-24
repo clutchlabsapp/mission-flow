@@ -201,3 +201,23 @@ func TestBlanksHoldOnlySafeValues(t *testing.T) {
 		}
 	}
 }
+
+func TestWhatNeedsAServer(t *testing.T) {
+	needs := func(text string) string {
+		m, err := ParseManifest([]byte(text))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(m.NeedsServer(), " ")
+	}
+	// A payment is asked about too, so its webhook isn't needed.
+	if got := needs(payManifest); got != "" {
+		t.Errorf("payments need %q", got)
+	}
+	if got := needs(strings.Replace(payManifest, `"payments":{"connection":"paypal","currencies":["USD"]},`, "", 1)); got != NeedsWebhooks {
+		t.Errorf("other webhooks need %q", got)
+	}
+	if got := needs(signInManifest); got != NeedsSignIn {
+		t.Errorf("signing in needs %q", got)
+	}
+}

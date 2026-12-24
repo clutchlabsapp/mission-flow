@@ -52,6 +52,8 @@ export interface Preview {
   sources?: Record<string, string>
   /** The objects to select from when it newly asks to delete records. */
   deletable: DeletableObject[] | null
+  /** What it needs that the desktop app can't do, when this is one. */
+  noDesktop?: ('signIn' | 'webhooks')[]
   limits: { publicAddressesOnly: boolean; downloadMB: number; webResponseMB: number }
 }
 

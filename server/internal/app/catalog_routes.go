@@ -14,6 +14,9 @@ type catalogEntry struct {
 	plugins.CatalogEntry
 	// Supported is false when it needs a newer MissionFlow.
 	Supported bool `json:"supported"`
+	// NoDesktop is this being the desktop app and the plugin needing a
+	// server.
+	NoDesktop bool `json:"noDesktop,omitempty"`
 	// Installed is the release installed from the same repository, and
 	// Update whether the catalog's is newer.
 	Installed string `json:"installed,omitempty"`
@@ -60,7 +63,7 @@ func (a *App) pluginCatalog(r *http.Request) (any, error) {
 		return nil, err
 	}
 	for _, e := range entries {
-		entry := catalogEntry{CatalogEntry: e, Supported: e.Supported()}
+		entry := catalogEntry{CatalogEntry: e, Supported: e.Supported(), NoDesktop: a.Config.Desktop && e.Server}
 		for _, p := range installed {
 			switch {
 			case p.PluginID != e.ID:

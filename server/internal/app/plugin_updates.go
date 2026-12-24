@@ -186,6 +186,8 @@ func (a *App) updatesFor(ctx context.Context, caller *auth.Context) ([]pluginUpd
 				}
 				if err != nil {
 					update.Problem = err.Error()
+				} else if len(a.noDesktop(release.Manifest)) > 0 {
+					update.Problem = errNoDesktop.Error()
 				} else {
 					update.Changes = plan.Changes
 					if update.Problems, err = a.hideRecords(ctx, caller, plan.Problems); err != nil {
