@@ -10,7 +10,7 @@ There are two ways to run MissionFlow:
 - **The desktop app**, for one office on one computer. It installs like any other program and opens in its own window. Nobody can reach it from another computer, so it's the simplest way to start.
 - **A server**, for several computers, or for people outside your office filling in forms. You run it with Docker.
 
-Both have the same objects, views, dashboards, plugins, languages, and email.
+Both have the same objects, views, dashboards, languages, and email. Most plugins work on both. Ones that need other services to reach them work only on a server.
 
 **MissionFlow is in prerelease.** This site describes the newest prerelease. The steps below say where to get it.
 
@@ -22,6 +22,8 @@ The desktop app differs from a server in a few ways:
 
 - Only people signed in on that computer can use it. Each person who uses the computer can have their own account.
 - Forms work only for people signed in there. Public form links, forms on other websites, and taking payments from the public need a server.
+- Plugins that need webhooks (calls from other services), or that let people sign in with another service, can't be installed, because other services can't reach your computer. The app says **Not supported on desktop** on those. See [Plugins on the desktop app](/docs/admin/plugins.html#plugins-on-the-desktop-app).
+- Scheduled jobs, such as sending email, run only while the app is open.
 - It makes its own encryption key at the first start, and keeps it in a hidden file in your home folder.
 - It backs itself up every day, to a folder you choose, and keeps the newest 30 copies.
 - It checks for new versions once a day, and an admin can update it from **Setup › This computer**.
@@ -49,6 +51,8 @@ The first time it opens, MissionFlow makes the encryption key and the database, 
 It then asks you to save a copy of the key and choose where backups go. Do both straight away. Backups don't contain the key, and without the key a backup's encrypted values can't be read. A USB drive, or a OneDrive, Dropbox, or iCloud Drive folder, keeps the backups safe if the computer fails.
 
 Two-step sign-in starts off in the desktop app. You can [require it for a profile](/docs/admin/users-and-profiles.html#require-two-step-sign-in) in **Setup › Profiles**.
+
+If you forget your password, see [If you forget your password](/docs/install/desktop.html#if-you-forget-your-password). You can reset it by email if you've set up an email account, or with a small command that comes with the app.
 
 ## A server, with Docker
 
@@ -106,6 +110,10 @@ On a server, MissionFlow is one program that runs in Docker. Docker downloads th
 
 6. On the same machine, open <http://localhost:8080> and sign in. Administrators must use [two-step sign-in](/docs/guide/getting-started.html#two-step-sign-in), so the app sets it up the first time you sign in. You need an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator, 1Password, or Authy.
 
+### Let people reset their own passwords
+
+Connect an [email account](/docs/admin/email.html) in **Setup › Email**. **Forgot your password?** on the sign-in page then emails people a code. Until you do, the page tells them to ask an administrator. If no administrator can sign in, [set a new password from the command line](/docs/admin/users-and-profiles.html#forgotten-passwords).
+
 ### Put it on the internet
 
 MissionFlow answers only on port 8080 of its own machine, over plain HTTP. To reach it from other computers over HTTPS, put a web server such as Caddy, nginx, or Traefik in front of it, on the same machine. That web server holds the HTTPS certificate and passes each request on to MissionFlow.
@@ -145,3 +153,5 @@ MissionFlow uses SQLite unless you tell it otherwise. SQLite keeps everything in
 - [Administrator guide](/docs/admin/): objects, fields, page layouts, and who can see what.
 - [Running in containers](/docs/install/containers.html): everything in this page, in full.
 - [Quickstart](/docs/install/quickstart.html): build MissionFlow from its source code, to work on it.
+- [Contributing](https://github.com/clutchlabsapp/mission-flow/blob/main/CONTRIBUTING.md): send us a fix, a translation, or a better explanation.
+- [Support details](/docs/admin/support-details.html): what to copy into your message when you ask for help.

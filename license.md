@@ -25,6 +25,10 @@ The AGPL adds one more case. If you change MissionFlow and let other people use 
 
 A CRM is software people host for others. Under the ordinary GPL, someone could host a changed copy and keep their changes to themselves, because they never hand anyone a copy of the program. The AGPL closes that gap. Anyone using a hosted copy of MissionFlow can get the code it runs.
 
+## If you send us a change
+
+Your change is shared under the AGPL too, and you keep the copyright to what you write. There's nothing to sign. See [Contributing](https://github.com/clutchlabsapp/mission-flow/blob/main/CONTRIBUTING.md).
+
 ## The name
 
 The license covers the code, not the name. You're welcome to fork MissionFlow, but give your fork a name of its own.

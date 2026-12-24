@@ -157,8 +157,7 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 /* Footer */
 .site-footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted); font-size: 14px; }
 .site-footer .wrap { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.site-footer .links a { margin-left: 18px; }
-.site-footer .links a:first-child { margin-left: 0; }
+.site-footer .links { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 
 /* Tablets and phones */
 @media (max-width: 900px) {
