@@ -10,8 +10,9 @@ installation:
 1. **Change the administrator's password.** Unless you set `ADMIN_PASSWORD`,
    the first password was printed in the server's log, so anyone who can read
    the log has it.
-2. **Run with `--env production`.** MissionFlow only marks session cookies
-   `Secure` in production, so without this they can travel over plain HTTP.
+2. **Run with `--env production`.** The Docker image already does. Without it,
+   or a trusted proxy that says the browser is on HTTPS (step 4), MissionFlow
+   doesn't mark session cookies `Secure`, so they can travel over plain HTTP.
 3. **Use a reverse proxy to handle HTTPS.** The app speaks plain HTTP, so put
    a web server such as Caddy, nginx or Traefik in front of it to hold the
    certificate and pass requests on. See

@@ -117,7 +117,7 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=5 \
     CMD ["./App", "health"]
 
 ENTRYPOINT ["/app/entrypoint.sh"]
-# Serving is the default; any other command replaces it (`… seed`, `… --help`).
+# Serving is the default; any other command replaces it (`… seed`, `… version`).
 # No --port: PORT decides, so the server and the health check cannot be told
 # different things.
 CMD ["serve", "--env", "production", "--hostname", "0.0.0.0"]

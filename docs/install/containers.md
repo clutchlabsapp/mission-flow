@@ -16,7 +16,13 @@ curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/missi
 docker compose up -d
 ```
 
-That pulls the app and starts it. On its first start the app sets
+This installs `latest`. Until the first full release, that's 0.8.0, an older
+build for Intel and AMD computers only. For the version these guides describe,
+or on a Raspberry Pi or a Mac with an M-series chip, change `:latest` to
+`:prerelease` in `docker-compose.yml` before the last command. See
+[Choosing a version](#choosing-a-version).
+
+The last command pulls the app and starts it. On its first start the app sets
 up a SQLite database in the `data` folder beside the compose file: the tables,
 the starter schema, and the first administrator. Later starts apply any new
 database changes (migrations) and nothing else. The starter data only goes into
@@ -66,7 +72,7 @@ docker compose run --rm mission-flow generate-key  # print a new ENCRYPTION_KEY
 docker compose run --rm mission-flow rekey     # re-encrypt with a new ENCRYPTION_KEY
 docker compose run --rm mission-flow reset-mfa --email someone@example.org  # turn off someone's two-step sign-in
 docker compose run --rm mission-flow reset-password --email someone@example.org  # give someone a new password, shown once
-docker compose run --rm mission-flow --help    # every command the binary has
+docker compose run --rm mission-flow version   # show which release this is
 ```
 
 `seed` only adds what's missing, and `--email` and `--password` choose the
@@ -266,17 +272,25 @@ From the folder holding the compose file:
 
 ## Choosing a version
 
-Each release is numbered by its date, such as `v2026.12.21`. We publish the
-image as `clutchlabsapp/mission-flow:v2026.12.21` and as `latest`. The running
+Each version is numbered by its date, such as `v2026.12.24`. A pre-release adds
+`-rc` and a number, such as `v2026.12.24-rc10`. The image has these tags:
+
+| Tag | What you get |
+| --- | --- |
+| `latest` | The newest full release. Pre-releases never change it |
+| `prerelease` | The newest pre-release |
+| A version, such as `v2026.12.24-rc10` | That version, and nothing newer |
+
+The running
 release shows at the bottom of the navigation, and in the answer at `/health`
 for people signed in.
 
 The date doesn't say how much changed, so read the changelog before you
 upgrade. To upgrade only when you choose, put a
-release in the compose file instead of `latest`:
+version in the compose file instead of `latest`:
 
 ```yaml
-    image: clutchlabsapp/mission-flow:v2026.12.21
+    image: clutchlabsapp/mission-flow:v2026.12.24-rc10
 ```
 
 Then read what changed in the
@@ -330,7 +344,7 @@ docker build --build-arg APP_UID=20001 --build-arg APP_GID=20001 -t mission-flow
 ```
 
 The root compose file can also run what it built, with no port published, such
-as for a quick look with `docker compose run --rm mission-flow --help`.
+as for a quick look with `docker compose run --rm mission-flow version`.
 
 ## What's in the image
 

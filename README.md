@@ -25,6 +25,11 @@ curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/missi
 docker compose up -d
 ```
 
+This installs `latest`. Until the first full release, that's 0.8.0, an older
+build for Intel and AMD computers only. For the newest version, or on a
+Raspberry Pi or a Mac with an M-series chip, change `:latest` to `:prerelease`
+in `docker-compose.yml` before the last command.
+
 On its first start the app sets up its own database in `./data`: tables, the
 starter schema, and the admin user. Later starts only apply new database changes (migrations).
 Other jobs are one-off commands, such as
@@ -39,9 +44,11 @@ proxy such as Caddy, nginx or Traefik in front of the app; see
 For one office on one computer, install [the desktop app](docs/install/desktop.md)
 instead: it opens in its own window and backs itself up.
 
-Or run it from the code:
+Or run it from the code, which needs [Go, Node.js, and
+Make](docs/install/prerequisites.md):
 
 ```bash
+(cd web && npm ci)  # the web app's packages, once
 make serve-all  # build the web app and serve everything on :8080
 ```
 
