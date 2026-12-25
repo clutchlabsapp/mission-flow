@@ -31,7 +31,8 @@ renamed or removed.
 
 **Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before that first start.**
 Otherwise the administrator is `admin@missionflow.local`, with a password
-printed once in the log. Changing these values later doesn't change the
+printed once in the log. That password works for 48 hours, so sign in and change
+it before then. Changing these values later doesn't change the
 administrator already created. Change the password in the app instead.
 
 **Set `ENCRYPTION_KEY` in `.env` too.** Without it, nobody can use
@@ -207,6 +208,19 @@ connection whether the browser is on HTTPS, so it reads the proxy's
 `X-Forwarded-Proto` header and marks the cookie `Secure` when it says `https`.
 `SESSION_COOKIE_SECURE` overrides this, for a proxy that doesn't send that
 header.
+
+**Nobody can sign in over plain HTTP.** When the header says `http`, the app
+sends the browser on to the same address with `https://`, and refuses anything
+that carries data, such as a password, a form or a webhook. So it has to say
+how the *visitor* connected. Behind a load balancer or Cloudflare that handles
+HTTPS and talks to your nginx over plain HTTP, `$scheme` is `http` for everyone,
+and pages redirect without end. Have nginx pass on the header it was given
+instead: `proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;`. Do that
+only if visitors can't reach nginx without going through the one in front.
+
+On a private network with no HTTPS at all, `SESSION_COOKIE_SECURE=false` allows
+plain HTTP. Passwords and records then cross that network where others on it
+can read them.
 
 The app believes those headers because `TRUSTED_PROXY` is `true`. That's safe
 while only your proxy can reach the app. If you publish the port to other

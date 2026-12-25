@@ -14,6 +14,22 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Changed: on a server, nobody can sign in over plain HTTP. When your reverse
+  proxy says a visitor isn't on HTTPS, MissionFlow sends them to the `https://`
+  address, and refuses forms, API calls and webhooks sent without it. **If another
+  proxy, such as Cloudflare, handles HTTPS in front of yours, check what yours
+  sends as `X-Forwarded-Proto` before you upgrade**, or pages may redirect without
+  end. See [Putting a reverse proxy in front](docs/install/containers.md#putting-a-reverse-proxy-in-front).
+  The desktop app isn't affected: it never leaves your computer.
+- Changed: a password someone else gives you works for 48 hours, so change it on
+  **My account** before then. That covers the first administrator's password when
+  the server makes it up, new people's, and ones an administrator or the command
+  line resets. Passwords people already have aren't affected.
+- Fixed: a page on another address under your domain, such as
+  `blog.example.org`, could make changes in MissionFlow as whoever was signed in.
+  Those are now refused.
+- The secret in each plugin's webhook address is now stored encrypted. The
+  addresses stay the same.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.

@@ -76,13 +76,17 @@ func (a *App) siteOrigin(r *http.Request) string {
 	if r.TLS != nil || a.BrowserIsOnHTTPS(r) {
 		scheme = "https"
 	}
-	host := r.Host
+	return scheme + "://" + a.siteHost(r)
+}
+
+// siteHost is the host, and any port, that the browser asked for.
+func (a *App) siteHost(r *http.Request) string {
 	if a.Config.TrustedProxies > 0 {
 		if forwarded := firstForwarded(r, "X-Forwarded-Host"); forwarded != "" {
-			host = forwarded
+			return forwarded
 		}
 	}
-	return scheme + "://" + host
+	return r.Host
 }
 
 // adminEmailAccounts is every account. Forms picks one for confirmations, so

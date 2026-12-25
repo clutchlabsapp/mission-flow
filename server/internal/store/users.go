@@ -20,9 +20,12 @@ type User struct {
 	ID           string
 	Email        string
 	PasswordHash string
-	Name         string
-	IsAdmin      bool
-	IsActive     bool
+	// PasswordExpiresAt is when a temporary password stops signing them in;
+	// nil is a password they chose.
+	PasswordExpiresAt *time.Time
+	Name              string
+	IsAdmin           bool
+	IsActive          bool
 	// Kind is UserKindPerson, or UserKindPlugin for the user a plugin acts as.
 	Kind        string
 	ProfileID   *string
@@ -59,6 +62,8 @@ type PublicUser struct {
 	Pronouns          string  `json:"pronouns"`
 	NamePronunciation string  `json:"namePronunciation"`
 	Language          string  `json:"language,omitempty"`
+	// PasswordExpiresAt is set while their password is temporary.
+	PasswordExpiresAt *time.Time `json:"passwordExpiresAt,omitempty"`
 }
 
 // HoldsAdmin is whether the user holds any admin permission type.
@@ -67,11 +72,12 @@ func (u *User) HoldsAdmin() bool { return u.IsAdmin || u.Permissions.HoldsAdmin(
 func (u *User) Public() PublicUser {
 	return PublicUser{ID: u.ID, Email: u.Email, Name: u.Name, IsAdmin: u.IsAdmin, HoldsAdmin: u.HoldsAdmin(), IsActive: u.IsActive,
 		ProfileID: u.ProfileID, ProfileName: u.ProfileName, MFAEnabled: u.MFAEnabled, MFARequired: u.MFARequired,
-		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation, Language: u.Language}
+		Pronouns: u.Pronouns, NamePronunciation: u.NamePronunciation, Language: u.Language,
+		PasswordExpiresAt: u.PasswordExpiresAt}
 }
 
 const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
-	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), ` + adminRequiresMFA + `, COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, ''), COALESCE(u.language, '')
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), ` + adminRequiresMFA + `, COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, ''), COALESCE(u.language, ''), u.password_expires_at
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -93,13 +99,17 @@ func scanUser(scan db.Scan) (User, error) {
 	var profileName sql.NullString
 	var permissions []byte
 	var adminMFA bool
+	var passwordExpires db.NullTime
 	err := scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
-		&u.MFAEnabled, &u.MFARequired, &adminMFA, &u.Pronouns, &u.NamePronunciation, &u.Language)
+		&u.MFAEnabled, &u.MFARequired, &adminMFA, &u.Pronouns, &u.NamePronunciation, &u.Language, &passwordExpires)
 	if err != nil {
 		return u, err
 	}
 	u.ID = id.ID
 	u.ProfileID = profileID.Ptr()
+	if passwordExpires.Valid {
+		u.PasswordExpiresAt = &passwordExpires.Time
+	}
 	if profileName.Valid {
 		u.ProfileName = &profileName.String
 	}
@@ -221,10 +231,10 @@ func CreateUser(ctx context.Context, d *db.DB, u *User) error {
 	now := d.Time(time.Now())
 	u.Kind = UserKindPerson
 	_, err = d.Write.ExecContext(ctx, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, kind, profile_id, created_at, updated_at,
-		pronouns, name_pronunciation)
-		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8, $9, $10)`,
+		pronouns, name_pronunciation, password_expires_at)
+		VALUES ($1, $2, $3, $4, `+adminFromProfile("$7")+`, $5, $6, $7, $8, $8, $9, $10, $11)`,
 		d.ID(u.ID), u.Email, u.PasswordHash, u.Name, u.IsActive, u.Kind, d.OptionalID(u.ProfileID), now,
-		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation))
+		nullIfEmpty(u.Pronouns), nullIfEmpty(u.NamePronunciation), optionalTime(d, u.PasswordExpiresAt))
 	return err
 }
 
@@ -253,6 +263,13 @@ func OtherActiveAdmins(ctx context.Context, d *db.DB, userID string) (int, error
 func DeleteUserSessions(ctx context.Context, d *db.DB, userID string) error {
 	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1`, d.ID(userID))
 	return err
+}
+
+func optionalTime(d *db.DB, t *time.Time) any {
+	if t == nil {
+		return nil
+	}
+	return d.Time(*t)
 }
 
 func nullIfEmpty(s string) any {

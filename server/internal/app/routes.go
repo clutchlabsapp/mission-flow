@@ -13,7 +13,7 @@ import (
 // out for API routes only, so serving the web app's files touches no database.
 func (a *App) Handler() http.Handler {
 	router := a.router()
-	authenticated := a.Authenticate(router)
+	authenticated := a.RefuseForged(a.Authenticate(router))
 	return api.CORS(a.SecurityHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// /health is authenticated too, only to decide whether to show the
 		// version: a check with no credentials touches no database.
@@ -23,6 +23,31 @@ func (a *App) Handler() http.Handler {
 		}
 		router.ServeHTTP(w, r)
 	})))
+}
+
+// RefuseForged turns away a change that a page on another site had someone's
+// browser send, which would carry their cookies: another subdomain counts as
+// the same site, so SameSite cookies alone don't stop it. Signing in and
+// resetting a password are covered without a cookie too, so a page can't
+// sign someone in to an account of its choosing.
+//
+// Whatever sends no cookie, such as an embedded form, an API token or a
+// webhook, is let through, and so is anything that isn't a browser.
+func (a *App) RefuseForged(next http.Handler) http.Handler {
+	var origins http.CrossOriginProtection
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Cookie") != "" || strings.HasPrefix(r.URL.Path, "/api/auth/") {
+			// Older browsers say only which site the page was on, so that is
+			// compared with the address the browser asked for.
+			asked := *r
+			asked.Host = a.siteHost(r)
+			if origins.Check(&asked) != nil {
+				a.API.WriteError(w, r, api.Fail(http.StatusForbidden, "This came from a page on another site, so nothing was changed"))
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // router is every route, without authentication or CORS around it.

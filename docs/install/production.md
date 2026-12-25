@@ -9,7 +9,8 @@ installation:
 
 1. **Change the administrator's password.** Unless you set `ADMIN_PASSWORD`,
    the first password was printed in the server's log, so anyone who can read
-   the log has it.
+   the log has it. It stops working after 48 hours. If you miss that, [set a new
+   one from the command line](troubleshooting.md#nobody-can-sign-in).
 2. **Run with `--env production`.** The Docker image already does. Without it,
    or a trusted proxy that says the browser is on HTTPS (step 4), MissionFlow
    doesn't mark session cookies `Secure`, so they can travel over plain HTTP.
@@ -20,7 +21,8 @@ installation:
 4. **Keep `TRUSTED_PROXY=true`**, the compose default. The proxy passes
    requests on over plain HTTP, so the app reads the `X-Forwarded-Proto`
    header the proxy adds to know the browser is on HTTPS, and marks the session
-   cookie `Secure`. Trusting that header is only safe while nothing but the
+   cookie `Secure`. If the header says a visitor came over plain HTTP, the app
+   sends them to HTTPS before they can sign in. Trusting that header is only safe while nothing but the
    proxy can reach the app. **If visitors pass through more than one proxy**,
    such as Cloudflare and then nginx, set it to how many: `TRUSTED_PROXY=2`.
    Otherwise one person's wrong passwords can block everyone. See

@@ -337,6 +337,8 @@ export interface UserPublic {
   namePronunciation?: string
   /** The language they chose for themselves; blank means their browser decides. */
   language?: string
+  /** When a password someone else gave them stops working; unset for their own. */
+  passwordExpiresAt?: string | null
 }
 
 /** A language an administrator offers: its code, the name to show its

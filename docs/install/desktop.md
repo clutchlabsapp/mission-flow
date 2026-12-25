@@ -138,7 +138,7 @@ the Windows or Mac account that installed MissionFlow.
 ```
 
 Use the email you sign in with. The command shows a new password once. Sign in
-with it, then change it on **My account**.
+with it within 48 hours, then change it on **My account**.
 
 This means anyone who can use your Windows or Mac account can get into
 MissionFlow. So lock the computer when you leave it, and give that account a

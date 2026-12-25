@@ -4,9 +4,12 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
@@ -47,6 +50,47 @@ func TestForwardedHeadersNeedATrustedProxy(t *testing.T) {
 	}
 	if !(&App{Config: config.Config{Production: true}}).BrowserIsOnHTTPS(httptest.NewRequest("GET", "/", nil)) {
 		t.Error("production defaults to Secure")
+	}
+}
+
+// Nobody signs in over plain HTTP once a proxy says that's how they came:
+// pages are sent on to HTTPS, and anything carrying something is refused.
+func TestPlainHTTPIsTurnedAway(t *testing.T) {
+	yes, no := true, false
+	served := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	proxied := config.Config{Production: true, TrustedProxies: 1}
+	for name, tc := range map[string]struct {
+		cfg              config.Config
+		method, url      string
+		headers          map[string]string
+		status           int
+		location, reason string
+	}{
+		"a page":                {proxied, "GET", "http://crm.example.org/login?next=%2Fo%2Fperson", map[string]string{"X-Forwarded-Proto": "http"}, 307, "https://crm.example.org/login?next=%2Fo%2Fperson", ""},
+		"a page's headers":      {proxied, "HEAD", "http://crm.example.org/", map[string]string{"X-Forwarded-Proto": "HTTP"}, 307, "https://crm.example.org/", ""},
+		"plain HTTP's port":     {proxied, "GET", "http://crm.example.org:8080/", map[string]string{"X-Forwarded-Proto": "http"}, 307, "https://crm.example.org/", ""},
+		"an IPv6 address":       {proxied, "GET", "http://[2001:db8::1]:8080/", map[string]string{"X-Forwarded-Proto": "http"}, 307, "https://[2001:db8::1]/", ""},
+		"the host it forwarded": {proxied, "GET", "http://mission-flow:8080/", map[string]string{"X-Forwarded-Proto": "http", "X-Forwarded-Host": "crm.example.org"}, 307, "https://crm.example.org/", ""},
+		"a path like a host":    {proxied, "GET", "http://crm.example.org//evil.example/", map[string]string{"X-Forwarded-Proto": "http"}, 307, "https://crm.example.org//evil.example/", ""},
+		"a password":            {proxied, "POST", "http://crm.example.org/api/auth/login", map[string]string{"X-Forwarded-Proto": "http"}, 403, "", "Use HTTPS"},
+		"on HTTPS":              {proxied, "POST", "http://crm.example.org/api/auth/login", map[string]string{"X-Forwarded-Proto": "https"}, 204, "", ""},
+		"HTTPS, then HTTP":      {proxied, "GET", "http://crm.example.org/", map[string]string{"X-Forwarded-Proto": "https, http"}, 204, "", ""},
+		"a health check":        {proxied, "GET", "http://127.0.0.1:8080/health", nil, 204, "", ""},
+		"no proxy to believe":   {config.Config{Production: true}, "GET", "http://crm.example.org/", map[string]string{"X-Forwarded-Proto": "http"}, 204, "", ""},
+		"told it's HTTPS":       {config.Config{TrustedProxies: 1, SessionCookieSecure: &yes}, "GET", "http://crm.example.org/", map[string]string{"X-Forwarded-Proto": "http"}, 204, "", ""},
+		"told HTTP is fine":     {config.Config{TrustedProxies: 1, SessionCookieSecure: &no}, "GET", "http://crm.example.org/", map[string]string{"X-Forwarded-Proto": "http"}, 204, "", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := httptest.NewRequest(tc.method, tc.url, nil)
+			for header, value := range tc.headers {
+				r.Header.Set(header, value)
+			}
+			w := httptest.NewRecorder()
+			(&App{Config: tc.cfg, API: &api.Server{}}).RequireHTTPS(served).ServeHTTP(w, r)
+			if w.Code != tc.status || w.Header().Get("Location") != tc.location || !strings.Contains(w.Body.String(), tc.reason) {
+				t.Errorf("%d to %q: %s", w.Code, w.Header().Get("Location"), w.Body)
+			}
+		})
 	}
 }
 

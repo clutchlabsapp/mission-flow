@@ -17,6 +17,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -87,6 +89,9 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) (any, error
 		retryAfter(w, err)
 		return nil, err
 	}
+	if err := checkNewPassword(user, input.New); err != nil {
+		return nil, err
+	}
 	hash, err := passwordHash(input.New)
 	if err != nil {
 		return nil, err
@@ -107,6 +112,14 @@ func (a *App) changePassword(w http.ResponseWriter, r *http.Request) (any, error
 	a.Audit(r, store.AuditPasswordChanged, AuditOptions{Target: "user", TargetID: user.ID,
 		Detail: map[string]any{"email": user.Email}})
 	return nil, nil
+}
+
+// checkNewPassword refuses to keep a temporary password for good.
+func checkNewPassword(user *store.User, password string) error {
+	if user.PasswordExpiresAt != nil && bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)) == nil {
+		return api.Fail(http.StatusBadRequest, "Choose a password that's different from the temporary one")
+	}
+	return nil
 }
 
 // resetAccount is the email account password emails are sent from: the one
@@ -533,6 +546,9 @@ func (a *App) finishPasswordReset(w http.ResponseWriter, r *http.Request) (any, 
 		}
 		if !won {
 			return input.errReset()
+		}
+		if err := checkNewPassword(user, input.Password); err != nil {
+			return err
 		}
 		hash, err := passwordHash(input.Password)
 		if err != nil {

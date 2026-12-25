@@ -16,6 +16,7 @@ you ask someone for help, send them your
 | Sign-in page loads but login fails with a network error | API isn't running | Check `curl http://localhost:8080/health` in another terminal |
 | Login says "Invalid email or password" after seeding | Different `ADMIN_EMAIL` or `ADMIN_PASSWORD` values were exported when you seeded | [Set a new password from the command line](#nobody-can-sign-in). Running seed again doesn't change an account that's already there |
 | "Too many sign-in attempts" for people who typed nothing wrong, or everyone has the same address in the audit log | Visitors pass through more than one proxy, such as Cloudflare and then nginx, so they all seem to come from one | Set `TRUSTED_PROXY` to [how many proxies there are](containers.md#putting-a-reverse-proxy-in-front) |
+| The browser says the page "redirected you too many times", or a form or webhook gets "Use HTTPS. This address doesn't accept plain HTTP." | Your proxy tells the app that visitors are on plain HTTP. Either they are, or another proxy in front handles HTTPS and yours doesn't pass that on | Use the `https://` address. If you already do, [correct `X-Forwarded-Proto`](containers.md#putting-a-reverse-proxy-in-front) |
 | Password must be at least 10 characters | Seed or user creation with a short password | Use a longer one |
 | Password must be 72 characters or fewer | A longer password than MissionFlow can store. Accented letters and emoji count as two or more | Use a shorter one |
 | First build seems slow | Go is downloading modules | Give it a minute or two. Later builds take seconds |
@@ -40,7 +41,7 @@ Without Docker, run `go run . reset-password --email someone@example.org` in
 [If you forget your password](desktop.md#if-you-forget-your-password).
 
 It makes a new password, shows it once, and signs them out everywhere. They
-should change it on **My account** after signing in. Their two-step sign-in
+have 48 hours to sign in and change it on **My account**. Their two-step sign-in
 stays on. If they've lost their phone too, run `reset-mfa` the same way.
 
 ### Starting over

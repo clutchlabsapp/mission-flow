@@ -107,6 +107,8 @@ async function changePassword() {
     await api.post('/auth/password', { currentPassword: currentPassword.value, newPassword: newPassword.value })
     openPassword(false)
     notice.value = t('account.passwordChanged')
+    // A temporary password's warning goes once it is replaced.
+    await refreshMe()
   } catch (e) {
     passwordError.value = (e as Error).message
   } finally {

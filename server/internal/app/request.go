@@ -3,8 +3,10 @@ package app
 import (
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
@@ -51,6 +53,39 @@ func (a *App) BrowserIsOnHTTPS(r *http.Request) bool {
 		}
 	}
 	return a.Config.Production
+}
+
+// RequireHTTPS turns away a browser that a trusted proxy says came over plain
+// HTTP, before anyone types a password there: reading a page sends it on to
+// the same address on HTTPS. Anything else is refused rather than sent on,
+// since what it carried has already crossed the network in the open.
+//
+// With no such header it can't tell, so requests pass: that is this computer
+// itself, a health check, or a proxy that doesn't say. SESSION_COOKIE_SECURE,
+// either way, means the operator has answered the question, so it is left
+// alone too. The desktop app sets that, and never leaves the computer.
+func (a *App) RequireHTTPS(next http.Handler) http.Handler {
+	if a.Config.TrustedProxies == 0 || a.Config.SessionCookieSecure != nil {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.EqualFold(firstForwarded(r, "X-Forwarded-Proto"), "http") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			a.API.WriteError(w, r, api.Fail(http.StatusForbidden, "Use HTTPS. This address doesn't accept plain HTTP."))
+			return
+		}
+		// The port, if any, is plain HTTP's. Temporary, so that a browser
+		// doesn't remember it if the proxy turns out to be set up wrongly.
+		host := (&url.URL{Host: a.siteHost(r)}).Hostname()
+		if strings.Contains(host, ":") {
+			host = "[" + host + "]"
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		http.Redirect(w, r, "https://"+host+r.URL.RequestURI(), http.StatusTemporaryRedirect)
+	})
 }
 
 // AuditOptions are the optional parts of an audit entry.

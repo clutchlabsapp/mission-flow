@@ -9,6 +9,7 @@ import { t } from './i18n.ts'
 import { can, logout, savePins, session } from './session'
 import GlobalSearch from './components/GlobalSearch.vue'
 import { branding, logoUrl, preference, setMode } from './theme'
+import { showMoment } from './zone'
 
 const router = useRouter()
 const route = useRoute()
@@ -175,6 +176,10 @@ async function signOut() {
         </div>
       </header>
       <main class="content">
+        <div v-if="session.user.passwordExpiresAt" class="alert alert-warning" role="status">
+          {{ t('app.temporaryPassword', { when: showMoment(session.user.passwordExpiresAt) }) }}
+          <router-link to="/account">{{ t('account.changePassword') }}</router-link>
+        </div>
         <router-view />
       </main>
     </div>

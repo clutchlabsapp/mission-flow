@@ -157,7 +157,7 @@ func TestWebPagesCarryTheSecurityHeaders(t *testing.T) {
 		t.Fatal(err)
 	}
 	admin := &seed.Admin{Email: "boss@example.org", Password: "a long password"}
-	_, site, err := Boot(ctx, &Prepared{Config: config.Config{WebRoot: root}, DB: d, Cipher: c}, admin, quiet)
+	_, site, err := Boot(ctx, &Prepared{Config: config.Config{WebRoot: root, TrustedProxies: 1}, DB: d, Cipher: c}, admin, quiet)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,6 +173,15 @@ func TestWebPagesCarryTheSecurityHeaders(t *testing.T) {
 			if got := w.Header().Get(name); got != want {
 				t.Errorf("%s: %s is %q, want %q", path, name, got, want)
 			}
+		}
+	}
+	// Both the web app and the API are only for HTTPS, when a proxy can tell.
+	for path, want := range map[string]int{"/login": 307, "/api/auth/me": 307} {
+		w, r := httptest.NewRecorder(), httptest.NewRequest("GET", path, nil)
+		r.Header.Set("X-Forwarded-Proto", "http")
+		site.ServeHTTP(w, r)
+		if w.Code != want || w.Header().Get("X-Frame-Options") == "" {
+			t.Errorf("%s over plain HTTP: %d %v", path, w.Code, w.Header())
 		}
 	}
 }

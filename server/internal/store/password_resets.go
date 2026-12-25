@@ -132,13 +132,34 @@ func DeleteOldPasswordResets(ctx context.Context, d *db.DB, before time.Time) er
 	return err
 }
 
-// SetPassword gives a user a new password hash, and cancels every reset
-// they had open. It is the only way a person's password changes.
+// TemporaryPasswordLife is how long a password that the person didn't choose
+// themselves signs them in.
+const TemporaryPasswordLife = 48 * time.Hour
+
+// TemporaryPasswordEnds is when a temporary password given now stops working.
+func TemporaryPasswordEnds() *time.Time {
+	ends := time.Now().Add(TemporaryPasswordLife)
+	return &ends
+}
+
+// SetPassword gives a user the password they chose, as a hash, and cancels
+// every reset they had open. It and SetTemporaryPassword are the only ways a
+// person's password changes.
 func SetPassword(ctx context.Context, d *db.DB, userID, hash string) error {
+	return setPassword(ctx, d, userID, hash, nil)
+}
+
+// SetTemporaryPassword is SetPassword for one that someone else chose, or
+// the server made up: it stops working after TemporaryPasswordLife.
+func SetTemporaryPassword(ctx context.Context, d *db.DB, userID, hash string) error {
+	return setPassword(ctx, d, userID, hash, TemporaryPasswordEnds())
+}
+
+func setPassword(ctx context.Context, d *db.DB, userID, hash string, expires *time.Time) error {
 	return d.InTx(ctx, func(d *db.DB) error {
 		now := d.Time(time.Now())
-		if _, err := d.Write.ExecContext(ctx, `UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3`,
-			hash, now, d.ID(userID)); err != nil {
+		if _, err := d.Write.ExecContext(ctx, `UPDATE users SET password_hash = $1, updated_at = $2, password_expires_at = $4 WHERE id = $3`,
+			hash, now, d.ID(userID), optionalTime(d, expires)); err != nil {
 			return err
 		}
 		_, err := d.Write.ExecContext(ctx, `UPDATE password_resets SET closed_at = $1 WHERE user_id = $2 AND closed_at IS NULL`,

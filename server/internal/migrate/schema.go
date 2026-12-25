@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords}
 }
 
 func timestamps() []Column {
@@ -778,7 +778,8 @@ var pluginConnections = Migration{Name: "0019_plugin_connections", Prepare: func
 		// administrator to confirm again.
 		{Name: "account_id", Type: Text, Required: true},
 		{Name: "account_name", Type: Text},
-		// webhook_token is the secret part of the connection's webhook address.
+		// webhook_token is the secret part of the connection's webhook
+		// address, sealed like secrets.
 		{Name: "webhook_token", Type: Text, Required: true},
 		{Name: "updated_by", Type: UUID},
 	}, timestamps())}, Table{Name: "plugin_actions", Columns: columns([]Column{
@@ -931,4 +932,11 @@ var pluginServices = Migration{Name: "0025_plugin_services", Prepare: func(ctx c
 // from, because its email is written later. NULL is English.
 var resetLanguage = Migration{Name: "0026_reset_language", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("password_resets", Column{Name: "language", Type: Text}, tx.DB.Flavor))
+}}
+
+// temporaryPasswords is when a password someone else chose, or the server
+// made up, stops working. NULL is one the person chose, and every password
+// from before this.
+var temporaryPasswords = Migration{Name: "0027_temporary_passwords", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, AddColumnSQL("users", Column{Name: "password_expires_at", Type: DateTime}, tx.DB.Flavor))
 }}

@@ -1919,6 +1919,7 @@ export const english: Words = {
   'xlsxViewer.downloadItToOpen': 'Download it to open it in a spreadsheet program.',
   'xlsxViewer.thisSpreadsheetCouldNot': 'This spreadsheet could not be displayed.',
   'app.couldNotChangeYour': 'Could not change your pins',
+  'app.temporaryPassword': 'Your password is temporary. It stops working, and you are signed out, on {when}.',
   'pluginSignIn.copied': 'Copied the return address.',
   'pluginSignIn.createUsers': 'Create an account for anyone new who signs in',
   'pluginSignIn.createUsersWhy': 'Off, only people who already have an account here can sign in, once they connect {label} under My account.',

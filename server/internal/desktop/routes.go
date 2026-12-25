@@ -47,7 +47,7 @@ func (r *Running) routes(site http.Handler) http.Handler {
 	router.Handle("GET /api/desktop/update", r.updateStatus)
 	router.Handle("POST /api/desktop/update/check", r.checkNow)
 	router.Handle("POST /api/desktop/update", r.update)
-	desktop := r.app.Authenticate(router)
+	desktop := r.app.RefuseForged(r.app.Authenticate(router))
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/api/desktop" || strings.HasPrefix(req.URL.Path, "/api/desktop/") {
 			w.Header().Set("Cache-Control", "no-store")

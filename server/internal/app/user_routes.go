@@ -141,7 +141,7 @@ func (a *App) createUser(r *http.Request) (any, error) {
 		return nil, err
 	}
 	user := store.User{Email: email, Name: strings.TrimSpace(input.Name), PasswordHash: hash,
-		IsActive: true, ProfileID: input.ProfileID}
+		IsActive: true, ProfileID: input.ProfileID, PasswordExpiresAt: store.TemporaryPasswordEnds()}
 	if err := store.CreateUser(r.Context(), a.DB, &user); errors.Is(err, store.ErrEmailTaken) {
 		return nil, api.Fail(http.StatusConflict, "A user with that email already exists")
 	} else if err != nil {
@@ -227,7 +227,12 @@ func (a *App) updateUser(r *http.Request) (any, error) {
 		return nil, err
 	}
 	if input.Password != nil {
-		if err := store.SetPassword(r.Context(), a.DB, user.ID, user.PasswordHash); err != nil {
+		// Only the person themselves chooses one that lasts.
+		set := store.SetTemporaryPassword
+		if user.ID == caller.UserID {
+			set = store.SetPassword
+		}
+		if err := set(r.Context(), a.DB, user.ID, user.PasswordHash); err != nil {
 			return nil, err
 		}
 	}
