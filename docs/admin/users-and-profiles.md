@@ -225,9 +225,9 @@ and profile changes.
 
 ![The Profiles list showing four profiles with descriptions and user counts](../images/admin-profiles.png)
 
-![The Users list with inline profile, admin and active controls, and a reset password button](../images/admin-users.png)
+![The Users list with a profile menu, an active checkbox, and a reset password button for each person](../images/admin-users.png)
 
-*You edit profile, administrator, and active right in the list. Changes save at once.*
+*You edit profile and active right in the list. Changes save at once.*
 
 ---
 

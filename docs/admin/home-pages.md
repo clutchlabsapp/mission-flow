@@ -69,8 +69,8 @@ page see the plain list of objects that a new install shows.
 
 ## What each person sees on a page
 
-A home page never shows anyone something they couldn't open elsewhere. Mission
-Flow checks each item for each person, each time the page loads:
+A home page never shows anyone something they couldn't open elsewhere. MissionFlow
+checks each item for each person, each time the page loads:
 
 - **A view** shows only if the person can see that view and read its object.
   The rows also follow their record access, just as when they open the view.

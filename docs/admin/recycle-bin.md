@@ -37,13 +37,18 @@ by hand.
 
 ## Deleting for good
 
-**Delete for good** is the only action in MissionFlow that erases anything. It
+**Delete for good** is the only way to erase a record of your own objects. It
 removes the records, their search entries, and any files attached to them and
 to no other record. Nothing brings them back afterwards, so it asks first. The
 [audit log](audit-log.md) records that it happened and how many records it
 removed.
 
-Use it when someone asks you to erase their data. You don't need it to tidy
+Some things skip the recycle bin and can't be brought back:
+[removing a field](fields.md) erases its values, deleting a
+[form](forms.md#deleting-a-form) or an entry erases the entries, and
+[deleting a plugin](plugins.md#removing-a-plugin) erases its records.
+
+Use **Delete for good** when someone asks you to erase their data. You don't need it to tidy
 up, because a deleted record takes very little space.
 
 ## What happens to the files on a deleted record

@@ -3,7 +3,8 @@
 What changed in MissionFlow, newest first. Each heading says how far a change
 has got:
 
-- **Release:** finished, and what `latest` installs. There isn't one yet.
+- **Release:** finished, and what `latest` installs. There isn't one yet, so
+  `latest` still installs 0.8.0, an older build for Intel and AMD computers only.
 - **Pre-release:** out for testing, with `-rc` and a number in its version. You
   get one only by choosing it, so try it on a copy of your data first.
 - **Unreleased:** in the code, but not in any version you can download yet.
@@ -16,6 +17,10 @@ changed, so read the notes before you upgrade.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.
+- Corrected the guides where they no longer matched the app: which version
+  `latest` installs, everything the audit log records, what is deleted along with
+  a person, how to add a task to an initiative, and what a token sees in the event
+  feed.
 
 ## v2026.12.24-rc10 (pre-release)
 

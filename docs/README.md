@@ -37,6 +37,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 
 | | |
 | --- | --- |
+| [Setup overview](admin/overview.md) | Shortcuts, counts, and what takes up space |
 | [The starter schema](admin/starter-schema.md) | What ships, and why it's shaped that way |
 | [Objects](admin/objects.md) | Creating objects and their properties |
 | [Fields](admin/fields.md) | The 18 field types, roll-ups, indexing, history and encryption |
@@ -45,14 +46,21 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
+| [Groups and access rules](admin/access-rules.md) | Sharing private records with groups of people |
 | [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
 | [Audit log](admin/audit-log.md) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
 | [Views](admin/views.md) | List screens and reports, over records or a form's entries |
+| [Home pages](admin/home-pages.md) | The first screen after signing in, for each profile |
+| [Sidebars](admin/sidebars.md) | The links down the left, for each profile |
 | [Forms](admin/forms.md) | Public pages, forms on your own site, and working through their entries |
 | [Email](admin/email.md) | Sending through your own email accounts, and the send log |
+| [Scheduled jobs](admin/scheduled-jobs.md) | Background work, and the organization's time zone |
+| [Support details](admin/support-details.md) | What to copy when you ask for help |
 | [Taking payments](admin/payments.md) | Payments on forms through PayPal, Square or another payment plugin |
 | [Plugins](admin/plugins.md) | Adding what others have built, and writing your own |
+| [Importing records](admin/importing.md) | Loading a spreadsheet saved as CSV |
+| [Recycle bin](admin/recycle-bin.md) | Restoring deleted records, and erasing them for good |
 | [Help pages](admin/help-pages.md) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.md) | What's refused, and why |
 | [Branding](admin/branding.md) | Name, logo, colors, light and dark |

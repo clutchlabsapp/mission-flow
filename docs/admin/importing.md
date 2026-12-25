@@ -41,8 +41,8 @@ Two column types are worth knowing about:
   that stops.
 - **A multi-select** takes several values separated by semicolons.
 
-The import doesn't offer formula and auto-number fields, because the app works
-those out.
+The import doesn't offer formula, roll-up, and auto-number fields, because the
+app works those out.
 
 ## Creating or updating records
 

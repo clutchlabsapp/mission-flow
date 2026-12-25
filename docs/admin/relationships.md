@@ -24,8 +24,8 @@ it:
 | `restrict` | Blocks the delete and says why | Records that must never be left pointing at nothing, such as Transaction → Person |
 
 When you delete a record, MissionFlow checks the setting on every record below
-it, all in one step. If a `restrict` anywhere below blocks the delete, Mission
-Flow undoes the whole delete, so nothing is left half-deleted.
+it, all in one step. If a `restrict` anywhere below blocks the delete, MissionFlow
+undoes the whole delete, so nothing is left half-deleted.
 
 To fill in a lookup, people type part of a record's name and pick it from the
 list. Text that was only typed names no record, so the page won't save until
