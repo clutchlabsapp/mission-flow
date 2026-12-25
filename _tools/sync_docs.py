@@ -117,6 +117,12 @@ def build_nav(docs):
                 rel = posixpath.join(folder, link)
                 if os.path.exists(os.path.join(docs, rel)):
                     section["pages"].append({"title": page_title(rel), "url": site_url(rel)})
+        else:
+            # A section with no README.md of its own: the pages the index lists.
+            folder = posixpath.dirname(target)
+            for link in dict.fromkeys(re.findall(r"\]\(([a-z0-9/-]+\.md)(?:#[^)]*)?\)", body)):
+                if posixpath.dirname(link) == folder:
+                    section["pages"].append({"title": page_title(link), "url": site_url(link)})
         sections.append(section)
     return sections
 

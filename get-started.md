@@ -30,7 +30,7 @@ The desktop app differs from a server in a few ways:
 
 ### Install it
 
-Download the installer for your computer from the newest release on the [releases page](https://github.com/clutchlabsapp/mission-flow/releases), under **Assets**. The installers aren't signed by Microsoft or Apple yet, so each system warns you the first time.
+Download the installer for your computer from the newest release on the [releases page](https://github.com/clutchlabsapp/mission-flow/releases), under **Assets**. The Windows installer isn't signed by Microsoft yet, so Windows warns you the first time. The Mac app is signed and checked by Apple.
 
 **Windows:**
 
@@ -41,8 +41,7 @@ Download the installer for your computer from the newest release on the [release
 **Mac:**
 
 1. Open `MissionFlow-<version>-mac.dmg` and drag **MissionFlow** onto **Applications**.
-2. Open MissionFlow from Applications. The Mac says it can't check it for malicious software. Click **Done**.
-3. Open **System Settings › Privacy & Security**, scroll down to the message about MissionFlow, and click **Open Anyway**.
+2. Open MissionFlow from Applications. The first time, the Mac asks if you're sure, because it came from the internet. Click **Open**.
 
 ### The first start
 
@@ -72,7 +71,7 @@ On a server, MissionFlow is one program that runs in Docker. Docker downloads th
    curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
    ```
 
-   This file installs the last full release, which is older than what this site describes. For the prerelease, open `docker-compose.yml` and change `clutchlabsapp/mission-flow:latest` to `clutchlabsapp/mission-flow:prerelease`.
+   This file installs `latest`, an older build than this site describes. It's for Intel and AMD computers only. For the prerelease, which also runs on a Raspberry Pi or a Mac with an M-series chip, open `docker-compose.yml` and change `clutchlabsapp/mission-flow:latest` to `clutchlabsapp/mission-flow:prerelease`.
 
 2. Make an encryption key. MissionFlow uses it for two-step sign-in and for any fields you choose to encrypt:
 

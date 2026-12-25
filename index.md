@@ -188,7 +188,7 @@ See what MissionFlow does in the background, such as sending email, and whether 
 
 ![](/docs/images/my-account.png)
 
-Anyone can turn on two-step sign-in with an authenticator app. On a server, administrators always use it. Someone who forgets their password can reset it with a code sent by email, once you've connected an email account.
+Anyone can turn on two-step sign-in with an authenticator app. On a server with an encryption key, administrators always use it. Someone who forgets their password can reset it with a code sent by email, once you've connected an email account.
 
 ## Use your own name, logo, and colors
 

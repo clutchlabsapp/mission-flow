@@ -218,6 +218,19 @@
   {
     "title": "Development",
     "url": "/docs/development/architecture.html",
-    "pages": []
+    "pages": [
+      {
+        "title": "Architecture",
+        "url": "/docs/development/architecture.html"
+      },
+      {
+        "title": "Reading the code",
+        "url": "/docs/development/reading-the-code.html"
+      },
+      {
+        "title": "Why MissionFlow is built this way",
+        "url": "/docs/development/history.html"
+      }
+    ]
   }
 ]
