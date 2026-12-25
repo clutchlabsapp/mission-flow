@@ -43,6 +43,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 
 | | |
 | --- | --- |
+| [Setup overview](admin/overview.html) | Shortcuts, counts, and what takes up space |
 | [The starter schema](admin/starter-schema.html) | What ships, and why it's shaped that way |
 | [Objects](admin/objects.html) | Creating objects and their properties |
 | [Fields](admin/fields.html) | The 18 field types, roll-ups, indexing, history and encryption |
@@ -51,14 +52,21 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Validation rules](admin/validation-rules.html) | Blocking bad saves |
 | [Page layouts](admin/layouts.html) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.html) | Object, field and record-level access |
+| [Groups and access rules](admin/access-rules.html) | Sharing private records with groups of people |
 | [Field history](admin/field-history.html) | What changed, who changed it, and what is tracked |
 | [Audit log](admin/audit-log.html) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.html) | Who can sign in, and what they can do |
 | [Views](admin/views.html) | List screens and reports, over records or a form's entries |
+| [Home pages](admin/home-pages.html) | The first screen after signing in, for each profile |
+| [Sidebars](admin/sidebars.html) | The links down the left, for each profile |
 | [Forms](admin/forms.html) | Public pages, forms on your own site, and working through their entries |
 | [Email](admin/email.html) | Sending through your own email accounts, and the send log |
+| [Scheduled jobs](admin/scheduled-jobs.html) | Background work, and the organization's time zone |
+| [Support details](admin/support-details.html) | What to copy when you ask for help |
 | [Taking payments](admin/payments.html) | Payments on forms through PayPal, Square or another payment plugin |
 | [Plugins](admin/plugins.html) | Adding what others have built, and writing your own |
+| [Importing records](admin/importing.html) | Loading a spreadsheet saved as CSV |
+| [Recycle bin](admin/recycle-bin.html) | Restoring deleted records, and erasing them for good |
 | [Help pages](admin/help-pages.html) | These guides in the app, and editing them |
 | [Changing a live schema](admin/changing-a-live-schema.html) | What's refused, and why |
 | [Branding](admin/branding.html) | Name, logo, colors, light and dark |

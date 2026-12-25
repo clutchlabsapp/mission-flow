@@ -22,7 +22,7 @@ Both screens need the **Look and navigation** admin permission type.
 
 **Start people in** is what someone sees before they choose. Left alone, each
 person's browser decides. People choose for themselves under **My account**, and
-someone with the Users permission type can choose for them.
+someone with the **Users and access** admin permission type can choose for them.
 
 Any word a language is missing shows in English.
 

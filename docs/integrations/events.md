@@ -23,6 +23,7 @@ Authorization: Bearer mf_...
       "object": "Transaction",
       "type": "updated",
       "recordId": "0f3c...",
+      "actorKind": "user",
       "actorId": "9a11...",
       "data": { "amount": 500, "stage": "received", "person": "7bd2..." },
       "prior": { "stage": "committed" }
@@ -44,7 +45,9 @@ there is to it.
 | `type` | `created`, `updated`, or `deleted` |
 | `data` | The record **after** the change. For a delete, its final state. |
 | `prior` | Previous values of **only the fields that changed**. Present on updates only. |
-| `actorId` | The user who made the change. Null for changes with no signed-in actor. |
+| `actorKind` | Who made the change: `user`, `guest` (someone filling in a form), or `system` (MissionFlow itself). |
+| `actorId` | The user who made the change. Left out when nobody was signed in. |
+| `viaPlugin` | The ID of the plugin a user made the change through. Left out otherwise. |
 
 `data` includes formula fields, worked out the same way as when you read a
 record, so it matches what `GET /api/records/:object/:id` would return.
@@ -107,8 +110,10 @@ that wants to start from *now* rather than read every event still kept.
 ## What a token sees in the feed
 
 A token sees exactly what its user would see. MissionFlow leaves an event out
-of the feed when the token's profile can't read the object, or when the record
-is on a `private` object and the token's user doesn't own it. It also removes
+of the feed when the token's profile can't read the object. On a `private`
+object, it also leaves out records the token's user doesn't own, unless their
+profile has View All or Modify All, or an
+[access rule](../admin/access-rules.html) shares the record with them. It removes
 hidden fields from both `data` and `prior`.
 
 The cursor still moves past events left out, so a filtered-out event never

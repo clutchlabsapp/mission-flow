@@ -146,8 +146,8 @@ a shared mailbox, give that person **Send As** permission on it in Exchange.
 
 Add the account in MissionFlow, save it, and click **Sign in**. Sign in as the
 mailbox it should send from and allow access. Google asks for full access to
-Gmail because that's the only permission that allows sending by SMTP. Mission
-Flow uses it only to send.
+Gmail because that's the only permission that allows sending by SMTP. MissionFlow
+uses it only to send.
 
 Gmail limits how much one mailbox sends: about 2,000 messages a day for
 Workspace, and 500 for a personal account.

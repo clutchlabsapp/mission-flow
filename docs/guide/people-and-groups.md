@@ -97,8 +97,8 @@ Transactions still reference this record"*. If you really want to delete them,
 delete or reassign those transactions first.
 
 Other deletes take related records with them: deleting a person also deletes
-their memberships and participations, because those records mean nothing on
-their own.
+their memberships, participations, and interactions, because those records mean
+nothing on their own. Their tasks stay, with **Person** left blank.
 
 ---
 

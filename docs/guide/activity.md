@@ -30,9 +30,10 @@ If it hasn't happened yet, it's a [task](#create-a-task), not an interaction.
 
 ## Create a task
 
-1. Open the person, group, or initiative it relates to. For a task that stands
-   alone, click **Tasks**.
-2. In the **Tasks** related list, click **New**.
+1. Open the person or group it relates to. For a task about an initiative, or
+   one that stands alone, click **Tasks** in the left nav.
+2. In the **Tasks** list, click **New**. For a task about an initiative, pick
+   it in **Initiative**.
 3. Enter the **Subject**: what needs doing.
 4. Leave **Status** as *Open*.
 5. Set the **Priority** and a **Due Date**.

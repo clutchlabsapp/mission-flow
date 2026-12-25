@@ -112,8 +112,8 @@ To install a plugin that isn't on the list:
 
 1. Paste the repository address, such as `github.com/owner/repository`. Only
    `https` addresses work.
-2. For a private repository, add an **access token** that can read it. Mission
-   Flow uses the token for this install and doesn't save it.
+2. For a private repository, add an **access token** that can read it.
+   MissionFlow uses the token for this install and doesn't save it.
 3. Click **Find releases** and pick a release. A release is a tag such as
    `v1.2.0`. The newest is selected for you.
 4. Click **Check what it adds**. You see the plugin's name, author, the exact
@@ -129,8 +129,8 @@ own. See [what you can change on them](#what-you-can-change).
 
 ### Why an install sticks to one commit
 
-Someone can move a tag to different code after you looked at it. So Mission
-Flow records the exact commit you were shown, and installs only that commit. If
+Someone can move a tag to different code after you looked at it. So MissionFlow
+records the exact commit you were shown, and installs only that commit. If
 the tag moved in between, the install stops and asks you to check again.
 
 Later changes in the repository never reach you on their own. MissionFlow tells

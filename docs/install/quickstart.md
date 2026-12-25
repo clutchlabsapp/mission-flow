@@ -107,7 +107,10 @@ Returns `{"status":"ok"}`.
 
 ## 6. Start the web app
 
+Install the web app's packages once, then start it:
+
 ```bash
+(cd web && npm ci)
 make web
 ```
 
@@ -125,7 +128,8 @@ The two servers above are the setup for working on the code. Vite (the web
 app's development server) reloads the browser as you edit, and passes `/api`
 requests on to the Go server behind it.
 
-For anything other than work on the web app, one command does both:
+For anything other than work on the web app, one command does both, once
+`npm ci` has installed the packages as in step 6:
 
 ```bash
 make serve-all

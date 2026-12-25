@@ -84,6 +84,10 @@
     "url": "/docs/admin/",
     "pages": [
       {
+        "title": "Setup overview",
+        "url": "/docs/admin/overview.html"
+      },
+      {
         "title": "The starter schema",
         "url": "/docs/admin/starter-schema.html"
       },
@@ -116,6 +120,10 @@
         "url": "/docs/admin/permissions.html"
       },
       {
+        "title": "Groups and access rules",
+        "url": "/docs/admin/access-rules.html"
+      },
+      {
         "title": "Field history",
         "url": "/docs/admin/field-history.html"
       },
@@ -132,6 +140,14 @@
         "url": "/docs/admin/views.html"
       },
       {
+        "title": "Home pages",
+        "url": "/docs/admin/home-pages.html"
+      },
+      {
+        "title": "Sidebars",
+        "url": "/docs/admin/sidebars.html"
+      },
+      {
         "title": "Forms",
         "url": "/docs/admin/forms.html"
       },
@@ -140,12 +156,28 @@
         "url": "/docs/admin/email.html"
       },
       {
+        "title": "Scheduled jobs",
+        "url": "/docs/admin/scheduled-jobs.html"
+      },
+      {
+        "title": "Support details",
+        "url": "/docs/admin/support-details.html"
+      },
+      {
         "title": "Taking payments",
         "url": "/docs/admin/payments.html"
       },
       {
         "title": "Plugins",
         "url": "/docs/admin/plugins.html"
+      },
+      {
+        "title": "Importing records",
+        "url": "/docs/admin/importing.html"
+      },
+      {
+        "title": "Recycle bin",
+        "url": "/docs/admin/recycle-bin.html"
       },
       {
         "title": "Help pages",
@@ -166,38 +198,6 @@
       {
         "title": "Naming rules",
         "url": "/docs/admin/naming.html"
-      },
-      {
-        "title": "Setup overview",
-        "url": "/docs/admin/overview.html"
-      },
-      {
-        "title": "Groups and access rules",
-        "url": "/docs/admin/access-rules.html"
-      },
-      {
-        "title": "Home pages",
-        "url": "/docs/admin/home-pages.html"
-      },
-      {
-        "title": "Sidebars",
-        "url": "/docs/admin/sidebars.html"
-      },
-      {
-        "title": "Scheduled jobs",
-        "url": "/docs/admin/scheduled-jobs.html"
-      },
-      {
-        "title": "Support details",
-        "url": "/docs/admin/support-details.html"
-      },
-      {
-        "title": "Importing records",
-        "url": "/docs/admin/importing.html"
-      },
-      {
-        "title": "Recycle bin",
-        "url": "/docs/admin/recycle-bin.html"
       }
     ]
   },

@@ -48,6 +48,7 @@ so changing the zone later doesn't change a stored time, only how it reads:
 | Recount roll-ups | Every 15 seconds | Works through [roll-ups](fields.html) waiting to be recounted, such as a new roll-up field or one an admin asked to recalculate |
 | Nightly roll-up recount | Daily at 00:05 | Queues roll-ups whose filters compare with today, so *this year* is right on 1 January |
 | Clean up | Every hour | Deletes changes older than the event retention, and sign-ins that have expired |
+| Check payments | Every minute | Asks the payment service about [payments](payments.html) still waiting, and expires those not finished within a day |
 | Check for plugin updates | Daily | Downloads the list of [plugins](plugins.html#updating-a-plugin) to browse, and looks for new releases of the installed ones. It never installs one |
 | Send changes to plugins | Every 5 seconds | Hands [plugins](plugins.html) the record changes they listen for |
 

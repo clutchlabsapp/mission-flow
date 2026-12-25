@@ -190,8 +190,8 @@ opening the same view can rightly see different row counts.
 
 ## Saving a view, and its row limit
 
-Saving a view checks its columns and filters against the object. So Mission
-Flow refuses a view naming a field that no longer exists, rather than letting
+Saving a view checks its columns and filters against the object. So MissionFlow
+refuses a view naming a field that no longer exists, rather than letting
 it fail later.
 
 **Row limit** is how many records a page of the view holds. **Preview** runs
