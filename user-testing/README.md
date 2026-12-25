@@ -1,6 +1,6 @@
 # User testing
 
-Browser tests and seed data that use Mission Flow only through its screens,
+Browser tests and seed data that use MissionFlow only through its screens,
 the way real people do. Nothing here imports the server or web code or writes
 to the database: each run starts the built `mission-flow` program on a new,
 empty database and signs in like a person. There are five exceptions. The API
@@ -216,7 +216,7 @@ whether a screen reads well aloud, still takes a person to judge.
 
 ## Known failures
 
-Some tests fail because of bugs in Mission Flow that they found. Each is
+Some tests fail because of bugs in MissionFlow that they found. Each is
 logged in the *Bugs found by user testing* doc with how to see it and
 which test catches it. A failing test is fixed by fixing the app, not by
 changing the test.
