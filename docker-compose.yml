@@ -13,7 +13,7 @@
 # with the same settings and data:
 #   docker compose run --rm mission-flow seed       # add back starter objects you deleted
 #   docker compose run --rm mission-flow reindex    # rebuild the search and field indexes
-#   docker compose run --rm mission-flow --help     # everything the binary can do
+#   docker compose run --rm mission-flow version    # which release this is
 
 services:
   mission-flow:

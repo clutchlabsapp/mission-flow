@@ -36,13 +36,27 @@ An audit rarely asks "who edited this donation?" That's what
 | Largest file size changed | The old and new size |
 | Outside sign-in connected or disconnected | Whose account, and which service, such as Google |
 | Automatic accounts changed | The plugin, whether new people get an account, and their profile |
+| Connection keys saved or removed | The plugin and the connection, never the keys |
 | Webhook address replaced | The plugin and the connection, never the address |
 | Object created, changed, or deleted | Which fields and rules were added, removed, or changed, and whether its access rules changed |
 | Layout saved | The object |
+| Data imported | The object, the file's name, and how many records were created, updated, and refused |
+| Record restored, or deleted for good | The record, and how many records went with it |
+| File attached to or taken off a record | The record and the file's name |
 | User created or changed | What changed: profile, administrator, active, or password reset |
 | Profile created, changed, or deleted | The full set of permissions after the change |
 | Group created, changed, or deleted | The group's name, and the people and groups in it after the change |
 | API token issued, changed, or revoked | The token's name and the user it acts as |
+| Form created, changed, or deleted | The form's name and link, and how many entries were deleted with it |
+| Form entry deleted | The form and the entry's ID |
+| Payment refunded | The form, the payment, the amount, and the currency |
+| Home page or sidebar created, changed, or deleted | Its name, and the profiles that use it |
+| Help page created, changed, moved, reset, or deleted, or a picture added | The page's title, or the picture's file name |
+| Email account added, changed, deleted, or signed in | The account's name and address, never its password |
+| Scheduled job changed or run | The job, and its schedule after the change |
+| Time zone changed | The old and new zone |
+| Plugin installed, updated, turned on or off, removed, or deleted | The plugin. Installing or updating also records the repository and commit |
+| Who can open a plugin's screen changed | The plugin, the screen, and the profiles |
 | Objects a plugin can delete in changed | The plugin, and the objects now selected |
 | Plugin endpoint turned on or off | The plugin, the endpoint, and whether it's public or can change records |
 | View exported | The view, its object, and how many rows went into the file |
@@ -80,11 +94,12 @@ the token separately, so the log has to name both.
 
 ## Where the address column comes from
 
-The address the request came from. MissionFlow takes it from the
-`X-Forwarded-For` header when there is one, and otherwise from the connection
-itself. Behind a reverse proxy (a server that passes requests on to Mission
-Flow), make sure the proxy sets that header. Otherwise every entry shows the
-proxy's own address.
+The address the request came from. MissionFlow takes it from the connection
+itself, unless `TRUSTED_PROXY` is set. Then it reads the `X-Forwarded-For`
+header. Behind a reverse proxy (a server that passes requests on to
+MissionFlow), set
+[`TRUSTED_PROXY`](../install/configuration.md) and make sure the proxy sends
+that header. Otherwise every entry shows the proxy's own address.
 
 ## When an entry can't be written
 

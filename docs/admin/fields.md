@@ -97,8 +97,8 @@ list: old value, new value, who, and when. It's **on by default**, because you
 can't rebuild history after the fact. If a field wasn't tracked when it
 changed, that change is lost.
 
-Turn it off for fields that change constantly and that nobody audits. Mission
-Flow never tracks formula fields, whatever the checkbox says, because they have
+Turn it off for fields that change constantly and that nobody audits. MissionFlow
+never tracks formula fields, whatever the checkbox says, because they have
 no stored value to change. A roll-up's changes are tracked like any other
 field's, shown as made by the system.
 

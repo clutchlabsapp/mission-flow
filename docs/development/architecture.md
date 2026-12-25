@@ -284,8 +284,8 @@ a totals row over the whole list.
   as 500.0. So `groupkey.go` canonicalizes both sides in one place, and a group key is
   decoded as the type its expression produced, not as text.
 
-Only stored fields can be summarized by or totaled: a formula is evaluated per record
-after the read. Grouping by a field hidden from the reader is refused, since
+SQL can only summarize and total stored fields. A formula is evaluated per record
+after the read, so a view that uses one finishes in Go, as described below. Grouping by a field hidden from the reader is refused, since
 the group keys would show its values. A total of a hidden field is dropped
 for that reader by `Service.Readable` before the run, as its column is, and a
 dashboard tile drawing it fails with its reason.
@@ -299,8 +299,8 @@ then filters, searches, sorts, groups and totals the lines with the same
 semantics as the SQL path. Filter logic is shared through `records.MatchFilters`
 and `CheckLogic`, group keys through `records.GroupKey`. Because it works on
 opened values, calculated and encrypted answers can be filtered and totaled
-there. These views need an administrator, or a profile the form shares its
-entries with.
+there. These views need an administrator, or someone in a group one of the
+form's access rules shares entries with, and read only the entries they may see.
 
 Object views use the same in-memory engine (`records.MatchFilter`,
 `SortLines`, `Summarize`) for formula fields, which have no stored value.
@@ -333,7 +333,7 @@ charts, where the axis says what each mark is.
 A list screen's search box and a clicked column header narrow or reorder one
 run without touching the definition: `search`, `sortField` and `sortDirection`
 on `/views/:id/run` override it for that request. A sort the database cannot
-do (a formula, an encrypted field, a related column) is ignored by the
+do (an encrypted field, a related column) is ignored by the
 server. The browser sorts those over the page it already has instead
 (`web/src/columnSort.ts`) and marks the header with an asterisk, because that
 order covers only the rows loaded.
@@ -582,8 +582,8 @@ passes by name. A name not passed throws, which is how permissions hold.
 `pluginrun.Runner` is the record service's `BeforeSave` hook for every
 service the app makes. It passes the record to each active plugin that lists
 the object, as that plugin's own `auth.Context` built from its manifest
-(full access to its objects, read or read-and-write to named ones, never
-delete), with read-only hosts: the save holds SQLite's single writer, so a
+(full access to its objects, read or read-and-write to named ones, and delete
+only where an administrator selected the object), with read-only hosts: the save holds SQLite's single writer, so a
 write from inside would wait on itself. Logs go through a queue for the same
 reason. The scheduler's `plugin.events` job runs `Runner.Events` every five
 seconds: it reads each plugin's watched objects from the event feed as that

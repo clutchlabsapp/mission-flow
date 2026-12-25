@@ -131,7 +131,7 @@ From [Organize the information](https://github.com/GSA/plainlanguage.gov/tree/ma
 - **Use a spaced en dash ( – ) for a break in a sentence.** Use one at most in a paragraph. Most of the time a full stop or a comma is better.
 - **Use straight quotes and apostrophes in code.** Typographic quotes are fine in prose.
 - **Use "and" in lists of things.** Use the serial comma: "people, groups, and money".
-- **Write numbers as digits** for amounts, counts, and settings ("8 objects", "17 field types"). Spell them out in ordinary sentences when they're one to nine and not a measurement.
+- **Write numbers as digits** for amounts, counts, and settings ("8 objects", "18 field types"). Spell them out in ordinary sentences when they're one to nine and not a measurement.
 
 ## What to cut
 

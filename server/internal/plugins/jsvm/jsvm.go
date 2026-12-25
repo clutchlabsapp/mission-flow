@@ -140,6 +140,33 @@ var invoke = strings.ReplaceAll(`(async (name, args) => {
   return JSON.stringify(value === undefined ? null : value);
 })`, "VALIDATION", `"`+Validation+`"`)
 
+// engine starts an interpreter that stops when ctx ends.
+func engine(ctx context.Context) (*qjs.Runtime, error) {
+	return qjs.New(qjs.Option{
+		// No directory is mounted: this path does not exist, so the
+		// interpreter sees no files at all.
+		CWD:                "/nonexistent-mission-flow-plugin",
+		Context:            ctx,
+		CloseOnContextDone: true,
+		MemoryLimit:        48 << 20,
+		MaxStackSize:       1 << 20,
+		QuickJSWasmBytes:   wasm(),
+		Stdout:             io.Discard,
+		Stderr:             io.Discard,
+	})
+}
+
+// prepare compiles the interpreter, once. That can take seconds on a small
+// machine such as a Raspberry Pi, so it doesn't count toward a call's limit.
+var prepare = sync.OnceValue(func() error {
+	rt, err := engine(context.Background())
+	if err != nil {
+		return err
+	}
+	rt.Close()
+	return nil
+})
+
 // Run makes the call in a new interpreter, which is thrown away after.
 func Run(ctx context.Context, call Call) (result Result, err error) {
 	args, err := json.Marshal(orEmpty(call.Args))
@@ -149,6 +176,9 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 	limit := call.Time
 	if limit <= 0 {
 		limit = DefaultTime
+	}
+	if err := prepare(); err != nil {
+		return result, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
@@ -161,18 +191,7 @@ func Run(ctx context.Context, call Call) (result Result, err error) {
 		}
 	}()
 
-	rt, err := qjs.New(qjs.Option{
-		// No directory is mounted: this path does not exist, so the
-		// interpreter sees no files at all.
-		CWD:                "/nonexistent-mission-flow-plugin",
-		Context:            ctx,
-		CloseOnContextDone: true,
-		MemoryLimit:        48 << 20,
-		MaxStackSize:       1 << 20,
-		QuickJSWasmBytes:   wasm(),
-		Stdout:             io.Discard,
-		Stderr:             io.Discard,
-	})
+	rt, err := engine(ctx)
 	if err != nil {
 		return result, err
 	}
