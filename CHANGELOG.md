@@ -13,7 +13,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
-Nothing yet.
+- Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
+  a restart could be stopped for taking too long. Getting the plugin engine ready
+  no longer counts toward a plugin's time limit.
 
 ## v2026.12.24-rc10 (pre-release)
 
