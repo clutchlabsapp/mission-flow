@@ -15,7 +15,8 @@ installation:
    doesn't mark session cookies `Secure`, so they can travel over plain HTTP.
 3. **Turn on HTTPS.** Without it, passwords cross the network where others can
    read them. If MissionFlow is the only website on a server the internet can
-   reach, set `HTTPS_DOMAIN` and it gets its own certificate. See
+   reach, turn it on in **Setup › Overview** and MissionFlow gets its own
+   certificate. See
    [Turning on HTTPS without a proxy](containers.md#turning-on-https-without-a-proxy).
    Otherwise put a web server such as Caddy, nginx or Traefik in front of it to
    hold the certificate and pass requests on. See

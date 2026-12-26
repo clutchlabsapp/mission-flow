@@ -3,8 +3,8 @@
 #   docker build -t yourname/mission-flow:1.0 .
 #   docker push yourname/mission-flow:1.0
 #
-# It carries no proxy and no deployment settings: HTTPS (HTTPS_DOMAIN, or your
-# reverse proxy), credentials and the rest come from docker-compose.yml or
+# It carries no proxy and no deployment settings: TLS (your reverse proxy,
+# or Setup > Overview), credentials and the rest come from docker-compose.yml or
 # `docker run -e`, so one published image serves every install. It runs on its
 # own, too:
 #
@@ -108,8 +108,8 @@ COPY --chmod=755 entrypoint.sh /app/entrypoint.sh
 # elsewhere — at Postgres, say.
 ENV DATABASE_URL=sqlite:///data/mission-flow.sqlite
 
-# Beside it, the certificates HTTPS_DOMAIN gets. Kept in the volume so a new
-# container uses the ones there are: Let's Encrypt limits how many it gives.
+# Beside it, the certificates it gets once HTTPS is on. Kept in the volume so a
+# new container uses the ones there are: Let's Encrypt limits how many it gives.
 ENV CERTIFICATES_DIR=/data/certificates
 
 # No USER: the container starts as root so entrypoint.sh can make a mounted

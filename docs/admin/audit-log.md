@@ -34,6 +34,7 @@ An audit rarely asks "who edited this donation?" That's what
 | Site address changed | The old and new address that links in emails open |
 | Password email sender chosen | The email account picked, or none |
 | Largest file size changed | The old and new size |
+| HTTPS domain changed | The old and new domain. An empty one means off |
 | Outside sign-in connected or disconnected | Whose account, and which service, such as Google |
 | Automatic accounts changed | The plugin, whether new people get an account, and their profile |
 | Connection keys saved or removed | The plugin and the connection, never the keys |

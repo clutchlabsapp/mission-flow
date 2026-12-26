@@ -7,7 +7,7 @@ dist/
 *.sqlite-shm
 *.sqlite-wal
 
-# HTTPS certificates and their private keys, from running with HTTPS_DOMAIN.
+# HTTPS certificates and their private keys, from turning HTTPS on in Setup.
 /server/certificates/
 **/.runs
 **/.snapshots

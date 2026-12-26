@@ -145,47 +145,47 @@ It works only if:
 If the server is only on your office network, or already runs another website,
 [put a reverse proxy in front](#putting-a-reverse-proxy-in-front) instead.
 
-1. Add the domain to `.env`, with no `https://`:
-
-   ```bash
-   HTTPS_DOMAIN=crm.example.org
-   ```
-
-2. In the compose file, replace the line under `ports:` with these two:
+1. In the compose file, add these two lines under `ports:`, and keep the line
+   that's there:
 
    ```yaml
        ports:
+         - "127.0.0.1:${HTTP_PORT:-8080}:${PORT:-8080}"
          - "80:80"
          - "443:443"
    ```
 
-   If your compose file is from before this setting existed, also add
-   `HTTPS_DOMAIN: ${HTTPS_DOMAIN:-}` under `environment:`.
+2. Run `docker compose up -d`.
+3. Open MissionFlow and sign in as an administrator. Until HTTPS is on, it
+   answers only on the server itself. If the server has no screen, run this on
+   your own computer, then open <http://localhost:8080> there:
 
-3. Run `docker compose up -d`.
+   ```bash
+   ssh -L 8080:localhost:8080 you@crm.example.org
+   ```
 
-**Check:** `docker compose logs mission-flow` says `HTTPS certificate ready`,
-usually within a minute. Then open `https://crm.example.org`. Anyone who types
-the address without `https://` is sent to it.
+4. In **Setup › Overview**, under **HTTPS**, type the domain and click **Save**.
 
-If the log says `could not get an HTTPS certificate`, the end of that line says
-why. Fix the cause, then run `docker compose restart mission-flow`. Let's Encrypt
-refuses for a while after about 5 failed tries in an hour, so check the DNS
-record and your firewall before trying again.
+**Check:** the page says **On**, usually within a minute, with a link to the new
+address. Anyone who types the address without `https://` is sent to it.
+
+If it can't get a certificate, the page says why. Fix the cause, then click **Try
+again**. Let's Encrypt refuses for a while after about 5 failed tries in an hour,
+so check the DNS record and your firewall first.
 
 The certificate and its private key are in `data/certificates`. Keep that
 folder: without it, every restart asks for a new certificate, and Let's Encrypt
-limits how many it gives a domain each week. Using `HTTPS_DOMAIN` means you agree
-to [Let's Encrypt's terms](https://letsencrypt.org/repository/). The domain also
+limits how many it gives a domain each week. Saving a domain means you agree to
+[Let's Encrypt's terms](https://letsencrypt.org/repository/). The domain also
 appears in public lists of certificates, as with any certificate they give.
 
-Browsers reach the app directly this way, so it ignores `TRUSTED_PROXY`, `PORT`,
-and `HTTP_PORT`.
+The app still answers on `127.0.0.1:8080` too. That's your way back in if the
+domain ever stops working.
 
 ## Putting a reverse proxy in front
 
-Unless you set [`HTTPS_DOMAIN`](#turning-on-https-without-a-proxy), the app
-speaks plain HTTP. To serve it over HTTPS, run a reverse proxy in front of it: a web server that holds the certificate, talks HTTPS with browsers, and
+Unless you [turn HTTPS on](#turning-on-https-without-a-proxy), the app speaks
+plain HTTP. To serve it over HTTPS, run a reverse proxy in front of it: a web server that holds the certificate, talks HTTPS with browsers, and
 passes each request on to the app. Caddy, nginx and Traefik all work. Use the
 one you already have.
 
@@ -300,7 +300,6 @@ default, so an empty file, or none, is fine to start with.
 | Variable | Default | What it controls |
 | --- | --- | --- |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | `admin@missionflow.local`, and a password made up and shown once in the log | The first administrator, created on the first start |
-| `HTTPS_DOMAIN` | unset | The domain to [get an HTTPS certificate for](#turning-on-https-without-a-proxy), so you don't need a reverse proxy |
 | `HTTP_PORT` | `8080` | The port on `127.0.0.1` the app is published on, for your reverse proxy |
 | `TRUSTED_PROXY` | `true` | Believe the forwarding headers your reverse proxy sets. Set `false` if people can reach the app without the proxy, or the number of proxies if there's more than one |
 | `PUID`, `PGID` | unset (`10001`) | Who the app runs as, and who owns the `data` folder |
@@ -434,7 +433,7 @@ to the source alone doesn't download Go modules or run `npm ci` again.
 | `mission-flow` exits as it starts and never turns healthy | Setting up the database failed | Run `docker compose logs mission-flow`. The error names the table or rule that failed |
 | The log says the web app has no `index.html`, and only the API answers | An image from before 17 October 2026, run as a user other than its own | `docker compose pull`; newer images are readable by any user |
 | Sign-in appears to succeed but the app returns to the login page | A `Secure` cookie over plain HTTP | Unset `SESSION_COOKIE_SECURE` and let the app decide, or serve the app over HTTPS, [on its own](#turning-on-https-without-a-proxy) or through a [reverse proxy](#putting-a-reverse-proxy-in-front) |
-| `mission-flow` exits with "Cannot use port 443" or "Cannot use port 80" | `HTTPS_DOMAIN` is set, and the app isn't allowed to open that port or something else has it | Stop the other program, or unset `HTTPS_DOMAIN` and use a [reverse proxy](#putting-a-reverse-proxy-in-front) |
+| Docker says port 80 or 443 is already allocated | Another web server on this machine uses it | Take the two ports out of the compose file and use a [reverse proxy](#putting-a-reverse-proxy-in-front) |
 | `502` or `504` from your reverse proxy | The app isn't up, or the proxy can't reach it | Run `docker compose ps`. A proxy on the same machine uses `127.0.0.1:8080`; one in Docker needs to share a network with `mission-flow` |
 | File uploads fail through the proxy, but work at `localhost:8080` | The proxy limits request size (nginx allows 1 MB by default) | Allow 1 MB more than your [largest file](../admin/overview.md#files), such as `client_max_body_size 11m;` for 10 MB |
 | Port already allocated | Something else uses 8080 | Change `HTTP_PORT` in `.env` |

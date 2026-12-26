@@ -14,10 +14,10 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
-- The app can serve HTTPS on its own, without a reverse proxy. Set
-  `HTTPS_DOMAIN` to your domain and publish ports 80 and 443, and it gets a free
+- The app can serve HTTPS on its own, without a reverse proxy. Publish ports 80
+  and 443, then type your domain in **Setup › Overview**, and it gets a free
   certificate from Let's Encrypt and renews it. The server has to be reachable
-  from the internet. Leave it unset and nothing changes.
+  from the internet. Leave it empty and nothing changes.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.

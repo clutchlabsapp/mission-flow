@@ -37,6 +37,21 @@ another address, the overview asks whether to switch. Select **Use this address*
 only if MissionFlow has moved for everyone. Otherwise the links could open
 somewhere other people can't reach.
 
+## HTTPS
+
+On a server, administrators can have MissionFlow get its own HTTPS certificate,
+so it doesn't need a reverse proxy (a web server in front that handles HTTPS).
+Type the domain people visit, such as `crm.example.org`, and click **Save**. The
+page shows how it goes, and says why if it doesn't work. Set up the domain and
+the server's ports first: see
+[Turning on HTTPS without a proxy](../install/containers.md#turning-on-https-without-a-proxy).
+
+Leave it empty if a reverse proxy already handles HTTPS.
+
+To turn it off, clear the domain and click **Save**. That address stops working
+at once, so first make sure you can open MissionFlow at another one, such as
+`http://localhost:8080` on the server.
+
 ## Files
 
 **Largest file, in MB** is the biggest file people can add to a record, from 1
