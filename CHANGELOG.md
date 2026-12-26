@@ -14,6 +14,10 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Fixed: Copy buttons did nothing on an install opened over plain `http://`,
+  such as the redirect address in Setup › Email for Office 365. Browsers allow
+  the clipboard only on `https://`, so the app now copies the older way there.
+  If the browser still won't copy, it says so.
 - Fixed: on a phone, a help bubble (the **?** beside a heading or box) stayed
   open after you tapped elsewhere. It now closes on a tap anywhere outside it,
   or on Escape.

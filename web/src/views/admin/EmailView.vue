@@ -7,6 +7,7 @@ import { can } from '../../session'
 import { docs } from '../../help'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import { copyText } from '../../copyText'
 import { showMoment } from '../../zone'
 
 type Provider = 'smtp' | 'office365' | 'gmail' | 'ses' | 'sendgrid'
@@ -229,8 +230,10 @@ async function retry(m: Message) {
 }
 
 async function copyRedirect() {
-  await navigator.clipboard.writeText(redirectUrl.value)
-  notice.value = t('email.copiedTheRedirectAddress')
+  error.value = ''
+  notice.value = ''
+  if (await copyText(redirectUrl.value)) notice.value = t('email.copiedTheRedirectAddress')
+  else error.value = t('pluginConnections.couldNotCopySelect')
 }
 
 function when(value?: string) {

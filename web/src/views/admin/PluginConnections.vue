@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { can } from '../../session'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import { copyText } from '../../copyText'
 import { showMoment } from '../../zone'
 
 // A plugin's connections to outside services, such as a payment processor.
@@ -109,12 +110,8 @@ function replaceAddress(c: ConnectionView) {
 }
 
 async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    notice.value = t('pluginConnections.copiedTheWebhookAddress')
-  } catch {
-    error.value = t('pluginConnections.couldNotCopySelect')
-  }
+  if (await copyText(text)) notice.value = t('pluginConnections.copiedTheWebhookAddress')
+  else error.value = t('pluginConnections.couldNotCopySelect')
 }
 
 const when = (at?: string) => (at ? showMoment(at) : '')

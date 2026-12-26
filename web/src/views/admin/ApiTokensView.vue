@@ -6,6 +6,7 @@ import { docs } from '../../help'
 import { can } from '../../session'
 import type { UserPublic } from '../../types'
 import { t } from '../../i18n'
+import { copyText } from '../../copyText'
 import { fromBox, showDay } from '../../zone'
 
 interface TokenDTO {
@@ -82,8 +83,9 @@ async function revoke(token: TokenDTO) {
 
 async function copy() {
   if (!issued.value) return
-  await navigator.clipboard.writeText(issued.value.plaintext)
-  copied.value = true
+  error.value = ''
+  if (await copyText(issued.value.plaintext)) copied.value = true
+  else error.value = t('support.couldNotCopy')
 }
 
 function formatDate(value: string | null) {

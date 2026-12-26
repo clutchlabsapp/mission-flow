@@ -4,6 +4,7 @@ import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import type { FormSummary } from '../../types'
 import { t } from '../../i18n'
+import { copyText } from '../../copyText'
 
 const forms = ref<FormSummary[]>([])
 const error = ref('')
@@ -16,12 +17,8 @@ async function load() {
 }
 
 async function copy(form: FormSummary) {
-  try {
-    await navigator.clipboard.writeText(link(form))
-    copied.value = form.id
-  } catch {
-    window.prompt(t('formList.copyTheLink'), link(form))
-  }
+  if (await copyText(link(form))) copied.value = form.id
+  else window.prompt(t('formList.copyTheLink'), link(form))
 }
 
 async function remove(form: FormSummary) {

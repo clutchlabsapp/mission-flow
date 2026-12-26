@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
 import { t } from '../../i18n'
+import { copyText } from '../../copyText'
 
 // How people sign in to MissionFlow through a plugin: the address to give
 // the provider, and whether someone new gets an account.
@@ -38,12 +39,8 @@ const save = () => step(async () => {
 })
 
 async function copy() {
-  try {
-    await navigator.clipboard.writeText(settings.value!.returnUrl)
-    notice.value = t('pluginSignIn.copied')
-  } catch {
-    error.value = t('pluginConnections.couldNotCopySelect')
-  }
+  if (await copyText(settings.value!.returnUrl)) notice.value = t('pluginSignIn.copied')
+  else error.value = t('pluginConnections.couldNotCopySelect')
 }
 
 onMounted(() => step(async () => {
