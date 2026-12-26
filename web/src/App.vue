@@ -112,6 +112,12 @@ async function signOut() {
         <img :src="logoUrl('sidebar')" :alt="branding.hasLogo ? branding.appName : ''" class="brand-logo" :class="{ 'default-logo': !branding.hasLogo }" />
         <span v-if="!branding.hasLogo">{{ branding.appName }}</span>
       </router-link>
+      <!-- The top bar has no room for your name on a phone, so the menu links to
+           your account instead. -->
+      <router-link to="/account" class="show-narrow account-menu-link">
+        <strong>{{ session.user.name }}</strong>
+        <span>{{ t('common.myAccount') }}</span>
+      </router-link>
       <template v-if="session.pins.length">
         <div class="section">{{ t('nav.pinned') }}</div>
         <div

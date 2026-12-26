@@ -14,6 +14,8 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- On a phone, the menu (☰) now starts with your name and a link to My account.
+  The top bar has no room for it there, so there was no way to reach it.
 - Setup › Groups: the first group you make no longer says "No other groups can
   go inside this one", which read like a rule. It says there are no other
   groups yet, and that you can put them inside once there are.
