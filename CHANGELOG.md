@@ -56,6 +56,11 @@ changed, so read the notes before you upgrade.
 - Fixed: following a link from far down a page opened the next page partway
   down, out of sight of its title. A new page now opens at its top. Back and
   forward still return to where you were.
+- You can give any plugin read, change, or delete access to any object, even
+  ones it doesn't ask for. Click **Access** on its row in Setup › Plugins. It
+  replaces **Deleting** there. The plugin's code sees what it has with
+  `schema.access()`. Choices stay through updates and end when you remove the
+  plugin.
 - Plugins can ask what links to a record's object, with `schema.linksTo`, and
   read an object's fields and their labels, with `schema.get`. Both include
   custom objects and fields, and say which ones the plugin may read or change.

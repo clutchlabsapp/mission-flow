@@ -202,6 +202,27 @@ those made while it was off.
 While a plugin is off you can still save keys under its **Connections** and
 choose who may open its screens, so it's ready the moment you turn it on.
 
+## Giving a plugin access to your objects
+
+A plugin can always use its own objects, and the others its permissions name.
+You can give it more, whatever it asks for: click **Access** on its row in
+**Setup › Plugins**. A table lists every object that isn't the plugin's own,
+with three boxes:
+
+- **Read**: find and read the object's records.
+- **Change**: read, create, and change them. Selecting it selects **Read**.
+- **Delete**: read, change, and delete them. Selecting it selects the other
+  two. The [deleting limits](#letting-a-plugin-delete-records) below apply.
+
+A box you can't change is one the plugin asks for itself. Click **Save**. The
+change takes effect right away. If you run several copies of the MissionFlow
+server, the others follow within 10 seconds. The plugin's code can see what it
+has, with `schema.access()`.
+
+Your choices stay when you update the plugin, and end when you remove it.
+Only people who can manage plugins can change them. Each save goes in the
+[audit log](audit-log.md).
+
 ## Letting a plugin delete records
 
 Some plugins ask to delete records, such as one that merges duplicates. A red
@@ -227,15 +248,16 @@ without asking you first. These limits always hold:
 - On a plugin's screen, people can delete only what they could delete
   themselves.
 
-To change the list later, click **Deleting** on the plugin's row in
-**Setup › Plugins**, select or deselect objects, and click **Save**. That's also
-where you add a custom object you've just made. The change takes effect right
-away. If you run several copies of the MissionFlow server, the others follow
-within 10 seconds.
+To change the list later, click **Access** on the plugin's row, and select or
+deselect **Delete** (see
+[Giving a plugin access to your objects](#giving-a-plugin-access-to-your-objects)).
+That's also where you add a custom object you've just made. You can let any
+plugin delete records there, even one that doesn't ask to.
 
-Your choices stay when you update the plugin. They end when you remove it. If an
-update asks to delete records for the first time, you see the same red box, and
-the button says **Update and allow deleting**.
+Your choices stay when you update the plugin, even to a release that no longer
+asks. They end when you remove it. If an update asks to delete records for the
+first time, you see the same red box, and the button says **Update and allow
+deleting**.
 
 ## Turning on a plugin's endpoints
 
@@ -331,7 +353,8 @@ A plugin's code runs inside MissionFlow, in a locked box:
 - It acts as a user of its own, named after the plugin, who can't sign in. The
   records it creates or changes show that user in their history.
 - It can use its own objects fully. For anything else it needs a permission,
-  which you see before installing:
+  which you see before installing, or access you
+  [give it yourself](#giving-a-plugin-access-to-your-objects):
 
 | Permission | What it lets the plugin do |
 | --- | --- |
@@ -474,6 +497,12 @@ change them at any time. So call `records.deletable()` to see what you can use.
 A MissionFlow older than this permission refuses the plugin, so set
 `minMissionFlowVersion` too.
 
+An administrator can also give a plugin read, change, or delete access to any
+object, whatever its manifest asks for. Call `schema.access()` to see what the
+plugin has now, rather than assume. A plugin that only needs to be useful on
+whatever it's given, such as one that finds duplicates, can ask for nothing and
+let the administrator choose.
+
 Each object in `beforeSave` must be the plugin's own, or have a
 `records.write` permission. Each in `events` must be its own, or have
 `records.read` or `records.write`.
@@ -545,6 +574,7 @@ The kit gives the code these, each one only if its permissions allow:
 | `records.update(object, id, data)` | Changes the fields given and returns the record |
 | `records.delete(object, id)` | Moves the record to the recycle bin, with any linked records its delete rules take along. It works in the plugin's own objects, and in those an administrator selected |
 | `records.deletable()` | The API names of the objects an administrator selected. On a screen, only those the viewer may delete in too |
+| `schema.access()` | Every object the plugin may read, with what else it may do there: `{ object, label, create, edit, delete }`. It covers its own objects, those its permissions name, and those an administrator gave it. On a screen, only what the viewer may do too |
 | `schema.get(object)` | An object the plugin can read: `{ apiName, label, labelPlural, nameField, fields }`. Each field has `apiName`, `label`, `type`, `required`, and `editable`, which says whether the plugin may set it. Lookups have `referenceTo`, picklists `picklistValues`. Custom fields are included. Fields hidden from the plugin, or on a screen from the viewer, are left out |
 | `schema.linksTo(object)` | Every lookup, on any object, that points at an object the plugin can read, custom objects included. Each is `{ object, objectLabel, field, fieldLabel, deleteConstraint, read, edit }`. `read` and `edit` say whether the plugin may find and change the records it links. It lists lookups the plugin can't use too, so the plugin can tell what it would leave behind, such as before merging two people |
 | `email.send({ to, subject, body, from, object, recordId, trackReplies })` | Queues a plain-text email. `from` picks the account by its address. Without it, the email goes from the first account set up to send. `object` and `recordId` list it on that record. `trackReplies: true` lets the plugin recognize a reply (see [Matching replies](#matching-replies)) |
