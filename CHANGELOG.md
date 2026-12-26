@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Lists, views and dashboards say **Loading…** when they take more than a
+  moment to fill, such as the first list after a big import, instead of
+  sitting blank.
 - Setup › Objects: once you Apply a change, a bar stays at the top of the screen
   saying it isn't saved yet, with **Save object** and **Discard changes**, so
   it's clear the change still needs saving.

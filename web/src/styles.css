@@ -134,6 +134,9 @@ a.card { color: var(--bs-link-color); }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   box-shadow: var(--shadow-strong);
 }
+/* Said only when a page is slow to fill. */
+.loading-note { color: var(--muted); margin: 8px 0 12px; }
+
 /* The Save button repeated at the foot of a long editor. */
 .save-bar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: 16px 0 8px; }
 .save-bar-done { color: var(--bs-success-text-emphasis); font-size: 14px; }
