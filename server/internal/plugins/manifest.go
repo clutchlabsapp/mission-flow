@@ -685,6 +685,11 @@ func (m Manifest) FindScreen(id string) *Screen {
 	return nil
 }
 
+// AnyObject in logic.beforeSave or logic.events stands for every object
+// the plugin may change or read at the time: its own, those its
+// permissions name, and those an administrator gives it.
+const AnyObject = "*"
+
 // checkLogic: the entry is code in a folder, and every object a hook
 // watches is the plugin's own or one its permissions cover.
 func (m Manifest) checkLogic() error {
@@ -693,11 +698,17 @@ func (m Manifest) checkLogic() error {
 		return api.BadRequest("logic.entry must be a .ts or .js file inside a folder, such as logic/index.ts")
 	}
 	for _, object := range l.BeforeSave {
+		if object == AnyObject {
+			continue
+		}
 		if !m.owns(object) && !slices.Contains(m.Permissions, "records.write:"+object) {
 			return api.BadRequest("Checking %s before it is saved needs the permission records.write:%s", object, object)
 		}
 	}
 	for _, object := range l.Events {
+		if object == AnyObject {
+			continue
+		}
 		if !m.owns(object) && !m.Can("records.read", object) {
 			return api.BadRequest("Watching %s for changes needs the permission records.read:%s", object, object)
 		}
