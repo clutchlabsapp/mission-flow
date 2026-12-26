@@ -107,8 +107,8 @@ function startOver() {
       <div class="field">
         <label for="login-code">{{ t('login.codeFromYourAuthenticator') }}</label>
         <input
-          id="login-code" v-model="code" class="form-control" autocomplete="one-time-code" autofocus
-          autocapitalize="off" spellcheck="false" required
+          id="login-code" v-model="code" class="form-control" name="totp" autocomplete="one-time-code" autofocus
+          autocapitalize="off" spellcheck="false" required maxlength="40"
         />
         <div class="muted">{{ t('login.lostYourPhoneType') }}</div>
       </div>

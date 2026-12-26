@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- The sign-in code box is now named the way password managers such as Bitwarden
+  look for, so they can fill in the code from your authenticator. Bitwarden
+  fills it only if the code's key is saved in your login item.
 - Lists, views and dashboards say **Loading…** when they take more than a
   moment to fill, such as the first list after a big import, instead of
   sitting blank.
