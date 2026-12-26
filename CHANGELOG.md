@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Fixed: following a link from far down a page opened the next page partway
+  down, out of sight of its title. A new page now opens at its top. Back and
+  forward still return to where you were.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.
