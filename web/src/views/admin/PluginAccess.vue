@@ -3,12 +3,17 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
 import { t } from '../../i18n'
-import type { ObjectAccess } from './plugins'
+import { ANY_OBJECT, type Manifest, type ObjectAccess } from './plugins'
 
 // What a plugin may do in objects that aren't its own, beyond what its
 // manifest asks for. Changing includes reading, and deleting both, so the
 // boxes follow each other.
-const props = defineProps<{ pluginId: string; name: string }>()
+const props = defineProps<{ pluginId: string; name: string; manifest: Manifest }>()
+
+// A plugin that checks or hears about every object it may use takes on
+// whatever is given here.
+const checksAll = computed(() => !!props.manifest.logic?.beforeSave?.includes(ANY_OBJECT))
+const hearsAll = computed(() => !!props.manifest.logic?.events?.includes(ANY_OBJECT))
 
 const objects = ref<ObjectAccess[]>([])
 const error = ref('')
@@ -68,6 +73,8 @@ onMounted(() => attempt(load))
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="saved" class="alert alert-success" role="status">{{ saved }}</div>
   <p class="muted small">{{ t('pluginAccess.intro') }}</p>
+  <div v-if="checksAll" class="alert alert-warning small" role="note">{{ t('pluginAccess.checksWhatYouGive') }}</div>
+  <p v-if="hearsAll" class="muted small">{{ t('pluginAccess.hearsWhatYouGive') }}</p>
   <div v-if="deletes" class="alert alert-danger small" role="note">
     <strong>{{ t('pluginDelete.thisPluginCanDelete') }}</strong>
     {{ t('pluginAccess.deleteWarning') }}

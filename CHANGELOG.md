@@ -61,6 +61,10 @@ changed, so read the notes before you upgrade.
   replaces **Deleting** there. The plugin's code sees what it has with
   `schema.access()`. Choices stay through updates and end when you remove the
   plugin.
+- A plugin can put `"*"` in `beforeSave` or `events` to check saves, or hear
+  changes, in every object it may use, including those you give it under
+  **Access**. The install screen and the Access panel say when a plugin does
+  this.
 - Plugins can ask what links to a record's object, with `schema.linksTo`, and
   read an object's fields and their labels, with `schema.get`. Both include
   custom objects and fields, and say which ones the plugin may read or change.

@@ -342,7 +342,7 @@ onMounted(load)
                 <PluginEndpoints :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'access'" class="opened">
-                <PluginAccess :plugin-id="p.pluginId" :name="p.name" />
+                <PluginAccess :plugin-id="p.pluginId" :name="p.name" :manifest="p.manifest" />
               </div>
               <div v-else-if="opened.kind === 'screens'" class="opened screens">
                 <div v-for="s in openedScreens" :key="s.id">

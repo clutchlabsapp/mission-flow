@@ -214,7 +214,13 @@ with three boxes:
 - **Delete**: read, change, and delete them. Selecting it selects the other
   two. The [deleting limits](#letting-a-plugin-delete-records) below apply.
 
-A box you can't change is one the plugin asks for itself. Click **Save**. The
+A box you can't change is one the plugin asks for itself. Click **Save**.
+
+Some plugins check records before they're saved, or are told when they change,
+in every object they can use. Their row's **Code** list says so, and so does a
+note above the table. For those, **Change** on an object also has the plugin
+check each save there, and a check that fails stops the save. **Read** also
+tells the plugin about each change there. The
 change takes effect right away. If you run several copies of the MissionFlow
 server, the others follow within 10 seconds. The plugin's code can see what it
 has, with `schema.access()`.
@@ -506,6 +512,16 @@ let the administrator choose.
 Each object in `beforeSave` must be the plugin's own, or have a
 `records.write` permission. Each in `events` must be its own, or have
 `records.read` or `records.write`.
+
+Put `"*"` in either list to cover every object the plugin may use at the time:
+`beforeSave: ["*"]` checks saves in every object it can change, and
+`events: ["*"]` hears changes in every object it can read. That includes the
+objects an administrator [gives it](#giving-a-plugin-access-to-your-objects),
+and follows their choices as they change. A plugin such as one that runs
+automation rules can then work on custom objects it never knew about. Its
+`beforeSave` and `onEvent` get `record.object` and `event.object`, so it can
+tell them apart. A MissionFlow older than this refuses `"*"`, so set
+`minMissionFlowVersion` too.
 
 MissionFlow builds the code when you check a release, so it refuses code that
 can't build at that point. The code can import only its own files and the
