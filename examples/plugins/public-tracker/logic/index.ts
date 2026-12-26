@@ -73,14 +73,14 @@ function describe(tracker: any, made: string | undefined) {
   const open = { type: "link", object: TRACKER, id: tracker.id, text: `Open ${tracker.data.title}` }
   const view: any[] = []
   if (made) {
-    view.push({ type: "alert", tone: "success", title: "The page is ready.",
-      text: `Open the tracker, download ${made} from its files, and put it on your website. If the page can't load its tasks, turn on this plugin's endpoint under Setup › Plugins.` })
+    view.push({ type: "alert", tone: "success",
+      text: `The page is ready. Open the tracker, download ${made} from its files, and put it on your website. If the page can't load its tasks, turn on this plugin's endpoint under Setup › Plugins.` })
   } else if (made === "") {
     view.push({ type: "alert", tone: "danger", text: "The page is larger than the files MissionFlow allows, so it wasn't saved." })
   }
   if (!tracker.data.published) {
-    view.push({ type: "alert", tone: "warning", title: "Not published.",
-      text: "The page says it isn't available until you select Published on the tracker." })
+    view.push({ type: "alert", tone: "warning",
+      text: "This tracker isn't published. Its page says it isn't available until you select Published on the tracker." })
   }
   if (tracker.data.siteAddress) view.push({ type: "button", label: "Make the page", tone: "primary", onClick: "make" })
   else view.push({ type: "alert", tone: "warning", text: "Fill in MissionFlow address on the tracker first. The page gets its tasks from there." })
