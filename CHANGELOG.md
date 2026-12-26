@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Setup › Objects: once you Apply a change, a bar stays at the top of the screen
+  saying it isn't saved yet, with **Save object** and **Discard changes**, so
+  it's clear the change still needs saving.
 - On a phone, the menu (☰) now starts with your name and a link to My account.
   The top bar has no room for it there, so there was no way to reach it.
 - Setup › Groups: the first group you make no longer says "No other groups can
