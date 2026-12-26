@@ -25,6 +25,23 @@ func (f *askingPlugins) Fetch(ctx context.Context, repoURL, tag, token string) (
 	return release, err
 }
 
+// granted names the objects given each kind of access: "read: a b; write: b; delete: b".
+func granted(list []plugins.ObjectAccess) string {
+	var read, write, del []string
+	for _, o := range list {
+		if o.Read {
+			read = append(read, o.APIName)
+		}
+		if o.Write {
+			write = append(write, o.APIName)
+		}
+		if o.Delete {
+			del = append(del, o.APIName)
+		}
+	}
+	return "read: " + strings.Join(read, " ") + "; write: " + strings.Join(write, " ") + "; delete: " + strings.Join(del, " ")
+}
+
 func selectedIn(list []plugins.DeletableObject) string {
 	var names []string
 	for _, o := range list {
@@ -36,7 +53,7 @@ func selectedIn(list []plugins.DeletableObject) string {
 	return strings.Join(names, " ")
 }
 
-func TestSelectingWhatAPluginMayDelete(t *testing.T) {
+func TestGivingAPluginAccessToObjects(t *testing.T) {
 	a := testApp(t, config.Config{})
 	seedAda(t, a, "x")
 	source := &askingPlugins{releasedPlugins: releasedPlugins{fields: map[string]string{"v1.0.0": "", "v2.0.0": "", "v3.0.0": "", "v4.0.0": ""}},
@@ -64,9 +81,12 @@ func TestSelectingWhatAPluginMayDelete(t *testing.T) {
 	}
 	now := func() string {
 		t.Helper()
-		var list []plugins.DeletableObject
-		do(http.StatusOK, "GET", "plugins/grants/deletable", "", &list)
-		return selectedIn(list)
+		var list []plugins.ObjectAccess
+		do(http.StatusOK, "GET", "plugins/grants/access", "", &list)
+		if slices.ContainsFunc(list, func(o plugins.ObjectAccess) bool { return o.APIName == "grants__funder" }) {
+			t.Error("its own object is on the list")
+		}
+		return granted(list)
 	}
 	object := func(name string) string {
 		return `{"apiName": "` + name + `", "label": "` + name + `", "labelPlural": "` + name + `", "nameField": "name",
@@ -74,63 +94,62 @@ func TestSelectingWhatAPluginMayDelete(t *testing.T) {
 	}
 	do(http.StatusOK, "POST", "objects", object("pet"), nil)
 
-	// A release that doesn't ask offers no choice and takes none.
+	// A release that doesn't ask to delete offers no choice when installing,
+	// but an administrator can give it access afterwards all the same.
 	if p := preview("v1.0.0"); p.Deletable != nil {
 		t.Errorf("not asking: %v", p.Deletable)
 	}
 	do(http.StatusBadRequest, "POST", "plugins/install", release("v1.0.0", `, "deleteIn": ["pet"]`), nil)
 	do(http.StatusOK, "POST", "plugins/install", release("v1.0.0", ""), nil)
-	do(http.StatusBadRequest, "PUT", "plugins/grants/deletable", `{"objects": ["pet"]}`, nil)
+	do(http.StatusOK, "PUT", "plugins/grants/access", `{"objects": [{"apiName": "pet", "read": true}]}`, nil)
+	if got := now(); got != "read: pet; write: ; delete: " {
+		t.Errorf("read only: %q", got)
+	}
 
-	// An update that newly asks does, with nothing selected and without the
-	// plugin's own objects.
+	// An update that newly asks to delete shows the red box, with nothing
+	// selected, and what is chosen there is added.
 	p := preview("v2.0.0")
-	if len(p.Deletable) == 0 || selectedIn(p.Deletable) != "" ||
-		slices.ContainsFunc(p.Deletable, func(o plugins.DeletableObject) bool { return o.APIName == "grants__funder" }) {
+	if len(p.Deletable) == 0 || selectedIn(p.Deletable) != "" {
 		t.Errorf("asking: %v", p.Deletable)
 	}
-	do(http.StatusBadRequest, "POST", "plugins/install", release("v2.0.0", `, "deleteIn": ["nothing"]`), nil)
 	do(http.StatusOK, "POST", "plugins/install", release("v2.0.0", `, "deleteIn": ["pet"]`), nil)
-	if got := now(); got != "pet" {
+	if got := now(); got != "read: pet; write: pet; delete: pet" {
 		t.Errorf("after the update: %q", got)
 	}
 
-	// An object made since can be selected; only by who manages plugins.
+	// Only who manages plugins can change it, and only for what exists.
 	do(http.StatusOK, "POST", "objects", object("toy"), nil)
 	profile := profileID
 	limited := func(types ...meta.AdminType) *auth.Context {
 		return &auth.Context{UserID: adaID, ProfileID: &profile, Permissions: meta.PermissionSet{AdminTypes: types}}
 	}
-	as(limited(meta.AdminOversight), http.StatusForbidden, "PUT", "plugins/grants/deletable", `{"objects": []}`, nil)
-	as(limited(meta.AdminOversight), http.StatusOK, "GET", "plugins/grants/deletable", "", nil)
-	as(limited(meta.AdminData), http.StatusForbidden, "GET", "plugins/grants/deletable", "", nil)
-	do(http.StatusBadRequest, "PUT", "plugins/grants/deletable", `{}`, nil)
-	do(http.StatusNotFound, "PUT", "plugins/other/deletable", `{"objects": []}`, nil)
-	do(http.StatusOK, "PUT", "plugins/grants/deletable", `{"objects": ["pet", "toy"]}`, nil)
+	as(limited(meta.AdminOversight), http.StatusForbidden, "PUT", "plugins/grants/access", `{"objects": []}`, nil)
+	as(limited(meta.AdminOversight), http.StatusOK, "GET", "plugins/grants/access", "", nil)
+	as(limited(meta.AdminData), http.StatusForbidden, "GET", "plugins/grants/access", "", nil)
+	do(http.StatusBadRequest, "PUT", "plugins/grants/access", `{}`, nil)
+	do(http.StatusBadRequest, "PUT", "plugins/grants/access", `{"objects": [{"apiName": "nothing", "read": true}]}`, nil)
+	do(http.StatusNotFound, "PUT", "plugins/other/access", `{"objects": []}`, nil)
+	do(http.StatusNotFound, "GET", "plugins/other/access", "", nil)
+	do(http.StatusOK, "PUT", "plugins/grants/access",
+		`{"objects": [{"apiName": "pet", "delete": true}, {"apiName": "toy", "write": true}]}`, nil)
 
-	// The choices survive an update that asks no more than before.
+	// The choices survive updates, even one that stops asking to delete.
 	if p := preview("v3.0.0"); p.Deletable != nil {
 		t.Errorf("asking again: %v", p.Deletable)
 	}
 	do(http.StatusOK, "POST", "plugins/install", release("v3.0.0", ""), nil)
-	if got := now(); got != "pet toy" {
-		t.Errorf("after the next update: %q", got)
+	do(http.StatusOK, "POST", "plugins/install", release("v4.0.0", ""), nil)
+	if got := now(); got != "read: pet toy; write: pet toy; delete: pet" {
+		t.Errorf("after the next updates: %q", got)
 	}
-	// Removing it, or an update that stops asking, ends them.
+	// Removing it ends them.
 	do(http.StatusOK, "DELETE", "plugins/grants", "", nil)
-	do(http.StatusOK, "POST", "plugins/install", release("v3.0.0", ""), nil)
-	if got := now(); got != "" {
+	do(http.StatusOK, "POST", "plugins/install", release("v4.0.0", ""), nil)
+	if got := now(); got != "read: ; write: ; delete: " {
 		t.Errorf("after installing it again: %q", got)
 	}
-	do(http.StatusOK, "PUT", "plugins/grants/deletable", `{"objects": ["pet"]}`, nil)
-	do(http.StatusOK, "POST", "plugins/install", release("v4.0.0", ""), nil)
-	var kept int
-	a.DB.Read.QueryRow(`SELECT COUNT(*) FROM plugin_state WHERE key = 'delete.objects'`).Scan(&kept)
-	if kept != 0 {
-		t.Error("an update that no longer asks kept the choices")
-	}
 	var audits int
-	a.DB.Read.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = 'plugin.deletable'`).Scan(&audits)
+	a.DB.Read.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = 'plugin.access'`).Scan(&audits)
 	if audits != 2 {
 		t.Errorf("audited %d times", audits)
 	}
