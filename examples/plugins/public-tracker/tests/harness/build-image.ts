@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { PLUGIN_FOLDER, TEST_IMAGE } from './plugin.ts'
 
 /** The MissionFlow to test with. */
-const MF_IMAGE = process.env.MF_IMAGE ?? 'clutchlabsapp/mission-flow:prerelease'
+const MF_IMAGE = process.env.MF_IMAGE ?? 'clutchlabsapp/mission-flow:latest'
 
 /** The commit an image was built from, which it prints with its version:
  *  2026.12.21 (abc1234). */

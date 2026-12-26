@@ -28,6 +28,13 @@ npm test -- -g "roadmap"
 When a scenario fails, `npx playwright show-report` shows a screenshot, each
 step, and MissionFlow's own log.
 
+The tests use `clutchlabsapp/mission-flow:latest`, the newest release. Docker
+keeps the copy it downloaded first, so get the newest before you test:
+
+```sh
+docker pull clutchlabsapp/mission-flow:latest
+```
+
 To test with another MissionFlow, name its image in `MF_IMAGE`.
 
 ## What's in this folder
@@ -41,6 +48,9 @@ To test with another MissionFlow, name its image in `MF_IMAGE`.
 
 `harness/` and `steps/mission-flow.ts` come from
 [Grant Tracking](https://github.com/clutchlabsapp/mf-plugins-grants/tree/main/tests),
-whose README explains them. The one change is in `harness/Dockerfile`: it adds
-MissionFlow's starter objects before it installs the plugin, because a tracker
-looks up an initiative and a group.
+whose README explains them. Two things differ here:
+
+- `harness/Dockerfile` adds MissionFlow's starter objects before it installs the
+  plugin, because a tracker looks up an initiative and a group.
+- `harness/build-image.ts` tests with the newest release, not the newest
+  pre-release.
