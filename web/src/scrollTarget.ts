@@ -17,3 +17,21 @@ export function scrollFor(to: Place, from: Place, saved: { left: number, top: nu
   if (to.path === from.path) return false
   return { left: 0, top: 0 }
 }
+
+/** Resolves once the page is tall enough to scroll to `top`, or after
+ *  `limit` ms. Going back restores a place in a page whose rows arrive after
+ *  it draws: scrolled at once, the browser would stop short at what fits. */
+export function whenReachable(
+  top: number,
+  room: () => number,
+  { limit = 3000, every = 50, now = () => Date.now(), later = (f: () => void, ms: number) => { setTimeout(f, ms) } } = {},
+): Promise<void> {
+  const started = now()
+  return new Promise((resolve) => {
+    const look = () => {
+      if (room() >= top || now() - started >= limit) resolve()
+      else later(look, every)
+    }
+    look()
+  })
+}

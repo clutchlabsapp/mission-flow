@@ -18,13 +18,17 @@ const features = (name: string, model: string, tags: string) =>
 
 const PROCESSES = 'not @setup and not @generator'
 
+/** Whether this run includes the model, as far as --project says. */
+const asked = process.argv.flatMap((arg, i, all) => arg === '--project' ? [all[i + 1]] : arg.startsWith('--project=') ? [arg.slice(10)] : [])
+const runs = (model: string) => !asked.length || asked.some((project) => project.split(':')[0] === model || project.includes('*'))
+
 /** The projects that need a model's setup first. With REUSE_SETUP=1 and a
  *  current snapshot there is nothing to wait for (see lib/reuse.ts). */
 const needsSetup = (model: string): string[] => {
   if (!REUSE) return [`${model}:setup`]
   const why = staleBecause(model)
   if (why) {
-    if (!process.env.TEST_WORKER_INDEX) console.log(`${model}: running its setup, because ${why}`)
+    if (!process.env.TEST_WORKER_INDEX && runs(model)) console.log(`${model}: running its setup, because ${why}`)
     return [`${model}:setup`]
   }
   return []
