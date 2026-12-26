@@ -37,8 +37,10 @@ Other jobs are one-off commands, such as
 [Running in containers](docs/install/containers.md). This repository's own
 `docker-compose.yml` is for building the image.
 
-Then open <http://localhost:8080> on that machine. For HTTPS, use a reverse
-proxy such as Caddy, nginx or Traefik in front of the app; see
+Then open <http://localhost:8080> on that machine. For HTTPS, the app can get
+its own certificate; see
+[Turning on HTTPS without a proxy](docs/install/containers.md#turning-on-https-without-a-proxy).
+Or use a reverse proxy such as Caddy, nginx or Traefik in front of the app; see
 [Putting a reverse proxy in front](docs/install/containers.md#putting-a-reverse-proxy-in-front).
 
 For one office on one computer, install [the desktop app](docs/install/desktop.md)

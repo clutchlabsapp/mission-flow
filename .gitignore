@@ -6,6 +6,9 @@ dist/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# HTTPS certificates and their private keys, from running with HTTPS_DOMAIN.
+/server/certificates/
 **/.runs
 **/.snapshots
 

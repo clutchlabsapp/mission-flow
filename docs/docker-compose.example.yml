@@ -7,9 +7,10 @@
 #
 # Settings go in a .env file beside it; every one has a working default.
 #
-# The app speaks plain HTTP on port 8080 of this machine only. For HTTPS, put a
-# reverse proxy in front of it, such as Caddy, nginx or Traefik: it handles the
-# certificate and passes requests on. See docs/install/containers.md.
+# The app speaks plain HTTP on port 8080 of this machine only. For HTTPS, either
+# set HTTPS_DOMAIN and change the ports below, and the app gets its own
+# certificate, or put a reverse proxy in front of it, such as Caddy, nginx or
+# Traefik. See docs/install/containers.md.
 #
 # On its first start against an empty database the app creates the tables, the
 # starter schema and the first administrator (ADMIN_EMAIL and ADMIN_PASSWORD —
@@ -42,13 +43,16 @@ services:
       # The server listens here and its health check probes here; one setting,
       # so the two cannot be told different things.
       PORT: ${PORT:-8080}
+      # HTTPS without a reverse proxy: the domain people visit, such as
+      # crm.example.org. Change the ports below as well.
+      HTTPS_DOMAIN: ${HTTPS_DOMAIN:-}
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-14}
       # Believe the forwarding headers your reverse proxy sets: the app marks the
       # session cookie Secure when the proxy says the browser is on HTTPS, and
       # records the real client address rather than the proxy's. Safe while
       # only this machine can reach the port below; set it to false if you
       # publish the port to other machines without a proxy. With more than one
-      # proxy in front, set it to how many, such as 2.
+      # proxy in front, set it to how many, such as 2. Ignored with HTTPS_DOMAIN.
       TRUSTED_PROXY: ${TRUSTED_PROXY:-true}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@missionflow.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
@@ -64,12 +68,16 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       ENCRYPTION_KEY_PREVIOUS: ${ENCRYPTION_KEY_PREVIOUS:-}
     volumes:
-      # The database and uploaded files. Back this folder up.
+      # The database, uploaded files, and any HTTPS certificates. Back this
+      # folder up.
       - ./data:/data
     # Reachable from this machine only, where a reverse proxy picks it up. A
     # proxy running in Docker can reach it as mission-flow:8080 instead.
     ports:
       - "127.0.0.1:${HTTP_PORT:-8080}:${PORT:-8080}"
+    # With HTTPS_DOMAIN, replace that line with these two:
+    #   - "80:80"
+    #   - "443:443"
     depends_on:
       # Postgres when its profile is on; otherwise there is no db to wait for.
       db:
