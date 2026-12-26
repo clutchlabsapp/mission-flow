@@ -80,7 +80,7 @@ test('a snapshot is reused only while nothing it is made from is newer', async (
     utimesSync(snapshot, now, now)
     assert.equal(staleBecause('x', [source], snapshot), '')
     utimesSync(join(source, 'people.ts'), now + 60, now + 60)
-    assert.match(staleBecause('x', [source], snapshot), /changed/)
+    assert.match(staleBecause('x', [source], snapshot), /people\.ts changed/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
