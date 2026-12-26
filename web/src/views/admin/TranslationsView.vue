@@ -7,6 +7,7 @@ import { fromCsv, saveText, toCsv } from '../../csv'
 import { placeholderSlips, refreshLanguages, shippedWords, t, wordsToWrite } from '../../i18n'
 import type { AdminLanguages, OfferedLanguage, TranslationRow, TranslationWords, Words } from '../../types'
 import { useUnsavedGuard } from '../../unsaved'
+import SaveBar from '../../components/SaveBar.vue'
 
 const PAGE = 50
 
@@ -305,4 +306,5 @@ onMounted(async () => {
     </div>
     <p class="muted mb-0">{{ t('translations.footer') }}</p>
   </fieldset></div>
+  <SaveBar v-if="code" :disabled="busy" :done="notice" @save="save" />
 </template>

@@ -25,7 +25,7 @@ export async function setAccess(page: Page, profile: ProfileSpec) {
       await object.locator('label', { hasText: new RegExp(`^\\s*${escapeRegex(key)}\\s*$`) }).locator('input').setChecked(access.includes(letter))
     }
   }
-  await page.getByRole('button', { name: 'Save profile' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save profile' }).click()
   await landed(page, () => expect(page.locator('.alert-primary')).toBeVisible())
 }
 

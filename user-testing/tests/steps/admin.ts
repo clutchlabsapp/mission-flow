@@ -45,7 +45,7 @@ When('I edit the profile {string} to allow {string}', async ({ page }, profile: 
   await page.locator('tr', { has: page.getByRole('cell', { name: profile, exact: true }) }).getByRole('button', { name: 'Edit permissions' }).click()
   await expect(page.locator('#profile-editor h1')).toHaveText(profile)
   await page.getByLabel(permission).check()
-  await page.getByRole('button', { name: 'Save profile' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save profile' }).click()
   await landed(page, () => expect(page.locator('.alert-primary')).toContainText('Profile saved.'))
 })
 

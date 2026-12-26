@@ -6,6 +6,7 @@ import HelpTip from '../../components/HelpTip.vue'
 import { useUnsavedGuard } from '../../unsaved'
 import type { UserGroup, UserPublic } from '../../types'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const groups = ref<UserGroup[]>([])
 const users = ref<UserPublic[]>([])
@@ -214,6 +215,7 @@ onMounted(load)
         </label>
       </div>
     </div></div>
+    <SaveBar :label="t('groups.saveGroup')" :disabled="!selected.name.trim()" :done="notice" @save="save" />
   </template>
 </template>
 

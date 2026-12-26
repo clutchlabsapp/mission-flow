@@ -17,7 +17,7 @@ async function edit(page: Page, heading: string) {
 
 async function save(page: Page, back: RegExp) {
   await settled(page)
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(back))
 }
 

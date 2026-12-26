@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import RecordForm from '../components/RecordForm.vue'
 import type { ObjectDetail, RecordDTO } from '../types'
 import { t } from '../i18n'
+import SaveBar from '../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -33,4 +34,5 @@ function saved(record: RecordDTO) {
       @loaded="detail = $event" @saved="saved"
     />
   </div></div>
+  <SaveBar v-if="detail" :busy="form?.busy" @save="form?.save()" />
 </template>

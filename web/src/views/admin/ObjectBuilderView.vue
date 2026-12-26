@@ -15,6 +15,7 @@ import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type Val
 import T from '../../components/T.vue'
 import { typeLabel } from '../../fieldTypes'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const { objects: setupObjects } = useSetupObjects()
 
@@ -815,5 +816,6 @@ watch(() => route.params.object, load, { immediate: true })
     </div></div>
 
     <AccessRulesEditor v-model="schema.accessRules!" :schema="schema" />
+    <SaveBar :label="t('objectBuilder.saveObject')" :done="notice" @save="save" />
   </template>
 </template>

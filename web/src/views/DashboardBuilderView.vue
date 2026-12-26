@@ -7,6 +7,7 @@ import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
 import type { Dashboard, DashboardTile, SavedView, TileKind, ViewVisibility } from '../types'
 import { t } from '../i18n'
+import SaveBar from '../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -245,4 +246,5 @@ watch(() => route.params.id, load, { immediate: true })
       <span v-if="!views.length" class="muted">{{ t('dashboardBuilder.makeAViewFirst') }}</span>
     </div>
   </div></div>
+  <SaveBar :disabled="!name" @save="save" />
 </template>

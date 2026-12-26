@@ -30,7 +30,7 @@ async function giveOnly(admin: Page, profile: string, type?: string) {
     await types(admin).filter({ has: name }).locator('input').check()
   }
   const saving = admin.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/admin/profiles/'))
-  await admin.getByRole('button', { name: 'Save profile' }).click()
+  await admin.locator('.page-header').getByRole('button', { name: 'Save profile' }).click()
   expect((await saving).ok()).toBe(true)
   await landed(admin, () => expect(admin.locator('.alert-primary')).toContainText('Profile saved.'))
 }

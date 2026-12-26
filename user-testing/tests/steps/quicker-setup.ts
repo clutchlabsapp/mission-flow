@@ -147,11 +147,11 @@ Then('a new {object} offers these {string} choices, in order:', async ({ page, m
 
 async function openLayout(page: Page, apiName: string) {
   await open(page, `/admin/objects/${apiName}/layout`)
-  await expect(page.getByRole('button', { name: 'Save layout' })).toBeVisible()
+  await expect(page.locator('.page-header').getByRole('button', { name: 'Save layout' })).toBeVisible()
 }
 
 async function saveLayout(page: Page) {
-  await page.getByRole('button', { name: 'Save layout' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save layout' }).click()
   await landed(page, () => expect(page.locator('.alert-primary', { hasText: 'Layout saved' })).toBeVisible())
 }
 

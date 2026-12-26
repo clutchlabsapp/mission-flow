@@ -20,6 +20,7 @@ import T from '../../components/T.vue'
 import { lookupsPicked } from '../../lookups'
 import { t } from '../../i18n'
 import { copyText } from '../../copyText'
+import SaveBar from '../../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -714,6 +715,7 @@ watch(() => route.params.id, () => {
       </template>
     </template>
   </div></div>
+  <SaveBar :disabled="!name || !slug" :done="saved ? t('common.saved') : ''" @save="save" />
   </div>
 
   <aside class="builder-preview"><div class="card"><div class="card-body">

@@ -14,6 +14,10 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Long editors have their Save button at the bottom as well as the top, so you
+  don't have to scroll back up to save: profiles, objects, layouts, views,
+  dashboards, forms, home pages, sidebars, groups, branding, languages,
+  translations and the record edit page.
 - Setup › Users asks before turning someone off, since they can't sign in
   until they're turned back on. Cancel leaves them active.
 - Fixed: Copy buttons did nothing on an install opened over plain `http://`,

@@ -63,7 +63,7 @@ When('I edit the title of {string} on the {string} home page to {string}', async
   await settled(page)
   await page.getByLabel(`Title for ${block}`).fill(title)
   const saving = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/admin/home-pages/'))
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   expect((await saving).ok()).toBe(true)
 })
 

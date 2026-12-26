@@ -10,6 +10,7 @@ import { useUnsavedGuard } from '../../unsaved'
 import type { LayoutDef, ObjectSchema, RelatedList } from '../../types'
 import T from '../../components/T.vue'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const { objects: setupObjects } = useSetupObjects()
 
@@ -237,5 +238,6 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
       <button class="btn btn-outline-secondary" @click="addRelatedList">{{ t('layoutBuilder.addRelatedList') }}</button>
     </div></div>
+    <SaveBar :label="t('layoutBuilder.saveLayout')" :done="notice" @save="save" />
   </template>
 </template>

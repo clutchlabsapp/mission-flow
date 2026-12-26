@@ -9,6 +9,7 @@ import { ADMIN_TYPES, riskLabel, type AdminType } from '../../adminTypes'
 import { useSetupObjects } from '../../setupObjects'
 import type { FieldAccess, ObjectPermission, ObjectSchema, PermissionSet } from '../../types'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 interface ProfileDTO {
   id: string
@@ -278,6 +279,7 @@ onMounted(load)
         </table>
       </div>
     </div></div>
+    <SaveBar :label="t('profiles.saveProfile')" :done="notice" @save="save" />
   </template>
 </template>
 
