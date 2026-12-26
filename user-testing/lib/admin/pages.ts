@@ -53,5 +53,5 @@ export async function createSidebar(page: Page, sidebar: SidebarSpec) {
     }
   }
   await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
-  await landed(page, () => expect(page.getByText('Saved.')).toBeVisible())
+  await landed(page, () => expect(page.locator('.alert', { hasText: 'Saved.' })).toBeVisible())
 }

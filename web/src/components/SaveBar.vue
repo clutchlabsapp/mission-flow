@@ -8,7 +8,8 @@ const props = withDefaults(defineProps<{
   label?: string
   disabled?: boolean
   busy?: boolean
-  /** A word beside the button once saved, since the header's note is out of sight. */
+  /** The saved note again beside the button, since the header's is out of
+   *  sight. Not a status: the header's alert already announces it. */
   done?: string
 }>(), { label: undefined, disabled: false, busy: false, done: '' })
 
@@ -17,7 +18,7 @@ defineEmits<{ save: [] }>()
 
 <template>
   <div class="save-bar">
-    <span v-if="props.done" class="save-bar-done" role="status">{{ props.done }}</span>
+    <span v-if="props.done" class="save-bar-done">{{ props.done }}</span>
     <button class="btn btn-primary" type="button" :disabled="props.disabled || props.busy" @click="$emit('save')">
       {{ props.busy ? t('common.saving') : (props.label ?? t('common.save')) }}
     </button>

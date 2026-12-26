@@ -20,7 +20,7 @@ async function edit(page: Page, name: string) {
 
 async function save(page: Page) {
   await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
-  await landed(page, () => expect(page.getByText('Saved.')).toBeVisible())
+  await landed(page, () => expect(page.locator('.alert', { hasText: 'Saved.' })).toBeVisible())
   await settled(page)
 }
 
