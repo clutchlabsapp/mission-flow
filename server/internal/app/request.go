@@ -16,16 +16,26 @@ func firstForwarded(r *http.Request, header string) string {
 	return strings.TrimSpace(first)
 }
 
+// proxies is how many proxies a request came through that are trusted to say
+// so. None on the server's own HTTPS: browsers reach that directly, so any
+// forwarding header there is the visitor's own.
+func (a *App) proxies(r *http.Request) int {
+	if r.TLS != nil {
+		return 0
+	}
+	return a.Config.TrustedProxies
+}
+
 // ClientIP is the caller's address. X-Forwarded-For is believed only when
 // TRUSTED_PROXY says a proxy sets it: anyone can send that header, and the
 // server may be reached directly. Each proxy adds the address it was called
 // from to the end, so only as many as there are proxies are theirs. Anything
 // before those came with the request, and may be made up.
 func (a *App) ClientIP(r *http.Request) string {
-	if a.Config.TrustedProxies > 0 {
+	if proxies := a.proxies(r); proxies > 0 {
 		// Some proxies add a header of their own rather than to the one there.
 		hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
-		if forwarded := strings.TrimSpace(hops[max(len(hops)-a.Config.TrustedProxies, 0)]); forwarded != "" {
+		if forwarded := strings.TrimSpace(hops[max(len(hops)-proxies, 0)]); forwarded != "" {
 			return forwarded
 		}
 	}
@@ -37,11 +47,11 @@ func (a *App) ClientIP(r *http.Request) string {
 }
 
 // BrowserIsOnHTTPS decides whether the session cookie may be marked Secure.
-// With HTTPS_DOMAIN the connection itself is HTTPS. Otherwise TLS ends at a
-// proxy in front, so the answer comes from X-Forwarded-Proto, when a proxy is
-// trusted to set it. SESSION_COOKIE_SECURE overrides that; with neither,
-// production says yes. Wrong either way fails quietly: too eager and sign-in
-// breaks on plain HTTP, too lax and the cookie travels unencrypted.
+// On the server's own HTTPS, yes. Otherwise TLS ends at a proxy in front, so
+// the answer comes from X-Forwarded-Proto, when a proxy is trusted to set it.
+// SESSION_COOKIE_SECURE overrides that; with neither, production says yes.
+// Wrong either way fails quietly: too eager and sign-in breaks on plain HTTP,
+// too lax and the cookie travels unencrypted.
 func (a *App) BrowserIsOnHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
@@ -49,7 +59,7 @@ func (a *App) BrowserIsOnHTTPS(r *http.Request) bool {
 	if a.Config.SessionCookieSecure != nil {
 		return *a.Config.SessionCookieSecure
 	}
-	if a.Config.TrustedProxies > 0 {
+	if a.proxies(r) > 0 {
 		if proto := firstForwarded(r, "X-Forwarded-Proto"); proto != "" {
 			return strings.EqualFold(proto, "https")
 		}

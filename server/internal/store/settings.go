@@ -40,6 +40,23 @@ func SaveFileLimit(ctx context.Context, d *db.DB, mb int) error {
 	return SaveSetting(ctx, d.Write, d, "files", fileLimit{MaximumMB: mb}, nil, time.Now())
 }
 
+// httpsSetting names the setting that holds the domain the server gets its
+// own certificate for.
+const httpsSetting = "httpsDomain"
+
+// HTTPSDomain is the domain the server answers HTTPS for by itself; empty
+// when it doesn't, such as behind a reverse proxy.
+func HTTPSDomain(ctx context.Context, d *db.DB) (string, error) {
+	var domain string
+	_, _, _, err := Setting(ctx, d, httpsSetting, &domain)
+	return domain, err
+}
+
+// SaveHTTPSDomain changes that domain; empty is off.
+func SaveHTTPSDomain(ctx context.Context, d *db.DB, domain string) error {
+	return SaveSetting(ctx, d.Write, d, httpsSetting, domain, nil, time.Now())
+}
+
 // Setting reads a setting into value. Found is false when it was never saved.
 func Setting(ctx context.Context, d *db.DB, name string, value any) (data []byte, updated time.Time, found bool, err error) {
 	var raw []byte

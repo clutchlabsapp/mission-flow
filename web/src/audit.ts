@@ -48,6 +48,7 @@ const LABELS: Record<string, string> = {
   get 'signIn.disconnected'() { return t('audit.signInDisconnected') },
   get 'signIn.settings'() { return t('audit.signInSettingsChanged') },
   get 'fileLimit.changed'() { return t('audit.fileLimitChanged') },
+  get 'https.changed'() { return t('audit.httpsChanged') },
   get 'job.updated'() { return t('audit.scheduledJobChanged') },
   get 'job.run'() { return t('audit.scheduledJobRun') },
   get 'timeZone.changed'() { return t('audit.timeZoneChanged') },

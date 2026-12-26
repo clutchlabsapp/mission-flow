@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The Setup landing page: shortcuts to make things, what the system holds,
 // and what takes up the database's space.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../../api'
 import { auditLabel, auditSubject, type AuditEntry } from '../../audit'
@@ -11,6 +11,14 @@ import { can, session } from '../../session'
 import T from '../../components/T.vue'
 import { heard, t } from '../../i18n'
 import { showDay, showMoment } from '../../zone'
+
+interface Https {
+  /** The domain the server answers HTTPS for by itself; empty when off. */
+  domain: string
+  state: 'off' | 'getting' | 'ready' | 'failed'
+  problem?: string
+  expires?: string
+}
 
 interface Overview {
   version: string
@@ -40,6 +48,8 @@ interface Overview {
     currentAddress?: string
     adminsNeedMfa: boolean
   }
+  /** Only for an administrator, on a server. */
+  https?: Https
 }
 
 const data = ref<Overview | null>(null)
@@ -49,6 +59,7 @@ onMounted(async () => {
   try {
     data.value = await api.get<Overview>('/admin/overview')
     fileLimit.value = data.value.fileLimitMB
+    if (data.value.https) showHttps(data.value.https)
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -83,6 +94,48 @@ async function saveLimit() {
     limitSaved.value = true
   } catch (e) {
     limitError.value = (e as Error).message
+  }
+}
+
+const domain = ref('')
+const httpsBusy = ref(false)
+const httpsError = ref('')
+let nextLook: ReturnType<typeof setTimeout> | undefined
+let left = false
+onBeforeUnmount(() => { left = true; clearTimeout(nextLook) })
+
+function showHttps(status: Https) {
+  data.value!.https = status
+  domain.value = status.domain
+  lookAgain()
+}
+
+/** Asks how it goes while a certificate is on its way. */
+function lookAgain() {
+  clearTimeout(nextLook)
+  if (left || data.value?.https?.state !== 'getting') return
+  nextLook = setTimeout(async () => {
+    try {
+      const status = await api.get<Https>('/admin/https')
+      // A save under way answers for itself, and what is typed is kept.
+      if (!httpsBusy.value) data.value!.https = status
+    } catch { /* Asked again below. */ }
+    lookAgain()
+  }, 2000)
+}
+
+async function saveHttps() {
+  const { domain: before, state } = data.value!.https!
+  const asked = domain.value.trim()
+  if (state === 'ready' && asked !== before && !confirm(t('adminOverview.httpsLeaveConfirm', { address: `https://${before}` }))) return
+  httpsBusy.value = true
+  httpsError.value = ''
+  try {
+    showHttps(await api.put<Https>('/admin/https', { domain: asked }))
+  } catch (e) {
+    httpsError.value = (e as Error).message
+  } finally {
+    httpsBusy.value = false
   }
 }
 
@@ -192,6 +245,31 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
       </template>
     </div></section>
 
+    <section v-if="data.https" class="card"><div class="card-body">
+      <h2 class="overview-heading">{{ t('adminOverview.https') }}</h2>
+      <form class="https-domain" @submit.prevent="saveHttps">
+        <div class="field">
+          <label for="https-domain">{{ t('adminOverview.httpsDomain') }}</label>
+          <input id="https-domain" v-model="domain" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <button class="btn btn-outline-secondary" :disabled="httpsBusy || (domain.trim() === data.https.domain && data.https.state !== 'failed')">{{
+          data.https.state === 'failed' && domain.trim() === data.https.domain ? t('adminOverview.httpsTryAgain') : t('common.save')
+        }}</button>
+      </form>
+      <div v-if="httpsError" class="error" role="alert">{{ httpsError }}</div>
+      <div role="status">
+        <p v-if="data.https.state === 'getting'" class="mt-2 mb-0">{{ t('adminOverview.httpsGetting', { domain: data.https.domain }) }}</p>
+        <p v-else-if="data.https.state === 'ready'" class="mt-2 mb-0">
+          <T k="adminOverview.httpsReady" :args="{ day: showDay(data.https.expires!) }"><template #address><a :href="`https://${data.https.domain}`">https://{{ data.https.domain }}</a></template></T>
+        </p>
+        <div v-else-if="data.https.state === 'failed'" class="alert alert-warning mt-2 mb-0">
+          <p>{{ t('adminOverview.httpsFailed', { domain: data.https.domain }) }}</p>
+          <p class="mb-0 https-problem">{{ heard(data.https.problem ?? '') }}</p>
+        </div>
+      </div>
+      <p class="muted mt-2 mb-0">{{ t('adminOverview.httpsExplained') }}</p>
+    </div></section>
+
     <section class="card"><div class="card-body">
       <h2 class="overview-heading">{{ t('common.files') }}</h2>
       <form class="file-limit" @submit.prevent="saveLimit">
@@ -288,6 +366,9 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
 <style scoped>
 .file-limit { display: flex; align-items: flex-end; gap: 10px; }
 .file-limit .field { margin: 0; width: 180px; }
+.https-domain { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.https-domain .field { margin: 0; flex: 0 1 320px; }
+.https-problem { overflow-wrap: anywhere; }
 .overview-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .overview-tile { display: flex; flex-direction: column; gap: 2px; padding: 16px; margin: 0; color: inherit; }
 a.overview-tile:hover { text-decoration: none; border-color: var(--brand); }

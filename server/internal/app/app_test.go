@@ -49,6 +49,12 @@ func TestForwardedHeadersNeedATrustedProxy(t *testing.T) {
 	if !(&App{Config: config.Config{SessionCookieSecure: &no}}).BrowserIsOnHTTPS(encrypted) {
 		t.Error("a connection that is HTTPS was not taken as one")
 	}
+	encrypted.RemoteAddr = r.RemoteAddr
+	encrypted.Header = r.Header.Clone()
+	encrypted.Header.Set("X-Forwarded-Host", "evil.example")
+	if proxied.ClientIP(encrypted) != "192.0.2.7" || proxied.siteOrigin(encrypted) != "https://crm.example.org" {
+		t.Error("a visitor's own headers were believed on the server's own HTTPS")
+	}
 	if !(&App{Config: config.Config{Production: true}}).BrowserIsOnHTTPS(httptest.NewRequest("GET", "/", nil)) {
 		t.Error("production defaults to Secure")
 	}

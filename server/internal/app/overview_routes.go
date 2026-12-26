@@ -7,6 +7,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/autohttps"
 	"github.com/clutchlabsapp/mission-flow/server/internal/files"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -18,12 +19,14 @@ import (
 func (a *App) overviewRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/overview", a.overview)
 	router.Handle("PUT /api/admin/file-limit", a.updateFileLimit)
+	router.Handle("GET /api/admin/https", a.httpsStatus)
+	router.Handle("PUT /api/admin/https", a.updateHTTPS)
 }
 
 // setupFamilies are the audit actions that change how the app is set up,
 // as against signing in or working with records.
 var setupFamilies = []string{"object", "layout", "user", "profile", "form", "homePage", "sidebar", "help",
-	"token", "emailAccount", "plugin", "fileLimit"}
+	"token", "emailAccount", "plugin", "fileLimit", "https"}
 
 // updateFileLimit changes the largest file a record takes.
 func (a *App) updateFileLimit(r *http.Request) (any, error) {
@@ -52,6 +55,66 @@ func (a *App) updateFileLimit(r *http.Request) (any, error) {
 	return map[string]int{"maximumMB": input.MaximumMB}, nil
 }
 
+// requireHTTPS allows an administrator, in the app, on a server that can turn
+// its own HTTPS on. A mistake can cut everyone off, so it takes more than
+// looking after the server's jobs.
+func (a *App) requireHTTPS(r *http.Request) error {
+	caller, err := auth.Require(r)
+	if err != nil {
+		return err
+	}
+	if !caller.IsAdmin || caller.TokenID != nil {
+		return api.Fail(http.StatusForbidden, "Only an administrator can change HTTPS, in the app")
+	}
+	if a.HTTPS == nil {
+		return api.Fail(http.StatusNotFound, "This app can't turn on HTTPS by itself")
+	}
+	return nil
+}
+
+// httpsStatus is how getting a certificate goes, asked while it does.
+func (a *App) httpsStatus(r *http.Request) (any, error) {
+	if err := a.requireHTTPS(r); err != nil {
+		return nil, err
+	}
+	return a.HTTPS.Status(), nil
+}
+
+// updateHTTPS turns the server's own HTTPS on for a domain, or with none off.
+// Sending the same domain tries again after a failure.
+func (a *App) updateHTTPS(r *http.Request) (any, error) {
+	if err := a.requireHTTPS(r); err != nil {
+		return nil, err
+	}
+	var input struct {
+		Domain string `json:"domain"`
+	}
+	if err := api.DecodeRequired(r, &input, "domain"); err != nil {
+		return nil, err
+	}
+	domain, err := autohttps.Domain(input.Domain)
+	if err != nil {
+		return nil, err
+	}
+	before, err := store.HTTPSDomain(r.Context(), a.DB)
+	if err != nil {
+		return nil, err
+	}
+	// The ports first: a domain is saved only if the server can answer for it.
+	if err := a.HTTPS.Use(domain); err != nil {
+		return nil, err
+	}
+	if domain != before {
+		if err := store.SaveHTTPSDomain(r.Context(), a.DB, domain); err != nil {
+			a.HTTPS.Start(before)
+			return nil, err
+		}
+		a.Audit(r, store.AuditHTTPSChanged, AuditOptions{Target: "settings", Detail: map[string]any{
+			"from": before, "to": domain}})
+	}
+	return a.HTTPS.Status(), nil
+}
+
 type typeSizeOut struct {
 	store.TypeSize
 	Label string `json:"label"`
@@ -75,6 +138,8 @@ type overviewOut struct {
 	Rollups records.RollupState `json:"rollups"`
 	// PasswordReset is whether people can reset a forgotten password.
 	PasswordReset resetStatus `json:"passwordReset"`
+	// HTTPS is how the server's own HTTPS stands, for whoever may change it.
+	HTTPS *autohttps.Status `json:"https,omitempty"`
 }
 
 func (a *App) overview(r *http.Request) (any, error) {
@@ -132,6 +197,10 @@ func (a *App) overview(r *http.Request) (any, error) {
 	out.FileLimitMB = limit >> 20
 	if out.PasswordReset, err = a.resetStatus(r); err != nil {
 		return nil, err
+	}
+	if a.requireHTTPS(r) == nil {
+		status := a.HTTPS.Status()
+		out.HTTPS = &status
 	}
 	return out, nil
 }

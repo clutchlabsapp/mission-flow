@@ -27,20 +27,18 @@ func TestSettingsAreRead(t *testing.T) {
 	}
 }
 
+func TestWhereCertificatesAreKept(t *testing.T) {
+	for value, want := range map[string]string{"": "certificates", "/data/certificates": "/data/certificates"} {
+		if got := FromEnvironment(env(map[string]string{"CERTIFICATES_DIR": value})).CertificatesDir; got != want {
+			t.Errorf("%q: %q, want %q", value, got, want)
+		}
+	}
+}
+
 func TestTrustedProxyIsYesOrACount(t *testing.T) {
 	for value, want := range map[string]int{"": 0, "false": 0, "true": 1, "1": 1, "2": 2, "-1": 0, "nonsense": 0} {
 		if got := FromEnvironment(env(map[string]string{"TRUSTED_PROXY": value})).TrustedProxies; got != want {
 			t.Errorf("%q: %d, want %d", value, got, want)
 		}
-	}
-}
-
-func TestAnHTTPSDomainTrustsNoProxy(t *testing.T) {
-	c := FromEnvironment(env(map[string]string{"HTTPS_DOMAIN": " CRM.Example.org. ", "TRUSTED_PROXY": "true"}))
-	if c.HTTPSDomain != "crm.example.org" || c.TrustedProxies != 0 || c.CertificatesDir != "certificates" {
-		t.Errorf("%+v", c)
-	}
-	if c := FromEnvironment(env(map[string]string{"CERTIFICATES_DIR": "/data/certificates"})); c.HTTPSDomain != "" || c.CertificatesDir != "/data/certificates" {
-		t.Errorf("%+v", c)
 	}
 }

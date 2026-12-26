@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/autohttps"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -81,6 +82,9 @@ type App struct {
 	// Jobs runs background work on schedules admins can change; nil until
 	// the server starts it.
 	Jobs *jobs.Scheduler
+	// HTTPS is the server's own HTTPS, which administrators turn on; nil
+	// where there is none to turn on, as on the desktop.
+	HTTPS *autohttps.Front
 }
 
 // Form submissions allowed per address per window.

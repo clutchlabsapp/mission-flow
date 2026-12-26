@@ -21,13 +21,10 @@ type Config struct {
 	// and -Proto, so they may be believed. None by default; TRUSTED_PROXY=true
 	// is one.
 	TrustedProxies int
-	// HTTPSDomain is HTTPS_DOMAIN: the app gets its own certificate for this
-	// domain and answers on ports 443 and 80. Empty, it speaks plain HTTP.
-	HTTPSDomain string
-	// CertificatesDir is the folder those certificates are kept in. The image
-	// sets it, to a folder in its data volume.
+	SessionTTLDays int
+	// CertificatesDir is the folder for the certificates the server gets when
+	// an administrator turns HTTPS on. The image puts it in its data volume.
 	CertificatesDir string
-	SessionTTLDays  int
 	// SessionCookieSecure overrides how the cookie's Secure flag is decided.
 	SessionCookieSecure *bool
 	// WebRoot is a folder of web app files to serve instead of the built-in
@@ -57,9 +54,8 @@ func FromEnvironment(getenv func(string) string) Config {
 	c := Config{
 		DatabaseURL:        getenv("DATABASE_URL"),
 		TrustedProxies:     proxies(getenv("TRUSTED_PROXY")),
-		HTTPSDomain:        strings.TrimSuffix(strings.ToLower(strings.TrimSpace(getenv("HTTPS_DOMAIN"))), "."),
-		CertificatesDir:    getenv("CERTIFICATES_DIR"),
 		SessionTTLDays:     intOr(getenv("SESSION_TTL_DAYS"), 14),
+		CertificatesDir:    getenv("CERTIFICATES_DIR"),
 		WebRoot:            getenv("WEB_ROOT"),
 		EventRetentionDays: max(intOr(getenv("EVENT_RETENTION_DAYS"), 7), 1),
 		EventLagSeconds:    max(floatOr(getenv("EVENT_LAG_SECONDS"), 5), 0),
@@ -74,11 +70,6 @@ func FromEnvironment(getenv func(string) string) Config {
 	}
 	if c.CertificatesDir == "" {
 		c.CertificatesDir = "certificates"
-	}
-	if c.HTTPSDomain != "" {
-		// Browsers reach the app directly, so a forwarding header is always
-		// a visitor's own, whatever TRUSTED_PROXY says.
-		c.TrustedProxies = 0
 	}
 	if c.DatabaseURL == "" {
 		c.DatabaseURL = db.DefaultURL

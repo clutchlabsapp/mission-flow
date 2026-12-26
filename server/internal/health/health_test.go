@@ -61,19 +61,6 @@ func TestThePortComesFromOnePlace(t *testing.T) {
 	}
 }
 
-// With HTTPS_DOMAIN nothing listens on PORT; plain HTTP is on port 80.
-func TestWithAnHTTPSDomainItAsksTheRedirectPort(t *testing.T) {
-	env := func(key string) string {
-		return map[string]string{"PORT": "8080", "HTTPS_DOMAIN": "crm.example.org"}[key]
-	}
-	if got := ParseOptions(nil, env).Port; got != RedirectPort {
-		t.Errorf("got %d", got)
-	}
-	if got := ParseOptions([]string{"--port", "1234"}, env).Port; got != 1234 {
-		t.Errorf("an argument should still win, got %d", got)
-	}
-}
-
 func TestAnAddressThatIsNotOneFails(t *testing.T) {
 	var out strings.Builder
 	if Run(Options{Host: "%zz", Port: 1}, &out) != 1 || !strings.Contains(out.String(), "unreachable") {

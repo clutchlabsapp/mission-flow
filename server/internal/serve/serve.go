@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/app"
+	"github.com/clutchlabsapp/mission-flow/server/internal/autohttps"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
@@ -107,32 +108,28 @@ func run(args []string, log *slog.Logger) error {
 	}
 	defer prepared.DB.Close()
 	prepared.Config.Production = options.IsProduction()
-	secure, err := newHTTPS(prepared.Config)
-	if err != nil {
-		return err
-	}
 	admin := seed.AdminFromEnvironment(os.Getenv)
 	handler, site, err := Boot(ctx, prepared, &admin, log)
 	if err != nil {
 		return err
 	}
-	endpoints, err := open(options, secure, site)
+	server := &http.Server{
+		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
+		Handler:           site,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	domain, err := store.HTTPSDomain(ctx, prepared.DB)
 	if err != nil {
 		return err
 	}
+	handler.HTTPS = autohttps.New(site, options.Hostname, prepared.Config.CertificatesDir, log)
+	handler.HTTPS.Start(domain)
 	Background(ctx, prepared, handler)
-	address := "http://" + net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port))
-	if secure != nil {
-		address = "https://" + secure.domain
-	}
-	log.Info("serving", "address", address, "env", options.Env, "version", version.String())
-	failed := make(chan error, len(endpoints))
-	for _, e := range endpoints {
-		go func() { failed <- e.serve() }()
-	}
-	if secure != nil {
-		go secure.fetch(log)
-	}
+	failed := make(chan error, 1)
+	go func() {
+		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env, "version", version.String())
+		failed <- server.ListenAndServe()
+	}()
 	select {
 	case err := <-failed:
 		return err
@@ -141,11 +138,8 @@ func run(args []string, log *slog.Logger) error {
 	log.Info("shutting down")
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	var stopped error
-	for _, e := range endpoints {
-		stopped = errors.Join(stopped, e.server.Shutdown(shutdown))
-	}
-	return stopped
+	handler.HTTPS.Shutdown(shutdown)
+	return server.Shutdown(shutdown)
 }
 
 // emailWorker is the outbox's sender: the providers' SMTP servers, or only

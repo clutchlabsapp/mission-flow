@@ -62,6 +62,8 @@ const (
 	AuditSignInSettings     = "signIn.settings"
 	// AuditFileLimitChanged is a new largest size for files.
 	AuditFileLimitChanged = "fileLimit.changed"
+	// AuditHTTPSChanged is a new domain for the server's own HTTPS, or none.
+	AuditHTTPSChanged = "https.changed"
 	// AuditPaymentRefunded is a payment given back from a form entry.
 	AuditPaymentRefunded = "payment.refunded"
 	AuditJobUpdated      = "job.updated"

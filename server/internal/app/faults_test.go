@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
+	"github.com/clutchlabsapp/mission-flow/server/internal/autohttps"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/email"
@@ -297,6 +298,11 @@ func (a *App) onDatabase(d *db.DB, log io.Writer) *App {
 	}
 	if a.SignIns != nil {
 		copied.SignIns = &email.SignIns{Store: copied.emailStore(), Endpoint: a.SignIns.Endpoint}
+	}
+	if a.HTTPS != nil {
+		// On ports of its own, as each copy may turn it on.
+		copied.HTTPS = autohttps.New(http.NotFoundHandler(), "127.0.0.1", a.HTTPS.Folder, copied.Log)
+		copied.HTTPS.SecurePort, copied.HTTPS.RedirectPort, copied.HTTPS.Directory = 0, 0, a.HTTPS.Directory
 	}
 	return copied
 }
