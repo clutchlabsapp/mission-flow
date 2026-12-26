@@ -14,6 +14,7 @@ roadmap for the year, each at its own address.
 | Object | `objects/tracker.json` | **Tracker**: which tasks a page shows, which details, and how |
 | Screen | **Plugins › Public trackers** | Shows what anyone could see, and makes the page. Administrators only |
 | Endpoint | `/api/plugins/publictracker/tasks` | Sends a published tracker's tasks to its page |
+| Tests | `tests/` | Use the plugin in a real MissionFlow, and open its pages as a visitor. See [its README](tests/README.md) |
 
 ## Setting it up
 
