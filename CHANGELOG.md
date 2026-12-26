@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Fixed: on a phone, a help bubble (the **?** beside a heading or box) stayed
+  open after you tapped elsewhere. It now closes on a tap anywhere outside it,
+  or on Escape.
 - A view's CSV export starts with each record's ID. Import the file back with
   that column mapped to **Record ID**, and each row updates the record it names.
   A row with a blank ID adds a new record. An ID that names no record of that
