@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "publictracker",
+  "name": "Public Tracker",
+  "version": "1.0.0",
+  "description": "Web pages that show your community the work under way, as a board or a roadmap. Each page is one file you put on your own website, and it shows your tasks as they are now.",
+  "author": "Clutch Labs",
+  "homepage": "https://github.com/clutchlabsapp/mf-plugins-public-tracker",
+  "permissions": ["records.read:task", "records.read:initiative", "records.read:group", "files.write"],
+  "setup": { "objects": ["objects/tracker.json"] },
+  "logic": { "entry": "logic/index.ts", "beforeSave": ["publictracker__tracker"] },
+  "screens": [{ "id": "pages", "title": "Public trackers", "audience": "admins" }],
+  "endpoints": [{ "id": "tasks", "title": "Tasks for the tracker pages", "access": "public" }]
+}

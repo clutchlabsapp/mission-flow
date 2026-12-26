@@ -1,0 +1,47 @@
+{
+  "apiName": "publictracker__tracker",
+  "label": "Tracker",
+  "labelPlural": "Trackers",
+  "description": "A web page that shows some of your tasks to anyone who opens it",
+  "nameField": "title",
+  "fields": [
+    { "apiName": "title", "label": "Title", "type": "text", "required": true, "maxLength": 120,
+      "helpText": "The heading on the page, such as Spring Gala progress." },
+    { "apiName": "published", "label": "Published", "type": "checkbox", "defaultValue": false,
+      "helpText": "While this is selected, anyone with the page can see the tasks this tracker picks. Deselect it to stop sending them." },
+    { "apiName": "layout", "label": "Layout", "type": "picklist", "required": true, "defaultValue": "board",
+      "helpText": "A board has a column for each status. A roadmap lists tasks by the month they're due.",
+      "picklistValues": [
+        { "value": "board", "label": "Board", "active": true },
+        { "value": "roadmap", "label": "Roadmap", "active": true }
+      ] },
+    { "apiName": "introduction", "label": "Introduction", "type": "textarea", "maxLength": 2000,
+      "helpText": "Shown under the title. Say what this work is and who it's for." },
+    { "apiName": "initiative", "label": "Only this initiative", "type": "reference", "referenceTo": "initiative",
+      "relationshipName": "publicTrackers", "deleteConstraint": "restrict",
+      "helpText": "Leave blank for tasks on any initiative, or none." },
+    { "apiName": "group", "label": "Only this group", "type": "reference", "referenceTo": "group",
+      "relationshipName": "publicTrackers", "deleteConstraint": "restrict",
+      "helpText": "Leave blank for tasks on any group, or none." },
+    { "apiName": "priorities", "label": "Only these priorities", "type": "multipicklist",
+      "helpText": "Leave blank for tasks of any priority.",
+      "picklistValues": [
+        { "value": "low", "label": "Low", "active": true },
+        { "value": "normal", "label": "Normal", "active": true },
+        { "value": "high", "label": "High", "active": true }
+      ] },
+    { "apiName": "statuses", "label": "Statuses to show", "type": "textarea", "maxLength": 1000,
+      "defaultValue": "Open: Planned\nIn Progress: Under way\nWaiting: On hold\nDone: Done",
+      "helpText": "One on each line, in order: the task's status, a colon, then what the page calls it. Tasks with any other status are left out." },
+    { "apiName": "showDueDate", "label": "Show due dates", "type": "checkbox", "defaultValue": true },
+    { "apiName": "showPriority", "label": "Show priorities", "type": "checkbox", "defaultValue": false },
+    { "apiName": "showInitiative", "label": "Show initiatives", "type": "checkbox", "defaultValue": false },
+    { "apiName": "showGroup", "label": "Show groups", "type": "checkbox", "defaultValue": false },
+    { "apiName": "showOwner", "label": "Show who each task is assigned to", "type": "checkbox", "defaultValue": false,
+      "helpText": "Puts your staff's names on the page." },
+    { "apiName": "showNotes", "label": "Show notes", "type": "checkbox", "defaultValue": false,
+      "helpText": "Puts each task's notes on the page. Check them for private details first." },
+    { "apiName": "siteAddress", "label": "MissionFlow address", "type": "text", "maxLength": 200,
+      "helpText": "Where you sign in, such as https://missionflow.example.org. The page gets its tasks from here. Leave it blank to copy it from another tracker." }
+  ]
+}
