@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Setup › Groups: the first group you make no longer says "No other groups can
+  go inside this one", which read like a rule. It says there are no other
+  groups yet, and that you can put them inside once there are.
 - Long editors have their Save button at the bottom as well as the top, so you
   don't have to scroll back up to save: profiles, objects, layouts, views,
   dashboards, forms, home pages, sidebars, groups, branding, languages,

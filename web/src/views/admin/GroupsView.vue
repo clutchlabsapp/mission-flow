@@ -204,7 +204,8 @@ onMounted(load)
           :label="t('groups.helpForGroupsInside')"
         />
       </div>
-      <p v-if="insideable.length === 0" class="muted">{{ t('groups.noOtherGroupsCan') }}</p>
+      <p v-if="!groups.some((g) => g.id !== selected!.id)" class="muted">{{ t('groups.noOtherGroupsYet') }}</p>
+      <p v-else-if="insideable.length === 0" class="muted">{{ t('groups.noOtherGroupsCan') }}</p>
       <div v-else class="pick-list">
         <label v-for="group in insideable" :key="group.id" class="pick">
           <input

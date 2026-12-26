@@ -1454,6 +1454,7 @@ export const words: Words = {
   'groups.helpForUserGroups': '用户组的帮助',
   'groups.noGroupsYet': '还没有群组。',
   'groups.noOtherGroupsCan': '没有其他群组可以放入此群组。',
+  'groups.noOtherGroupsYet': '还没有其他群组。有了之后，你可以把它们放进这个群组。',
   'groups.people': '人员（{count}）',
   'groups.saveGroup': '保存群组',
   'groups.unknownGroup': '未知群组',

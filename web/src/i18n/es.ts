@@ -1465,6 +1465,7 @@ export const words: Words = {
   'groups.helpForUserGroups': 'Ayuda para los grupos de usuarios',
   'groups.noGroupsYet': 'Aún no hay grupos.',
   'groups.noOtherGroupsCan': 'Ningún otro grupo puede ir dentro de este.',
+  'groups.noOtherGroupsYet': 'Todavía no hay otros grupos. Cuando los haya, podrás ponerlos dentro de este.',
   'groups.people': 'Personas ({count})',
   'groups.saveGroup': 'Guardar grupo',
   'groups.unknownGroup': 'Grupo desconocido',
