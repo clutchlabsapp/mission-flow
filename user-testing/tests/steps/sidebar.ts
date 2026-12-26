@@ -26,7 +26,7 @@ async function save(page: Page) {
 
 /** What the signed-in person's menu links to, in order. */
 const menu = async (page: Page) =>
-  (await page.locator('nav.sidebar > a:not(.brand)').allTextContents()).map((t) => t.replace('↗', '').trim())
+  (await page.locator('nav.sidebar > a:not(.brand):not(.account-menu-link)').allTextContents()).map((t) => t.replace('↗', '').trim())
 
 /** The menu has these links and no others, in this order. */
 async function menuIs(page: Page, links: string[]) {
