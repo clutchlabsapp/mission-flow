@@ -106,6 +106,7 @@ const MEANS_ANOTHER: [string[], string][] = [
   [['common.toRecipient', 'recordHistory.to'], "an email's recipient, the new value"],
   [['common.new', 'formBuilder.new', 'plugins.new'], 'to make one, an entry nobody has read, an object being added'],
   [['common.done', 'formBuilder.done'], 'a button that closes, an entry dealt with'],
+  [['email.change2', 'pluginAccess.write'], 'a button that changes an account, leave to change records'],
   [['common.created', 'recordHistory.created'], 'when, that it was'],
   [['recycleBin.deleted', 'recordHistory.deleted'], 'when, that it was'],
   [['email.sent', 'formEntries.sent'], 'that it was, when'],

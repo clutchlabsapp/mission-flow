@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -148,12 +149,13 @@ func (a *App) pluginAccess(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
-	p, err := a.pluginInstaller().Find(r.Context(), r.PathValue("id"))
+	pluginID := r.PathValue("id")
+	p, err := a.pluginInstaller().Find(r.Context(), pluginID)
 	if err != nil {
 		return nil, err
 	}
 	if p == nil || !p.IsActive {
-		return nil, api.Fail(http.StatusNotFound, "No plugin '"+r.PathValue("id")+"' is installed")
+		return nil, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
 	}
 	return a.pluginInstaller().Access(r.Context(), p.Manifest)
 }

@@ -35,6 +35,17 @@ export const DELETE_PERMISSION = 'records.delete'
 
 export interface DeletableObject { apiName: string; label: string; selected: boolean }
 
+/** What a plugin may do in an object that isn't its own. asked is what its
+ *  manifest asks for, which it has whatever is set here. */
+export interface ObjectAccess {
+  apiName: string
+  label: string
+  read: boolean
+  write: boolean
+  delete: boolean
+  asked: { read: boolean; write: boolean }
+}
+
 export interface PlannedObject { apiName: string; label: string; fieldCount: number; restored: boolean }
 
 export interface Preview {
