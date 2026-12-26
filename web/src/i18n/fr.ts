@@ -2321,6 +2321,7 @@ export const words: Words = {
   'users.saysIt': 'Se prononce : {namePronunciation}',
   'users.theBundleOfPermissions': 'L’ensemble d’autorisations de cette personne. **Admin** en fait un administrateur : aucune autorisation ne la limite et elle voit toute la configuration, à réserver donc à peu de gens. Un profil peut aussi n’ouvrir que des parties de la configuration, avec des types d’autorisation d’administration. Les nouveaux objets ne sont pas ajoutés d’office aux profils existants : accordez l’accès après création. [Autorisations](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)',
   'users.turnOffTwoStep': 'Désactiver la connexion en deux étapes de {email} ? Cette personne sera déconnectée.',
+  'users.turnOffUser': 'Désactiver {name} ? Cette personne ne pourra plus se connecter tant qu’elle n’est pas réactivée.',
   'users.twoStep': 'Deux étapes',
   'users.untickingSignsThePerson': 'Décocher déconnecte immédiatement la personne et bloque ses connexions futures, tout en gardant ses enregistrements. Utilisez ceci au lieu de supprimer les personnes qui partent.',
   'users.whetherThePersonTypes': 'Indique si la personne saisit un code d’une application d’authentification après son mot de passe. **Réinitialiser** la désactive, en cas de téléphone perdu ; si son profil l’exige, elle la configure à nouveau à sa prochaine connexion.',

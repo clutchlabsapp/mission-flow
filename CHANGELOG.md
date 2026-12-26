@@ -14,6 +14,8 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Setup › Users asks before turning someone off, since they can't sign in
+  until they're turned back on. Cancel leaves them active.
 - Fixed: Copy buttons did nothing on an install opened over plain `http://`,
   such as the redirect address in Setup › Email for Office 365. Browsers allow
   the clipboard only on `https://`, so the app now copies the older way there.

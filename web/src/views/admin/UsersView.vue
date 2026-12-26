@@ -83,6 +83,16 @@ async function resetMfa(user: UserPublic) {
   }
 }
 
+/** Turning someone off stops them signing in, so it asks first. Cancelled,
+ *  the box is ticked again. Turning someone back on needs no question. */
+async function setActive(user: UserPublic, box: HTMLInputElement) {
+  if (!box.checked && !confirm(t('users.turnOffUser', { name: user.name || user.email }))) {
+    box.checked = true
+    return
+  }
+  await update(user, { isActive: box.checked })
+}
+
 async function resetPassword(user: UserPublic) {
   const password = prompt(t('users.newPasswordForMin', { email: user.email }))
   if (password) await update(user, { password })
@@ -192,7 +202,7 @@ onMounted(() => {
               </select>
             </td>
             <td>
-              <input class="form-check-input" type="checkbox" :disabled="locked(user) || !can('users')" :aria-label="t('common.isActive', { name: user.name })" :checked="user.isActive" @change="update(user, { isActive: ($event.target as HTMLInputElement).checked })" />
+              <input class="form-check-input" type="checkbox" :disabled="locked(user) || !can('users')" :aria-label="t('common.isActive', { name: user.name })" :checked="user.isActive" @change="setActive(user, $event.target as HTMLInputElement)" />
             </td>
             <td>
               <span

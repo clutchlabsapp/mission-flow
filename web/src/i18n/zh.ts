@@ -2290,6 +2290,7 @@ export const words: Words = {
   'users.saysIt': '读作：{namePronunciation}',
   'users.theBundleOfPermissions': '此人拥有的一组权限。**Admin** 使其成为管理员：不受任何权限限制，并可查看所有设置，因此应尽量少用。配置文件也可以通过管理权限类型仅开放部分设置。新对象不会自动添加到现有配置文件，请在创建后授予访问权限。[权限](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)',
   'users.turnOffTwoStep': '要关闭 {email} 的两步登录吗？此人将被退出登录。',
+  'users.turnOffUser': '要停用 {name} 吗？重新启用前，此人无法登录。',
   'users.twoStep': '两步登录',
   'users.untickingSignsThePerson': '取消勾选会立即使此人退出登录并阻止其日后登录，同时保留其拥有的记录。人员离开时请使用此项，而不是删除。',
   'users.whetherThePersonTypes': '此人在输入密码后是否需要输入身份验证器应用中的代码。**重置**会将其关闭，用于手机丢失的情况；若其配置文件要求启用，则下次登录时需重新设置。',

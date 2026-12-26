@@ -1831,6 +1831,7 @@ export const english: Words = {
   'users.saysIt': 'Says it: {namePronunciation}',
   'users.theBundleOfPermissions': 'The bundle of permissions this person carries. **Admin** makes them an administrator: they skip every permission and see all of Setup, so keep it rare. A profile can also open just parts of Setup, with admin permission types. New objects are not added to existing profiles automatically — grant access after creating one. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)',
   'users.turnOffTwoStep': 'Turn off two-step sign-in for {email}? They will be signed out.',
+  'users.turnOffUser': 'Turn off {name}? They can’t sign in until they’re turned back on.',
   'users.twoStep': 'Two-step',
   'users.untickingSignsThePerson': 'Deselecting signs the person out immediately and blocks future sign-ins, while keeping the records they own. Use it instead of deleting people who leave.',
   'users.whetherThePersonTypes': 'Whether the person types a code from an authenticator app after their password. **Reset** turns it off, for a lost phone; if their profile requires it, they set it up again when they next sign in.',

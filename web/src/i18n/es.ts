@@ -2321,6 +2321,7 @@ export const words: Words = {
   'users.saysIt': 'Se pronuncia: {namePronunciation}',
   'users.theBundleOfPermissions': 'El conjunto de permisos de esta persona. **Admin** la convierte en administrador: se salta todos los permisos y ve toda la Configuración, así que úsalo poco. Un perfil también puede abrir solo partes de Configuración, con tipos de permiso de administración. Los objetos nuevos no se añaden solos a los perfiles existentes: concede el acceso después de crear uno. [Permisos](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)',
   'users.turnOffTwoStep': '¿Desactivar el inicio de sesión en dos pasos de {email}? Se cerrará su sesión.',
+  'users.turnOffUser': '¿Desactivar a {name}? No podrá iniciar sesión hasta que se vuelva a activar.',
   'users.twoStep': 'Dos pasos',
   'users.untickingSignsThePerson': 'Al desmarcarla se cierra de inmediato la sesión de la persona y se impiden futuros inicios, conservando los registros que posee. Úsalo en lugar de eliminar a quienes se van.',
   'users.whetherThePersonTypes': 'Si la persona escribe un código de una aplicación de autenticación después de su contraseña. **Restablecer** lo desactiva, por si pierde el teléfono; si su perfil lo exige, lo configura de nuevo la próxima vez que inicie sesión.',
