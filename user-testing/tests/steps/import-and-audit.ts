@@ -1,7 +1,9 @@
 // Bringing in a spreadsheet, and the audit log's line for it.
+import type { Page } from '@playwright/test'
 import type { DataTable } from 'playwright-bdd'
 import { Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
+import type { Notes } from '../../lib/notes.ts'
 import { idHere } from '../../lib/records.ts'
 import { ADMIN } from '../../lib/server.ts'
 import { landed, open, settled } from '../../lib/ui/basics.ts'
@@ -33,7 +35,11 @@ Then('the import stopped only at line {int}, on {string}', async ({ page, notes 
   await expect(problem).toContainText(notes.text(words))
 })
 
-When('I note the ids of {someone}, {someone} and {someone} from the People list', async ({ page, notes }, ...names: string[]) => {
+When('I note the ids of {someone}, {someone} and {someone} from the People list', ({ page, notes }, ...names: string[]) => noteIds(page, notes, names))
+When('I note the ids of {someone} and {someone} from the People list', ({ page, notes }, ...names: string[]) => noteIds(page, notes, names))
+
+/** Opens each person from the People list and remembers their record's id. */
+async function noteIds(page: Page, notes: Notes, names: string[]) {
   for (const { full, last } of names.map((name) => notes.person(name))) {
     await open(page, '/o/person')
     await page.getByRole('main').getByPlaceholder('Search…').fill(last)
@@ -43,7 +49,7 @@ When('I note the ids of {someone}, {someone} and {someone} from the People list'
     await page.waitForURL(/\/o\/person\/[0-9A-Fa-f-]{36}$/)
     notes.remember('Person', full, idHere(page))
   }
-})
+}
 
 Then('the audit log has {int} line(s) with {string}, by the admin', async ({ page, notes }, count: number, words: string) => {
   await landed(page, () => expect(page.locator('tbody tr').first()).toBeVisible())
