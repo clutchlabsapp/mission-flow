@@ -10,6 +10,7 @@ import AccessRulesEditor from '../../components/AccessRulesEditor.vue'
 import { labelFromApiName } from '../../labels'
 import { useUnsavedGuard } from '../../unsaved'
 import { lookupsPicked } from '../../lookups'
+import { moved } from '../../nav'
 import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type ValidationRule } from '../../types'
 import T from '../../components/T.vue'
 import { typeLabel } from '../../fieldTypes'
@@ -306,6 +307,12 @@ function addPicklistValue() {
   field.picklistValues = [...(field.picklistValues ?? []), { value: '', label: '', active: true }]
 }
 
+/** Moves a choice earlier or later in the list people pick from. */
+function movePicklistValue(index: number, by: number) {
+  const field = editingField.value!
+  field.picklistValues = moved(field.picklistValues ?? [], index, index + by)
+}
+
 function newRule() {
   ruleIndex.value = -1
   ruleCheck.value = null
@@ -432,7 +439,10 @@ watch(() => route.params.object, load, { immediate: true })
       </div>
     </div></div>
 
-    <div class="card"><div class="card-body">
+    <!-- On a wide screen the field being edited sits beside the list, so the
+         list stays in view while the field changes. -->
+    <div class="field-split" :class="{ open: editingField || renaming }">
+    <div class="field-split-list card"><div class="card-body">
       <div class="section-title">{{ t('common.fields') }}</div>
       <div class="table-wrap">
         <table class="table table-hover align-middle">
@@ -440,7 +450,7 @@ watch(() => route.params.object, load, { immediate: true })
             <tr><th>{{ t('common.label') }}</th><th>{{ t('common.apiName') }}</th><th>{{ t('common.type') }}</th><th>{{ t('common.required') }}</th><th>{{ t('objectBuilder.indexed') }}</th><th>{{ t('common.actions') }}</th></tr>
           </thead>
           <tbody>
-            <tr v-for="(field, index) in schema.fields" :key="field.apiName">
+            <tr v-for="(field, index) in schema.fields" :key="field.apiName" :class="{ 'table-active': editingField && editingIndex === index }" :aria-current="editingField && editingIndex === index ? 'true' : undefined">
               <td>
                 {{ field.label }}
                 <span v-if="field.encrypted" class="badge rounded-pill bg-body-secondary text-body-secondary" :title="t('objectBuilder.encryptedCannotBeSearched')">{{ t('objectBuilder.encrypted') }}</span>
@@ -472,6 +482,7 @@ watch(() => route.params.object, load, { immediate: true })
       <div class="btn-row" style="margin-top: 12px"><button class="btn btn-outline-secondary" @click="newField">{{ t('objectBuilder.addField') }}</button></div>
     </div></div>
 
+    <div v-if="editingField || renaming" class="field-split-editor">
     <form v-if="renaming" class="card" @submit.prevent="rename"><div class="card-body">
       <div class="section-title">{{ t('objectBuilder.renameField', { label: renaming.field.label }) }}</div>
       <p v-if="dirty" class="alert alert-warning">{{ t('objectBuilder.saveOrDiscardFirst') }}</p>
@@ -701,6 +712,9 @@ watch(() => route.params.object, load, { immediate: true })
           <input class="form-control" v-model="option.value" :placeholder="t('objectBuilder.value')" style="max-width: 180px" />
           <input class="form-control" v-model="option.label" :placeholder="t('common.label')" style="max-width: 220px" />
           <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> {{ t('objectBuilder.active') }}</label>
+          <!-- The order here is the order people choose from. -->
+          <button class="btn btn-outline-secondary" type="button" :disabled="index === 0" :title="t('common.moveUp')" :aria-label="t('objectBuilder.moveValueUp', { name: option.label || option.value })" @click="movePicklistValue(index, -1)">↑</button>
+          <button class="btn btn-outline-secondary" type="button" :disabled="index === (editingField.picklistValues?.length ?? 0) - 1" :title="t('common.moveDown')" :aria-label="t('objectBuilder.moveValueDown', { name: option.label || option.value })" @click="movePicklistValue(index, 1)">↓</button>
           <button class="btn btn-outline-secondary" @click="editingField.picklistValues!.splice(index, 1)">{{ t('common.remove') }}</button>
         </div>
         <button class="btn btn-outline-secondary" @click="addPicklistValue">{{ t('objectBuilder.addValue') }}</button>
@@ -714,6 +728,8 @@ watch(() => route.params.object, load, { immediate: true })
         <span class="muted">{{ t('common.applyingEditsTheDraft') }}</span>
       </div>
     </div></div>
+    </div>
+    </div>
 
     <div id="validation-rules" class="card"><div class="card-body">
       <div class="section-title">{{ t('objectBuilder.validationRules') }}</div>

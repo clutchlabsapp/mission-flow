@@ -14,6 +14,11 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Setup › Objects: the field you're editing opens beside the list of fields on a
+  wide screen, so the list stays in view. The row being edited is marked.
+- You can set the order of a picklist's choices with ↑ ↓ in the field editor.
+  People choose from them in that order.
+- The layout builder can move a whole section up or down the page with ↑ ↓.
 - A new record's page starts with the cursor in its first box, so you can type
   straight away. For administrators, Owner now comes after the record's own
   fields instead of before them.

@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { useSetupObjects } from '../../setupObjects'
 import FieldPicker, { type FieldOption } from '../../components/FieldPicker.vue'
 import HelpTip from '../../components/HelpTip.vue'
+import { moved } from '../../nav'
 import { useUnsavedGuard } from '../../unsaved'
 import type { LayoutDef, ObjectSchema, RelatedList } from '../../types'
 import T from '../../components/T.vue'
@@ -102,6 +103,11 @@ function move(sectionIndex: number, fieldIndex: number, delta: number) {
   fields.splice(target, 0, item)
 }
 
+/** Moves a whole section, fields and all, up or down the page. */
+function moveSection(sectionIndex: number, by: number) {
+  layout.value!.sections = moved(layout.value!.sections, sectionIndex, sectionIndex + by)
+}
+
 function addRelatedList() {
   layout.value!.relatedLists.push({ label: '', childObject: '', viaField: '', columns: [], rowLimit: 10 })
 }
@@ -138,6 +144,8 @@ watch(() => route.params.object, load, { immediate: true })
           <option :value="3">{{ t('layoutBuilder.3Columns') }}</option>
         </select>
         <div class="spacer"></div>
+        <button class="btn btn-outline-secondary" type="button" :disabled="sectionIndex === 0" :title="t('common.moveUp')" :aria-label="t('layoutBuilder.moveSectionUp', { label: section.label })" @click="moveSection(sectionIndex, -1)">↑</button>
+        <button class="btn btn-outline-secondary" type="button" :disabled="sectionIndex === layout.sections.length - 1" :title="t('common.moveDown')" :aria-label="t('layoutBuilder.moveSectionDown', { label: section.label })" @click="moveSection(sectionIndex, 1)">↓</button>
         <button class="btn btn-outline-danger" @click="layout.sections.splice(sectionIndex, 1)">{{ t('common.removeSection') }}</button>
       </div>
       <div class="table-wrap">
