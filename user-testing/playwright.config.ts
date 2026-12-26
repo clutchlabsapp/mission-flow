@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 import { defineBddProject } from 'playwright-bdd'
 import type { ModelMeta } from './lib/fixtures.ts'
 import { SIZE } from './lib/generate.ts'
+import { REUSE, staleBecause } from './lib/reuse.ts'
 
 /** The models, built in this order. Each has a setup feature, which an
  *  admin runs through the screens on an empty database and saves as a
@@ -16,6 +17,19 @@ const features = (name: string, model: string, tags: string) =>
   defineBddProject({ name, features: `tests/${model}/*.feature`, steps: ['tests/steps/*.ts', 'lib/fixtures.ts'], tags })
 
 const PROCESSES = 'not @setup and not @generator'
+
+/** The projects that need a model's setup first. With REUSE_SETUP=1 and a
+ *  current snapshot there is nothing to wait for (see lib/reuse.ts). */
+const needsSetup = (model: string): string[] => {
+  if (!REUSE) return [`${model}:setup`]
+  const why = staleBecause(model)
+  if (why) {
+    if (!process.env.TEST_WORKER_INDEX) console.log(`${model}: running its setup, because ${why}`)
+    return [`${model}:setup`]
+  }
+  return []
+}
+const SETUP_FIRST = Object.fromEntries(MODELS.map((model) => [model, needsSetup(model)]))
 
 export default defineConfig({
   globalSetup: './lib/global-setup.ts',
@@ -40,13 +54,13 @@ export default defineConfig({
     },
     {
       ...features(model, model, PROCESSES),
-      dependencies: [`${model}:setup`],
+      dependencies: SETUP_FIRST[model],
       metadata: { model } satisfies ModelMeta,
       use: desktop,
     },
     {
       ...features(`${model}:phone`, model, PROCESSES),
-      dependencies: [`${model}:setup`],
+      dependencies: SETUP_FIRST[model],
       metadata: { model } satisfies ModelMeta,
       use: { ...devices['Pixel 7'] },
     },
@@ -54,13 +68,13 @@ export default defineConfig({
     // left out set up languages themselves, or a new install, which is in English.
     {
       ...features(`${model}:language`, model, `${PROCESSES} and not @english-only`),
-      dependencies: [`${model}:setup`],
+      dependencies: SETUP_FIRST[model],
       metadata: { model, second: true } satisfies ModelMeta,
       use: desktop,
     },
     {
       ...features(`${model}:generate`, model, '@generator'),
-      dependencies: [`${model}:setup`],
+      dependencies: SETUP_FIRST[model],
       metadata: { model } satisfies ModelMeta,
       timeout: SIZE === 'full' ? 6 * 60 * MINUTE : 25 * MINUTE,
       use: desktop,

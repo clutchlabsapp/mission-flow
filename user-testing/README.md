@@ -43,6 +43,30 @@ RUN_SIZE=full npm test    # a year of data instead of a month
 A11Y=survey npm test      # collect accessibility findings instead of failing
 ```
 
+### Running only some tests
+
+The whole suite takes about 40 minutes. To run only the features you're
+working on, name them:
+
+```sh
+npm run only -- import-households                  # one feature, on desktop
+npm run only -- food-bank/recycle-bin first-visit  # a model and a file name, or two features
+npm run only -- food-bank                          # all of one model's processes
+npm run only -- rebrand --grep "logo"              # only scenarios whose name has "logo"
+npm run only -- rebrand --phone --language         # also on a phone, and in the second language
+npm run only -- rebrand --fresh                    # build the model's setup again first
+npm run only -- rebrand -- --headed --workers 1    # anything after -- goes to Playwright
+npm run only -- --list                             # every feature there is
+```
+
+Most of a short run's time used to go on setup, which builds the model through
+the screens. `npm run only` reuses the snapshot the last setup saved instead,
+as long as the app, the model's setup feature, its files in `models/`, and the
+steps and helpers in `tests/steps/` and `lib/` are all older than the snapshot.
+If any is newer, or there is no snapshot yet, the setup runs first and says
+why. `REUSE_SETUP=1 npx playwright test …` does the same for a run you write
+out yourself. `npm run test:scripts` tests the runner itself.
+
 Every run prints its `SEED`. The same seed makes the same people, choices
 and mistakes, so a failure can be repeated exactly. A failed test keeps a
 Playwright trace in `test-results/`; open it with

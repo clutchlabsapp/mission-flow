@@ -6,6 +6,8 @@
   "scripts": {
     "build:app": "cd ../web && npm ci && cd .. && make build && cd server && go build -o ../bin/user-testing ./cmd/usertesting",
     "test": "bddgen && playwright test",
+    "only": "node scripts/only.mjs",
+    "test:scripts": "node --experimental-strip-types --no-warnings --test scripts/*.test.mjs",
     "test:small": "RUN_SIZE=small npm test --",
     "test:full": "RUN_SIZE=full npm test --",
     "diagrams": "node scripts/diagrams.cjs tests test-diagrams.md",
