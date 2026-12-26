@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api, type ApiError, refusal } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { t } from '../../i18n'
+import { recordIdColumn } from '../../importColumns'
 
 interface ObjectRow { apiName: string; label: string; labelPlural: string }
 interface FieldRow { apiName: string; label: string; type: string; required?: boolean; encrypted?: boolean }
@@ -87,6 +88,10 @@ async function read() {
     for (const [index, apiName] of Object.entries(preview.value?.suggested ?? {})) {
       mapping.value[Number(index)] = apiName
     }
+    // The server knows "ID" and "Record ID". An export made in another
+    // language heads the column in that language's words, so those count too.
+    const index = recordIdColumn(preview.value?.columns ?? [], t('common.recordId'))
+    if (index >= 0 && !Object.values(mapping.value).includes('id')) mapping.value[index] = 'id'
   } catch (e) {
     error.value = (e as Error).message
     preview.value = null

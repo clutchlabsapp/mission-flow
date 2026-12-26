@@ -10,6 +10,7 @@ import type { Notes } from '../../lib/notes.ts'
 import { saveObject } from '../../lib/admin/objects.ts'
 import { box, card, escapeRegex, landed, open, settled } from '../../lib/ui/basics.ts'
 import { openView } from '../../lib/ui/views.ts'
+import { says } from '../../lib/language.ts'
 
 /** Reads a CSV as the app writes it: every cell quoted, rows on \r\n. */
 export function readCsv(text: string): string[][] {
@@ -157,7 +158,7 @@ async function saveLayout(page: Page) {
 const sectionTitles = (page: Page) => page.getByRole('textbox', { name: 'Section title' })
 /** A section's card in the layout builder, by the title typed in it. */
 const sectionCard = (page: Page, title: string) => page.locator('.card').filter({
-  has: page.getByRole('button', { name: new RegExp(`^Move the ${escapeRegex(title)} section (up|down)$`) }),
+  has: page.getByRole('button', { name: `Move the ${title} section up` }).or(page.getByRole('button', { name: `Move the ${title} section down` })),
 })
 const fieldRow = (scope: Locator, field: string) => scope.locator('tr').filter({ hasText: new RegExp(`^\\s*${escapeRegex(field)} \\(`) })
 const addToSection = (scope: Locator, field: string) => scope.getByRole('combobox', { name: 'Field to add' }).selectOption({ label: field })
@@ -207,7 +208,7 @@ When('I export the {string} view', async ({ page, notes }, name: string) => {
 Then('the export starts with the column {string}', ({ notes }, column: string) => {
   const file = exported.get(notes)
   expect(file, 'a view was exported').toBeTruthy()
-  expect(file!.rows[0][0]).toBe(column)
+  expect(says(file!.rows[0][0], column), `the first column is ${file!.rows[0][0]}`).toBe(true)
   // Each row's first cell is its record's ID.
   for (const row of file!.rows.slice(1)) expect(row[0]).toMatch(/^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/i)
 })
@@ -232,7 +233,12 @@ When('I import the changed rows as {string}, with {string} mapped to the record\
   await expect(page.getByText(`${file.rows.length - 1} rows to import`)).toBeVisible()
   await expect(page.getByText(`${file.rows[0].length} of ${file.rows[0].length} columns mapped`)).toBeVisible()
   // The app maps the ID heading for you, and says what it does.
-  await expect(page.getByRole('combobox', { name: `Field for the column ${column}` })).toHaveValue('id')
-  await expect(page.locator('.alert-primary', { hasText: 'Rows with a record ID update that record' })).toBeVisible()
+  // The heading is in the words of the app's language when it was exported.
+  const heading = file.rows[0].find((one) => says(one, column))
+  expect(heading, `the file has a ${column} column`).toBeTruthy()
+  await expect(page.getByRole('combobox', { name: `Field for the column ${heading}` })).toHaveValue('id')
+  await expect(page.locator('.alert-primary', {
+    hasText: 'Rows with a record ID update that record. Rows with a blank ID add new records, or update the record they match below.',
+  })).toBeVisible()
   await page.getByRole('button', { name: 'Import', exact: true }).click()
 })
