@@ -56,6 +56,11 @@ changed, so read the notes before you upgrade.
 - Fixed: following a link from far down a page opened the next page partway
   down, out of sight of its title. A new page now opens at its top. Back and
   forward still return to where you were.
+- Plugins can ask what links to a record's object, with `schema.linksTo`, and
+  read an object's fields and their labels, with `schema.get`. Both include
+  custom objects and fields, and say which ones the plugin may read or change.
+  A plugin that merges duplicates can then move every link, or refuse when it
+  can't.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.
