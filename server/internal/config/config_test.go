@@ -34,3 +34,13 @@ func TestTrustedProxyIsYesOrACount(t *testing.T) {
 		}
 	}
 }
+
+func TestAnHTTPSDomainTrustsNoProxy(t *testing.T) {
+	c := FromEnvironment(env(map[string]string{"HTTPS_DOMAIN": " CRM.Example.org. ", "TRUSTED_PROXY": "true"}))
+	if c.HTTPSDomain != "crm.example.org" || c.TrustedProxies != 0 || c.CertificatesDir != "certificates" {
+		t.Errorf("%+v", c)
+	}
+	if c := FromEnvironment(env(map[string]string{"CERTIFICATES_DIR": "/data/certificates"})); c.HTTPSDomain != "" || c.CertificatesDir != "/data/certificates" {
+		t.Errorf("%+v", c)
+	}
+}

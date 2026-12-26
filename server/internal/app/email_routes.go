@@ -73,7 +73,7 @@ func (a *App) emailRedirectURL(r *http.Request) string {
 // https://crm.example.org.
 func (a *App) siteOrigin(r *http.Request) string {
 	scheme := "http"
-	if r.TLS != nil || a.BrowserIsOnHTTPS(r) {
+	if a.BrowserIsOnHTTPS(r) {
 		scheme = "https"
 	}
 	host := r.Host

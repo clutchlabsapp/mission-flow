@@ -107,22 +107,32 @@ func run(args []string, log *slog.Logger) error {
 	}
 	defer prepared.DB.Close()
 	prepared.Config.Production = options.IsProduction()
+	secure, err := newHTTPS(prepared.Config)
+	if err != nil {
+		return err
+	}
 	admin := seed.AdminFromEnvironment(os.Getenv)
 	handler, site, err := Boot(ctx, prepared, &admin, log)
 	if err != nil {
 		return err
 	}
-	server := &http.Server{
-		Addr:              net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port)),
-		Handler:           site,
-		ReadHeaderTimeout: 10 * time.Second,
+	endpoints, err := open(options, secure, site)
+	if err != nil {
+		return err
 	}
 	Background(ctx, prepared, handler)
-	failed := make(chan error, 1)
-	go func() {
-		log.Info("serving", "address", "http://"+server.Addr, "env", options.Env, "version", version.String())
-		failed <- server.ListenAndServe()
-	}()
+	address := "http://" + net.JoinHostPort(options.Hostname, strconv.Itoa(options.Port))
+	if secure != nil {
+		address = "https://" + secure.domain
+	}
+	log.Info("serving", "address", address, "env", options.Env, "version", version.String())
+	failed := make(chan error, len(endpoints))
+	for _, e := range endpoints {
+		go func() { failed <- e.serve() }()
+	}
+	if secure != nil {
+		go secure.fetch(log)
+	}
 	select {
 	case err := <-failed:
 		return err
@@ -131,7 +141,11 @@ func run(args []string, log *slog.Logger) error {
 	log.Info("shutting down")
 	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return server.Shutdown(shutdown)
+	var stopped error
+	for _, e := range endpoints {
+		stopped = errors.Join(stopped, e.server.Shutdown(shutdown))
+	}
+	return stopped
 }
 
 // emailWorker is the outbox's sender: the providers' SMTP servers, or only

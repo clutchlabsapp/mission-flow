@@ -37,11 +37,15 @@ func (a *App) ClientIP(r *http.Request) string {
 }
 
 // BrowserIsOnHTTPS decides whether the session cookie may be marked Secure.
-// TLS ends at a proxy in front, so the answer comes from X-Forwarded-Proto,
-// when a proxy is trusted to set it. SESSION_COOKIE_SECURE overrides; with
-// neither, production says yes. Wrong either way fails quietly: too eager and
-// sign-in breaks on plain HTTP, too lax and the cookie travels unencrypted.
+// With HTTPS_DOMAIN the connection itself is HTTPS. Otherwise TLS ends at a
+// proxy in front, so the answer comes from X-Forwarded-Proto, when a proxy is
+// trusted to set it. SESSION_COOKIE_SECURE overrides that; with neither,
+// production says yes. Wrong either way fails quietly: too eager and sign-in
+// breaks on plain HTTP, too lax and the cookie travels unencrypted.
 func (a *App) BrowserIsOnHTTPS(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
 	if a.Config.SessionCookieSecure != nil {
 		return *a.Config.SessionCookieSecure
 	}

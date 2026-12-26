@@ -45,6 +45,10 @@ func TestForwardedHeadersNeedATrustedProxy(t *testing.T) {
 	if overridden.BrowserIsOnHTTPS(r) {
 		t.Error("SESSION_COOKIE_SECURE did not win")
 	}
+	encrypted := httptest.NewRequest("GET", "https://crm.example.org/", nil)
+	if !(&App{Config: config.Config{SessionCookieSecure: &no}}).BrowserIsOnHTTPS(encrypted) {
+		t.Error("a connection that is HTTPS was not taken as one")
+	}
 	if !(&App{Config: config.Config{Production: true}}).BrowserIsOnHTTPS(httptest.NewRequest("GET", "/", nil)) {
 		t.Error("production defaults to Secure")
 	}

@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -30,6 +31,11 @@ func ConfiguredPort(getenv func(string) string) int {
 	return 8080
 }
 
+// RedirectPort is where the server answers plain HTTP when HTTPS_DOMAIN is
+// set. The check asks there: over HTTPS it would need the domain's
+// certificate, which may not have arrived yet.
+const RedirectPort = 80
+
 // Options says where to look: `health --port 9000`, for a check pointed
 // somewhere unusual.
 type Options struct {
@@ -39,9 +45,12 @@ type Options struct {
 }
 
 // ParseOptions reads --host/-H and --port/-p, falling back to 127.0.0.1 and
-// the configured port.
+// the port the server answers plain HTTP on.
 func ParseOptions(args []string, getenv func(string) string) Options {
 	options := Options{Host: "127.0.0.1", Port: ConfiguredPort(getenv), Timeout: 3 * time.Second}
+	if strings.TrimSpace(getenv("HTTPS_DOMAIN")) != "" {
+		options.Port = RedirectPort
+	}
 	for i := 0; i < len(args); i++ {
 		if i+1 >= len(args) {
 			break
