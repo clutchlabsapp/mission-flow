@@ -45,9 +45,35 @@ type linkInfo struct {
 	Edit             bool                  `json:"edit"`
 }
 
-// schemaHosts add schema.get and schema.linksTo. Both answer only about an
-// object the caller may read.
+// accessInfo is what the caller may do with one object.
+type accessInfo struct {
+	Object string `json:"object"`
+	Label  string `json:"label"`
+	Create bool   `json:"create"`
+	Edit   bool   `json:"edit"`
+	Delete bool   `json:"delete"`
+}
+
+// schemaHosts add schema.access, schema.get and schema.linksTo. The last
+// two answer only about an object the caller may read.
 func (r *Runner) schemaHosts(h map[string]jsvm.Host, caller *auth.Context) {
+	h["schema.access"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
+		if err := args(raw); err != nil {
+			return nil, err
+		}
+		all, err := store.Schemas(ctx, r.DB)
+		if err != nil {
+			return nil, err
+		}
+		out := []accessInfo{}
+		for _, schema := range all {
+			if may := caller.Object(schema.APIName); may.Read {
+				out = append(out, accessInfo{Object: schema.APIName, Label: schema.Label,
+					Create: may.Create, Edit: may.Edit, Delete: may.Delete})
+			}
+		}
+		return out, nil
+	}
 	h["schema.get"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
 		var object string
 		if err := args(raw, &object); err != nil {

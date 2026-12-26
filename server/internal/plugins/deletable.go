@@ -40,7 +40,7 @@ func (m Manifest) AsksToDelete() bool { return slices.Contains(m.Permissions, De
 // Deletable is every object in use but the plugin's own, by label, with the
 // ones it may delete records in selected.
 func (i Installer) Deletable(ctx context.Context, m Manifest) ([]DeletableObject, error) {
-	selected, err := i.selections(ctx)
+	selected, err := i.selections(ctx, deletableKey)
 	if err != nil {
 		return nil, err
 	}
@@ -69,9 +69,6 @@ func (i Installer) SetDeletable(ctx context.Context, pluginID string, names []st
 		if p == nil || !p.IsActive {
 			return api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
 		}
-		if !p.Manifest.AsksToDelete() {
-			return api.BadRequest("%s doesn't ask to delete records", p.Name)
-		}
 		if err := i.saveDeletable(ctx, p.Manifest, names); err != nil {
 			return err
 		}
@@ -97,21 +94,31 @@ func (i Installer) saveDeletable(ctx context.Context, m Manifest, names []string
 			ids = append(ids, all[n].id)
 		}
 	}
-	if err := i.clearDeletable(ctx, m.ID); err != nil || len(ids) == 0 {
+	return i.saveSelection(ctx, m.ID, deletableKey, ids)
+}
+
+// saveSelection replaces the object ids kept under key.
+func (i Installer) saveSelection(ctx context.Context, pluginID, key string, ids []string) error {
+	if _, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, pluginID, key); err != nil || len(ids) == 0 {
 		return err
 	}
 	_, err := i.DB.Write.ExecContext(ctx, `INSERT INTO plugin_state (id, plugin_id, key, value, updated_at) VALUES ($1, $2, $3, $4, $5)`,
-		i.DB.ID(db.NewID()), m.ID, deletableKey, string(must.Get(json.Marshal(ids))), i.DB.Time(time.Now()))
+		i.DB.ID(db.NewID()), pluginID, key, string(must.Get(json.Marshal(ids))), i.DB.Time(time.Now()))
 	return err
 }
 
-func (i Installer) clearDeletable(ctx context.Context, pluginID string) error {
-	_, err := i.DB.Write.ExecContext(ctx, `DELETE FROM plugin_state WHERE plugin_id = $1 AND key = $2`, pluginID, deletableKey)
-	return err
+// clearAccess takes away every object an administrator gave the plugin.
+func (i Installer) clearAccess(ctx context.Context, pluginID string) error {
+	for _, key := range accessKeys {
+		if err := i.saveSelection(ctx, pluginID, key, nil); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-// selections are the ids of the objects selected for each plugin.
-func (i Installer) selections(ctx context.Context) (map[string][]string, error) {
+// selections are the ids of the objects selected under key for each plugin.
+func (i Installer) selections(ctx context.Context, key string) (map[string][]string, error) {
 	type selection struct {
 		plugin string
 		ids    []string
@@ -122,7 +129,7 @@ func (i Installer) selections(ctx context.Context) (map[string][]string, error) 
 			return s, err
 		}
 		return s, json.Unmarshal(raw, &s.ids)
-	}, `SELECT plugin_id, value FROM plugin_state WHERE key = $1`, deletableKey)
+	}, `SELECT plugin_id, value FROM plugin_state WHERE key = $1`, key)
 	selected := map[string][]string{}
 	for _, row := range rows {
 		selected[row.plugin] = row.ids
@@ -145,23 +152,4 @@ func (i Installer) objectsInUse(ctx context.Context) ([]DeletableObject, error) 
 		o.Label = schema.Label
 		return o, err
 	}, `SELECT id, api_name, schema FROM object_definitions WHERE is_active = $1`, true)
-}
-
-// withDeletable adds to loaded plugins the objects each may delete in.
-func (i Installer) withDeletable(ctx context.Context, all []*Loaded) error {
-	for _, l := range all {
-		if !l.Manifest.AsksToDelete() {
-			continue
-		}
-		list, err := i.Deletable(ctx, l.Manifest)
-		if err != nil {
-			return err
-		}
-		for _, o := range list {
-			if o.Selected {
-				l.Deletable = append(l.Deletable, o.APIName)
-			}
-		}
-	}
-	return nil
 }

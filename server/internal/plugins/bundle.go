@@ -32,6 +32,7 @@ export const records = Object.freeze({
   deletable: () => call("records.deletable"),
 });
 export const schema = Object.freeze({
+  access: () => call("schema.access"),
   get: (object) => call("schema.get", object),
   linksTo: (object) => call("schema.linksTo", object),
 });

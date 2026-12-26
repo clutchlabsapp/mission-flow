@@ -8,6 +8,8 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/plugins/jsvm"
 )
 
 // ask calls one of the schema functions as the plugin's own code, or as
@@ -123,5 +125,121 @@ func TestPluginCodeCallsTheSchemaFunctions(t *testing.T) {
 	got := f.act(t, f.admin, "team", "describe", "person")
 	if got["label"] != "Person" || got["links"] != "note.person" {
 		t.Errorf("from the kit: %v", got)
+	}
+}
+
+// give sets what the plugin may do in others' objects, as an administrator.
+func (f *deleteFixture) give(t *testing.T, access ...plugins.ObjectAccess) []plugins.ObjectAccess {
+	t.Helper()
+	list, err := f.installer.SetAccess(context.Background(), "grants", access)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.runner.Reset()
+	return list
+}
+
+// may is what schema.access says the plugin may do in object, or nil.
+func (f *deleteFixture) may(t *testing.T, object string) *accessInfo {
+	t.Helper()
+	raw, err := f.ask(t, nil, "schema.access", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all []accessInfo
+	if err := json.Unmarshal(raw, &all); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range all {
+		if a.Object == object {
+			return &a
+		}
+	}
+	return nil
+}
+
+func TestAnAdministratorGivesAccessTheManifestNeverAskedFor(t *testing.T) {
+	ctx := context.Background()
+	f := setupDelete(t)
+	pets := f.make(t, `{"apiName": "pet", "label": "Pet", "labelPlural": "Pets", "nameField": "name",
+		"fields": [{"apiName": "name", "label": "Name", "type": "text"}]}`)
+	rex := f.add(t, pets, meta.Data{"name": "Rex"})
+	hosts := func() map[string]jsvm.Host {
+		active, err := f.runner.Active(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f.runner.hosts(active[0], Caller(active[0]), readWrite, nil)
+	}
+	call := func(name string, a ...any) error {
+		raw, _ := json.Marshal(a)
+		_, err := hosts()[name](ctx, raw)
+		return err
+	}
+
+	if f.may(t, "pet") != nil || call("records.get", "pet", rex) == nil {
+		t.Fatal("it could read pets before anyone said so")
+	}
+	if got := f.may(t, "grants__grant"); got == nil || !got.Create || !got.Delete {
+		t.Errorf("its own object = %+v", got)
+	}
+
+	f.give(t, plugins.ObjectAccess{APIName: "pet", Read: true})
+	if got := f.may(t, "pet"); got == nil || got.Create || got.Edit || got.Delete {
+		t.Errorf("read only = %+v", got)
+	}
+	if err := call("records.get", "pet", rex); err != nil {
+		t.Errorf("reading: %v", err)
+	}
+	if call("records.update", "pet", rex, map[string]any{"name": "Max"}) == nil {
+		t.Error("it changed a pet it may only read")
+	}
+
+	f.give(t, plugins.ObjectAccess{APIName: "pet", Write: true})
+	if got := f.may(t, "pet"); got == nil || !got.Create || !got.Edit || got.Delete {
+		t.Errorf("write = %+v", got)
+	}
+	if err := call("records.update", "pet", rex, map[string]any{"name": "Max"}); err != nil {
+		t.Errorf("changing: %v", err)
+	}
+	if call("records.delete", "pet", rex) == nil {
+		t.Error("it deleted with write alone")
+	}
+
+	list := f.give(t, plugins.ObjectAccess{APIName: "pet", Delete: true})
+	for _, o := range list {
+		if o.APIName == "pet" && !(o.Read && o.Write && o.Delete) {
+			t.Errorf("delete doesn't include read and write: %+v", o)
+		}
+		if o.APIName == "secret" && !(o.Asked.Read && o.Asked.Write) {
+			t.Errorf("the manifest's own ask on secret = %+v", o.Asked)
+		}
+	}
+	if err := call("records.delete", "pet", rex); err != nil {
+		t.Errorf("deleting: %v", err)
+	}
+
+	// Leaving it out takes everything away, and so does removing the plugin.
+	f.give(t, plugins.ObjectAccess{APIName: "person", Read: true})
+	if f.may(t, "pet") != nil || f.may(t, "person") == nil {
+		t.Error("leaving pet out kept its access")
+	}
+	if _, _, err := f.installer.Remove(ctx, "grants", false); err != nil {
+		t.Fatal(err)
+	}
+	if left, err := f.installer.Access(ctx, plugins.Manifest{ID: "grants"}); err != nil {
+		t.Fatal(err)
+	} else {
+		for _, o := range left {
+			if o.Read || o.Write || o.Delete {
+				t.Errorf("after removing the plugin, %s = %+v", o.APIName, o)
+			}
+		}
+	}
+	if _, err := f.installer.SetAccess(ctx, "nothing", nil); err == nil {
+		t.Error("access was given to a plugin that isn't installed")
+	}
+	if _, err := f.installer.SetAccess(ctx, "grants", []plugins.ObjectAccess{{APIName: "nowhere", Read: true}}); err == nil {
+		t.Error("access was given to an object that doesn't exist")
 	}
 }
