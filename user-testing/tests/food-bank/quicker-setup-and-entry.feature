@@ -30,11 +30,12 @@ Feature: Setup and data entry take fewer steps
       | Moderate    |
 
   Scenario: A section moved to the top of the layout opens the form
+    # A form leaves out a section with no fields, so the new one gets Members.
     Given I am logged in as the admin
-    When I add a section "Visit notes {n}" to the "Household" layout, move it to the top, and save
-    Then a new Household's form starts with the section "Visit notes {n}"
-    When I remove the section "Visit notes {n}" from the "Household" layout, and save
-    Then a new Household's form has no section "Visit notes {n}"
+    When I move "Members" into a new section "Visit notes {n}" on the "Household" layout, move the section to the top, and save
+    Then a new Household's form starts with the section "Visit notes {n}", holding "Members"
+    When I put "Members" back in the first section of the "Household" layout, remove the section "Visit notes {n}", and save
+    Then a new Household's form has no section "Visit notes {n}", and still has "Members"
 
   Scenario: An exported view is corrected in a spreadsheet and imported back onto the same records
     Given a new person with a surname no one else has, {ana}
@@ -58,7 +59,8 @@ Feature: Setup and data entry take fewer steps
     When I keep only the exported rows for "{ana} household" and "{ben} household", with "Zip code" changed to "60699"
     And I import the changed rows as "Households", with "Record ID" mapped to the record's ID
     Then the import says "Imported: 2 updated."
-    When I search the "Households" list for "-{n}"
+    When I go to the "Households" page from the menu
+    And I search the "Households" list for "-{n}"
     Then the list has 2 records
     When I click "{ben} household" in the list
     Then the record shows:

@@ -85,3 +85,13 @@ test('a snapshot is reused only while nothing it is made from is newer', async (
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('a step written for another feature leaves the setup current', async () => {
+  const { madeFrom } = await import('../lib/reuse.ts')
+  const from = madeFrom('food-bank')
+  assert.ok(from.some((path) => path.endsWith('tests/steps/setup.ts')))
+  assert.ok(from.some((path) => path.endsWith('tests/steps/food-bank.ts')))
+  assert.ok(from.some((path) => path.endsWith('models/food-bank')))
+  assert.ok(!from.some((path) => path.endsWith('tests/steps')), 'not every step file')
+  assert.ok(!from.some((path) => path.endsWith('tests/steps/arts-center.ts')), "not another model's steps")
+})

@@ -61,8 +61,11 @@ npm run only -- --list                             # every feature there is
 
 Most of a short run's time used to go on setup, which builds the model through
 the screens. `npm run only` reuses the snapshot the last setup saved instead,
-as long as the app, the model's setup feature, its files in `models/`, and the
-steps and helpers in `tests/steps/` and `lib/` are all older than the snapshot.
+as long as the app, the model's setup feature, its files in `models/`, the
+setup's steps (`tests/steps/setup.ts`, `session.ts` and the model's own steps
+file) and the helpers in `lib/` are all older than the snapshot. A new or
+changed step for another feature leaves it current. If you change a step
+file that a setup uses beyond those, add `--fresh`.
 If any is newer, or there is no snapshot yet, the setup runs first and says
 why. `REUSE_SETUP=1 npx playwright test …` does the same for a run you write
 out yourself. `npm run test:scripts` tests the runner itself.

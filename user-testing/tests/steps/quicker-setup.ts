@@ -155,34 +155,46 @@ async function saveLayout(page: Page) {
 }
 
 const sectionTitles = (page: Page) => page.getByRole('textbox', { name: 'Section title' })
+/** A section's card in the layout builder, by the title typed in it. */
+const sectionCard = (page: Page, title: string) => page.locator('.card').filter({
+  has: page.getByRole('button', { name: new RegExp(`^Move the ${escapeRegex(title)} section (up|down)$`) }),
+})
+const fieldRow = (scope: Locator, field: string) => scope.locator('tr').filter({ hasText: new RegExp(`^\\s*${escapeRegex(field)} \\(`) })
+const addToSection = (scope: Locator, field: string) => scope.getByRole('combobox', { name: 'Field to add' }).selectOption({ label: field })
 
-When('I add a section {string} to the {string} layout, move it to the top, and save', async ({ page, notes, model }, name: string, label: string) => {
+When('I move {string} into a new section {string} on the {string} layout, move the section to the top, and save', async ({ page, notes, model }, field: string, name: string, label: string) => {
   await openLayout(page, model.object(label).apiName)
+  const title = notes.text(name)
+  await fieldRow(page.locator('.card'), field).getByRole('button', { name: '×' }).click()
   await page.getByRole('button', { name: 'Add section' }).click()
-  await sectionTitles(page).last().fill(notes.text(name))
-  const up = page.getByRole('button', { name: `Move the ${notes.text(name)} section up` })
+  await sectionTitles(page).last().fill(title)
+  await addToSection(sectionCard(page, title), field)
+  await expect(fieldRow(sectionCard(page, title), field)).toHaveCount(1)
+  const up = page.getByRole('button', { name: `Move the ${title} section up` })
   for (let i = 0; i < 20 && await up.isEnabled(); i++) await up.click()
   await expect(up).toBeDisabled()
-  await expect(sectionTitles(page).first()).toHaveValue(notes.text(name))
+  await expect(sectionTitles(page).first()).toHaveValue(title)
   await saveLayout(page)
 })
 
-When('I remove the section {string} from the {string} layout, and save', async ({ page, notes, model }, name: string, label: string) => {
+When('I put {string} back in the first section of the {string} layout, remove the section {string}, and save', async ({ page, notes, model }, field: string, label: string, name: string) => {
   await openLayout(page, model.object(label).apiName)
-  const section = page.locator('.card').filter({ has: page.locator(`input[aria-label="Section title"]`) })
-    .filter({ has: page.getByRole('button', { name: `Move the ${notes.text(name)} section down` }) })
-  await section.getByRole('button', { name: 'Remove section' }).click()
+  await sectionCard(page, notes.text(name)).getByRole('button', { name: 'Remove section' }).click()
+  await addToSection(page.locator('.card').first(), field)
   await saveLayout(page)
 })
 
-Then("a new {object}'s form starts with the section {string}", async ({ page, notes, model }, label: string, name: string) => {
+Then("a new {object}'s form starts with the section {string}, holding {string}", async ({ page, notes, model }, label: string, name: string, field: string) => {
   await newForm(page, model.object(label).apiName)
-  await expect(page.locator('form.record-form .section-title').first()).toHaveText(notes.text(name))
+  const first = page.locator('form.record-form > div').first()
+  await expect(first.locator('.section-title')).toHaveText(notes.text(name))
+  await expect(box(first, field)).toBeVisible()
 })
 
-Then("a new {object}'s form has no section {string}", async ({ page, notes, model }, label: string, name: string) => {
+Then("a new {object}'s form has no section {string}, and still has {string}", async ({ page, notes, model }, label: string, name: string, field: string) => {
   await newForm(page, model.object(label).apiName)
   await expect(page.locator('form.record-form .section-title', { hasText: notes.text(name) })).toHaveCount(0)
+  await expect(box(page.locator('form.record-form'), field)).toBeVisible()
 })
 
 When('I export the {string} view', async ({ page, notes }, name: string) => {
