@@ -141,6 +141,11 @@ records, and the view warns you when more matched; see
 The export contains the rows the view shows now, so if you need everything,
 raise the view's row limit first.
 
+The first column is each record's **Record ID**. Keep it if you plan to change
+the file and [import it back](../admin/importing.md#updating-records-by-their-id):
+it's how the import finds the same records. An export of a form's entries has
+no ID column, because entries can't be imported back.
+
 ## See all your views
 
 **Views** in the left nav lists every view you can see, sorted by object, with

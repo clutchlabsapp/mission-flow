@@ -156,3 +156,75 @@ func jsonEqual(a, b any) bool {
 	y, _ := json.Marshal(b)
 	return string(x) == string(y)
 }
+
+func TestRunUpdatesRecordsByTheirID(t *testing.T) {
+	s, schemas := setup(t)
+	ctx := context.Background()
+	ada, _ := s.Create(ctx, schemas["person"], meta.Data{"name": "Ada", "age": 30.0}, nil)
+	gone, _ := s.Create(ctx, schemas["person"], meta.Data{"name": "Gone"}, nil)
+	acme, _ := s.Create(ctx, schemas["company"], meta.Data{"name": "Acme"}, nil)
+	if err := s.Delete(ctx, schemas["person"], gone.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	// An export's ID column, in lower case as a spreadsheet may leave it, then
+	// a blank ID for a new person, an ID in the recycle bin, another object's
+	// ID, and one that is no ID at all.
+	rows, err := ReadFile([]byte("ID,Name,Age\n" +
+		strings.ToLower(ada.ID) + ",Ada Lovelace,36\n" +
+		",Bea,20\n" +
+		gone.ID + ",Back,1\n" +
+		acme.ID + ",Acme person,2\n" +
+		"not-an-id,Nobody,3\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview := MakePreview(rows, true, schemas["person"])
+	if preview.Suggested[0] != RecordID || preview.Suggested[1] != "name" {
+		t.Fatalf("an ID heading was not suggested as the record ID: %+v", preview.Suggested)
+	}
+	im := Importer{Service: s, Schema: schemas["person"]}
+	mapping := Mapping{HasHeader: true, Columns: preview.Suggested}
+
+	check, err := im.Run(ctx, rows, mapping, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	real, err := im.Run(ctx, rows, mapping, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check.DryRun = false
+	if !jsonEqual(check, real) {
+		t.Errorf("dry run %+v\nreal run %+v", check, real)
+	}
+	if real.Updated != 1 || real.Created != 1 || real.Failed != 3 {
+		t.Fatalf("result = %+v", real)
+	}
+	for i, want := range []string{"No Person has the ID " + gone.ID, "No Person has the ID " + acme.ID, `"not-an-id" isn't a record ID`} {
+		if !strings.Contains(real.Problems[i].Message, want) || real.Problems[i].Line != i+4 {
+			t.Errorf("problem %d = %+v, want line %d saying %q", i, real.Problems[i], i+4, want)
+		}
+	}
+	got, err := s.Get(ctx, schemas["person"], ada.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Data["name"] != "Ada Lovelace" || got.Data["age"] != 36.0 {
+		t.Errorf("Ada after the import = %+v", got.Data)
+	}
+	page, _ := s.List(ctx, schemas["person"], records.ListQuery{})
+	if page.Total != 2 {
+		t.Errorf("the import left %d people, want Ada and Bea", page.Total)
+	}
+}
+
+func TestRecordIDIsNotAMatchField(t *testing.T) {
+	s, schemas := setup(t)
+	im := Importer{Service: s, Schema: schemas["person"]}
+	id := RecordID
+	_, err := im.Run(context.Background(), [][]string{{"x", "y"}}, Mapping{Columns: map[int]string{0: RecordID, 1: "name"}, MatchField: &id}, true)
+	if err == nil || !strings.Contains(err.Error(), "matches its records by itself") {
+		t.Errorf("matching on the ID column = %v", err)
+	}
+}

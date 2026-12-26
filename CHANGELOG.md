@@ -14,6 +14,10 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- A view's CSV export starts with each record's ID. Import the file back with
+  that column mapped to **Record ID**, and each row updates the record it names.
+  A row with a blank ID adds a new record. An ID that names no record of that
+  object fails its row instead of adding a duplicate.
 - Setup › Objects: the field you're editing opens beside the list of fields on a
   wide screen, so the list stays in view. The row being edited is marked.
 - You can set the order of a picklist's choices with ↑ ↓ in the field editor.

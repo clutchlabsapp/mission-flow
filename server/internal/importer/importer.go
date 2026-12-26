@@ -93,11 +93,17 @@ func matchKey(text string) string {
 	}, text)
 }
 
+// RecordID is the column mapping that holds a record's own ID, as an export
+// writes it. A row with one updates that record; a blank one makes a new
+// record. Fields can't be named id, so it never stands for a field.
+const RecordID = "id"
+
 // Suggest matches headings to writable fields by label or API name,
 // ignoring case, spaces and punctuation: "First Name", "first_name" and
-// "firstname" all land on firstName.
+// "firstname" all land on firstName. "ID" and "Record ID" land on the
+// record's own ID.
 func Suggest(columns []string, schema meta.ObjectSchema) map[int]string {
-	byKey := map[string]string{}
+	byKey := map[string]string{"id": RecordID, "recordid": RecordID}
 	for _, field := range writable(schema) {
 		byKey[matchKey(field.Label)] = field.APIName
 		byKey[matchKey(field.APIName)] = field.APIName
@@ -232,7 +238,7 @@ func (im Importer) check(mapping Mapping) error {
 	if len(mapping.Columns) == 0 {
 		return api.Fail(http.StatusBadRequest, "Map at least one column to a field")
 	}
-	allowed := map[string]bool{}
+	allowed := map[string]bool{RecordID: true}
 	for _, field := range writable(im.Schema) {
 		allowed[field.APIName] = true
 	}
@@ -250,6 +256,9 @@ func (im Importer) check(mapping Mapping) error {
 		mapped[name] = true
 	}
 	if mapping.MatchField != nil {
+		if *mapping.MatchField == RecordID {
+			return api.BadRequest("A column of IDs matches its records by itself: choose a field to match on, or none")
+		}
 		if !mapped[*mapping.MatchField] {
 			return api.Fail(http.StatusBadRequest, "The match field must be one of the mapped columns")
 		}
@@ -271,11 +280,16 @@ func (im Importer) row(ctx context.Context, q sqlq.Querier, row []string, mappin
 		return nil
 	}
 	input := meta.Data{}
+	id := ""
 	for index, name := range mapping.Columns {
 		field, _ := im.Schema.Field(name)
 		raw := ""
 		if index < len(row) {
 			raw = strings.TrimSpace(row[index])
+		}
+		if name == RecordID {
+			id = raw
+			continue
 		}
 		if raw == "" {
 			input[name] = nil
@@ -286,6 +300,17 @@ func (im Importer) row(ctx context.Context, q sqlq.Querier, row []string, mappin
 			return err
 		}
 		input[name] = value
+	}
+	if id != "" {
+		existing, err := im.byID(ctx, q, id)
+		if err != nil {
+			return err
+		}
+		if err := im.Service.UpdateIn(ctx, q, im.Schema, existing, input, nil); err != nil {
+			return err
+		}
+		result.Updated++
+		return nil
 	}
 	if mapping.MatchField != nil {
 		existing, err := im.match(ctx, q, *mapping.MatchField, input[*mapping.MatchField])
@@ -367,6 +392,26 @@ func (im Importer) match(ctx context.Context, q sqlq.Querier, field string, valu
 			label = f.Label
 		}
 		return "", api.Fail(http.StatusConflict, fmt.Sprintf("%s %q matches more than one record", label, meta.DisplayString(value)))
+	}
+	return ids[0], nil
+}
+
+// byID is the live record of this object a row's ID names. An ID that names
+// nothing here is a failure, not a new record: the app gives out IDs, so a
+// row can't choose its own, and a typo must not quietly add a duplicate.
+func (im Importer) byID(ctx context.Context, q sqlq.Querier, raw string) (string, error) {
+	parsed, err := uuid.Parse(raw)
+	if err != nil {
+		return "", api.BadRequest("%q isn't a record ID", raw)
+	}
+	id := strings.ToUpper(parsed.String())
+	ids, err := sqlq.List(ctx, q, db.ScanID, sqlq.Q("SELECT id FROM records WHERE object_api_name = ", sqlq.Arg(im.Schema.APIName),
+		" AND id = ", sqlq.Arg(id), " AND deleted_at IS NULL"))
+	if err != nil {
+		return "", err
+	}
+	if len(ids) == 0 {
+		return "", api.Fail(http.StatusNotFound, fmt.Sprintf("No %s has the ID %s. It may have been deleted, or belong to another object", im.Schema.Label, id))
 	}
 	return ids[0], nil
 }
