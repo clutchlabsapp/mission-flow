@@ -13,7 +13,7 @@ import (
 )
 
 // deleteLogic deletes whatever a screen's button, or an endpoint, names.
-const deleteLogic = `import { records } from "mission-flow"
+const deleteLogic = `import { records, schema } from "mission-flow"
 
 function attempt(work: () => any) {
   try { work(); return "ok" } catch (e: any) { return "refused: " + String(e.message || e) }
@@ -22,6 +22,8 @@ function attempt(work: () => any) {
 export const screens = { team: {
   render: (state: any) => [{ type: "text", text: JSON.stringify(state) }],
   remove: (state: any, event: any) => ({ result: attempt(() => records.delete(event.value[0], event.value[1])), may: records.deletable() }),
+  describe: (state: any, event: any) => ({ label: schema.get(event.value).label,
+    links: schema.linksTo(event.value).map((l: any) => l.object + "." + l.field).join(",") }),
 } }
 
 export const endpoints = {

@@ -109,6 +109,8 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 		"records.create":   list("person", map[string]any{"firstName": "Bo"}),
 		"records.update":   list("person", person.ID, map[string]any{"firstName": "Bo"}),
 		"records.delete":   list("person", spare.ID),
+		"schema.get":       list("person"),
+		"schema.linksTo":   list("person"),
 		"store.get":        list("k"),
 		"store.getShared":  list("k"),
 		"store.set":        list("new", 1),

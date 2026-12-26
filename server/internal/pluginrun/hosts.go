@@ -124,6 +124,7 @@ func (r *Runner) hostsHolding(l *plugins.Loaded, caller *auth.Context, m mode, o
 		},
 	}
 	r.fileHosts(h, l, caller, m, open)
+	r.schemaHosts(h, caller)
 	if m == readOnly {
 		return h
 	}
