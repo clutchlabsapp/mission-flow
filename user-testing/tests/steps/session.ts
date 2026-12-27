@@ -14,7 +14,10 @@ When('I log out', async ({ page, notes }) => {
 
 When('I go to the {string} page from the menu', ({ page }, link: string) => fromMenu(page, link))
 
-When('I click {string}', ({ page }, button: string) => page.getByRole('main').getByRole('button', { name: button, exact: true }).click())
+// A long editor repeats its Save button at its foot, in a .save-bar: the one
+// at the top is the one meant.
+When('I click {string}', ({ page }, button: string) => page.getByRole('main').getByRole('button', { name: button, exact: true })
+  .and(page.locator(':not(.save-bar *)')).click())
 
 When('I open the address {string}', ({ page, notes }, address: string) => open(page, notes.text(address)))
 

@@ -62,6 +62,8 @@ const active = (page: Page, notes: Notes) => page.getByLabel(`${newUser(notes).n
 
 When("I click the new user's account off", async ({ page, notes }) => {
   await open(page, '/admin/users')
+  // The app asks first, since they can't sign in until turned back on.
+  page.once('dialog', (dialog) => dialog.accept())
   await active(page, notes).click()
   await landed(page, () => expect(active(page, notes)).not.toBeChecked())
 })
