@@ -144,6 +144,19 @@ a.card { color: var(--bs-link-color); }
 
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
+/* A kanban board: columns side by side, scrolling sideways when they don't fit. */
+.kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
+.kanban-column { flex: 0 0 260px; background: var(--bs-tertiary-bg); border-radius: 8px; padding: 10px; min-height: 120px; }
+.kanban-column.over { outline: 2px dashed var(--bs-primary); }
+.kanban-heading { font-size: 14px; font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; }
+.kanban-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+.kanban-card[draggable="true"] { cursor: grab; }
+.kanban-title { font-weight: 600; margin-bottom: 4px; }
+.kanban-fields { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 13px; margin: 0 0 6px; }
+.kanban-fields dt { color: var(--muted); font-weight: normal; }
+.kanban-fields dd { margin: 0; overflow-wrap: anywhere; }
+.kanban-empty { font-size: 13px; margin: 0; }
+
 .table { margin-bottom: 0; }
 .table > :not(caption) > * > * { padding: 8px 10px; }
 .table > thead th {

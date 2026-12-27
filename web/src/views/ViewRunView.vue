@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
-import ViewTable from '../components/ViewTable.vue'
+import ViewBody from '../components/ViewBody.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import { forSpreadsheet, saveText, toCsv } from '../csv'
 import { formDetail, valueType, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
@@ -107,7 +107,7 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
     </div>
 
     <div class="card"><div class="card-body">
-      <ViewTable :result="result" :schema="schema" sortable :sort="sort" @sort="sortBy" />
+      <ViewBody :result="result" :schema="schema" sortable :sort="sort" @sort="sortBy" />
       <div v-if="result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
         <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>
         <span class="muted">{{ t('common.pageOf', { page, pages: Math.ceil(result.page.total / result.definition.rowLimit) }) }}</span>

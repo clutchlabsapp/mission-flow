@@ -5,7 +5,7 @@ import { api } from '../api'
 import { session } from '../session'
 import FieldPicker, { type FieldOption } from '../components/FieldPicker.vue'
 import HelpTip from '../components/HelpTip.vue'
-import ViewTable from '../components/ViewTable.vue'
+import ViewBody from '../components/ViewBody.vue'
 import FilterRows from '../components/FilterRows.vue'
 import { useUnsavedGuard } from '../unsaved'
 import { blankView, formDetail, valueType } from '../types'
@@ -541,7 +541,7 @@ watch(() => route.params.id, load, { immediate: true })
       {{ t('common.preview') }}<template v-if="preview"> {{ t('viewBuilder.recordS', { count: preview.page.total }) }}</template>
       <span v-if="previewing" class="muted" style="margin-left: 6px">{{ t('viewBuilder.updating') }}</span>
     </div>
-    <ViewTable v-if="preview" :result="preview" :schema="schema" :link-records="false" />
+    <ViewBody v-if="preview" :result="preview" :schema="schema" :link-records="false" :editable="false" />
     <div v-else class="empty">{{ t('viewBuilder.pickAtLeastOne') }}</div>
   </div></aside>
   </div>

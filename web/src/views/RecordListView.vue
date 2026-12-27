@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
-import ViewTable from '../components/ViewTable.vue'
+import ViewBody from '../components/ViewBody.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import type { ColumnSort, ObjectDetail, SavedView, ViewResult } from '../types'
 import { t } from '../i18n'
@@ -131,7 +131,7 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
         <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
       </div>
 
-      <ViewTable v-if="result" :result="result" :schema="detail" sortable :sort="sort" @sort="sortBy" />
+      <ViewBody v-if="result" :result="result" :schema="detail" sortable :sort="sort" @sort="sortBy" />
 
       <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
         <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>

@@ -125,6 +125,10 @@ export interface ViewSpec {
   sort?: { field: string; direction: 'asc' | 'desc' }
   /** Profiles it is shared with; none keeps it to admins. */
   sharedWith?: string[]
+  /** How it draws its records, as the builder words it, with the field a
+   *  kanban makes columns from or a calendar puts records on, and a
+   *  calendar's end. A table when absent. */
+  layout?: { as: 'Kanban board' | 'Calendar' | 'Editable grid'; field?: string; end?: string }
 }
 
 export interface TileSpec {
