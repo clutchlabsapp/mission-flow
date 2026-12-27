@@ -36,6 +36,12 @@ func (a *App) Handler() http.Handler {
 func (a *App) RefuseForged(next http.Handler) http.Handler {
 	var origins http.CrossOriginProtection
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// A page with no origin of its own, such as a plugin's public page
+		// in its sandbox, never acts with anyone's cookie.
+		if r.Header.Get("Cookie") != "" && r.Header.Get("Origin") == "null" {
+			a.API.WriteError(w, r, api.Fail(http.StatusForbidden, "This came from a page on another site, so nothing was changed"))
+			return
+		}
 		if r.Header.Get("Cookie") != "" || strings.HasPrefix(r.URL.Path, "/api/auth/") {
 			// Older browsers say only which site the page was on, so that is
 			// compared with the address the browser asked for.
@@ -98,6 +104,7 @@ func (a *App) router() *api.Router {
 	a.emailRoutes(router)
 	a.pluginRoutes(router)
 	a.endpointRoutes(router)
+	a.sitePageRoutes(router)
 	a.recordEmailRoutes(router)
 	a.navigationRoutes(router)
 	return router

@@ -133,6 +133,12 @@ const (
 	// opened to callers or closed.
 	AuditPluginEndpointOn  = "plugin.endpoint_on"
 	AuditPluginEndpointOff = "plugin.endpoint_off"
+	// AuditPluginPageOn and Off are one of a plugin's public pages opened
+	// at an address, or moved there, and closed; AuditPluginFrontPage is
+	// one made the front page, or no longer.
+	AuditPluginPageOn    = "plugin.page_on"
+	AuditPluginPageOff   = "plugin.page_off"
+	AuditPluginFrontPage = "plugin.front_page"
 
 	// AuditViewExported is the deliberate act of taking a view's rows away
 	// as a file; running a view is ordinary browsing and is not recorded.

@@ -57,6 +57,8 @@ type Manifest struct {
 	Screens []Screen `json:"screens,omitempty"`
 	// Endpoints are web addresses the plugin's logic answers.
 	Endpoints []Endpoint `json:"endpoints,omitempty"`
+	// Pages are public pages the plugin's logic draws.
+	Pages []Page `json:"pages,omitempty"`
 	// Connections are outside services the plugin's logic reaches with keys
 	// an administrator saves.
 	Connections []Connection `json:"connections,omitempty"`
@@ -468,7 +470,7 @@ var (
 	namePattern    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,39}$`)
 	versionPattern = regexp.MustCompile(`^v?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 	// A permission is an action, and for most a target: records.read:person.
-	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|files\.(read|write)|email\.send|http)(:[A-Za-z0-9_.-]+)?$`)
+	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|files\.(read|write)|email\.send|site\.scripts|http)(:[A-Za-z0-9_.-]+)?$`)
 )
 
 // The permissions for files on records: opening those on records the plugin
@@ -531,7 +533,10 @@ func (m Manifest) Check() error {
 			}
 			continue
 		}
-		if action != "email.send" && !named {
+		if action == SiteScripts && named {
+			return api.BadRequest("The permission site.scripts names nothing: ask for site.scripts alone")
+		}
+		if action != "email.send" && action != SiteScripts && !named {
 			return api.BadRequest("The permission '%s' needs what it is for, such as %s:person or http:api.example.com", p, action)
 		}
 	}
@@ -557,6 +562,9 @@ func (m Manifest) Check() error {
 		seen[screen.ID] = true
 	}
 	if err := m.checkEndpoints(); err != nil {
+		return err
+	}
+	if err := m.checkPages(); err != nil {
 		return err
 	}
 	if err := m.checkConnections(); err != nil {

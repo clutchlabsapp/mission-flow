@@ -10,5 +10,9 @@
     { "id": "upcoming", "title": "Upcoming events", "access": "public" },
     { "id": "read", "title": "Find people", "methods": ["POST"] },
     { "id": "write", "title": "Find people and add tasks", "methods": ["POST"], "write": true }
+  ],
+  "pages": [
+    { "id": "events", "title": "Events", "address": "/events" },
+    { "id": "story", "title": "Our story", "address": "/our-story" }
   ]
 }

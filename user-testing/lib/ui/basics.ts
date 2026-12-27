@@ -108,7 +108,12 @@ export async function fitsTheScreen(page: Page) {
   const width = page.viewportSize()?.width ?? 1280
   if (width > 600) return
   const wide = await page.evaluate(() => document.documentElement.scrollWidth)
-  expect(wide, `${page.url()} scrolls sideways on a phone`).toBeLessThanOrEqual(width + 1)
+  if (wide <= width + 1) return
+  // The deepest pieces that reach past the edge, to say what to fix.
+  const past = await page.evaluate((edge) => [...document.querySelectorAll('body *')]
+    .filter((el) => el.getBoundingClientRect().right > edge + 1 && ![...el.children].some((c) => c.getBoundingClientRect().right > edge + 1))
+    .slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (${Math.round(el.getBoundingClientRect().right)}px)`), width)
+  expect(wide, `${page.url()} scrolls sideways on a phone, past the edge: ${past.join(', ')}`).toBeLessThanOrEqual(width + 1)
 }
 
 /** Waits for a save to land (`done`), failing with the screen's own error

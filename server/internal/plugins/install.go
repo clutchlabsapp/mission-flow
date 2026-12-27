@@ -446,6 +446,10 @@ func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Ins
 		pluginID, len(EndpointKeys), EndpointKeys); err != nil {
 		return *p, 0, err
 	}
+	// Its pages close and give their addresses back.
+	if err := i.dropPages(ctx, pluginID, nil); err != nil {
+		return *p, 0, err
+	}
 	// Nor may it use anyone's objects until someone selects them again.
 	if err := i.clearAccess(ctx, pluginID); err != nil {
 		return *p, 0, err
@@ -509,4 +513,23 @@ func reason(err error) string {
 		return abort.Reason
 	}
 	return err.Error()
+}
+
+// dropPages turns off the plugin's pages that aren't among those kept.
+func (i Installer) dropPages(ctx context.Context, pluginID string, kept []Page) error {
+	query, args := `DELETE FROM site_pages WHERE plugin_id = $1`, []any{pluginID}
+	for _, page := range kept {
+		args = append(args, page.ID)
+		if len(args) == 2 {
+			query += ` AND page_id NOT IN (`
+		} else {
+			query += `, `
+		}
+		query += fmt.Sprintf("$%d", len(args))
+	}
+	if len(kept) > 0 {
+		query += `)`
+	}
+	_, err := i.DB.Write.ExecContext(ctx, query, args...)
+	return err
 }
