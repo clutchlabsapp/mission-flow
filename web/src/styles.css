@@ -145,7 +145,7 @@ a.card { color: var(--bs-link-color); }
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 /* A kanban board: columns side by side, scrolling sideways when they don't fit. */
-.kanban { display: flex; gap: 12px; overflow-x: auto; position: relative; padding-bottom: 6px; align-items: flex-start; }
+.kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
 .kanban-column { flex: 1 1 0; min-width: 160px; max-width: 300px; background: var(--bs-tertiary-bg); border-radius: 8px; padding: 10px; min-height: 120px; }
 .kanban-column.over { outline: 2px dashed var(--bs-primary); }
 .kanban-heading { font-size: 14px; font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; }
@@ -161,6 +161,8 @@ a.card { color: var(--bs-link-color); }
 .view-grid-bar { justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px; }
 .view-grid-bar .alert { margin: 0; padding: 4px 10px; }
 .view-grid-table td.grid-cell { min-width: 140px; vertical-align: top; }
+/* Holds its hidden label, so the label scrolls with the table and never widens the screen. */
+.view-grid-table th.view-grid-save { position: relative; }
 .grid-cell .field { margin: 0; }
 .grid-cell .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .grid-actions { white-space: nowrap; vertical-align: top; }
@@ -510,7 +512,7 @@ label .req { color: var(--danger); }
 
 /* A wide table cannot be made narrow, so it scrolls inside its card rather
    than pushing the page sideways. */
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; position: relative; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
 /* Record lists read better as a stack of labelled rows than as a grid that
    has to be scrolled. Each cell carries its column name. */

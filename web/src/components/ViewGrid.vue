@@ -113,7 +113,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
         <thead>
           <tr>
             <th v-for="f in fields" :key="f.apiName">{{ f.label }}</th>
-            <th v-if="editable"><span class="visually-hidden">{{ t('common.save') }}</span></th>
+            <th v-if="editable" class="view-grid-save"><span class="visually-hidden">{{ t('common.save') }}</span></th>
           </tr>
         </thead>
         <tbody>
