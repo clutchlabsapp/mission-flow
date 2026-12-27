@@ -45,6 +45,8 @@ the object's page.
 
 The object page is a draft until you click **Save object**. Adding a field with
 **Apply** changes only the draft. If you leave the page first, nothing is saved.
+While the draft has changes, a yellow bar stays at the top of the screen saying
+they aren't saved yet, with **Save object** and **Discard changes**.
 
 ### Deleting an object
 
