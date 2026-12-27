@@ -58,6 +58,60 @@ Then('the new user can sign in with all {int} characters', async ({ page, notes 
   await signOut(page)
 })
 
+// ---------- a temporary password, and replacing it ----------
+
+/** The warning above every screen while the password is temporary, with its
+ *  link to My account. Found by its link, so it reads the same in any language. */
+const temporary = (page: Page) => page.locator('.alert-warning[role=status]').filter({ has: page.locator('a[href="/account"]') })
+const ownPassword = (notes: Notes) => `Mine-${notes.text('{n}')}-to-keep`
+
+Then("I'm not told my password is temporary", async ({ page }) => {
+  await settled(page)
+  await expect(temporary(page)).toHaveCount(0)
+})
+
+Then("I'm told my password is temporary, on each screen I open", async ({ page }) => {
+  for (const screen of ['/', '/account', '/help']) {
+    await open(page, screen)
+    await expect(temporary(page)).toBeVisible()
+  }
+})
+
+When('I sign in as the new user with the password I was given', ({ page, notes }) =>
+  signIn(page, newUser(notes).email, passwordOf(notes, 20)))
+
+When('I sign in as the new user with the password of my own', ({ page, notes }) =>
+  signIn(page, newUser(notes).email, ownPassword(notes)))
+
+When('I sign in as the new user with the reset password of {int} characters', ({ page, notes }, length: number) =>
+  signIn(page, newUser(notes).email, passwordOf(notes, length)))
+
+/** Changes the password given on My account, to `chosen`. */
+async function changeGiven(page: Page, notes: Notes, chosen: string) {
+  await open(page, '/account')
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await box(page, 'Current password').fill(passwordOf(notes, 20))
+  await box(page, 'New password').fill(chosen)
+  await box(page, 'Password again').fill(chosen)
+  await page.locator('form.password-step').getByRole('button', { name: 'Change password' }).click()
+}
+
+When('I change my password to the one I was given', ({ page, notes }) => changeGiven(page, notes, passwordOf(notes, 20)))
+
+When('I change my password to one of my own', async ({ page, notes }) => {
+  await changeGiven(page, notes, ownPassword(notes))
+  await expect(page.getByText('Your password is changed. You were signed out everywhere else.')).toBeVisible()
+})
+
+When("I reset the new user's password to one of {int} characters", async ({ page, notes }, length: number) => {
+  await open(page, '/admin/users')
+  page.once('dialog', (dialog) => dialog.accept(passwordOf(notes, length)))
+  const saved = page.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes('/admin/users/') && r.ok())
+  await row(page, notes).getByRole('button', { name: 'Reset password' }).click()
+  await saved
+  await settled(page)
+})
+
 const active = (page: Page, notes: Notes) => page.getByLabel(`${newUser(notes).name} is active`)
 
 When("I click the new user's account off", async ({ page, notes }) => {
