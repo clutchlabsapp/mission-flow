@@ -161,6 +161,9 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 	if err := seeder.Upgrade(ctx); err != nil {
 		return nil, nil, err
 	}
+	if err := (connections.Store{DB: database, Cipher: fields}).SealWebhooks(ctx); err != nil {
+		return nil, nil, err
+	}
 	syncHelp(ctx, database, help.Docs(), log)
 	// PayPal and Square come installed, turned off. One that fails to
 	// install doesn't stop the server.

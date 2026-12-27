@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // A field hidden from someone cannot be learned by filtering, sorting or
@@ -305,5 +307,125 @@ func TestHealthShowsTheVersionOnlyToPeopleSignedIn(t *testing.T) {
 	handler.ServeHTTP(w, req)
 	if !strings.Contains(w.Body.String(), `"version"`) {
 		t.Errorf("signed in = %s", w.Body)
+	}
+}
+
+// Another subdomain is the same site to a browser, which sends the cookie
+// along with whatever a page there asks for.
+func TestAPageOnAnotherSiteChangesNothing(t *testing.T) {
+	a := testApp(t, config.Config{SessionTTLDays: 14, TrustedProxies: 1})
+	hash, _ := bcrypt.GenerateFromPassword([]byte("correct-horse-9"), bcrypt.MinCost)
+	seedAda(t, a, string(hash))
+	handler := a.Handler()
+	const login = `{"email":"ada@example.com","password":"correct-horse-9"}`
+	cookie := send(handler, "POST", "/api/auth/login", login).Result().Cookies()[0]
+	rename := func(headers map[string]string, cookies ...*http.Cookie) int {
+		r := httptest.NewRequest("PATCH", "http://crm.example.org/api/auth/me", strings.NewReader(`{"name":"Ada Lovelace"}`))
+		for name, value := range headers {
+			r.Header.Set(name, value)
+		}
+		for _, c := range cookies {
+			r.AddCookie(c)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		return w.Code
+	}
+	for name, tc := range map[string]struct {
+		headers map[string]string
+		want    int
+	}{
+		"the app":               {map[string]string{"Sec-Fetch-Site": "same-origin", "Origin": "https://crm.example.org"}, 200},
+		"another subdomain":     {map[string]string{"Sec-Fetch-Site": "same-site", "Origin": "https://blog.example.org"}, 403},
+		"another site":          {map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example"}, 403},
+		"an older browser":      {map[string]string{"Origin": "https://crm.example.org"}, 200},
+		"one, from elsewhere":   {map[string]string{"Origin": "https://blog.example.org"}, 403},
+		"one, by another proxy": {map[string]string{"Origin": "https://www.example.org", "X-Forwarded-Host": "www.example.org"}, 200},
+		"not a browser":         {nil, 200},
+	} {
+		if got := rename(tc.headers, cookie); got != tc.want {
+			t.Errorf("%s: %d, want %d", name, got, tc.want)
+		}
+	}
+	elsewhere := map[string]string{"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example"}
+	for path, want := range map[string]int{
+		// Signing someone in to an account they didn't choose is refused
+		// without a cookie too; what needs none, such as a form, is not.
+		"/api/auth/login":           403,
+		"/api/forms/nothing/submit": 404,
+	} {
+		r := httptest.NewRequest("POST", "http://crm.example.org"+path, strings.NewReader(login))
+		for name, value := range elsewhere {
+			r.Header.Set(name, value)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s from another site: %d, want %d", path, w.Code, want)
+		}
+	}
+}
+
+// A password someone else gave a person stops working after two days, and
+// can't be kept as their own.
+func TestAPasswordFromSomeoneElseIsTemporary(t *testing.T) {
+	ctx := t.Context()
+	a := testApp(t, config.Config{SessionTTLDays: 14})
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	const temporary, own = "given-by-ada-1", "chosen-by-bea-2"
+	bea := func() *store.User {
+		t.Helper()
+		user, err := store.UserByEmail(ctx, a.DB, "bea@example.com")
+		if err != nil || user == nil {
+			t.Fatal(user, err)
+		}
+		return user
+	}
+	isTemporary := func(user *store.User) bool {
+		return user.PasswordExpiresAt != nil && time.Until(*user.PasswordExpiresAt).Round(time.Hour) == 48*time.Hour
+	}
+	login := func(password string) *httptest.ResponseRecorder {
+		return send(a.Handler(), "POST", "/api/auth/login", `{"email":"bea@example.com","password":"`+password+`"}`)
+	}
+
+	answers(t, a, admin, 200, `POST /api/admin/users {"email":"bea@example.com","name":"Bea","password":"`+temporary+`"}`)
+	if !isTemporary(bea()) {
+		t.Fatalf("a new person's password expires at %v", bea().PasswordExpiresAt)
+	}
+	w := login(temporary)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "passwordExpiresAt") {
+		t.Fatalf("sign-in = %d %s", w.Code, w.Body)
+	}
+	cookie := w.Result().Cookies()[0]
+	if ends := time.Until(cookie.Expires); ends > 48*time.Hour {
+		t.Errorf("the session outlasts the password: %v", ends)
+	}
+	change := func(from, to string) int {
+		return send(a.Handler(), "POST", "/api/auth/password", `{"currentPassword":"`+from+`","newPassword":"`+to+`"}`, cookie).Code
+	}
+	if code := change(temporary, temporary); code != 400 {
+		t.Errorf("the temporary password was kept: %d", code)
+	}
+	if code := change(temporary, own); code != 204 || bea().PasswordExpiresAt != nil {
+		t.Errorf("their own password: %d, expires %v", code, bea().PasswordExpiresAt)
+	}
+
+	answers(t, a, admin, 200, "PATCH /api/admin/users/"+bea().ID+` {"password":"`+temporary+`"}`)
+	if !isTemporary(bea()) {
+		t.Errorf("a password an administrator reset expires at %v", bea().PasswordExpiresAt)
+	}
+	a.DB.Write.Exec(`UPDATE users SET password_expires_at = $1 WHERE email = 'bea@example.com'`, a.DB.Time(time.Now().Add(-time.Minute)))
+	if w := login(temporary); w.Code != 403 || !strings.Contains(w.Body.String(), "expired") || len(w.Result().Cookies()) != 0 {
+		t.Errorf("an expired password = %d %s", w.Code, w.Body)
+	}
+	if w := login("a wrong password"); w.Code != 401 {
+		t.Errorf("a wrong password says more than usual: %d %s", w.Code, w.Body)
+	}
+
+	// What an administrator sets for themselves is their own choice.
+	answers(t, a, admin, 200, "PATCH /api/admin/users/"+adaID+` {"password":"chosen-by-ada-3"}`)
+	if ada, _ := store.UserByID(ctx, a.DB, adaID); ada.PasswordExpiresAt != nil {
+		t.Errorf("an administrator's own password expires at %v", ada.PasswordExpiresAt)
 	}
 }

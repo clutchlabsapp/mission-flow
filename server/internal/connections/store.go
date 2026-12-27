@@ -57,6 +57,9 @@ func (c *Connection) WebhookToken() string { return c.webhookToken }
 // so they can't be copied onto another.
 const sealObject = "_connection"
 
+// webhookObject does the same for the secret in their webhook address.
+const webhookObject = "_webhook"
+
 func sealField(pluginID, connectionID string) string { return pluginID + "." + connectionID }
 
 // Store reads and writes connections.
@@ -90,6 +93,7 @@ func (s Store) scan(scan db.Scan) (Connection, error) {
 	if err := json.Unmarshal(settings, &c.Settings); err != nil {
 		return c, err
 	}
+	c.webhookToken = s.openToken(&c, c.webhookToken)
 	c.secrets = map[string]string{}
 	if opened, ok := s.Cipher.Open(sealed, sealObject, sealField(c.PluginID, c.ConnectionID)).(map[string]any); ok {
 		for key, value := range opened {
@@ -105,6 +109,41 @@ func (s Store) scan(scan db.Scan) (Connection, error) {
 	}
 	slices.Sort(c.SecretsSet)
 	return c, nil
+}
+
+// openToken is a webhook token as it was made. One that can't be opened is
+// empty, never what is stored: that must not work as the token.
+func (s Store) openToken(c *Connection, stored string) string {
+	token, _ := s.Cipher.Open(stored, webhookObject, sealField(c.PluginID, c.ConnectionID)).(string)
+	if cipher.KeyID(token) != "" {
+		return ""
+	}
+	return token
+}
+
+// SealWebhooks seals the webhook tokens saved before they were sealed. Their
+// addresses stay the same.
+func (s Store) SealWebhooks(ctx context.Context) error {
+	if !s.Cipher.IsConfigured() {
+		return nil
+	}
+	return s.DB.InTx(ctx, func(d *db.DB) error {
+		rows, err := db.List(ctx, d.Read, scanSealed, sealedQuery)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if cipher.KeyID(r.webhook) != "" {
+				continue
+			}
+			sealed := must.Get(s.Cipher.Seal(r.webhook, webhookObject, sealField(r.plugin, r.connection)))
+			if _, err := d.Write.ExecContext(ctx, `UPDATE plugin_connections SET webhook_token = $1 WHERE id = $2`,
+				sealed, d.ID(r.id)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Find is a plugin's saved connection, or nil.
@@ -207,10 +246,11 @@ func (s Store) Save(ctx context.Context, c *Connection, by string) error {
 	c.UpdatedBy, c.UpdatedAt = &by, &now
 	if c.ID == "" {
 		c.ID, c.CreatedAt = db.NewID(), &now
+		webhook := must.Get(s.Cipher.Seal(c.webhookToken, webhookObject, sealField(c.PluginID, c.ConnectionID)))
 		_, err := s.DB.Write.ExecContext(ctx, `INSERT INTO plugin_connections (`+columns+`)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
 			s.DB.ID(c.ID), c.PluginID, c.ConnectionID, string(settings), sealed, c.AccountID, c.AccountName,
-			c.webhookToken, s.DB.ID(by), s.DB.Time(now))
+			webhook, s.DB.ID(by), s.DB.Time(now))
 		return err
 	}
 	_, err := s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET settings = $1, secrets = $2, account_id = $3,
@@ -223,7 +263,11 @@ func (s Store) Save(ctx context.Context, c *Connection, by string) error {
 // old one stop working at once.
 func (s Store) ReplaceWebhook(ctx context.Context, c *Connection) error {
 	token := newToken()
-	_, err := s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET webhook_token = $1 WHERE id = $2`, token, s.DB.ID(c.ID))
+	sealed, err := s.Cipher.Seal(token, webhookObject, sealField(c.PluginID, c.ConnectionID))
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.Write.ExecContext(ctx, `UPDATE plugin_connections SET webhook_token = $1 WHERE id = $2`, sealed, s.DB.ID(c.ID))
 	if err == nil {
 		c.webhookToken = token
 	}
@@ -244,7 +288,7 @@ func (s Store) ByWebhook(ctx context.Context, pluginID, connectionID, token stri
 	if err != nil || c == nil {
 		return nil, err
 	}
-	if subtle.ConstantTimeCompare([]byte(c.webhookToken), []byte(token)) != 1 {
+	if c.webhookToken == "" || subtle.ConstantTimeCompare([]byte(c.webhookToken), []byte(token)) != 1 {
 		return nil, nil
 	}
 	return c, nil
@@ -268,37 +312,48 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 	}}}, nil
 }
 
+// sealedRow is what a connection keeps sealed, as it is stored.
+type sealedRow struct {
+	id, plugin, connection, secrets, webhook string
+}
+
+const sealedQuery = `SELECT id, plugin_id, connection_id, secrets, webhook_token FROM plugin_connections`
+
+func scanSealed(scan db.Scan) (sealedRow, error) {
+	var r sealedRow
+	var id db.NullID
+	err := scan(&id, &r.plugin, &r.connection, &r.secrets, &r.webhook)
+	r.id = id.ID
+	return r, err
+}
+
 // Rekey seals every connection's keys again under the current key, inside
 // the caller's transaction, and counts the connections it rewrote.
 func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-	type row struct {
-		id, plugin, connection, sealed string
-	}
-	all, err := db.List(ctx, tx, func(scan db.Scan) (row, error) {
-		var r row
-		var id db.NullID
-		err := scan(&id, &r.plugin, &r.connection, &r.sealed)
-		r.id = id.ID
-		return r, err
-	}, `SELECT id, plugin_id, connection_id, secrets FROM plugin_connections`)
+	all, err := db.List(ctx, tx, scanSealed, sealedQuery)
 	if err != nil {
 		return 0, err
 	}
 	changed := 0
 	for _, r := range all {
-		if c.IsCurrent(r.sealed) {
+		if c.IsCurrent(r.secrets) && c.IsCurrent(r.webhook) {
 			continue
 		}
 		field := sealField(r.plugin, r.connection)
-		opened := c.Open(r.sealed, sealObject, field)
-		if _, ok := opened.(map[string]any); !ok {
+		opened, webhook := c.Open(r.secrets, sealObject, field), c.Open(r.webhook, webhookObject, field)
+		if _, ok := opened.(map[string]any); !ok || cipher.KeyID(webhook) != "" {
 			return 0, fmt.Errorf("the keys of %s's %s connection can't be opened with either key", r.plugin, r.connection)
 		}
 		resealed, err := c.Seal(opened, sealObject, field)
 		if err != nil {
 			return 0, err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE plugin_connections SET secrets = $1 WHERE id = $2`, resealed, d.ID(r.id)); err != nil {
+		token, err := c.Seal(webhook, webhookObject, field)
+		if err != nil {
+			return 0, err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE plugin_connections SET secrets = $1, webhook_token = $2 WHERE id = $3`,
+			resealed, token, d.ID(r.id)); err != nil {
 			return 0, err
 		}
 		changed++

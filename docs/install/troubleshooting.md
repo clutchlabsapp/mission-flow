@@ -40,7 +40,7 @@ Without Docker, run `go run . reset-password --email someone@example.org` in
 [If you forget your password](desktop.md#if-you-forget-your-password).
 
 It makes a new password, shows it once, and signs them out everywhere. They
-should change it on **My account** after signing in. Their two-step sign-in
+have 48 hours to sign in and change it on **My account**. Their two-step sign-in
 stays on. If they've lost their phone too, run `reset-mfa` the same way.
 
 ### Starting over
