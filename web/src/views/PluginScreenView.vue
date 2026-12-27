@@ -20,7 +20,13 @@ const values = reactive<Record<string, unknown>>({})
  *  kept typing while the server was answering. */
 const edits: Record<string, number> = {}
 
-interface Pending { handler: string; name?: string }
+interface Pending {
+  handler: string
+  name?: string
+  /** A value of the handler's own, rather than the named control's. */
+  given?: { value: unknown }
+  done?: { resolve: (view: ScreenView) => void; reject: (e: Error) => void }
+}
 const queue: Pending[] = []
 let waiting: { node: ScreenNode; timer: number } | null = null
 let generation = 0
@@ -62,15 +68,19 @@ async function drain() {
       const event = queue.shift()!
       const sentEdits = { ...edits }
       try {
+        const value = event.given ? event.given.value : event.name ? values[event.name] : undefined
         const next = await api.post<ScreenView>(path(), {
           state: screen.value.state,
           token: screen.value.token,
-          event: { handler: event.handler, name: event.name, value: event.name ? values[event.name] : undefined, values: { ...values } },
+          event: { handler: event.handler, name: event.name, value, values: { ...values } },
         })
         if (mine !== generation) return
         error.value = ''
         show(next, sentEdits)
+        event.done?.resolve(next)
       } catch (e) {
+        event.done?.reject(e as Error)
+        for (const dropped of queue) dropped.done?.reject(e as Error)
         if (mine !== generation) return
         queue.length = 0
         if ((e as ApiError).status === 409) {
@@ -121,6 +131,13 @@ provide(screenKey, {
     if (!node.onClick) return
     flush()
     send(node.onClick)
+  },
+  act(handler, name, value) {
+    flush()
+    return new Promise<ScreenView>((resolve, reject) => {
+      queue.push({ handler, name, given: { value }, done: { resolve, reject } })
+      drain()
+    })
   },
 })
 

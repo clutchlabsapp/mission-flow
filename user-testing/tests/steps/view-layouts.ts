@@ -1,11 +1,12 @@
 // Views drawn as a kanban board, a calendar or an editable grid instead of
 // a table.
-import { type Locator, type Page } from '@playwright/test'
+import { type Locator, type Page, type Response } from '@playwright/test'
 import { Given, Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import { createView } from '../../lib/admin/reports.ts'
 import { create, openRecord } from '../../lib/records.ts'
 import { isoDate, open } from '../../lib/ui/basics.ts'
+import { checkA11y } from '../../lib/ui/accessibility.ts'
 import { shown } from '../../lib/ui/records.ts'
 
 /** A kanban column by its heading. */
@@ -32,15 +33,28 @@ When('I open that {word}', async ({ page, notes }, kind: string) => {
   await open(page, '/views')
   await page.getByRole('main').getByRole('link', { name: notes.text('{board}'), exact: true }).click()
   await expect(page.locator({ board: '.kanban', calendar: '.calendar', grid: '.view-grid' }[kind]!)).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await checkA11y(page)
 })
 
 Then('the {someone} card is in the {string} column', async ({ page, notes }, name: string, heading: string) => {
   await expect(column(page, heading).locator('.kanban-card').filter({ hasText: notes.text(`{${name}}`) })).toBeVisible()
 })
 
-When('I drag the {someone} card to {string}', async ({ page, notes }, name: string, heading: string) => {
-  const card = kanbanCard(page, notes.text(`{${name}}`))
-  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/api/records/'))
+When('I drag the {someone} card to {string}', ({ page, notes }, name: string, heading: string) =>
+  dragCard(page, notes.text(`{${name}}`), heading, (r) => r.request().method() === 'PATCH' && r.url().includes('/api/records/')))
+
+When('I drag the card {string} to {string}', ({ page }, name: string, heading: string) =>
+  dragCard(page, name, heading, (r) => r.request().method() === 'POST' && r.url().includes('/api/plugin-screens/')))
+
+Then('the card {string} is in the {string} column', async ({ page }, name: string, heading: string) => {
+  await expect(column(page, heading).locator('.kanban-card').filter({ hasText: name })).toBeVisible()
+})
+
+/** Moves a card, and waits for what saves it. */
+async function dragCard(page: Page, name: string, heading: string, saves: (r: Response) => boolean) {
+  const card = kanbanCard(page, name)
+  const saved = page.waitForResponse(saves)
   // A pointer drags; a touch screen, which has no dragging, picks the
   // column from the card's own Move to list.
   if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
@@ -49,7 +63,7 @@ When('I drag the {someone} card to {string}', async ({ page, notes }, name: stri
     await card.dragTo(column(page, heading))
   }
   expect((await saved).ok()).toBe(true)
-})
+}
 
 Then('{someone} is saved with the status {string}', async ({ page, notes, model }, name: string, status: string) => {
   // The page asks before leaving changes that weren't saved.
@@ -151,4 +165,37 @@ Then('{someone}\'s row is saved', async ({ page, notes }, name: string) => {
   const id = notes.idOf('Task', notes.text(`{${name}}`))!
   await expect(gridRow(page, id)).not.toHaveClass(/grid-row-failed|grid-row-changed/)
   await expect(gridRow(page, id).locator('.grid-saved')).toBeVisible()
+})
+
+// The same layouts on a plugin's screen
+
+Then('the calendar shows {string} today', async ({ page }, name: string) => {
+  const today = page.locator(`.calendar [data-day="${isoDate(new Date())}"]`)
+  await expect(today.getByRole('link', { name })).toBeVisible()
+})
+
+/** A grid row by the name in its first cell. */
+const namedRow = (page: Page, name: string) => page.locator('.view-grid-table tbody tr[data-record]').filter({ hasText: name })
+
+When('in the grid I set the {string} of {string} to {string}', async ({ page }, field: string, name: string, value: string) => {
+  const at = (await page.locator('.view-grid-table thead th').allInnerTexts()).findIndex((h) => h.trim().toLowerCase() === field.toLowerCase())
+  const box = namedRow(page, name).locator('td').nth(at).locator('input, select').first()
+  if (await box.evaluate((el) => el.tagName === 'SELECT')) await box.selectOption({ label: value })
+  else await box.fill(value)
+})
+
+When('I save all the changes on the screen', async ({ page }) => {
+  const done = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().includes('/api/plugin-screens/'))
+  await page.locator('.view-grid-bar').getByRole('button', { name: 'Save all changes' }).click()
+  await done
+})
+
+Then('the grid row {string} is highlighted with {string}', async ({ page }, name: string, why: string) => {
+  await expect(namedRow(page, name)).toHaveClass(/grid-row-failed/)
+  await expect(page.locator('.grid-row-error', { hasText: why })).toBeVisible()
+})
+
+Then('the grid row {string} is saved', async ({ page }, name: string) => {
+  await expect(namedRow(page, name).locator('.grid-saved')).toBeVisible()
+  await expect(namedRow(page, name)).not.toHaveClass(/grid-row-failed|grid-row-changed/)
 })

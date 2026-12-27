@@ -10,7 +10,7 @@ export interface ScreenLink {
 
 /** One piece of a plugin's screen. Which fields count depends on its type. */
 export interface ScreenNode {
-  type: 'heading' | 'text' | 'alert' | 'stats' | 'table' | 'select' | 'input' | 'button' | 'link' | 'row' | 'card'
+  type: 'heading' | 'text' | 'alert' | 'stats' | 'table' | 'kanban' | 'calendar' | 'grid' | 'select' | 'input' | 'button' | 'link' | 'row' | 'card'
   text?: string
   title?: string
   level?: number
@@ -24,12 +24,30 @@ export interface ScreenNode {
   onClick?: string
   disabled?: boolean
   items?: { label: string; value: unknown }[]
-  columns?: { key: string; label: string; link?: boolean }[]
+  columns?: ScreenColumn[]
   rows?: Record<string, unknown>[]
   empty?: string
   object?: string
   id?: string
   children?: ScreenNode[]
+  /** A kanban's lane key, or a calendar's start; and a calendar's end. */
+  field?: string
+  end?: string
+  lanes?: { value: string; label: string }[]
+  onMove?: string
+  onSave?: string
+  /** A grid's rows the last save refused, by id. */
+  errors?: Record<string, string>
+}
+
+/** A column of a table, a kanban card or a grid. */
+export interface ScreenColumn {
+  key: string
+  label: string
+  link?: boolean
+  edit?: boolean
+  inputType?: string
+  options?: { value: string; label: string }[]
 }
 
 /** A screen as the server drew it. The state is the plugin's, signed by the
@@ -51,6 +69,9 @@ export interface ScreenControls {
   /** Sends a change still waiting for typing to pause. */
   flush(): void
   clicked(node: ScreenNode): void
+  /** Calls a handler with a value of its own, such as a card moved, and
+   *  resolves with the screen drawn again, or fails with why not. */
+  act(handler: string, name: string | undefined, value: unknown): Promise<ScreenView>
 }
 
 export const screenKey: InjectionKey<ScreenControls> = Symbol('screen')
@@ -71,4 +92,14 @@ export function namedInputs(nodes: ScreenNode[], into: Map<string, ScreenNode> =
 export function startValue(n: ScreenNode): unknown {
   if (n.value !== undefined && n.value !== null) return n.value
   return n.inputType === 'checkbox' ? false : n.inputType === 'number' ? null : ''
+}
+
+/** The piece of a drawn screen of a type with a name, such as a grid. */
+export function findNamed(nodes: ScreenNode[], type: ScreenNode['type'], name: string): ScreenNode | undefined {
+  for (const n of nodes) {
+    if (n.type === type && n.name === name) return n
+    const inner = n.children && findNamed(n.children, type, name)
+    if (inner) return inner
+  }
+  return undefined
 }

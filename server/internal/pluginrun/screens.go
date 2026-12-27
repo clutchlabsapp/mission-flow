@@ -78,8 +78,8 @@ type ScreenView struct {
 
 // Node is one piece of a screen. Which fields count depends on its type.
 type Node struct {
-	// Type is heading, text, alert, stats, table, select, input, button,
-	// link, row or card.
+	// Type is heading, text, alert, stats, table, kanban, calendar, grid,
+	// select, input, button, link, row or card.
 	Type  string `json:"type"`
 	Text  string `json:"text,omitempty"`
 	Title string `json:"title,omitempty"`
@@ -100,10 +100,26 @@ type Node struct {
 	// Stats are labelled figures.
 	Items []Stat `json:"items,omitempty"`
 	// A table's columns and rows. With object, a column marked link
-	// links each row to its record, by the row's id.
+	// links each row to its record, by the row's id. A kanban, a calendar
+	// and a grid take their rows the same way: each row needs an id, and
+	// the first column is its title.
 	Columns []Column         `json:"columns,omitempty"`
 	Rows    []map[string]any `json:"rows,omitempty"`
 	Empty   string           `json:"empty,omitempty"`
+	// Field is the row key a kanban puts each card in a lane by, or a
+	// calendar's start: a date (YYYY-MM-DD) or a moment (RFC 3339). End is
+	// a calendar's end, if any.
+	Field string `json:"field,omitempty"`
+	End   string `json:"end,omitempty"`
+	// Lanes are a kanban's columns, in order.
+	Lanes []Option `json:"lanes,omitempty"`
+	// OnMove names the handler a kanban calls when a card moves, with the
+	// value {id, to}. OnSave names the one a grid calls with its changed
+	// rows, [{id, values}]. Without them, the cards and rows can't change.
+	OnMove string `json:"onMove,omitempty"`
+	OnSave string `json:"onSave,omitempty"`
+	// Errors are a grid's rows that the last save refused, by id, with why.
+	Errors map[string]string `json:"errors,omitempty"`
 	// A link's record, or a table's object.
 	Object string `json:"object,omitempty"`
 	ID     string `json:"id,omitempty"`
@@ -123,15 +139,19 @@ type Stat struct {
 	Value any    `json:"value"`
 }
 
-// Column is one column of a table.
+// Column is one column of a table, a kanban card or a grid. In a grid, a
+// column marked edit is a box of its input type, or a list of its options.
 type Column struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
-	Link  bool   `json:"link,omitempty"`
+	Key       string   `json:"key"`
+	Label     string   `json:"label"`
+	Link      bool     `json:"link,omitempty"`
+	Edit      bool     `json:"edit,omitempty"`
+	InputType string   `json:"inputType,omitempty"`
+	Options   []Option `json:"options,omitempty"`
 }
 
 var nodeTypes = map[string]bool{"heading": true, "text": true, "alert": true, "stats": true, "table": true,
-	"select": true, "input": true, "button": true, "link": true, "row": true, "card": true}
+	"kanban": true, "calendar": true, "grid": true, "select": true, "input": true, "button": true, "link": true, "row": true, "card": true}
 
 var inputTypes = map[string]bool{"": true, "text": true, "number": true, "date": true, "email": true, "checkbox": true, "textarea": true}
 
@@ -337,18 +357,52 @@ func checkNodes(nodes []Node, depth int, count *int) error {
 			return fmt.Errorf("unknown tone '%s'", n.Tone)
 		case !inputTypes[n.InputType]:
 			return fmt.Errorf("unknown input type '%s'", n.InputType)
-		case n.OnChange != "" && !handlerPattern.MatchString(n.OnChange), n.OnClick != "" && !handlerPattern.MatchString(n.OnClick):
+		case !handlerName(n.OnChange), !handlerName(n.OnClick), !handlerName(n.OnMove), !handlerName(n.OnSave):
 			return errors.New("a handler's name must be letters, numbers and underscores")
 		case len(n.Rows) > maxRows:
 			return fmt.Errorf("a table may show at most %d rows", maxRows)
 		case len(n.Text) > maxText:
 			return fmt.Errorf("a text is longer than %d characters", maxText)
 		}
+		if err := checkLayout(n); err != nil {
+			return err
+		}
 		if n.Type == "heading" && (n.Level < 1 || n.Level > 3) {
 			n.Level = 2
 		}
 		if err := checkNodes(n.Children, depth+1, count); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+func handlerName(name string) bool { return name == "" || handlerPattern.MatchString(name) }
+
+// checkLayout checks what a kanban, a calendar and a grid need: columns, a
+// field to sort cards or days by, lanes, ids, and boxes of known kinds.
+func checkLayout(n *Node) error {
+	if n.Type != "kanban" && n.Type != "calendar" && n.Type != "grid" {
+		return nil
+	}
+	switch {
+	case len(n.Columns) == 0:
+		return fmt.Errorf("a %s needs columns, the first naming each row", n.Type)
+	case n.Type != "grid" && n.Field == "":
+		return fmt.Errorf("a %s needs a field to place its rows by", n.Type)
+	case n.Type == "kanban" && len(n.Lanes) == 0:
+		return errors.New("a kanban needs lanes")
+	case (n.OnMove != "" || n.OnSave != "") && n.Name == "":
+		return fmt.Errorf("a %s that changes needs a name", n.Type)
+	}
+	for _, c := range n.Columns {
+		if !inputTypes[c.InputType] {
+			return fmt.Errorf("unknown input type '%s'", c.InputType)
+		}
+	}
+	for _, row := range n.Rows {
+		if id, ok := row["id"].(string); !ok || id == "" {
+			return fmt.Errorf("every row of a %s needs an id", n.Type)
 		}
 	}
 	return nil

@@ -983,6 +983,9 @@ The pieces a screen can use:
 | `alert` | A colored box | `title`, `text`, `tone` |
 | `stats` | Big figures in boxes | `items`: each `{ label, value }` |
 | `table` | A table | `columns`: each `{ key, label, link }`; `rows`; `object`; `empty` |
+| `kanban` | A board of cards in lanes | `name`, `field`, `lanes`: each `{ value, label }`; `columns`; `rows`; `object`; `onMove` |
+| `calendar` | A day, week or month of rows | `field`, `end`; `columns`; `rows`; `object` |
+| `grid` | A table of boxes to edit | `name`, `columns`: each `{ key, label, edit, inputType, options }`; `rows`; `object`; `onSave`; `errors` |
 | `select` | A dropdown | `name`, `label`, `value`, `options`: each `{ value, label }`; `onChange` |
 | `input` | A box to type in | `name`, `label`, `value`, `inputType` (`text`, `number`, `date`, `email`, `checkbox`, `textarea`); `onChange` |
 | `button` | A button | `label`, `onClick`, `tone` |
@@ -994,6 +997,29 @@ The pieces a screen can use:
 for a button. `select` and `input` can also be `disabled`. In a `table` with
 an `object`, a column marked `link` links each row to its record, using the
 row's `id`.
+
+A `kanban`, `calendar` or `grid` draws its rows the way a view's kanban,
+calendar or editable grid does. Each row needs an `id`, and the first column
+is the row's title:
+
+- **Kanban:** `field` is the row key that says which lane a card is in. When
+  someone drags a card, or picks a lane from its list, the `onMove` handler
+  gets `event.value` as `{ id, to }`. Without `onMove`, cards can't move.
+- **Calendar:** `field` is each row's start and `end` its end, if any. A
+  date (`2027-03-01`) sits all day; a moment (`2027-03-01T15:00:00Z`) sits at
+  its time in your organization's time zone.
+- **Grid:** a column with `edit` is a box: a list when it has `options`, or
+  else an `inputType` box. **Save** on a row, or **Save all changes**, calls
+  `onSave` with `event.value` as `[{ id, values }]`, only the fields that
+  changed. To refuse a row, return a state that the next `render` turns into
+  `errors`: `{ "<id>": "why" }`. Those rows stay changed and highlighted; the
+  rest count as saved.
+
+```ts
+{ type: "grid", name: "amounts", onSave: "save", errors: state?.errors ?? {},
+  columns: [{ key: "name", label: "Grant" }, { key: "amount", label: "Amount", edit: true, inputType: "number" }],
+  rows: grants.map((g) => ({ id: g.id, name: g.data.name, amount: g.data.amount })) }
+```
 
 A piece of an unknown type or with an unknown key stops the screen, with a
 message naming the plugin, so mistakes show up while writing it.

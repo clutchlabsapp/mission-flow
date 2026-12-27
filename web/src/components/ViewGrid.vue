@@ -4,7 +4,7 @@ import { api } from '../api'
 import FieldInput from './FieldInput.vue'
 import FieldValue from './FieldValue.vue'
 import SaveBar from './SaveBar.vue'
-import { type Draft, type Outcome, isChanged, saveRows } from '../grid'
+import { type Draft, type Outcome, type Values, changes, isChanged, saveRows } from '../grid'
 import { useUnsavedGuard } from '../unsaved'
 import type { FieldDef, ObjectDetail, RecordDTO, ViewResult } from '../types'
 import { t } from '../i18n'
@@ -19,7 +19,11 @@ const props = withDefaults(defineProps<{
   linkRecords?: boolean
   /** Off in the builder's preview, where nothing is changed. */
   editable?: boolean
-}>(), { linkRecords: true, editable: true })
+  /** Saves changed rows some other way than one record at a time, such as
+   *  a plugin screen's handler: each row's changed fields by id, and what
+   *  became of each. */
+  saver?: (rows: Map<string, Values>) => Promise<Map<string, Outcome>>
+}>(), { linkRecords: true, editable: true, saver: undefined })
 
 const definition = computed(() => props.result.definition)
 const fields = computed<FieldDef[]>(() => props.result.columns.map((c) => props.schema?.schema.fields.find((f) => f.apiName === c.apiName) ?? c))
@@ -57,7 +61,17 @@ async function save(only?: RecordDTO) {
   busy.value = true
   const which = only ? new Map([[only.id, drafts.get(only.id)!]]) : new Map(drafts)
   for (const id of which.keys()) outcomes.delete(id)
-  const done = await saveRows(which, store)
+  let done: Map<string, Outcome>
+  if (props.saver) {
+    const rows = new Map([...which].map(([id, draft]) => [id, changes(draft)] as const).filter(([, data]) => Object.keys(data).length))
+    try {
+      done = await props.saver(rows)
+    } catch (e) {
+      done = new Map([...rows.keys()].map((id) => [id, { ok: false, message: (e as Error).message, fields: {} }]))
+    }
+  } else {
+    done = await saveRows(which, store)
+  }
   for (const [id, outcome] of done) {
     outcomes.set(id, outcome)
     if (!outcome.ok) continue

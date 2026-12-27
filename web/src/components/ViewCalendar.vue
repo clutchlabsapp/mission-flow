@@ -128,7 +128,7 @@ const tooMany = computed(() => shown.value && shown.value.page.total > shown.val
       <div class="calendar-corner"></div>
       <div v-for="d in days" :key="d" class="calendar-day-name" :class="{ today: isToday(d) }">{{ dayName(d) }}</div>
       <div class="calendar-corner muted">{{ t('viewCalendar.allDay') }}</div>
-      <div v-for="d in days" :key="`all${d}`" class="calendar-all-day" :data-day="d" :aria-label="`${dayName(d)} · ${t('viewCalendar.allDay')}`">
+      <div v-for="d in days" :key="`all${d}`" class="calendar-all-day" :data-day="d" role="group" :aria-label="`${dayName(d)} · ${t('viewCalendar.allDay')}`">
         <div v-for="p in allDay(d)" :key="p.record.id" class="calendar-item">
           <router-link v-if="linkRecords" :to="link(p.record)">{{ name(p.record) }}</router-link>
           <span v-else>{{ name(p.record) }}</span>

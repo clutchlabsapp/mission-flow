@@ -849,6 +849,10 @@ body.has-overlay { overflow: hidden; }
 
 /* A plugin's screen, drawn from the description its code returns. */
 .plugin-screen .screen-heading { margin: 18px 0 10px; }
+/* Sizes as before the levels moved up one, to follow the page's h1. */
+h2.screen-heading { font-size: 1.5rem; }
+h3.screen-heading { font-size: 1.25rem; }
+h4.screen-heading { font-size: 1rem; }
 .screen-row { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: flex-end; }
 .screen-row > .screen-control { flex: 1 1 180px; }
 .screen-row > .form-check { flex: 0 0 auto; margin-bottom: 14px; }

@@ -44,3 +44,23 @@ Feature: An administrator turns on a plugin, and staff use its screen
     And I click "Turn off" for the plugin "Grant Tracking"
     Then the plugin "Grant Tracking" is "Off"
     And the address "/p/grants/overview" refuses me, without the heading "Grants by funder"
+
+  Scenario: A plugin's screen shows its grants as a board, a calendar and a grid
+    Given a new copy of MissionFlow with the Grant Tracking plugin turned off
+    And I am logged in as the admin
+    When I open the address "/admin/plugins"
+    And I click "Turn on" for the plugin "Grant Tracking"
+    And I create a new Grant for every one of these:
+      | Name             | Amount | Status  | Report deadline |
+      | Pipeline grant A | 1000   | Applied | today           |
+      | Pipeline grant B | 2000   | Applied |                 |
+    And I open the address "/p/grants/pipeline"
+    Then the card "Pipeline grant A" is in the "Applied" column
+    And the calendar shows "Pipeline grant A" today
+    When I drag the card "Pipeline grant A" to "Awarded"
+    Then the card "Pipeline grant A" is in the "Awarded" column
+    When in the grid I set the "Amount" of "Pipeline grant A" to "-5"
+    And in the grid I set the "Amount" of "Pipeline grant B" to "2500"
+    And I save all the changes on the screen
+    Then the grid row "Pipeline grant A" is highlighted with "An amount can't be below zero"
+    And the grid row "Pipeline grant B" is saved

@@ -15,7 +15,10 @@ const props = withDefaults(defineProps<{
   linkRecords?: boolean
   /** Off in the builder's preview, where nothing is changed. */
   editable?: boolean
-}>(), { linkRecords: true, editable: true })
+  /** Moves a card some other way than saving its record, such as a plugin
+   *  screen's handler. Resolves with the record as it now is, if known. */
+  mover?: (record: RecordDTO, field: string, to: string | null) => Promise<RecordDTO | null>
+}>(), { linkRecords: true, editable: true, mover: undefined })
 
 const definition = computed(() => props.result.definition)
 const field = computed<FieldDef | undefined>(() =>
@@ -46,8 +49,10 @@ async function move(record: RecordDTO, to: string | null) {
   const before = columns.value
   columns.value = moveCard(before, field.value.apiName, record.id, to)
   try {
-    const saved = await api.patch<RecordDTO>(`/records/${definition.value.objectApiName}/${record.id}`, { data: { [field.value.apiName]: to } })
-    columns.value = columns.value.map((c) => ({ ...c, records: c.records.map((r) => (r.id === saved.id ? { ...r, ...saved, data: { ...r.data, ...saved.data } } : r)) }))
+    const saved = props.mover
+      ? await props.mover(record, field.value.apiName, to)
+      : await api.patch<RecordDTO>(`/records/${definition.value.objectApiName}/${record.id}`, { data: { [field.value.apiName]: to } })
+    if (saved) columns.value = columns.value.map((c) => ({ ...c, records: c.records.map((r) => (r.id === saved.id ? { ...r, ...saved, data: { ...r.data, ...saved.data } } : r)) }))
   } catch (e) {
     columns.value = before
     error.value = t('viewKanban.couldntMove', { name: name(record), reason: (e as Error).message })
@@ -69,7 +74,7 @@ const shown = computed(() => props.result.page.records.length)
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <p v-if="result.page.total > shown" class="help muted">{{ t('viewKanban.showingFirst', { count: shown, total: result.page.total }) }}</p>
   <div class="kanban" role="list" :aria-label="field?.label">
-    <section
+    <div
       v-for="column in columns"
       :key="key(column.value)"
       class="kanban-column"
@@ -80,7 +85,7 @@ const shown = computed(() => props.result.page.records.length)
       @dragleave="over === column.value && (over = undefined)"
       @drop.prevent="drop(column)"
     >
-      <h3 class="kanban-heading">{{ column.label }} <span class="muted">{{ column.records.length }}</span></h3>
+      <h2 class="kanban-heading">{{ column.label }} <span class="muted">{{ column.records.length }}</span></h2>
       <article
         v-for="record in column.records"
         :key="record.id"
@@ -113,6 +118,6 @@ const shown = computed(() => props.result.page.records.length)
         </select>
       </article>
       <p v-if="!column.records.length" class="kanban-empty muted">{{ t('viewKanban.noCards') }}</p>
-    </section>
+    </div>
   </div>
 </template>
