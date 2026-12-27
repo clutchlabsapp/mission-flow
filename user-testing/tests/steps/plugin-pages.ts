@@ -8,7 +8,7 @@ import { fitsTheScreen, open } from '../../lib/ui/basics.ts'
 /** The plugin's pages in Setup › Plugins, opened below its row. */
 async function pagesOf(page: Page, plugin: string, title: string) {
   await open(page, '/admin/plugins')
-  await page.locator('tbody tr', { hasText: plugin }).first().getByRole('button', { name: 'Pages' }).click()
+  await page.locator('tbody tr', { hasText: plugin }).first().getByRole('button', { name: 'Pages', exact: true }).click()
   const block = page.locator('.site-page', { hasText: title })
   await expect(block).toBeVisible()
   await checkA11y(page)

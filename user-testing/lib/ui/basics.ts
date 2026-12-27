@@ -109,10 +109,23 @@ export async function fitsTheScreen(page: Page) {
   if (width > 600) return
   const wide = await page.evaluate(() => document.documentElement.scrollWidth)
   if (wide <= width + 1) return
-  // The deepest pieces that reach past the edge, to say what to fix.
-  const past = await page.evaluate((edge) => [...document.querySelectorAll('body *')]
-    .filter((el) => el.getBoundingClientRect().right > edge + 1 && ![...el.children].some((c) => c.getBoundingClientRect().right > edge + 1))
-    .slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (${Math.round(el.getBoundingClientRect().right)}px)`), width)
+  // The outermost pieces that reach past the edge and aren't inside a box
+  // that scrolls or clips them, to say what to fix.
+  const past = await page.evaluate((edge) => {
+    // A box placed absolutely is clipped only by what holds it: its nearest
+    // positioned ancestor and those above.
+    const contained = (el: Element) => {
+      const from = getComputedStyle(el).position === 'absolute' ? (el as HTMLElement).offsetParent : el.parentElement
+      for (let up = from; up && up !== document.body; up = up.parentElement) {
+        if (getComputedStyle(up).overflowX !== 'visible') return true
+      }
+      return false
+    }
+    return [...document.querySelectorAll('body *')]
+      .filter((el) => el.getBoundingClientRect().right > edge + 1 && !contained(el))
+      .filter((el, _, all) => !all.includes(el.parentElement!))
+      .slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (${Math.round(el.getBoundingClientRect().right)}px)`)
+  }, width)
   expect(wide, `${page.url()} scrolls sideways on a phone, past the edge: ${past.join(', ')}`).toBeLessThanOrEqual(width + 1)
 }
 

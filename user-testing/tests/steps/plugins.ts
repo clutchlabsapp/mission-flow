@@ -22,7 +22,7 @@ When('I search for plugin releases at {string}', async ({ page }, address: strin
 })
 
 When('I choose {string} to see the screen of the plugin {string}', async ({ page }, profile: string, plugin: string) => {
-  await row(page, plugin).getByRole('button', { name: 'Screens' }).click()
+  await row(page, plugin).getByRole('button', { name: 'Screens', exact: true }).click()
   const screens = page.locator('.opened.screens')
   await screens.getByLabel(profile, { exact: true }).check()
   await settled(page)

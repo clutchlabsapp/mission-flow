@@ -2103,7 +2103,7 @@ export const words: Words = {
   'plugins.nothingLoggedYetLines': '尚无日志。代码记录的内容及其故障会显示在这里。',
   'plugins.objectsAndCodeOther': '他人在 git 仓库中发布的对象和代码，通过地址安装',
   'plugins.onlyForAPrivate': '仅用于私有仓库：可读取它的令牌。仅用于本次安装，不会保存。',
-  'plugins.pages': '页面',
+  'plugins.pages': '公开页面',
   'plugins.publicRepositoriesNeedNone': '公共仓库无需填写',
   'plugins.reachOnTheWeb': '访问网络上的 {target}，仅限公共地址，响应最大 {webResponseMB} MB',
   'plugins.reachOnTheWeb2': '访问网络上的 {target}',
