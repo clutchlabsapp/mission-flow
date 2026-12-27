@@ -6,6 +6,7 @@ import PluginConnections from './PluginConnections.vue'
 import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginAccess from './PluginAccess.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
+import PluginPages from './PluginPages.vue'
 import PluginPreview from './PluginPreview.vue'
 import PluginSignIn from './PluginSignIn.vue'
 import PluginProblems from './PluginProblems.vue'
@@ -188,9 +189,9 @@ function installAgain(p: Installed) {
   findReleases()
 }
 
-// An installed plugin's code, log, screens, endpoints, connections or
+// An installed plugin's code, log, screens, endpoints, pages, connections or
 // deleting, opened below its row.
-type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'connections' | 'access'
+type Panel = 'code' | 'log' | 'screens' | 'endpoints' | 'pages' | 'connections' | 'access'
 const opened = ref<{ id: string; kind: Panel } | null>(null)
 const openedSources = ref<Record<string, string>>({})
 const openedLogs = ref<LogLine[]>([])
@@ -202,7 +203,7 @@ async function open(p: Installed, kind: Panel) {
     opened.value = null
     return
   }
-  if (kind === 'connections' || kind === 'endpoints' || kind === 'access') {
+  if (kind === 'connections' || kind === 'endpoints' || kind === 'pages' || kind === 'access') {
     opened.value = { id: p.id, kind }
     return
   }
@@ -292,6 +293,7 @@ onMounted(load)
                   <button class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'log')">{{ t('plugins.log') }}</button>
                   <button v-if="p.isActive && p.manifest.screens?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'screens')">{{ t('plugins.screens') }}</button>
                   <button v-if="p.isActive && p.manifest.endpoints?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'endpoints')">{{ t('plugins.endpoints') }}</button>
+                  <button v-if="p.isActive && p.manifest.pages?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'pages')">{{ t('plugins.pages') }}</button>
                   <button v-if="p.isActive" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'access')">{{ t('common.access') }}</button>
                 </template>
                 <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">{{ t('plugins.connections') }}</button>
@@ -340,6 +342,9 @@ onMounted(load)
               </div>
               <div v-else-if="opened.kind === 'endpoints'" class="opened">
                 <PluginEndpoints :plugin-id="p.pluginId" />
+              </div>
+              <div v-else-if="opened.kind === 'pages'" class="opened">
+                <PluginPages :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'access'" class="opened">
                 <PluginAccess :plugin-id="p.pluginId" :name="p.name" :manifest="p.manifest" />

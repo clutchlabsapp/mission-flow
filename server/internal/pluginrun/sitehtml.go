@@ -22,8 +22,11 @@ import (
 // the organization's name and look, where the server is, and whether this
 // is the front page, which carries a Sign in link.
 type Site struct {
-	Name     string
-	Accent   string
+	Name string
+	// Accent and DarkAccent are the organization's colors for links and
+	// buttons, on a light screen and a dark one.
+	Accent     string
+	DarkAccent string
 	LogoURL  string
 	Origin   string
 	Front    bool
@@ -96,9 +99,12 @@ func drawPage(l *plugins.Loaded, d Drawn, site Site) (PageAnswer, error) {
 		content = b.String()
 	}
 
-	accent := "#1b7f6b"
+	accent, dark := "#1b7f6b", "#3dbb9e"
 	if colorPattern.MatchString(site.Accent) {
 		accent = site.Accent
+	}
+	if colorPattern.MatchString(site.DarkAccent) {
+		dark = site.DarkAccent
 	}
 	var b strings.Builder
 	lang := site.Language
@@ -111,7 +117,8 @@ func drawPage(l *plugins.Loaded, d Drawn, site Site) (PageAnswer, error) {
 	if d.Description != "" {
 		fmt.Fprintf(&b, `<meta name="description" content="%s">`, html.EscapeString(d.Description))
 	}
-	fmt.Fprintf(&b, `<style nonce="%s">:root{--mf-accent:%s}%s</style>`, nonce, accent, siteCSS)
+	fmt.Fprintf(&b, `<style nonce="%s">:root{--mf-accent:%s}@media (prefers-color-scheme:dark){:root{--mf-accent:%s}}%s</style>`,
+		nonce, accent, dark, siteCSS)
 	if d.CSS != "" {
 		fmt.Fprintf(&b, `<style nonce="%s">%s</style>`, nonce, d.CSS)
 	}
@@ -449,4 +456,4 @@ const siteCSS = `*{box-sizing:border-box}body.mf-site{margin:0;font:16px/1.55 sy
 	`.mf-table th,.mf-table td{text-align:left;padding:8px 10px;border-bottom:1px solid #e3e6eb}.mf-table th{font-size:.85rem;color:#5b6474}` +
 	`.mf-button{display:inline-block;background:var(--mf-accent);color:#fff;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}` +
 	`@media (prefers-color-scheme:dark){body.mf-site{color:#e6e9ef;background:#121619}.mf-site-bar,.mf-card,.mf-table{background:#1b2126;border-color:#2c343b}` +
-	`.mf-table th,.mf-table td{border-color:#2c343b}.mf-table th{color:#a7b0bd}}`
+	`.mf-table th,.mf-table td{border-color:#2c343b}.mf-table th{color:#a7b0bd}.mf-button{color:#0b1714}}`

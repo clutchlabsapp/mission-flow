@@ -65,3 +65,33 @@ const pipeline = {
 }
 
 export const screens = { overview, pipeline }
+
+// Public pages. One lists the funders in MissionFlow's look. The other is
+// the plugin's own HTML with a script that tries to read the app's data as
+// whoever opens it, which the page's sandbox must stop.
+export const pages = {
+  funders() {
+    const found = records.find("grants__funder", { pageSize: 100 })
+    return {
+      title: "Our funders",
+      parts: [
+        { type: "heading", text: "Thank you to our funders" },
+        { type: "table", columns: [{ key: "name", label: "Funder" }], rows: found.records.map((r: any) => ({ name: r.data.name })) },
+      ],
+    }
+  },
+  news() {
+    return {
+      title: "Grant news",
+      html: '<main><h1>{{.title}}</h1><p id="script">The script did not run.</p><p id="reach">Not tried yet.</p></main>',
+      data: { title: "Grant news" },
+      script: `
+        document.getElementById("script").textContent = "The script ran."
+        const reach = document.getElementById("reach")
+        fetch("/api/auth/me", { credentials: "include" })
+          .then((r) => r.text().then((body) => { reach.textContent = "The app answered " + r.status + ": " + body }))
+          .catch(() => { reach.textContent = "The app's data stayed out of reach." })
+      `,
+    }
+  },
+}

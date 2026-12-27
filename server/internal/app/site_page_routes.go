@@ -73,7 +73,7 @@ func (a *App) servePage(w http.ResponseWriter, r *http.Request, l *plugins.Loade
 	site := pluginrun.Site{Origin: a.siteOrigin(r), Front: front, Language: pageLanguage(r)}
 	if branding, err := store.CurrentBranding(ctx, a.DB); err == nil {
 		public := branding.Public()
-		site.Name, site.Accent = public.AppName, public.Light.Accent
+		site.Name, site.Accent, site.DarkAccent = public.AppName, public.Light.Accent, public.Dark.Accent
 		if public.HasLogo {
 			site.LogoURL = "/api/branding/logo?v=" + *public.LogoVersion
 		}

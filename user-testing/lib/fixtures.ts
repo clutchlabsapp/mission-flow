@@ -69,12 +69,16 @@ export const test = base.extend<Fixtures, { org: Running }>({
   // Fails a test when a page throws or logs an error. Failed requests are
   // left out: the screens show those, and some (a 401 before sign-in) are
   // expected.
+  // A plugin's public page is sealed off from the app: the browser saying it
+  // blocked something there is the seal working, not a fault.
   browserErrors: [async ({ page }, use, info) => {
     if ((info.project.metadata as ModelMeta).second) await readIn(page, SECOND)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.on('console', (m) => {
-      if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text())
+      if (m.type() !== 'error' || m.text().startsWith('Failed to load resource')) return
+      if (isBlocked(m.text()) && publicPages.get(page)?.has(new URL(m.location().url || page.url()).pathname)) return
+      errors.push(m.text())
     })
     await use()
     expect(errors, 'errors in the browser').toEqual([])
@@ -180,3 +184,15 @@ export const desktopTest = test.extend<{ desktop: Desktop }>({
 })
 
 export { expect }
+
+/** The public pages a test opened, by page: what the browser blocks on them
+ *  is expected. */
+const publicPages = new WeakMap<Page, Set<string>>()
+
+export function openingPublicPage(page: Page, address: string) {
+  const seen = publicPages.get(page) ?? new Set<string>()
+  seen.add(new URL(address, 'http://x').pathname)
+  publicPages.set(page, seen)
+}
+
+const isBlocked = (text: string) => /^Blocked script execution in|violates the following Content Security Policy|^Fetch API cannot load .*Content Security Policy/.test(text)
