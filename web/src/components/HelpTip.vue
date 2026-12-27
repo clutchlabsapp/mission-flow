@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { renderHelp } from '../help'
 import { t } from '../i18n'
 
@@ -8,7 +8,24 @@ const props = withDefaults(defineProps<{ text: string; label?: string; align?: '
 })
 
 const open = ref(false)
+const root = ref<HTMLElement>()
 let timer: number | undefined
+
+// A phone's browser doesn't focus a button that is tapped, so the button
+// never loses focus and blur can't close the bubble. While it is open, a tap
+// or click anywhere outside it closes it, and so does Escape.
+function onOutside(event: PointerEvent) {
+  if (!root.value?.contains(event.target as Node)) open.value = false
+}
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') open.value = false
+}
+function listen(on: boolean) {
+  const change = on ? document.addEventListener : document.removeEventListener
+  change.call(document, 'pointerdown', onOutside as EventListener, true)
+  change.call(document, 'keydown', onKey as EventListener)
+}
+watch(open, listen)
 
 function show() {
   window.clearTimeout(timer)
@@ -35,11 +52,14 @@ function hide(delay = 150) {
   timer = window.setTimeout(() => (open.value = false), delay)
 }
 
-onBeforeUnmount(() => window.clearTimeout(timer))
+onBeforeUnmount(() => {
+  window.clearTimeout(timer)
+  listen(false)
+})
 </script>
 
 <template>
-  <span class="help-tip" @pointerenter="onEnter" @pointerleave="onLeave">
+  <span ref="root" class="help-tip" @pointerenter="onEnter" @pointerleave="onLeave">
     <button
       type="button"
       class="help-tip-icon"

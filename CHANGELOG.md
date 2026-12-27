@@ -14,6 +14,33 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- The sign-in code box is now named the way password managers such as Bitwarden
+  look for, so they can fill in the code from your authenticator. Bitwarden
+  fills it only if the code's key is saved in your login item.
+- Lists, views and dashboards say **Loading…** when they take more than a
+  moment to fill, such as the first list after a big import, instead of
+  sitting blank.
+- Setup › Objects: once you Apply a change, a bar stays at the top of the screen
+  saying it isn't saved yet, with **Save object** and **Discard changes**, so
+  it's clear the change still needs saving.
+- On a phone, the menu (☰) now starts with your name and a link to My account.
+  The top bar has no room for it there, so there was no way to reach it.
+- Setup › Groups: the first group you make no longer says "No other groups can
+  go inside this one", which read like a rule. It says there are no other
+  groups yet, and that you can put them inside once there are.
+- Long editors have their Save button at the bottom as well as the top, so you
+  don't have to scroll back up to save: profiles, objects, layouts, views,
+  dashboards, forms, home pages, sidebars, groups, branding, languages,
+  translations and the record edit page.
+- Setup › Users asks before turning someone off, since they can't sign in
+  until they're turned back on. Cancel leaves them active.
+- Fixed: Copy buttons did nothing on an install opened over plain `http://`,
+  such as the redirect address in Setup › Email for Office 365. Browsers allow
+  the clipboard only on `https://`, so the app now copies the older way there.
+  If the browser still won't copy, it says so.
+- Fixed: on a phone, a help bubble (the **?** beside a heading or box) stayed
+  open after you tapped elsewhere. It now closes on a tap anywhere outside it,
+  or on Escape.
 - A view's CSV export starts with each record's ID. Import the file back with
   that column mapped to **Record ID**, and each row updates the record it names.
   A row with a blank ID adds a new record. An ID that names no record of that

@@ -23,7 +23,7 @@ export async function createHomePage(page: Page, home: HomePageSpec) {
       await page.getByRole('button', { name: 'Add', exact: true }).click()
     }
   }
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(/\/admin\/home-pages\/[0-9A-Fa-f-]{36}$/))
 }
 
@@ -52,6 +52,6 @@ export async function createSidebar(page: Page, sidebar: SidebarSpec) {
       await block.getByRole('button', { name: 'Add', exact: true }).click()
     }
   }
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await landed(page, () => expect(page.getByText('Saved.')).toBeVisible())
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
+  await landed(page, () => expect(page.locator('.alert', { hasText: 'Saved.' })).toBeVisible())
 }

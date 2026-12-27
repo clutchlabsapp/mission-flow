@@ -19,14 +19,14 @@ async function edit(page: Page, name: string) {
 }
 
 async function save(page: Page) {
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await landed(page, () => expect(page.getByText('Saved.')).toBeVisible())
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
+  await landed(page, () => expect(page.locator('.alert', { hasText: 'Saved.' })).toBeVisible())
   await settled(page)
 }
 
 /** What the signed-in person's menu links to, in order. */
 const menu = async (page: Page) =>
-  (await page.locator('nav.sidebar > a:not(.brand)').allTextContents()).map((t) => t.replace('↗', '').trim())
+  (await page.locator('nav.sidebar > a:not(.brand):not(.account-menu-link)').allTextContents()).map((t) => t.replace('↗', '').trim())
 
 /** The menu has these links and no others, in this order. */
 async function menuIs(page: Page, links: string[]) {

@@ -7,6 +7,7 @@
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { language, t } from '../../i18n'
+import { copyText } from '../../copyText'
 
 const server = ref('')
 const error = ref('')
@@ -28,15 +29,11 @@ onMounted(async () => {
 
 async function copy() {
   error.value = ''
-  try {
-    await navigator.clipboard.writeText(block.value?.textContent ?? '')
-  } catch {
-    // Browsers only allow that on https: select it and copy the older way.
+  if (!(await copyText(block.value?.textContent ?? ''))) {
+    // Selected, so it is ready to copy by hand.
     if (block.value) window.getSelection()?.selectAllChildren(block.value)
-    if (!document.execCommand('copy')) {
-      error.value = t('support.couldNotCopy')
-      return
-    }
+    error.value = t('support.couldNotCopy')
+    return
   }
   copied.value = true
   setTimeout(() => (copied.value = false), 2000)

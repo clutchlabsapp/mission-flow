@@ -8,6 +8,7 @@ import ViewTable from '../components/ViewTable.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import type { ColumnSort, ObjectDetail, SavedView, ViewResult } from '../types'
 import { t } from '../i18n'
+import { slowness } from '../slow'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,6 +22,9 @@ const search = ref('')
 const sort = ref<ColumnSort | null>(null)
 const page = ref(1)
 const error = ref('')
+/** "Loading…" once a load takes longer than a moment. */
+const loading = ref(false)
+const track = slowness((on) => (loading.value = on))
 
 const objectApiName = computed(() => route.params.object as string)
 const rowLimit = computed(() => result.value?.definition.rowLimit ?? 50)
@@ -34,7 +38,11 @@ const remember = (object: string, id: string) => {
   try { localStorage.setItem(`mission-flow-view-${object}`, id) } catch { /* storage may be blocked */ }
 }
 
-async function load() {
+function load() {
+  return track(loadNow)
+}
+
+async function loadNow() {
   error.value = ''
   page.value = 1
   // App-wide search's "see all" arrives with its term already filled in.
@@ -59,7 +67,7 @@ async function run() {
   const params = new URLSearchParams({ page: String(page.value) })
   if (search.value) params.set('search', search.value)
   addSortParams(params, sort.value)
-  result.value = await api.get<ViewResult>(`/views/${current.value.id}/run?${params}`)
+  result.value = await track(api.get<ViewResult>(`/views/${current.value.id}/run?${params}`))
 }
 
 function chooseView(id: string) {
@@ -93,6 +101,7 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
 
 <template>
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <p v-if="loading" class="loading-note" role="status">{{ t('common.loading') }}</p>
   <template v-if="detail">
     <div class="page-header">
       <div>

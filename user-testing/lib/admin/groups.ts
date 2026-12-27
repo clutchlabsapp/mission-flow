@@ -21,7 +21,7 @@ export async function createGroup(page: Page, group: GroupSpec) {
   if (group.description) await page.locator('#group-description').fill(group.description)
   for (const member of group.members ?? []) await addPerson(page, member)
   for (const inner of group.groups ?? []) await addGroupInside(page, inner)
-  await page.getByRole('button', { name: 'Save group' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save group' }).click()
   await landed(page, () => expect(page.locator('.alert-primary', { hasText: /saved/i })).toBeVisible())
 }
 

@@ -9,6 +9,7 @@ import { fitRegions, homeItemTypes, homeLayouts, layoutColumns, layoutWidths } f
 import { useUnsavedGuard } from '../../unsaved'
 import type { Dashboard, FormSummary, HomeItem, HomeItemType, HomePageDef, ObjectSummary, SavedView, ViewVisibility } from '../../types'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -223,6 +224,7 @@ watch(id, (now, before) => { if (before && now !== before) load() })
       <button v-else class="btn btn-sm btn-outline-secondary home-add" type="button" @click="startAdd(c)">{{ t('homePageBuilder.addToThisColumn') }}</button>
     </div>
   </div>
+  <SaveBar :busy="busy" @save="save" />
 </template>
 
 <style scoped>

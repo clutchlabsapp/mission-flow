@@ -31,7 +31,7 @@ Then("{string} isn't offered yet", ({ page }, name: string) => expect(mayChoose(
 
 When('I add the language Arabic, which reads right to left', async ({ page }) => {
   await addLanguage(page, { code: 'ar' })
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save' }).click()
 })
 
 Then("I'm told it reads {string}", ({ page }, words: string) => expect(page.getByRole('alert')).toContainText(words))
@@ -100,13 +100,13 @@ When('I save the words, and nothing can be changed until they are saved', async 
     await route.continue()
   })
   const sent = page.waitForRequest((r) => r.method() === 'PATCH')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   await sent
   const row = wordRow(page, 'nav.unpin')
   const controls = [
     row.getByRole('textbox'), row.getByRole('checkbox'), page.locator('input[type=file]'),
     page.locator('#translations-language'), page.locator('#translations-search'),
-    page.getByRole('button', { name: 'Undo changes' }), page.getByRole('button', { name: 'Save', exact: true }),
+    page.getByRole('button', { name: 'Undo changes' }), page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }),
   ]
   for (const one of controls) await expect(one).toBeDisabled()
   release()

@@ -6,6 +6,7 @@ import { api } from '../api'
 import DashboardTileCard from './DashboardTileCard.vue'
 import { formDetail, type Dashboard, type ObjectDetail, type TileResult } from '../types'
 import { t } from '../i18n'
+import { slowness } from '../slow'
 
 const props = defineProps<{ id: string }>()
 const emit = defineEmits<{ loaded: [dashboard: Dashboard] }>()
@@ -14,9 +15,16 @@ const dashboard = ref<Dashboard | null>(null)
 const results = ref<TileResult[]>([])
 const schemas = ref<Record<string, ObjectDetail>>({})
 const error = ref('')
+/** "Loading…" once a load takes longer than a moment. */
+const loading = ref(false)
+const track = slowness((on) => (loading.value = on))
 const busy = ref(false)
 
-async function load() {
+function load() {
+  return track(loadNow)
+}
+
+async function loadNow() {
   error.value = ''
   busy.value = true
   try {
@@ -51,6 +59,7 @@ defineExpose({ load, busy })
 
 <template>
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <p v-if="loading" class="loading-note" role="status">{{ t('common.loading') }}</p>
   <template v-if="dashboard">
     <div v-if="dashboard.tiles.length" class="dashboard-grid">
       <DashboardTileCard

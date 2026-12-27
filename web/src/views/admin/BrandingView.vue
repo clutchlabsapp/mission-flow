@@ -6,6 +6,7 @@ import { svgToPng } from '../../svgIcon'
 import { applyBranding, branding, iconUrl, logoUrl, previewTheme } from '../../theme'
 import type { Branding, Palette, ThemeMode } from '../../types'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const draft = reactive<{ appName: string; defaultMode: ThemeMode; light: Palette; dark: Palette }>({
   appName: branding.appName,
@@ -239,4 +240,5 @@ onBeforeUnmount(() => previewTheme(original.light, original.dark))
       {{ t('branding.changesPreviewLiveUse') }}
     </p>
   </div></div>
+  <SaveBar :disabled="busy" :done="saved ? t('branding.savedEveryoneSeesThis') : ''" @save="save" />
 </template>

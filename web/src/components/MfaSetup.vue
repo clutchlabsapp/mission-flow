@@ -5,6 +5,7 @@ import type { MfaConfirmed, MfaSetupInfo } from '../types'
 import RecoveryCodes from './RecoveryCodes.vue'
 import T from './T.vue'
 import { t } from '../i18n'
+import { copyText } from '../copyText'
 
 /** Sets up two-step sign-in: shows a new secret as a QR code and as text,
  *  checks a code from the app, then shows the recovery codes once. A
@@ -32,13 +33,10 @@ onMounted(async () => {
 })
 
 async function copySecret() {
-  try {
-    await navigator.clipboard.writeText(info.value!.secret.replaceAll(' ', ''))
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2000)
-  } catch {
-    // No clipboard: the key is on screen to copy by hand.
-  }
+  // If it can't be copied, the key is on screen to copy by hand.
+  if (!(await copyText(info.value!.secret.replaceAll(' ', '')))) return
+  copied.value = true
+  setTimeout(() => (copied.value = false), 2000)
 }
 
 async function confirm() {

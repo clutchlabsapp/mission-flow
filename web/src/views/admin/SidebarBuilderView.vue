@@ -11,6 +11,7 @@ import { moved, navLabel, navTypeLabels, sameItem, type NavGroup, type NavItem, 
 import { refreshNav } from '../../session'
 import { useUnsavedGuard } from '../../unsaved'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -317,6 +318,7 @@ watch(id, (now, before) => { if (before && now !== before) load() })
       </div></div>
     </div>
   </div>
+  <SaveBar :busy="busy" :done="saved" @save="save" />
 </template>
 
 <style scoped>

@@ -33,7 +33,7 @@ export async function createObject(page: Page, object: ObjectSpec) {
 }
 
 export async function saveObject(page: Page) {
-  await page.getByRole('button', { name: 'Save object' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save object' }).click()
   await landed(page, () => expect(page.locator('.alert-primary', { hasText: 'Saved' })).toBeVisible())
 }
 
@@ -111,7 +111,7 @@ export async function addAccessRule(page: Page, rule: AccessRuleSpec) {
 /** Puts access rules on an object, once the user groups they name exist. */
 export async function addAccessRules(page: Page, apiName: string, rules: AccessRuleSpec[]) {
   await open(page, `/admin/objects/${apiName}`)
-  await expect(page.getByRole('button', { name: 'Save object' })).toBeVisible()
+  await expect(page.locator('.page-header').getByRole('button', { name: 'Save object' })).toBeVisible()
   for (const rule of rules) await addAccessRule(page, rule)
   await saveObject(page)
 }
@@ -136,7 +136,7 @@ export async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec
 /** Adds roll-up fields to an object whose related objects now exist. */
 export async function addRollups(page: Page, apiName: string, fields: FieldSpec[]) {
   await open(page, `/admin/objects/${apiName}`)
-  await expect(page.getByRole('button', { name: 'Save object' })).toBeVisible()
+  await expect(page.locator('.page-header').getByRole('button', { name: 'Save object' })).toBeVisible()
   for (const field of fields) await addField(page, field)
   await saveObject(page)
 }
@@ -144,7 +144,7 @@ export async function addRollups(page: Page, apiName: string, fields: FieldSpec[
 /** Puts fields on an object's page, in a section of its own or the first. */
 export async function addToLayout(page: Page, apiName: string, fields: string[], section?: string) {
   await open(page, `/admin/objects/${apiName}/layout`)
-  await expect(page.getByRole('button', { name: 'Save layout' })).toBeVisible()
+  await expect(page.locator('.page-header').getByRole('button', { name: 'Save layout' })).toBeVisible()
   if (section) {
     await page.getByRole('button', { name: 'Add section' }).click()
     await page.locator('.card input.form-control').filter({ hasNot: page.locator('[placeholder]') }).last().fill(section)
@@ -155,7 +155,7 @@ export async function addToLayout(page: Page, apiName: string, fields: string[],
   for (const field of fields) {
     await target.locator('select').filter({ has: page.locator('option', { hasText: 'Add field…' }) }).selectOption(field)
   }
-  await page.getByRole('button', { name: 'Save layout' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save layout' }).click()
   await landed(page, () => expect(page.locator('.alert-primary', { hasText: /saved/i })).toBeVisible())
 }
 
@@ -164,7 +164,7 @@ export async function addToLayout(page: Page, apiName: string, fields: string[],
  *  them. */
 export async function addRelatedLists(page: Page, apiName: string, lists: RelatedListSpec[]) {
   await open(page, `/admin/objects/${apiName}/layout`)
-  await expect(page.getByRole('button', { name: 'Save layout' })).toBeVisible()
+  await expect(page.locator('.page-header').getByRole('button', { name: 'Save layout' })).toBeVisible()
   for (const list of lists) {
     // Adding a lookup already gave the parent a list of its children, so
     // the admin changes that one's columns instead of adding a second.
@@ -198,6 +198,6 @@ export async function addRelatedLists(page: Page, apiName: string, lists: Relate
     }
     await editor.locator('input[type=search]').blur()
   }
-  await page.getByRole('button', { name: 'Save layout' }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save layout' }).click()
   await landed(page, () => expect(page.locator('.alert-primary', { hasText: /saved/i })).toBeVisible())
 }

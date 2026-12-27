@@ -7,6 +7,7 @@ import { addSortParams, nextSort } from '../columnSort'
 import { forSpreadsheet, saveText, toCsv } from '../csv'
 import { formDetail, valueType, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
 import { t } from '../i18n'
+import { slowness } from '../slow'
 import { momentCell } from '../zone'
 
 const route = useRoute()
@@ -17,8 +18,15 @@ const page = ref(1)
 /// A column header clicked: reorders the rows without changing the view.
 const sort = ref<ColumnSort | null>(null)
 const error = ref('')
+/** "Loading…" once a load takes longer than a moment. */
+const loading = ref(false)
+const track = slowness((on) => (loading.value = on))
 
-async function load() {
+function load() {
+  return track(loadNow)
+}
+
+async function loadNow() {
   error.value = ''
   try {
     view.value = await api.get<SavedView>(`/views/${route.params.id}`)
@@ -32,7 +40,7 @@ async function load() {
 async function run() {
   const params = new URLSearchParams({ page: String(page.value) })
   addSortParams(params, sort.value)
-  result.value = await api.get<ViewResult>(`/views/${route.params.id}/run?${params}`)
+  result.value = await track(api.get<ViewResult>(`/views/${route.params.id}/run?${params}`))
   if (result.value.fields) schema.value = formDetail(result.value.fields, t('common.entries'))
 }
 
@@ -76,6 +84,7 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
 
 <template>
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
+  <p v-if="loading" class="loading-note" role="status">{{ t('common.loading') }}</p>
   <template v-if="view && result">
     <div class="page-header">
       <div>

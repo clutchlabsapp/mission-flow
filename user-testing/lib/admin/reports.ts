@@ -66,7 +66,7 @@ export async function createView(page: Page, view: ViewSpec): Promise<string> {
     await row.locator('select').nth(1).selectOption(view.sort.direction)
   }
 
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(/\/views\/[0-9A-Fa-f-]{36}$/))
   await expect(page.getByRole('heading', { level: 1, name: view.name })).toBeVisible()
   return page.url().split('/').pop()!
@@ -84,6 +84,6 @@ export async function createDashboard(page: Page, dashboard: DashboardSpec) {
     if (tile.figure) await box(block, 'Figure').selectOption(tile.figure)
     if (tile.title) await box(block, 'Title').fill(tile.title)
   }
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(/\/dashboards\/[0-9A-Fa-f-]{36}$/))
 }

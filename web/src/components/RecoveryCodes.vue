@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { branding } from '../theme'
 import T from './T.vue'
 import { t } from '../i18n'
+import { copyText } from '../copyText'
 
 /** Recovery codes, shown once: each lets the person sign in once without
  *  their phone. They copy or download them, and say they have, before
@@ -18,13 +19,10 @@ function asText() {
 }
 
 async function copy() {
-  try {
-    await navigator.clipboard.writeText(asText())
-    copied.value = true
-    setTimeout(() => (copied.value = false), 2000)
-  } catch {
-    // No clipboard: they are on screen, and can be downloaded.
-  }
+  // If they can't be copied, they are on screen, and can be downloaded.
+  if (!(await copyText(asText()))) return
+  copied.value = true
+  setTimeout(() => (copied.value = false), 2000)
 }
 
 function download() {

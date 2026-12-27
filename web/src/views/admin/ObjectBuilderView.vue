@@ -15,6 +15,7 @@ import { ENCRYPTABLE, type FieldDef, type FieldType, type ObjectSchema, type Val
 import T from '../../components/T.vue'
 import { typeLabel } from '../../fieldTypes'
 import { t } from '../../i18n'
+import SaveBar from '../../components/SaveBar.vue'
 
 const { objects: setupObjects } = useSetupObjects()
 
@@ -196,6 +197,15 @@ async function save() {
   }
 }
 
+/** Back to the object as last saved, once they say so. */
+async function discard() {
+  if (!window.confirm(t('objectBuilder.discardAllChanges'))) return
+  editingField.value = null
+  editingRule.value = null
+  notice.value = ''
+  await load()
+}
+
 function newField() {
   formulaCheck.value = null
   fieldLabelTouched.value = false
@@ -258,6 +268,10 @@ function applyField() {
   }
   editingField.value = null
 }
+
+/** Whether Apply has changed the object since it was last saved. Only an
+ *  open editor, with nothing applied yet, doesn't count. */
+const draftChanged = computed(() => !!schema.value && !!saved.value && JSON.stringify(schema.value) !== JSON.stringify(saved.value))
 
 const isSaved = (field: FieldDef) => !!saved.value?.fields.some((f) => f.apiName === field.apiName)
 
@@ -370,6 +384,15 @@ watch(() => route.params.object, load, { immediate: true })
 
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div v-if="notice" class="alert alert-primary">{{ notice }}</div>
+    <!-- Apply only changes this page's draft. Until Save object, this bar stays
+         in view so the change isn't lost by leaving. -->
+    <div v-if="draftChanged" class="unsaved-bar alert alert-warning" role="status">
+      <span>{{ t('objectBuilder.changesNotSavedYet') }}</span>
+      <div class="btn-row">
+        <button class="btn btn-sm btn-outline-secondary" type="button" @click="discard">{{ t('objectBuilder.discardChanges') }}</button>
+        <button class="btn btn-sm btn-primary" type="button" @click="save">{{ t('objectBuilder.saveObject') }}</button>
+      </div>
+    </div>
     <div v-if="owner" class="alert alert-secondary">
       {{ t('objectBuilder.cameWithThePlugin', { name: owner.name }) }}
       <template v-if="!owner.known">{{ t('objectBuilder.whichFieldsAreYours') }}</template>
@@ -815,5 +838,6 @@ watch(() => route.params.object, load, { immediate: true })
     </div></div>
 
     <AccessRulesEditor v-model="schema.accessRules!" :schema="schema" />
+    <SaveBar :label="t('objectBuilder.saveObject')" :done="notice" @save="save" />
   </template>
 </template>

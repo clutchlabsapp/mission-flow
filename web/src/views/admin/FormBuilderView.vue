@@ -19,6 +19,8 @@ import {
 import T from '../../components/T.vue'
 import { lookupsPicked } from '../../lookups'
 import { t } from '../../i18n'
+import { copyText } from '../../copyText'
+import SaveBar from '../../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -58,13 +60,10 @@ const embedCode = computed(() => [
 ].join('\n'))
 
 async function copyEmbed() {
-  try {
-    await navigator.clipboard.writeText(embedCode.value)
-    embedCopied.value = true
-    window.setTimeout(() => (embedCopied.value = false), 2000)
-  } catch {
-    // Without clipboard access the code can still be selected and copied.
-  }
+  // If it can't be copied, the code can still be selected and copied by hand.
+  if (!(await copyText(embedCode.value))) return
+  embedCopied.value = true
+  window.setTimeout(() => (embedCopied.value = false), 2000)
 }
 
 const { markSaved } = useUnsavedGuard(() => ({
@@ -716,6 +715,7 @@ watch(() => route.params.id, () => {
       </template>
     </template>
   </div></div>
+  <SaveBar :disabled="!name || !slug" :done="saved ? t('common.saved') : ''" @save="save" />
   </div>
 
   <aside class="builder-preview"><div class="card"><div class="card-body">

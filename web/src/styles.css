@@ -66,6 +66,9 @@ p a, .muted a, .comment-body a, .help-content a, .alert a:not(.btn), td > a:not(
   text-decoration: none;
 }
 .sidebar a:hover { background: var(--sidebar-hover); }
+.sidebar a.show-narrow { display: none; }
+.sidebar .account-menu-link { border-bottom: 1px solid var(--sidebar-hover); }
+.sidebar .account-menu-link span { display: block; font-size: 12px; color: var(--sidebar-muted); }
 .sidebar .version { padding: 16px 18px 0; font-size: 12px; opacity: 0.6; }
 .sidebar a.router-link-active { background: var(--sidebar-active); color: var(--sidebar-strong); }
 /* A pin: its link, and a button to unpin it that shows on hover or focus. */
@@ -124,6 +127,19 @@ a.card { color: var(--bs-link-color); }
   gap: 12px;
 }
 .page-header h1 { font-size: 22px; margin: 0; }
+
+/* An editor's reminder that its draft isn't saved: it stays in view while scrolling. */
+.unsaved-bar {
+  position: sticky; top: 8px; z-index: 30;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  box-shadow: var(--shadow-strong);
+}
+/* Said only when a page is slow to fill. */
+.loading-note { color: var(--muted); margin: 8px 0 12px; }
+
+/* The Save button repeated at the foot of a long editor. */
+.save-bar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin: 16px 0 8px; }
+.save-bar-done { color: var(--bs-success-text-emphasis); font-size: 14px; }
 .page-header .sub { color: var(--muted); font-size: 13px; }
 
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -426,6 +442,7 @@ label .req { color: var(--danger); }
   .topbar-brand img { max-height: 26px; max-width: 150px; object-fit: contain; }
   .topbar { gap: 10px; padding: 8px 12px; flex-wrap: wrap; }
   .hide-narrow { display: none; }
+  .sidebar a.show-narrow { display: block; }
 }
 
 @media (max-width: 700px) {

@@ -110,7 +110,7 @@ export async function createForm(page: Page, form: FormSpec): Promise<string> {
       await payment.locator('#pay-amount').fill(p.amount!)
     }
   }
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.locator('.page-header').getByRole('button', { name: 'Save', exact: true }).click()
   await landed(page, () => page.waitForURL(/\/admin\/forms\/[0-9A-Fa-f-]{36}$/))
   return page.url().split('/').pop()!
 }

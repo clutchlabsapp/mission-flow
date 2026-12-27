@@ -13,6 +13,7 @@ import type {
   AggregateFunction, FieldDef, FormSummary, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
 } from '../types'
 import { t } from '../i18n'
+import SaveBar from '../components/SaveBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -456,6 +457,7 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
   </div></div>
 
+  <SaveBar :disabled="!name || !definition.columns.length" @save="save" />
   </div>
 
   <aside class="builder-preview card"><div class="card-body">

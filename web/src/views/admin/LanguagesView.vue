@@ -7,6 +7,7 @@ import { shipped } from '../../i18n/catalogs'
 import { KNOWN } from '../../i18n/known'
 import type { AdminLanguages, OfferedLanguage } from '../../types'
 import { useUnsavedGuard } from '../../unsaved'
+import SaveBar from '../../components/SaveBar.vue'
 
 const draft = reactive<{ default: string; offered: OfferedLanguage[] }>({ default: '', offered: [] })
 /** How many of its words each language has. */
@@ -180,6 +181,8 @@ onMounted(async () => {
     </div>
     <p class="muted mb-0">{{ t('languages.footer') }}</p>
   </div></div>
+
+  <SaveBar :disabled="busy" :done="saved ? t('languages.saved') : ''" @save="save" />
 
   <form class="card" @submit.prevent="add"><div class="card-body">
     <h2 class="section-title">{{ t('languages.add') }}</h2>
