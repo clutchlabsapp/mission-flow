@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The fields of one record, laid out by its object's page layout, to fill in
 // and save. The edit page uses it, and so does a home page's new-record form.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
 import FieldInput from './FieldInput.vue'
 import HelpTip from './HelpTip.vue'
+import { focusFirst } from '../focusFirst'
 import { lookupsPicked } from '../lookups'
 import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
@@ -78,6 +79,12 @@ async function load() {
     ownerId.value = record.ownerId ?? null
   }
   markSaved()
+  // A new record on its own page starts with the cursor in its first box, so
+  // people can type straight away. The owner comes after the layout's fields.
+  if (isNew.value && props.page) {
+    await nextTick()
+    focusFirst(root.value)
+  }
 }
 
 /** Saves the record. Resolves to it, or to null when the save was refused. */
@@ -126,6 +133,21 @@ defineExpose({ save, reset, busy, detail })
 <template>
   <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <form v-if="detail && layout" ref="root" class="record-form" @submit.prevent="save">
+    <div v-for="section in layout.sections" :key="section.label" style="margin-bottom: 22px">
+      <div class="section-title">{{ section.label }}</div>
+      <div class="grid" :class="`cols-${section.columns}`">
+        <template v-for="item in section.fields" :key="item.fieldApiName">
+          <FieldInput
+            v-if="fieldDef(item.fieldApiName)"
+            v-model="values[item.fieldApiName]"
+            :field="fieldDef(item.fieldApiName)!"
+            :required="item.required"
+            :disabled="item.readOnly || !editable(item.fieldApiName)"
+            :error="fieldErrors[item.fieldApiName]"
+          />
+        </template>
+      </div>
+    </div>
     <div v-if="choosesOwner" style="margin-bottom: 22px">
       <div class="section-title">{{ t('recordForm.ownership') }}</div>
       <div class="grid cols-2">
@@ -145,21 +167,6 @@ defineExpose({ save, reset, busy, detail })
       </div>
     </div>
 
-    <div v-for="section in layout.sections" :key="section.label" style="margin-bottom: 22px">
-      <div class="section-title">{{ section.label }}</div>
-      <div class="grid" :class="`cols-${section.columns}`">
-        <template v-for="item in section.fields" :key="item.fieldApiName">
-          <FieldInput
-            v-if="fieldDef(item.fieldApiName)"
-            v-model="values[item.fieldApiName]"
-            :field="fieldDef(item.fieldApiName)!"
-            :required="item.required"
-            :disabled="item.readOnly || !editable(item.fieldApiName)"
-            :error="fieldErrors[item.fieldApiName]"
-          />
-        </template>
-      </div>
-    </div>
     <slot :busy="busy" />
   </form>
 </template>

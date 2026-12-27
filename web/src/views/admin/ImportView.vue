@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api, type ApiError, refusal } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { t } from '../../i18n'
+import { recordIdColumn } from '../../importColumns'
 
 interface ObjectRow { apiName: string; label: string; labelPlural: string }
 interface FieldRow { apiName: string; label: string; type: string; required?: boolean; encrypted?: boolean }
@@ -48,6 +49,9 @@ const mappedFields = computed(() =>
 
 const mappedCount = computed(() => Object.values(mapping.value).filter(Boolean).length)
 
+/// A column of IDs, as an export writes it, updates the records it names.
+const mapsIds = computed(() => Object.values(mapping.value).includes('id'))
+
 async function chooseObject() {
   preview.value = null
   result.value = null
@@ -84,6 +88,10 @@ async function read() {
     for (const [index, apiName] of Object.entries(preview.value?.suggested ?? {})) {
       mapping.value[Number(index)] = apiName
     }
+    // The server knows "ID" and "Record ID". An export made in another
+    // language heads the column in that language's words, so those count too.
+    const index = recordIdColumn(preview.value?.columns ?? [], t('common.recordId'))
+    if (index >= 0 && !Object.values(mapping.value).includes('id')) mapping.value[index] = 'id'
   } catch (e) {
     error.value = (e as Error).message
     preview.value = null
@@ -205,6 +213,7 @@ onMounted(async () => {
             <td :data-label="t('common.field')">
               <select class="form-select" v-model="mapping[index]" :aria-label="t('import.fieldForTheColumn', { column })">
                 <option value="">{{ t('import.ignoreThisColumn') }}</option>
+                <option value="id">{{ t('common.recordId') }}</option>
                 <option v-for="field in writable" :key="field.apiName" :value="field.apiName">
                   {{ field.label }}{{ field.required ? ' *' : '' }}
                 </option>
@@ -214,6 +223,8 @@ onMounted(async () => {
         </tbody>
       </table>
     </div>
+
+    <p v-if="mapsIds" class="alert alert-primary" style="margin: 14px 0 0">{{ t('import.rowsWithAnIdUpdate') }}</p>
 
     <div class="grid cols-2" style="margin-top: 14px">
       <div class="field">
@@ -225,7 +236,7 @@ onMounted(async () => {
           />
         </label>
         <select id="import-update-existing-records" class="form-select" v-model="matchField">
-          <option value="">{{ t('import.alwaysCreateNewRecords') }}</option>
+          <option value="">{{ mapsIds ? t('import.rowsWithoutAnIdAreNew') : t('import.alwaysCreateNewRecords') }}</option>
           <option v-for="field in mappedFields" :key="field.apiName" :value="field.apiName">
             {{ t('import.matchOn', { label: field.label }) }}
           </option>

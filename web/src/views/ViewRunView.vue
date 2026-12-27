@@ -54,9 +54,16 @@ function downloadCsv() {
   const rows = result.value.summary && !result.value.definition.showRows
     ? []
     : (result.value.summary?.groups.flatMap((g) => g.records) ?? result.value.page.records)
+  // A view of records leads with each one's ID, so the file can be changed in
+  // a spreadsheet and imported back onto the same records. Form entries are
+  // not records, and can't be imported back.
+  const ids = !result.value.definition.form
   saveText(`${view.value?.name ?? 'view'}.csv`, toCsv([
-    columns.map((c) => forSpreadsheet(c.label)),
-    ...rows.map((record) => columns.map((c) => forSpreadsheet(valueType(c) === 'datetime' ? momentCell(record.data[c.apiName]) : record.data[c.apiName]))),
+    [...(ids ? [t('common.recordId')] : []), ...columns.map((c) => forSpreadsheet(c.label))],
+    ...rows.map((record) => [
+      ...(ids ? [record.id] : []),
+      ...columns.map((c) => forSpreadsheet(valueType(c) === 'datetime' ? momentCell(record.data[c.apiName]) : record.data[c.apiName])),
+    ]),
   ]))
   // Tell the server the rows left as a file. The audit log records exports
   // rather than runs, because a view backs every list screen and runs fire on

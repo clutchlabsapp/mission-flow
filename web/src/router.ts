@@ -3,6 +3,7 @@ import type { RouteLocationGeneric, RouteRecordRaw } from 'vue-router'
 import { opensSetup, setupPagesFor } from './adminTypes'
 import { loadSession, session } from './session'
 import { desktop } from './desktop'
+import { scrollFor, whenReachable } from './scrollTarget'
 
 const routes: RouteRecordRaw[] = [
   { path: '/welcome', name: 'welcome', component: () => import('./views/WelcomeView.vue'), meta: { public: true } },
@@ -70,8 +71,13 @@ export const router = createRouter({
   routes,
   // A link to a part of a page (#history, #validation-rules) scrolls to it.
   // Pages draw after their data arrives, so wait up to a few seconds for it.
-  scrollBehavior(to) {
-    if (!to.hash || to.name === 'reset-password') return false
+  scrollBehavior(to, from, saved) {
+    if (!to.hash || to.name === 'reset-password') {
+      const where = scrollFor(to, from, saved)
+      if (!where || !where.top) return where
+      const room = () => document.documentElement.scrollHeight - window.innerHeight
+      return whenReachable(where.top, room).then(() => where)
+    }
     return new Promise((resolve) => {
       const started = Date.now()
       // By id rather than as a CSS selector: help headings such as

@@ -11,7 +11,7 @@ object has one.
 
 | Piece | What it does |
 | --- | --- |
-| Section | A titled block. Choose 1, 2, or 3 columns |
+| Section | A titled block. Choose 1, 2, or 3 columns. Move it up or down the page with its ↑ ↓ |
 | Field | Placed in a section. Reorder with ↑ ↓ |
 | Read only | Shown but not editable, even to users who could edit it |
 | Required | Required on this layout even if the field itself is optional |

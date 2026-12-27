@@ -55,6 +55,20 @@ old system. A value that matches two records fails that row and says so. You
 can't match on an [encrypted field](fields.md#encrypted-fields), because the
 database can't compare its values, so it isn't offered.
 
+### Updating records by their ID
+
+A [view's export](../guide/finding-and-summarizing.md#export-to-a-spreadsheet)
+starts with a **Record ID** column. Change the other columns in a spreadsheet,
+then import the file into the same object. MissionFlow maps a heading of *ID*
+or *Record ID* to **Record ID** for you.
+
+A row with an ID updates the record it names. A row with a blank ID adds a new
+record, or updates the record it matches if you chose **Match on …**. An ID
+that names no record of this object fails that row, rather than adding a new
+one. That happens when the record is in the recycle bin, or when the file came
+from another object's view. The app gives out IDs, so you can't choose one for
+a new record.
+
 ## Check before you import
 
 ![The result of a check](../images/admin-import-check.png)

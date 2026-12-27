@@ -9,7 +9,7 @@ field costs nothing to add, and adding one never locks a table.
 
 ![The field editor with API name, label, type, required, unique, help text and track history settings](../images/admin-field-editor.png)
 
-*Add field opens an editor below the field list. Apply updates the draft, and Save object saves it.*
+*Add field opens an editor below the field list, or beside it on a wide screen, so the list stays in view. Apply updates the draft, and Save object saves it.*
 
 ## Default value
 
@@ -220,6 +220,10 @@ Deactivating a value, rather than deleting it, stops it appearing in new
 records and leaves existing records as they are. That's almost always what you
 want, because deleting a value leaves every record that uses it holding a value
 that's no longer on the list.
+
+People choose from a picklist's entries in the order the editor lists them.
+Move an entry with ↑ ↓, then Apply and Save object. The order changes no
+stored values, so it's safe to change at any time.
 
 Changing the *label* of a picklist entry is safe and takes effect at once.
 Changing its *stored value* isn't safe. Existing records keep the old value and

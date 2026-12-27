@@ -175,6 +175,14 @@ label .req { color: var(--danger); }
 /* Full-width inside whatever the grid currently is — a span of 3 would make a
    collapsed one-column grid grow three columns again. */
 .grid > .span-all { grid-column: 1 / -1; }
+
+/* Setup › Objects: the field being edited sits beside the list of fields on a
+   wide screen, and stays in view while the list scrolls. */
+@media (min-width: 1200px) {
+  .field-split.open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .field-split.open > .field-split-editor { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .field-split.open > .field-split-editor .grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 820px) {
   .grid.cols-2, .grid.cols-3 { grid-template-columns: 1fr; }
   .sidebar { width: 170px; }

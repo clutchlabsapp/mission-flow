@@ -4,6 +4,7 @@ import type { Words } from '../types.ts'
  *  edit it here. */
 export const server: Words = {
   'server.aCallCanHaveUpTo': 'A call can have up to {maxWebhookParts} fields and files',
+  'server.aColumnOfIdsMatchesIts': 'A column of IDs matches its records by itself: choose a field to match on, or none',
   'server.aCommentNeedsSomeText': 'A comment needs some text',
   'server.aConnectionsIdMustBeLetters': 'A connection\'s id must be letters, numbers and underscores, starting with a letter',
   'server.aDashboardNeedsAName': 'A dashboard needs a name',
@@ -247,6 +248,7 @@ export const server: Words = {
   'server.isSoItCannotBeFiltered2': '\'{label}\' is {why}, so it cannot be filtered on',
   'server.isSoItCannotBeUsed': '\'{label}\' is {why}, so it cannot be used to {verb}',
   'server.isTooLong': '{label} is too long',
+  'server.isntARecordId': '"{raw}" isn\'t a record ID',
   'server.itWorksOnceForMinutes': 'It works once, for {minutes} minutes.',
   'server.itsStateIsLargerThanKb': 'its state is larger than {maxState} KB',
   'server.jobNotFound': 'Job not found',
@@ -292,6 +294,7 @@ export const server: Words = {
   'server.nightlyRollUpRecount': 'Nightly roll-up recount',
   'server.noEmailAccountIsSetUp': 'no email account is set up to send',
   'server.noEmailAccountSendsFrom': 'no email account sends from {from}',
+  'server.noHasTheIdItMay': 'No {label} has the ID {id}. It may have been deleted, or belong to another object',
   'server.noLogoHasBeenUploaded': 'No logo has been uploaded',
   'server.noNamed': '{label}: no {label2} named "{raw}"',
   'server.noPluginIsInstalled': 'No plugin \'{pluginID}\' is installed',
