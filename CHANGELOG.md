@@ -68,6 +68,7 @@ changed, so read the notes before you upgrade.
 - Plugins can ask what links to a record's object, with `schema.linksTo`, and
   read an object's fields and their labels, with `schema.get`. Both include
   custom objects and fields, and say which ones the plugin may read or change.
+  `schema.get` also says which fields are unique and which are encrypted.
   A plugin that merges duplicates can then move every link, or refuse when it
   can't.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after

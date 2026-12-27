@@ -21,11 +21,15 @@ type objectInfo struct {
 
 // fieldInfo is one field the caller can see. Editable is whether the
 // caller may set it: the object and field allow it, and nobody works it out.
+// Unique is no two records sharing a value; Encrypted is the value being
+// stored encrypted, so a plugin knows not to keep a copy of it.
 type fieldInfo struct {
 	APIName        string               `json:"apiName"`
 	Label          string               `json:"label"`
 	Type           meta.FieldType       `json:"type"`
 	Required       bool                 `json:"required"`
+	Unique         bool                 `json:"unique"`
+	Encrypted      bool                 `json:"encrypted"`
 	Editable       bool                 `json:"editable"`
 	ReferenceTo    *string              `json:"referenceTo,omitempty"`
 	PicklistValues []meta.PicklistValue `json:"picklistValues,omitempty"`
@@ -113,7 +117,7 @@ func visibleFields(caller *auth.Context, object string, fields []meta.FieldDef, 
 		}
 		editable := edit && access == meta.FieldEdit && !field.IsComputed() && !field.SetBySystem()
 		info := fieldInfo{APIName: field.APIName, Label: field.Label, Type: field.Type, Required: field.Required,
-			Editable: editable, ReferenceTo: field.ReferenceTo, PicklistValues: field.PicklistValues}
+			Unique: field.Unique, Encrypted: field.Encrypted, Editable: editable, ReferenceTo: field.ReferenceTo, PicklistValues: field.PicklistValues}
 		if field.Type == meta.TypeRepeat {
 			// A section's columns follow the section's own access.
 			for _, column := range field.Fields {

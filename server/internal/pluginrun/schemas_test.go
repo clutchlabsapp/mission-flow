@@ -118,6 +118,34 @@ func TestSchemaGetGivesLabelsAndWhatCanBeChanged(t *testing.T) {
 	}
 }
 
+func TestSchemaGetSaysWhichFieldsAreUniqueOrEncrypted(t *testing.T) {
+	f := setupDelete(t)
+	f.make(t, `{"apiName": "client", "label": "Client", "labelPlural": "Clients", "nameField": "name", "fields": [
+		{"apiName": "name", "label": "Name", "type": "text"},
+		{"apiName": "email", "label": "Email", "type": "email", "unique": true},
+		{"apiName": "ssn", "label": "SSN", "type": "text", "encrypted": true}]}`)
+	f.allow(t, "client")
+	raw, err := f.ask(t, nil, "schema.get", "client")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Read as plugin code sees it: both are always there, true or false.
+	var info struct{ Fields []map[string]any }
+	if err := json.Unmarshal(raw, &info); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][2]any{"name": {false, false}, "email": {true, false}, "ssn": {false, true}}
+	if len(info.Fields) != len(want) {
+		t.Fatalf("fields = %s", raw)
+	}
+	for _, field := range info.Fields {
+		name := field["apiName"].(string)
+		if got := [2]any{field["unique"], field["encrypted"]}; got != want[name] {
+			t.Errorf("%s unique, encrypted = %v, want %v", name, got, want[name])
+		}
+	}
+}
+
 func TestPluginCodeCallsTheSchemaFunctions(t *testing.T) {
 	f := setupDelete(t)
 	f.make(t, linked("note", "cascade"))
