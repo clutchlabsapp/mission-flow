@@ -14,6 +14,9 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Views can now show records as a **kanban board**, a **calendar** or an
+  **editable grid** as well as a table. Pick one under **Layout** in the view
+  builder. See [Views](docs/admin/views.md#layouts).
 - The sign-in code box is now named the way password managers such as Bitwarden
   look for, so they can fill in the code from your authenticator. Bitwarden
   fills it only if the code's key is saved in your login item.

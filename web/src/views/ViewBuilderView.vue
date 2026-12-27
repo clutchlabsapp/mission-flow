@@ -10,7 +10,7 @@ import FilterRows from '../components/FilterRows.vue'
 import { useUnsavedGuard } from '../unsaved'
 import { blankView, formDetail, valueType } from '../types'
 import type {
-  AggregateFunction, FieldDef, FormSummary, ObjectDetail, SavedView, ViewDef, ViewResult, ViewVisibility,
+  AggregateFunction, FieldDef, FormSummary, ObjectDetail, SavedView, ViewDef, ViewLayout, ViewResult, ViewVisibility,
 } from '../types'
 import { t } from '../i18n'
 import SaveBar from '../components/SaveBar.vue'
@@ -74,6 +74,46 @@ const numberFields = computed(() =>
   comparableFields.value.filter((f) =>
     NUMBER_TYPES.includes(valueType(f) ?? 'number')))
 const canAddGrouping = computed(() => definition.value.summarizeBy.length < 2)
+
+/// The layouts a view can take. A view of form entries is a table: its
+/// entries are not records to drag or edit.
+const layouts = computed<{ value: ViewLayout; label: string }[]>(() => [
+  { value: 'table', label: t('viewBuilder.layoutTable') },
+  ...(definition.value.form ? [] : [
+    { value: 'kanban' as const, label: t('viewBuilder.layoutKanban') },
+    { value: 'calendar' as const, label: t('viewBuilder.layoutCalendar') },
+    { value: 'grid' as const, label: t('viewBuilder.layoutGrid') },
+  ]),
+])
+const layout = computed(() => definition.value.layout ?? 'table')
+/// What a kanban can make its columns from, and a calendar put records on.
+const picklistFields = computed(() => comparableFields.value.filter((f) =>
+  valueType(f) === 'picklist' && schema.value?.fieldAccess[f.apiName] !== 'hidden'))
+const dateFields = computed(() => comparableFields.value.filter((f) =>
+  ['date', 'datetime'].includes(valueType(f) ?? '') && schema.value?.fieldAccess[f.apiName] !== 'hidden'))
+/// A calendar's end is the same kind of date as its start.
+const endFields = computed(() => {
+  const start = dateFields.value.find((f) => f.apiName === definition.value.layoutField)
+  return dateFields.value.filter((f) => f.apiName !== start?.apiName && valueType(f) === valueType(start))
+})
+
+/** A kanban, calendar or grid draws records, so it doesn't summarize. */
+function changeLayout(value: ViewLayout) {
+  const d = definition.value
+  d.layout = value === 'table' ? undefined : value
+  d.endField = undefined
+  d.layoutField = value === 'kanban' ? picklistFields.value[0]?.apiName
+    : value === 'calendar' ? dateFields.value[0]?.apiName : undefined
+  if (value !== 'table') {
+    d.summarizeBy = []
+    d.aggregates = []
+  }
+}
+
+function changeLayoutField(value: string) {
+  definition.value.layoutField = value
+  if (!endFields.value.some((f) => f.apiName === definition.value.endField)) definition.value.endField = undefined
+}
 
 /// Own fields, then each lookup's fields under the lookup's name. A related
 /// column is display only, so formulas and further lookups are left out —
@@ -366,6 +406,42 @@ watch(() => route.params.id, load, { immediate: true })
     <FieldPicker v-model="definition.columns" :options="columnOptions" />
   </div></div>
 
+  <div v-if="!definition.form" class="card"><div class="card-body">
+    <div class="section-title">
+      {{ t('viewBuilder.layout') }}
+      <HelpTip :text="t('viewBuilder.layoutHelp')" :label="t('viewBuilder.helpForLayout')" />
+    </div>
+    <div class="grid cols-2">
+      <div class="field">
+        <label for="view-layout">{{ t('viewBuilder.showRecordsAs') }}</label>
+        <select id="view-layout" class="form-select" :value="layout" @change="changeLayout(($event.target as HTMLSelectElement).value as ViewLayout)">
+          <option v-for="l in layouts" :key="l.value" :value="l.value">{{ l.label }}</option>
+        </select>
+      </div>
+      <div v-if="layout === 'kanban'" class="field">
+        <label for="view-layout-field">{{ t('viewBuilder.columnsFrom') }}</label>
+        <select v-if="picklistFields.length" id="view-layout-field" class="form-select" :value="definition.layoutField" @change="changeLayoutField(($event.target as HTMLSelectElement).value)">
+          <option v-for="f in picklistFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
+        </select>
+        <p v-else class="help muted">{{ t('viewBuilder.noPicklistFields') }}</p>
+      </div>
+      <div v-if="layout === 'calendar'" class="field">
+        <label for="view-layout-field">{{ t('viewBuilder.startsOn') }}</label>
+        <select v-if="dateFields.length" id="view-layout-field" class="form-select" :value="definition.layoutField" @change="changeLayoutField(($event.target as HTMLSelectElement).value)">
+          <option v-for="f in dateFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
+        </select>
+        <p v-else class="help muted">{{ t('viewBuilder.noDateFields') }}</p>
+      </div>
+      <div v-if="layout === 'calendar' && dateFields.length" class="field">
+        <label for="view-end-field">{{ t('viewBuilder.endsOn') }}</label>
+        <select id="view-end-field" class="form-select" :value="definition.endField ?? ''" @change="definition.endField = ($event.target as HTMLSelectElement).value || undefined">
+          <option value="">{{ t('viewBuilder.noEnd') }}</option>
+          <option v-for="f in endFields" :key="f.apiName" :value="f.apiName">{{ f.label }}</option>
+        </select>
+      </div>
+    </div>
+  </div></div>
+
   <div class="card"><div class="card-body">
     <div class="section-title">
       {{ t('viewBuilder.filters') }}
@@ -390,7 +466,7 @@ watch(() => route.params.id, load, { immediate: true })
     </div>
   </div></div>
 
-  <div class="card"><div class="card-body">
+  <div v-if="layout === 'table'" class="card"><div class="card-body">
     <div class="section-title">
       {{ t('viewBuilder.summarize') }}
       <HelpTip

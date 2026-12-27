@@ -228,6 +228,9 @@ func (a *App) deleteView(r *http.Request) (any, error) {
 // cannot be grouped.
 func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition meta.ViewDef) error {
 	if definition.Form != nil {
+		if err := definition.LayoutError(meta.ObjectSchema{}); err != nil {
+			return api.Fail(http.StatusBadRequest, err.Error())
+		}
 		return a.validateFormView(r, caller, definition)
 	}
 	service, schema, err := a.viewService(r, caller, definition.ObjectAPIName)
@@ -270,6 +273,12 @@ func (a *App) validateViewDef(r *http.Request, caller *auth.Context, definition 
 	for _, sort := range definition.Sorts {
 		names = append(names, sort.Field)
 	}
+	if err := definition.LayoutError(schema); err != nil {
+		return api.Fail(http.StatusBadRequest, err.Error())
+	}
+	// A kanban column or a calendar day shows the field's value, and a
+	// calendar narrows by it, so the layout field is treated as a filter.
+	names = append(names, definition.LayoutFields()...)
 	for _, name := range names {
 		// Filtering or sorting on a hidden field reveals its values, so a
 		// view cannot do either; running one that does is refused too.
@@ -356,6 +365,13 @@ func (a *App) executeView(r *http.Request, caller *auth.Context, definition meta
 			if params.Get("sortDirection") == string(meta.Desc) {
 				query.SortDirection = meta.Desc
 			}
+		}
+	}
+	// A calendar asks for the days it shows: ?from= and ?to=, the first
+	// shown and the one after the last.
+	if from, to := params.Get("from"), params.Get("to"); from != "" || to != "" {
+		if query, err = records.CalendarRange(definition, schema, query, from, to); err != nil {
+			return nil, err
 		}
 	}
 	result, summary, err := service.Run(r.Context(), schema, query, definition)

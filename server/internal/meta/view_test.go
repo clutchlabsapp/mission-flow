@@ -2,6 +2,7 @@ package meta
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -77,5 +78,59 @@ func TestViewsCannotTakeFirstOrLast(t *testing.T) {
 	var rollup RollupDef
 	if err := json.Unmarshal([]byte(`{"object":"a","via":"b","function":"last","field":"x","orderBy":"on"}`), &rollup); err != nil {
 		t.Errorf("a roll-up refused last: %v", err)
+	}
+}
+
+func TestLayoutsNeedTheRightKindOfField(t *testing.T) {
+	var schema ObjectSchema
+	if err := json.Unmarshal([]byte(`{"apiName":"event","label":"Event","labelPlural":"Events","nameField":"name","fields":[
+		{"apiName":"name","label":"Name","type":"text"},
+		{"apiName":"stage","label":"Stage","type":"picklist","picklistValues":[{"value":"a","label":"A","active":true}]},
+		{"apiName":"day","label":"Day","type":"date"},
+		{"apiName":"starts","label":"Starts","type":"datetime"},
+		{"apiName":"ends","label":"Ends","type":"datetime"}]}`), &schema); err != nil {
+		t.Fatal(err)
+	}
+	view := func(layout ViewLayout, field, end string) ViewDef {
+		v := NewViewDef("event", []string{"name"})
+		v.Layout, v.LayoutField, v.EndField = layout, field, end
+		return v
+	}
+	summarized := view(LayoutKanban, "stage", "")
+	summarized.SummarizeBy = []string{"stage"}
+	gridSummary := view(LayoutGrid, "", "")
+	gridSummary.SummarizeBy = []string{"stage"}
+	cases := []struct {
+		name string
+		view ViewDef
+		ok   bool
+	}{
+		{"table", view("", "", ""), true},
+		{"grid", view(LayoutGrid, "", ""), true},
+		{"kanban by a picklist", view(LayoutKanban, "stage", ""), true},
+		{"calendar by a date", view(LayoutCalendar, "day", ""), true},
+		{"calendar with an end", view(LayoutCalendar, "starts", "ends"), true},
+		{"table with a field", view(LayoutTable, "stage", ""), false},
+		{"kanban without a field", view(LayoutKanban, "", ""), false},
+		{"kanban by text", view(LayoutKanban, "name", ""), false},
+		{"kanban with an end", view(LayoutKanban, "stage", "ends"), false},
+		{"calendar by a picklist", view(LayoutCalendar, "stage", ""), false},
+		{"calendar ending on another kind of date", view(LayoutCalendar, "day", "ends"), false},
+		{"calendar by an unknown field", view(LayoutCalendar, "nope", ""), false},
+		{"summarized kanban", summarized, false},
+		{"summarized grid", gridSummary, false},
+	}
+	for _, c := range cases {
+		if err := c.view.LayoutError(schema); (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.name, err)
+		}
+	}
+	var bad ViewDef
+	if err := json.Unmarshal([]byte(`{"objectApiName":"event","columns":["name"],"layout":"gallery"}`), &bad); err == nil {
+		t.Error("an unknown layout was read")
+	}
+	encoded, _ := json.Marshal(view(LayoutCalendar, "starts", "ends"))
+	if !strings.Contains(string(encoded), `"layout":"calendar","layoutField":"starts","endField":"ends"`) {
+		t.Errorf("encoded %s", encoded)
 	}
 }
