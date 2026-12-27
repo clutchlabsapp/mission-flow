@@ -668,3 +668,44 @@ func TestChoosingWhoSendsPasswordEmails(t *testing.T) {
 		t.Error(code)
 	}
 }
+
+// A reset link or code can't make a temporary password the lasting one: it
+// is refused, the password stays as it was, still temporary, and the code or
+// link still works for a password of their own.
+func TestAResetCantKeepATemporaryPassword(t *testing.T) {
+	for _, way := range []string{"code", "link"} {
+		x := newResetApp(t, config.Config{})
+		site(t, x.App, "https://crm.example.org")
+		hash, _ := bcrypt.GenerateFromPassword([]byte(adaPassword), bcrypt.MinCost)
+		if err := store.SetTemporaryPassword(context.Background(), x.DB, adaID, string(hash)); err != nil {
+			t.Fatal(err)
+		}
+		code, _, link := x.ask("ada@example.com")
+		proof := byCode(code)
+		if way == "link" {
+			proof = byLink(link)
+		}
+		status, body := x.post("/finish", proof+`,"password":"`+adaPassword+`"}`)
+		if status != http.StatusBadRequest || !strings.Contains(body, "different from the temporary one") {
+			t.Fatalf("by %s, the temporary password again = %d %s", way, status, body)
+		}
+		user, err := store.UserByID(context.Background(), x.DB, adaID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if x.password() != adaPassword || user.PasswordExpiresAt == nil {
+			t.Errorf("by %s, the password changed or stopped being temporary: expires %v", way, user.PasswordExpiresAt)
+		}
+		// The refusal doesn't use up the code or link, and a password of their
+		// own then works, and lasts.
+		if !x.works(proof) {
+			t.Fatalf("by %s, the refused password used it up", way)
+		}
+		if got := x.finish(proof); got != http.StatusOK {
+			t.Fatalf("by %s, their own password = %d", way, got)
+		}
+		if user, _ = store.UserByID(context.Background(), x.DB, adaID); user.PasswordExpiresAt != nil || x.password() != newPassword {
+			t.Errorf("by %s, their own password: expires %v", way, user.PasswordExpiresAt)
+		}
+	}
+}

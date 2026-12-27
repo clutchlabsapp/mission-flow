@@ -90,6 +90,31 @@ func TestKeysAreSealedAndKeptWhenLeftBlank(t *testing.T) {
 	if found, _ := s.ByWebhook(ctx, "pay", "paypal", saved.WebhookToken()); found == nil {
 		t.Error("the webhook token didn't match")
 	}
+	// It is stored sealed, and what is stored is no use as the token, even
+	// on a server that can't open it.
+	token := saved.WebhookToken()
+	storedToken := func() (text string) {
+		d.Read.QueryRowContext(ctx, `SELECT webhook_token FROM plugin_connections WHERE connection_id = 'paypal'`).Scan(&text)
+		return text
+	}
+	if sealed := storedToken(); !strings.HasPrefix(sealed, cipher.Prefix) || strings.Contains(sealed, token) {
+		t.Errorf("stored webhook token = %q", sealed)
+	}
+	for name, with := range map[string]Store{"the key": s, "another key": {DB: d, Cipher: testKey("z")}} {
+		if found, _ := with.ByWebhook(ctx, "pay", "paypal", storedToken()); found != nil {
+			t.Errorf("with %s, the stored webhook token works as the token", name)
+		}
+	}
+	// One saved before they were sealed is sealed, and still works.
+	d.Write.ExecContext(ctx, `UPDATE plugin_connections SET webhook_token = $1`, token)
+	for range 2 {
+		if err := s.SealWebhooks(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if found, _ := s.ByWebhook(ctx, "pay", "paypal", token); found == nil || !strings.HasPrefix(storedToken(), cipher.Prefix) {
+		t.Errorf("an older webhook token was not sealed, or stopped working: %q", storedToken())
+	}
 
 	// Another connection can't use sealed keys copied from this one.
 	other := *saved
@@ -115,7 +140,7 @@ func TestKeysAreSealedAndKeptWhenLeftBlank(t *testing.T) {
 		t.Fatalf("rekey = %d, %v", n, err)
 	}
 	tx.Commit()
-	if moved, _ := (Store{DB: d, Cipher: testKey("n")}).Find(ctx, "pay", "paypal"); moved.secret("secret") != "s3cret" {
+	if moved, _ := (Store{DB: d, Cipher: testKey("n")}).Find(ctx, "pay", "paypal"); moved.secret("secret") != "s3cret" || moved.WebhookToken() != token {
 		t.Error("the keys didn't open with the new key")
 	}
 	if schemas, err := KeySchemas(ctx, d); err != nil || len(schemas) != 1 {

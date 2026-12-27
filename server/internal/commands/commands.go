@@ -234,7 +234,7 @@ func resetPassword(ctx context.Context, p *serve.Prepared, email string, out io.
 		return err
 	}
 	err = p.DB.InTx(ctx, func(d *db.DB) error {
-		if err := store.SetPassword(ctx, d, user.ID, string(hash)); err != nil {
+		if err := store.SetTemporaryPassword(ctx, d, user.ID, string(hash)); err != nil {
 			return err
 		}
 		return store.DeleteUserSessions(ctx, d, user.ID)
@@ -242,7 +242,7 @@ func resetPassword(ctx context.Context, p *serve.Prepared, email string, out io.
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "New password for %s: %s\nIt is shown only now. Sign in with it, then change it in My account.\n", user.Email, password)
+	fmt.Fprintf(out, "New password for %s: %s\nIt is shown only now, and works for 48 hours. Sign in with it, then change it in My account.\n", user.Email, password)
 	entry := store.AuditEntry{Action: store.AuditPasswordReplaced, TargetType: ptr("user"), TargetID: &user.ID,
 		Detail: map[string]any{"email": user.Email, "from": "command line"}}
 	if err := store.WriteAudit(ctx, p.DB, entry); err != nil {

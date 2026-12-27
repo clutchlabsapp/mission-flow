@@ -56,6 +56,15 @@ changed, so read the notes before you upgrade.
 - Fixed: following a link from far down a page opened the next page partway
   down, out of sight of its title. A new page now opens at its top. Back and
   forward still return to where you were.
+- Changed: a password someone else gives you works for 48 hours, so change it on
+  **My account** before then. That covers the first administrator's password when
+  the server makes it up, new people's, and ones an administrator or the command
+  line resets. Passwords people already have aren't affected.
+- Fixed: a page on another address under your domain, such as
+  `blog.example.org`, could make changes in MissionFlow as whoever was signed in.
+  Those are now refused.
+- The secret in each plugin's webhook address is now stored encrypted. The
+  addresses stay the same.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.

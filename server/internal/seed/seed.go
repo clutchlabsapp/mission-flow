@@ -209,13 +209,16 @@ func (s Seeder) admin(ctx context.Context, admin Admin, profileID *string, gener
 	hash := must.Get(bcrypt.GenerateFromPassword([]byte(admin.Password), bcrypt.DefaultCost))
 	user := &store.User{Email: admin.Email, PasswordHash: string(hash), Name: "Administrator",
 		IsAdmin: true, IsActive: true, ProfileID: profileID}
+	if generated {
+		user.PasswordExpiresAt = store.TemporaryPasswordEnds()
+	}
 	if err := store.CreateUser(ctx, s.DB, user); err != nil {
 		return err
 	}
 	s.Log.Info("seeded administrator", "email", user.Email)
 	if generated {
 		s.Log.Warn("ADMIN_PASSWORD was not set, so the administrator was given this password. "+
-			"It is shown only now: sign in and change it", "email", user.Email, "password", admin.Password)
+			"It is shown only now, and works for 48 hours: sign in and change it", "email", user.Email, "password", admin.Password)
 	}
 	return nil
 }
@@ -239,7 +242,7 @@ func (s Seeder) RetireBannedPasswords(ctx context.Context) error {
 		u.PasswordHash = string(must.Get(bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)))
 		// Together, so a password is never replaced without being shown.
 		err := s.DB.InTx(ctx, func(d *db.DB) error {
-			if err := store.SetPassword(ctx, d, u.ID, u.PasswordHash); err != nil {
+			if err := store.SetTemporaryPassword(ctx, d, u.ID, u.PasswordHash); err != nil {
 				return err
 			}
 			return store.DeleteUserSessions(ctx, d, u.ID)
@@ -248,7 +251,7 @@ func (s Seeder) RetireBannedPasswords(ctx context.Context) error {
 			return err
 		}
 		s.Log.Warn("an administrator had a password that is no longer allowed, so it was replaced. "+
-			"It is shown only now: sign in and change it", "email", u.Email, "password", password)
+			"It is shown only now, and works for 48 hours: sign in and change it", "email", u.Email, "password", password)
 	}
 	return nil
 }

@@ -54,8 +54,8 @@ make serve-all  # build the web app and serve everything on :8080
 
 The first start creates `server/mission-flow.sqlite` with the tables, the
 starter schema, and an admin, `admin@missionflow.local`. Its password is made
-up and shown once in the server's log. Sign in at <http://localhost:8080> and
-change it. To choose the email and password yourself, set `ADMIN_EMAIL` and
+up and shown once in the server's log, and works for 48 hours. Sign in at
+<http://localhost:8080> and change it. To choose the email and password yourself, set `ADMIN_EMAIL` and
 `ADMIN_PASSWORD` before that first start.
 
 SQLite is the default and needs nothing installed. For Postgres, see

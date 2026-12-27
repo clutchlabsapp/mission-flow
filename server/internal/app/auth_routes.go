@@ -64,6 +64,17 @@ func (a *App) startSession(w http.ResponseWriter, r *http.Request, user *store.U
 	return a.startSessionWith(w, r, user, nil)
 }
 
+// sessionEnds is when a session started now ends. One that a temporary
+// password may have started ends no later than the password does.
+func (a *App) sessionEnds(user *store.User) time.Time {
+	now := time.Now()
+	ends := now.Add(time.Duration(a.Config.SessionTTLDays) * 24 * time.Hour)
+	if t := user.PasswordExpiresAt; t != nil && t.After(now) && t.Before(ends) {
+		return *t
+	}
+	return ends
+}
+
 // startSessionWith is startSession, with more to say in the audit entry.
 func (a *App) startSessionWith(w http.ResponseWriter, r *http.Request, user *store.User, detail map[string]any) (string, error) {
 	ctx := r.Context()
@@ -71,7 +82,7 @@ func (a *App) startSessionWith(w http.ResponseWriter, r *http.Request, user *sto
 		a.Log.Warn("could not remove expired sessions", "error", err)
 	}
 	token := auth.NewSessionToken()
-	expires := time.Now().Add(time.Duration(a.Config.SessionTTLDays) * 24 * time.Hour)
+	expires := a.sessionEnds(user)
 	err := a.DB.InTx(ctx, func(d *db.DB) error {
 		if err := store.CreateSession(ctx, d, token, user.ID, expires); err != nil {
 			return err
@@ -141,6 +152,11 @@ func (a *App) checkPassword(r *http.Request) (*store.User, error) {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
 		return nil, api.Fail(http.StatusForbidden,
 			"This password is no longer allowed. Ask an administrator to set you a new one")
+	}
+	if user.PasswordExpiresAt != nil && !time.Now().Before(*user.PasswordExpiresAt) {
+		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
+		return nil, api.Fail(http.StatusForbidden,
+			"This password was temporary, and it has expired. Ask an administrator to set you a new one")
 	}
 	return user, nil
 }

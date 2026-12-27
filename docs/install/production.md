@@ -9,7 +9,8 @@ installation:
 
 1. **Change the administrator's password.** Unless you set `ADMIN_PASSWORD`,
    the first password was printed in the server's log, so anyone who can read
-   the log has it.
+   the log has it. It stops working after 48 hours. If you miss that, [set a new
+   one from the command line](troubleshooting.md#nobody-can-sign-in).
 2. **Run with `--env production`.** The Docker image already does. Without it,
    or a trusted proxy that says the browser is on HTTPS (step 4), MissionFlow
    doesn't mark session cookies `Secure`, so they can travel over plain HTTP.
