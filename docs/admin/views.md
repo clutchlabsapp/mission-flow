@@ -46,6 +46,33 @@ related record or field the person running the view can't see shows as blank.
 filters, sorts, summaries, or totals, because the database can't compare their
 values. See [Encrypted fields](fields.html#encrypted-fields).
 
+## Layouts
+
+**Show records as** picks how a view draws its records. Each layout uses the
+view's filters, sorts and columns. Only a table summarizes, so the Summarize
+card shows for tables alone. A view of form entries is always a table.
+
+- **Table:** a row per record, as views have always been.
+- **Kanban board:** a column for each choice of a picklist, in the picklist's
+  order, plus **None** for records without one. Each card shows the view's
+  columns. Someone who may edit a record can drag its card to another column,
+  which changes that field. The change goes through the normal save, so
+  validation rules and plugin checks still run, and a refused move puts the
+  card back with the reason.
+- **Calendar:** each record on its date, from a date or date and time field.
+  Pick an **End field** of the same kind for records that last, such as shifts
+  or events. Without one, a record with a time lasts an hour. The **Day** view
+  is a column of hours, with records at the same time side by side and
+  date-only records in a row at the top. **Week** is seven day columns, and
+  **Month** a grid of days. The arrows move back and forward, and **Today**
+  comes back. Times are in the organization's time zone. A calendar shows up to
+  500 records at a time.
+- **Editable grid:** like a spreadsheet. Each field you may change is a box in
+  its row. A changed row is marked and has its own **Save**, and **Save all
+  changes** saves every changed row. Rows that pass are saved even when
+  another fails; a failing row is highlighted with its error and stays changed.
+  Leaving with unsaved rows asks first.
+
 ## Filters
 
 | Operator | Meaning |

@@ -19,6 +19,11 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Plugins can offer public web pages, drawn in your organization's look or the plugin's own, each at an address an administrator turns on. One can be the front page that signed-out visitors see.
+- Plugin screens can show a kanban board, a calendar and an editable grid, drawn like a view's. Moving a card or saving rows calls the screen's handler.
+- Views can now show records as a **kanban board**, a **calendar** or an
+  **editable grid** as well as a table. Pick one under **Layout** in the view
+  builder. See [Views](docs/admin/views.html#layouts).
 - The sign-in code box is now named the way password managers such as Bitwarden
   look for, so they can fill in the code from your authenticator. Bitwarden
   fills it only if the code's key is saved in your login item.
