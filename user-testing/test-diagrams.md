@@ -102,8 +102,24 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
   - [An administrator checks the nightly jobs](#an-administrator-checks-the-nightly-jobs)
     - [The clean-up runs now, is paused, and goes again](#the-clean-up-runs-now-is-paused-and-goes-again)
     - [The clean-up moves to <schedule>, then back to its own schedule (↻ for each how often in '1 days', '7 days', '3 days', '15 minutes'; start in '2026-12-01T04:20', '2026-12-02T02:45', '2026-12-01T02:45', '2026-12-01T09:05'; schedule in 'Daily at 04:20', 'Wednesdays at 02:45', 'Every 3 days at 02:45', 'Every 15 minutes, from 09:05')](#the-clean-up-moves-to-schedule-then-back-to-its-own-schedule--for-each-how-often-in-1-days-7-days-3-days-15-minutes-start-in-2026-12-01t0420-2026-12-02t0245-2026-12-01t0245-2026-12-01t0905-schedule-in-daily-at-0420-wednesdays-at-0245-every-3-days-at-0245-every-15-minutes-from-0905)
+  - [Setup and data entry take fewer steps](#setup-and-data-entry-take-fewer-steps)
+    - [A new household starts in its first box, with Owner after the fields](#a-new-household-starts-in-its-first-box-with-owner-after-the-fields)
+    - [A link from far down a page opens the next page at its top](#a-link-from-far-down-a-page-opens-the-next-page-at-its-top)
+    - [Income band choices are put in the order the intake desk needs](#income-band-choices-are-put-in-the-order-the-intake-desk-needs)
+    - [A section moved to the top of the layout opens the form](#a-section-moved-to-the-top-of-the-layout-opens-the-form)
+    - [An exported view is corrected in a spreadsheet and imported back onto the same records](#an-exported-view-is-corrected-in-a-spreadsheet-and-imported-back-onto-the-same-records)
   - [A deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
     - [One of two deleted loads is restored, and the other is deleted for good](#one-of-two-deleted-loads-is-restored-and-the-other-is-deleted-for-good)
+  - [Rough edges smoothed over](#rough-edges-smoothed-over)
+    - [A help bubble closes when you tap away from it](#a-help-bubble-closes-when-you-tap-away-from-it)
+    - [Copy works on a page served without https](#copy-works-on-a-page-served-without-https)
+    - [Turning someone off asks first](#turning-someone-off-asks-first)
+    - [Every editor can be saved from its foot as well as its top](#every-editor-can-be-saved-from-its-foot-as-well-as-its-top)
+    - [The first group says why nothing can go inside it yet](#the-first-group-says-why-nothing-can-go-inside-it-yet)
+    - [My account can be reached on any screen size](#my-account-can-be-reached-on-any-screen-size)
+    - [A change in Setup › Objects says it still needs saving](#a-change-in-setup--objects-says-it-still-needs-saving)
+    - [A slow list says it is loading](#a-slow-list-says-it-is-loading)
+    - [The sign-in code box can be filled by a password manager](#the-sign-in-code-box-can-be-filled-by-a-password-manager)
   - [Setting up the food bank](#setting-up-the-food-bank)
     - [An administrator builds the food bank, and staff enter its first day](#an-administrator-builds-the-food-bank-and-staff-enter-its-first-day)
   - [A volunteer shift, from signing up to hours](#a-volunteer-shift-from-signing-up-to-hours)
@@ -156,6 +172,9 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [Program staff use the plugin's screen, and it goes when the plugin does](#program-staff-use-the-plugins-screen-and-it-goes-when-the-plugin-does)
   - [Setting up the mentoring program](#setting-up-the-mentoring-program)
     - [An administrator builds the mentoring program, and staff enter its first day](#an-administrator-builds-the-mentoring-program-and-staff-enter-its-first-day)
+  - [A password someone else gives you is only for a while](#a-password-someone-else-gives-you-is-only-for-a-while)
+    - [A new user is told their password is temporary, and replaces it](#a-new-user-is-told-their-password-is-temporary-and-replaces-it)
+    - [A password an administrator resets is temporary too](#a-password-an-administrator-resets-is-temporary-too)
   - [An administrator updates a plugin whose new release clashes with their field](#an-administrator-updates-a-plugin-whose-new-release-clashes-with-their-field)
     - [The plugin's own fields are locked, and the administrator's can be renamed and deleted](#the-plugins-own-fields-are-locked-and-the-administrators-can-be-renamed-and-deleted)
     - [Their field is renamed out of the way, and keeps its values through the update](#their-field-is-renamed-out-of-the-way-and-keeps-its-values-through-the-update)
@@ -3566,6 +3585,263 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Setup and data entry take fewer steps
+
+### A new household starts in its first box, with Owner after the fields
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I start a new Household"]:::clicks
+T_2(["Then the cursor is in the #quot;Household name#quot; box"]):::chk
+subgraph T_3["↻ for every other box on the form"]
+direction LR
+T_3_0(["And Owner comes after every other box on the form"]):::chk
+T_3_0 -->|"next"| T_3_0
+end
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3_0
+T_3_0 --> T_e
+end
+style T_3 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A link from far down a page opens the next page at its top
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I scroll to the bottom of the Objects list in Setup, on a short window"]:::clicks
+T_2["And I follow the last object's link"]:::clicks
+T_3(["Then the new page is at its top"]):::chk
+T_4["When I go back"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then the Objects list is scrolled down where I left it"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Income band choices are put in the order the intake desk needs
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I edit the field #quot;Income band#quot; on the #quot;Household#quot; object"]:::clicks
+T_2(["Then the field editor sits beside the list of fields on a wide screen, or under it on a narrow one"]):::chk
+T_3["When I move the choice #quot;Above limit#quot; to the top, then apply and save the object"]:::clicks
+T_4(["Then a new Household offers these #quot;Income band#quot; choices, in order:<br>Above limit<br>Very low<br>Low<br>Moderate"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A section moved to the top of the layout opens the form
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I move #quot;Members#quot; into a new section #quot;Visit notes {n}#quot; on the #quot;Household#quot; layout, move the section to the top, and save"]:::clicks
+T_2(["Then a new Household's form starts with the section #quot;Visit notes {n}#quot;, holding #quot;Members#quot;"]):::chk
+T_3["When I put #quot;Members#quot; back in the first section of the #quot;Household#quot; layout, remove the section #quot;Visit notes {n}#quot;, and save"]:::clicks
+T_4(["Then a new Household's form has no section #quot;Visit notes {n}#quot;, and still has #quot;Members#quot;"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### An exported view is corrected in a spreadsheet and imported back onto the same records
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person with a surname no one else has, {ana}")]:::setup
+T_1[("And a new person with a surname no one else has, {ben}")]:::setup
+T_2{{"And I am logged in as the admin"}}:::login
+T_3[/"When I choose the file #quot;contacts-{n}.csv#quot; to impor…"/]:::form
+T_4["And I click #quot;Import#quot;"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then the import says #quot;Imported: 2 created.#quot;"]):::chk
+T_6["When I note the ids of {ana} and {ben} from the People list"]:::clicks
+T_7[/"And I choose the file #quot;households-{n}.csv#quot; to impo…"/]:::form
+T_8["And I click #quot;Import#quot;"]:::clicks
+T_9(["Then the import says #quot;Imported: 2 created.#quot;"]):::chk
+T_10["When I export the #quot;New households this month#quot; view"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then the export starts with the column #quot;Record ID#quot;"]):::chk
+T_12["When I keep only the exported rows for #quot;{ana} household#quot; and #quot;{ben} household#quot;, with #quot;Zip code#quot; changed to #quot;60699#quot;"]:::clicks
+T_13["And I import the changed rows as #quot;Households#quot;, with #quot;Record ID#quot; mapped to the record's ID"]:::clicks
+T_14(["Then the import says #quot;Imported: 2 updated.#quot;"]):::chk
+T_15>"When I go to the #quot;Households#quot; page from the menu"]:::go
+T_16[/"And I search the #quot;Households#quot; list for #quot;-{n}#quot;"/]:::form
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17(["Then the list has 2 records"]):::chk
+T_18["When I click #quot;{ben} household#quot; in the list"]:::clicks
+T_19(["Then the record shows:<br>Zip code: 60699"]):::chk
+T_e((Pass)):::ends
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## A deleted food load comes back from the recycle bin
 
 ### One of two deleted loads is restored, and the other is deleted for good
@@ -3680,6 +3956,322 @@ style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
 style T_r3 fill:none,stroke:none
 style T_r4 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## Rough edges smoothed over
+
+### A help bubble closes when you tap away from it
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1>"When I open the help for views on the Household list"]:::go
+T_2["And I tap the page's heading"]:::clicks
+T_3(["Then no help bubble is open"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Copy works on a page served without https
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I start a new Office 365 email account on a page without clipboard access"]:::clicks
+T_2["And I copy the redirect address"]:::clicks
+T_3(["Then the screen says it copied the redirect address, and the clipboard holds it"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Turning someone off asks first
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["And there is a user {temp}"]:::clicks
+T_2["When I untick Active for {temp} and cancel"]:::clicks
+T_3(["Then {temp} is still active"]):::chk
+T_4["When I untick Active for {temp} and confirm"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then {temp} is turned off"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Every editor can be saved from its foot as well as its top
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+subgraph T_1["↻ for each of these editors has its Save button at the top and at the bottom"]
+direction LR
+T_1_0(["Then each of these editors has its Save button at the top and at the bottom:<br>Profiles<br>Objects<br>Layouts<br>Views<br>Dashboards<br>Forms<br>Home pages<br>Sidebars<br>Groups<br>Branding<br>Languages<br>Translations<br>Record edit"]):::chk
+T_1_0 -->|"next"| T_1_0
+end
+T_2[["When I save a profile with the Save button at its foot"]]:::save
+T_3(["Then the foot of the profile says it saved"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1_0
+T_1_0 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T_1 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### The first group says why nothing can go inside it yet
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+subgraph T_1["↻ for any others"]
+direction LR
+T_1_0["When I start the first group, before there are any others"]:::clicks
+T_1_0 -->|"next"| T_1_0
+end
+T_2(["Then it says there are no other groups yet, rather than that none can go inside"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1_0
+T_1_0 --> T_2
+T_2 --> T_e
+end
+style T_1 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### My account can be reached on any screen size
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I open My account"]:::clicks
+T_2(["Then I am on My account"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A change in Setup › Objects says it still needs saving
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I change the label of #quot;Household name#quot; on the #quot;Household#quot; object and apply it"]:::clicks
+T_2(["Then a bar stays in view saying the object's changes aren't saved yet"]):::chk
+T_3["When I discard the changes from that bar"]:::clicks
+T_4(["Then the bar is gone and #quot;Household name#quot; has its old label"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A slow list says it is loading
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When the Household list is slow to load"]:::clicks
+T_2(["Then it says Loading until the list arrives"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### The sign-in code box can be filled by a password manager
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0["When I reach the step that asks for the code from my authenticator"]:::clicks
+T_1(["Then the code box is one a password manager such as Bitwarden can fill"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_e
+end
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -6288,6 +6880,161 @@ style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
 style T_r3 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## A password someone else gives you is only for a while
+
+### A new user is told their password is temporary, and replaces it
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1(["Then I'm not told my password is temporary"]):::chk
+T_2[/"When I fill in a new user, #quot;Sam Ortiz {n}#quot;, with a…"/]:::form
+T_3["And I click #quot;Create user#quot;"]:::clicks
+T_4(["Then the Users page lists the new user, with no error"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I log out"]:::clicks
+T_6["And I sign in as the new user with the password I was given"]:::clicks
+subgraph T_7["↻ for each screen I open"]
+direction LR
+T_7_0(["Then I'm told my password is temporary, on each screen I open"]):::chk
+T_7_0 -->|"next"| T_7_0
+end
+T_8["When I change my password to the one I was given"]:::clicks
+T_9(["Then I'm told #quot;Choose a password that's different from the temporary one#quot;"]):::chk
+subgraph T_10["↻ for each screen I open"]
+direction LR
+T_10_0(["And I'm told my password is temporary, on each screen I open"]):::chk
+T_10_0 -->|"next"| T_10_0
+end
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7_0
+T_7_0 --> T_8
+T_8 --> T_9
+T_9 --> T_10_0
+T_10_0 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["When I change my password to one of my own"]:::clicks
+T_12(["Then I'm not told my password is temporary"]):::chk
+T_13["When I log out"]:::clicks
+T_14["And I sign in as the new user with the password of my own"]:::clicks
+T_15(["Then I'm not told my password is temporary"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_7 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_10 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A password an administrator resets is temporary too
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1[/"When I fill in a new user, #quot;Lee Park {n}#quot;, with a…"/]:::form
+T_2["And I click #quot;Create user#quot;"]:::clicks
+T_3(["Then the Users page lists the new user, with no error"]):::chk
+T_4["When I log out"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I sign in as the new user with the password I was given"]:::clicks
+T_6["And I change my password to one of my own"]:::clicks
+T_7(["Then I'm not told my password is temporary"]):::chk
+T_8["When I log out"]:::clicks
+T_9{{"And I log in as the admin"}}:::login
+T_10["And I reset the new user's password to one of 24 characters"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["And I log out"]:::clicks
+T_12["And I sign in as the new user with the reset password of 24 characters"]:::clicks
+subgraph T_13["↻ for each screen I open"]
+direction LR
+T_13_0(["Then I'm told my password is temporary, on each screen I open"]):::chk
+T_13_0 -->|"next"| T_13_0
+end
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_13_0
+T_13_0 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_13 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```

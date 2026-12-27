@@ -139,10 +139,10 @@ profiles can share. See [Sidebars](sidebars.md).
 
 | Action | Notes |
 | --- | --- |
-| New User | Email, name, password (10 to 72 characters), and profile. Choose **Admin** to make them an administrator |
+| New User | Email, name, a [temporary password](#temporary-passwords) (10 to 72 characters), and profile. Choose **Admin** to make them an administrator |
 | Change profile | Takes effect right away. Moving someone onto a profile that requires two-step sign-in signs them out if they haven't set it up |
 | Active | Unchecking signs the user out and blocks sign-in |
-| Reset password | Sets a new one and signs the user out of every session |
+| Reset password | Sets a new [temporary one](#temporary-passwords) and signs the user out of every session |
 | Two-step | **On**, **Off**, or **Not set up** (their profile requires it, and they haven't set it up yet) |
 | Reset two-step | Turns their two-step sign-in off and signs them out. For a lost phone. If their profile requires it, they set it up again at their next sign-in |
 
@@ -164,6 +164,18 @@ docker compose run --rm mission-flow reset-mfa --email someone@example.org
 ```
 
 It signs them out and writes the reset to the [audit log](audit-log.md).
+
+### Temporary passwords
+
+A password someone else gave you works for 48 hours. That covers one an
+administrator typed for you, and one MissionFlow made up. Until you change it on
+**My account**, every page says when it stops. After that you're signed out,
+and need a new one: use **Forgot your password?** or ask an administrator.
+
+You can't keep the temporary password as your own. Setting your own password
+under **Setup › Users** isn't temporary, and neither is the `ADMIN_PASSWORD` the
+server starts with. Signing in with an outside account, and API tokens, carry on
+as before.
 
 ### Forgotten passwords
 
@@ -207,7 +219,7 @@ docker compose run --rm mission-flow reset-password --email someone@example.org
 ```
 
 It shows the new password once, signs them out everywhere, and writes the reset
-to the audit log. For the desktop app, see
+to the audit log. The password is [temporary](#temporary-passwords). For the desktop app, see
 [If you forget your password](../install/desktop.md#if-you-forget-your-password).
 
 ### Users for integrations

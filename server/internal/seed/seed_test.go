@@ -101,7 +101,10 @@ func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
 		t.Fatalf("seeding with no password: %v %v", ran, err)
 	}
 	users, _ := store.Users(ctx, d)
-	if len(users) != 1 || bcrypt.CompareHashAndPassword([]byte(users[0].PasswordHash), []byte("changeme123")) == nil ||
+	temporary := func(u store.User) bool {
+		return u.PasswordExpiresAt != nil && time.Until(*u.PasswordExpiresAt).Round(time.Hour) == store.TemporaryPasswordLife
+	}
+	if len(users) != 1 || !temporary(users[0]) || bcrypt.CompareHashAndPassword([]byte(users[0].PasswordHash), []byte("changeme123")) == nil ||
 		!strings.Contains(logged.String(), "password=") {
 		t.Fatalf("users = %+v, log = %s", users, logged.String())
 	}
@@ -123,6 +126,9 @@ func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
 	users, _ = store.Users(ctx, d)
 	if bcrypt.CompareHashAndPassword([]byte(users[0].PasswordHash), []byte("changeme123")) == nil {
 		t.Error("the banned password was kept")
+	}
+	if !temporary(users[0]) {
+		t.Errorf("the replacement expires at %v", users[0].PasswordExpiresAt)
 	}
 	if session, _ := store.SessionByToken(ctx, d, "token"); session != nil {
 		t.Error("the administrator stayed signed in")

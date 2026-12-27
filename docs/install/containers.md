@@ -31,7 +31,8 @@ renamed or removed.
 
 **Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before that first start.**
 Otherwise the administrator is `admin@missionflow.local`, with a password
-printed once in the log. Changing these values later doesn't change the
+printed once in the log. That password works for 48 hours, so sign in and change
+it before then. Changing these values later doesn't change the
 administrator already created. Change the password in the app instead.
 
 **Set `ENCRYPTION_KEY` in `.env` too.** Without it, nobody can use
