@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ViewCalendar from './ViewCalendar.vue'
+import ViewGrid from './ViewGrid.vue'
 import ViewKanban from './ViewKanban.vue'
 import ViewTable from './ViewTable.vue'
 import type { ColumnSort, ObjectDetail, ViewResult } from '../types'
 
-/// A view's records, drawn the way the view says: a table, a kanban board
-/// or a calendar. A dashboard tile or a home page block keeps to tables.
+/// A view's records, drawn the way the view says: a table, a kanban board,
+/// a calendar or an editable grid. A dashboard tile or a home page block keeps to tables.
 const props = withDefaults(defineProps<{
   result: ViewResult
   schema: ObjectDetail | null
@@ -27,6 +28,7 @@ const layout = computed(() => props.result.definition.layout ?? 'table')
 
 <template>
   <ViewCalendar v-if="layout === 'calendar' && fetch" :result="result" :schema="schema" :link-records="linkRecords" :fetch="fetch" />
+  <ViewGrid v-else-if="layout === 'grid'" :result="result" :schema="schema" :link-records="linkRecords" :editable="editable" />
   <ViewKanban v-else-if="layout === 'kanban'" :result="result" :schema="schema" :link-records="linkRecords" :editable="editable" />
   <ViewTable v-else :result="result" :schema="schema" :link-records="linkRecords" :sortable="sortable" :sort="sort" @sort="emit('sort', $event)" />
 </template>

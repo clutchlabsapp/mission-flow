@@ -16,7 +16,7 @@ const column = (page: Page, heading: string): Locator =>
 const kanbanCard = (page: Page, name: string): Locator => page.locator('.kanban-card').filter({ hasText: name })
 
 Given('there is an open task {someone}', async ({ page, notes, model }, name: string) => {
-  notes.keep(name, `Restock the shelves ${notes.rand.int(1000, 9999)}`)
+  notes.keep(name, `Restock the shelves ${notes.text('{n}')}-${notes.rand.int(1000, 9999)}`)
   await create({ page, notes, model }, 'Task', { Subject: notes.text(`{${name}}`), Status: 'Open' })
 })
 
@@ -31,7 +31,7 @@ When('I make a kanban view of {object} with columns from {string}, shared with {
 When('I open that {word}', async ({ page, notes }, kind: string) => {
   await open(page, '/views')
   await page.getByRole('main').getByRole('link', { name: notes.text('{board}'), exact: true }).click()
-  await expect(page.locator(kind === 'board' ? '.kanban' : '.calendar')).toBeVisible()
+  await expect(page.locator({ board: '.kanban', calendar: '.calendar', grid: '.view-grid' }[kind]!)).toBeVisible()
 })
 
 Then('the {someone} card is in the {string} column', async ({ page, notes }, name: string, heading: string) => {
@@ -52,6 +52,8 @@ When('I drag the {someone} card to {string}', async ({ page, notes }, name: stri
 })
 
 Then('{someone} is saved with the status {string}', async ({ page, notes, model }, name: string, status: string) => {
+  // The page asks before leaving changes that weren't saved.
+  page.once('dialog', (d) => d.accept())
   await openRecord({ page, notes, model }, 'Task', notes.text(`{${name}}`))
   expect(await shown(page, 'Status')).toBe(status)
 })
@@ -108,4 +110,45 @@ Then('this week does not show {someone}', async ({ page, notes }, name: string) 
   await page.locator('.calendar-toolbar').getByRole('button', { name: 'Week' }).click()
   await expect(page.locator('.calendar-all-day')).toHaveCount(7)
   await expect(page.locator('.calendar').getByRole('link', { name: notes.text(`{${name}}`) })).toHaveCount(0)
+})
+
+// Editable grids
+
+/** A grid row by the name its first box holds or its first cell shows. */
+const gridRow = (page: Page, id: string): Locator => page.locator(`.view-grid-table tr[data-record="${id}"]`)
+
+When('I make an editable grid of this run\'s tasks', async ({ page, notes, model }) => {
+  const name = `Tasks to edit ${notes.rand.int(1000, 9999)}`
+  notes.keep('board', name)
+  await createView(page, {
+    name, object: 'task', columns: ['Subject', 'Status'], layout: { as: 'Editable grid' },
+    filters: [{ field: 'Subject', op: 'contains', value: notes.text('{n}') }],
+  })
+})
+
+When('in the grid I set {someone}\'s {string} to {string}', async ({ page, notes, model }, name: string, field: string, value: string) => {
+  const id = notes.idOf('Task', notes.text(`{${name}}`))!
+  const cell = gridRow(page, id).locator('.grid-cell').nth(field === 'Subject' ? 0 : 1)
+  const input = cell.locator('input, select').first()
+  if (await input.evaluate((el) => el.tagName === 'SELECT')) await (input as Locator).selectOption({ label: value })
+  else await input.fill(value)
+})
+
+When('I save all the changes', async ({ page }) => {
+  const done = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/api/records/'))
+  await page.locator('.view-grid-bar').getByRole('button', { name: 'Save all changes' }).click()
+  await done
+  await expect(page.locator('.view-grid-bar button')).not.toHaveText(/Saving/)
+})
+
+Then('{someone}\'s row is highlighted as not saved', async ({ page, notes }, name: string) => {
+  const id = notes.idOf('Task', notes.text(`{${name}}`))!
+  await expect(gridRow(page, id)).toHaveClass(/grid-row-failed/)
+  await expect(page.locator('.view-grid-bar .alert-danger')).toBeVisible()
+})
+
+Then('{someone}\'s row is saved', async ({ page, notes }, name: string) => {
+  const id = notes.idOf('Task', notes.text(`{${name}}`))!
+  await expect(gridRow(page, id)).not.toHaveClass(/grid-row-failed|grid-row-changed/)
+  await expect(gridRow(page, id).locator('.grid-saved')).toBeVisible()
 })

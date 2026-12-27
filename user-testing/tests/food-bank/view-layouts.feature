@@ -1,7 +1,8 @@
 Feature: Views as boards, calendars and grids
   A view can draw its records as a kanban board, a column for each choice of
-  a picklist, or as a calendar, as well as a table. Moving a card changes
-  the record, for someone who may change it.
+  a picklist, a calendar, or a grid of boxes to edit, as well as a table.
+  Moving a card or saving a row changes the record, for someone who may
+  change it.
 
   Scenario: Moving a task's card to another column changes its status
     Given I am logged in as the admin
@@ -30,3 +31,16 @@ Feature: Views as boards, calendars and grids
     Then {drill} is on its day
     When I open the day of {drill}
     Then the day shows {drill} all day
+
+  Scenario: Saving every changed row of a grid keeps the good ones when one is refused
+    Given I am logged in as the admin
+    And there is an open task {first}
+    And there is an open task {second}
+    When I make an editable grid of this run's tasks
+    And I open that grid
+    And in the grid I set {first}'s "Status" to "Done"
+    And in the grid I set {second}'s "Subject" to ""
+    And I save all the changes
+    Then {second}'s row is highlighted as not saved
+    And {first}'s row is saved
+    And {first} is saved with the status "Done"

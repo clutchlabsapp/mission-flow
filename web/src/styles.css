@@ -146,7 +146,7 @@ a.card { color: var(--bs-link-color); }
 
 /* A kanban board: columns side by side, scrolling sideways when they don't fit. */
 .kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
-.kanban-column { flex: 0 0 260px; background: var(--bs-tertiary-bg); border-radius: 8px; padding: 10px; min-height: 120px; }
+.kanban-column { flex: 1 1 0; min-width: 160px; max-width: 300px; background: var(--bs-tertiary-bg); border-radius: 8px; padding: 10px; min-height: 120px; }
 .kanban-column.over { outline: 2px dashed var(--bs-primary); }
 .kanban-heading { font-size: 14px; font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; }
 .kanban-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
@@ -156,6 +156,18 @@ a.card { color: var(--bs-link-color); }
 .kanban-fields dt { color: var(--muted); font-weight: normal; }
 .kanban-fields dd { margin: 0; overflow-wrap: anywhere; }
 .kanban-empty { font-size: 13px; margin: 0; }
+
+/* An editable grid: a box in each cell, the label kept for screen readers. */
+.view-grid-bar { justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px; }
+.view-grid-bar .alert { margin: 0; padding: 4px 10px; }
+.view-grid-table td.grid-cell { min-width: 140px; vertical-align: top; }
+.grid-cell .field { margin: 0; }
+.grid-cell .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grid-actions { white-space: nowrap; vertical-align: top; }
+.grid-saved { font-size: 12px; color: var(--bs-success); margin-left: 6px; }
+tr.grid-row-changed > td { background: var(--bs-warning-bg-subtle); }
+tr.grid-row-failed > td { background: var(--bs-danger-bg-subtle); }
+tr.grid-row-error > td { color: var(--bs-danger-text-emphasis); font-size: 13px; padding-top: 0; }
 
 /* A calendar: a toolbar, then a month of day boxes, or days of hours. */
 .calendar-toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
