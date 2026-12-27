@@ -144,6 +144,59 @@ a.card { color: var(--bs-link-color); }
 
 .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
+/* A kanban board: columns side by side, scrolling sideways when they don't fit. */
+.kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; align-items: flex-start; }
+.kanban-column { flex: 1 1 0; min-width: 160px; max-width: 300px; background: var(--bs-tertiary-bg); border-radius: 8px; padding: 10px; min-height: 120px; }
+.kanban-column.over { outline: 2px dashed var(--bs-primary); }
+.kanban-heading { font-size: 14px; font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; }
+.kanban-card { background: var(--bs-body-bg); border: 1px solid var(--bs-border-color); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+.kanban-card[draggable="true"] { cursor: grab; }
+.kanban-title { font-weight: 600; margin-bottom: 4px; }
+.kanban-fields { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 13px; margin: 0 0 6px; }
+.kanban-fields dt { color: var(--muted); font-weight: normal; }
+.kanban-fields dd { margin: 0; overflow-wrap: anywhere; }
+.kanban-empty { font-size: 13px; margin: 0; }
+
+/* An editable grid: a box in each cell, the label kept for screen readers. */
+.view-grid-bar { justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 8px; }
+.view-grid-bar .alert { margin: 0; padding: 4px 10px; }
+.view-grid-table td.grid-cell { min-width: 140px; vertical-align: top; }
+/* Holds its hidden label, so the label scrolls with the table and never widens the screen. */
+.view-grid-table th.view-grid-save { position: relative; }
+.grid-cell .field { margin: 0; }
+.grid-cell .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.grid-actions { white-space: nowrap; vertical-align: top; }
+.grid-saved { font-size: 12px; color: var(--bs-success); margin-left: 6px; }
+tr.grid-row-changed > td { background: var(--bs-warning-bg-subtle); }
+tr.grid-row-failed > td { background: var(--bs-danger-bg-subtle); }
+tr.grid-row-error > td { color: var(--bs-danger-text-emphasis); font-size: 13px; padding-top: 0; }
+
+/* A calendar: a toolbar, then a month of day boxes, or days of hours. */
+.calendar-toolbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+.calendar-heading { font-size: 16px; font-weight: 600; margin: 0; flex: 1 1 auto; }
+.calendar-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--bs-border-color); border-left: 1px solid var(--bs-border-color); }
+.calendar-weekday { font-size: 12px; color: var(--muted); padding: 4px 6px; border-right: 1px solid var(--bs-border-color); border-bottom: 1px solid var(--bs-border-color); }
+.calendar-cell { min-height: 96px; padding: 4px; border-right: 1px solid var(--bs-border-color); border-bottom: 1px solid var(--bs-border-color); font-size: 12px; overflow: hidden; }
+.calendar-cell.other { background: var(--bs-tertiary-bg); }
+.calendar-cell.today .calendar-date, .calendar-day-name.today { color: var(--bs-primary); font-weight: 700; }
+.calendar-date { background: none; border: 0; padding: 0 2px; font-size: 13px; color: inherit; }
+.calendar-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calendar-item .muted { margin-right: 4px; }
+.calendar-more { padding: 0; font-size: 12px; }
+.calendar-days { display: grid; grid-template-columns: 52px repeat(var(--days), minmax(0, 1fr)); border: 1px solid var(--bs-border-color); }
+.calendar-day-name { font-size: 13px; padding: 4px 6px; border-left: 1px solid var(--bs-border-color); }
+.calendar-corner { font-size: 11px; padding: 4px; }
+.calendar-all-day { min-height: 28px; padding: 2px 4px; border-left: 1px solid var(--bs-border-color); border-top: 1px solid var(--bs-border-color); font-size: 12px; }
+.calendar-all-day .calendar-item { background: var(--bs-primary-bg-subtle); border-radius: 4px; padding: 1px 4px; margin-bottom: 2px; }
+.calendar-hours { max-height: 520px; overflow-y: auto; border-top: 1px solid var(--bs-border-color); }
+.calendar-hours-grid { display: grid; grid-template-columns: 52px repeat(var(--days), minmax(0, 1fr)); position: relative; background-image: linear-gradient(var(--bs-border-color) 1px, transparent 1px); background-size: 100% 44px; }
+.calendar-clock { position: relative; }
+.calendar-hour-label { position: absolute; right: 6px; font-size: 11px; color: var(--muted); transform: translateY(-50%); }
+.calendar-column { position: relative; border-left: 1px solid var(--bs-border-color); }
+.calendar-event { position: absolute; padding: 2px 4px; font-size: 12px; overflow: hidden; background: var(--bs-primary-bg-subtle); border: 1px solid var(--bs-primary-border-subtle); border-radius: 4px; box-sizing: border-box; }
+.calendar-event-time { display: block; color: var(--muted); font-size: 11px; }
+.calendar-event-field { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .table { margin-bottom: 0; }
 .table > :not(caption) > * > * { padding: 8px 10px; }
 .table > thead th {
@@ -798,6 +851,10 @@ body.has-overlay { overflow: hidden; }
 
 /* A plugin's screen, drawn from the description its code returns. */
 .plugin-screen .screen-heading { margin: 18px 0 10px; }
+/* Sizes as before the levels moved up one, to follow the page's h1. */
+h2.screen-heading { font-size: 1.5rem; }
+h3.screen-heading { font-size: 1.25rem; }
+h4.screen-heading { font-size: 1rem; }
 .screen-row { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: flex-end; }
 .screen-row > .screen-control { flex: 1 1 180px; }
 .screen-row > .form-check { flex: 0 0 auto; margin-bottom: 14px; }

@@ -83,6 +83,8 @@ var adminRoutes = map[string][]meta.AdminType{
 	"PUT /api/admin/plugins/{id}/access":                      {pl},
 	"GET /api/admin/plugins/{id}/endpoints":                   {pl, ov},
 	"PUT /api/admin/plugins/{id}/endpoints/{endpoint}":        {pl},
+	"GET /api/admin/plugins/{id}/pages":                       {pl, ov},
+	"PUT /api/admin/plugins/{id}/pages/{page}":                {pl},
 	"GET /api/admin/plugins/{id}/connections":                 {pl, ov},
 	"PUT /api/admin/plugins/{id}/connections/{connection}":    {pl},
 	"DELETE /api/admin/plugins/{id}/connections/{connection}": {pl},

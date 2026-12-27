@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
-import ViewTable from '../components/ViewTable.vue'
+import ViewBody from '../components/ViewBody.vue'
 import { addSortParams, nextSort } from '../columnSort'
 import { forSpreadsheet, saveText, toCsv } from '../csv'
 import { formDetail, valueType, type ColumnSort, type ObjectDetail, type SavedView, type ViewResult } from '../types'
@@ -43,6 +43,12 @@ async function run() {
   result.value = await track(api.get<ViewResult>(`/views/${route.params.id}/run?${params}`))
   if (result.value.fields) schema.value = formDetail(result.value.fields, t('common.entries'))
 }
+
+/** The view run with more of the query, such as a calendar's days. */
+const runWith = (extra: URLSearchParams) => api.get<ViewResult>(`/views/${route.params.id}/run?${extra}`)
+
+/** Pages of a table or grid. A board or a calendar shows its records whole. */
+const paged = computed(() => ['table', 'grid', undefined].includes(result.value?.definition.layout))
 
 function sortBy(field: string) {
   sort.value = nextSort(field, sort.value ?? result.value?.definition.sorts[0])
@@ -107,8 +113,8 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
     </div>
 
     <div class="card"><div class="card-body">
-      <ViewTable :result="result" :schema="schema" sortable :sort="sort" @sort="sortBy" />
-      <div v-if="result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
+      <ViewBody :result="result" :schema="schema" sortable :sort="sort" :fetch="runWith" @sort="sortBy" />
+      <div v-if="paged && result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
         <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>
         <span class="muted">{{ t('common.pageOf', { page, pages: Math.ceil(result.page.total / result.definition.rowLimit) }) }}</span>
         <button class="btn btn-outline-secondary" :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">{{ t('common.next') }}</button>

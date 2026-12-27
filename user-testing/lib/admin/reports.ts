@@ -37,6 +37,13 @@ export async function createView(page: Page, view: ViewSpec): Promise<string> {
   }
   await columns.locator('input[type=search]').blur()
 
+  if (view.layout) {
+    const layout = card(page, 'Layout')
+    await choose(box(layout, 'Show records as'), view.layout.as)
+    if (view.layout.field) await choose(layout.locator('#view-layout-field'), view.layout.field)
+    if (view.layout.end) await choose(box(layout, 'End field'), view.layout.end)
+  }
+
   const filters = card(page, 'Filters')
   for (const [i, filter] of (view.filters ?? []).entries()) {
     await filters.getByRole('button', { name: 'Add filter' }).click()

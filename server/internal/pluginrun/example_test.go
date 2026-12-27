@@ -131,12 +131,20 @@ func mustJSON(v any) string {
 
 func TestScreenViewsAreChecked(t *testing.T) {
 	for raw, want := range map[string]string{
-		`[{"type":"script"}]`:                        "unknown screen piece",
-		`[{"type":"text","html":"<b>x</b>"}]`:        "unknown field",
-		`[{"type":"button","onClick":"a b"}]`:        "handler's name",
-		`[{"type":"text","tone":"neon"}]`:            "unknown tone",
-		`{"type":"text"}`:                            "list of screen pieces",
-		`[{"type":"row","children":[{"type":"x"}]}]`: "unknown screen piece",
+		`[{"type":"script"}]`:                                                     "unknown screen piece",
+		`[{"type":"text","html":"<b>x</b>"}]`:                                     "unknown field",
+		`[{"type":"button","onClick":"a b"}]`:                                     "handler's name",
+		`[{"type":"text","tone":"neon"}]`:                                         "unknown tone",
+		`{"type":"text"}`:                                                         "list of screen pieces",
+		`[{"type":"row","children":[{"type":"x"}]}]`:                              "unknown screen piece",
+		`[{"type":"kanban","field":"stage","lanes":[{"value":"a","label":"A"}]}]`: "needs columns",
+		`[{"type":"kanban","columns":[{"key":"name","label":"Name"}],"lanes":[{"value":"a","label":"A"}]}]`:                          "field to place",
+		`[{"type":"kanban","columns":[{"key":"name","label":"Name"}],"field":"stage"}]`:                                              "needs lanes",
+		`[{"type":"calendar","columns":[{"key":"name","label":"Name"}]}]`:                                                            "field to place",
+		`[{"type":"grid","columns":[{"key":"name","label":"Name"}],"onSave":"save"}]`:                                                "needs a name",
+		`[{"type":"grid","name":"g","columns":[{"key":"name","label":"Name"}],"onSave":"a b"}]`:                                      "handler's name",
+		`[{"type":"grid","columns":[{"key":"name","label":"Name","edit":true,"inputType":"colour"}]}]`:                               "unknown input type",
+		`[{"type":"calendar","columns":[{"key":"name","label":"Name"}],"field":"day","rows":[{"name":"No id","day":"2027-01-01"}]}]`: "needs an id",
 	} {
 		if _, err := readView(json.RawMessage(raw)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", raw, err, want)
@@ -145,5 +153,21 @@ func TestScreenViewsAreChecked(t *testing.T) {
 	nodes, err := readView(json.RawMessage(`[{"type":"heading","text":"Hi","level":9}]`))
 	if err != nil || nodes[0].Level != 2 {
 		t.Errorf("a heading's level = %+v, %v", nodes, err)
+	}
+	// One of each new part, as a plugin would draw it.
+	nodes, err = readView(json.RawMessage(`[
+		{"type":"kanban","name":"board","object":"grants__grant","field":"stage","onMove":"move",
+		 "lanes":[{"value":"draft","label":"Draft"},{"value":"sent","label":"Sent"}],
+		 "columns":[{"key":"name","label":"Grant"},{"key":"amount","label":"Amount"}],
+		 "rows":[{"id":"1","name":"Arts","stage":"draft","amount":500}]},
+		{"type":"calendar","field":"due","end":"until","columns":[{"key":"name","label":"Grant"}],
+		 "rows":[{"id":"1","name":"Arts","due":"2027-03-01T15:00:00Z"}]},
+		{"type":"grid","name":"rows","onSave":"save","errors":{"1":"Too much"},
+		 "columns":[{"key":"name","label":"Grant","edit":true},{"key":"amount","label":"Amount","edit":true,"inputType":"number"},
+		  {"key":"stage","label":"Stage","edit":true,"options":[{"value":"draft","label":"Draft"}]}],
+		 "rows":[{"id":"1","name":"Arts","amount":500,"stage":"draft"}]}]`))
+	if err != nil || len(nodes) != 3 || nodes[0].Lanes[1].Label != "Sent" || nodes[1].End != "until" ||
+		!nodes[2].Columns[1].Edit || nodes[2].Errors["1"] != "Too much" {
+		t.Errorf("kanban, calendar and grid = %+v, %v", nodes, err)
 	}
 }

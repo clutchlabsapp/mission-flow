@@ -33,3 +33,28 @@ export const endpoints = {
   read: desk,
   write: desk,
 }
+
+// Public pages: one drawn from MissionFlow's parts, one from the plugin's own
+// HTML, which tries what a hostile page would.
+export const pages = {
+  events(request: any) {
+    if (request.query.missing) return { title: "Gone", status: 404, parts: [{ type: "text", text: "No such event" }] }
+    try {
+      records.create("task", { name: "Written by a page" })
+    } catch (e: any) {
+      var refused = e.message
+    }
+    const found = records.find("initiative", { filters: [{ field: "status", op: "eq", value: "active" }] })
+    return {
+      title: "Events",
+      parts: [
+        { type: "heading", text: "Coming up" },
+        { type: "table", columns: [{ key: "name", label: "Name" }], rows: found.records.map((r: any) => ({ name: r.data.name })) },
+        { type: "text", text: refused ? "Writing was refused" : "Writing worked" },
+      ],
+    }
+  },
+  story() {
+    return { title: "Our story", html: '<h1>{{.name}}</h1><p onclick="steal()">Hi</p><script>fetch("/api/records/person")</script>', data: { name: "<b>Desk</b>" } }
+  },
+}

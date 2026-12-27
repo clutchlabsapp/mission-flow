@@ -5,7 +5,39 @@
   "version": "1.0.0",
   "description": "A small plugin for the user tests: funders, their grants, and a screen of them.",
   "author": "MissionFlow",
-  "setup": { "objects": ["objects/funder.json", "objects/grant.json"] },
-  "logic": { "entry": "logic/index.ts" },
-  "screens": [{ "id": "overview", "title": "Grants by funder", "audience": "everyone" }]
+  "setup": {
+    "objects": [
+      "objects/funder.json",
+      "objects/grant.json"
+    ]
+  },
+  "logic": {
+    "entry": "logic/index.ts"
+  },
+  "screens": [
+    {
+      "id": "overview",
+      "title": "Grants by funder",
+      "audience": "everyone"
+    },
+    {
+      "id": "pipeline",
+      "title": "Grant pipeline"
+    }
+  ],
+  "permissions": [
+    "site.scripts"
+  ],
+  "pages": [
+    {
+      "id": "funders",
+      "title": "Our funders",
+      "address": "/our-funders"
+    },
+    {
+      "id": "news",
+      "title": "Grant news",
+      "address": "/grant-news"
+    }
+  ]
 }

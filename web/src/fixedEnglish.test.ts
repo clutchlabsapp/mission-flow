@@ -110,6 +110,7 @@ const MEANS_ANOTHER: [string[], string][] = [
   [['common.created', 'recordHistory.created'], 'when, that it was'],
   [['recycleBin.deleted', 'recordHistory.deleted'], 'when, that it was'],
   [['email.sent', 'formEntries.sent'], 'that it was, when'],
+  [['common.layout', 'viewBuilder.layout'], "a record page's arrangement, how a view draws its records"],
   [['fieldType.email', 'nav.admin.email'], 'an address, the page that sets up sending'],
   [['formEntries.all', 'profiles.all'], 'entries, permission types'],
   [['import.import', 'nav.admin.import'], 'the button, the page'],

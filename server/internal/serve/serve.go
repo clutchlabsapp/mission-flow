@@ -186,6 +186,7 @@ func Boot(ctx context.Context, prepared *Prepared, admin *seed.Admin, log *slog.
 	if handler.Site != nil {
 		served = webapp.Handler(handler.Site, served)
 	}
+	served = handler.PublicPages(served)
 	return handler, handler.SecurityHeaders(served), nil
 }
 

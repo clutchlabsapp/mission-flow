@@ -11,7 +11,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages}
 }
 
 func timestamps() []Column {
@@ -939,4 +939,19 @@ var resetLanguage = Migration{Name: "0026_reset_language", Prepare: func(ctx con
 // from before this.
 var temporaryPasswords = Migration{Name: "0027_temporary_passwords", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, AddColumnSQL("users", Column{Name: "password_expires_at", Type: DateTime}, tx.DB.Flavor))
+}}
+
+// sitePages keeps the public pages an administrator turned on, at the
+// addresses they chose. An address is the table's key, so two pages, of
+// one plugin or two, can never share one. One page may be the front page,
+// which visitors who aren't signed in see at /.
+var sitePages = Migration{Name: "0028_site_pages", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Create(ctx, Table{Name: "site_pages", Unique: [][]string{{"address"}, {"plugin_id", "page_id"}}, Columns: []Column{
+		IDColumn,
+		{Name: "address", Type: Text, Required: true},
+		{Name: "plugin_id", Type: Text, Required: true},
+		{Name: "page_id", Type: Text, Required: true},
+		{Name: "is_front", Type: Bool, Required: true, Default: "FALSE"},
+		{Name: "created_at", Type: DateTime},
+	}})
 }}

@@ -1,6 +1,7 @@
 package meta
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -226,6 +227,103 @@ type ViewDef struct {
 	// ShowRows keeps the records on screen under their group headings, or
 	// collapses a summarized view to one row per group.
 	ShowRows bool `json:"showRows"`
+	// Layout is how the records are drawn. Blank is a table.
+	Layout ViewLayout `json:"layout,omitempty"`
+	// LayoutField is what a kanban groups by, a picklist, or where a
+	// calendar puts each record, a date or a date and time.
+	LayoutField string `json:"layoutField,omitempty"`
+	// EndField, for a calendar, is when each record ends. Without it a
+	// record with a time lasts an hour.
+	EndField string `json:"endField,omitempty"`
+}
+
+// ViewLayout is how a view draws its records.
+type ViewLayout string
+
+const (
+	LayoutTable    ViewLayout = "table"
+	LayoutKanban   ViewLayout = "kanban"
+	LayoutCalendar ViewLayout = "calendar"
+	LayoutGrid     ViewLayout = "grid"
+)
+
+func (l *ViewLayout) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, l, "", LayoutTable, LayoutKanban, LayoutCalendar, LayoutGrid)
+}
+
+// LayoutError says why the view's layout cannot draw the object's
+// records, or is nil when it can. A kanban needs a picklist to make its
+// columns from, and a calendar a date to put each record on. Neither can
+// also summarize, since each draws records rather than groups.
+func (v ViewDef) LayoutError(schema ObjectSchema) error {
+	switch v.Layout {
+	case "", LayoutTable, LayoutGrid:
+		if v.LayoutField != "" || v.EndField != "" {
+			return errors.New("Only a kanban or a calendar takes a layout field")
+		}
+		if v.Layout == LayoutGrid && v.IsSummarized() {
+			return errors.New("A grid shows records, so it cannot summarize")
+		}
+		if v.Layout == LayoutGrid && v.Form != nil {
+			return errors.New("Form entries cannot be edited in a grid")
+		}
+		return nil
+	case LayoutKanban:
+		if v.EndField != "" {
+			return errors.New("Only a calendar takes an end field")
+		}
+	}
+	kanban := v.Layout == LayoutKanban
+	if v.IsSummarized() && kanban {
+		return errors.New("A kanban shows records, so it cannot summarize")
+	} else if v.IsSummarized() {
+		return errors.New("A calendar shows records, so it cannot summarize")
+	}
+	if v.Form != nil && kanban {
+		return errors.New("A view of form entries cannot be a kanban")
+	} else if v.Form != nil {
+		return errors.New("A view of form entries cannot be a calendar")
+	}
+	if v.LayoutField == "" {
+		if kanban {
+			return errors.New("A kanban needs a picklist field to make its columns from")
+		}
+		return errors.New("A calendar needs a date field to put each record on")
+	}
+	field, ok := schema.Field(v.LayoutField)
+	if !ok {
+		return fmt.Errorf("Unknown layout field '%s'", v.LayoutField)
+	}
+	if kanban {
+		if field.ValueType() != TypePicklist {
+			return fmt.Errorf("'%s' is not a picklist, so a kanban cannot make columns from it", field.Label)
+		}
+		return nil
+	}
+	if t := field.ValueType(); t != TypeDate && t != TypeDatetime {
+		return fmt.Errorf("'%s' is not a date, so a calendar cannot put records on it", field.Label)
+	}
+	if v.EndField != "" {
+		end, ok := schema.Field(v.EndField)
+		if !ok {
+			return fmt.Errorf("Unknown end field '%s'", v.EndField)
+		}
+		if end.ValueType() != field.ValueType() {
+			return fmt.Errorf("'%s' must be the same kind of date as '%s'", end.Label, field.Label)
+		}
+	}
+	return nil
+}
+
+// LayoutFields are the fields the layout reads beyond the columns.
+func (v ViewDef) LayoutFields() []string {
+	fields := []string{}
+	for _, name := range []string{v.LayoutField, v.EndField} {
+		if name != "" {
+			fields = append(fields, name)
+		}
+	}
+	return fields
 }
 
 func (v *ViewDef) UnmarshalJSON(data []byte) error {

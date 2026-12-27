@@ -289,6 +289,32 @@ Removing the plugin turns them all off.
 
 The [audit log](audit-log.md) records who turned each one on or off.
 
+## Turning on a plugin's pages
+
+A plugin can offer public web pages, such as an events list or a donation
+page. Anyone can open them, signed in or not. A plugin that has some shows a
+**Pages** button on its row in **Setup › Plugins**. Every page starts off.
+
+For each page you choose:
+
+- **The address.** The plugin suggests one, such as `/events`. You can change
+  it. Addresses MissionFlow uses itself, such as `/login` or `/admin`, are
+  refused, and two pages can't share one.
+- **On or off.** Turning a page off, or the whole plugin, closes it at once.
+- **The front page.** One page can be what visitors see at your MissionFlow
+  address when they aren't signed in. It shows a **Sign in** link, which goes
+  to `/login`. People who are signed in still get MissionFlow's home.
+
+A page can show whatever the plugin can read, so look at its permissions and
+code before you turn one on. It can never change records.
+
+If a later version of MissionFlow starts using a page's address, MissionFlow
+wins and the page is marked so you can move it. Updating a plugin to a release
+without a page turns that page off. Removing the plugin turns them all off.
+
+The [audit log](audit-log.md) records who turned each page on or off, moved it,
+or made it the front page.
+
 ## Signing in through a plugin
 
 Some plugins let people sign in to MissionFlow with an account from another
@@ -371,6 +397,7 @@ A plugin's code runs inside MissionFlow, in a locked box:
 | `files.write` | Add files to the records it can change |
 | `email.send` | Send email from your [email accounts](email.md) |
 | `http:api.example.com` | Make web requests to that one address, over https. It can never reach addresses inside your own network |
+| `site.scripts` | Run its own scripts on its [public pages](#turning-on-a-plugins-pages). They can call only the plugin's endpoints and the addresses above |
 
 A plugin that checks records before they're saved can stop a save. If its code
 fails or runs out of time, MissionFlow stops the save with a message naming
@@ -983,6 +1010,9 @@ The pieces a screen can use:
 | `alert` | A colored box | `title`, `text`, `tone` |
 | `stats` | Big figures in boxes | `items`: each `{ label, value }` |
 | `table` | A table | `columns`: each `{ key, label, link }`; `rows`; `object`; `empty` |
+| `kanban` | A board of cards in lanes | `name`, `field`, `lanes`: each `{ value, label }`; `columns`; `rows`; `object`; `onMove` |
+| `calendar` | A day, week or month of rows | `field`, `end`; `columns`; `rows`; `object` |
+| `grid` | A table of boxes to edit | `name`, `columns`: each `{ key, label, edit, inputType, options }`; `rows`; `object`; `onSave`; `errors` |
 | `select` | A dropdown | `name`, `label`, `value`, `options`: each `{ value, label }`; `onChange` |
 | `input` | A box to type in | `name`, `label`, `value`, `inputType` (`text`, `number`, `date`, `email`, `checkbox`, `textarea`); `onChange` |
 | `button` | A button | `label`, `onClick`, `tone` |
@@ -994,6 +1024,29 @@ The pieces a screen can use:
 for a button. `select` and `input` can also be `disabled`. In a `table` with
 an `object`, a column marked `link` links each row to its record, using the
 row's `id`.
+
+A `kanban`, `calendar` or `grid` draws its rows the way a view's kanban,
+calendar or editable grid does. Each row needs an `id`, and the first column
+is the row's title:
+
+- **Kanban:** `field` is the row key that says which lane a card is in. When
+  someone drags a card, or picks a lane from its list, the `onMove` handler
+  gets `event.value` as `{ id, to }`. Without `onMove`, cards can't move.
+- **Calendar:** `field` is each row's start and `end` its end, if any. A
+  date (`2027-03-01`) sits all day; a moment (`2027-03-01T15:00:00Z`) sits at
+  its time in your organization's time zone.
+- **Grid:** a column with `edit` is a box: a list when it has `options`, or
+  else an `inputType` box. **Save** on a row, or **Save all changes**, calls
+  `onSave` with `event.value` as `[{ id, values }]`, only the fields that
+  changed. To refuse a row, return a state that the next `render` turns into
+  `errors`: `{ "<id>": "why" }`. Those rows stay changed and highlighted; the
+  rest count as saved.
+
+```ts
+{ type: "grid", name: "amounts", onSave: "save", errors: state?.errors ?? {},
+  columns: [{ key: "name", label: "Grant" }, { key: "amount", label: "Amount", edit: true, inputType: "number" }],
+  rows: grants.map((g) => ({ id: g.id, name: g.data.name, amount: g.data.amount })) }
+```
 
 A piece of an unknown type or with an unknown key stops the screen, with a
 message naming the plugin, so mistakes show up while writing it.
@@ -1072,6 +1125,90 @@ Who the code acts as:
 An endpoint can't make web requests or use a connection's keys. Being signed in
 to MissionFlow in a browser doesn't count as a token. The two MCP headers are
 `Mcp-Session-Id` and `Mcp-Protocol-Version`.
+
+### Pages
+
+A page is a public web page the plugin draws, such as a list of upcoming events.
+The manifest lists each one, and the plugin needs `logic`:
+
+```json
+"pages": [
+  { "id": "events", "title": "Upcoming events", "address": "/events" }
+]
+```
+
+| Key | What it is |
+| --- | --- |
+| `id` | Letters, numbers, and underscores |
+| `title` | What administrators see, up to 60 characters |
+| `address` | The address it suggests, such as `/events` or `/events/spring`: lowercase letters, numbers, and hyphens. The administrator can change it |
+
+A plugin can have up to 20 pages. The logic's entry file exports `pages`, with
+one function per id. It gets the visit's `request` (its `address`, `query` and
+`headers`, as for an [endpoint](#endpoints)) and runs as the plugin, only
+reading, like a public endpoint. Return only what you mean to publish.
+
+**MissionFlow's look.** Return a `title` and `parts`, and MissionFlow draws them
+in your organization's name, logo and colors:
+
+```ts
+import { records } from "mission-flow"
+
+export const pages = {
+  events() {
+    const found = records.find("initiative", { filters: [{ field: "status", op: "eq", value: "active" }] })
+    return {
+      title: "Upcoming events",
+      parts: [
+        { type: "heading", text: "Coming up" },
+        { type: "table", columns: [{ key: "name", label: "Event" }],
+          rows: found.records.map((r) => ({ name: r.data.name })) },
+        { type: "form", title: "Volunteer with us", form: "/f/volunteer" },
+      ],
+    }
+  },
+}
+```
+
+| Part | Keys |
+| --- | --- |
+| `heading` | `text`, and `level` from 1 to 3 |
+| `text` | `text`. A new line starts a new line |
+| `image` | `src`, which starts with `https://` or `/`, and `alt` |
+| `link` | `text` and `href`, which starts with `https://`, `http://`, `mailto:`, `tel:` or `/` |
+| `card` | `title`, and `children`: more parts |
+| `row` | `children`, side by side on a wide screen |
+| `table` | `columns` of `{ key, label }`, and `rows` |
+| `form` | `title`, `text`, and `form`: one of your [public forms](forms.md), as `/f/<slug>`. It shows a button that opens the form |
+
+All text is shown as written: HTML in it shows as text. Add `css` to restyle
+the parts, and `description` for search engines.
+
+**Your own look.** Return `html` instead of `parts`: a
+[Go template](https://pkg.go.dev/html/template) that MissionFlow fills in from
+`data`. A value such as `{{.name}}` is shown as written. `{{html .bio}}` keeps
+simple formatting in a value, such as bold, lists and links, and drops the rest.
+
+```ts
+return { title: "Our story", css: "h1 { color: teal }",
+  html: "<h1>{{.name}}</h1><div>{{html .story}}</div>", data: { name, story } }
+```
+
+MissionFlow cleans the HTML before sending it. It drops scripts, frames,
+`on…` attributes and `javascript:` links. A page with a password box is
+refused, and a form may only send to the plugin's own pages and endpoints.
+
+**Scripts.** With the `site.scripts` permission, a page can return a `script`
+too. It runs on the page and can call only the plugin's endpoints and the
+`http:` addresses in its permissions.
+
+A page can also return `status` 404 or 410, for something that's gone. If the
+code fails, the visitor gets an error, and the reason goes to the plugin's log.
+
+**Why a page can't reach MissionFlow.** Every page is sent sealed off from the
+rest of MissionFlow. Even when a signed-in person opens it, the page has no
+access to their session, and MissionFlow refuses any request from it that
+carries their sign-in. Other sites can't show the page in a frame.
 
 ### Limits
 

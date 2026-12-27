@@ -231,6 +231,12 @@ func (m *mentions) view(v *meta.ViewDef, name string) {
 			v.Aggregates[i].Field = &name
 		}
 	}
+	if v.LayoutField != "" {
+		v.LayoutField = m.name(object, v.LayoutField, u)
+	}
+	if v.EndField != "" {
+		v.EndField = m.name(object, v.EndField, u)
+	}
 }
 
 // layout walks a page layout: it only shows fields, so nothing here stops

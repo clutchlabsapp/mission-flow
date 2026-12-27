@@ -2,6 +2,7 @@
 // One piece of a plugin's screen, drawn with the app's own components. A
 // plugin describes its screen as data; nothing it sends is treated as HTML.
 import { inject } from 'vue'
+import ScreenLayout from './ScreenLayout.vue'
 import { screenKey, type ScreenNode } from '../pluginScreens'
 import { t } from '../i18n'
 
@@ -32,7 +33,7 @@ const typed = (type: string | undefined) => !type || type === 'text' || type ===
 </script>
 
 <template>
-  <component :is="`h${Math.min(Math.max(node.level || 2, 1), 3) + 2}`" v-if="node.type === 'heading'" class="screen-heading">{{ node.text }}</component>
+  <component :is="`h${Math.min(Math.max(node.level || 2, 1), 3) + 1}`" v-if="node.type === 'heading'" class="screen-heading">{{ node.text }}</component>
 
   <p v-else-if="node.type === 'text'" :class="textTones[node.tone ?? '']">{{ node.text }}</p>
 
@@ -65,6 +66,8 @@ const typed = (type: string | undefined) => !type || type === 'text' || type ===
     </table>
     <div v-if="!node.rows?.length" class="empty">{{ node.empty || t('screenNode.nothingToShow') }}</div>
   </div>
+
+  <ScreenLayout v-else-if="node.type === 'kanban' || node.type === 'calendar' || node.type === 'grid'" :node="node" />
 
   <div v-else-if="node.type === 'select'" class="field screen-control">
     <label class="form-label" :for="`screen-${node.name}`">{{ node.label }}</label>

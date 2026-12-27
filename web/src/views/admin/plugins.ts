@@ -16,6 +16,7 @@ export interface Manifest {
   logic?: Logic
   screens?: Screen[]
   endpoints?: { id: string; title: string; access?: 'token' | 'public'; write?: boolean }[]
+  pages?: { id: string; title: string; address: string }[]
   connections?: { id: string; label: string; hosts: string[]; webhooks?: boolean }[]
   payments?: { connection: string; currencies: string[] }
   signIn?: { connection: string; label: string }
@@ -83,6 +84,7 @@ export function describe(permission: string, limits?: Preview['limits']): string
     case 'files.read': return t('plugins.filesRead')
     case 'files.write': return t('plugins.filesWrite')
     case 'email.send': return t('plugins.sendEmailFromYour')
+    case 'site.scripts': return t('plugins.runScriptsOnPages')
     case 'http':
       return limits
         ? t('plugins.reachOnTheWeb', { target, webResponseMB: limits.webResponseMB })
@@ -102,6 +104,7 @@ export function moments(m: Manifest): string[] {
     ...(logic?.schedules ?? []).map((s) => t(RUNS[s.every], { name: s.name })),
     ...(m.screens ?? []).map((s) => s.fetch ? t('plugins.addsScreenThatFetches', { title: s.title, audience: audience(s) }) : t('plugins.addsScreen', { title: s.title, audience: audience(s) })),
     ...(m.endpoints ?? []).map((e) => t('plugins.canAnswerCallsFrom', { title: e.title, e: callers(e) })),
+    ...(m.pages ?? []).map((p) => t('plugins.showsAPublicPage', { title: p.title, address: p.address })),
     ...(m.connections ?? []).map((c) => t('plugins.connectsToAtWith', { label: c.label, hosts: c.hosts.join(', ') })),
     ...(m.connections ?? []).filter((c) => c.webhooks).map((c) => t('plugins.takesCalls', { label: c.label })),
     ...(m.signIn ? [t('plugins.signsPeopleIn', { label: m.signIn.label })] : []),

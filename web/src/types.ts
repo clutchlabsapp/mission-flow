@@ -253,7 +253,16 @@ export interface ViewDef {
   aggregates: ViewAggregate[]
   /// Whether the records stay on screen under their group headings.
   showRows: boolean
+  /** How the records are drawn. Absent is a table. */
+  layout?: ViewLayout
+  /** What a kanban groups by, a picklist, or where a calendar puts each
+   *  record, a date or a date and time. */
+  layoutField?: string
+  /** When each record on a calendar ends. */
+  endField?: string
 }
+
+export type ViewLayout = 'table' | 'kanban' | 'calendar' | 'grid'
 
 export type ViewVisibility = 'private' | 'shared' | 'profiles'
 
