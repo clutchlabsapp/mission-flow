@@ -19,6 +19,21 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- A view's CSV export starts with each record's ID. Import the file back with
+  that column mapped to **Record ID**, and each row updates the record it names.
+  A row with a blank ID adds a new record. An ID that names no record of that
+  object fails its row instead of adding a duplicate.
+- Setup › Objects: the field you're editing opens beside the list of fields on a
+  wide screen, so the list stays in view. The row being edited is marked.
+- You can set the order of a picklist's choices with ↑ ↓ in the field editor.
+  People choose from them in that order.
+- The layout builder can move a whole section up or down the page with ↑ ↓.
+- A new record's page starts with the cursor in its first box, so you can type
+  straight away. For administrators, Owner now comes after the record's own
+  fields instead of before them.
+- Fixed: following a link from far down a page opened the next page partway
+  down, out of sight of its title. A new page now opens at its top. Back and
+  forward still return to where you were.
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.
