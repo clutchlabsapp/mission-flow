@@ -120,10 +120,10 @@ func (r *Runner) Active(ctx context.Context) ([]*plugins.Loaded, error) {
 	return on, nil
 }
 
-// Caller is the plugin acting as its own user, with access from its
-// manifest alone: everything on its own objects; read, or read and write,
-// on others its permissions name; read, change and delete on the ones an
-// administrator selected for it.
+// Caller is the plugin acting as its own user: everything on its own
+// objects; read, or read and write, on others its permissions name; and
+// read, write or delete on the ones an administrator gave it, whatever its
+// manifest asks for.
 func Caller(l *plugins.Loaded) *auth.Context {
 	perms := meta.PermissionSet{Objects: map[string]meta.ObjectPermission{}, Fields: map[string]meta.FieldAccess{}}
 	for _, object := range l.Objects {
@@ -143,6 +143,16 @@ func Caller(l *plugins.Loaded) *auth.Context {
 		default:
 			continue
 		}
+		perms.Objects[object] = current
+	}
+	for _, object := range l.Readable {
+		current := perms.Objects[object]
+		current.Read, current.ViewAll = true, true
+		perms.Objects[object] = current
+	}
+	for _, object := range l.Writable {
+		current := perms.Objects[object]
+		current.Create, current.Read, current.Edit, current.ViewAll, current.ModifyAll = true, true, true, true, true
 		perms.Objects[object] = current
 	}
 	for _, object := range l.Deletable {

@@ -64,6 +64,10 @@ func TestManifestsAreChecked(t *testing.T) {
 	if _, err := ParseManifest([]byte(strings.Replace(goodManifest, `"setup":`, logic, 1))); err != nil {
 		t.Errorf("good logic: %v", err)
 	}
+	anyObject := `"logic":{"entry":"logic/index.ts","beforeSave":["*"],"events":["*"]},"setup":`
+	if _, err := ParseManifest([]byte(strings.Replace(goodManifest, `"setup":`, anyObject, 1))); err != nil {
+		t.Errorf("every object it is given: %v", err)
+	}
 	withScreen := strings.Replace(goodManifest, `"setup":`, `"logic":{"entry":"logic/index.ts"},"screens":[{"id":"overview","title":"Overview"}],"setup":`, 1)
 	if m, err := ParseManifest([]byte(withScreen)); err != nil || m.FindScreen("overview") == nil || m.FindScreen("other") != nil {
 		t.Errorf("a screen: %v", err)

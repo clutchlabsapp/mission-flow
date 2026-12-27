@@ -345,8 +345,6 @@ func (i Installer) install(ctx context.Context, plan Plan, installedBy *string) 
 		err = i.saveDeletable(ctx, r.Manifest, plan.DeleteIn)
 	} else if len(plan.DeleteIn) > 0 {
 		err = api.BadRequest("%s doesn't newly ask to delete records, so no objects can be selected for it here", p.Name)
-	} else if !r.Manifest.AsksToDelete() {
-		err = i.clearDeletable(ctx, p.PluginID)
 	}
 	if err != nil {
 		return p, err
@@ -448,8 +446,8 @@ func (i Installer) remove(ctx context.Context, pluginID string, erase bool) (Ins
 		pluginID, len(EndpointKeys), EndpointKeys); err != nil {
 		return *p, 0, err
 	}
-	// Nor may it delete anything until someone selects the objects again.
-	if err := i.clearDeletable(ctx, pluginID); err != nil {
+	// Nor may it use anyone's objects until someone selects them again.
+	if err := i.clearAccess(ctx, pluginID); err != nil {
 		return *p, 0, err
 	}
 	if !erase {

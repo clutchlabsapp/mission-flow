@@ -31,6 +31,11 @@ export const records = Object.freeze({
   delete: (object, id) => call("records.delete", object, id),
   deletable: () => call("records.deletable"),
 });
+export const schema = Object.freeze({
+  access: () => call("schema.access"),
+  get: (object) => call("schema.get", object),
+  linksTo: (object) => call("schema.linksTo", object),
+});
 export const email = Object.freeze({
   send: (message) => call("email.send", message),
   matchReply: (reply) => call("email.matchReply", reply),

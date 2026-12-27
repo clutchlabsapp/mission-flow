@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -30,8 +31,8 @@ func (a *App) pluginRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/plugins/{id}/logs", a.pluginLogs)
 	router.Handle("GET /api/admin/plugins/{id}/screens", a.pluginScreenAccess)
 	router.Handle("PUT /api/admin/plugins/{id}/screens/{screen}", a.setPluginScreenAccess)
-	router.Handle("GET /api/admin/plugins/{id}/deletable", a.pluginDeletable)
-	router.Handle("PUT /api/admin/plugins/{id}/deletable", a.setPluginDeletable)
+	router.Handle("GET /api/admin/plugins/{id}/access", a.pluginAccess)
+	router.Handle("PUT /api/admin/plugins/{id}/access", a.setPluginAccess)
 	router.Handle("GET /api/plugin-screens", a.pluginScreens)
 	router.Handle("POST /api/plugin-screens/{plugin}/{screen}", a.drawPluginScreen)
 }
@@ -142,41 +143,49 @@ func (a *App) setPluginScreenAccess(r *http.Request) (any, error) {
 	return screenAccess{Screen: plugins.Screen{ID: screenID}, Profiles: input.Profiles}, nil
 }
 
-// pluginDeletable lists the objects a plugin that asks to delete records
-// could, and which of them it may.
-func (a *App) pluginDeletable(r *http.Request) (any, error) {
+// pluginAccess lists every object but the plugin's own, with what an
+// administrator lets it do there and what its manifest asks for.
+func (a *App) pluginAccess(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
-	p, err := a.pluginInstaller().Find(r.Context(), r.PathValue("id"))
+	pluginID := r.PathValue("id")
+	p, err := a.pluginInstaller().Find(r.Context(), pluginID)
 	if err != nil {
 		return nil, err
 	}
-	if p == nil || !p.IsActive || !p.Manifest.AsksToDelete() {
-		return []plugins.DeletableObject{}, nil
+	if p == nil || !p.IsActive {
+		return nil, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
 	}
-	return a.pluginInstaller().Deletable(r.Context(), p.Manifest)
+	return a.pluginInstaller().Access(r.Context(), p.Manifest)
 }
 
-// setPluginDeletable changes which objects a plugin may delete records in.
-func (a *App) setPluginDeletable(r *http.Request) (any, error) {
+// setPluginAccess replaces what a plugin may read, change and delete in
+// others' objects. Objects left out lose what they had.
+func (a *App) setPluginAccess(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
 		return nil, err
 	}
 	var input struct {
-		Objects []string `json:"objects"`
+		Objects []plugins.ObjectAccess `json:"objects"`
 	}
 	if err := api.DecodeRequired(r, &input, "objects"); err != nil {
 		return nil, err
 	}
 	pluginID := r.PathValue("id")
-	list, err := a.pluginInstaller().SetDeletable(r.Context(), pluginID, input.Objects)
+	list, err := a.pluginInstaller().SetAccess(r.Context(), pluginID, input.Objects)
 	a.Plugins.Reset()
 	if err != nil {
 		return nil, err
 	}
-	a.Audit(r, store.AuditPluginDeletable, AuditOptions{Target: "plugin", TargetID: pluginID,
-		Detail: map[string]any{"objects": input.Objects}})
+	given := []map[string]any{}
+	for _, o := range list {
+		if o.Read {
+			given = append(given, map[string]any{"object": o.APIName, "read": o.Read, "write": o.Write, "delete": o.Delete})
+		}
+	}
+	a.Audit(r, store.AuditPluginAccess, AuditOptions{Target: "plugin", TargetID: pluginID,
+		Detail: map[string]any{"objects": given}})
 	return list, nil
 }
 

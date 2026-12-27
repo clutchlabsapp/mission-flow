@@ -68,6 +68,7 @@ const LABELS: Record<string, string> = {
   get 'plugin.turned_off'() { return t('audit.pluginTurnedOff') },
   get 'plugin.screen_access'() { return t('audit.pluginScreenAccessChanged') },
   get 'plugin.deletable'() { return t('audit.pluginDeletingChanged') },
+  get 'plugin.access'() { return t('audit.pluginAccessChanged') },
   get 'plugin.endpoint_on'() { return t('audit.pluginEndpointTurnedOn') },
   get 'plugin.endpoint_off'() { return t('audit.pluginEndpointTurnedOff') },
   get 'view.exported'() { return t('audit.exportedCsv') },

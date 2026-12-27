@@ -109,6 +109,9 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 		"records.create":   list("person", map[string]any{"firstName": "Bo"}),
 		"records.update":   list("person", person.ID, map[string]any{"firstName": "Bo"}),
 		"records.delete":   list("person", spare.ID),
+		"schema.access":    list(),
+		"schema.get":       list("person"),
+		"schema.linksTo":   list("person"),
 		"store.get":        list("k"),
 		"store.getShared":  list("k"),
 		"store.set":        list("new", 1),
@@ -146,6 +149,9 @@ func TestEverythingAPluginAsksForCanFail(t *testing.T) {
 	}
 	for name, args := range good {
 		for _, bad := range []string{`{}`, `[[],[],[],[]]`} {
+			if name == "schema.access" && bad != `{}` {
+				continue // takes nothing, so extra arguments do no harm
+			}
 			if _, err := hosts[name](ctx, json.RawMessage(bad)); err == nil {
 				t.Errorf("%s took %s", name, bad)
 			}

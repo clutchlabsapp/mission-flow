@@ -56,6 +56,21 @@ changed, so read the notes before you upgrade.
 - Fixed: following a link from far down a page opened the next page partway
   down, out of sight of its title. A new page now opens at its top. Back and
   forward still return to where you were.
+- You can give any plugin read, change, or delete access to any object, even
+  ones it doesn't ask for. Click **Access** on its row in Setup › Plugins. It
+  replaces **Deleting** there. The plugin's code sees what it has with
+  `schema.access()`. Choices stay through updates and end when you remove the
+  plugin.
+- A plugin can put `"*"` in `beforeSave` or `events` to check saves, or hear
+  changes, in every object it may use, including those you give it under
+  **Access**. The install screen and the Access panel say when a plugin does
+  this.
+- Plugins can ask what links to a record's object, with `schema.linksTo`, and
+  read an object's fields and their labels, with `schema.get`. Both include
+  custom objects and fields, and say which ones the plugin may read or change.
+  `schema.get` also says which fields are unique and which are encrypted.
+  A plugin that merges duplicates can then move every link, or refuse when it
+  can't.
 - Changed: a password someone else gives you works for 48 hours, so change it on
   **My account** before then. That covers the first administrator's password when
   the server makes it up, new people's, and ones an administrator or the command

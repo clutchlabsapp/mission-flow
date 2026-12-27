@@ -139,8 +139,11 @@ type Loaded struct {
 	// Enabled is turned on. A plugin that is off only checks keys for its
 	// connections.
 	Enabled bool
-	// Deletable are the objects, not its own, an administrator lets it
-	// delete records in.
+	// Readable, Writable and Deletable are the objects, not its own, an
+	// administrator lets it read, change or delete records in, whatever its
+	// manifest asks for.
+	Readable  []string
+	Writable  []string
 	Deletable []string
 }
 
@@ -193,7 +196,7 @@ func (i Installer) loadCode(ctx context.Context, rest string, args ...any) ([]*L
 		return nil, err
 	}
 	all = slices.DeleteFunc(all, func(loaded *Loaded) bool { return loaded == nil })
-	return all, i.withDeletable(ctx, all)
+	return all, i.withAccess(ctx, all)
 }
 
 // Sources are the files an installed plugin's code was built from.

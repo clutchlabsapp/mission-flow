@@ -57,7 +57,7 @@ func (r *Runner) BeforeSave(ctx context.Context, caller *auth.Context, schema me
 	var changes meta.Data
 	current := after
 	for _, l := range active {
-		if !slices.Contains(l.Manifest.Logic.BeforeSave, schema.APIName) {
+		if !checks(l, schema.APIName) {
 			continue
 		}
 		record := savedRecord{Object: schema.APIName, IsNew: recordID == "", Data: current, Previous: before}
@@ -88,6 +88,16 @@ func (r *Runner) BeforeSave(ctx context.Context, caller *auth.Context, schema me
 		}
 	}
 	return changes, nil
+}
+
+// checks is whether the plugin checks object's records before they're
+// saved: it names the object, or asks for every object it may change.
+func checks(l *plugins.Loaded, object string) bool {
+	names := l.Manifest.Logic.BeforeSave
+	if slices.Contains(names, object) {
+		return true
+	}
+	return slices.Contains(names, plugins.AnyObject) && Caller(l).Object(object).Edit
 }
 
 // readVerdict reads what beforeSave returned: nothing, changes and errors,
@@ -225,7 +235,12 @@ func (r *Runner) deliverEvents(ctx context.Context, l *plugins.Loaded) error {
 	if err != nil {
 		return err
 	}
-	page, err := feed.Read(ctx, events.Query{After: cursor, Limit: maxEvents, Objects: l.Manifest.Logic.Events})
+	// Every object it may read: the feed leaves out what it can't.
+	objects := l.Manifest.Logic.Events
+	if slices.Contains(objects, plugins.AnyObject) {
+		objects = nil
+	}
+	page, err := feed.Read(ctx, events.Query{After: cursor, Limit: maxEvents, Objects: objects})
 	if err != nil {
 		return err
 	}

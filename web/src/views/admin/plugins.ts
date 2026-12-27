@@ -33,7 +33,22 @@ export interface Logic {
 /** The permission to delete records, in objects an administrator selects. */
 export const DELETE_PERMISSION = 'records.delete'
 
+/** In logic.beforeSave or logic.events: every object the plugin may change
+ *  or read, including what an administrator gives it. */
+export const ANY_OBJECT = '*'
+
 export interface DeletableObject { apiName: string; label: string; selected: boolean }
+
+/** What a plugin may do in an object that isn't its own. asked is what its
+ *  manifest asks for, which it has whatever is set here. */
+export interface ObjectAccess {
+  apiName: string
+  label: string
+  read: boolean
+  write: boolean
+  delete: boolean
+  asked: { read: boolean; write: boolean }
+}
 
 export interface PlannedObject { apiName: string; label: string; fieldCount: number; restored: boolean }
 
@@ -82,8 +97,8 @@ const RUNS = { minute: 'plugins.runsEveryMinute', hour: 'plugins.runsEveryHour',
 export function moments(m: Manifest): string[] {
   const logic = m.logic
   return [
-    ...(logic?.beforeSave ?? []).map((o) => t('plugins.checksRecordsBeforeEach', { o })),
-    ...(logic?.events ?? []).map((o) => t('plugins.isToldWhenRecords', { o })),
+    ...(logic?.beforeSave ?? []).map((o) => o === ANY_OBJECT ? t('plugins.checksEveryObject') : t('plugins.checksRecordsBeforeEach', { o })),
+    ...(logic?.events ?? []).map((o) => o === ANY_OBJECT ? t('plugins.isToldOfEveryObject') : t('plugins.isToldWhenRecords', { o })),
     ...(logic?.schedules ?? []).map((s) => t(RUNS[s.every], { name: s.name })),
     ...(m.screens ?? []).map((s) => s.fetch ? t('plugins.addsScreenThatFetches', { title: s.title, audience: audience(s) }) : t('plugins.addsScreen', { title: s.title, audience: audience(s) })),
     ...(m.endpoints ?? []).map((e) => t('plugins.canAnswerCallsFrom', { title: e.title, e: callers(e) })),
