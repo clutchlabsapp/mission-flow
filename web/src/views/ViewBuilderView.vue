@@ -253,6 +253,9 @@ function addSort() {
   definition.value.sorts.push({ field: comparableFields.value[0]?.apiName ?? '', direction: 'asc' })
 }
 
+/** The preview run with more of the query, such as a calendar's days. */
+const previewWith = (extra: URLSearchParams) => api.post<ViewResult>(`/views/preview?${extra}`, definition.value)
+
 async function runPreview() {
   if ((!definition.value.objectApiName && !definition.value.form) || !definition.value.columns.length) {
     preview.value = null
@@ -541,7 +544,7 @@ watch(() => route.params.id, load, { immediate: true })
       {{ t('common.preview') }}<template v-if="preview"> {{ t('viewBuilder.recordS', { count: preview.page.total }) }}</template>
       <span v-if="previewing" class="muted" style="margin-left: 6px">{{ t('viewBuilder.updating') }}</span>
     </div>
-    <ViewBody v-if="preview" :result="preview" :schema="schema" :link-records="false" :editable="false" />
+    <ViewBody v-if="preview" :result="preview" :schema="schema" :link-records="false" :editable="false" :fetch="previewWith" />
     <div v-else class="empty">{{ t('viewBuilder.pickAtLeastOne') }}</div>
   </div></aside>
   </div>

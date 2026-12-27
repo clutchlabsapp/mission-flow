@@ -62,6 +62,16 @@ async function loadNow() {
   }
 }
 
+/** The view run with more of the query, such as a calendar's days. */
+function runWith(extra: URLSearchParams) {
+  const params = new URLSearchParams(extra)
+  if (search.value) params.set('search', search.value)
+  return api.get<ViewResult>(`/views/${current.value!.id}/run?${params}`)
+}
+
+/** Pages of a table or grid. A board or a calendar shows its records whole. */
+const paged = computed(() => ['table', 'grid', undefined].includes(result.value?.definition.layout))
+
 async function run() {
   if (!current.value) return
   const params = new URLSearchParams({ page: String(page.value) })
@@ -131,9 +141,9 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
         <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
       </div>
 
-      <ViewBody v-if="result" :result="result" :schema="detail" sortable :sort="sort" @sort="sortBy" />
+      <ViewBody v-if="result" :result="result" :schema="detail" sortable :sort="sort" :fetch="runWith" @sort="sortBy" />
 
-      <div v-if="result && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
+      <div v-if="result && paged && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
         <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>
         <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
         <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">{{ t('common.next') }}</button>

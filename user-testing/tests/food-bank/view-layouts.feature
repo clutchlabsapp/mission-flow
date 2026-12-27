@@ -1,7 +1,7 @@
 Feature: Views as boards, calendars and grids
   A view can draw its records as a kanban board, a column for each choice of
-  a picklist, as well as a table. Moving a card changes the record, for
-  someone who may change it.
+  a picklist, or as a calendar, as well as a table. Moving a card changes
+  the record, for someone who may change it.
 
   Scenario: Moving a task's card to another column changes its status
     Given I am logged in as the admin
@@ -19,3 +19,14 @@ Feature: Views as boards, calendars and grids
     And I am logged in as the intake coordinator
     And I open that board
     Then the board shows the sites, and none of them can be moved
+
+  Scenario: A calendar of shifts shows each on its day
+    Given I am logged in as the admin
+    And there is a shift {drill} at the main pantry 40 days from now
+    When I make a calendar view of Shift on "Shift date"
+    And I open that calendar
+    Then this week does not show {drill}
+    When I show the month of {drill}
+    Then {drill} is on its day
+    When I open the day of {drill}
+    Then the day shows {drill} all day
