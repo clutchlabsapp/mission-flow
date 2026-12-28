@@ -5,7 +5,8 @@
 #
 # GitHub gives up on a build after about 15 minutes if no Mac is free, and no
 # setting makes it wait longer. So this asks again each time that happens. A
-# build that ran and failed, or that someone cancelled, is left alone.
+# build that ran and failed, that someone cancelled, or that never started
+# because the tests failed, is left alone.
 set -euo pipefail
 run="repos/$1/actions/runs/$2"
 checks="repos/$1/check-runs"
@@ -28,9 +29,14 @@ while true; do
     sleep "$pause"
     continue
   fi
-  mac="$(ask "$run/jobs" --jq '.jobs[] | select(.name == "mac" and .conclusion != "success") | .id')"
+  read -r mac conclusion <<< "$(ask "$run/jobs" --jq '.jobs[] | select(.name == "mac" and .conclusion != "success") | [.id, .conclusion] | @tsv')"
   if [ -z "$mac" ]; then
     echo "The Mac build is done."
+    exit 0
+  fi
+  # The Mac build waits on the tests, so failed tests leave it skipped.
+  if [ "$conclusion" = skipped ]; then
+    echo "The Mac build never started, because the tests failed. Fix them before building again."
     exit 0
   fi
   why="$(ask "$checks/$mac/annotations" --jq '.[].message')"
