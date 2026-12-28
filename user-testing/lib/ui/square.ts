@@ -69,6 +69,18 @@ export async function connectSquare(page: Page, email: string, password: string,
 export async function payOnSquare(tab: Page, email: string, name: { first: string; last: string }) {
   await tab.waitForURL(/square(up)?(sandbox)?\.(link|com)/, { timeout: 60_000 })
   await tab.waitForLoadState('networkidle')
+  // Square's sandbox now sends a payment link to a testing panel in place of
+  // the checkout page: Next, then Test Payment, then the link back to us.
+  const panel = tab.getByText('Checkout API Sandbox Testing Panel')
+  if (await panel.isVisible().catch(() => false)) {
+    await tab.getByRole('button', { name: 'Next', exact: true }).click()
+    await tab.getByRole('button', { name: 'Test Payment', exact: true }).click()
+    // The link back opens a new tab, so the customer follows it in this one.
+    const back = tab.getByRole('row', { name: /Customer redirected to/ }).getByRole('link')
+    await tab.goto((await back.getAttribute('href', { timeout: 60_000 }))!)
+    await tab.waitForURL(/\/api\/forms\/.+\/payments\/|\/f\//, { timeout: 90_000 })
+    return
+  }
   // The contact boxes it asks for, when it asks.
   const maybe = async (label: RegExp, value: string) => {
     const box = tab.getByLabel(label).first()

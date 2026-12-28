@@ -19,11 +19,23 @@ const sizes = new ResizeObserver((entries) => {
 
 function nameOf(wrap: HTMLElement): string {
   const card = wrap.closest('.card')
+  // A home page block puts its heading above its card, inside its section.
   const title = card?.querySelector('.section-title, h2, h3')?.textContent?.trim()
+    || wrap.closest('section')?.querySelector('h2')?.textContent?.trim()
     || wrap.closest('.help-main')?.querySelector('h2')?.textContent?.trim()
     || document.querySelector('h1')?.textContent?.trim()
+  // A view grouped by a field shows one table per group, under its heading.
+  const prev = wrap.previousElementSibling
+  const group = prev?.matches('.view-group-header')
+    ? prev.querySelector('strong')?.textContent?.trim() : ''
   const kind = wrap.matches('pre') ? 'code' : 'table'
-  return title ? `${title} ${kind}` : kind
+  const name = [title, group, kind].filter(Boolean).join(' ')
+  // Two regions with one name can't be told apart, so a repeat is numbered.
+  const taken = new Set(Array.from(document.querySelectorAll(`[${MARK}]`))
+    .filter((other) => other !== wrap).map((other) => other.getAttribute('aria-label')))
+  let unique = name
+  for (let n = 2; taken.has(unique); n++) unique = `${name} ${n}`
+  return unique
 }
 
 function update(wrap: HTMLElement) {
