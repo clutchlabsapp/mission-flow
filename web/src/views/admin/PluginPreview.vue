@@ -66,17 +66,19 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
   </template>
   <template v-else-if="preview.objects.length">
     <div class="section-title">{{ t('plugins.itAddsObjects', { count: preview.objects.length }) }}</div>
-    <table class="table align-middle">
-      <thead><tr><th>{{ t('common.object') }}</th><th>{{ t('common.apiName') }}</th><th>{{ t('common.fields') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
-      <tbody>
-        <tr v-for="o in preview.objects" :key="o.apiName">
-          <td>{{ o.label }}</td>
-          <td><code>{{ o.apiName }}</code></td>
-          <td>{{ o.fieldCount }}</td>
-          <td class="muted small">{{ o.restored ? t('plugins.comesBackWithIts') : t('plugins.new') }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table class="table align-middle">
+        <thead><tr><th>{{ t('common.object') }}</th><th>{{ t('common.apiName') }}</th><th>{{ t('common.fields') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
+        <tbody>
+          <tr v-for="o in preview.objects" :key="o.apiName">
+            <td>{{ o.label }}</td>
+            <td><code>{{ o.apiName }}</code></td>
+            <td>{{ o.fieldCount }}</td>
+            <td class="muted small">{{ o.restored ? t('plugins.comesBackWithIts') : t('plugins.new') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </template>
   <template v-if="(preview.manifest.logic || preview.manifest.signIn) && !preview.update">
     <div class="section-title">{{ preview.manifest.logic ? t('plugins.itRunsCode') : t('plugins.whatItDoes') }}</div>
