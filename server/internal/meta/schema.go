@@ -73,6 +73,18 @@ func (p *PicklistValue) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// ValueList is a built-in list of choices a field takes from.
+type ValueList string
+
+const (
+	ValueListCountries    ValueList = "countries"
+	ValueListSubdivisions ValueList = "subdivisions"
+)
+
+func (v *ValueList) UnmarshalJSON(data []byte) error {
+	return decodeEnum(data, v, ValueListCountries, ValueListSubdivisions)
+}
+
 // DeleteConstraint is what happens to child records when the parent a lookup
 // points at is deleted.
 type DeleteConstraint string
@@ -122,6 +134,11 @@ type FieldDef struct {
 	// picklist
 	PicklistValues     []PicklistValue `json:"picklistValues,omitempty"`
 	RestrictedPicklist *bool           `json:"restrictedPicklist,omitempty"`
+	// ValueList names a built-in list the screen offers: ValueListCountries
+	// on a picklist of country codes shows each country's name in the
+	// reader's language; ValueListSubdivisions on a text field offers the
+	// states or provinces of the record's country, where the app knows them.
+	ValueList *ValueList `json:"valueList,omitempty"`
 	// reference
 	ReferenceTo      *string           `json:"referenceTo,omitempty"`
 	RelationshipName *string           `json:"relationshipName,omitempty"`

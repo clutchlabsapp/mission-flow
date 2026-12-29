@@ -46,6 +46,12 @@ function fieldDef(apiName: string) {
   return detail.value?.schema.fields.find((f) => f.apiName === apiName)
 }
 
+/** The record's country, which a state field offers the states of. */
+const countryValue = computed(() => {
+  const country = detail.value?.schema.fields.find((f) => f.valueList === 'countries')
+  return country ? values.value[country.apiName] : undefined
+})
+
 function editable(apiName: string) {
   return detail.value?.fieldAccess[apiName] === 'edit'
 }
@@ -141,6 +147,7 @@ defineExpose({ save, reset, busy, detail })
             v-if="fieldDef(item.fieldApiName)"
             v-model="values[item.fieldApiName]"
             :field="fieldDef(item.fieldApiName)!"
+            :country="countryValue"
             :required="item.required"
             :disabled="item.readOnly || !editable(item.fieldApiName)"
             :error="fieldErrors[item.fieldApiName]"

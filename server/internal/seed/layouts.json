@@ -40,15 +40,15 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "country",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "state",
       "readOnly": false
      },
      {
       "fieldApiName": "postalCode",
-      "readOnly": false
-     },
-     {
-      "fieldApiName": "country",
       "readOnly": false
      }
     ]

@@ -51,6 +51,13 @@ Birthday is a date. Installs from before these fields get them once, at the
 next start: the preferred names after Last Name and Birthday after Name
 Pronunciation. Existing people are left blank. A field you delete stays deleted.
 
+**Group's `country` and `state`.** Country is a picklist of country codes, and
+each country shows by its name in the reader's language. It isn't limited to the
+list, so an imported address keeps the country it came with. State / Region is
+picked from a list for the United States, Canada, Mexico, the United Kingdom and
+Australia, and typed for any other country. Installs from before this keep
+their text fields.
+
 ---
 
 Next: [Objects](objects.md)

@@ -4,6 +4,7 @@ import { shownAs, valueType, type FieldDef } from '../types'
 import FieldValue from './FieldValue.vue'
 import { t } from '../i18n'
 import { showMoment } from '../zone'
+import { choiceLabel } from '../places'
 
 const props = defineProps<{
   field: FieldDef
@@ -55,8 +56,10 @@ const display = computed(() => {
       return (Array.isArray(v) ? v : String(v).split(';'))
         .map((s) => shown.value.picklistValues?.find((p) => p.value === s)?.label ?? s)
         .join(', ')
-    case 'picklist':
-      return shown.value.picklistValues?.find((p) => p.value === v)?.label ?? String(v)
+    case 'picklist': {
+      const choice = shown.value.picklistValues?.find((p) => p.value === v)
+      return choice ? choiceLabel(shown.value, choice) : String(v)
+    }
     case 'repeat':
       return t('fieldValue.rows', { count: rows.value.length })
     case 'datetime':
