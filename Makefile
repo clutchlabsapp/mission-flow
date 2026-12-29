@@ -4,9 +4,9 @@
 # Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
 db:
 	docker start mission-flow-db 2>/dev/null || docker run -d --name mission-flow-db \
-		-p 127.0.0.1:5433:5432 -v mission-flow-pgdata:/var/lib/postgresql/data \
+		-p 127.0.0.1:5433:5432 -v mission-flow-pgdata:/var/lib/postgresql \
 		-e POSTGRES_USER=missionflow -e POSTGRES_PASSWORD=missionflow -e POSTGRES_DB=missionflow \
-		postgres:16-alpine
+		postgres:18-alpine
 
 # The server. Pure Go, so it builds the same on Windows, Linux and Mac.
 server: build-docs

@@ -5,7 +5,7 @@
 ```
 web/     Vue 3 + Vite single-page app (TypeScript), styled with Bootstrap 5.3
 server/  Go JSON API, which also serves the built web app
-         SQLite (default) or Postgres 16: system tables plus one JSON records table
+         SQLite (default) or Postgres 18: system tables plus one JSON records table
 ```
 
 The browser talks only to `/api/*`. Vite proxies that to the Go server in
