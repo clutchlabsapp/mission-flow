@@ -55,8 +55,11 @@ Pronunciation. Existing people are left blank. A field you delete stays deleted.
 each country shows by its name in the reader's language. It isn't limited to the
 list, so an imported address keeps the country it came with. State / Region is
 picked from a list for the United States, Canada, Mexico, the United Kingdom and
-Australia, and typed for any other country. Installs from before this keep
-their text fields.
+Australia, and typed for any other country. Installs from before this move
+onto the list once, at the next start: a typed country the app can name, such
+as "USA" or "Canada", becomes its code, and anything else is kept as typed.
+Your own label for Country stays. If you changed Country into another kind of
+field, both fields are left as they are.
 
 ---
 
