@@ -181,3 +181,25 @@ func TestLookupGroupsAreHeadedByName(t *testing.T) {
 	}
 	named("tile", tiles[0].Labels, tiles[0].Summary)
 }
+
+func TestAViewGroupedByOwnerNamesTheOwner(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Bo"}}`, nil)
+	var view viewSummary
+	if w := callAs(t, a, admin, "POST", "/api/views", `{"name":"By owner","definition":{"objectApiName":"person","columns":["name"],"summarizeBy":["ownerId"],"aggregates":[{"function":"count"}]}}`, &view); w.Code != http.StatusOK {
+		t.Fatalf("create = %d %s", w.Code, w.Body)
+	}
+	var result viewResult
+	if w := callAs(t, a, admin, "GET", "/api/views/"+view.ID+"/run", "", &result); w.Code != http.StatusOK {
+		t.Fatalf("run = %d %s", w.Code, w.Body)
+	}
+	if result.Summary == nil || len(result.Summary.Groups) != 1 || result.Summary.Groups[0].Keys[0] == nil {
+		t.Fatalf("summary = %+v", result.Summary)
+	}
+	if got := result.Labels[*result.Summary.Groups[0].Keys[0]]; got != "Ada" {
+		t.Errorf("owner label = %q, labels = %v", got, result.Labels)
+	}
+}

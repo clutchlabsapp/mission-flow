@@ -561,7 +561,17 @@ func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, gro
 	}
 	wanted := map[string]map[string]bool{}
 	var keys []string
+	owners := map[string]bool{}
 	for level, name := range groupedBy {
+		// A group by owner is headed by the user's name.
+		if name == "ownerId" {
+			for _, g := range summary.Groups {
+				if level < len(g.Keys) && g.Keys[level] != nil && validID(*g.Keys[level]) {
+					owners[*g.Keys[level]] = true
+				}
+			}
+			continue
+		}
 		field, ok := schema.Field(name)
 		target := field.ReferenceTo
 		// A first or last roll-up that took a lookup groups as one.
@@ -584,7 +594,7 @@ func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, gro
 			keys = append(keys, *g.Keys[level])
 		}
 	}
-	if len(keys) == 0 {
+	if len(keys) == 0 && len(owners) == 0 {
 		return nil, nil
 	}
 	names, err := s.namesByID(ctx, wanted)
@@ -595,6 +605,19 @@ func (s *Service) GroupLabels(ctx context.Context, schema meta.ObjectSchema, gro
 	for _, key := range keys {
 		if name, ok := names[strings.ToUpper(key)]; ok {
 			labels[key] = name
+		}
+	}
+	if len(owners) > 0 {
+		users, err := s.userNames(ctx, owners)
+		if err != nil {
+			return nil, err
+		}
+		for id, name := range users {
+			for key := range owners {
+				if strings.EqualFold(key, id) {
+					labels[key] = name
+				}
+			}
 		}
 	}
 	return labels, nil
