@@ -45,6 +45,12 @@ Object Manager; the same list is what users choose from for themselves on
 next start, placed after Last Name on the page layout. Existing people are left
 blank. If you delete either field, it stays deleted.
 
+**Person's preferred names and `birthday`.** Preferred First Name and Preferred
+Last Name hold the names someone goes by, when those aren't their legal ones.
+Birthday is a date. Installs from before these fields get them once, at the
+next start: the preferred names after Last Name and Birthday after Name
+Pronunciation. Existing people are left blank. A field you delete stays deleted.
+
 ---
 
 Next: [Objects](objects.md)

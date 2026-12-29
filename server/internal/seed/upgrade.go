@@ -24,16 +24,23 @@ type upgrade struct {
 
 var upgrades = []upgrade{
 	{setting: "starter.pronouns", object: "person", fields: []string{"pronouns", "namePronunciation"}, after: "lastName"},
+	{setting: "starter.preferredNames", object: "person", fields: []string{"preferredFirstName", "preferredLastName"}, after: "lastName"},
+	{setting: "starter.birthday", object: "person", fields: []string{"birthday"}, after: "namePronunciation"},
 }
 
 // Upgrade adds to existing installs the starter fields they don't have yet.
+// All of them or none: an install is never left with some added and the
+// rest waiting on a start that may not come.
 func (s Seeder) Upgrade(ctx context.Context) error {
-	for _, u := range upgrades {
-		if err := s.upgrade(ctx, u); err != nil {
-			return err
+	return s.DB.InTx(ctx, func(d *db.DB) error {
+		s.DB = d
+		for _, u := range upgrades {
+			if err := s.upgrade(ctx, u); err != nil {
+				return err
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func (s Seeder) upgrade(ctx context.Context, u upgrade) error {

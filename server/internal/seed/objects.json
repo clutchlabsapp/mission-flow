@@ -151,6 +151,20 @@
     "maxLength": 60
    },
    {
+    "apiName": "preferredFirstName",
+    "label": "Preferred First Name",
+    "type": "text",
+    "maxLength": 60,
+    "helpText": "The first name they go by, if it isn't their legal one."
+   },
+   {
+    "apiName": "preferredLastName",
+    "label": "Preferred Last Name",
+    "type": "text",
+    "maxLength": 60,
+    "helpText": "The last name they go by, if it isn't their legal one."
+   },
+   {
     "apiName": "fullName",
     "label": "Full Name",
     "type": "formula",
@@ -198,6 +212,11 @@
     "type": "text",
     "maxLength": 200,
     "helpText": "How to say their name, such as \"AY-duh LUV-lis\"."
+   },
+   {
+    "apiName": "birthday",
+    "label": "Birthday",
+    "type": "date"
    },
    {
     "apiName": "email",

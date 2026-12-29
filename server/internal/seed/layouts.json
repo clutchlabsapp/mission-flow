@@ -134,11 +134,23 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "preferredFirstName",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "preferredLastName",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "pronouns",
       "readOnly": false
      },
      {
       "fieldApiName": "namePronunciation",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "birthday",
       "readOnly": false
      },
      {

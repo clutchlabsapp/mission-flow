@@ -192,6 +192,52 @@ func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
 	}
 }
 
+func TestUpgradeAddsPreferredNamesAndBirthday(t *testing.T) {
+	d := dbtest.Empty(t)
+	ctx := context.Background()
+	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
+		t.Fatal(err)
+	}
+	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
+		t.Fatal(err)
+	}
+	added := []string{"preferredFirstName", "preferredLastName", "birthday"}
+	// Make it look like an install from before these fields.
+	schema, _ := store.Schema(ctx, d, "person")
+	schema.Fields = slices.DeleteFunc(schema.Fields, func(f meta.FieldDef) bool { return slices.Contains(added, f.APIName) })
+	if _, err := (objects.Admin{DB: d, Log: s.Log}).Update(ctx, *schema); err != nil {
+		t.Fatal(err)
+	}
+	layout, _ := store.DefaultLayout(ctx, d, "person")
+	layout.Sections[0].Fields = slices.DeleteFunc(layout.Sections[0].Fields, func(f meta.LayoutFieldRef) bool {
+		return slices.Contains(added, f.FieldAPIName)
+	})
+	store.SaveLayout(ctx, d, "person", "person Layout", *layout)
+
+	if err := s.Upgrade(ctx); err != nil {
+		t.Fatal(err)
+	}
+	schema, _ = store.Schema(ctx, d, "person")
+	for _, name := range added {
+		if _, has := schema.Field(name); !has {
+			t.Errorf("%s was not added", name)
+		}
+	}
+	if birthday, _ := schema.Field("birthday"); birthday.Type != "date" {
+		t.Errorf("birthday type = %q, want date", birthday.Type)
+	}
+	layout, _ = store.DefaultLayout(ctx, d, "person")
+	var names []string
+	for _, f := range layout.Sections[0].Fields {
+		names = append(names, f.FieldAPIName)
+	}
+	got := strings.Join(names, ",")
+	if !strings.Contains(got, "lastName,preferredFirstName,preferredLastName,pronouns") || !strings.Contains(got, "namePronunciation,birthday") {
+		t.Errorf("layout = %s", got)
+	}
+}
+
 func TestUnclaimedLoadsTheSchemaWithoutAnAdministrator(t *testing.T) {
 	d := dbtest.Empty(t)
 	ctx := context.Background()
