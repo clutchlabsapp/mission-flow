@@ -2184,6 +2184,7 @@ export const words: Words = {
   'profiles.requireTwoStepSign': 'Exigir el inicio de sesión en dos pasos',
   'profiles.saveProfile': 'Guardar perfil',
   'profiles.signIn': 'Inicio de sesión',
+  'profiles.descriptionShows': 'Aparece en la lista de perfiles, para que se sepa para qué sirve cada uno.',
   'profiles.thisAlsoCoversEvery': 'Esto afecta también a todos los demás perfiles que tengan un tipo de permiso de administración.',
   'profiles.thisProfileHoldsAdmin': 'Este perfil tiene tipos de permiso de administración, así que sigue el ajuste del perfil Admin.',
   'publicForm.checkAgain': 'Comprobar de nuevo',

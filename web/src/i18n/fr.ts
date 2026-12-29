@@ -2184,6 +2184,7 @@ export const words: Words = {
   'profiles.requireTwoStepSign': 'Exiger la connexion en deux étapes',
   'profiles.saveProfile': 'Enregistrer le profil',
   'profiles.signIn': 'Connexion',
+  'profiles.descriptionShows': 'S’affiche dans la liste des profils, pour savoir à quoi sert chacun.',
   'profiles.thisAlsoCoversEvery': 'Cela s’applique aussi à tous les autres profils qui détiennent un type d’autorisation d’administration.',
   'profiles.thisProfileHoldsAdmin': 'Ce profil détient des types d’autorisation d’administration : il suit donc le réglage du profil Admin.',
   'publicForm.checkAgain': 'Vérifier à nouveau',

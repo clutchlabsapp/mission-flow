@@ -1639,6 +1639,7 @@ export const english: Words = {
   'profiles.requireTwoStepSign': 'Require two-step sign-in',
   'profiles.saveProfile': 'Save profile',
   'profiles.signIn': 'Sign-in',
+  'profiles.descriptionShows': 'Shows in the list of profiles, so people can tell what each one is for.',
   'profiles.thisAlsoCoversEvery': 'This also covers every other profile that holds an admin permission type.',
   'profiles.thisProfileHoldsAdmin': 'This profile holds admin permission types, so it follows the Admin profile\'s setting.',
   'publicForm.checkAgain': 'Check again',

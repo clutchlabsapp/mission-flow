@@ -2161,6 +2161,7 @@ export const words: Words = {
   'profiles.requireTwoStepSign': '要求两步登录',
   'profiles.saveProfile': '保存配置文件',
   'profiles.signIn': '登录',
+  'profiles.descriptionShows': '显示在配置文件列表中，方便大家了解每个配置文件的用途。',
   'profiles.thisAlsoCoversEvery': '这也适用于持有管理权限类型的所有其他配置文件。',
   'profiles.thisProfileHoldsAdmin': '此配置文件持有管理权限类型，因此遵循 Admin 配置文件的设置。',
   'publicForm.checkAgain': '再次检查',
