@@ -97,7 +97,6 @@ export function applyTheme() {
   for (const [name, value] of Object.entries(derive(palette, mode))) {
     root.style.setProperty(name, value)
   }
-  document.title = branding.appName
 }
 
 /** Previews a palette without saving it, for the branding editor. */
