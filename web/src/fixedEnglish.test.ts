@@ -116,7 +116,6 @@ const MEANS_ANOTHER: [string[], string][] = [
   [['import.import', 'nav.admin.import'], 'the button, the page'],
   [['languages.rows', 'nav.admin.languages'], 'the ones offered, the page'],
   [['nav.admin.update', 'pluginUpdate.update'], 'there is one, to install it'],
-  [['pluginCatalog.installed', 'plugins.installed'], 'one plugin, the list of them'],
 ]
 
 test('the same words have one key, unless they mean something else', () => {

@@ -11,6 +11,7 @@ export interface CatalogEntry {
   requires?: string
   supported: boolean
   // The release installed here, if any, and whether the catalog's is newer.
+  // The catalog leaves out what is installed; the list above shows it.
   installed?: string
   update: boolean
   // Another plugin here that already uses its id.
@@ -53,9 +54,12 @@ async function load(refresh = false) {
 watch(() => props.installed, () => { if (catalog.value) load() })
 onMounted(() => load())
 
+// What is installed already is listed above, updates and all, so the
+// catalog offers only what isn't here yet.
+const available = computed(() => (catalog.value?.plugins ?? []).filter((p) => !p.installed))
 const categories = computed(() =>
-  [...new Set((catalog.value?.plugins ?? []).map((p) => p.category).filter(Boolean))].sort())
-const shown = computed(() => (catalog.value?.plugins ?? []).filter((p) => !category.value || p.category === category.value))
+  [...new Set(available.value.map((p) => p.category).filter(Boolean))].sort())
+const shown = computed(() => available.value.filter((p) => !category.value || p.category === category.value))
 const label = (repo: string) => repo.replace(/^https:\/\//, '')
 </script>
 
@@ -87,11 +91,7 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
             <a :href="p.repo" target="_blank" rel="noopener">{{ label(p.repo) }}</a>
           </div>
         </div>
-        <button v-if="p.update && p.supported" class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.seeTheUpdateTo', { name: p.name })" @click="emit('pick', p)">
-          {{ t('pluginCatalog.seeTheUpdate') }}
-        </button>
-        <span v-else-if="p.installed && !p.update" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('pluginCatalog.installed') }}</span>
-        <span v-else-if="p.taken" class="muted small">{{ t('pluginCatalog.clashesWithBothUse', { taken: p.taken, id: p.id }) }}</span>
+        <span v-if="p.taken" class="muted small">{{ t('pluginCatalog.clashesWithBothUse', { taken: p.taken, id: p.id }) }}</span>
         <span v-else-if="!p.supported" class="muted small">{{ t('pluginCatalog.needsMissionflow', { requires: p.requires ?? '' }) }}</span>
         <button v-else class="btn btn-outline-secondary" :disabled="busy" :aria-label="t('pluginCatalog.checkWhatAdds', { name: p.name })" @click="emit('pick', p)">
           {{ t('common.checkWhatItAdds') }}
