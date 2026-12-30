@@ -278,7 +278,7 @@ type submission struct {
 
 // submitForm saves an entry with the form's first status.
 func (a *App) submitForm(r *http.Request) (any, error) {
-	if a.FormLimiter != nil && !a.FormLimiter.Allow(a.ClientIP(r)) {
+	if !a.FormLimiter.Allow(a.ClientIP(r)) {
 		return nil, api.Fail(http.StatusTooManyRequests, "Too many entries from your address. Please try again later.")
 	}
 	f, err := a.openForm(r)

@@ -34,6 +34,9 @@ func (l *Limiter) now() time.Time {
 
 // Allow counts a request and says whether it is within the limit.
 func (l *Limiter) Allow(key string) bool {
+	if l == nil {
+		return true // no limiter set, as in tests: nothing is limited
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := l.now()

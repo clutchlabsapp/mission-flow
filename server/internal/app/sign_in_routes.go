@@ -223,7 +223,7 @@ func (a *App) takeAttempt(w http.ResponseWriter, r *http.Request) *signInAttempt
 }
 
 func (a *App) allowSignInTrip(r *http.Request) bool {
-	return a.SignInTripLimiter == nil || a.SignInTripLimiter.Allow(a.ClientIP(r))
+	return a.SignInTripLimiter.Allow(a.ClientIP(r))
 }
 
 // startSignIn sends someone to the provider.

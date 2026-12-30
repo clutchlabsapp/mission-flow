@@ -96,8 +96,8 @@ func (a *App) ticketUser(r *http.Request, text, purpose string) (*store.User, er
 // allowAttempt counts one code or password attempt against the user and the
 // client's address.
 func (a *App) allowAttempt(r *http.Request, userID string) error {
-	addressOK := a.SignInAddressLimiter == nil || a.SignInAddressLimiter.Allow(a.ClientIP(r))
-	userOK := a.MFALimiter == nil || a.MFALimiter.Allow(userID)
+	addressOK := a.SignInAddressLimiter.Allow(a.ClientIP(r))
+	userOK := a.MFALimiter.Allow(userID)
 	if !addressOK || !userOK {
 		return tooManyAttempts()
 	}

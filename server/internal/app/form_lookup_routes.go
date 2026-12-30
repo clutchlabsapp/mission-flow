@@ -99,7 +99,7 @@ func (a *App) lookupSchema(ctx context.Context, p forms.Picker) (meta.ObjectSche
 // lookupChoices is the records a lookup offers, given the answers so far
 // and what has been typed, in name order.
 func (a *App) lookupChoices(r *http.Request) (any, error) {
-	if a.LookupLimiter != nil && !a.LookupLimiter.Allow(a.ClientIP(r)) {
+	if !a.LookupLimiter.Allow(a.ClientIP(r)) {
 		return nil, api.Fail(http.StatusTooManyRequests, "Too many searches from your address. Please try again later.")
 	}
 	f, p, schema, err := a.lookupPicker(r)

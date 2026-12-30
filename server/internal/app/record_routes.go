@@ -249,7 +249,7 @@ func (a *App) searchAll(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if a.SearchLimiter != nil && !a.SearchLimiter.Allow(caller.UserID) {
+	if !a.SearchLimiter.Allow(caller.UserID) {
 		return nil, api.Fail(http.StatusTooManyRequests, "Too many searches. Please wait a minute and try again.")
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), SearchTimeout)

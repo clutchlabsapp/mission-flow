@@ -122,8 +122,8 @@ func (a *App) checkPassword(r *http.Request) (*store.User, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	// Both limits count every attempt, so a script learns nothing from which
 	// one stops it, and each attempt costs a bcrypt comparison worth capping.
-	addressOK := a.SignInAddressLimiter == nil || a.SignInAddressLimiter.Allow(a.ClientIP(r))
-	emailOK := a.SignInEmailLimiter == nil || a.SignInEmailLimiter.Allow(email)
+	addressOK := a.SignInAddressLimiter.Allow(a.ClientIP(r))
+	emailOK := a.SignInEmailLimiter.Allow(email)
 	if !addressOK || !emailOK {
 		a.Audit(r, store.AuditSignInFailed, AuditOptions{ActorEmail: email})
 		return nil, tooManyAttempts()
