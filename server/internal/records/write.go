@@ -3,6 +3,7 @@ package records
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -221,12 +222,8 @@ func (s *Service) beforeSave(ctx context.Context, validator Validator, schema me
 		// A new record is checked whole, so defaults do not undo what the
 		// first check settled.
 		merged := meta.Data{}
-		for key, value := range after {
-			merged[key] = value
-		}
-		for key, value := range changes {
-			merged[key] = value
-		}
+		maps.Copy(merged, after)
+		maps.Copy(merged, changes)
 		return validator.Validate(ctx, merged, nil, "", s.user())
 	}
 	return validator.Validate(ctx, changes, after, recordID, s.user())

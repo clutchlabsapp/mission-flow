@@ -65,9 +65,7 @@ func Computed(schema meta.ObjectSchema, values map[string]any, user User, relate
 		return values
 	}
 	result := make(map[string]any, len(values)+len(formulas))
-	for key, value := range values {
-		result[key] = value
-	}
+	maps.Copy(result, values)
 	fields := FieldContext(schema, values)
 	for _, path := range SchemaRelationshipPaths(schema) {
 		fields[path] = related[path]

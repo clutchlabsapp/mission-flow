@@ -289,12 +289,8 @@ func (s *Service) saveRollups(ctx context.Context, tx sqlq.Querier, schema meta.
 	cascade.saved[row.ID]++
 	defer func() { cascade.saved[row.ID]-- }()
 	existing := meta.Data{}
-	for key, value := range before {
-		existing[key] = value
-	}
-	for key, value := range values {
-		existing[key] = value
-	}
+	maps.Copy(existing, before)
+	maps.Copy(existing, values)
 	// It can only fail reading the objects, which recount already has.
 	validator := must.Get(s.validator(ctx, tx, schema))
 	after, err := validator.Validate(ctx, meta.Data{}, existing, row.ID, s.user())

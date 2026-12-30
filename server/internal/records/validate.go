@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -38,9 +39,7 @@ type Validator struct {
 func (v Validator) Validate(ctx context.Context, input, existing meta.Data, recordID string, user formula.User) (meta.Data, error) {
 	creating := recordID == ""
 	values := meta.Data{}
-	for key, value := range existing {
-		values[key] = value
-	}
+	maps.Copy(values, existing)
 	var errs []api.FieldError
 	failed := map[string]bool{}
 

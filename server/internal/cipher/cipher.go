@@ -26,6 +26,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"strings"
@@ -201,7 +202,8 @@ func (c *Cipher) IsCurrent(value any) bool {
 
 // SealRecord seals the object's encrypted fields in a record's values.
 func (c *Cipher) SealRecord(data map[string]any, schema meta.ObjectSchema) (map[string]any, error) {
-	result := copyData(data)
+	result := make(map[string]any, len(data))
+	maps.Copy(result, data)
 	for _, field := range schema.EncryptedFields() {
 		if value, ok := data[field.APIName]; ok {
 			sealed, err := c.Seal(value, schema.APIName, field.APIName)
@@ -216,19 +218,12 @@ func (c *Cipher) SealRecord(data map[string]any, schema meta.ObjectSchema) (map[
 
 // OpenRecord opens the object's encrypted fields in a record's values.
 func (c *Cipher) OpenRecord(data map[string]any, schema meta.ObjectSchema) map[string]any {
-	result := copyData(data)
+	result := make(map[string]any, len(data))
+	maps.Copy(result, data)
 	for _, field := range schema.EncryptedFields() {
 		if value, ok := data[field.APIName]; ok {
 			result[field.APIName] = c.Open(value, schema.APIName, field.APIName)
 		}
-	}
-	return result
-}
-
-func copyData(data map[string]any) map[string]any {
-	result := make(map[string]any, len(data))
-	for key, value := range data {
-		result[key] = value
 	}
 	return result
 }
