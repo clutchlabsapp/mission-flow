@@ -200,7 +200,7 @@ func (r *Runner) Page(ctx context.Context, l *plugins.Loaded, page *plugins.Page
 	defer done()
 	started := time.Now()
 	name := pagePrefix + page.ID
-	value, err := r.run(ctx, l, name, name, []any{visit, map[string]any{"user": nil}}, r.hosts(l, Caller(l), readOnly, nil), EndpointTime)
+	value, err := r.run(ctx, l, name, []any{visit, map[string]any{"user": nil}}, r.hosts(l, Caller(l), readOnly, nil), EndpointTime)
 	answer := PageAnswer{Status: http.StatusOK}
 	status := http.StatusOK
 	if err == nil {

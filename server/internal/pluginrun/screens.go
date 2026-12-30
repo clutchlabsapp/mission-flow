@@ -264,7 +264,7 @@ func (r *Runner) Screen(ctx context.Context, viewer *auth.Context, pluginID, scr
 		if !handlerPattern.MatchString(e.Handler) || e.Handler == "render" {
 			return view, api.Fail(http.StatusBadRequest, "No such handler")
 		}
-		value, err := r.run(ctx, l, base+e.Handler, base+e.Handler, []any{json.RawMessage(view.State), e, who}, hosts, ActionTime)
+		value, err := r.run(ctx, l, base+e.Handler, []any{json.RawMessage(view.State), e, who}, hosts, ActionTime)
 		if err != nil {
 			return view, screenFailed(l, err)
 		}
@@ -275,7 +275,7 @@ func (r *Runner) Screen(ctx context.Context, viewer *auth.Context, pluginID, scr
 	if len(view.State) > maxState {
 		return view, screenFailed(l, fmt.Errorf("its state is larger than %d KB", maxState>>10))
 	}
-	value, err := r.run(ctx, l, base+"render", base+"render", []any{json.RawMessage(view.State), who}, hosts, ActionTime)
+	value, err := r.run(ctx, l, base+"render", []any{json.RawMessage(view.State), who}, hosts, ActionTime)
 	if err != nil {
 		return view, screenFailed(l, err)
 	}

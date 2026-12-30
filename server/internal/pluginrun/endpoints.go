@@ -183,7 +183,7 @@ func (r *Runner) answer(ctx context.Context, l *plugins.Loaded, e *plugins.Endpo
 		}
 	}
 	name := "endpoints." + e.ID
-	value, err := r.run(ctx, l, name, name, []any{req, who}, r.hosts(l, acting, m, on), EndpointTime)
+	value, err := r.run(ctx, l, name, []any{req, who}, r.hosts(l, acting, m, on), EndpointTime)
 	if err != nil {
 		return EndpointResponse{}, err
 	}

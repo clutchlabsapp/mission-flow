@@ -171,14 +171,14 @@ func (r *Runner) Service(caller *auth.Context) *records.Service {
 
 // run makes one call into a plugin and keeps what it logged, and its
 // failure if it failed.
-func (r *Runner) run(ctx context.Context, l *plugins.Loaded, hook, function string, args []any, hosts map[string]jsvm.Host,
+func (r *Runner) run(ctx context.Context, l *plugins.Loaded, function string, args []any, hosts map[string]jsvm.Host,
 	limit time.Duration) (json.RawMessage, error) {
 	result, err := jsvm.Run(ctx, jsvm.Call{Bundle: l.Logic, Function: function, Args: args, Hosts: hosts, Time: limit})
 	logs := result.Logs
 	if err != nil {
 		logs = append(logs, jsvm.Log{Level: "error", Message: message(err)})
 	}
-	r.queueLogs(logBatch{pluginID: l.Manifest.ID, hook: hook, logs: logs})
+	r.queueLogs(logBatch{pluginID: l.Manifest.ID, hook: function, logs: logs})
 	return result.Value, err
 }
 

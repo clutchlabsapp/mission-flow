@@ -112,7 +112,7 @@ func (r *Runner) VerifyConnection(ctx context.Context, pluginID string, candidat
 	}
 	ctx = withCandidate(ctx, candidate)
 	function := "verify." + candidate.ConnectionID
-	raw, err := r.run(ctx, l, function, function, nil, r.connectionHosts(l, candidate.ConnectionID), ActionTime)
+	raw, err := r.run(ctx, l, function, nil, r.connectionHosts(l, candidate.ConnectionID), ActionTime)
 	if err != nil {
 		return Account{}, api.Fail(http.StatusBadRequest, "the keys couldn't be checked: "+message(err))
 	}

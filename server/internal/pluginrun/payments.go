@@ -123,7 +123,7 @@ func (r *Runner) StartPayment(ctx context.Context, p PaymentStart) (*actions.Act
 		return nil, err
 	}
 	returnURL, cancelURL := p.Return(a.ID)
-	raw, err := r.run(ctx, l, "payments.start", "payments.start", []any{map[string]any{"actionId": a.ID,
+	raw, err := r.run(ctx, l, "payments.start", []any{map[string]any{"actionId": a.ID,
 		"amount": amount, "currency": currency, "description": p.Description, "returnUrl": returnURL,
 		"cancelUrl": cancelURL}}, r.connectionHosts(l, def.ID), ActionTime)
 	var started struct {
@@ -211,7 +211,7 @@ func (r *Runner) CheckPayment(ctx context.Context, a *actions.Action, by string)
 		// It never reached the service; its start failed partway.
 		return r.expireIfDue(ctx, a, "the payment never reached the service", by)
 	}
-	raw, err := r.run(ctx, l, "payments.check", "payments.check", []any{map[string]any{"actionId": a.ID,
+	raw, err := r.run(ctx, l, "payments.check", []any{map[string]any{"actionId": a.ID,
 		"externalId": a.ExternalID, "amount": a.Expected["amount"], "currency": a.Expected["currency"]}},
 		r.connectionHosts(l, def.ID), ActionTime)
 	var answer checked
@@ -288,7 +288,7 @@ func (r *Runner) RefundPayment(ctx context.Context, a *actions.Action, by string
 		return api.Fail(http.StatusConflict, fmt.Sprintf(
 			"The %s connection no longer points at the account this payment went to, so it can't be refunded here", def.Label))
 	}
-	raw, err := r.run(ctx, l, "payments.refund", "payments.refund", []any{map[string]any{"actionId": a.ID,
+	raw, err := r.run(ctx, l, "payments.refund", []any{map[string]any{"actionId": a.ID,
 		"externalId": a.ExternalID, "amount": a.Expected["amount"], "currency": a.Expected["currency"]}},
 		r.connectionHosts(l, def.ID), ActionTime)
 	var answer struct {

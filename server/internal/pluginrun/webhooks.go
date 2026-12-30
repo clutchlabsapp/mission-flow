@@ -150,7 +150,7 @@ func (w *OpenedWebhook) Receive(ctx context.Context, req WebhookRequest) error {
 		return err
 	}
 	function := "webhooks." + w.def.ID
-	raw, err := r.run(ctx, w.loaded, function, function, []any{call},
+	raw, err := r.run(ctx, w.loaded, function, []any{call},
 		r.hostsHolding(w.loaded, Caller(w.loaded), readWrite, nil, open), ActionTime)
 	if err == nil {
 		err = thrown(raw)
@@ -391,7 +391,7 @@ func (w *OpenedWebhook) paymentNotice(ctx context.Context, req WebhookRequest) e
 		return errWebhookTooLarge
 	}
 	function := "webhooks." + w.def.ID
-	raw, err := r.run(ctx, l, function, function, []any{map[string]any{"headers": flat(req.Header), "body": string(body)}},
+	raw, err := r.run(ctx, l, function, []any{map[string]any{"headers": flat(req.Header), "body": string(body)}},
 		r.connectionHosts(l, w.def.ID), ActionTime)
 	if err != nil {
 		return api.Fail(http.StatusBadRequest, message(err))

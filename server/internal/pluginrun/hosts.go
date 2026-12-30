@@ -81,12 +81,8 @@ func (r *Runner) hostsHolding(l *plugins.Loaded, caller *auth.Context, m mode, o
 	}
 	h := map[string]jsvm.Host{
 		"records.find": func(ctx context.Context, raw json.RawMessage) (any, error) {
-			var object string
 			var query records.ListQuery
-			if err := args(raw, &object, &query); err != nil {
-				return nil, err
-			}
-			schema, err := r.schema(ctx, caller, object)
+			schema, err := r.objectArgs(ctx, caller, raw, &query)
 			if err != nil {
 				return nil, err
 			}
@@ -97,11 +93,8 @@ func (r *Runner) hostsHolding(l *plugins.Loaded, caller *auth.Context, m mode, o
 			return service.List(ctx, schema, query)
 		},
 		"records.get": func(ctx context.Context, raw json.RawMessage) (any, error) {
-			var object, id string
-			if err := args(raw, &object, &id); err != nil {
-				return nil, err
-			}
-			schema, err := r.schema(ctx, caller, object)
+			var id string
+			schema, err := r.objectArgs(ctx, caller, raw, &id)
 			if err != nil {
 				return nil, err
 			}
@@ -129,35 +122,25 @@ func (r *Runner) hostsHolding(l *plugins.Loaded, caller *auth.Context, m mode, o
 		return h
 	}
 	h["records.create"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
-		var object string
 		var data meta.Data
-		if err := args(raw, &object, &data); err != nil {
-			return nil, err
-		}
-		schema, err := r.schema(ctx, caller, object)
+		schema, err := r.objectArgs(ctx, caller, raw, &data)
 		if err != nil {
 			return nil, err
 		}
 		return service.Create(ctx, schema, data, nil)
 	}
 	h["records.update"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
-		var object, id string
+		var id string
 		var data meta.Data
-		if err := args(raw, &object, &id, &data); err != nil {
-			return nil, err
-		}
-		schema, err := r.schema(ctx, caller, object)
+		schema, err := r.objectArgs(ctx, caller, raw, &id, &data)
 		if err != nil {
 			return nil, err
 		}
 		return service.Update(ctx, schema, id, data, nil)
 	}
 	h["records.delete"] = func(ctx context.Context, raw json.RawMessage) (any, error) {
-		var object, id string
-		if err := args(raw, &object, &id); err != nil {
-			return nil, err
-		}
-		schema, err := r.schema(ctx, caller, object)
+		var id string
+		schema, err := r.objectArgs(ctx, caller, raw, &id)
 		if err != nil {
 			return nil, err
 		}
@@ -306,6 +289,16 @@ func args(raw json.RawMessage, targets ...any) error {
 }
 
 // schema is an active object the caller may read.
+// objectArgs reads a host call's arguments: the object's name first, then
+// targets, and gives the object if the code may read it.
+func (r *Runner) objectArgs(ctx context.Context, caller *auth.Context, raw json.RawMessage, targets ...any) (meta.ObjectSchema, error) {
+	var object string
+	if err := args(raw, append([]any{&object}, targets...)...); err != nil {
+		return meta.ObjectSchema{}, err
+	}
+	return r.schema(ctx, caller, object)
+}
+
 func (r *Runner) schema(ctx context.Context, caller *auth.Context, object string) (meta.ObjectSchema, error) {
 	schema, err := store.Schema(ctx, r.DB, object)
 	if err != nil {
