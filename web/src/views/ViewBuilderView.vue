@@ -481,6 +481,7 @@ watch(() => route.params.id, load, { immediate: true })
       <span class="badge rounded-pill bg-body-secondary text-body-secondary">{{ index === 0 ? t('viewBuilder.summarizeBy') : t('viewBuilder.thenBy') }}</span>
       <select class="form-select" v-model="definition.summarizeBy[index]" style="max-width: 220px">
         <option v-for="field in comparableFields" :key="field.apiName" :value="field.apiName">{{ field.label }}</option>
+        <option v-if="!definition.form" value="ownerId">{{ t('common.owner') }}</option>
       </select>
       <button class="btn btn-outline-secondary" @click="definition.summarizeBy.splice(index, 1)">{{ t('common.remove') }}</button>
     </div>

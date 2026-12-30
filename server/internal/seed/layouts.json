@@ -40,15 +40,15 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "country",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "state",
       "readOnly": false
      },
      {
       "fieldApiName": "postalCode",
-      "readOnly": false
-     },
-     {
-      "fieldApiName": "country",
       "readOnly": false
      }
     ]
@@ -134,11 +134,23 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "preferredFirstName",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "preferredLastName",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "pronouns",
       "readOnly": false
      },
      {
       "fieldApiName": "namePronunciation",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "birthday",
       "readOnly": false
      },
      {

@@ -25,7 +25,7 @@ screen only you need, write a plugin instead. See
 
 ## Getting a copy running
 
-You need Go 1.26 or later, Node.js 20 or later, and Make. Docker only for
+You need Go 1.26 or later, Node.js 22 or later, and Make. Docker only for
 containers and Postgres. See [Prerequisites](docs/install/prerequisites.md).
 
 ```bash

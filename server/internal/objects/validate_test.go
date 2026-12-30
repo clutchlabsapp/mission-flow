@@ -217,3 +217,30 @@ func TestValidateFieldsChecksStandaloneFields(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateKeepsValueListsOnTheirTypes(t *testing.T) {
+	countries, states := ptr(meta.ValueListCountries), ptr(meta.ValueListSubdivisions)
+	country := meta.FieldDef{APIName: "country", Label: "Country", Type: meta.TypePicklist, ValueList: countries,
+		PicklistValues: []meta.PicklistValue{{Value: "US", Label: "United States", Active: true}}}
+	state := meta.FieldDef{APIName: "state", Label: "State", Type: meta.TypeText, ValueList: states}
+
+	good := account()
+	good.Fields = append(good.Fields, country, state)
+	if err := Validate(good, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct {
+		fields []meta.FieldDef
+		want   string
+	}{
+		"countries on text":        {[]meta.FieldDef{{APIName: "country", Label: "Country", Type: meta.TypeText, ValueList: countries}}, "only as a picklist"},
+		"states on a picklist":     {[]meta.FieldDef{country, {APIName: "state", Label: "State", Type: meta.TypePicklist, ValueList: states, PicklistValues: country.PicklistValues}}, "only as a text field"},
+		"states without a country": {[]meta.FieldDef{state}, "needs a country picklist"},
+	} {
+		s := account()
+		s.Fields = append(s.Fields, c.fields...)
+		if err := Validate(s, nil, nil); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, c.want)
+		}
+	}
+}

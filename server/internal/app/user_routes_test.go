@@ -115,3 +115,19 @@ func TestUserAndProfileRoutes(t *testing.T) {
 		t.Errorf("audit detail = %s", detail)
 	}
 }
+
+func TestAProfilesDescriptionCanBeEdited(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	var sales store.Profile
+	callAs(t, a, admin, "POST", "/api/admin/profiles", `{"name":"Sales","description":"","permissions":{"objects":{},"fields":{}}}`, &sales)
+	if w := callAs(t, a, admin, "PUT", "/api/admin/profiles/"+sales.ID, `{"name":"Sales","description":"For the fundraising team","permissions":{"objects":{},"fields":{}}}`, nil); w.Code != http.StatusOK {
+		t.Fatalf("update = %d %s", w.Code, w.Body)
+	}
+	var read store.Profile
+	callAs(t, a, admin, "GET", "/api/admin/profiles/"+sales.ID, "", &read)
+	if read.Description == nil || *read.Description != "For the fundraising team" {
+		t.Errorf("description = %v", read.Description)
+	}
+}

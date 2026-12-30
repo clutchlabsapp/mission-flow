@@ -44,6 +44,9 @@ export interface FieldDef {
   maxValue?: number
   picklistValues?: PicklistValue[]
   restrictedPicklist?: boolean
+  /** A built-in list the screen offers: country codes on a picklist, or a
+   *  country's states on a text field. */
+  valueList?: 'countries' | 'subdivisions'
   referenceTo?: string
   relationshipName?: string
   deleteConstraint?: 'cascade' | 'restrict' | 'setNull'

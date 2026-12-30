@@ -80,13 +80,13 @@ services:
   # Only with COMPOSE_PROFILES=postgres; SQLite needs no database service.
   db:
     profiles: ["postgres"]
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-missionflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-missionflow}
       POSTGRES_DB: ${POSTGRES_DB:-missionflow}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-missionflow}"]
       interval: 5s

@@ -50,6 +50,9 @@ func TestAnInterruptedFirstStartIsFinishedByTheNext(t *testing.T) {
 	}, func(d *db.DB) dbtest.Outcome {
 		log.Reset()
 		err := boot(d)
-		return dbtest.Outcome{Failed: err != nil || bytes.Contains(log.Bytes(), []byte("injected"))}
+		// A built-in plugin that can't be installed doesn't stop the
+		// server: the warning is how it says so, whatever the error's words.
+		said := bytes.Contains(log.Bytes(), []byte("injected")) || bytes.Contains(log.Bytes(), []byte("a built-in plugin couldn't be installed"))
+		return dbtest.Outcome{Failed: err != nil || said}
 	})
 }

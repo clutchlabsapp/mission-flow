@@ -35,7 +35,7 @@ jobs:
         database: [SQLite, Postgres]
     services:
       postgres:
-        image: ${{ matrix.database == 'Postgres' && 'postgres:16' || '' }}
+        image: ${{ matrix.database == 'Postgres' && 'postgres:18' || '' }}
         env:
           POSTGRES_USER: missionflow
           POSTGRES_PASSWORD: missionflow

@@ -11,6 +11,7 @@ import RecordFiles from '../components/RecordFiles.vue'
 import RecordHistory from '../components/RecordHistory.vue'
 import type { FieldDef, LayoutDef, ObjectDetail, RecordDTO, RelatedList, RecordPage } from '../types'
 import { t } from '../i18n'
+import { pageName } from '../pageTitle'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,6 +28,8 @@ const title = computed(() => {
 
 /** The page's h1: the record's name, or what it is when the record won't open. */
 const heading = computed(() => title.value || detail.value?.schema.label || t('recordDetail.recordNotAvailable'))
+// The browser tab names the record too.
+watch(() => [title.value, route.fullPath], () => { pageName.value = title.value }, { immediate: true })
 
 /** The record's email addresses, which an email from it offers as To. */
 const emailAddresses = computed(() => {

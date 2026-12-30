@@ -20,20 +20,30 @@ type upgrade struct {
 	fields  []string
 	// after is the layout field the new fields go after, if it is there.
 	after string
+	// run, when set, is the upgrade instead of adding fields.
+	run func(s Seeder, ctx context.Context) error
 }
 
 var upgrades = []upgrade{
 	{setting: "starter.pronouns", object: "person", fields: []string{"pronouns", "namePronunciation"}, after: "lastName"},
+	{setting: "starter.preferredNames", object: "person", fields: []string{"preferredFirstName", "preferredLastName"}, after: "lastName"},
+	{setting: "starter.birthday", object: "person", fields: []string{"birthday"}, after: "namePronunciation"},
+	{setting: "starter.countryList", run: Seeder.countryList},
 }
 
 // Upgrade adds to existing installs the starter fields they don't have yet.
+// All of them or none: an install is never left with some added and the
+// rest waiting on a start that may not come.
 func (s Seeder) Upgrade(ctx context.Context) error {
-	for _, u := range upgrades {
-		if err := s.upgrade(ctx, u); err != nil {
-			return err
+	return s.DB.InTx(ctx, func(d *db.DB) error {
+		s.DB = d
+		for _, u := range upgrades {
+			if err := s.upgrade(ctx, u); err != nil {
+				return err
+			}
 		}
-	}
-	return nil
+		return nil
+	})
 }
 
 func (s Seeder) upgrade(ctx context.Context, u upgrade) error {
@@ -45,7 +55,11 @@ func (s Seeder) upgrade(ctx context.Context, u upgrade) error {
 	// would find the fields there and never add them to it.
 	return s.DB.InTx(ctx, func(d *db.DB) error {
 		s.DB = d
-		if err := s.addFields(ctx, u); err != nil {
+		work := s.addFields
+		if u.run != nil {
+			work = func(ctx context.Context, _ upgrade) error { return u.run(s, ctx) }
+		}
+		if err := work(ctx, u); err != nil {
 			return err
 		}
 		return store.SaveSetting(ctx, d.Write, d, u.setting, true, nil, time.Now())

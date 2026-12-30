@@ -4,6 +4,7 @@ package objects
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
@@ -141,6 +142,9 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 		}
 	}
 	if err := checkDefault(field); err != nil {
+		return err
+	}
+	if err := checkValueList(field, schema); err != nil {
 		return err
 	}
 	switch field.Type {
@@ -343,6 +347,30 @@ func checkColumn(column string, schema meta.ObjectSchema, schemas map[string]met
 	}
 	if _, ok := schema.Field(column); !ok && !records.IsSystemField(column) {
 		return api.BadRequest("'%s' is not a field on %s", column, schema.Label)
+	}
+	return nil
+}
+
+// checkValueList keeps a built-in list on the type it is for: country codes
+// on a picklist, states on a text field beside a country.
+func checkValueList(field meta.FieldDef, schema meta.ObjectSchema) error {
+	if field.ValueList == nil {
+		return nil
+	}
+	switch *field.ValueList {
+	case meta.ValueListCountries:
+		if field.Type != meta.TypePicklist {
+			return api.BadRequest("'%s' can use the list of countries only as a picklist", field.Label)
+		}
+	case meta.ValueListSubdivisions:
+		if field.Type != meta.TypeText {
+			return api.BadRequest("'%s' can use the list of states only as a text field", field.Label)
+		}
+		if !slices.ContainsFunc(schema.Fields, func(f meta.FieldDef) bool {
+			return f.ValueList != nil && *f.ValueList == meta.ValueListCountries
+		}) {
+			return api.BadRequest("'%s' offers the states of a country, so the object needs a country picklist", field.Label)
+		}
 	}
 	return nil
 }

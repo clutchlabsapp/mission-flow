@@ -8,6 +8,7 @@ import LookupInput from './LookupInput.vue'
 import RepeatInput from './RepeatInput.vue'
 import { t } from '../i18n'
 import { elsewhere, fromBox, orgZone, toBox } from '../zone'
+import { choicesFor, subdivisionsOf } from '../places'
 
 const props = defineProps<{
   field: FieldDef
@@ -21,6 +22,8 @@ const props = defineProps<{
   find?: (term: string, id?: string) => Promise<LookupChoices>
   /** On a form, how a lookup in a repeating question's rows finds what it offers. */
   rowFind?: (column: string, row: number, term: string, id?: string) => Promise<LookupChoices>
+  /** The record's country, for a field that offers that country's states. */
+  country?: unknown
 }>()
 const emit = defineEmits<{ 'update:modelValue': [unknown] }>()
 
@@ -45,6 +48,17 @@ const inputId = useId()
 const singleInput = computed(() => !['repeat', 'multipicklist'].includes(props.field.type) && (props.field.type !== 'reference' || !!props.find))
 
 const activeOptions = computed(() => (props.field.picklistValues ?? []).filter((p) => p.active))
+const picklistChoices = computed(() => choicesFor(props.field, props.modelValue))
+
+// A state field picks from its country's states where the app knows them,
+// keeping a value typed before, and is typed for any other country.
+const states = computed(() => {
+  if (props.field.valueList !== 'subdivisions') return undefined
+  const list = subdivisionsOf(props.country)
+  if (!list) return undefined
+  const v = props.modelValue
+  return typeof v === 'string' && v && !list.includes(v) ? [v, ...list] : list
+})
 
 // Values the user never types, so the empty box says where they come from.
 const generatedPlaceholder = computed(() => (props.field.type === 'autoNumber' ? t('fieldInput.assignedWhenSaved') : undefined))
@@ -137,9 +151,14 @@ const localDateTime = computed({
 
     <select v-else-if="field.type === 'picklist'" :id="inputId" class="form-select" v-model="value as string" :disabled="disabled">
       <option value="">—</option>
-      <option v-for="option in activeOptions" :key="option.value" :value="option.value">
+      <option v-for="option in picklistChoices" :key="option.value" :value="option.value">
         {{ option.label }}
       </option>
+    </select>
+
+    <select v-else-if="states" :id="inputId" class="form-select" v-model="value as string" :disabled="disabled">
+      <option value="">—</option>
+      <option v-for="state in states" :key="state" :value="state">{{ state }}</option>
     </select>
 
     <div v-else-if="field.type === 'multipicklist'">

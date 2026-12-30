@@ -62,6 +62,9 @@ async function load() {
 const updates = ref<Update[]>([])
 const updateOf = (p: Installed) => updates.value.find((u) => p.isActive && u.pluginId === p.pluginId)
 const checkedAt = computed(() => updates.value.map((u) => u.checkedAt).sort()[0])
+// Plugins with a new release, said at the top of the list so it isn't missed.
+const ready = computed(() => plugins.value.filter((p) => updateOf(p)?.tag))
+const installable = (p: Installed) => { const u = updateOf(p); return !!u?.commit && !u.problem && !u.problems.length }
 
 async function checkUpdates() {
   const found = await step(() => api.post<Update[]>('/admin/plugins/check-updates', {}))
@@ -255,6 +258,16 @@ onMounted(load)
       <button class="btn btn-outline-secondary" :disabled="busy" @click="checkUpdates">{{ t('pluginUpdate.checkForUpdates') }}</button>
       <span v-if="checkedAt" class="muted small">{{ t('pluginUpdate.lastChecked', { when: when(checkedAt) }) }}</span>
     </div>
+    <div v-if="ready.length" class="alert alert-info updates-ready" role="status">
+      <strong>{{ t('pluginUpdate.updatesReady', { count: ready.length }) }}</strong>
+      <ul>
+        <li v-for="p in ready" :key="p.id">
+          {{ t('pluginUpdate.fromTo', { name: p.name, from: p.tag, to: updateOf(p)!.tag! }) }}
+          <button v-if="can('plugins') && installable(p)" class="btn btn-primary btn-sm" :disabled="busy" @click="openUpdate(updateOf(p)!)">{{ t('pluginUpdate.update') }}</button>
+          <span v-else-if="can('plugins')" class="muted small">{{ t('pluginUpdate.seeBelow') }}</span>
+        </li>
+      </ul>
+    </div>
     <div class="table-wrap">
       <table class="table table-hover align-middle">
         <thead>
@@ -299,7 +312,7 @@ onMounted(load)
                 <button v-if="p.isActive && p.manifest.connections?.length" class="btn btn-outline-secondary" :disabled="busy" @click="open(p, 'connections')">{{ t('plugins.connections') }}</button>
                 <template v-if="!can('plugins')" />
                 <template v-else-if="p.isActive">
-                  <button v-if="updateOf(p)?.commit && !updateOf(p)!.problem && !updateOf(p)!.problems.length" class="btn btn-primary" :disabled="busy" @click="openUpdate(updateOf(p)!)">{{ t('pluginUpdate.update') }}</button>
+                  <button v-if="installable(p)" class="btn btn-primary" :disabled="busy" @click="openUpdate(updateOf(p)!)">{{ t('pluginUpdate.update') }}</button>
                   <button v-if="p.enabled" class="btn btn-outline-secondary" :disabled="busy" @click="setEnabled(p, false)">{{ t('common.turnOff') }}</button>
                   <button v-else class="btn btn-primary" :disabled="busy" @click="setEnabled(p, true)">{{ t('common.turnOn') }}</button>
                   <button v-if="!p.builtIn" class="btn btn-outline-secondary" :disabled="busy" @click="startRemove(p, 'hide')">{{ t('common.remove') }}</button>
@@ -469,6 +482,8 @@ pre.code { max-height: 320px; overflow: auto; background: var(--bs-tertiary-bg);
 .opened { padding: 8px 4px; }
 .updates { align-items: center; margin-bottom: 12px; }
 .update-problem { margin: 0; }
+.updates-ready ul { margin: 6px 0 0; padding-left: 18px; }
+.updates-ready li { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
 .log td { border: 0; padding: 2px 8px; }
 .nowrap { white-space: nowrap; width: 1%; }
 .confirm-field { max-width: 320px; }

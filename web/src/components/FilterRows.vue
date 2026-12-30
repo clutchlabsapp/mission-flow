@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { DATE_OPERATORS, OPERATORS, isDateField, needsDays, takesValue } from '../dateFilters'
+import { filterChoices } from '../filterChoices'
 import type { FieldDef, ViewFilter } from '../types'
 import { t } from '../i18n'
 
@@ -12,6 +13,16 @@ const filters = defineModel<ViewFilter[]>({ required: true })
 function operatorsFor(name: string) {
   const field = props.fields.find((f) => f.apiName === name)
   return isDateField(field) ? [...OPERATORS, ...DATE_OPERATORS] : OPERATORS
+}
+
+/** The values a filter can pick from, where its field has set ones. */
+const choices = (filter: ViewFilter) => filterChoices(props.fields.find((f) => f.apiName === filter.field), filter.op)
+
+/** A saved value the list lacks still shows, so opening a view doesn't hide it. */
+function shownChoices(filter: ViewFilter) {
+  const list = choices(filter) ?? []
+  const current = filter.value === undefined || filter.value === null ? '' : String(filter.value)
+  return current && !list.some((c) => c.value === current) ? [{ value: current, label: current }, ...list] : list
 }
 
 /** A new field keeps the operator only if it still offers it. */
@@ -49,6 +60,17 @@ function onOp(filter: ViewFilter) {
       />
       <span class="muted">{{ t('common.days') }}</span>
     </template>
+    <select
+      v-else-if="takesValue(filter.op) && choices(filter)"
+      class="form-select"
+      :value="filter.value === undefined || filter.value === null ? '' : String(filter.value)"
+      :aria-label="t('common.value')"
+      style="max-width: 220px"
+      @change="filter.value = ($event.target as HTMLSelectElement).value"
+    >
+      <option value="">—</option>
+      <option v-for="choice in shownChoices(filter)" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
+    </select>
     <input
       class="form-control"
       v-else-if="takesValue(filter.op)"

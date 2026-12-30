@@ -2,6 +2,7 @@ package seed
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"slices"
@@ -14,7 +15,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
+	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
@@ -77,6 +80,23 @@ func TestStartupUpdatesAreAllOrNothing(t *testing.T) {
 	schema, _ := store.Schema(ctx, d, "person")
 	schema.Fields = slices.DeleteFunc(schema.Fields, func(f meta.FieldDef) bool { return f.APIName == "pronouns" })
 	if _, err := (objects.Admin{DB: d, Log: seeder(d).Log}).Update(ctx, *schema); err != nil {
+		t.Fatal(err)
+	}
+	// And from before the country list, with a country typed in.
+	group, _ := store.Schema(ctx, d, "group")
+	for i := range group.Fields {
+		if group.Fields[i].APIName == "country" {
+			group.Fields[i] = meta.FieldDef{APIName: "country", Label: "Country", Type: meta.TypeText}
+		}
+	}
+	if _, err := d.Write.Exec(`UPDATE object_definitions SET schema = $1 WHERE api_name = 'group'`, string(must.Get(json.Marshal(group)))); err != nil {
+		t.Fatal(err)
+	}
+	var owner string
+	if err := d.Read.QueryRow(`SELECT id FROM users`).Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (&records.Service{DB: d, Caller: &auth.Context{UserID: owner, IsAdmin: true}}).Create(ctx, *group, meta.Data{"name": "Chens", "type": "family", "country": "USA"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	banned, _ := bcrypt.GenerateFromPassword([]byte(auth.BannedPasswords[0]), bcrypt.MinCost)

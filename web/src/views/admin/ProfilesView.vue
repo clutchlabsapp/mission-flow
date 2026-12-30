@@ -169,6 +169,12 @@ onMounted(load)
     </div>
 
     <div class="card"><div class="card-body">
+      <label class="section-title" for="profile-description">{{ t('common.description') }}</label>
+      <textarea id="profile-description" v-model="selected.description" class="form-control" rows="2" />
+      <p class="muted small mt-1 mb-0">{{ t('profiles.descriptionShows') }}</p>
+    </div></div>
+
+    <div class="card"><div class="card-body">
       <div class="section-title">{{ t('profiles.signIn') }}</div>
       <label class="require-mfa">
         <input v-if="followsAdmin" class="form-check-input" type="checkbox" :checked="adminRequiresMfa" disabled />

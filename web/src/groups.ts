@@ -1,4 +1,4 @@
-import { shownAs, valueType, type ObjectDetail } from './types'
+import { shownAs, valueType, type ObjectDetail } from './types.ts'
 import { t } from './i18n.ts'
 import { showMoment } from './zone.ts'
 
@@ -21,6 +21,8 @@ export function groupLabel(
       // A first or last roll-up groups as the field it took.
       const field = found && shownAs(found)
       if (key === null || key === '') return '(blank)'
+      // A group by owner is headed by the user's name.
+      if (summarizeBy[level] === 'ownerId') return labels[key] ?? key
       if (field?.type === 'checkbox') return key === 'true' ? t('common.yes') : t('common.no')
       if (valueType(field) === 'datetime') return showMoment(key)
       if (field?.type === 'reference' && labels[key]) return labels[key]

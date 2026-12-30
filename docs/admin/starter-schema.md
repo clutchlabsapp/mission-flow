@@ -45,6 +45,22 @@ Object Manager; the same list is what users choose from for themselves on
 next start, placed after Last Name on the page layout. Existing people are left
 blank. If you delete either field, it stays deleted.
 
+**Person's preferred names and `birthday`.** Preferred First Name and Preferred
+Last Name hold the names someone goes by, when those aren't their legal ones.
+Birthday is a date. Installs from before these fields get them once, at the
+next start: the preferred names after Last Name and Birthday after Name
+Pronunciation. Existing people are left blank. A field you delete stays deleted.
+
+**Group's `country` and `state`.** Country is a picklist of country codes, and
+each country shows by its name in the reader's language. It isn't limited to the
+list, so an imported address keeps the country it came with. State / Region is
+picked from a list for the United States, Canada, Mexico, the United Kingdom and
+Australia, and typed for any other country. Installs from before this move
+onto the list once, at the next start: a typed country the app can name, such
+as "USA" or "Canada", becomes its code, and anything else is kept as typed.
+Your own label for Country stays. If you changed Country into another kind of
+field, both fields are left as they are.
+
 ---
 
 Next: [Objects](objects.md)
