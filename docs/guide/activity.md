@@ -72,14 +72,23 @@ administrators can delete anyone's.
 ## Email someone from a record
 
 Records show an **Emails** box when your administrator has given your profile
-an email account to send from.
+an address to send from.
 
 1. Click **Write an email**.
-2. Pick the account it goes **From**.
-3. Check **To**: it starts with the record's email address, and offers the
-   others it has.
-4. Write a **Subject** and **Message**. Email is plain text.
-5. Click **Send**.
+2. Pick who it's **From**: one of your organization's addresses, or you, shown
+   as **Me: your address (via the account that sends it)**.
+3. Check **To**: it starts with the record's email address. Type a name or an
+   address to find people, then pick one with the arrow keys and Enter, or
+   click it. People are found by any of their email addresses, such as their
+   Alternate Email. You can also type or paste addresses: each becomes a chip
+   when you type a comma or press Enter. Click a chip's **×** to take it off.
+4. To send copies, click **Add Cc or Bcc**. People in **Bcc** get the email
+   without anyone else seeing their address. An email can go to 50 addresses
+   in all.
+5. Write a **Subject** and **Message**. The message is in markdown: `**bold**`,
+   `*italic*`, `[a link](https://example.org)` and lines starting `- ` for a
+   list. The box beside it shows how it will look.
+6. Click **Send**.
 
 MissionFlow sends the message within a few seconds and lists it in the box
 with its status: **waiting**, **sent**, or **failed**. Click one to read it
@@ -92,8 +101,9 @@ sent, MissionFlow also saves it as an Email
 [interaction](#log-a-call-email-or-meeting) on the person, so it shows in their
 history with your calls and meetings.
 
-Replies go to the account's own mailbox, not into MissionFlow, so log anything
-that matters in them as an interaction yourself.
+Replies go to the From address's mailbox, or yours when you sent as yourself,
+not into MissionFlow, so log anything that matters in them as an interaction
+yourself.
 
 If a message failed, ask an administrator: the send log on **Setup › Email**
 says why, and can send it again.

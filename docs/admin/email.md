@@ -6,17 +6,22 @@ MissionFlow sends email through the accounts your organization already has. It
 sends three kinds of email today:
 
 - A **confirmation** to each person who fills in a [form](forms.md#confirmation-email).
-- An **email written from a record**, by anyone whose profile you allow.
+- An **email written from a record**, from a [From address](#from-addresses)
+  the writer's profile may use, or from the writer themselves.
 - **Password emails**: a code for someone who
   [forgot their password](users-and-profiles.md#forgotten-passwords), and a note
   once it has changed. You choose
   [which account sends them](#choosing-who-sends-password-emails). They're
   in [the person's language](languages.md#emails).
 
-Everything is plain text and goes to one person at a time. MissionFlow
-doesn't send newsletters or other bulk email.
+An email written from a record can go to several people, with copies (Cc) and
+blind copies (Bcc), up to 50 addresses in all. Its words can have **bold**,
+*italic*, links and lists, and it goes out as formatted HTML with a plain-text
+copy for mail apps that want one. Everything else is plain text to one person.
+MissionFlow doesn't send newsletters or other bulk email.
 
-**Setup › Email** holds the accounts and the **send log** of every message.
+**Setup › Email** holds the accounts that send, the From addresses people pick,
+and the **send log** of every message.
 
 ![The email screen: two accounts, one ready and one waiting for its sign-in, and the send log](../images/email-setup.png)
 
@@ -51,8 +56,12 @@ An account is one address MissionFlow sends from, such as
 | **Name** | How people pick it, such as "Front desk" |
 | **From address** and **From name** | What the person receiving it sees |
 | **Provider** | Who delivers it. See below |
-| **Profiles that may send from it** | People with these profiles can choose it when they email from a record. Administrators always can |
+| **Profiles that may send from it** | People with these profiles can send through it from a plugin. Administrators always can |
+| **People may send as themselves** | Offers each person, with a profile you pick, their own address as the From when they write an email. See [Sending as someone else](#sending-as-someone-else) |
 | **On** | Deselect to stop all sending from it without deleting it |
+
+A new account's own address is added to the [From addresses](#from-addresses),
+for the same profiles.
 
 MissionFlow encrypts passwords, keys, and sign-ins with the server's
 `ENCRYPTION_KEY`, the same key as [encrypted fields](fields.md#encrypted-fields),
@@ -62,6 +71,44 @@ keeps the one already saved.
 
 **Send test** emails you (or an address you type) from the account, so you can
 check it works. Watch the send log for the result.
+
+## From addresses
+
+The **From addresses** list holds what people pick as the From when they write
+an email from a record. Each address is sent through an account, so one
+mailbox can send as several addresses. For example, a Microsoft 365 account
+signed in as `sender@yourorg.org` can send as `support@yourorg.org` and
+`events@yourorg.org`.
+
+| Setting | What it does |
+| --- | --- |
+| **From address** and **From name** | What the person receiving it sees |
+| **Sent through** | The account that delivers it |
+| **Profiles that may use it** | People with these profiles can pick it. Administrators always can |
+| **On** | Deselect to stop offering it without deleting it |
+
+Deleting an account deletes the From addresses sent through it. Installs from
+before this list started with each account's own address on it, for the same
+profiles.
+
+## Sending as someone else
+
+Whenever the From isn't the account's own mailbox, as with a From address or a
+person sending as themselves, the email service must allow it. Set this up in
+the service before you offer the address:
+
+- **Office 365.** Give the account's mailbox the **Send As** permission on
+  each address, or on each person's mailbox, in the Exchange admin center.
+- **Gmail and Google Workspace.** Add each address under **Settings › Accounts
+  › Send mail as** in the account's Gmail.
+- **Amazon SES.** Verify each address, or the whole domain, in SES.
+- **Twilio SendGrid.** Verify each address as a sender, or authenticate the
+  domain.
+- **SMTP server.** Ask whoever runs it. Many relays only send as their own
+  domain.
+
+Without it, the service refuses the message, which shows as **failed** in the
+send log, or swaps the From for the account's own address.
 
 ## Choosing who sends password emails
 
@@ -193,6 +240,7 @@ DKIM, and DMARC should each say **PASS**.
   reached the provider, not necessarily the person. Keep an eye on the from
   address's inbox.
 - **Replies.** Replies go to the from address's mailbox, not into MissionFlow.
+  An email sent as a person goes to that person's own mailbox.
 - **Bulk email law.** Newsletters and appeals need an unsubscribe link and a
   record of consent (under the CAN-SPAM Act in the US, and the General Data
   Protection Regulation in Europe). MissionFlow's email is for one-to-one
@@ -224,7 +272,8 @@ MissionFlow saves every email that goes out as an **Interaction** of type
 Email, on the person it went to. Its subject is the email's subject, and its
 summary holds the address and the text.
 
-- An email written from a person's record goes on that person.
+- An email written from a person's record goes on that person. The summary
+  lists its copies too, but not its blind copies.
 - Any other email, such as a form confirmation, goes on the person whose email
   address matches the recipient. If several people share it, it goes on the
   one added first.

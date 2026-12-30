@@ -34,8 +34,20 @@ interface Account {
   isConnected: boolean
   connectedAs?: string
   allowedProfiles: string[]
+  sendAsUsers: boolean
+  sendAsProfiles: string[]
   isActive: boolean
   isReady: boolean
+}
+
+/** A From people pick when they write an email, sent through an account. */
+interface FromAddress {
+  id: string
+  address: string
+  name: string
+  accountId: string
+  allowedProfiles: string[]
+  isActive: boolean
 }
 
 interface Message {
@@ -43,6 +55,8 @@ interface Message {
   accountName?: string
   fromAddress: string
   toAddress: string
+  cc?: string[]
+  bcc?: string[]
   subject: string
   body: string
   status: 'queued' | 'sending' | 'sent' | 'failed'
@@ -100,9 +114,20 @@ interface Draft {
   secret: string
   hasSecret: boolean
   allowedProfiles: string[]
+  sendAsUsers: boolean
+  sendAsProfiles: string[]
   isActive: boolean
 }
 const draft = ref<Draft | null>(null)
+
+const addresses = ref<FromAddress[]>([])
+/** The From address being added or changed; id is empty for a new one. */
+const addressDraft = ref<FromAddress | null>(null)
+const accountName = (id: string) => accounts.value.find((a) => a.id === id)?.name ?? '—'
+function profileNames(ids: string[]) {
+  const names = ids.map((id) => profiles.value.find((p) => p.id === id)?.name).filter(Boolean)
+  return names.length ? names.join(', ') : t('email.administratorsOnly')
+}
 const secretLabel = computed(() => providers.find((p) => p.value === draft.value?.provider)?.secret ?? t('common.password'))
 const signsIn = computed(() => draft.value?.provider === 'office365' || draft.value?.provider === 'gmail')
 
@@ -119,6 +144,7 @@ async function load() {
   passwordSender.value = list.accounts.some((a) => a.id === list.passwordSender) ? list.passwordSender : ''
   logOnly.value = list.logOnly
   profiles.value = await api.get<Profile[]>('/admin/profiles')
+  addresses.value = await api.get<FromAddress[]>('/admin/email/addresses')
   await loadMessages()
 }
 
@@ -147,7 +173,7 @@ function startNew() {
   notice.value = ''
   draft.value = {
     id: '', name: '', fromAddress: '', fromName: '', provider: 'smtp', settings: { security: 'starttls' },
-    secret: '', hasSecret: false, allowedProfiles: [], isActive: true,
+    secret: '', hasSecret: false, allowedProfiles: [], sendAsUsers: false, sendAsProfiles: [], isActive: true,
   }
 }
 
@@ -156,7 +182,8 @@ function edit(account: Account) {
   draft.value = {
     id: account.id, name: account.name, fromAddress: account.fromAddress, fromName: account.fromName,
     provider: account.provider, settings: { ...account.settings }, secret: '', hasSecret: account.hasSecret,
-    allowedProfiles: [...account.allowedProfiles], isActive: account.isActive,
+    allowedProfiles: [...account.allowedProfiles], sendAsUsers: account.sendAsUsers,
+    sendAsProfiles: [...account.sendAsProfiles], isActive: account.isActive,
   }
 }
 
@@ -166,7 +193,8 @@ async function save() {
   const d = draft.value
   const body: Record<string, unknown> = {
     name: d.name, fromAddress: d.fromAddress, fromName: d.fromName, provider: d.provider,
-    settings: d.settings, allowedProfiles: d.allowedProfiles, isActive: d.isActive,
+    settings: d.settings, allowedProfiles: d.allowedProfiles, sendAsUsers: d.sendAsUsers,
+    sendAsProfiles: d.sendAsUsers ? d.sendAsProfiles : [], isActive: d.isActive,
   }
   // A blank secret on a saved account keeps the one it has.
   if (d.secret || !d.id) body.secret = d.secret
@@ -191,6 +219,44 @@ async function remove(account: Account) {
   try {
     await api.del(`/admin/email/accounts/${account.id}`)
     await load()
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+function newAddress() {
+  notice.value = ''
+  addressDraft.value = { id: '', address: '', name: '', accountId: accounts.value.length === 1 ? accounts.value[0].id : '', allowedProfiles: [], isActive: true }
+}
+
+function editAddress(a: FromAddress) {
+  notice.value = ''
+  addressDraft.value = { ...a, allowedProfiles: [...a.allowedProfiles] }
+}
+
+async function saveAddress() {
+  const d = addressDraft.value
+  if (!d) return
+  error.value = ''
+  const body = { address: d.address, name: d.name, accountId: d.accountId, allowedProfiles: d.allowedProfiles, isActive: d.isActive }
+  try {
+    const saved = d.id
+      ? await api.patch<FromAddress>(`/admin/email/addresses/${d.id}`, body)
+      : await api.post<FromAddress>('/admin/email/addresses', body)
+    addressDraft.value = null
+    notice.value = t('email.saved', { name: saved.address, next: '' })
+    addresses.value = await api.get<FromAddress[]>('/admin/email/addresses')
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
+async function removeAddress(a: FromAddress) {
+  if (!confirm(t('email.deleteFromAddress', { address: a.address }))) return
+  error.value = ''
+  try {
+    await api.del(`/admin/email/addresses/${a.id}`)
+    addresses.value = await api.get<FromAddress[]>('/admin/email/addresses')
   } catch (e) {
     error.value = (e as Error).message
   }
@@ -382,6 +448,22 @@ onMounted(async () => {
         <span v-if="!profiles.length" class="muted">{{ t('email.noProfilesYet') }}</span>
       </div>
     </div>
+    <div class="field">
+      <label class="form-check">
+        <input class="form-check-input" type="checkbox" v-model="draft.sendAsUsers" /> {{ t('email.peopleMaySendAsThemselves') }}
+      </label>
+      <div class="muted small">{{ t('email.sendAsNeedsPermission') }} <a :href="`${docs.email}#sending-as-someone-else`" target="_blank" rel="noopener">{{ t('email.howToAllowIt') }}</a></div>
+    </div>
+    <div v-if="draft.sendAsUsers" class="field">
+      <label>{{ t('email.profilesThatMaySendAs') }}</label>
+      <div class="profile-list">
+        <label v-for="p in profiles" :key="p.id" class="form-check">
+          <input class="form-check-input" type="checkbox" :value="p.id" v-model="draft.sendAsProfiles" />
+          {{ p.name }}
+        </label>
+        <span v-if="!profiles.length" class="muted">{{ t('email.noProfilesYet') }}</span>
+      </div>
+    </div>
     <label class="form-check">
       <input class="form-check-input" type="checkbox" v-model="draft.isActive" /> {{ t('common.on') }}
     </label>
@@ -406,6 +488,7 @@ onMounted(async () => {
               <div v-if="account.connectedAs && account.connectedAs !== account.fromAddress" class="muted small">
                 {{ t('email.signedInAs', { connectedAs: account.connectedAs }) }}
               </div>
+              <div v-if="account.sendAsUsers" class="muted small">{{ t('email.alsoSendsAsPeople') }}</div>
             </td>
             <td>{{ providerLabel(account.provider) }}</td>
             <td>
@@ -454,6 +537,84 @@ onMounted(async () => {
 
   <div class="card"><div class="card-body">
     <div class="log-header">
+      <div>
+        <div class="section-title">{{ t('email.fromAddresses') }}</div>
+        <div class="muted small">{{ t('email.fromAddressesHelp') }} <a :href="`${docs.email}#sending-as-someone-else`" target="_blank" rel="noopener">{{ t('email.howToAllowIt') }}</a></div>
+      </div>
+      <button v-if="can('email') && accounts.length && !addressDraft" class="btn btn-outline-secondary" @click="newAddress">{{ t('email.newFromAddress') }}</button>
+    </div>
+
+    <div v-if="addressDraft" class="address-form">
+      <div class="grid cols-3">
+        <div class="field">
+          <label for="from-address">{{ t('email.fromAddress') }} <span class="req">*</span></label>
+          <input id="from-address" v-model="addressDraft.address" class="form-control" type="email" placeholder="hello@example.org" />
+        </div>
+        <div class="field">
+          <label for="from-address-name">{{ t('email.fromName') }}</label>
+          <input id="from-address-name" v-model="addressDraft.name" class="form-control" :placeholder="t('email.exampleOrg')" />
+        </div>
+        <div class="field">
+          <label for="from-address-account">{{ t('email.sentThrough') }} <span class="req">*</span></label>
+          <select id="from-address-account" v-model="addressDraft.accountId" class="form-select">
+            <option value="">{{ t('common.chooseAnAccount') }}</option>
+            <option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.name }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>
+          {{ t('email.profilesThatMayUseIt') }}
+          <HelpTip :text="t('email.peopleWithTheseProfilesCanPick')" :label="t('email.helpForProfiles')" />
+        </label>
+        <div class="profile-list">
+          <label v-for="p in profiles" :key="p.id" class="form-check">
+            <input v-model="addressDraft.allowedProfiles" class="form-check-input" type="checkbox" :value="p.id" />
+            {{ p.name }}
+          </label>
+          <span v-if="!profiles.length" class="muted">{{ t('email.noProfilesYet') }}</span>
+        </div>
+      </div>
+      <label class="form-check">
+        <input v-model="addressDraft.isActive" class="form-check-input" type="checkbox" /> {{ t('common.on') }}
+      </label>
+      <div class="btn-row">
+        <button class="btn btn-primary" :disabled="!addressDraft.address || !addressDraft.accountId" @click="saveAddress">{{ t('common.save') }}</button>
+        <button class="btn btn-outline-secondary" @click="addressDraft = null">{{ t('common.cancel') }}</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table table-hover align-middle">
+        <thead>
+          <tr><th>{{ t('email.fromAddress') }}</th><th>{{ t('email.sentThrough') }}</th><th>{{ t('email.profilesThatMayUseIt') }}</th><th>{{ t('common.status') }}</th><th>{{ t('common.actions') }}</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="a in addresses" :key="a.id">
+            <td>{{ a.name ? `${a.name} <${a.address}>` : a.address }}</td>
+            <td>{{ accountName(a.accountId) }}</td>
+            <td class="muted">{{ profileNames(a.allowedProfiles) }}</td>
+            <td>
+              <span v-if="a.isActive" class="badge rounded-pill bg-success-subtle text-success-emphasis">{{ t('common.on') }}</span>
+              <span v-else class="badge rounded-pill bg-body-secondary text-body-secondary">{{ t('common.off') }}</span>
+            </td>
+            <td class="right">
+              <div v-if="can('email')" class="btn-row end">
+                <button class="btn btn-outline-secondary" @click="editAddress(a)">{{ t('email.change2') }}</button>
+                <button class="btn btn-outline-secondary" @click="removeAddress(a)">{{ t('common.delete') }}</button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!addresses.length">
+            <td colspan="5" class="muted">{{ t('email.noFromAddressesYet') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <div class="log-header">
       <div class="section-title">{{ t('email.sendLog') }}</div>
       <select class="form-select log-filter" v-model="statusFilter" @change="loadMessages()" :aria-label="t('common.show')">
         <option value="">{{ t('common.everything') }}</option>
@@ -473,7 +634,10 @@ onMounted(async () => {
               <td class="muted">{{ when(m.sentAt ?? m.createdAt) }}</td>
               <td>{{ m.toAddress }}</td>
               <td>{{ m.subject }}</td>
-              <td class="muted">{{ m.accountName ?? m.fromAddress }}</td>
+              <td class="muted">
+                {{ m.fromAddress }}
+                <div v-if="m.accountName" class="small">{{ t('email.via', { account: m.accountName }) }}</div>
+              </td>
               <td>
                 <span class="badge rounded-pill" :class="statusClass[m.status]">{{ m.status }}</span>
                 <div v-if="m.status === 'queued' && m.attempts" class="muted small">{{ t('email.tryAt', { attempts: m.attempts + 1, nextAttemptAt: when(m.nextAttemptAt) }) }}</div>
@@ -485,6 +649,8 @@ onMounted(async () => {
             <tr v-if="opened === m.id">
               <td colspan="6">
                 <div v-if="m.lastError" class="alert alert-danger small">{{ m.lastError }}</div>
+                <div v-if="m.cc?.length" class="muted small">{{ t('recordEmails.ccList', { addresses: m.cc.join(', ') }) }}</div>
+                <div v-if="m.bcc?.length" class="muted small">{{ t('recordEmails.bccList', { addresses: m.bcc.join(', ') }) }}</div>
                 <div class="muted small">
                   {{ t('email.from2', { fromAddress: m.fromAddress }) }}
                   <router-link v-if="m.recordId && m.objectApiName" :to="`/o/${m.objectApiName}/${m.recordId}`">{{ t('email.theRecord') }}</router-link>
@@ -511,7 +677,9 @@ onMounted(async () => {
 .profile-list { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .log-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .log-filter { width: auto; }
+.log-header > .btn { flex: none; white-space: nowrap; }
 .clickable { cursor: pointer; }
 .email-body { white-space: pre-wrap; font-family: inherit; margin: 8px 0 0; }
 .btn-row.end { justify-content: flex-end; }
+.address-form { border-bottom: 1px solid var(--bs-border-color); padding: 12px 0 16px; margin-bottom: 12px; }
 </style>
