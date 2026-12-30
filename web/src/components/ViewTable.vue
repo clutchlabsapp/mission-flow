@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import CheckedOnlyNote from './CheckedOnlyNote.vue'
 import FieldValue from './FieldValue.vue'
 import { groupLabel } from '../groups'
+import { formatMoney } from '../fieldTypes'
 import { nextSort, sortShown } from '../columnSort'
 import type { ColumnSort, FieldDef, ObjectDetail, RecordDTO, ViewAggregate, ViewGroup, ViewResult } from '../types'
 import { t } from '../i18n'
@@ -80,9 +81,7 @@ function formatAggregate(group: ViewGroup, aggregate: ViewAggregate): string {
   if (value === null || value === undefined) return '—'
   const type = aggregate.field ? field(aggregate.field)?.type : undefined
   if (aggregate.function === 'count') return String(Math.round(value))
-  if (type === 'currency') {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(value)
-  }
+  if (type === 'currency') return formatMoney(value)
   if (type === 'percent') return `${round(value)}%`
   return round(value)
 }

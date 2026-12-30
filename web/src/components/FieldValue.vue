@@ -5,6 +5,7 @@ import FieldValue from './FieldValue.vue'
 import { t } from '../i18n'
 import { showMoment } from '../zone'
 import { choiceLabel } from '../places'
+import { formatMoney } from '../fieldTypes'
 
 const props = defineProps<{
   field: FieldDef
@@ -49,7 +50,7 @@ const display = computed(() => {
     case 'checkbox':
       return v ? t('common.yes') : t('common.no')
     case 'currency':
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(v))
+      return formatMoney(Number(v))
     case 'percent':
       return `${v}%`
     case 'multipicklist':
