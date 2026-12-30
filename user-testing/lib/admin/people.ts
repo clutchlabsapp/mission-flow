@@ -4,7 +4,7 @@ import { type Page, expect } from '@playwright/test'
 import { box, escapeRegex, landed, open } from '../ui/basics.ts'
 import type { ProfileSpec, UserSpec } from '../spec.ts'
 
-const KEYS: Record<string, string> = { c: 'create', r: 'read', e: 'edit', d: 'delete', V: 'viewAll', M: 'modifyAll' }
+const KEYS: Record<string, string> = { c: 'Create', r: 'Read', e: 'Edit', d: 'Delete', V: 'View all', M: 'Modify all' }
 
 /** Opens a profile's permissions from the list on the page. */
 export async function editProfile(page: Page, name: string) {
