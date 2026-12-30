@@ -96,13 +96,7 @@ export async function addAccessRule(page: Page, rule: AccessRuleSpec) {
     await pick.locator('input[type=checkbox]').check()
   }
   await box(editor, 'They can').selectOption({ label: rule.access })
-  for (const [i, filter] of (rule.filters ?? []).entries()) {
-    await editor.getByRole('button', { name: 'Add filter' }).click()
-    const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
-    await row.getByLabel('Field').selectOption({ label: filter.field })
-    await row.getByLabel('Operator').selectOption({ label: filter.op })
-    if (filter.value !== undefined) await filterValue(row, filter.value)
-  }
+  await addFilters(page, editor, rule.filters)
   if (rule.inactive) await tick(editor, 'Active').uncheck()
   await editor.getByRole('button', { name: 'Apply' }).click()
   await expect(editor).toHaveCount(0)
@@ -114,6 +108,17 @@ export async function addAccessRules(page: Page, apiName: string, rules: AccessR
   await expect(page.locator('.page-header').getByRole('button', { name: 'Save object' })).toBeVisible()
   for (const rule of rules) await addAccessRule(page, rule)
   await saveObject(page)
+}
+
+/** Adds filter rows in an editor and fills each one in. */
+async function addFilters(page: Page, editor: Locator, filters: { field: string; op: string; value?: string }[] = []) {
+  for (const [i, filter] of filters.entries()) {
+    await editor.getByRole('button', { name: 'Add filter' }).click()
+    const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
+    await row.getByLabel('Field').selectOption({ label: filter.field })
+    await row.getByLabel('Operator').selectOption({ label: filter.op })
+    if (filter.value !== undefined) await filterValue(row, filter.value)
+  }
 }
 
 /** Gives a filter its value: picked from the list for a field with
@@ -132,13 +137,7 @@ export async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec
   await editor.locator('#rollup-function').selectOption({ label: rollup.fn })
   if (rollup.field) await editor.locator('#rollup-field').selectOption({ label: rollup.field })
   if (rollup.by) await editor.locator('#rollup-order').selectOption({ label: rollup.by })
-  for (const [i, filter] of (rollup.filters ?? []).entries()) {
-    await editor.getByRole('button', { name: 'Add filter' }).click()
-    const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
-    await row.getByLabel('Field').selectOption({ label: filter.field })
-    await row.getByLabel('Operator').selectOption({ label: filter.op })
-    if (filter.value !== undefined) await filterValue(row, filter.value)
-  }
+  await addFilters(page, editor, rollup.filters)
 }
 
 /** Adds roll-up fields to an object whose related objects now exist. */

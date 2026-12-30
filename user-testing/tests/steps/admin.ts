@@ -7,6 +7,7 @@ import { expect } from '../../lib/fixtures.ts'
 import { slugFor } from '../../lib/notes.ts'
 import { type FormSpec, worksEntries } from '../../lib/spec.ts'
 import { card, landed, open } from '../../lib/ui/basics.ts'
+import { editProfile } from '../../lib/admin/people.ts'
 import { FRONT_DESK_GROUP } from '../../models/arts-center/spec.ts'
 
 When('I open the access rules of the {object} object', async ({ page, model }, label: string) => {
@@ -42,8 +43,7 @@ When('I add the access rule {string}, which lets the group {string} read', async
 
 When('I edit the profile {string} to allow {string}', async ({ page }, profile: string, permission: string) => {
   await open(page, '/admin/profiles')
-  await page.locator('tr', { has: page.getByRole('cell', { name: profile, exact: true }) }).getByRole('button', { name: 'Edit permissions' }).click()
-  await expect(page.locator('#profile-editor h1')).toHaveText(profile)
+  await editProfile(page, profile)
   await page.getByLabel(permission).check()
   await page.locator('.page-header').getByRole('button', { name: 'Save profile' }).click()
   await landed(page, () => expect(page.locator('.alert-primary')).toContainText('Profile saved.'))

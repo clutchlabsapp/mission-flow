@@ -6,13 +6,17 @@ import type { ProfileSpec, UserSpec } from '../spec.ts'
 
 const KEYS: Record<string, string> = { c: 'create', r: 'read', e: 'edit', d: 'delete', V: 'viewAll', M: 'modifyAll' }
 
+/** Opens a profile's permissions from the list on the page. */
+export async function editProfile(page: Page, name: string) {
+  await page.locator('tr', { has: page.getByRole('cell', { name, exact: true }) }).getByRole('button', { name: 'Edit permissions' }).click()
+  await expect(page.locator('#profile-editor h1')).toHaveText(name)
+}
+
 export async function createProfile(page: Page, profile: ProfileSpec) {
   await open(page, '/admin/profiles')
   page.once('dialog', (dialog) => dialog.accept(profile.name))
   await page.getByRole('button', { name: 'New Profile' }).click()
-  const row = page.locator('tr', { has: page.getByRole('cell', { name: profile.name, exact: true }) })
-  await row.getByRole('button', { name: 'Edit permissions' }).click()
-  await expect(page.locator('#profile-editor h1')).toHaveText(profile.name)
+  await editProfile(page, profile.name)
   await setAccess(page, profile)
 }
 

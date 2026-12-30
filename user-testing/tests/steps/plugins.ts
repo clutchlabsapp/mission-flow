@@ -1,6 +1,6 @@
 // Plugins: turned on and off, their screens, and the catalog of them.
 import type { Page } from '@playwright/test'
-import { setAccess } from '../../lib/admin/people.ts'
+import { editProfile, setAccess } from '../../lib/admin/people.ts'
 import { createBdd } from 'playwright-bdd'
 import type { DataTable } from 'playwright-bdd'
 import { Then, When } from '../../lib/bdd.ts'
@@ -34,8 +34,7 @@ When('I choose {string} to see the screen of the plugin {string}', async ({ page
 /** A plugin's screen shows people only the records they may see. */
 When('I edit the profile {string} to read and see all {string} and {string}', async ({ page }, profile: string, ...objects: string[]) => {
   await open(page, '/admin/profiles')
-  await page.locator('tr', { has: page.getByRole('cell', { name: profile, exact: true }) }).getByRole('button', { name: 'Edit permissions' }).click()
-  await expect(page.locator('#profile-editor h1')).toHaveText(profile)
+  await editProfile(page, profile)
   await setAccess(page, { name: profile, objects: Object.fromEntries(objects.map((o) => [o, 'rV'])) })
 })
 
