@@ -73,8 +73,11 @@ func TestEmailsGoFromChosenAddressesToSeveralPeople(t *testing.T) {
 		Fields: map[string]meta.FieldAccess{"person.secret": meta.FieldHidden}}
 	ada := &auth.Context{UserID: adaID, ProfileID: &profile, Permissions: perms}
 	if w := callAs(t, a, admin, "PUT", "/api/admin/objects/person?deleteFields=salary,greeting", `{"apiName":"person","label":"Person","labelPlural":"People",
-		"nameField":"name","fields":[
+		"nameField":"fullName","fields":[
 			{"apiName":"name","label":"Name","type":"text"},
+			{"apiName":"fullName","label":"Full Name","type":"formula","formula":"TRIM(firstName & \" \" & lastName)","formulaReturnType":"text"},
+			{"apiName":"firstName","label":"First Name","type":"text"},
+			{"apiName":"lastName","label":"Last Name","type":"text"},
 			{"apiName":"email","label":"Email","type":"email"},
 			{"apiName":"alternateEmail","label":"Alternate Email","type":"email"},
 			{"apiName":"secret","label":"Secret","type":"email"}]}`, nil); w.Code != http.StatusOK {
@@ -112,12 +115,17 @@ func TestEmailsGoFromChosenAddressesToSeveralPeople(t *testing.T) {
 	}
 
 	var grace records.Record
-	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Grace Hopper","email":"grace@example.org",
+	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"firstName":"Grace","lastName":"Hopper","email":"grace@example.org",
 		"alternateEmail":"amazing.grace@example.org","secret":"hidden@example.org"}}`, &grace)
 	var found []recipient
 	callAs(t, a, ada, "GET", "/api/email/recipients?q=amazing", "", &found)
 	if len(found) != 2 || found[0].Address != "grace@example.org" || found[1].Field != "Alternate Email" || found[1].PersonID != grace.ID {
 		t.Errorf("found = %+v", found)
+	}
+	// By name, though the name is worked out from two fields.
+	callAs(t, a, ada, "GET", "/api/email/recipients?q=Hopper", "", &found)
+	if len(found) != 2 || found[0].Name != "Grace Hopper" {
+		t.Errorf("found by name = %+v", found)
 	}
 	callAs(t, a, ada, "GET", "/api/email/recipients?q=hidden", "", &found)
 	if len(found) != 0 {

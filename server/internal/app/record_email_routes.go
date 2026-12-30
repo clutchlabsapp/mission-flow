@@ -167,11 +167,16 @@ func (a *App) emailRecipients(r *http.Request) (any, error) {
 	if len(fields) == 0 {
 		return found, nil
 	}
-	// A list's search looks only at names; this one looks at addresses too.
-	// The service leaves out any of these the caller cannot see.
-	look := []string{person.NameField}
-	for _, field := range fields {
-		look = append(look, field.APIName)
+	// A list's search looks at the name when it is stored, and otherwise at
+	// every field it can, addresses included, as the search at the top does.
+	// One looking at the name only is widened to the addresses. The service
+	// leaves out any field the caller cannot see.
+	var look []string
+	if name, ok := person.Field(person.NameField); ok && name.Searchable() {
+		look = []string{name.APIName}
+		for _, field := range fields {
+			look = append(look, field.APIName)
+		}
 	}
 	page, err := service.List(r.Context(), person, records.ListQuery{Search: term, SearchFields: look, PageSize: maxRecipientMatches})
 	if err != nil {
