@@ -95,7 +95,7 @@ onMounted(() => {
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-primary" :disabled="!draft.apiName || !draft.label" @click="create">{{ t('adminHome.create') }}</button>
+      <button class="btn btn-primary" :disabled="!draft.apiName || !draft.label" @click="create">{{ t('common.create') }}</button>
       <button class="btn btn-outline-secondary" @click="creating = false">{{ t('common.cancel') }}</button>
     </div>
   </div></div>

@@ -185,7 +185,7 @@ async function saveZone() {
                 <span v-if="job.running" class="badge rounded-pill bg-info-subtle text-info-emphasis">{{ t('jobs.running') }}</span>
                 <template v-else-if="job.lastStarted">
                   {{ when(job.lastStarted) }}
-                  <span v-if="job.lastStatus === 'failed'" class="badge rounded-pill bg-danger-subtle text-danger-emphasis">{{ t('jobs.failed') }}</span>
+                  <span v-if="job.lastStatus === 'failed'" class="badge rounded-pill bg-danger-subtle text-danger-emphasis">{{ t('common.failedStatus') }}</span>
                   <div v-if="job.lastStatus === 'failed'" class="muted error-text">{{ heard(job.lastError ?? '') }}</div>
                   <div v-else class="muted">{{ t('jobs.took', { durationMs: took(job.durationMs) }) }}</div>
                 </template>

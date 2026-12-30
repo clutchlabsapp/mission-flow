@@ -64,7 +64,7 @@ const save = () => attempt(async () => {
 })
 
 const levels: Level[] = ['read', 'write', 'delete']
-const word = (level: Level) => ({ read: t('pluginAccess.read'), write: t('pluginAccess.write'), delete: t('common.delete') })[level]
+const word = (level: Level) => ({ read: t('common.read'), write: t('pluginAccess.write'), delete: t('common.delete') })[level]
 
 onMounted(() => attempt(load))
 </script>

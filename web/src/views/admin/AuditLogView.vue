@@ -38,7 +38,7 @@ async function load() {
 
 function describe(value: unknown): string {
   if (value === null || value === undefined) return '—'
-  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no')
   if (Array.isArray(value)) return value.map(describe).join(', ')
   if (typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>)

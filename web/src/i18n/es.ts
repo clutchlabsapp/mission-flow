@@ -1,6 +1,9 @@
 import type { Words } from '../types.ts'
 
 export const words: Words = {
+  'common.create': 'Crear',
+  'common.failedStatus': 'falló',
+  'common.read': 'Leer',
   'server.aCalendarNeedsADateField': 'Un calendario necesita un campo de fecha donde poner cada registro',
   'server.aCalendarShowsRecordsSoIt': 'Un calendario muestra registros, así que no puede resumir',
   'server.aCommentNeedsSomeText': 'Un comentario necesita algo de texto',
@@ -616,7 +619,6 @@ export const words: Words = {
   'account.setupKeeps': 'Tu aplicación actual sigue funcionando hasta que se confirme la nueva.',
   'account.tooShort': 'Un nombre necesita al menos dos letras.',
   'account.turnOffBlocked': 'Tu perfil exige el inicio de sesión en dos pasos',
-  'adminHome.create': 'Crear',
   'adminHome.grant': 'grant',
   'adminHome.grant2': 'Subvención',
   'adminHome.grants': 'Subvenciones',
@@ -1672,7 +1674,6 @@ export const words: Words = {
   'jobs.eachAt': '{each} a las {at}',
   'jobs.eachFrom': '{each}, desde las {at}',
   'jobs.every': 'Cada',
-  'jobs.failed': 'falló',
   'jobs.friday': 'Viernes',
   'jobs.helpForScheduledJobs': 'Ayuda para las tareas programadas',
   'jobs.helpForTheTime': 'Ayuda para la zona horaria',
@@ -1969,7 +1970,6 @@ export const words: Words = {
   'pluginAccess.deleteWarning': 'Puede eliminar registros en los objetos seleccionados sin preguntarte antes. Los registros vinculados a uno eliminado pueden irse con él, incluso en objetos que no seleccionaste. Los registros eliminados van a la papelera de reciclaje.',
   'pluginAccess.hearsWhatYouGive': 'Este complemento recibe un aviso cuando cambian los registros en cada objeto que puede leer, así que darle Leer en un objeto también le avisa de los cambios de ese objeto.',
   'pluginAccess.intro': 'Permite que este complemento lea, cambie o elimine registros en cualquier objeto, incluso en los que no pide. Cambiar incluye leer, y eliminar incluye ambos. Su código puede ver lo que tiene. Una casilla que no puedes cambiar es una que el complemento pide por sí mismo.',
-  'pluginAccess.read': 'Leer',
   'pluginAccess.saved': 'Se guardó lo que puede usar {name}.',
   'pluginAccess.write': 'Cambiar',
   'pluginCatalog.aListOfPlugins': 'Una lista de complementos que han revisado los creadores de MissionFlow; se vuelve a descargar cada día. [Sobre el catálogo]({plugins}#browsing-plugins)',
