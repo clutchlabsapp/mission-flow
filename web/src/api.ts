@@ -1,3 +1,5 @@
+import { saveBlob } from './download.ts'
+
 export interface ApiError extends Error {
   status: number
   fieldErrors: { field: string | null; message: string }[]
@@ -75,11 +77,7 @@ async function download(method: string, path: string, body: unknown, fallback: s
     throw error
   }
   const named = /filename\*?=(?:utf-8'')?"?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(await res.blob())
-  link.download = named ? decodeURIComponent(named) : fallback
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  saveBlob(named ? decodeURIComponent(named) : fallback, await res.blob())
 }
 
 export const api = {

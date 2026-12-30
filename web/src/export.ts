@@ -1,3 +1,4 @@
+import { saveBlob } from './download'
 import { chartSpec } from '../charts/specs.mjs'
 import { CATEGORICAL, chartTokens } from './charts'
 import type { ChartRow } from './charts'
@@ -71,9 +72,5 @@ function identifier(value: string): string {
 
 /** Hands the spec to the browser as a download. */
 export function downloadSpec(name: string, spec: Record<string, unknown>) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }))
-  link.download = `${identifier(name)}.vl.json`
-  link.click()
-  URL.revokeObjectURL(link.href)
+  saveBlob(`${identifier(name)}.vl.json`, new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }))
 }

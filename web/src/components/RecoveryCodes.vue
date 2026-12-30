@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { saveBlob } from '../download'
 import { ref } from 'vue'
 import { branding } from '../theme'
 import T from './T.vue'
@@ -26,12 +27,7 @@ async function copy() {
 }
 
 function download() {
-  const url = URL.createObjectURL(new Blob([asText()], { type: 'text/plain' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'recovery-codes.txt'
-  link.click()
-  URL.revokeObjectURL(url)
+  saveBlob('recovery-codes.txt', new Blob([asText()], { type: 'text/plain' }))
 }
 </script>
 

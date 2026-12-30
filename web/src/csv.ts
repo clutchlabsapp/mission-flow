@@ -1,3 +1,5 @@
+import { saveBlob } from './download.ts'
+
 /** Rows of cells as a spreadsheet file. The mark at the front has Excel read
  *  it as UTF-8. */
 export function toCsv(rows: string[][]): string {
@@ -46,9 +48,5 @@ export function fromCsv(text: string): string[][] {
 
 /** Saves text as a file on the person's computer. */
 export function saveText(name: string, content: string, type = 'text/csv') {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([content], { type }))
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  saveBlob(name, new Blob([content], { type }))
 }
