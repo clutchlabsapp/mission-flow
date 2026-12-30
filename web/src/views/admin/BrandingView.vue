@@ -2,7 +2,7 @@
 import { copyOf } from '../../copies'
 import { attempt } from '../../attempt'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { api, refusal } from '../../api'
+import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { svgToPng } from '../../svgIcon'
 import { applyBranding, branding, iconUrl, logoUrl, previewTheme } from '../../theme'
@@ -85,10 +85,7 @@ async function uploadLogo(event: Event) {
     const body = new FormData()
     body.append('file', file)
     if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) body.append('icon', await svgToPng(file), 'icon.png')
-    const res = await fetch('/api/admin/branding/logo', { method: 'POST', credentials: 'include', body })
-    const payload = await res.json()
-    if (!res.ok) throw refusal(payload, res.statusText)
-    applyBranding(payload as Branding)
+    applyBranding(await api.upload<Branding>('/admin/branding/logo', body))
   } catch (e) {
     error.value = (e as Error).message
   } finally {

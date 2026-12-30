@@ -22,7 +22,7 @@ export const languageHeader: { code: string } = { code: '' }
  *  the language the app reads when it has one. */
 function headersFor(body: unknown): Record<string, string> {
   const headers: Record<string, string> = {}
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json'
   if (languageHeader.code) headers['X-Language'] = languageHeader.code
   return headers
 }
@@ -43,12 +43,15 @@ export function refusal(payload: { reason?: string; errors?: ApiError['fieldErro
   return error
 }
 
+/** A request's body as fetch sends it: form data, for a file, as it is. */
+const encoded = (body: unknown) => (body === undefined || body instanceof FormData ? body : JSON.stringify(body))
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${apiConfig.base}${path}`, {
     method,
     credentials: apiConfig.credentials,
     headers: headersFor(body),
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: encoded(body),
   })
   if (res.status === 204) return undefined as T
   const text = await res.text()
@@ -84,6 +87,8 @@ export const api = {
   download,
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  /** Posts form data, such as a file under 'file'. */
+  upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   del: <T>(path: string) => request<T>('DELETE', path),

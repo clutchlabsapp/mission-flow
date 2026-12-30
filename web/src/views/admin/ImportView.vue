@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { api, type ApiError, refusal } from '../../api'
+import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { t } from '../../i18n'
 import { recordIdColumn } from '../../importColumns'
@@ -79,11 +79,7 @@ async function read() {
     const body = new FormData()
     body.append('file', file.value)
     body.append('hasHeader', String(hasHeader.value))
-    const res = await fetch(`/api/admin/import/${object.value}/preview`, {
-      method: 'POST', credentials: 'include', body,
-    })
-    if (!res.ok) throw refusal(await res.json().catch(() => null), res.statusText)
-    preview.value = await res.json()
+    preview.value = await api.upload(`/admin/import/${object.value}/preview`, body)
     mapping.value = {}
     for (const [index, apiName] of Object.entries(preview.value?.suggested ?? {})) {
       mapping.value[Number(index)] = apiName
@@ -118,11 +114,7 @@ async function run(dryRun: boolean) {
       hasHeader: hasHeader.value,
       matchField: matchField.value || null,
     }))
-    const res = await fetch(`/api/admin/import/${object.value}/run`, {
-      method: 'POST', credentials: 'include', body,
-    })
-    if (!res.ok) throw refusal(await res.json().catch(() => null), res.statusText)
-    result.value = await res.json()
+    result.value = await api.upload(`/admin/import/${object.value}/run`, body)
   } catch (e) {
     error.value = (e as Error).message
   } finally {
