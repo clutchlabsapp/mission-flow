@@ -241,11 +241,8 @@ func (s Seeder) RetireBannedPasswords(ctx context.Context) error {
 		password := auth.NewPassword()
 		u.PasswordHash = string(must.Get(bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)))
 		// Together, so a password is never replaced without being shown.
-		err := s.DB.InTx(ctx, func(d *db.DB) error {
-			if err := store.SetTemporaryPassword(ctx, d, u.ID, u.PasswordHash); err != nil {
-				return err
-			}
-			return store.DeleteUserSessions(ctx, d, u.ID)
+		err := store.ChangeAndSignOut(ctx, s.DB, u.ID, func(d *db.DB) error {
+			return store.SetTemporaryPassword(ctx, d, u.ID, u.PasswordHash)
 		})
 		if err != nil {
 			return err

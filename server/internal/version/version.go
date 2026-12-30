@@ -8,6 +8,7 @@
 package version
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -59,10 +60,5 @@ func AtLeast(minimum string) bool {
 		return false
 	}
 	have, _ := Parse(Number)
-	for i := range have {
-		if have[i] != want[i] {
-			return have[i] > want[i]
-		}
-	}
-	return true
+	return slices.Compare(have[:], want[:]) >= 0
 }

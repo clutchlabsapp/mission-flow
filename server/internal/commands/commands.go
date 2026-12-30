@@ -175,11 +175,8 @@ func resetMFA(ctx context.Context, p *serve.Prepared, email string, log *slog.Lo
 	if err != nil {
 		return err
 	}
-	err = p.DB.InTx(ctx, func(d *db.DB) error {
-		if err := store.ResetMFA(ctx, d, user.ID); err != nil {
-			return err
-		}
-		return store.DeleteUserSessions(ctx, d, user.ID)
+	err = store.ChangeAndSignOut(ctx, p.DB, user.ID, func(d *db.DB) error {
+		return store.ResetMFA(ctx, d, user.ID)
 	})
 	if err != nil {
 		return err
@@ -218,11 +215,8 @@ func resetPassword(ctx context.Context, p *serve.Prepared, email string, out io.
 	if err != nil {
 		return err
 	}
-	err = p.DB.InTx(ctx, func(d *db.DB) error {
-		if err := store.SetTemporaryPassword(ctx, d, user.ID, string(hash)); err != nil {
-			return err
-		}
-		return store.DeleteUserSessions(ctx, d, user.ID)
+	err = store.ChangeAndSignOut(ctx, p.DB, user.ID, func(d *db.DB) error {
+		return store.SetTemporaryPassword(ctx, d, user.ID, string(hash))
 	})
 	if err != nil {
 		return err

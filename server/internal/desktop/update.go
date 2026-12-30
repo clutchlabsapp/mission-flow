@@ -11,9 +11,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/version"
 )
 
 // ReleasesURL is where the newest release is read from. Pre-releases are
@@ -100,34 +102,9 @@ func LatestRelease(ctx context.Context, client *http.Client, url string) (*Relea
 // Newer says whether version a is later than b, comparing
 // major.minor.patch as numbers. Anything that isn't a version is never newer.
 func Newer(a, b string) bool {
-	pa, okA := parseVersion(a)
-	pb, okB := parseVersion(b)
-	if !okA || !okB {
-		return false
-	}
-	for i := range pa {
-		if pa[i] != pb[i] {
-			return pa[i] > pb[i]
-		}
-	}
-	return false
-}
-
-func parseVersion(v string) ([3]int, bool) {
-	var parts [3]int
-	v, _, _ = strings.Cut(strings.TrimPrefix(v, "v"), "-")
-	fields := strings.Split(v, ".")
-	if len(fields) != 3 {
-		return parts, false
-	}
-	for i, field := range fields {
-		n, err := strconv.Atoi(field)
-		if err != nil || n < 0 {
-			return parts, false
-		}
-		parts[i] = n
-	}
-	return parts, true
+	pa, okA := version.Parse(a)
+	pb, okB := version.Parse(b)
+	return okA && okB && slices.Compare(pa[:], pb[:]) > 0
 }
 
 // Download fetches a release's file for this computer into folder and checks

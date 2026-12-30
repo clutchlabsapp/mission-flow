@@ -53,12 +53,7 @@ func AddressReserved(address string) bool {
 
 // FindPage is the page with the id, or nil.
 func (m Manifest) FindPage(id string) *Page {
-	for i := range m.Pages {
-		if m.Pages[i].ID == id {
-			return &m.Pages[i]
-		}
-	}
-	return nil
+	return findByID(m.Pages, func(x Page) string { return x.ID }, id)
 }
 
 // RunsScripts is true when the plugin's pages may run their own scripts.
@@ -87,6 +82,14 @@ func (m Manifest) checkPages() error {
 			return err
 		}
 		ids[p.ID], addresses[p.Address] = true, true
+	}
+	return nil
+}
+
+// findByID is the item in list with the id, or nil.
+func findByID[T any](list []T, idOf func(T) string, id string) *T {
+	if i := slices.IndexFunc(list, func(x T) bool { return idOf(x) == id }); i >= 0 {
+		return &list[i]
 	}
 	return nil
 }

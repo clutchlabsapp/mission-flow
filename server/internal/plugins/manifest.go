@@ -293,12 +293,7 @@ type Payments struct {
 
 // FindConnection is the plugin's connection with the id, or nil.
 func (m Manifest) FindConnection(id string) *Connection {
-	for i := range m.Connections {
-		if m.Connections[i].ID == id {
-			return &m.Connections[i]
-		}
-	}
-	return nil
+	return findByID(m.Connections, func(x Connection) string { return x.ID }, id)
 }
 
 // HasHost is whether the connection's keys may go to the host.
@@ -385,12 +380,7 @@ func (e Endpoint) Grant() string {
 
 // FindEndpoint is the plugin's endpoint with the id, or nil.
 func (m Manifest) FindEndpoint(id string) *Endpoint {
-	for i := range m.Endpoints {
-		if m.Endpoints[i].ID == id {
-			return &m.Endpoints[i]
-		}
-	}
-	return nil
+	return findByID(m.Endpoints, func(x Endpoint) string { return x.ID }, id)
 }
 
 // checkEndpoints: each has a title, known methods, and, when anyone may
@@ -685,12 +675,7 @@ func (m Manifest) checkConnections() error {
 
 // FindScreen is the plugin's screen with the id, or nil.
 func (m Manifest) FindScreen(id string) *Screen {
-	for i := range m.Screens {
-		if m.Screens[i].ID == id {
-			return &m.Screens[i]
-		}
-	}
-	return nil
+	return findByID(m.Screens, func(x Screen) string { return x.ID }, id)
 }
 
 // AnyObject in logic.beforeSave or logic.events stands for every object

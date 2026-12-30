@@ -257,6 +257,17 @@ func OtherActiveAdmins(ctx context.Context, d *db.DB, userID string) (int, error
 		UserKindPerson, true, d.ID(userID))
 }
 
+// ChangeAndSignOut runs change and signs the user out everywhere, together,
+// so a new password or reset sign-in is never half done.
+func ChangeAndSignOut(ctx context.Context, d *db.DB, userID string, change func(*db.DB) error) error {
+	return d.InTx(ctx, func(d *db.DB) error {
+		if err := change(d); err != nil {
+			return err
+		}
+		return DeleteUserSessions(ctx, d, userID)
+	})
+}
+
 // DeleteUserSessions signs a user out everywhere.
 func DeleteUserSessions(ctx context.Context, d *db.DB, userID string) error {
 	_, err := d.Write.ExecContext(ctx, `DELETE FROM user_sessions WHERE user_id = $1`, d.ID(userID))

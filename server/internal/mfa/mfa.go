@@ -136,13 +136,10 @@ func Open(c *cipher.Cipher, sealed string) (secret string, ok bool) {
 // Check reports whether code is right for secret at now, and the step it
 // belongs to, which the caller records so the code cannot be used again.
 func Check(secret, code string, now time.Time) (step int64, ok bool) {
+	if !LooksLikeCode(code) {
+		return 0, false
+	}
 	code = strings.ReplaceAll(strings.TrimSpace(code), " ", "")
-	if len(code) != Digits.Length() {
-		return 0, false
-	}
-	if _, err := strconv.Atoi(code); err != nil {
-		return 0, false
-	}
 	current := now.Unix() / Period
 	options := totp.ValidateOpts{Period: Period, Digits: Digits, Algorithm: otp.AlgorithmSHA1}
 	// Every candidate is computed, so how long a check takes does not show
