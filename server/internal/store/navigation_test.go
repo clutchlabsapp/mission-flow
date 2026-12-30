@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestNavItemsAreChecked(t *testing.T) {
@@ -41,7 +43,7 @@ func TestNavItemsAreChecked(t *testing.T) {
 }
 
 func TestPinsAreKept(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	ada := User{Email: "ada@example.org", Name: "Ada", PasswordHash: "h", IsActive: true}
 	if err := CreateUser(ctx, d, &ada); err != nil {

@@ -3,10 +3,12 @@ package store
 import (
 	"context"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestAuditEntriesAreAppended(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	email, ip := "ada@example.com", "10.0.0.1"
 	actor := userID
 	ctx := context.Background()
@@ -30,7 +32,7 @@ func TestAuditEntriesAreAppended(t *testing.T) {
 }
 
 func TestReadAuditFilters(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	exec(t, d, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active) VALUES ($1, 'ada@example.com', 'x', 'Ada', $2, $3)`,
 		d.ID(userID), true, true)

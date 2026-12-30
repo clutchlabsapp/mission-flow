@@ -9,11 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -43,11 +42,8 @@ func TestStarterDataIsValid(t *testing.T) {
 }
 
 func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	admin := Admin{Email: "Boss@Example.org", Password: "a long password"}
 	if ran, err := s.Run(ctx, admin, true); err != nil || !ran {
@@ -86,11 +82,8 @@ func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
 }
 
 func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	var logged strings.Builder
 	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(&logged, nil))}
 	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "ChangeMe123"}, true); err == nil {
@@ -138,11 +131,8 @@ func TestTheOldDefaultPasswordIsNeverUsed(t *testing.T) {
 // An install seeded before a starter field existed gets it once, on its
 // layout too; one an admin then deletes stays deleted.
 func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
 		t.Fatal(err)
@@ -193,11 +183,8 @@ func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
 }
 
 func TestUpgradeAddsPreferredNamesBirthdayAndAlternateEmail(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
 		t.Fatal(err)
@@ -240,11 +227,8 @@ func TestUpgradeAddsPreferredNamesBirthdayAndAlternateEmail(t *testing.T) {
 }
 
 func TestUnclaimedLoadsTheSchemaWithoutAnAdministrator(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	s := Seeder{DB: d, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	for range 2 {
 		if err := s.Unclaimed(ctx); err != nil {

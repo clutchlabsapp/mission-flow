@@ -6,19 +6,8 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
-	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
-
-func testDB(t *testing.T) *db.DB {
-	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
 
 func testKey(letter string) *cipher.Cipher {
 	return &cipher.Cipher{Current: cipher.Derive(strings.Repeat(letter, 40))}
@@ -35,7 +24,7 @@ func smtpAccount() Account {
 // The secret is sealed in the database and plain once read back.
 func TestAccountsSealTheirSecrets(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	s := Store{DB: d, Cipher: testKey("k")}
 	a := smtpAccount()
 	if err := s.Save(ctx, &a); err != nil {
@@ -74,7 +63,7 @@ func TestAccountsSealTheirSecrets(t *testing.T) {
 
 func TestRekeyMovesSecretsToTheNewKey(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	old := Store{DB: d, Cipher: testKey("o")}
 	a := smtpAccount()
 	if err := old.Save(ctx, &a); err != nil {

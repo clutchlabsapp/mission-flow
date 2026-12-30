@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestChangedKeysTreatsMissingAsNull(t *testing.T) {
@@ -73,7 +74,7 @@ func readHistory(t *testing.T, d *db.DB) []historyRow {
 }
 
 func TestChangeLogWritesTheFeedAndTheHistory(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	log := ChangeLog{DB: d.Write, Flavor: d.Flavor, Cipher: testCipher, Schema: logged}
 	user, other := "0F8FAD5B-D9CB-469F-A165-70867728950E", "7C9E6679-7425-40DE-944B-E07FC1F90AE7"

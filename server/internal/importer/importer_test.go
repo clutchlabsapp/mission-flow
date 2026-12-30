@@ -8,21 +8,16 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 const adminID = "0F8FAD5B-D9CB-469F-A165-70867728950E"
 
 func setup(t *testing.T) (*records.Service, map[string]meta.ObjectSchema) {
 	t.Helper()
-	d := dbtest.Empty(t)
-	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	d.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active) VALUES ($1, 'a@b.c', 'x', 'Admin', $2, $3)`,
 		d.ID(adminID), true, true)
 	schemas := map[string]meta.ObjectSchema{}

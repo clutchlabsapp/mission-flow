@@ -8,9 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
-	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 var png = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00")
@@ -95,18 +93,9 @@ func TestRenderKeepsLinksInTheAppAndDropsAnythingThatCouldRun(t *testing.T) {
 	}
 }
 
-func migrated(t *testing.T) *db.DB {
-	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 func TestPagesSyncWithTheDocumentationUntilEdited(t *testing.T) {
 	ctx := context.Background()
-	d := migrated(t)
+	d := testdb.Migrated(t)
 	shipped, _ := Read(docs())
 	if done, err := Sync(ctx, d, shipped); err != nil || done.Added != 7 {
 		t.Fatal(done, err)
@@ -171,7 +160,7 @@ func TestPagesSyncWithTheDocumentationUntilEdited(t *testing.T) {
 
 func TestPagesAreMadeMovedAndDeletedSafely(t *testing.T) {
 	ctx := context.Background()
-	d := migrated(t)
+	d := testdb.Migrated(t)
 	shipped, _ := Read(docs())
 	Sync(ctx, d, shipped)
 	guide, _ := BySlug(ctx, d, "guide")
@@ -217,7 +206,7 @@ func TestPagesAreMadeMovedAndDeletedSafely(t *testing.T) {
 
 func TestImagesAreStoredOnceAndServedByName(t *testing.T) {
 	ctx := context.Background()
-	d := migrated(t)
+	d := testdb.Migrated(t)
 	shipped := docs()
 	name, err := SaveImage(ctx, d, shipped, "Gift.PNG", png, "image/png", nil)
 	if err != nil || name != "gift-2.png" {

@@ -7,9 +7,8 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestQuestionsThatMakeNoSenseAreRefused(t *testing.T) {
@@ -52,10 +51,7 @@ func TestAReportRefusesFiltersSortsAndTotalsItCannotWorkOut(t *testing.T) {
 // never half made, and a change of key stops.
 func TestAnswersAreNeverSealedWithoutAKey(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	form := secret(t)
 	if err := Save(ctx, d, &form); err != nil {
 		t.Fatal(err)

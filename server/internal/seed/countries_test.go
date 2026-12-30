@@ -6,22 +6,18 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // An install from before the country list, with countries typed in.
 func installWithTypedCountries(t *testing.T) (Seeder, *records.Service, []string) {
 	t.Helper()
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	s := seeder(d)
 	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
 		t.Fatal(err)

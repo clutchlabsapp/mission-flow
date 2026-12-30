@@ -10,9 +10,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // A first start the database interrupts says so, and the next start
@@ -20,10 +20,7 @@ import (
 // a spread of them.
 func TestAnInterruptedFirstStartIsFinishedByTheNext(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	log := &bytes.Buffer{}
 	boot := func(d *db.DB) error {
 		_, _, err := Boot(ctx, &Prepared{Config: config.Config{}, DB: d, Cipher: &cipher.Cipher{}},

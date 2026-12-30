@@ -3,11 +3,13 @@ package store
 import (
 	"context"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestLanguages(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	// Nothing saved yet: English on its own, and no administrator has
 	// chosen a default, so the browser decides.
 	start, err := CurrentLanguages(ctx, d)

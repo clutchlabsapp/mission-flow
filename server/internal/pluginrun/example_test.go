@@ -11,21 +11,17 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // The plugin in testdata/loans is read from its files, as an install reads one
 // from its repository, and then used.
 func TestAPluginWorksFromItsFiles(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	if _, err := d.Write.Exec(`INSERT INTO users (id, email, password_hash, name, is_admin, is_active) VALUES ($1, 'a@b.c', 'x', 'Admin', $2, $3)`,
 		d.ID(adminID), true, true); err != nil {
 		t.Fatal(err)

@@ -9,12 +9,11 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 const (
@@ -26,11 +25,8 @@ var testCipher = &cipher.Cipher{Current: cipher.Derive("a test key that is long 
 
 func setup(t *testing.T) (*db.DB, map[string]meta.ObjectSchema) {
 	t.Helper()
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	exec := func(query string, args ...any) {
 		if _, err := d.Write.ExecContext(ctx, query, args...); err != nil {
 			t.Fatal(err)

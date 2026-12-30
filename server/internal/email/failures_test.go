@@ -15,12 +15,13 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // Secrets are never stored bare, and never lost in changing keys.
 func TestSecretsNeedAKey(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	bare := Store{DB: d, Cipher: &cipher.Cipher{}}
 	if err := bare.Save(ctx, &Account{}); err == nil {
 		t.Error("saved an account with nothing in it")

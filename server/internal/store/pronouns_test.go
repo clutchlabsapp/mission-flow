@@ -6,12 +6,13 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // Pronoun choices are the Person pronouns field's: the ones an admin added
 // count, inactive ones don't, and new users start on its default.
 func TestPronounsComeFromThePersonObject(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	choices, initial, err := Pronouns(ctx, d)
 	if err != nil || !slices.Equal(choices, DefaultPronouns) || initial != "they/them" {

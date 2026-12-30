@@ -11,16 +11,12 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestUpkeepPrunesOldEvents(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := d.Write.ExecContext(ctx, `INSERT INTO events (occurred_at, object_api_name, type, record_id, actor_kind, data)
 		VALUES ($1, 'x', 'created', $2, 'system', '{}')`, d.Time(time.Now().AddDate(0, 0, -30)), db.NewID()); err != nil {
 		t.Fatal(err)

@@ -12,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/formula"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 var people = meta.ObjectSchema{
@@ -57,7 +58,7 @@ func messages(t *testing.T, err error) string {
 }
 
 func TestValidateCreateFillsDefaultsAndDropsComputed(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	got, err := validator(d).Validate(context.Background(),
 		meta.Data{"name": "Grace", "age": "40", "number": "7", "label": "x", "unknown": 1.0}, nil, "", ada)
 	if err != nil {
@@ -70,7 +71,7 @@ func TestValidateCreateFillsDefaultsAndDropsComputed(t *testing.T) {
 }
 
 func TestValidateReportsEveryBadFieldAtOnce(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	_, err := validator(d).Validate(context.Background(), meta.Data{"age": "old", "email": "nope"}, nil, "", ada)
 	if got := messages(t, err); got != "email: Email must be a valid email address | age: Age must be a number | name: Name is required" {
 		t.Errorf("errors = %s", got)
@@ -78,7 +79,7 @@ func TestValidateReportsEveryBadFieldAtOnce(t *testing.T) {
 }
 
 func TestValidateUpdateLeavesUntouchedFields(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	existing := meta.Data{"name": "Grace", "age": 40.0, "status": "done", "number": "P-1"}
 	got, err := validator(d).Validate(context.Background(), meta.Data{"age": 41.0}, existing, db.NewID(), ada)
 	if err != nil {
@@ -97,7 +98,7 @@ func TestValidateUpdateLeavesUntouchedFields(t *testing.T) {
 }
 
 func TestValidateChecksUniquenessAmongLiveRecords(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	taken := db.NewID()
 	exec(t, d, `INSERT INTO records (id, object_api_name, data) VALUES ($1, 'person', $2)`, taken, `{"email":"ada@example.org"}`)
 	exec(t, d, `INSERT INTO records (id, object_api_name, data, deleted_at) VALUES ($1, 'person', $2, $3)`,
@@ -116,7 +117,7 @@ func TestValidateChecksUniquenessAmongLiveRecords(t *testing.T) {
 }
 
 func TestValidateChecksReferencesPointAtLiveRecords(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	company, person, deleted := db.NewID(), db.NewID(), db.NewID()
 	exec(t, d, `INSERT INTO records (id, object_api_name, data) VALUES ($1, 'company', '{}')`, company)
 	exec(t, d, `INSERT INTO records (id, object_api_name, data) VALUES ($1, 'person', '{}')`, person)
@@ -134,7 +135,7 @@ func TestValidateChecksReferencesPointAtLiveRecords(t *testing.T) {
 }
 
 func TestValidateRunsActiveRulesAsTheUser(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	_, err := validator(d).Validate(context.Background(), meta.Data{"name": "Ada", "age": 12.0}, nil, "", ada)
 	if got := messages(t, err); got != "age: Must be an adult | -: Not you" {
 		t.Errorf("errors = %s", got)

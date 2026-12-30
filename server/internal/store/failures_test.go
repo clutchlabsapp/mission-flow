@@ -8,11 +8,12 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestWhatCannotBeWrittenAsJSONIsNotSaved(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	if err := WriteAudit(ctx, d, AuditEntry{Action: "x", Detail: map[string]any{"a": make(chan int)}}); err == nil {
 		t.Error("audited a detail that can't be written")
 	}
@@ -26,7 +27,7 @@ func TestWhatCannotBeWrittenAsJSONIsNotSaved(t *testing.T) {
 
 func TestStoredValuesThatCannotBeReadAreReported(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	exec(t, d, `INSERT INTO object_definitions (id, api_name, schema, is_active) VALUES ($1, 'gift', $2, $3)`, db.NewID(),
 		`{"apiName":"gift","label":"Gift","labelPlural":"Gifts","nameField":"name","fields":[
 			{"apiName":"name","label":"Name","type":"text"},
@@ -62,7 +63,7 @@ func TestStoredValuesThatCannotBeReadAreReported(t *testing.T) {
 // A lock that is refused stops the save. SQLite, which has no such lock,
 // refuses it here.
 func TestAPageIsNotSavedWithoutItsLock(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	if d.Flavor != db.SQLite {
 		t.Skip("needs SQLite")
 	}
@@ -74,7 +75,7 @@ func TestAPageIsNotSavedWithoutItsLock(t *testing.T) {
 }
 
 func TestAnOlderTwoStepSetupIsNotTurnedOn(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	id := db.NewID()
 	exec(t, d, `INSERT INTO users (id, email, password_hash, name, is_admin, is_active, mfa_pending) VALUES ($1, 'm@x.org', 'x', 'M', $2, $3, 'newer')`,
 		d.ID(id), false, true)

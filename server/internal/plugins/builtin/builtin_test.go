@@ -9,18 +9,14 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestBuiltinPluginsArriveOffAndStayUpToDate(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	i := plugins.Installer{DB: d, Objects: objects.Admin{DB: d, Cipher: &cipher.Cipher{}, Log: log}}
 	if err := Install(ctx, i, log); err != nil {

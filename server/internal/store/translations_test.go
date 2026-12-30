@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"sync"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestTranslations(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	save := func(code string, rows ...TranslationRow) {
 		t.Helper()
 		if err := SaveTranslations(ctx, d, code, rows); err != nil {
@@ -49,7 +51,7 @@ func TestTranslations(t *testing.T) {
 
 func TestPeopleSavingWordsAtOnceKeepThemAll(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	var all sync.WaitGroup
 	for i := range 20 {
 		all.Add(1)

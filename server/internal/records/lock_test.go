@@ -6,12 +6,13 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // A roll-up isn't counted without its parent's lock. SQLite, which has no
 // such lock, refuses it here.
 func TestARollupIsNotCountedWithoutItsLock(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	if d.Flavor != db.SQLite {
 		t.Skip("needs SQLite")
 	}

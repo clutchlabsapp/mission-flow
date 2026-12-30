@@ -5,11 +5,12 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestSchemasAndLayouts(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	person := `{"apiName":"person","label":"Person","labelPlural":"People","nameField":"name","fields":[{"apiName":"name","label":"Name","type":"text"}]}`
 	old := `{"apiName":"old","label":"Old","labelPlural":"Olds","nameField":"name","fields":[]}`
 	exec(t, d, `INSERT INTO object_definitions (id, api_name, schema, is_active) VALUES ($1, 'person', $2, $3), ($4, 'old', $5, $6)`,

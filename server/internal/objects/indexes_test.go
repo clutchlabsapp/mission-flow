@@ -10,9 +10,8 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -56,11 +55,8 @@ func values(m map[string]string) []string {
 }
 
 func TestSyncIndexesCreatesAndDrops(t *testing.T) {
-	d := dbtest.Empty(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
 	deal := meta.ObjectSchema{APIName: "deal", NameField: "name", Fields: []meta.FieldDef{
 		{APIName: "name", Type: meta.TypeText},
 		{APIName: "amount", Type: meta.TypeCurrency, Indexed: true},

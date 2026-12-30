@@ -4,11 +4,13 @@ import (
 	"context"
 	"reflect"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestGroupsHoldPeopleAndGroups(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedUser(t, d)
 	staff := Group{Name: "Staff", Users: []string{"53c3efec-7174-4420-a824-936401fd9826"}}
 	if err := SaveGroup(ctx, d, &staff); err != nil || staff.ID == "" || staff.Users[0] != userID {

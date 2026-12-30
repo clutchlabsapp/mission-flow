@@ -11,9 +11,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // An install or update the database interrupts is said, and done by the
@@ -21,10 +21,7 @@ import (
 func TestBuiltinPluginsAreFinishedByTheNextStart(t *testing.T) {
 	ctx := context.Background()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	on := func(d *db.DB) plugins.Installer {
 		return plugins.Installer{DB: d, Objects: objects.Admin{DB: d, Cipher: &cipher.Cipher{}, Log: log}}
 	}
@@ -73,10 +70,7 @@ func TestABrokenBuiltinPluginDoesNotStopTheRest(t *testing.T) {
 	if _, err := Release("../paypal"); err == nil {
 		t.Error("a folder outside was read")
 	}
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	i := plugins.Installer{DB: d, Objects: objects.Admin{DB: d, Cipher: &cipher.Cipher{}, Log: log}}
 	if err := Install(ctx, i, log); err == nil {
 		t.Error("the broken plugin was not reported")

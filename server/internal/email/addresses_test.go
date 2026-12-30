@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // One message goes to every To, Cc and Bcc, under its own From name, with
@@ -84,7 +85,7 @@ func TestMessagesCheckEveryAddress(t *testing.T) {
 // The outbox keeps copies, blind copies, the From name and the format.
 func TestTheOutboxKeepsEveryRecipient(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	m := Message{FromAddress: "support@example.org", FromName: "Support", ToAddress: JoinAddresses([]string{"a@example.org", "b@example.org"}),
 		Cc: []string{"c@example.org"}, Bcc: []string{"d@example.org", "e@example.org"}, Subject: "Hi", Body: "**Hi**", BodyFormat: Markdown}
 	if err := Queue(ctx, d.Write, d.Flavor, &m); err != nil {
@@ -102,7 +103,7 @@ func TestTheOutboxKeepsEveryRecipient(t *testing.T) {
 
 func TestAddressesAndSendingAsYourself(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	s := Store{DB: d, Cipher: testKey("k")}
 	account := smtpAccount()
 	account.SendAsUsers, account.SendAsProfiles = true, []string{profileID}

@@ -7,20 +7,9 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
-	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
-
-func testDB(t *testing.T) *db.DB {
-	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
 
 func testKey(letter string) *cipher.Cipher {
 	return &cipher.Cipher{Current: cipher.Derive(strings.Repeat(letter, 40))}
@@ -36,7 +25,7 @@ var paypal = plugins.Connection{ID: "paypal", Label: "PayPal", Hosts: []string{"
 
 func TestKeysAreSealedAndKeptWhenLeftBlank(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	s := Store{DB: d, Cipher: testKey("k")}
 
 	if _, err := Candidate(paypal, "pay", nil, map[string]string{"clientId": "abc", "secret": "", "mode": "sandbox"}); err == nil {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 var contacts = meta.ObjectSchema{
@@ -33,7 +34,7 @@ func TestMatchExpressionQuotesTheTerm(t *testing.T) {
 }
 
 func TestSearchIndexFindsSubstringsOnSQLite(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	if d.Flavor != db.SQLite {
 		t.Skip("Postgres searches the records themselves")
 	}

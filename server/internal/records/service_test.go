@@ -12,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 const (
@@ -30,7 +31,7 @@ type fixture struct {
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	f := &fixture{d: d, schemas: map[string]meta.ObjectSchema{}}
 	for _, raw := range []string{
 		`{"apiName":"note","label":"Note","labelPlural":"Notes","nameField":"title","sharingModel":"publicReadWrite","fields":[

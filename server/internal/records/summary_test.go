@@ -10,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func describeGroups(groups []Group) string {
@@ -37,7 +38,7 @@ func describeGroups(groups []Group) string {
 }
 
 func TestSummariesGroupAndTotalInSQL(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedDeals(t, d)
 	amount := "amount"
 	s := Summarizer{Schema: deals, Caller: &auth.Context{IsAdmin: true}, Query: Query{Schema: deals, Dialect: Dialect{Flavor: d.Flavor}}}

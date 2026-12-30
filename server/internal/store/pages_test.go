@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestHomeItemsAreChecked(t *testing.T) {
@@ -44,7 +46,7 @@ func TestHomePageRegionsFitTheLayout(t *testing.T) {
 }
 
 func TestPagesFollowProfiles(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	staff, volunteers := &Profile{Name: "Staff"}, &Profile{Name: "Volunteers"}
 	for _, p := range []*Profile{staff, volunteers} {
@@ -107,7 +109,7 @@ func TestPagesFollowProfiles(t *testing.T) {
 // A sidebar is shared like a home page, separately: a profile's sidebar and
 // home page are its own two choices.
 func TestSidebarsAreSharedByProfiles(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	staff, volunteers, readers := &Profile{Name: "Staff"}, &Profile{Name: "Volunteers"}, &Profile{Name: "Readers"}
 	for _, p := range []*Profile{staff, volunteers, readers} {
@@ -157,7 +159,7 @@ func TestSidebarsAreSharedByProfiles(t *testing.T) {
 // The database itself keeps one default of each kind, keeps a profile's
 // pages to their kinds and keeps a page's kind.
 func TestDatabaseKeepsPagesStraight(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	staff := &Profile{Name: "Staff"}
 	if err := SaveProfile(ctx, d, staff); err != nil {
@@ -200,7 +202,7 @@ func TestDatabaseKeepsPagesStraight(t *testing.T) {
 
 // New default pages saved at the same moment still leave one default.
 func TestDefaultsSavedTogether(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	errs := make(chan error, 8)
 	for i := 0; i < 8; i++ {

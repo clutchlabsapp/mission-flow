@@ -6,21 +6,11 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // testDB is a migrated database on SQLite, or on Postgres when
 // TEST_DATABASE_URL is set.
-func testDB(t *testing.T) *db.DB {
-	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 func exec(t *testing.T, d *db.DB, query string, args ...any) {
 	t.Helper()
 	if _, err := d.Write.Exec(query, args...); err != nil {
@@ -42,7 +32,7 @@ func seedUser(t *testing.T, d *db.DB) {
 
 func TestUsersAreFoundWithTheirProfile(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedUser(t, d)
 	user, err := UserByEmail(ctx, d, "Ada@Example.com")
 	if err != nil || user == nil {
@@ -62,7 +52,7 @@ func TestUsersAreFoundWithTheirProfile(t *testing.T) {
 
 func TestSessionsLiveUntilTheyExpire(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedUser(t, d)
 	soon := time.Now().Add(time.Hour)
 	if err := CreateSession(ctx, d, "live", userID, soon); err != nil {
@@ -87,7 +77,7 @@ func TestSessionsLiveUntilTheyExpire(t *testing.T) {
 
 func TestTokensAreStampedAtMostEveryFiveMinutes(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedUser(t, d)
 	exec(t, d, `INSERT INTO api_tokens (id, name, token_hash, prefix, user_id, is_active) VALUES
 		('0B3C1E2A-9F7A-4C55-8E1D-2A6B4C3D5E6F', 'Zapier', 'abc', 'mf_12345678', $1, $2)`, userID, true)

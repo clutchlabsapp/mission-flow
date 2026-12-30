@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 var testCipher = &cipher.Cipher{Current: cipher.Derive("a test key that is long enough to use")}
@@ -52,7 +53,7 @@ func insertRecord(t *testing.T, d *db.DB, object string, owner *string, data met
 }
 
 func TestResolverFollowsLookupsWithinTheCallersAccess(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	me := "00000000-0000-0000-0000-00000000000A"
 	parent := insertRecord(t, d, "account", &me, meta.Data{"name": "Parent Co"}, false)
 	mine := insertRecord(t, d, "account", &me, meta.Data{"name": "Mine", "secret": "s3", "hidden": "h", "parent": parent}, false)

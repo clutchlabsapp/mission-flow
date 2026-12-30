@@ -5,17 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestTheWrongKeyIsCaught(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	plain := []meta.ObjectSchema{{Label: "Person", Fields: []meta.FieldDef{{Label: "Name"}}}}
 	encrypted := []meta.ObjectSchema{{Label: "Person", Fields: []meta.FieldDef{{Label: "SSN", Encrypted: true}}}}
 

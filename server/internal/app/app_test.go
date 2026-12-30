@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"io"
 	"log/slog"
 	"net/http/httptest"
@@ -10,8 +9,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/config"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 // testCipher has a key, so tests can save encrypted fields.
@@ -19,10 +17,7 @@ var testCipher = &cipher.Cipher{Current: cipher.Derive("a test key that is long 
 
 func testApp(t *testing.T, cfg config.Config) *App {
 	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	return New(cfg, d, testCipher, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 

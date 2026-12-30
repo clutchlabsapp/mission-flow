@@ -5,10 +5,11 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestAutoNumbersCountUpPerField(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	schema := meta.ObjectSchema{APIName: "invoice", Fields: []meta.FieldDef{
 		{APIName: "number", Type: meta.TypeAutoNumber, DefaultValue: "INV-{0}"},

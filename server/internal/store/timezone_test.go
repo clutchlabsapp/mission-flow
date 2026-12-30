@@ -7,11 +7,12 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestTimeZoneIsSavedAndUsed(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	t.Cleanup(func() { meta.SetZone(time.UTC) })
 
 	if name, err := TimeZone(ctx, d); err != nil || name != "UTC" {

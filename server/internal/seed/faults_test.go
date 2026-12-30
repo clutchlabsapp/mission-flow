@@ -14,11 +14,11 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func seeder(d *db.DB) Seeder {
@@ -29,10 +29,7 @@ func seeder(d *db.DB) Seeder {
 // adds the rest.
 func TestInterruptedSeedingIsFinishedByTheNextRun(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	for name, load := range map[string]func(d *db.DB) error{
 		"seeding": func(d *db.DB) error {
 			_, err := seeder(d).Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true)
@@ -70,10 +67,7 @@ func TestInterruptedSeedingIsFinishedByTheNextRun(t *testing.T) {
 // password replaced without anyone being told the new one.
 func TestStartupUpdatesAreAllOrNothing(t *testing.T) {
 	ctx := context.Background()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
+	d := testdb.Migrated(t)
 	if _, err := seeder(d).Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
 		t.Fatal(err)
 	}

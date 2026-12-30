@@ -6,11 +6,12 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestSyncingHelpIsAllOrNothing(t *testing.T) {
 	ctx := context.Background()
-	d := migrated(t)
+	d := testdb.Migrated(t)
 	shipped, err := Read(docs())
 	if err != nil {
 		t.Fatal(err)

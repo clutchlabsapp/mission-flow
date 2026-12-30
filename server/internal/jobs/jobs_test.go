@@ -11,9 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestSchedulesFindTheirNextRun(t *testing.T) {
@@ -92,15 +90,6 @@ func TestRepeatsCountFromTheirStart(t *testing.T) {
 	}
 }
 
-func testDB(t *testing.T) *db.DB {
-	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
-
 type fakeClock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -117,7 +106,7 @@ func tick(s *Scheduler) {
 
 func TestJobsRunOnScheduleAndRememberWhatAdminsSet(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	clk := &fakeClock{now: time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)}
 	var sent, swept atomic.Int32
 	fail := atomic.Bool{}
@@ -216,7 +205,7 @@ func TestJobsRunOnScheduleAndRememberWhatAdminsSet(t *testing.T) {
 
 func TestACrashingJobIsRecordedAsFailed(t *testing.T) {
 	ctx := context.Background()
-	s := &Scheduler{DB: testDB(t), Sources: []Source{func(context.Context) ([]Job, error) {
+	s := &Scheduler{DB: testdb.Migrated(t), Sources: []Source{func(context.Context) ([]Job, error) {
 		return []Job{{ID: "bad", Name: "Bad", Default: Every(time.Minute), RunAtStart: true,
 			Run: func(context.Context) error { panic("oops") }}}, nil
 	}}}
@@ -229,7 +218,7 @@ func TestACrashingJobIsRecordedAsFailed(t *testing.T) {
 // A job still runs when its place can't be saved; the log says so.
 func TestAJobWhosePlaceCannotBeSavedIsLogged(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	var log bytes.Buffer
 	s := &Scheduler{DB: d, Log: slog.New(slog.NewTextHandler(&log, nil)), Sources: []Source{func(context.Context) ([]Job, error) {
 		return []Job{{ID: "a", Name: "A", Default: Every(time.Minute), RunAtStart: true, Run: func(context.Context) error { return d.Close() }}}, nil

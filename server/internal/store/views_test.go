@@ -6,10 +6,11 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestViewsAreSavedReadAndDeleted(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	profile := "ab2ee8e3-d9c2-4d00-97bf-82920e71292b"
 	maker := "53C3EFEC-7174-4420-A824-936401FD9826"
@@ -63,7 +64,7 @@ func TestViewsAreSavedReadAndDeleted(t *testing.T) {
 }
 
 func TestEveryObjectGetsOneDefaultView(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	schema := meta.ObjectSchema{APIName: "deal", LabelPlural: "Deals"}
 	for _, name := range []string{"a", "b", "c", "d", "e", "f"} {

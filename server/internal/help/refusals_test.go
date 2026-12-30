@@ -6,10 +6,11 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/files"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestPagesAndPicturesThatCannotBeSaved(t *testing.T) {
-	d := migrated(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	want := func(err error, text string) {
 		t.Helper()

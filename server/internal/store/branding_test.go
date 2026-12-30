@@ -3,11 +3,13 @@ package store
 import (
 	"context"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestBranding(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	b, err := CurrentBranding(ctx, d)
 	if err != nil || b.AppName != "MissionFlow" || b.Public().HasLogo {
 		t.Fatal(b, err)

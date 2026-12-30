@@ -11,6 +11,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 var deals = meta.ObjectSchema{
@@ -89,7 +90,7 @@ func mustText(t *testing.T, d *db.DB, key string) string {
 }
 
 func TestFiltersMatchOnBothEngines(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	alpha := seedDeals(t, d)
 	q := Query{Schema: deals, Dialect: Dialect{Flavor: d.Flavor}}
 	cases := []struct {
@@ -131,7 +132,7 @@ func TestFiltersMatchOnBothEngines(t *testing.T) {
 }
 
 func TestDateFiltersCountFromToday(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedDeals(t, d)
 	cases := []struct {
 		now    time.Time
@@ -182,7 +183,7 @@ func TestFiltersRefuseWhatCannotBeCompared(t *testing.T) {
 }
 
 func TestSearchMatchesOnBothEngines(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedDeals(t, d)
 	q := Query{Schema: deals, Dialect: Dialect{Flavor: d.Flavor}}
 	for term, want := range map[string]string{"alph": "Alpha,Echo alphabet", "AL": "Alpha,Echo alphabet", "zzz": ""} {
@@ -195,7 +196,7 @@ func TestSearchMatchesOnBothEngines(t *testing.T) {
 }
 
 func TestOrderBySortsByTypeWithBlanksLast(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	seedDeals(t, d)
 	q := Query{Schema: deals, Dialect: Dialect{Flavor: d.Flavor}}
 	order, err := q.OrderBy([]meta.ViewSort{

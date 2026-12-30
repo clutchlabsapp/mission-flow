@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 	"golang.org/x/oauth2"
 )
 
@@ -157,7 +158,7 @@ func TestSMTPSendsWithASignIn(t *testing.T) {
 	}))
 	defer tokens.Close()
 
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	store := Store{DB: d, Cipher: testKey("k")}
 	account := Account{Name: "Microsoft", FromAddress: "team@example.org", Provider: Office365,
 		Settings: Settings{ClientID: "client"}, Secret: "client-secret", RefreshToken: "refresh-1", ConnectedAs: "ada@example.org"}

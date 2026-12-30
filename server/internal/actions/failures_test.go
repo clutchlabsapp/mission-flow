@@ -6,11 +6,12 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestADamagedPaymentIsNotReadAsWhole(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	s := Store{DB: d}
 	a := payment()
 	if err := s.Create(ctx, a); err != nil {

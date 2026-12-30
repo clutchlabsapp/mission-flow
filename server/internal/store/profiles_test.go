@@ -5,11 +5,12 @@ import (
 	"testing"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestUsersAndProfiles(t *testing.T) {
 	ctx := context.Background()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	sales := Profile{Name: "Sales", Permissions: meta.PermissionSet{
 		Objects: map[string]meta.ObjectPermission{"deal": {Read: true}}, Fields: map[string]meta.FieldAccess{}}}
 	if err := SaveProfile(ctx, d, &sales); err != nil || sales.ID == "" {

@@ -7,18 +7,8 @@ import (
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
-	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
-
-func testDB(t *testing.T) *db.DB {
-	t.Helper()
-	d := dbtest.Empty(t)
-	if _, err := migrate.Run(context.Background(), d, migrate.All()); err != nil {
-		t.Fatal(err)
-	}
-	return d
-}
 
 type clock struct{ at time.Time }
 
@@ -33,7 +23,7 @@ func TestAnActionMovesOnlyForward(t *testing.T) {
 	ctx := context.Background()
 	c := &clock{at: time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)}
 	var heard []Status
-	s := Store{DB: testDB(t), Now: c.now, OnChange: func(_ context.Context, a Action) { heard = append(heard, a.Status) }}
+	s := Store{DB: testdb.Migrated(t), Now: c.now, OnChange: func(_ context.Context, a Action) { heard = append(heard, a.Status) }}
 
 	a := payment()
 	if err := s.Create(ctx, a); err != nil {
@@ -80,7 +70,7 @@ func TestAnActionMovesOnlyForward(t *testing.T) {
 
 func TestTwoChangesAtOnceCantBothWin(t *testing.T) {
 	ctx := context.Background()
-	s := Store{DB: testDB(t)}
+	s := Store{DB: testdb.Migrated(t)}
 	a := payment()
 	if err := s.Create(ctx, a); err != nil {
 		t.Fatal(err)
@@ -102,7 +92,7 @@ func TestDueAsksLessOftenAsActionsAge(t *testing.T) {
 	ctx := context.Background()
 	start := time.Date(2026, 12, 20, 10, 0, 0, 0, time.UTC)
 	c := &clock{at: start}
-	s := Store{DB: testDB(t), Now: c.now}
+	s := Store{DB: testdb.Migrated(t), Now: c.now}
 	young, old, done := payment(), payment(), payment()
 	for _, a := range []*Action{young, old, done} {
 		if err := s.Create(ctx, a); err != nil {

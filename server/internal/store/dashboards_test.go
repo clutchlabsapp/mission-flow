@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 func TestTilesFillTheirDefaults(t *testing.T) {
@@ -26,7 +28,7 @@ func TestTilesFillTheirDefaults(t *testing.T) {
 }
 
 func TestDashboardsAreSavedReadAndDeleted(t *testing.T) {
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	ctx := context.Background()
 	maker := "53C3EFEC-7174-4420-A824-936401FD9826"
 	b := &Dashboard{Name: "Sales", Tiles: []Tile{{ID: "T", ViewID: "V", Kind: TileBar, Measure: "count", Width: 2}},

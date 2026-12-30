@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"testing"
 	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
 type fakeSender struct {
@@ -23,7 +25,7 @@ var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 func worker(t *testing.T, sender Sender) (*Worker, Account, *time.Time) {
 	t.Helper()
-	d := testDB(t)
+	d := testdb.Migrated(t)
 	store := Store{DB: d, Cipher: testKey("k")}
 	account := smtpAccount()
 	if err := store.Save(context.Background(), &account); err != nil {
