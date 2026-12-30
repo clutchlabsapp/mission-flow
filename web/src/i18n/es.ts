@@ -1983,6 +1983,8 @@ export const words: Words = {
   'pluginCatalog.helpForBrowsingPlugins': 'Ayuda para explorar complementos',
   'pluginCatalog.needsMissionflow': 'Necesita MissionFlow {requires}',
   'pluginCatalog.noPluginsAreListed': 'Aún no hay complementos en la lista.',
+  'pluginCatalog.noPluginsMatch': 'Ningún complemento coincide.',
+  'pluginCatalog.searchPlugins': 'Buscar complementos',
   'pluginCatalog.theCatalogCouldntBe': 'No se pudo descargar el catálogo: {problem}. {copy}',
   'pluginCatalog.theCatalogIsTurned': 'El catálogo está desactivado en este servidor. Aún puedes instalar un complemento desde su dirección.',
   'pluginCatalog.thisIsTheCopy': 'Esta es la copia anterior.',

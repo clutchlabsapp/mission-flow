@@ -123,6 +123,22 @@ Then('a category shows only its own plugins, and all of them come back after', a
   await expect(entries).toHaveCount(all)
 })
 
+Then('searching for a plugin by name shows it, and clearing the search shows them all', async ({ page, rand }) => {
+  const entries = catalog(page).locator('.entry')
+  const all = await entries.count()
+  const name = rand.pick(await entries.locator('strong').allInnerTexts()).trim()
+  const search = catalog(page).getByLabel('Search plugins')
+  await search.fill(name.toUpperCase())
+  await expect(entries.filter({ hasText: name }).first()).toBeVisible()
+  const shown = await entries.count()
+  await expect(entries.filter({ hasText: new RegExp(escapeRegex(name), 'i') })).toHaveCount(shown)
+  await search.fill(`${name} no-plugin-says-this`)
+  await expect(entries).toHaveCount(0)
+  await expect(catalog(page).getByText('No plugins match.')).toBeVisible()
+  await search.fill('')
+  await expect(entries).toHaveCount(all)
+})
+
 When('I choose a plugin from the catalog and check what it adds', async ({ page, notes, rand }) => {
   const offered = catalog(page).locator('.entry', { has: page.getByRole('button', { name: /^Check what / }) })
   expect(await offered.count(), 'plugins this MissionFlow can install').toBeGreaterThan(0)
@@ -140,13 +156,13 @@ Then('the preview names that plugin, and warns to trust who made it', async ({ p
   await settled(page)
 })
 
-Then('the plugin is installed and on, and the catalog says so', async ({ page, notes }) => {
+// The catalog leaves out what is installed: the list above it shows it.
+Then('the plugin is installed and on, and the catalog no longer offers it', async ({ page, notes }) => {
   const { name, version } = chosen(notes)
   await landed(page, () => expect(page.locator('.alert-success')).toContainText(`Installed ${name}`, DOWNLOAD))
   await expect(installed(page, name).locator('td').nth(1)).toContainText(version)
   await expect(installed(page, name).locator('.badge')).toHaveText('On')
-  await expect(offer(page, name).locator('.badge')).toHaveText('Installed')
-  await expect(offer(page, name).getByRole('button')).toHaveCount(0)
+  await expect(offer(page, name)).toHaveCount(0)
   await settled(page)
 })
 

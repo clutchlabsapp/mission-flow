@@ -126,6 +126,11 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [Three shifts fill up, one volunteer signs up twice, and one doesn't come](#three-shifts-fill-up-one-volunteer-signs-up-twice-and-one-doesnt-come)
   - [An administrator tidies the warehouse's sidebar](#an-administrator-tidies-the-warehouses-sidebar)
     - [A link to a guide is added for the warehouse, then taken off](#a-link-to-a-guide-is-added-for-the-warehouse-then-taken-off)
+  - [Views as boards, calendars and grids](#views-as-boards-calendars-and-grids)
+    - [Moving a task's card to another column changes its status](#moving-a-tasks-card-to-another-column-changes-its-status)
+    - [Someone who can only read the records can't move their cards](#someone-who-can-only-read-the-records-cant-move-their-cards)
+    - [A calendar of shifts shows each on its day](#a-calendar-of-shifts-shows-each-on-its-day)
+    - [Saving every changed row of a grid keeps the good ones when one is refused](#saving-every-changed-row-of-a-grid-keeps-the-good-ones-when-one-is-refused)
 - [tests/youth-mentoring](#testsyouth-mentoring)
   - [Another tool gets an API token](#another-tool-gets-an-api-token)
     - [A token acts as the program manager, and stops when it is paused or revoked](#a-token-acts-as-the-program-manager-and-stops-when-it-is-paused-or-revoked)
@@ -168,8 +173,12 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [Words can't be changed while they are being saved](#words-cant-be-changed-while-they-are-being-saved)
   - [A password that is too long is refused, with the reason](#a-password-that-is-too-long-is-refused-with-the-reason)
     - [The administrator is told why, and exactly 72 characters works](#the-administrator-is-told-why-and-exactly-72-characters-works)
+  - [A plugin's public pages](#a-plugins-public-pages)
+    - [An administrator puts a plugin's page on the web, makes it the front page, and takes it down](#an-administrator-puts-a-plugins-page-on-the-web-makes-it-the-front-page-and-takes-it-down)
+    - [A plugin page's script can't read MissionFlow as the person who opens it](#a-plugin-pages-script-cant-read-missionflow-as-the-person-who-opens-it)
   - [An administrator turns on a plugin, and staff use its screen](#an-administrator-turns-on-a-plugin-and-staff-use-its-screen)
     - [Program staff use the plugin's screen, and it goes when the plugin does](#program-staff-use-the-plugins-screen-and-it-goes-when-the-plugin-does)
+    - [A plugin's screen shows its grants as a board, a calendar and a grid](#a-plugins-screen-shows-its-grants-as-a-board-a-calendar-and-a-grid)
   - [Setting up the mentoring program](#setting-up-the-mentoring-program)
     - [An administrator builds the mentoring program, and staff enter its first day](#an-administrator-builds-the-mentoring-program-and-staff-enter-its-first-day)
   - [A password someone else gives you is only for a while](#a-password-someone-else-gives-you-is-only-for-a-while)
@@ -3079,7 +3088,7 @@ T_12(["Then the record shows:<br>Drive: Holiday food drive {n}"]):::chk
 T_13(["And the Initiative #quot;Holiday food drive {n}#quot; shows:<br>Pounds collected: 865"]):::chk
 T_14{{"When I log in as the development staff"}}:::login
 T_15>"And I open the Person #quot;{giver}#quot;"]:::go
-T_16["And I email {giver} from the open record, with the subject #quot;Thank you for giving to the Holiday food drive {n}#quot;"]:::clicks
+T_16["And I email {giver} from the open record, with the subject #quot;Thank you for giving to the Holiday food drive {n}#quot;, copying {neighbor}"]:::clicks
 T_turn2(("↴")):::turn
 T_11 --> T_12
 T_12 --> T_13
@@ -3090,15 +3099,17 @@ T_16 --> T_turn2
 end
 subgraph T_r3[" "]
 direction LR
-T_17(["Then search finds 1 Interaction called #quot;Thank you for giving to the Holiday food drive {n}#quot;"]):::chk
-T_18{{"When I log in as the executive director"}}:::login
-T_19(["Then the Initiative #quot;Holiday food drive {n}#quot; shows:<br>Goal (lb): 2000<br>Pounds collected: 865"]):::chk
-T_20(["And the #quot;Food in by drive#quot; view has changed since I first opened it:<br>Group: Records: Total<br>Holiday food drive {n}: 4: 865"]):::chk
+T_17(["Then the email #quot;Thank you for giving to the Holiday food drive {n}#quot; on the open record was copied to {neighbor}"]):::chk
+T_18(["Then search finds 1 Interaction called #quot;Thank you for giving to the Holiday food drive {n}#quot;"]):::chk
+T_19{{"When I log in as the executive director"}}:::login
+T_20(["Then the Initiative #quot;Holiday food drive {n}#quot; shows:<br>Goal (lb): 2000<br>Pounds collected: 865"]):::chk
+T_21(["And the #quot;Food in by drive#quot; view has changed since I first opened it:<br>Group: Records: Total<br>Holiday food drive {n}: 4: 865"]):::chk
 T_e((Pass)):::ends
 T_17 --> T_18
 T_18 --> T_19
 T_19 --> T_20
-T_20 --> T_e
+T_20 --> T_21
+T_21 --> T_e
 end
 T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
 end
@@ -4613,6 +4624,215 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Views as boards, calendars and grids
+
+### Moving a task's card to another column changes its status
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["And there is an open task {chore}"]:::clicks
+T_2["When I make a kanban view of Task with columns from #quot;Status#quot;, shared with #quot;Pantry Staff#quot;"]:::clicks
+T_3["And I open that board"]:::clicks
+T_4(["Then the {chore} card is in the #quot;Open#quot; column"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I drag the {chore} card to #quot;Done#quot;"]:::clicks
+T_6(["Then the {chore} card is in the #quot;Done#quot; column"]):::chk
+T_7(["And {chore} is saved with the status #quot;Done#quot;"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Someone who can only read the records can't move their cards
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I make a kanban view of Site with columns from #quot;Site type#quot;, shared with #quot;Pantry Staff#quot;"]:::clicks
+T_2{{"And I am logged in as the intake coordinator"}}:::login
+T_3["And I open that board"]:::clicks
+T_4(["Then the board shows the sites, and none of them can be moved"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A calendar of shifts shows each on its day
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["And there is a shift {drill} at the main pantry 40 days from now"]:::clicks
+T_2["When I make a calendar view of Shift on #quot;Shift date#quot;"]:::clicks
+T_3["And I open that calendar"]:::clicks
+T_4(["Then this week does not show {drill}"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I show the month of {drill}"]:::clicks
+T_6(["Then {drill} is on its day"]):::chk
+T_7>"When I open the day of {drill}"]:::go
+T_8(["Then the day shows {drill} all day"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Saving every changed row of a grid keeps the good ones when one is refused
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["And there is an open task {first}"]:::clicks
+T_2["And there is an open task {second}"]:::clicks
+T_3["When I make an editable grid of this run's tasks"]:::clicks
+T_4["And I open that grid"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And in the grid I set {first}'s #quot;Status#quot; to #quot;Done#quot;"]:::clicks
+T_6["And in the grid I set {second}'s #quot;Subject#quot; to #quot;#quot;"]:::clicks
+T_7[["And I save all the changes"]]:::save
+T_8(["Then {second}'s row is highlighted as not saved"]):::chk
+T_9(["And {first}'s row is saved"]):::chk
+T_10(["And {first} is saved with the status #quot;Done#quot;"]):::chk
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 # tests/youth-mentoring
 
 ## Another tool gets an API token
@@ -4822,7 +5042,7 @@ T_0[("Given a new copy of MissionFlow that can reach the plugin catalog")]:::set
 T_1{{"And I am logged in as the admin"}}:::login
 T_2>"When I open the plugin catalog"]:::go
 T_3(["Then a category shows only its own plugins, and all of them come back after"]):::chk
-T_4[/"When I choose a plugin from the catalog and check…"/]:::form
+T_4(["And searching for a plugin by name shows it, and clearing the search shows them all"]):::chk
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
@@ -4833,12 +5053,12 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-T_5(["Then the preview names that plugin, and warns to trust who made it"]):::chk
-T_6["When I click #quot;Install#quot;"]:::clicks
-T_7(["Then the plugin is installed and on, and the catalog says so"]):::chk
-T_8>"When I open the address #quot;/admin/plugins#quot;"]:::go
-T_9(["Then the installed plugin is #quot;On#quot;"]):::chk
-T_10[["When I remove the installed plugin"]]:::save
+T_5[/"When I choose a plugin from the catalog and check…"/]:::form
+T_6(["Then the preview names that plugin, and warns to trust who made it"]):::chk
+T_7["When I click #quot;Install#quot;"]:::clicks
+T_8(["Then the plugin is installed and on, and the catalog no longer offers it"]):::chk
+T_9>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_10(["Then the installed plugin is #quot;On#quot;"]):::chk
 T_turn1(("↴")):::turn
 T_5 --> T_6
 T_6 --> T_7
@@ -4849,11 +5069,13 @@ T_10 --> T_turn1
 end
 subgraph T_r2[" "]
 direction LR
-T_11(["Then the installed plugin is #quot;Removed#quot;"]):::chk
-T_12(["And the catalog offers it again"]):::chk
+T_11[["When I remove the installed plugin"]]:::save
+T_12(["Then the installed plugin is #quot;Removed#quot;"]):::chk
+T_13(["And the catalog offers it again"]):::chk
 T_e((Pass)):::ends
 T_11 --> T_12
-T_12 --> T_e
+T_12 --> T_13
+T_13 --> T_e
 end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
@@ -6606,6 +6828,160 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## A plugin's public pages
+
+### An administrator puts a plugin's page on the web, makes it the front page, and takes it down
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow with the Grant Tracking plugin turned off")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_3["And I click #quot;Turn on#quot; for the plugin #quot;Grant Tracking#quot;"]:::clicks
+subgraph T_4["↻ for every one of these"]
+direction LR
+T_4_0[("And I create a new Funder for every one of these:<br>Name<br>Harbor Foundation {n}")]:::setup
+T_4_0 -->|"next"| T_4_0
+end
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4_0
+T_4_0 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I turn on the page #quot;Our funders#quot; of the plugin #quot;Grant Tracking#quot; at #quot;/thank-you#quot;"]:::clicks
+T_6["And I log out"]:::clicks
+T_7["And I visit the public page #quot;/thank-you#quot;"]:::clicks
+T_8(["Then the public page shows #quot;Thank you to our funders#quot; and #quot;Harbor Foundation {n}#quot;"]):::chk
+T_9["When I visit the address #quot;/#quot;"]:::clicks
+T_10(["Then I land on #quot;/login#quot;"]):::chk
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11{{"When I log in as the admin"}}:::login
+T_12["And I make the page #quot;Our funders#quot; of the plugin #quot;Grant Tracking#quot; the front page"]:::clicks
+T_13["And I log out"]:::clicks
+T_14["And I visit the public page #quot;/#quot;"]:::clicks
+T_15(["Then the public page shows #quot;Thank you to our funders#quot; and #quot;Harbor Foundation {n}#quot;"]):::chk
+T_16["When I follow the public page's link #quot;Sign in#quot;"]:::clicks
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17(["Then I land on #quot;/login#quot;"]):::chk
+T_18{{"When I log in as the admin"}}:::login
+T_19["And I turn off the page #quot;Our funders#quot; of the plugin #quot;Grant Tracking#quot;"]:::clicks
+T_20["And I log out"]:::clicks
+T_21["And I visit the address #quot;/thank-you#quot;"]:::clicks
+T_22(["Then I land on #quot;/login#quot;"]):::chk
+T_turn3(("↴")):::turn
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_22
+T_22 --> T_turn3
+end
+subgraph T_r4[" "]
+direction LR
+T_23["When I visit the address #quot;/#quot;"]:::clicks
+T_24(["Then I land on #quot;/login#quot;"]):::chk
+T_e((Pass)):::ends
+T_23 --> T_24
+T_24 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4
+end
+style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T_r4 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A plugin page's script can't read MissionFlow as the person who opens it
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow with the Grant Tracking plugin turned off")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_3["And I click #quot;Turn on#quot; for the plugin #quot;Grant Tracking#quot;"]:::clicks
+T_4["And I turn on the page #quot;Grant news#quot; of the plugin #quot;Grant Tracking#quot; at #quot;/grant-news#quot;"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I visit the public page #quot;/grant-news#quot;"]:::clicks
+T_6(["Then the public page shows #quot;The script ran.#quot; and #quot;The app's data stayed out of reach.#quot;"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## An administrator turns on a plugin, and staff use its screen
 
 ### Program staff use the plugin's screen, and it goes when the plugin does
@@ -6732,6 +7108,80 @@ style T_r2 fill:none,stroke:none
 style T_r3 fill:none,stroke:none
 style T_r4 fill:none,stroke:none
 style T_r5 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A plugin's screen shows its grants as a board, a calendar and a grid
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow with the Grant Tracking plugin turned off")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2>"When I open the address #quot;/admin/plugins#quot;"]:::go
+T_3["And I click #quot;Turn on#quot; for the plugin #quot;Grant Tracking#quot;"]:::clicks
+subgraph T_4["↻ for every one of these"]
+direction LR
+T_4_0[("And I create a new Grant for every one of these:<br>Name: Amount: Status: Report deadline<br>Pipeline grant A: 1000: Applied: today<br>Pipeline grant B: 2000: Applied: ")]:::setup
+T_4_0 -->|"next"| T_4_0
+end
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4_0
+T_4_0 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5>"And I open the address #quot;/p/grants/pipeline#quot;"]:::go
+T_6(["Then the card #quot;Pipeline grant A#quot; is in the #quot;Applied#quot; column"]):::chk
+T_7(["And the calendar shows #quot;Pipeline grant A#quot; today"]):::chk
+T_8["When I drag the card #quot;Pipeline grant A#quot; to #quot;Awarded#quot;"]:::clicks
+T_9(["Then the card #quot;Pipeline grant A#quot; is in the #quot;Awarded#quot; column"]):::chk
+T_10["When in the grid I set the #quot;Amount#quot; of #quot;Pipeline grant A#quot; to #quot;-5#quot;"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["And in the grid I set the #quot;Amount#quot; of #quot;Pipeline grant B#quot; to #quot;2500#quot;"]:::clicks
+T_12[["And I save all the changes on the screen"]]:::save
+T_13(["Then the grid row #quot;Pipeline grant A#quot; is highlighted with #quot;An amount can't be below zero#quot;"]):::chk
+T_14(["And the grid row #quot;Pipeline grant B#quot; is saved"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```

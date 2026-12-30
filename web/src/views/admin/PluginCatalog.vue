@@ -38,6 +38,7 @@ const catalog = ref<Catalog | null>(null)
 const error = ref('')
 const loading = ref(false)
 const category = ref('')
+const search = ref('')
 
 async function load(refresh = false) {
   error.value = ''
@@ -59,7 +60,14 @@ onMounted(() => load())
 const available = computed(() => (catalog.value?.plugins ?? []).filter((p) => !p.installed))
 const categories = computed(() =>
   [...new Set(available.value.map((p) => p.category).filter(Boolean))].sort())
-const shown = computed(() => available.value.filter((p) => !category.value || p.category === category.value))
+/** A plugin matches when every word typed is somewhere in what the list
+ *  shows of it, whatever the case. */
+const words = computed(() => search.value.toLowerCase().split(/\s+/).filter(Boolean))
+const matches = (p: CatalogEntry) => {
+  const text = [p.name, p.summary, p.author, p.category, p.version, p.repo].join(' ').toLowerCase()
+  return words.value.every((w) => text.includes(w))
+}
+const shown = computed(() => available.value.filter((p) => (!category.value || p.category === category.value) && matches(p)))
 const label = (repo: string) => repo.replace(/^https:\/\//, '')
 </script>
 
@@ -77,10 +85,13 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
       <div v-if="catalog.problem" class="alert alert-warning">
         {{ t('pluginCatalog.theCatalogCouldntBe', { problem: catalog.problem, copy: catalog.checkedAt ? t('pluginCatalog.thisIsTheCopy') : '' }) }}
       </div>
-      <select v-if="categories.length > 1" v-model="category" class="form-select category" :aria-label="t('pluginCatalog.category')">
-        <option value="">{{ t('pluginCatalog.allCategories') }}</option>
-        <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
-      </select>
+      <div v-if="available.length" class="filters">
+        <input v-model="search" type="search" class="form-control search" :placeholder="t('common.search')" :aria-label="t('pluginCatalog.searchPlugins')" maxlength="200" />
+        <select v-if="categories.length > 1" v-model="category" class="form-select category" :aria-label="t('pluginCatalog.category')">
+          <option value="">{{ t('pluginCatalog.allCategories') }}</option>
+          <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+        </select>
+      </div>
       <div v-for="p in shown" :key="p.id" class="entry">
         <div>
           <strong>{{ p.name }}</strong> <span class="muted small">{{ p.version }}</span>
@@ -97,7 +108,8 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
           {{ t('common.checkWhatItAdds') }}
         </button>
       </div>
-      <div v-if="!shown.length && !catalog.problem" class="muted">{{ t('pluginCatalog.noPluginsAreListed') }}</div>
+      <div v-if="!shown.length && available.length" class="muted">{{ t('pluginCatalog.noPluginsMatch') }}</div>
+      <div v-else-if="!shown.length && !catalog.problem" class="muted">{{ t('pluginCatalog.noPluginsAreListed') }}</div>
       <div class="muted small checked">
         <template v-if="catalog.checkedAt">{{ t('pluginCatalog.downloaded', { checkedAt: showMoment(catalog.checkedAt) }) }}</template>
         <button class="btn btn-link btn-sm" :disabled="loading" @click="load(true)">{{ t('pluginCatalog.downloadAgain') }}</button>
@@ -107,7 +119,9 @@ const label = (repo: string) => repo.replace(/^https:\/\//, '')
 </template>
 
 <style scoped>
-.category { width: auto; margin-bottom: 8px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.search { flex: 1; min-width: 200px; max-width: 360px; }
+.category { width: auto; }
 .entry { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0;
   border-bottom: 1px solid var(--bs-border-color); }
 .entry .btn, .entry .badge { flex-shrink: 0; }

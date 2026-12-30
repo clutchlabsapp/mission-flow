@@ -1438,6 +1438,8 @@ export const english: Words = {
   'pluginCatalog.helpForBrowsingPlugins': 'Help for browsing plugins',
   'pluginCatalog.needsMissionflow': 'Needs MissionFlow {requires}',
   'pluginCatalog.noPluginsAreListed': 'No plugins are listed yet.',
+  'pluginCatalog.noPluginsMatch': 'No plugins match.',
+  'pluginCatalog.searchPlugins': 'Search plugins',
   'pluginCatalog.theCatalogCouldntBe': 'The catalog couldn\'t be downloaded: {problem}. {copy}',
   'pluginCatalog.theCatalogIsTurned': 'The catalog is turned off on this server. You can still install a plugin from its address.',
   'pluginCatalog.thisIsTheCopy': 'This is the copy from before.',
