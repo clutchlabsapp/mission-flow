@@ -212,19 +212,22 @@ export async function sendForm(page: Page, slug: string, answers: Record<string,
 export async function emailFromRecord(page: Page, subject: string, message: string, more: { to?: string; cc?: { search: string; email: string }[] } = {}) {
   const emails = page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
   await emails.getByRole('button', { name: 'Write an email' }).click()
-  const to = emails.getByRole('combobox', { name: 'To', exact: true })
+  // A box of chips is found by its input; `has` looks inside each box.
+  const toBox = emails.locator('.recipients', { has: page.getByRole('combobox', { name: 'To', exact: true }) })
+  const to = toBox.getByRole('combobox')
   if (more.to) {
     await to.fill(more.to)
     await to.press('Enter')
   }
-  await expect(emails.locator('.recipients', { has: to }).locator('.recipient').first()).toBeVisible()
+  await expect(toBox.locator('.recipient').first()).toBeVisible()
   if (more.cc?.length) {
     await emails.getByRole('button', { name: 'Add Cc or Bcc' }).click()
-    const cc = emails.getByRole('combobox', { name: 'Cc', exact: true })
+    const ccBox = emails.locator('.recipients', { has: page.getByRole('combobox', { name: 'Cc', exact: true }) })
+    const cc = ccBox.getByRole('combobox')
     for (const person of more.cc) {
       await cc.fill(person.search)
       await emails.getByRole('option', { name: new RegExp(escapeRegex(person.email), 'i') }).click()
-      await expect(emails.locator('.recipients', { has: cc }).locator(`.recipient[title="${person.email}" i]`)).toBeVisible()
+      await expect(ccBox.locator(`.recipient[title="${person.email}" i]`)).toBeVisible()
     }
   }
   await emails.getByLabel('Subject').fill(subject)

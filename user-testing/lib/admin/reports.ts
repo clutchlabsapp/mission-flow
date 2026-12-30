@@ -50,7 +50,14 @@ export async function createView(page: Page, view: ViewSpec): Promise<string> {
     const row = filters.locator('.toolbar').nth(i)
     await choose(row.locator('select').nth(0), filter.field)
     await choose(row.locator('select').nth(1), filter.op)
-    if (filter.value !== undefined) await row.locator('input').fill(filter.value)
+    if (filter.value !== undefined) {
+      // Picked from the list for a field with choices, such as a picklist,
+      // and typed for any other.
+      const value = row.locator('input').or(row.locator('select').nth(2))
+      await value.waitFor()
+      if (await value.evaluate((el) => el.tagName === 'SELECT')) await value.selectOption(filter.value)
+      else await value.fill(filter.value)
+    }
   }
 
   const summarize = card(page, 'Summarize')
