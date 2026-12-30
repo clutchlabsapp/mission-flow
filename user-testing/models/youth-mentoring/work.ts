@@ -5,7 +5,7 @@
 import type { Browser, Page } from '@playwright/test'
 import { type Someone, contact, someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
-import { escapeRegex, isoDate } from '../../lib/ui/basics.ts'
+import { daysFrom, escapeRegex, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
 import { editRecord, newRecord, sendForm } from '../../lib/ui/records.ts'
 import { search } from '../../lib/ui/search.ts'
@@ -20,7 +20,6 @@ export const SPECIALISTS = [
   { name: 'Ana Souza', email: 'ana@mentor.example.org' },
 ] as const
 
-const day = (offset: number, from = new Date()) => new Date(from.getTime() + offset * 86_400_000)
 
 /** Someone with an email address, as every applicant and most guardians have. */
 function reachable(rand: Rand, last?: string): Someone {
@@ -116,7 +115,7 @@ export async function interviewAndRequestChecks(page: Page, appId: string, m: So
 }
 
 /** Records a check's result; a clear check lasts two years. */
-export async function recordCheck(page: Page, checkId: string, result: CheckResult, on: Date, expires = day(730, on)) {
+export async function recordCheck(page: Page, checkId: string, result: CheckResult, on: Date, expires = daysFrom(730, on)) {
   await editRecord(page, 'backgroundCheck', checkId, result === 'Clear'
     ? { Result: 'Clear', 'Cleared on': isoDate(on), Expires: isoDate(expires) }
     : { Result: 'Failed' })
@@ -135,11 +134,11 @@ export async function approve(page: Page, appId: string, trained: Date, clearedU
 
 /** A mentor applies, is interviewed, checked, trained and approved, all on
  *  `start` and the days after. Returns the application's id. */
-export async function clearMentor(page: Page, m: Mentor, start: Date, clearedUntil = day(700, start)): Promise<string> {
+export async function clearMentor(page: Page, m: Mentor, start: Date, clearedUntil = daysFrom(700, start)): Promise<string> {
   const appId = await takeApplication(page, m, start, false)
-  const checks = await interviewAndRequestChecks(page, appId, m, day(3, start))
-  for (const id of checks) await recordCheck(page, id, 'Clear', day(10, start), clearedUntil)
-  await approve(page, appId, day(14, start), clearedUntil)
+  const checks = await interviewAndRequestChecks(page, appId, m, daysFrom(3, start))
+  for (const id of checks) await recordCheck(page, id, 'Clear', daysFrom(10, start), clearedUntil)
+  await approve(page, appId, daysFrom(14, start), clearedUntil)
   return appId
 }
 
@@ -244,6 +243,6 @@ export async function closeMatch(page: Page, matchId: string, youthId: string, r
 export async function holdForConcern(page: Page, matchId: string, match: string, concern: string, on: Date) {
   await editRecord(page, 'match', matchId, { Status: 'On hold' })
   await newRecord(page, 'task', {
-    Subject: `Safety follow-up: ${match}`, Status: 'Open', Priority: 'High', 'Due Date': isoDate(day(2, on)), Notes: concern,
+    Subject: `Safety follow-up: ${match}`, Status: 'Open', Priority: 'High', 'Due Date': isoDate(daysFrom(2, on)), Notes: concern,
   })
 }

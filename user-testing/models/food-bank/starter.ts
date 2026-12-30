@@ -2,10 +2,10 @@
 // setup: its partner agencies, its sites and the next two weeks of shifts.
 // It is the same every run, so every process test starts from it.
 import type { Page } from '@playwright/test'
-import { isoDate } from '../../lib/ui/basics.ts'
+import { daysFrom, isoDate } from '../../lib/ui/basics.ts'
 import { newRecord } from '../../lib/ui/records.ts'
 
-const day = (offset: number) => isoDate(new Date(Date.now() + offset * 86_400_000))
+const day = (offset: number) => isoDate(daysFrom(offset))
 
 /** Partner agencies: they refer households and run some of the sites. */
 export const AGENCIES = [

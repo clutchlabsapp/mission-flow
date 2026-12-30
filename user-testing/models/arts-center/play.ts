@@ -14,6 +14,7 @@ import { someone } from '../../lib/people.ts'
 import { cell, figure, groupCount, groupSum, openView, viewTotal } from '../../lib/ui/views.ts'
 import { PASSWORD } from './spec.ts'
 import { COURSES, PLANS } from './starter.ts'
+import { daysFrom } from '../../lib/ui/basics.ts'
 import {
   type GrantPlan, type Joiner, type Registration, addDoorSales, addGift, countGrant, countJoiner, countRegistration,
   enroll, joinOnline, logCall, memberName, monthsAfter, registerOnline, sellTickets, signUpMember, trackGrant,
@@ -51,7 +52,7 @@ export async function play({ browser, url, rand, ledger }: Play) {
       const monthsAgo = kind === 'recent' ? rand.int(1, 9) : rand.int(16, 24)
       const j = joiner(monthsAfter(new Date(), -monthsAgo), kind === 'lapsed' ? 'Lapsed' : 'Active')
       // Ending soon: joined a plan's length ago, give or take, so it ends in 5 to 25 days.
-      if (kind === 'endingSoon') j.start = new Date(monthsAfter(new Date(), -j.plan.months).getTime() + rand.int(5, 25) * 86_400_000)
+      if (kind === 'endingSoon') j.start = daysFrom(rand.int(5, 25), monthsAfter(new Date(), -j.plan.months))
       countJoiner(ledger, j)
       deskLanes[i % 2].add(`back-entering ${memberName(j)}`, (p) => signUpMember(p, j, false))
     }

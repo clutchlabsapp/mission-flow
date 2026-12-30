@@ -2,10 +2,10 @@
 // setup: membership plans, this term, its teaching artists and courses.
 // It is the same every run, so every process test starts from it.
 import type { Page } from '@playwright/test'
-import { isoDate } from '../../lib/ui/basics.ts'
+import { daysFrom, isoDate } from '../../lib/ui/basics.ts'
 import { newRecord } from '../../lib/ui/records.ts'
 
-const day = (offset: number) => isoDate(new Date(Date.now() + offset * 86_400_000))
+const day = (offset: number) => isoDate(daysFrom(offset))
 
 export const PLANS = [
   { name: 'Individual', price: 60, months: 12, discount: 10 },

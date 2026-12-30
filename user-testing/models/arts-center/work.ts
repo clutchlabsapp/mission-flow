@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import type { Ledger } from '../../lib/generate.ts'
 import type { Someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
-import { isoDate } from '../../lib/ui/basics.ts'
+import { daysFrom, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
 import { editRecord, newRecord, sendForm } from '../../lib/ui/records.ts'
 import { PLANS } from './starter.ts'
@@ -197,13 +197,13 @@ export async function trackGrant(page: Page, g: GrantPlan, rand: Rand) {
   await newRecord(page, 'group', { Name: g.funder, Type: 'Foundation' })
   const id = await newRecord(page, 'grant', {
     'Grant name': g.name, Funder: { find: g.funder }, Stage: 'Prospect', 'Amount asked': g.asked,
-    'Application deadline': isoDate(new Date(Date.now() + rand.int(5, 60) * 86_400_000)),
+    'Application deadline': isoDate(daysFrom(rand.int(5, 60))),
   })
   for (const stage of g.stages) {
     await editRecord(page, 'grant', id, {
       Stage: stage,
       ...(stage === 'Awarded'
-        ? { 'Amount awarded': g.awarded, 'Report due': isoDate(new Date(Date.now() + g.reportIn * 86_400_000)) }
+        ? { 'Amount awarded': g.awarded, 'Report due': isoDate(daysFrom(g.reportIn)) }
         : {}),
     })
   }

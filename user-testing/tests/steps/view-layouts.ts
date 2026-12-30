@@ -5,7 +5,7 @@ import { Given, Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import { createView } from '../../lib/admin/reports.ts'
 import { create, openRecord } from '../../lib/records.ts'
-import { isoDate, open } from '../../lib/ui/basics.ts'
+import { daysFrom, isoDate, open } from '../../lib/ui/basics.ts'
 import { checkA11y } from '../../lib/ui/accessibility.ts'
 import { shown } from '../../lib/ui/records.ts'
 
@@ -82,7 +82,7 @@ Then('the board shows the sites, and none of them can be moved', async ({ page }
 
 Given('there is a shift {someone} at the main pantry {int} days from now', async ({ page, notes, model }, name: string, days: number) => {
   notes.keep(name, `Holiday sorting ${notes.rand.int(1000, 9999)}`)
-  const day = isoDate(new Date(Date.now() + days * 86_400_000))
+  const day = isoDate(daysFrom(days))
   notes.keep(`${name}Day`, day)
   await create({ page, notes, model }, 'Shift', {
     Shift: notes.text(`{${name}}`), Site: { find: 'Main pantry' }, 'Shift date': day, Role: 'Sorting', 'Slots needed': '3',

@@ -153,6 +153,11 @@ export function apiNameFrom(label: string): string {
   return words.map((w, i) => (i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase())).join('')
 }
 
+/** The moment offset days after from (before it when negative). */
+export function daysFrom(offset: number, from = new Date()): Date {
+  return new Date(from.getTime() + offset * 86_400_000)
+}
+
 /** Today, or a day from it, as the yyyy-mm-dd a date box takes. */
 export function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10)

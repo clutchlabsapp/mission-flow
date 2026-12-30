@@ -5,8 +5,8 @@
 import type { Page } from '@playwright/test'
 import { newRecord } from '../../lib/ui/records.ts'
 import { type Mentor, SPECIALISTS, type Youth, clearMentor, enrollYouth, handOver, makeMatch, matchName } from './work.ts'
+import { daysFrom } from '../../lib/ui/basics.ts'
 
-const day = (offset: number) => new Date(Date.now() + offset * 86_400_000)
 const person = (first: string, last: string, email: string, phone = '555-0100') => ({ first, last, full: `${first} ${last}`, email, phone })
 
 export const SCHOOLS = ['Lincoln Middle School', 'Roosevelt High School', 'Garfield Elementary', 'Eastside Academy'] as const
@@ -45,7 +45,7 @@ export async function addSchools(page: Page) {
  *  Flow, from the paper files. Returns their applications' ids. */
 export async function addMentors(page: Page): Promise<string[]> {
   const ids: string[] = []
-  for (const m of MENTORS) ids.push(await clearMentor(page, m, day(-720 + m.clearedUntil), day(m.clearedUntil)))
+  for (const m of MENTORS) ids.push(await clearMentor(page, m, daysFrom(-720 + m.clearedUntil), daysFrom(m.clearedUntil)))
   return ids
 }
 
@@ -53,15 +53,15 @@ export async function addMentors(page: Page): Promise<string[]> {
  *  matches. Returns the matches' ids. */
 export async function addYouthAndMatches(page: Page): Promise<string[]> {
   const youthIds: string[] = []
-  for (const y of YOUTH) youthIds.push(await enrollYouth(page, y, day(-y.enrolledDaysAgo), false))
+  for (const y of YOUTH) youthIds.push(await enrollYouth(page, y, daysFrom(-y.enrolledDaysAgo), false))
   const ids: string[] = []
-  for (const m of MATCHES) ids.push(await makeMatch(page, YOUTH[m.youth], youthIds[m.youth], MENTORS[m.mentor], day(-m.startedDaysAgo)))
+  for (const m of MATCHES) ids.push(await makeMatch(page, YOUTH[m.youth], youthIds[m.youth], MENTORS[m.mentor], daysFrom(-m.startedDaysAgo)))
   return ids
 }
 
 /** The admin hands each running match to its specialist. */
 export async function handOverMatches(page: Page, ids: string[]) {
   for (const [i, m] of MATCHES.entries()) {
-    await handOver(page, ids[i], matchName(MENTORS[m.mentor], YOUTH[m.youth]), m.specialist, day(7))
+    await handOver(page, ids[i], matchName(MENTORS[m.mentor], YOUTH[m.youth]), m.specialist, daysFrom(7))
   }
 }

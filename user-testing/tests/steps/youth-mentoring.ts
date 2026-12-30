@@ -7,8 +7,8 @@ import { openRecord } from '../../lib/records.ts'
 import { logInAs } from '../../lib/session.ts'
 import { SCHOOLS, addMentors, addSchools, addYouthAndMatches, handOverMatches } from '../../models/youth-mentoring/starter.ts'
 import { type CheckIn, type Youth, applicationName, checkIn, clearMentor, enrollYouth, handOver, makeMatch, matchName } from '../../models/youth-mentoring/work.ts'
+import { daysFrom } from '../../lib/ui/basics.ts'
 
-const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000)
 
 // ---------- the first day ----------
 
@@ -32,27 +32,27 @@ const asYouth = (notes: Notes, name: string, interests: string[]): Youth => ({
 
 Given('a new youth who likes {string}, {someone}, waiting for {int} days', async ({ page, notes }, interests: string, name: string, days: number) => {
   const youth = asYouth(notes, name, interests.split(', '))
-  notes.remember('Youth Profile', youth.full, await enrollYouth(page, youth, daysFromNow(-days), false))
+  notes.remember('Youth Profile', youth.full, await enrollYouth(page, youth, daysFrom(-days), false))
 })
 
 /** Applied, checked, trained and approved, by the recruitment coordinator. */
 Given('a new mentor, {someone}, cleared for {int} more days', async ({ page, notes, model }, name: string, days: number) => {
   await logInAs({ page, notes, model }, 'the recruitment coordinator')
   const mentor = { ...notes.person(name), interests: ['Music'], availability: 'Weekday evenings', references: [] }
-  notes.remember('Mentor Application', applicationName(mentor), await clearMentor(page, mentor, daysFromNow(days - 720), daysFromNow(days)))
+  notes.remember('Mentor Application', applicationName(mentor), await clearMentor(page, mentor, daysFrom(days - 720), daysFrom(days)))
 })
 
 /** Enrolled and matched by the program manager, and handed to the
  *  specialist by the admin. The scenario calls the match {match}. */
 Given(/^a new match of \{(\w+)\} with "([^"]+)", run by (\w+ \w+) for (\d+) days$/, async ({ page, notes, model }, name: string, said: string, specialist: string, days: string) => {
-  const started = daysFromNow(-Number(days))
+  const started = daysFrom(-Number(days))
   const mentor = { ...notes.person(name), full: notes.text(said) }
   await logInAs({ page, notes, model }, 'the program manager')
   const youth = asYouth(notes, name, ['Reading'])
   const match = matchName(mentor, youth)
   const id = await makeMatch(page, youth, await enrollYouth(page, youth, started, false), mentor, started)
   await logInAs({ page, notes, model }, 'the admin')
-  await handOver(page, id, match, specialist, daysFromNow(7))
+  await handOver(page, id, match, specialist, daysFrom(7))
   notes.keep('match', match)
   notes.remember('Match', match, id)
 })

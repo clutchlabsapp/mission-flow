@@ -20,6 +20,7 @@ import { openFromSearch } from '../../lib/ui/search.ts'
 import { groupCount, openView, viewTotal } from '../../lib/ui/views.ts'
 import { PASSWORD } from './spec.ts'
 import { MATCHES, MENTORS, SCHOOLS, YOUTH } from './starter.ts'
+import { daysFrom } from '../../lib/ui/basics.ts'
 import {
   CHECKS, CLOSE_REASONS, type CheckIn, MANAGER, type Mentor, RECRUITER, SPECIALISTS, type Scores, type Timepoint, type Youth,
   aMentor, aYouth, applyOnline, approve, checkIn, closeMatch, decline, enrollYouth, handOver, holdForConcern,
@@ -81,11 +82,11 @@ export async function play({ browser, url, rand, ledger }: Play) {
   // Where the starter data left things: Rosa and Wei cleared and free, Kai
   // expired, four youth waiting, two matches running.
   const applicants: Applicant[] = []
-  const free: Free[] = [0, 3].map((i) => ({ m: MENTORS[i], clearedUntil: new Date(Date.now() + MENTORS[i].clearedUntil * DAY) }))
-  const waiting: Waiting[] = YOUTH.slice(0, 4).map((y) => ({ y, since: new Date(Date.now() - y.enrolledDaysAgo * DAY) }))
+  const free: Free[] = [0, 3].map((i) => ({ m: MENTORS[i], clearedUntil: daysFrom(MENTORS[i].clearedUntil) }))
+  const waiting: Waiting[] = YOUTH.slice(0, 4).map((y) => ({ y, since: daysFrom(-y.enrolledDaysAgo) }))
   const running: Running[] = MATCHES.map((m, i) => ({
     name: matchName(MENTORS[m.mentor], YOUTH[m.youth]), specialist: SPECIALISTS.findIndex((s) => s.name === m.specialist),
-    started: new Date(Date.now() - m.startedDaysAgo * DAY), slot: i, surveyed: new Set<Timepoint>(['Start']), status: 'Active' as const,
+    started: daysFrom(-m.startedDaysAgo), slot: i, surveyed: new Set<Timepoint>(['Start']), status: 'Active' as const,
   }))
   // Grace and Hannah's family stops answering for the last five weeks of
   // any run, so "no check-in this month" has a match to show. They are
@@ -125,7 +126,7 @@ export async function play({ browser, url, rand, ledger }: Play) {
           })
         } else {
           a.stage = 'Approved'
-          const until = new Date(on.getTime() + 730 * DAY)
+          const until = daysFrom(730, on)
           free.push({ m: a.m, clearedUntil: until })
           tess.add(`approving ${a.m.full}`, async (p) => {
             for (const id of a.checks!) await recordCheck(p, id, 'Clear', on, until)
@@ -229,7 +230,7 @@ export async function play({ browser, url, rand, ledger }: Play) {
       // program manager follows up concerns and closes matches that end.
       for (const r of made) {
         admin.add(`handing ${r.name} to ${SPECIALISTS[r.specialist].name}`, (p) =>
-          handOver(p, r.id!, r.name, SPECIALISTS[r.specialist].name, new Date(r.started.getTime() + 7 * DAY)))
+          handOver(p, r.id!, r.name, SPECIALISTS[r.specialist].name, daysFrom(7, r.started)))
       }
       for (const { r, c } of flagged) {
         r.status = 'On hold'

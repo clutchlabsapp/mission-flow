@@ -5,6 +5,7 @@ import type { Browser, Page } from '@playwright/test'
 import type { Rand } from './random.ts'
 import { signIn } from './ui/basics.ts'
 import { visitor } from './ui/visitor.ts'
+import { daysFrom } from '../lib/ui/basics.ts'
 
 /** small: a month of work in 4 browsers, for every test run.
  *  full: a year in 8 browsers, run overnight and saved for demos. */
@@ -92,7 +93,7 @@ export class Ledger {
 
 /** The calendar day `weeksAgo` weeks before today, plus `day` days. */
 export function dayOf(weeksAgo: number, day = 0): Date {
-  return new Date(Date.now() - (weeksAgo * 7 - day) * 86_400_000)
+  return daysFrom(day - weeksAgo * 7)
 }
 
 /** What a model's generator needs: browsers, the app's address, the run's
