@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -60,7 +61,7 @@ func TestHistoryReadsAsTheCallerWouldSeeTheRecord(t *testing.T) {
 	if _, shown := last.Entries[1].NewValue.(map[string]any)["Tier"]; shown {
 		t.Error("a hidden field showed in a snapshot")
 	}
-	if _, err := f.as(meID, nil).History(ctx, f.schemas["account"], created.ID, 1, 0); status(err) != http.StatusForbidden {
+	if _, err := f.as(meID, nil).History(ctx, f.schemas["account"], created.ID, 1, 0); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("a record the caller cannot see: %v", err)
 	}
 }

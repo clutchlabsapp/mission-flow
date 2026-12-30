@@ -3,7 +3,6 @@
 package objects
 
 import (
-	"errors"
 	"slices"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -87,7 +86,7 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 		}
 		rules[rule.APIName] = true
 		if _, err := formula.Check(rule.Condition, schema, graph, "", sampleUser); err != nil {
-			return api.BadRequest("Validation rule '%s': %s", rule.Label, reason(err))
+			return api.BadRequest("Validation rule '%s': %s", rule.Label, api.ReasonOf(err))
 		}
 		if rule.ErrorField != nil {
 			if _, ok := schema.Field(*rule.ErrorField); !ok {
@@ -172,7 +171,7 @@ func checkField(field meta.FieldDef, schema meta.ObjectSchema, graph map[string]
 			return api.BadRequest("Formula field '%s' needs an expression", field.Label)
 		}
 		if _, err := formula.Check(*field.Formula, schema, graph, field.APIName, sampleUser); err != nil {
-			return api.BadRequest("Formula field '%s': %s", field.Label, reason(err))
+			return api.BadRequest("Formula field '%s': %s", field.Label, api.ReasonOf(err))
 		}
 		if field.Required || field.Unique {
 			return api.BadRequest("Formula field '%s' cannot be required or unique", field.Label)
@@ -278,14 +277,6 @@ func checkAPIName(name, what string) error {
 	return nil
 }
 
-func reason(err error) string {
-	var abort api.Abort
-	if errors.As(err, &abort) {
-		return abort.Reason
-	}
-	return err.Error()
-}
-
 func samePointer(a, b *string) bool {
 	return (a == nil) == (b == nil) && (a == nil || *a == *b)
 }
@@ -303,7 +294,7 @@ func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map
 	}
 	for _, column := range layout.ListViewColumns {
 		if err := checkColumn(column, schema, schemas); err != nil {
-			return api.BadRequest("List column '%s': %s", column, reason(err))
+			return api.BadRequest("List column '%s': %s", column, api.ReasonOf(err))
 		}
 	}
 	shown := map[[2]string]string{}
@@ -325,7 +316,7 @@ func ValidateLayout(layout meta.LayoutDef, schema meta.ObjectSchema, schemas map
 		}
 		for _, column := range list.Columns {
 			if err := checkColumn(column, child, schemas); err != nil {
-				return api.BadRequest("Related list '%s', column '%s': %s", list.Label, column, reason(err))
+				return api.BadRequest("Related list '%s', column '%s': %s", list.Label, column, api.ReasonOf(err))
 			}
 		}
 		if list.RowLimit < 1 || list.RowLimit > 200 {

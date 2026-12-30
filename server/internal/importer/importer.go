@@ -2,7 +2,6 @@ package importer
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -226,12 +225,7 @@ func (im Importer) failed(err error, line int, result *Result) {
 		return
 	}
 	result.Failed++
-	message := err.Error()
-	var abort api.Abort
-	if errors.As(err, &abort) {
-		message = abort.Reason
-	}
-	result.Problems = append(result.Problems, Problem{Line: line, Outcome: "failed", Message: message})
+	result.Problems = append(result.Problems, Problem{Line: line, Outcome: "failed", Message: api.ReasonOf(err)})
 }
 
 func (im Importer) check(mapping Mapping) error {

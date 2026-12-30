@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -32,7 +33,7 @@ func TestMoreRollupsAreRefused(t *testing.T) {
 		s := account()
 		s.LabelPlural = "Accounts"
 		err := checkRollup(field, s, graphOf(s, []meta.ObjectSchema{child}))
-		if err == nil || !strings.Contains(reason(err), want) {
+		if err == nil || !strings.Contains(api.ReasonOf(err), want) {
 			t.Errorf("err = %v, want %q", err, want)
 		}
 	}
@@ -48,13 +49,13 @@ func TestRulesNamesAndListsAreChecked(t *testing.T) {
 		"use its owner": sharedAccount(meta.ViewFilter{Field: "createdBy", Op: meta.OpNotNull}),
 		"be a roll-up":  named,
 	} {
-		if err := Validate(schema, nil, []meta.ObjectSchema{gift()}); err == nil || !strings.Contains(reason(err), want) {
+		if err := Validate(schema, nil, []meta.ObjectSchema{gift()}); err == nil || !strings.Contains(api.ReasonOf(err), want) {
 			t.Errorf("err = %v, want %q", err, want)
 		}
 	}
 	list := meta.RelatedList{ChildObject: "gift", ViaField: "account", Label: "Gifts", RowLimit: 5}
 	err := ValidateLayout(meta.LayoutDef{RelatedLists: []meta.RelatedList{list, list}}, account(), map[string]meta.ObjectSchema{"gift": gift()})
-	if err == nil || !strings.Contains(reason(err), "on the page twice") {
+	if err == nil || !strings.Contains(api.ReasonOf(err), "on the page twice") {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -72,13 +73,13 @@ func TestObjectsInUseAreKept(t *testing.T) {
 			{"apiName":"total","label":"Total","type":"rollup","rollup":{"object":"gift","via":"account","function":"count"}}]}`); err != nil {
 		t.Fatal(err)
 	}
-	if err := admin.Deactivate(ctx, "gift"); status(err) != 409 {
+	if err := admin.Deactivate(ctx, "gift"); api.StatusOf(err) != 409 {
 		t.Errorf("deactivate: %v", err)
 	}
 	if _, err := d.Write.Exec(`UPDATE object_definitions SET is_active = $1 WHERE api_name = 'gift'`, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := admin.Erase(ctx, "gift"); status(err) != 409 {
+	if _, err := admin.Erase(ctx, "gift"); api.StatusOf(err) != 409 {
 		t.Errorf("erase: %v", err)
 	}
 
@@ -86,7 +87,7 @@ func TestObjectsInUseAreKept(t *testing.T) {
 	if err := RequireKey(ctx, d, key, secret); err != nil {
 		t.Fatal(err)
 	}
-	if err := RequireKey(ctx, d, &cipher.Cipher{Current: cipher.Derive("quite another key, long enough too")}, secret); status(err) != 409 {
+	if err := RequireKey(ctx, d, &cipher.Cipher{Current: cipher.Derive("quite another key, long enough too")}, secret); api.StatusOf(err) != 409 {
 		t.Errorf("another key: %v", err)
 	}
 }

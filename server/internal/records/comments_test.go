@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 )
 
@@ -63,15 +64,15 @@ func TestCommentsAndMentions(t *testing.T) {
 		"hidden record":  {other, "account", f.mine, "hi", http.StatusForbidden},
 		"no record":      {me, "account", otherID, "hi", http.StatusNotFound},
 	} {
-		if _, err := c.s.PostComment(ctx, f.schemas[c.object], c.id, c.body); status(err) != c.want {
+		if _, err := c.s.PostComment(ctx, f.schemas[c.object], c.id, c.body); api.StatusOf(err) != c.want {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
 
-	if err := other.DeleteComment(ctx, f.schemas["account"], f.mine, posted.ID); status(err) != http.StatusForbidden {
+	if err := other.DeleteComment(ctx, f.schemas["account"], f.mine, posted.ID); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("not the author: %v", err)
 	}
-	if err := me.DeleteComment(ctx, f.schemas["contact"], f.toMine, posted.ID); status(err) != http.StatusNotFound {
+	if err := me.DeleteComment(ctx, f.schemas["contact"], f.toMine, posted.ID); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("wrong record: %v", err)
 	}
 	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: otherID, IsAdmin: true}}
@@ -84,7 +85,7 @@ func TestCommentsAndMentions(t *testing.T) {
 	if feed, _ := me.Comments(ctx, f.schemas["account"], f.mine); len(feed) != 0 {
 		t.Errorf("after delete = %+v", feed)
 	}
-	if _, err := me.Comments(ctx, f.schemas["account"], f.theirs); status(err) != http.StatusForbidden {
+	if _, err := me.Comments(ctx, f.schemas["account"], f.theirs); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("hidden record's feed: %v", err)
 	}
 }

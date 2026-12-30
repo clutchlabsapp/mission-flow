@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -76,10 +77,10 @@ func TestAccessRulesShareRecordsWithGroups(t *testing.T) {
 	if err != nil || shared.CanEdit || shared.CanDelete {
 		t.Errorf("read-only share = %+v, %v", shared, err)
 	}
-	if _, err := member.Get(ctx, accounts, f.theirs); status(err) != http.StatusForbidden {
+	if _, err := member.Get(ctx, accounts, f.theirs); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("silver account: %v", err)
 	}
-	if _, err := member.Update(ctx, accounts, initech, meta.Data{"name": "Initech 2"}, nil); status(err) != http.StatusForbidden {
+	if _, err := member.Update(ctx, accounts, initech, meta.Data{"name": "Initech 2"}, nil); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("edit on a read rule: %v", err)
 	}
 	accounts.AccessRules[0].Access = meta.AccessEdit
@@ -116,7 +117,7 @@ func TestShareAsKeepsTheSystemToWhatSomeoneMaySee(t *testing.T) {
 	if page.Records[0].Data["tier"] != "gold" {
 		t.Errorf("data = %v", page.Records[0].Data)
 	}
-	if _, err := system.Get(ctx, accounts, f.theirs); status(err) != http.StatusForbidden {
+	if _, err := system.Get(ctx, accounts, f.theirs); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("unshared record: %v", err)
 	}
 	if _, err := system.Get(ctx, accounts, initech); err != nil {

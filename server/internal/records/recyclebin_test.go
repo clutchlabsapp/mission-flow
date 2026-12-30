@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -14,7 +15,7 @@ func TestRecycleBinListsRestoresAndPurges(t *testing.T) {
 	ctx := context.Background()
 	me := f.as(meID, nil)
 	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: otherID, IsAdmin: true}}
-	if _, err := me.RecycleBin(ctx, "", 1, 0); status(err) != http.StatusForbidden {
+	if _, err := me.RecycleBin(ctx, "", 1, 0); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("not an admin: %v", err)
 	}
 
@@ -63,7 +64,7 @@ func TestRecycleBinListsRestoresAndPurges(t *testing.T) {
 	if n := countRows(t, f, `SELECT COUNT(*) FROM events WHERE type = 'created'`); n != 2 {
 		t.Errorf("restore events = %d", n)
 	}
-	if _, err := admin.Restore(ctx, f.mine); status(err) != http.StatusNotFound {
+	if _, err := admin.Restore(ctx, f.mine); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("restore twice: %v", err)
 	}
 
@@ -86,7 +87,7 @@ func TestRecycleBinListsRestoresAndPurges(t *testing.T) {
 	if n := countRows(t, f, `SELECT COUNT(*) FROM comment_mentions`); n != 0 {
 		t.Errorf("mentions of purged records left = %d", n)
 	}
-	if _, err := admin.Purge(ctx, "nope"); status(err) != http.StatusNotFound {
+	if _, err := admin.Purge(ctx, "nope"); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("bad id: %v", err)
 	}
 }
@@ -107,7 +108,7 @@ func TestRestoreRefusesATakenUniqueValue(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.insert(t, "note", meID, meta.Data{"title": "Plan"}, 6)
-	if _, err := admin.Restore(ctx, first); status(err) != http.StatusConflict {
+	if _, err := admin.Restore(ctx, first); api.StatusOf(err) != http.StatusConflict {
 		t.Errorf("restore over a taken value: %v", err)
 	}
 	if live(t, f, first) {

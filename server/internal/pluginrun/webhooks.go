@@ -294,8 +294,7 @@ func readWebhook(ctx context.Context, req WebhookRequest, open *held, limit int)
 		err = readWhole(ctx, req.Header, media, body, &call, digest, open, limit)
 	}
 	if err != nil {
-		var abort api.Abort
-		if !errors.As(err, &abort) {
+		if !api.IsAbort(err) {
 			err = api.Fail(http.StatusBadRequest, "The request could not be read")
 		}
 		return call, "", err

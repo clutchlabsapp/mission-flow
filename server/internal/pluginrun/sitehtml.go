@@ -27,10 +27,10 @@ type Site struct {
 	// buttons, on a light screen and a dark one.
 	Accent     string
 	DarkAccent string
-	LogoURL  string
-	Origin   string
-	Front    bool
-	Language string
+	LogoURL    string
+	Origin     string
+	Front      bool
+	Language   string
 	// Addresses are the plugin's pages that are on: its forms may send
 	// there, or to its own endpoints, and nowhere else.
 	Addresses []string

@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing/transport"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/netguard"
 )
 
@@ -116,7 +117,7 @@ func TestUnreachableRepositoriesSayWhy(t *testing.T) {
 	} {
 		refused(t, want, unreachable(cause), want)
 	}
-	if got := reason(errors.New("plain")); got != "plain" {
+	if got := api.ReasonOf(errors.New("plain")); got != "plain" {
 		t.Errorf("reason = %q", got)
 	}
 }

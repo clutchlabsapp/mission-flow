@@ -382,8 +382,7 @@ func (r *Runner) matchReply(ctx context.Context, l *plugins.Loaded, caller *auth
 	if err == nil {
 		_, err = r.Service(caller).Get(ctx, schema, *found.RecordID)
 	}
-	var abort api.Abort
-	if errors.As(err, &abort) && (abort.Status == http.StatusNotFound || abort.Status == http.StatusForbidden) {
+	if status := api.StatusOf(err); status == http.StatusNotFound || status == http.StatusForbidden {
 		return nil, nil
 	}
 	if err != nil {

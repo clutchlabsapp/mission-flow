@@ -234,6 +234,5 @@ func (a *App) objectPlugin(r *http.Request) (any, error) {
 
 // refusal is an answer meant for the caller, rather than a failure here.
 func refusal(err error) bool {
-	var abort api.Abort
-	return errors.As(err, &abort) && abort.Status < http.StatusInternalServerError
+	return api.IsAbort(err) && api.StatusOf(err) < http.StatusInternalServerError
 }

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -158,7 +159,7 @@ func TestSearchAllRanksAndCaps(t *testing.T) {
 func TestSearchAllRefusesShortTerms(t *testing.T) {
 	f := searchFixture(t)
 	for _, term := range []string{"", "ab", "  a  "} {
-		if _, err := f.searcher(meID).SearchAll(context.Background(), term); status(err) != http.StatusBadRequest {
+		if _, err := f.searcher(meID).SearchAll(context.Background(), term); api.StatusOf(err) != http.StatusBadRequest {
 			t.Errorf("%q: %v", term, err)
 		}
 	}

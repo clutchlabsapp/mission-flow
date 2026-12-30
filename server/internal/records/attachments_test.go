@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -71,7 +72,7 @@ func TestAttachRefusesBadFilesAndRecords(t *testing.T) {
 		{"bad id", "account", "nope", pdf("a"), http.StatusNotFound},
 	}
 	for _, c := range cases {
-		if _, err := s.Attach(ctx, f.schemas[c.object], c.id, c.upload); status(err) != c.want {
+		if _, err := s.Attach(ctx, f.schemas[c.object], c.id, c.upload); api.StatusOf(err) != c.want {
 			t.Errorf("%s: %v", c.name, err)
 		}
 	}
@@ -87,7 +88,7 @@ func TestDetachDeletesTheLastCopy(t *testing.T) {
 	one, _ := s.Attach(ctx, f.schemas["account"], f.mine, pdf("x"))
 	two, _ := s.Attach(ctx, f.schemas["contact"], f.toTheirs, pdf("x"))
 
-	if _, err := s.Detach(ctx, f.schemas["contact"], f.toMine, two.Attachment.ID); status(err) != http.StatusNotFound {
+	if _, err := s.Detach(ctx, f.schemas["contact"], f.toMine, two.Attachment.ID); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("wrong record: %v", err)
 	}
 	file, err := s.Detach(ctx, f.schemas["account"], f.mine, one.Attachment.ID)
@@ -143,24 +144,24 @@ func TestFileIsReadableThroughARecord(t *testing.T) {
 	if err != nil || string(file.Bytes) != "%PDF-secret" || file.ContentType != "application/pdf" {
 		t.Errorf("owner reads = %+v, %v", file, err)
 	}
-	if _, err := f.as(otherID, nil).File(ctx, id); status(err) != http.StatusNotFound {
+	if _, err := f.as(otherID, nil).File(ctx, id); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("private record's file: %v", err)
 	}
-	if _, err := f.as(meID, map[string]meta.ObjectPermission{}).File(ctx, id); status(err) != http.StatusNotFound {
+	if _, err := f.as(meID, map[string]meta.ObjectPermission{}).File(ctx, id); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("no object access: %v", err)
 	}
 	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: otherID, IsAdmin: true}}
 	if _, err := admin.File(ctx, id); err != nil {
 		t.Errorf("admin: %v", err)
 	}
-	if _, err := admin.File(ctx, "nope"); status(err) != http.StatusNotFound {
+	if _, err := admin.File(ctx, "nope"); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("bad id: %v", err)
 	}
 	// A file on a deleted record is not reachable through it.
 	if err := f.as(meID, nil).Delete(ctx, f.schemas["account"], f.mine); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.as(meID, nil).File(ctx, id); status(err) != http.StatusNotFound {
+	if _, err := f.as(meID, nil).File(ctx, id); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("deleted record's file: %v", err)
 	}
 }
@@ -168,10 +169,10 @@ func TestFileIsReadableThroughARecord(t *testing.T) {
 func TestAttachmentsNeedAVisibleRecord(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
-	if _, err := f.as(meID, nil).Attachments(ctx, f.schemas["account"], f.theirs); status(err) != http.StatusNotFound {
+	if _, err := f.as(meID, nil).Attachments(ctx, f.schemas["account"], f.theirs); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("private: %v", err)
 	}
-	if _, err := f.as(meID, map[string]meta.ObjectPermission{}).Attachments(ctx, f.schemas["account"], f.mine); status(err) != http.StatusForbidden {
+	if _, err := f.as(meID, map[string]meta.ObjectPermission{}).Attachments(ctx, f.schemas["account"], f.mine); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("no access: %v", err)
 	}
 	list, err := f.as(meID, nil).Attachments(ctx, f.schemas["account"], f.mine)

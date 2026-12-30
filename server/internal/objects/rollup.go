@@ -108,7 +108,7 @@ func checkRollup(field meta.FieldDef, schema meta.ObjectSchema, graph map[string
 			return api.BadRequest("Roll-up '%s' cannot filter on '%s': a formula is worked out when read, so it can't be counted on", field.Label, target.Label)
 		}
 		if _, err := query.Clause(filter); err != nil {
-			return api.BadRequest("Roll-up '%s': %s", field.Label, reason(err))
+			return api.BadRequest("Roll-up '%s': %s", field.Label, api.ReasonOf(err))
 		}
 	}
 	if want := RollupResultType(*rollup, graph); rollup.ResultType != want {
@@ -198,7 +198,7 @@ func checkRollupsOn(schema meta.ObjectSchema, graph map[string]meta.ObjectSchema
 			}
 			if err := checkRollup(field, parent, graph); err != nil {
 				return api.BadRequest("'%s' on %s counts %s, so this change would break it: %s",
-					field.Label, parent.LabelPlural, schema.LabelPlural, reason(err))
+					field.Label, parent.LabelPlural, schema.LabelPlural, api.ReasonOf(err))
 			}
 		}
 	}

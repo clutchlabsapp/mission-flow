@@ -2,7 +2,6 @@ package records
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"regexp"
 	"sort"
@@ -246,8 +245,7 @@ func (s *Service) readableLabel(ctx context.Context, mention Mention) (*string, 
 		return nil, nil
 	}
 	record, err := s.Get(ctx, schema, mention.RecordID)
-	var abort api.Abort
-	if errors.As(err, &abort) {
+	if api.IsAbort(err) {
 		return nil, nil
 	}
 	if err != nil {

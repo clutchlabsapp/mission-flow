@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -75,7 +76,7 @@ func TestRepeatSectionsAreSavedButNeverCompared(t *testing.T) {
 	if _, err := s.Create(ctx, family, meta.Data{"name": "Jones", "children": rows(`[{"age":1}]`)}, nil); err == nil || !strings.Contains(err.Error(), "Name is required") {
 		t.Errorf("a row without a name: %v", err)
 	}
-	if _, err := s.List(ctx, family, ListQuery{Filters: []meta.ViewFilter{{Field: "children", Op: meta.OpEq, Value: "x"}}}); status(err) != 400 ||
+	if _, err := s.List(ctx, family, ListQuery{Filters: []meta.ViewFilter{{Field: "children", Op: meta.OpEq, Value: "x"}}}); api.StatusOf(err) != 400 ||
 		!strings.Contains(err.Error(), "repeating section") {
 		t.Errorf("filter: %v", err)
 	}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -52,8 +51,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) (any, error) {
 
 // retryAfter tells a client that was rate limited when to try again.
 func retryAfter(w http.ResponseWriter, err error) {
-	var abort api.Abort
-	if errors.As(err, &abort) && abort.Status == http.StatusTooManyRequests {
+	if api.StatusOf(err) == http.StatusTooManyRequests {
 		w.Header().Set("Retry-After", strconv.Itoa(int(SignInWindow.Seconds())))
 	}
 }

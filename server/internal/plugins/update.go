@@ -249,7 +249,7 @@ func (i Installer) planUpdate(ctx context.Context, plan Plan, previous Installed
 		}
 		filled := objects.FillRollupTypes(planned.schema, others)
 		if err := objects.Validate(filled, before, others); err != nil {
-			problem(Problem{Kind: ProblemOther, Object: planned.APIName, ObjectLabel: planned.schema.LabelPlural}, fmt.Errorf("The new release's %s can't be saved: %s", planned.schema.LabelPlural, reason(err)))
+			problem(Problem{Kind: ProblemOther, Object: planned.APIName, ObjectLabel: planned.schema.LabelPlural}, fmt.Errorf("The new release's %s can't be saved: %s", planned.schema.LabelPlural, api.ReasonOf(err)))
 			return plan, nil
 		}
 		state[planned.APIName] = filled

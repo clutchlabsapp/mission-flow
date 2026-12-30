@@ -78,16 +78,32 @@ func describe(err error, release bool) (int, errorBody) {
 	return http.StatusInternalServerError, body
 }
 
+// StatusOf is the status an Abort answers with, or 0 for any other error.
+func StatusOf(err error) int {
+	var abort Abort
+	if errors.As(err, &abort) {
+		return abort.Status
+	}
+	return 0
+}
+
+// ReasonOf is the reason an Abort gives, or any other error's text.
+func ReasonOf(err error) string {
+	var abort Abort
+	if errors.As(err, &abort) {
+		return abort.Reason
+	}
+	return err.Error()
+}
+
 // IsNotFound is whether an error says the thing asked for doesn't exist,
 // rather than that looking for it failed.
 func IsNotFound(err error) bool {
-	var abort Abort
-	return errors.As(err, &abort) && abort.Status == http.StatusNotFound
+	return StatusOf(err) == http.StatusNotFound
 }
 
 // IsAbort is whether an error is an answer for the caller, such as "not
 // found" or "not allowed", rather than something going wrong.
 func IsAbort(err error) bool {
-	var abort Abort
-	return errors.As(err, &abort)
+	return StatusOf(err) != 0
 }

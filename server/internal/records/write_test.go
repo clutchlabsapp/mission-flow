@@ -65,7 +65,7 @@ func TestCreateIsRefusedWholeOnAnyProblem(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 	readOnly := f.as(meID, map[string]meta.ObjectPermission{"contact": {Read: true}})
-	if _, err := readOnly.Create(ctx, f.schemas["contact"], meta.Data{"name": "X"}, nil); status(err) != http.StatusForbidden {
+	if _, err := readOnly.Create(ctx, f.schemas["contact"], meta.Data{"name": "X"}, nil); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("without create: %v", err)
 	}
 	if countRows(t, f, `SELECT COUNT(*) FROM records`) != before || countRows(t, f, `SELECT COUNT(*) FROM events`) != 0 {
@@ -93,10 +93,10 @@ func TestUpdateChangesOnlyWhatWasGiven(t *testing.T) {
 	if n := countRows(t, f, `SELECT COUNT(*) FROM events`); n != 1 {
 		t.Errorf("a save that changed nothing was logged: %d events", n)
 	}
-	if _, err := s.Update(ctx, f.schemas["account"], f.theirs, meta.Data{"name": "Mine now"}, nil); status(err) != http.StatusNotFound && status(err) != http.StatusForbidden {
+	if _, err := s.Update(ctx, f.schemas["account"], f.theirs, meta.Data{"name": "Mine now"}, nil); api.StatusOf(err) != http.StatusNotFound && api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("their account: %v", err)
 	}
-	if _, err := s.Update(ctx, f.schemas["contact"], f.toMine, meta.Data{"name": "Z"}, nil); status(err) != http.StatusForbidden {
+	if _, err := s.Update(ctx, f.schemas["contact"], f.toMine, meta.Data{"name": "Z"}, nil); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("someone else's contact: %v", err)
 	}
 	if _, err := s.Update(ctx, f.schemas["account"], f.mine, meta.Data{"name": ""}, nil); err == nil {

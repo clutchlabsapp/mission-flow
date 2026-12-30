@@ -14,13 +14,6 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
-func status(err error) int {
-	if abort, ok := err.(api.Abort); ok {
-		return abort.Status
-	}
-	return 0
-}
-
 func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	d := migrated(t)
 	ctx := context.Background()
@@ -34,7 +27,7 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	if err := admin.Create(ctx, person); err != nil {
 		t.Fatal(err)
 	}
-	if err := admin.Create(ctx, person); status(err) != http.StatusConflict {
+	if err := admin.Create(ctx, person); api.StatusOf(err) != http.StatusConflict {
 		t.Errorf("twice: %v", err)
 	}
 	views, _ := store.Views(ctx, d, "person")
@@ -56,12 +49,12 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	}
 	secret := person
 	secret.Fields = []meta.FieldDef{person.Fields[0], {APIName: "ssn", Label: "SSN", Type: meta.TypeText, Encrypted: true}}
-	if _, err := admin.Update(ctx, secret); status(err) != http.StatusConflict || !strings.Contains(err.Error(), "All People") {
+	if _, err := admin.Update(ctx, secret); api.StatusOf(err) != http.StatusConflict || !strings.Contains(err.Error(), "All People") {
 		t.Errorf("view in the way: %v", err)
 	}
 	views[0].Definition.Sorts = nil
 	store.SaveView(ctx, d, &views[0])
-	if _, err := (Admin{DB: d, Cipher: &cipher.Cipher{}, Log: quiet}).Update(ctx, secret); status(err) != http.StatusBadRequest {
+	if _, err := (Admin{DB: d, Cipher: &cipher.Cipher{}, Log: quiet}).Update(ctx, secret); api.StatusOf(err) != http.StatusBadRequest {
 		t.Errorf("no key: %v", err)
 	}
 	detail, err := admin.Update(ctx, secret)
@@ -84,7 +77,7 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	if err := admin.Create(ctx, company); err != nil {
 		t.Fatal(err)
 	}
-	if err := admin.Deactivate(ctx, "person"); status(err) != http.StatusConflict {
+	if err := admin.Deactivate(ctx, "person"); api.StatusOf(err) != http.StatusConflict {
 		t.Errorf("still referenced: %v", err)
 	}
 	if err := admin.Deactivate(ctx, "company"); err != nil {
@@ -97,7 +90,7 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	if found, _ := existingIndexes(ctx, d, "company"); len(found) != 0 {
 		t.Errorf("an inactive object kept %d indexes", len(found))
 	}
-	if _, err := admin.Find(ctx, "nothing"); status(err) != http.StatusNotFound {
+	if _, err := admin.Find(ctx, "nothing"); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("unknown: %v", err)
 	}
 
@@ -105,7 +98,7 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	// be saved stays inactive.
 	broken := company
 	broken.SharingModel = "nobody"
-	if _, err := admin.Restore(ctx, broken); status(err) != http.StatusBadRequest {
+	if _, err := admin.Restore(ctx, broken); api.StatusOf(err) != http.StatusBadRequest {
 		t.Errorf("broken restore: %v", err)
 	}
 	if found, _ := admin.Find(ctx, "company"); found.IsActive {
@@ -118,7 +111,7 @@ func TestAdminCreatesUpdatesAndDeactivates(t *testing.T) {
 	if found, _ := admin.Find(ctx, "company"); !found.IsActive || found.Schema.Label != "Organization" {
 		t.Errorf("restored as %+v", found)
 	}
-	if _, err := admin.Restore(ctx, company); status(err) != http.StatusConflict {
+	if _, err := admin.Restore(ctx, company); api.StatusOf(err) != http.StatusConflict {
 		t.Errorf("restoring an active object: %v", err)
 	}
 }
@@ -163,7 +156,7 @@ func TestEraseRemovesAnObjectForGood(t *testing.T) {
 	if _, err := admin.Update(ctx, lookup); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := admin.Erase(ctx, "grant"); status(err) != http.StatusConflict {
+	if _, err := admin.Erase(ctx, "grant"); api.StatusOf(err) != http.StatusConflict {
 		t.Errorf("still looked up: %v", err)
 	}
 	if _, err := admin.Update(ctx, keep); err != nil {
@@ -199,7 +192,7 @@ func TestEraseRemovesAnObjectForGood(t *testing.T) {
 	if len(saved.Tiles) != 1 || saved.Tiles[0].ID != "T2" {
 		t.Errorf("tiles = %+v", saved.Tiles)
 	}
-	if _, err := admin.Find(ctx, "grant"); status(err) != http.StatusNotFound {
+	if _, err := admin.Find(ctx, "grant"); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("still found: %v", err)
 	}
 }

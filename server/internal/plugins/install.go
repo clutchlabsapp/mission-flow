@@ -3,7 +3,6 @@ package plugins
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -186,7 +185,7 @@ func (i Installer) Plan(ctx context.Context, release Release) (Plan, error) {
 			others = append(others, p.schema)
 		}
 		if err := objects.Validate(schema, nil, others); err != nil {
-			return plan, api.BadRequest("%s: %s", schema.APIName, reason(err))
+			return plan, api.BadRequest("%s: %s", schema.APIName, api.ReasonOf(err))
 		}
 		plan.Objects = append(plan.Objects, planned)
 	}
@@ -500,15 +499,6 @@ func (i Installer) deactivate(ctx context.Context, names []string) error {
 
 func conflict(format string, args ...any) error {
 	return api.Fail(http.StatusConflict, fmt.Sprintf(format, args...))
-}
-
-// reason is an error's message without its status.
-func reason(err error) string {
-	var abort api.Abort
-	if errors.As(err, &abort) {
-		return abort.Reason
-	}
-	return err.Error()
 }
 
 // dropPages turns off the plugin's pages that aren't among those kept.

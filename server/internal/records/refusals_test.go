@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -16,7 +17,7 @@ func TestMoreRequestsOnRecordsAreRefused(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 	s := f.as(meID, nil)
-	if _, err := s.SearchAll(ctx, strings.Repeat("x", searchAllTermLength+1)); status(err) != 400 {
+	if _, err := s.SearchAll(ctx, strings.Repeat("x", searchAllTermLength+1)); api.StatusOf(err) != 400 {
 		t.Errorf("a long search: %v", err)
 	}
 	exec(t, f.d, `UPDATE users SET is_active = $1 WHERE id = $2`, false, otherID)
@@ -54,7 +55,7 @@ func TestOnlySoManyRollupProblemsAreKept(t *testing.T) {
 func TestAMomentIsNotComparedWithWords(t *testing.T) {
 	at := meta.FieldDef{APIName: "at", Label: "At", Type: meta.TypeDatetime}
 	_, err := MatchFilter(meta.ViewFilter{Field: "at", Op: meta.OpEq, Value: "soon"}, "2026-01-01T00:00:00Z", at)
-	if status(err) != 400 {
+	if api.StatusOf(err) != 400 {
 		t.Errorf("at soon: %v", err)
 	}
 }

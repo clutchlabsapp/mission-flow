@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -209,7 +210,7 @@ func TestRenamesThatCannotWorkAreRefused(t *testing.T) {
 		{"gift", "worth", "not a name", 400}, {"gift", "worth", "", 400}, {"gift", "worth", "1st", 400}, {"gift", "worth", "createdAt", 400},
 		{"gift", "worth", "And", 400}, {"gift", "worth", "a.b", 400}, {"gift", "worth", strings.Repeat("x", 61), 400},
 	} {
-		if err := a.RenameField(ctx, c.object, c.from, c.to); status(err) != c.status {
+		if err := a.RenameField(ctx, c.object, c.from, c.to); api.StatusOf(err) != c.status {
 			t.Errorf("%s.%s to %q: %v", c.object, c.from, c.to, err)
 		}
 	}
@@ -277,7 +278,7 @@ func TestDeletingAFieldInUseIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := a.Update(ctx, gift)
-	if status(err) != 409 {
+	if api.StatusOf(err) != 409 {
 		t.Fatalf("deleted a field in use: %v", err)
 	}
 	for _, want := range []string{"formula 'Size' on Thanks", "view 'Totals' on Gifts", "form 'Pledge'"} {
@@ -375,10 +376,10 @@ func TestDeletingALookupTakesItsRelatedList(t *testing.T) {
 	if layout, _ := store.DefaultLayout(ctx, d, "person"); len(layout.RelatedLists) != 0 {
 		t.Errorf("related lists = %+v", layout.RelatedLists)
 	}
-	if _, err := a.DeleteField(ctx, "gift", "giver"); status(err) != 404 {
+	if _, err := a.DeleteField(ctx, "gift", "giver"); api.StatusOf(err) != 404 {
 		t.Errorf("deleted twice: %v", err)
 	}
-	if _, err := a.DeleteField(ctx, "nothing", "giver"); status(err) != 404 {
+	if _, err := a.DeleteField(ctx, "nothing", "giver"); api.StatusOf(err) != 404 {
 		t.Errorf("no such object: %v", err)
 	}
 }

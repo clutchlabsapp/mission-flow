@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -166,7 +167,7 @@ func TestEveryPairOfTypesConvertsOrIsRefused(t *testing.T) {
 			}
 			// The builder never converts, not even what an update can.
 			for _, to := range allowed[from] {
-				if _, err := a.Update(ctx, thing(fieldOf(to))); status(err) != 400 {
+				if _, err := a.Update(ctx, thing(fieldOf(to))); api.StatusOf(err) != 400 {
 					t.Errorf("an administrator turned %s into %s: %v", from, to, err)
 				}
 			}
@@ -316,7 +317,7 @@ func TestAValueThatDoesNotFitStopsTheConversion(t *testing.T) {
 			t.Errorf("misfits = %+v, %v", found, err)
 		}
 		before := dump(t, d)
-		if _, err := a.UpdateFromPlugin(ctx, thing(fieldOf(meta.TypeNumber))); status(err) != 409 {
+		if _, err := a.UpdateFromPlugin(ctx, thing(fieldOf(meta.TypeNumber))); api.StatusOf(err) != 409 {
 			t.Errorf("converted anyway: %v", err)
 		}
 		if dump(t, d) != before {
@@ -412,7 +413,7 @@ func TestEncryptedValuesConvert(t *testing.T) {
 		t.Errorf("a value under another key: %d, %v", count, err)
 	}
 	before := dump(t, d)
-	if _, err := a.UpdateFromPlugin(ctx, thing(fieldOf(meta.TypeNumber))); status(err) != 409 || dump(t, d) != before {
+	if _, err := a.UpdateFromPlugin(ctx, thing(fieldOf(meta.TypeNumber))); api.StatusOf(err) != 409 || dump(t, d) != before {
 		t.Errorf("converted a value it can't read: %v", err)
 	}
 	if _, err := d.Write.Exec(`UPDATE records SET data = '{"name": "Lost"}'`); err != nil {

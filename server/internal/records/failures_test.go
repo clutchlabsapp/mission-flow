@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -251,7 +252,7 @@ func TestWithoutTheKeyNothingEncryptedIsWritten(t *testing.T) {
 			return s.log(f.d.Write, box).Record(ctx, &Change{Kind: Updated, Object: "box", RecordID: id, Data: meta.Data{}, Prior: meta.Data{"code": "1"}})
 		},
 	} {
-		if err := do(); status(err) != http.StatusServiceUnavailable {
+		if err := do(); api.StatusOf(err) != http.StatusServiceUnavailable {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -332,7 +333,7 @@ func TestAFieldNameThatIsNotOneNeverReachesSQL(t *testing.T) {
 		"searching everything":   func() error { _, err := shared.SearchAll(ctx, "Acme"); return err },
 		"clearing it":            func() error { _, err := s.dialect().WithoutKey(bad); return err },
 	} {
-		if err := do(); status(err) != http.StatusBadRequest {
+		if err := do(); api.StatusOf(err) != http.StatusBadRequest {
 			t.Errorf("%s: %v", name, err)
 		}
 	}

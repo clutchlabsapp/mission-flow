@@ -85,9 +85,9 @@ func (a *App) servePage(w http.ResponseWriter, r *http.Request, l *plugins.Loade
 	}
 	answer, err := a.Plugins.Page(ctx, l, page, pluginrun.NewPageRequest(r, address), site)
 	if err != nil {
-		status := http.StatusBadGateway
-		if failure, ok := err.(api.Abort); ok {
-			status = failure.Status
+		status := api.StatusOf(err)
+		if status == 0 {
+			status = http.StatusBadGateway
 		}
 		fail(status, err.Error())
 		return

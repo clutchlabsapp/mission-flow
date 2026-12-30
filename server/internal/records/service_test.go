@@ -3,7 +3,6 @@ package records
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"testing"
 	"time"
@@ -110,14 +109,6 @@ func (f *fixture) as(userID string, perms map[string]meta.ObjectPermission) *Ser
 	return &Service{DB: f.d, Cipher: testCipher, Caller: caller}
 }
 
-func status(err error) int {
-	var abort api.Abort
-	if errors.As(err, &abort) {
-		return abort.Status
-	}
-	return 0
-}
-
 func TestListShowsOnlyWhatTheCallerMaySee(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
@@ -188,16 +179,16 @@ func TestGetChecksObjectRecordAndExistence(t *testing.T) {
 	if r, err := s.Get(ctx, f.schemas["account"], f.mine); err != nil || r.Data["name"] != "Acme" {
 		t.Errorf("own account = %+v, %v", r, err)
 	}
-	if _, err := s.Get(ctx, f.schemas["account"], f.theirs); status(err) != http.StatusForbidden {
+	if _, err := s.Get(ctx, f.schemas["account"], f.theirs); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("their account: %v", err)
 	}
 	for _, id := range []string{db.NewID(), "nope", f.toMine} {
-		if _, err := s.Get(ctx, f.schemas["account"], id); status(err) != http.StatusNotFound {
+		if _, err := s.Get(ctx, f.schemas["account"], id); api.StatusOf(err) != http.StatusNotFound {
 			t.Errorf("%s: %v", id, err)
 		}
 	}
 	noAccess := f.as(meID, map[string]meta.ObjectPermission{})
-	if _, err := noAccess.Get(ctx, f.schemas["account"], f.mine); status(err) != http.StatusForbidden {
+	if _, err := noAccess.Get(ctx, f.schemas["account"], f.mine); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("without read: %v", err)
 	}
 	admin := &Service{DB: f.d, Cipher: testCipher, Caller: &auth.Context{UserID: otherID, IsAdmin: true}}

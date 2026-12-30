@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -100,7 +101,7 @@ func TestSummariesRefuseWhatCannotBeGrouped(t *testing.T) {
 			view.SummarizeBy = []string{}
 		}
 		err := s.Validate(view)
-		if err == nil || err.Error() != c.want || status(err) != c.code {
+		if err == nil || err.Error() != c.want || api.StatusOf(err) != c.code {
 			t.Errorf("%v %v: %v", c.by, c.agg, err)
 		}
 	}

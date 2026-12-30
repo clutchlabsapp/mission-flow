@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -74,10 +75,10 @@ func TestCalendarsReadTheDaysTheyShow(t *testing.T) {
 	if got := names(days, ListQuery{}, "2026-03-01", "2026-03-02"); len(got) != 2 || !got["before"] || !got["overnight"] {
 		t.Errorf("by day: %v", got)
 	}
-	if _, err := CalendarRange(days, schema, ListQuery{}, "March", "2026-03-02"); status(err) != 400 {
+	if _, err := CalendarRange(days, schema, ListQuery{}, "March", "2026-03-02"); api.StatusOf(err) != 400 {
 		t.Errorf("a bad day: %v", err)
 	}
-	if _, err := CalendarRange(meta.NewViewDef("shift", []string{"name"}), schema, ListQuery{}, "2026-03-01", "2026-03-02"); status(err) != 400 {
+	if _, err := CalendarRange(meta.NewViewDef("shift", []string{"name"}), schema, ListQuery{}, "2026-03-01", "2026-03-02"); api.StatusOf(err) != 400 {
 		t.Errorf("a table asked for days: %v", err)
 	}
 }

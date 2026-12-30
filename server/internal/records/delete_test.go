@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -44,7 +45,7 @@ func TestDeleteAppliesEachLookupsRule(t *testing.T) {
 	if n := countRows(t, f, `SELECT COUNT(*) FROM events WHERE type = 'updated'`); n != 1 {
 		t.Errorf("cleared lookups logged = %d", n)
 	}
-	if err := s.Delete(ctx, f.schemas["account"], f.mine); status(err) != http.StatusNotFound {
+	if err := s.Delete(ctx, f.schemas["account"], f.mine); api.StatusOf(err) != http.StatusNotFound {
 		t.Errorf("deleting twice: %v", err)
 	}
 }
@@ -55,7 +56,7 @@ func TestRestrictUndoesTheWholeDelete(t *testing.T) {
 	s := f.as(meID, nil)
 	f.insert(t, "task", meID, meta.Data{"title": "Call", "contact": f.toMine}, 5)
 	err := s.Delete(ctx, f.schemas["account"], f.mine)
-	if status(err) != http.StatusConflict || err.Error() != "Cannot delete: 1 Tasks still reference this record" {
+	if api.StatusOf(err) != http.StatusConflict || err.Error() != "Cannot delete: 1 Tasks still reference this record" {
 		t.Fatalf("err = %v", err)
 	}
 	if !live(t, f, f.mine) || !live(t, f, f.toMine) {
@@ -69,11 +70,11 @@ func TestRestrictUndoesTheWholeDelete(t *testing.T) {
 func TestDeleteNeedsPermission(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
-	if err := f.as(meID, nil).Delete(ctx, f.schemas["contact"], f.toMine); status(err) != http.StatusForbidden {
+	if err := f.as(meID, nil).Delete(ctx, f.schemas["contact"], f.toMine); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("someone else's record: %v", err)
 	}
 	noDelete := f.as(meID, map[string]meta.ObjectPermission{"contact": {Read: true, Edit: true}})
-	if err := noDelete.Delete(ctx, f.schemas["contact"], f.toTheirs); status(err) != http.StatusForbidden {
+	if err := noDelete.Delete(ctx, f.schemas["contact"], f.toTheirs); api.StatusOf(err) != http.StatusForbidden {
 		t.Errorf("without delete: %v", err)
 	}
 }

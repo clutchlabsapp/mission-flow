@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
@@ -29,10 +30,10 @@ func TestAnObjectStillCountedIsNotRemoved(t *testing.T) {
 	if _, err := admin.Update(ctx, plain); err != nil {
 		t.Fatal(err)
 	}
-	if err := admin.Deactivate(ctx, "visit"); status(err) != 409 || !strings.Contains(err.Error(), "still count these records") {
+	if err := admin.Deactivate(ctx, "visit"); api.StatusOf(err) != 409 || !strings.Contains(err.Error(), "still count these records") {
 		t.Errorf("turning it off: %v", err)
 	}
-	if _, err := admin.Erase(ctx, "visit"); status(err) != 409 || !strings.Contains(err.Error(), "still count these records") {
+	if _, err := admin.Erase(ctx, "visit"); api.StatusOf(err) != 409 || !strings.Contains(err.Error(), "still count these records") {
 		t.Errorf("erasing it: %v", err)
 	}
 }
@@ -49,7 +50,7 @@ func TestAFieldIsNotEncryptedWithAnotherKey(t *testing.T) {
 		t.Fatal(err)
 	}
 	other := &cipher.Cipher{Current: cipher.Derive("another key, also long enough to use")}
-	if err := (Admin{DB: d, Cipher: other, Log: quiet}).Create(ctx, secret("two")); status(err) != 409 {
+	if err := (Admin{DB: d, Cipher: other, Log: quiet}).Create(ctx, secret("two")); api.StatusOf(err) != 409 {
 		t.Errorf("another key: %v", err)
 	}
 }

@@ -188,11 +188,7 @@ func message(err error) string {
 	if errors.As(err, &plugin) {
 		return plugin.Message
 	}
-	var abort api.Abort
-	if errors.As(err, &abort) {
-		return abort.Reason
-	}
-	return err.Error()
+	return api.ReasonOf(err)
 }
 
 // failed explains a plugin that could not finish, to whoever is saving.

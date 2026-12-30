@@ -48,7 +48,7 @@ func checkAccessRules(schema meta.ObjectSchema) error {
 				return api.BadRequest("Access rule '%s' cannot filter on '%s', which is %s", rule.Label, target.Label, target.Incomparable())
 			}
 			if _, err := query.Clause(filter); err != nil {
-				return api.BadRequest("Access rule '%s': %s", rule.Label, reason(err))
+				return api.BadRequest("Access rule '%s': %s", rule.Label, api.ReasonOf(err))
 			}
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 )
 
@@ -93,7 +94,7 @@ func TestRollupsAreRefused(t *testing.T) {
 	}
 	for name, c := range cases {
 		err := Validate(withRollups(c.field), nil, []meta.ObjectSchema{gift()})
-		if err == nil || !strings.Contains(reason(err), c.want) {
+		if err == nil || !strings.Contains(api.ReasonOf(err), c.want) {
 			t.Errorf("%s: err = %v, want %q", name, err, c.want)
 		}
 	}
@@ -105,7 +106,7 @@ func TestAChildCannotDropWhatARollupUses(t *testing.T) {
 	child := gift()
 	child.Fields = child.Fields[:2] // drops amount and the rest
 	err := Validate(child, ptr(gift()), []meta.ObjectSchema{parent})
-	if err == nil || !strings.Contains(reason(err), "'paid' on Accounts counts Gifts") {
+	if err == nil || !strings.Contains(api.ReasonOf(err), "'paid' on Accounts counts Gifts") {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -119,7 +120,7 @@ func TestRollupsCannotLoop(t *testing.T) {
 		meta.FieldDef{APIName: "parent", Label: "Parent", Type: meta.TypeReference, ReferenceTo: ptr("account")},
 		rollupField("total", meta.RollupDef{Object: "account", Via: "parent", Function: meta.AggSum, Field: ptr("total")}))
 	s = FillRollupTypes(s, nil)
-	if err := Validate(s, nil, nil); err == nil || !strings.Contains(reason(err), "can't work on themselves") {
+	if err := Validate(s, nil, nil); err == nil || !strings.Contains(api.ReasonOf(err), "can't work on themselves") {
 		t.Errorf("err = %v", err)
 	}
 	// Counting child accounts reads no roll-up, so it is fine.
