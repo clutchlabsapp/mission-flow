@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyOf } from '../../copies'
 import { attempt } from '../../attempt'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api, refusal } from '../../api'
@@ -22,7 +23,7 @@ const busy = ref(false)
 const logoInput = ref<HTMLInputElement | null>(null)
 /// What was stored when the screen opened, so leaving without saving undoes
 /// the live preview.
-const original = JSON.parse(JSON.stringify({ light: branding.light, dark: branding.dark }))
+const original = copyOf({ light: branding.light, dark: branding.dark })
 
 /** A few starting points, so nobody has to invent a palette from nothing. */
 const presets: { name: string; light: Palette; dark: Palette }[] = [

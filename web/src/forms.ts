@@ -1,3 +1,4 @@
+import { sameData } from './copies.ts'
 import type { FieldDef, FieldRules, FormColumn, FormQuestion } from './types'
 import { evaluate, truthy } from './formula/formula.ts'
 import { boolValue, displayString, doubleValue, isBlank, parseDate, roundHalfAway, trimSpace, type Value } from './formula/values.ts'
@@ -199,7 +200,6 @@ export function reachingLookups(questions: FormQuestion[]): { question: string; 
 /** Hiding fields and working out defaults can each change what the next
  *  round sees. */
 const rounds = (fields: number) => 2 * fields + 2
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 const notBlank = (value: Value) => value !== false && !isBlank(value)
 
@@ -353,7 +353,7 @@ function workRow(q: FormQuestion, raw: Record<string, unknown>, answered: Record
     }
     values = calculateRow(q, row, answered, related)
     const fields = rowFields(q, values, answered, related)
-    let changed = !same(before, values)
+    let changed = !sameData(before, values)
     for (const column of columns) {
       const shown = !decide(column.hidden, column.hiddenWhen, fields)
       if (shown !== visible.has(column.apiName)) {
@@ -399,7 +399,7 @@ export function workForm(questions: FormQuestion[], input: Record<string, unknow
       answers[q.apiName] = visible.has(q.apiName) && kept.length ? kept : null
     }
     values = calculate(questions, answers, related)
-    let changed = !same(before, values)
+    let changed = !sameData(before, values)
     for (const q of questions) {
       const shown = !decide(q.hidden, q.hiddenWhen, values)
       if (shown !== visible.has(q.apiName)) {

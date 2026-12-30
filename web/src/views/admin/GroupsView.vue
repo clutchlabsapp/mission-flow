@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyOf } from '../../copies'
 import { attempt } from '../../attempt'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -80,7 +81,7 @@ async function open(group: UserGroup) {
   error.value = ''
   notice.value = ''
   search.value = ''
-  selected.value = JSON.parse(JSON.stringify(group))
+  selected.value = copyOf(group)
   markSaved()
   await nextTick()
   document.getElementById('group-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })

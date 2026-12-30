@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyOf } from '../../copies'
 import { attempt } from '../../attempt'
 import { computed, reactive, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -217,8 +218,8 @@ async function load() {
     slugTouched.value = true
     isActive.value = form.isActive
     entries.value = form.entries
-    accessRules.value = JSON.parse(JSON.stringify(form.accessRules ?? []))
-    definition.value = JSON.parse(JSON.stringify(form.definition))
+    accessRules.value = copyOf(form.accessRules ?? [])
+    definition.value = copyOf(form.definition)
     savedNames.value = namesOf(form.definition)
   }
   markSaved()

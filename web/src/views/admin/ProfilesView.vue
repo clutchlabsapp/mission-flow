@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyOf } from '../../copies'
 import { attempt } from '../../attempt'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -59,7 +60,7 @@ async function select(profile: ProfileDTO) {
   notice.value = ''
   // Fill in every object before rendering: a profile stores only the objects
   // it was given, and the checkboxes bind straight to this map.
-  const draft: ProfileDTO = JSON.parse(JSON.stringify(profile))
+  const draft: ProfileDTO = copyOf(profile)
   await objectsLoaded
   for (const object of objects.value) {
     if (!draft.permissions.objects[object.apiName]) {

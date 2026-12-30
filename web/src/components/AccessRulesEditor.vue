@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyOf } from '../copies'
 import { computed, ref } from 'vue'
 import { api } from '../api'
 import { DATE_OPERATORS, OPERATORS, needsDays, takesValue } from '../dateFilters'
@@ -45,7 +46,7 @@ function add() {
 
 function edit(index: number) {
   editingIndex.value = index
-  editing.value = JSON.parse(JSON.stringify(rules.value[index]))
+  editing.value = copyOf(rules.value[index])
   editing.value!.filters ??= []
 }
 

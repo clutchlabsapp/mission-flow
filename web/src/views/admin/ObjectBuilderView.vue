@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyOf, sameData } from '../../copies'
 import { attempt } from '../../attempt'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -137,7 +138,7 @@ async function load() {
   owner.value = plugin
   schema.value = found
   schema.value.accessRules ??= []
-  saved.value = JSON.parse(JSON.stringify(schema.value))
+  saved.value = copyOf(schema.value)
   markSaved()
   openFromLink()
 }
@@ -169,7 +170,7 @@ function fieldChanged() {
   const field = editingField.value
   if (!field || !schema.value) return false
   if (editingIndex.value < 0) return !!(field.apiName || field.label)
-  return JSON.stringify(field) !== JSON.stringify(schema.value.fields[editingIndex.value])
+  return !sameData(field, schema.value.fields[editingIndex.value])
 }
 watch(() => [route.query.field, route.query.new], openFromLink)
 
@@ -190,7 +191,7 @@ async function save() {
     const gone = deleting()
     const query = gone.length ? `?deleteFields=${encodeURIComponent(gone.join(','))}` : ''
     schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}${query}`, schema.value)
-    saved.value = JSON.parse(JSON.stringify(schema.value))
+    saved.value = copyOf(schema.value)
     markSaved()
     notice.value = t('objectBuilder.savedTheChangeIs')
   })
@@ -215,7 +216,7 @@ function newField() {
 function editField(index: number) {
   formulaCheck.value = null
   editingIndex.value = index
-  editingField.value = JSON.parse(JSON.stringify(schema.value!.fields[index]))
+  editingField.value = copyOf(schema.value!.fields[index])
 }
 
 /** Fields a new record can start with a value in; an auto-number keeps its
@@ -267,7 +268,7 @@ function applyField() {
 
 /** Whether Apply has changed the object since it was last saved. Only an
  *  open editor, with nothing applied yet, doesn't count. */
-const draftChanged = computed(() => !!schema.value && !!saved.value && JSON.stringify(schema.value) !== JSON.stringify(saved.value))
+const draftChanged = computed(() => !!schema.value && !!saved.value && !sameData(schema.value, saved.value))
 
 const isSaved = (field: FieldDef) => !!saved.value?.fields.some((f) => f.apiName === field.apiName)
 
@@ -333,7 +334,7 @@ function newRule() {
 function editRule(index: number) {
   ruleIndex.value = index
   ruleCheck.value = null
-  editingRule.value = JSON.parse(JSON.stringify(schema.value!.validationRules[index]))
+  editingRule.value = copyOf(schema.value!.validationRules[index])
 }
 
 async function checkFormula() {
