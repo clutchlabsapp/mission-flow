@@ -7,9 +7,7 @@ import type { Notes } from '../../lib/notes.ts'
 import { idHere } from '../../lib/records.ts'
 import { ADMIN } from '../../lib/server.ts'
 import { landed, open, settled } from '../../lib/ui/basics.ts'
-
-const csv = (rows: string[][]) =>
-  Buffer.from(rows.map((r) => r.map((v) => `"${v.replaceAll('"', '""')}"`).join(',')).join('\r\n'))
+import { toCsv } from '../../lib/csv.ts'
 
 /** The table is the file. "id of {ana}" is a record's id, noted earlier. */
 When('I choose the file {string} to import as {string}:', async ({ page, notes }, name: string, object: string, table: DataTable) => {
@@ -17,7 +15,7 @@ When('I choose the file {string} to import as {string}:', async ({ page, notes }
     cell.startsWith('id of ') ? notes.idOf('Person', notes.text(cell.slice('id of '.length)))! : notes.value(cell)))
   await open(page, '/admin/import')
   await page.locator('#import-object').selectOption({ label: object })
-  await page.locator('#import-file').setInputFiles({ name: notes.text(name), mimeType: 'text/csv', buffer: csv(rows) })
+  await page.locator('#import-file').setInputFiles({ name: notes.text(name), mimeType: 'text/csv', buffer: toCsv(rows) })
   await expect(page.getByText(`${rows.length - 1} rows to import`)).toBeVisible()
   await expect(page.getByText(`${rows[0].length} of ${rows[0].length} columns mapped`)).toBeVisible()
 })

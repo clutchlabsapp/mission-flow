@@ -156,11 +156,7 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
       await new Promise((r) => setTimeout(r, 200))
     }
   }
-  const halt = () => new Promise<void>((done) => {
-    if (!server || server.exitCode !== null) return done()
-    server.once('exit', () => done())
-    server.kill('SIGTERM')
-  })
+  const halt = () => stopProcess(server)
   await start()
   return {
     baseURL,
@@ -218,15 +214,20 @@ export async function startDesktop(folder: string): Promise<Desktop> {
     enter: await open(),
     saved: join(folder, 'saved'),
     backups: join(folder, 'backups'),
-    stop: () => new Promise<void>((done) => {
-      if (app.exitCode !== null) return done()
-      app.once('exit', () => done())
-      app.kill('SIGTERM')
-    }),
+    stop: () => stopProcess(app),
     async reopen() {
       await desktop.stop()
       desktop.enter = await open()
     },
   }
   return desktop
+}
+
+/** Stops a program this run started, and waits until it has ended. */
+function stopProcess(child: ChildProcess | undefined): Promise<void> {
+  return new Promise((done) => {
+    if (!child || child.exitCode !== null) return done()
+    child.once('exit', () => done())
+    child.kill('SIGTERM')
+  })
 }

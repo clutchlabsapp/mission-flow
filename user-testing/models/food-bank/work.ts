@@ -2,7 +2,7 @@
 // process tests and the generator: households registering and getting
 // food, volunteers taking shifts, and food coming in.
 import type { Browser, Page } from '@playwright/test'
-import { type Someone, contact, someone } from '../../lib/people.ts'
+import { type Someone, contact, handleOf, someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
 import { escapeRegex, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
@@ -102,7 +102,7 @@ export const poundsFor = (rand: Rand, h: Household) => 22 + 8 * size(h) + rand.i
 /** A volunteer as they sign up: someone with an email address. */
 export function aVolunteer(rand: Rand): Someone {
   const p = someone(rand)
-  return { ...p, email: p.email || `${p.first}.${p.last}`.normalize('NFKD').replace(/[^A-Za-z.]/g, '').toLowerCase() + '@example.com' }
+  return { ...p, email: p.email || `${handleOf(p.first, p.last)}@example.com` }
 }
 
 /** The shift as the volunteer form lists it. */

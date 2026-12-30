@@ -3,7 +3,7 @@
 // braces, so {member} is a person who is different on every run and {n} is a
 // number no other scenario uses. Everything else in a feature is typed as is.
 import type { DataTable } from 'playwright-bdd'
-import { type Someone, someone } from './people.ts'
+import { type Someone, handleOf, someone } from './people.ts'
 import type { Rand } from './random.ts'
 import { isoDate } from './ui/basics.ts'
 
@@ -44,7 +44,7 @@ export class Notes {
    *  the feature says otherwise. */
   newPerson(name: string, given: { last?: string; reachable?: boolean } = {}): Someone {
     const p = someone(this.rand, given.last)
-    const handle = `${p.first}.${p.last}`.normalize('NFKD').replace(/[^A-Za-z.]/g, '').toLowerCase()
+    const handle = handleOf(p.first, p.last)
     const reached = given.reachable ?? true
     return this.meet(name, {
       ...p, email: reached ? p.email || `${handle}${this.rand.int(1, 9999)}@example.com` : '', phone: reached ? p.phone : '',

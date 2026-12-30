@@ -11,31 +11,7 @@ import { saveObject } from '../../lib/admin/objects.ts'
 import { box, card, escapeRegex, landed, open, settled } from '../../lib/ui/basics.ts'
 import { openView } from '../../lib/ui/views.ts'
 import { says } from '../../lib/language.ts'
-
-/** Reads a CSV as the app writes it: every cell quoted, rows on \r\n. */
-export function readCsv(text: string): string[][] {
-  const rows: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let quoted = false
-  const body = text.replace(/^\ufeff/, '')
-  for (let i = 0; i < body.length; i++) {
-    const c = body[i]
-    if (quoted) {
-      if (c !== '"') cell += c
-      else if (body[i + 1] === '"') { cell += '"'; i++ }
-      else quoted = false
-    } else if (c === '"') quoted = true
-    else if (c === ',') { row.push(cell); cell = '' }
-    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = '' }
-    else if (c !== '\r') cell += c
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row) }
-  return rows
-}
-
-const toCsv = (rows: string[][]) =>
-  Buffer.from(rows.map((r) => r.map((v) => `"${v.replaceAll('"', '""')}"`).join(',')).join('\r\n'))
+import { readCsv, toCsv } from '../../lib/csv.ts'
 
 /** The file a scenario exported, and the rows it kept, until it imports them. */
 const exported = new WeakMap<Notes, { name: string; rows: string[][] }>()

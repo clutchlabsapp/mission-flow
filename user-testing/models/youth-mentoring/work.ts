@@ -3,7 +3,7 @@
 // applying and being cleared, young people referred and enrolled, matches
 // made and handed to a specialist, and monthly check-ins.
 import type { Browser, Page } from '@playwright/test'
-import { type Someone, contact, someone } from '../../lib/people.ts'
+import { type Someone, contact, handleOf, someone } from '../../lib/people.ts'
 import type { Rand } from '../../lib/random.ts'
 import { daysFrom, escapeRegex, isoDate } from '../../lib/ui/basics.ts'
 import { entry, moveEntry, openEntries } from '../../lib/ui/entries.ts'
@@ -24,7 +24,7 @@ export const SPECIALISTS = [
 /** Someone with an email address, as every applicant and most guardians have. */
 function reachable(rand: Rand, last?: string): Someone {
   const p = someone(rand, last)
-  return { ...p, email: p.email || `${p.first}.${p.last}`.normalize('NFKD').replace(/[^A-Za-z.]/g, '').toLowerCase() + '@example.com' }
+  return { ...p, email: p.email || `${handleOf(p.first, p.last)}@example.com` }
 }
 
 export interface Mentor extends Someone {
