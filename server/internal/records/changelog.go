@@ -2,7 +2,8 @@ package records
 
 import (
 	"context"
-	"sort"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
@@ -76,7 +77,7 @@ func (l ChangeLog) history(ctx context.Context, at time.Time, change *Change, da
 	case Deleted:
 		rows = append(rows, row{"deleted", nil, meta.Data{"old": l.snapshot(data)}})
 	case Updated:
-		for _, key := range sortedKeys(prior) {
+		for _, key := range slices.Sorted(maps.Keys(prior)) {
 			field, ok := l.Schema.Field(key)
 			if !ok || !field.TracksHistory() {
 				continue
@@ -118,13 +119,4 @@ func idValue(id *string) any {
 		return nil
 	}
 	return *id
-}
-
-func sortedKeys(data meta.Data) []string {
-	keys := make([]string, 0, len(data))
-	for key := range data {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }

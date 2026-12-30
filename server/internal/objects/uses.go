@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -359,7 +361,7 @@ const (
 // the objects as they would then be.
 func (a Admin) usesOf(ctx context.Context, object, field string, graph map[string]meta.ObjectSchema) ([]Use, error) {
 	m := &mentions{object: object, field: field, graph: graph}
-	for _, name := range sortedNames(graph) {
+	for _, name := range slices.Sorted(maps.Keys(graph)) {
 		m.schema(graph[name])
 	}
 	views, err := a.storedJSON(ctx, viewDefinitions)
@@ -562,7 +564,7 @@ func (a Admin) UsesOf(ctx context.Context, object, field string, graph map[strin
 // it, and list views people made of it.
 func (a Admin) UsesOfObject(ctx context.Context, object string, graph map[string]meta.ObjectSchema) ([]Use, error) {
 	var uses []Use
-	for _, name := range sortedNames(graph) {
+	for _, name := range slices.Sorted(maps.Keys(graph)) {
 		s := graph[name]
 		if name == object {
 			continue

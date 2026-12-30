@@ -1,8 +1,8 @@
 package forms
 
 import (
+	"maps"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -72,11 +72,7 @@ func checkExpr(what, source, self string, readable scope, later map[string]strin
 	if err != nil {
 		return api.BadRequest("%s: %s", what, err.Error())
 	}
-	names := make([]string, 0)
-	for name := range formula.Identifiers(expr) {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(formula.Identifiers(expr)))
 	for _, name := range names {
 		switch {
 		case name == self || strings.HasPrefix(name, self+"."):

@@ -269,10 +269,7 @@ func (a *App) validateFormula(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	graph := map[string]meta.ObjectSchema{}
-	for _, s := range all {
-		graph[s.APIName] = s
-	}
+	graph := meta.ByName(all)
 	user := formula.User{ID: caller.UserID, Name: caller.Name, Email: caller.Email, IsAdmin: caller.IsAdmin}
 	sample, err := formula.Check(check.Expression, *schema, graph, check.FieldAPIName,
 		formula.UserVariables(user))

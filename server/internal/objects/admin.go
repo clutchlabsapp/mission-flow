@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"reflect"
 	"slices"
@@ -617,7 +618,7 @@ func (a Admin) refuseIfViewsUse(ctx context.Context, schema meta.ObjectSchema, f
 			continue
 		}
 		var labels []string
-		for _, name := range sortedKeys(clash) {
+		for _, name := range slices.Sorted(maps.Keys(clash)) {
 			if field, ok := schema.Field(name); ok {
 				labels = append(labels, field.Label)
 			} else {

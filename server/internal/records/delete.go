@@ -3,8 +3,9 @@ package records
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
-	"sort"
+	"slices"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -81,11 +82,7 @@ func (d deletion) remove(ctx context.Context, schema meta.ObjectSchema, row Stor
 func (d deletion) actor() auth.Actor { return d.s.Caller.Actor() }
 
 func (d deletion) followLookups(ctx context.Context, parent meta.ObjectSchema, id string) error {
-	names := make([]string, 0, len(d.schemas))
-	for name := range d.schemas {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(d.schemas))
 	dialect := d.s.dialect()
 	for _, name := range names {
 		child := d.schemas[name]

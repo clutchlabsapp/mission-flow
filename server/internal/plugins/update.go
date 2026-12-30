@@ -159,10 +159,7 @@ func (i Installer) planUpdate(ctx context.Context, plan Plan, previous Installed
 	if err != nil {
 		return plan, err
 	}
-	graph := map[string]meta.ObjectSchema{}
-	for _, s := range active {
-		graph[s.APIName] = s
-	}
+	graph := meta.ByName(active)
 	problem := func(p Problem, why error) {
 		p.Message = why.Error()
 		plan.Problems = append(plan.Problems, p)
@@ -237,10 +234,7 @@ func (i Installer) planUpdate(ctx context.Context, plan Plan, previous Installed
 	}
 	// Each object is checked against those saved before it, as they are when
 	// the update is carried out.
-	state := map[string]meta.ObjectSchema{}
-	for _, s := range active {
-		state[s.APIName] = s
-	}
+	state := meta.ByName(active)
 	for _, planned := range plan.Objects {
 		others := []meta.ObjectSchema{}
 		for name, s := range state {

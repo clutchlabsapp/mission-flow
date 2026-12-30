@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"time"
@@ -89,7 +90,7 @@ func (a Admin) renameField(ctx context.Context, object, from, to string) error {
 	m := &mentions{object: object, field: from, to: to, graph: graph}
 	var renamed meta.ObjectSchema
 	after := []meta.ObjectSchema{}
-	for _, name := range sortedNames(graph) {
+	for _, name := range slices.Sorted(maps.Keys(graph)) {
 		m.hit = false
 		next := m.schema(graph[name])
 		if name == object {

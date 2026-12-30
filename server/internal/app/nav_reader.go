@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"maps"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -93,10 +95,7 @@ func (n *navReader) load(kind string) error {
 		if err != nil {
 			return err
 		}
-		n.schemas = map[string]meta.ObjectSchema{}
-		for _, s := range all {
-			n.schemas[s.APIName] = s
-		}
+		n.schemas = meta.ByName(all)
 		// The order the standard sidebar lists them in: by display
 		// order, unset last, then by plural label.
 		order := func(s meta.ObjectSchema) int {
@@ -401,15 +400,14 @@ func (n *navReader) options() ([]navLink, error) {
 		items = append(items, store.NavItem{Type: store.NavObject, Ref: s.APIName})
 	}
 	add := func(kind store.NavItemType, ids []string) {
-		sort.Strings(ids)
 		for _, id := range ids {
 			items = append(items, store.NavItem{Type: kind, Ref: id})
 		}
 	}
-	add(store.NavView, keys(n.views))
-	add(store.NavDashboard, keys(n.dashboards))
-	add(store.NavForm, keys(n.forms))
-	add(store.NavHelp, keys(n.pages))
+	add(store.NavView, slices.Sorted(maps.Keys(n.views)))
+	add(store.NavDashboard, slices.Sorted(maps.Keys(n.dashboards)))
+	add(store.NavForm, slices.Sorted(maps.Keys(n.forms)))
+	add(store.NavHelp, slices.Sorted(maps.Keys(n.pages)))
 	for _, s := range n.screens {
 		items = append(items, store.NavItem{Type: store.NavScreen, Ref: s.Plugin + "/" + s.Screen})
 	}
@@ -438,14 +436,6 @@ func byID[T any](list []T, id func(T) string) map[string]T {
 	out := make(map[string]T, len(list))
 	for _, item := range list {
 		out[strings.ToUpper(id(item))] = item
-	}
-	return out
-}
-
-func keys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
 	}
 	return out
 }

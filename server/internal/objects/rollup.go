@@ -2,8 +2,9 @@ package objects
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -68,10 +69,7 @@ func FillRollupTypes(schema meta.ObjectSchema, others []meta.ObjectSchema) meta.
 }
 
 func graphOf(schema meta.ObjectSchema, others []meta.ObjectSchema) map[string]meta.ObjectSchema {
-	graph := map[string]meta.ObjectSchema{}
-	for _, other := range others {
-		graph[other.APIName] = other
-	}
+	graph := meta.ByName(others)
 	graph[schema.APIName] = schema
 	return graph
 }
@@ -189,7 +187,7 @@ func checkRollupOrder(label string, rollup meta.RollupDef, child meta.ObjectSche
 // one's records, so removing a field one uses, or the lookup it follows,
 // is refused rather than leaving it counting nothing.
 func checkRollupsOn(schema meta.ObjectSchema, graph map[string]meta.ObjectSchema) error {
-	for _, name := range sortedNames(graph) {
+	for _, name := range slices.Sorted(maps.Keys(graph)) {
 		parent := graph[name]
 		if parent.APIName == schema.APIName {
 			continue
@@ -212,7 +210,7 @@ func checkRollupsOn(schema meta.ObjectSchema, graph map[string]meta.ObjectSchema
 func checkRollupLoops(graph map[string]meta.ObjectSchema) error {
 	reads := map[string][]string{}
 	labels := map[string]string{}
-	for _, name := range sortedNames(graph) {
+	for _, name := range slices.Sorted(maps.Keys(graph)) {
 		parent := graph[name]
 		for _, field := range parent.RollupFields() {
 			node := parent.APIName + "." + field.APIName
@@ -261,26 +259,13 @@ func checkRollupLoops(graph map[string]meta.ObjectSchema) error {
 		state[node] = done
 		return nil
 	}
-	nodes := make([]string, 0, len(labels))
-	for node := range labels {
-		nodes = append(nodes, node)
-	}
-	sort.Strings(nodes)
+	nodes := slices.Sorted(maps.Keys(labels))
 	for _, node := range nodes {
 		if err := visit(node); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func sortedNames(graph map[string]meta.ObjectSchema) []string {
-	names := make([]string, 0, len(graph))
-	for name := range graph {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
 }
 
 // RollupsCounting lists the roll-ups on other objects that count records of

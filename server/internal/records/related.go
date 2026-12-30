@@ -2,7 +2,8 @@ package records
 
 import (
 	"context"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -103,11 +104,7 @@ func (r Resolver) Resolve(ctx context.Context, paths []string, schema meta.Objec
 
 		fetched := map[string]map[string]Stored{}
 		for object, idSet := range needed {
-			ids := make([]string, 0, len(idSet))
-			for id := range idSet {
-				ids = append(ids, id)
-			}
-			sort.Strings(ids)
+			ids := slices.Sorted(maps.Keys(idSet))
 			rows, err := liveByIDs(ctx, r.DB, r.Flavor, object, ids)
 			if err != nil {
 				return nil, err

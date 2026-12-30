@@ -5,8 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
-	"sort"
+	"slices"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
@@ -69,11 +70,7 @@ type rollupLink struct {
 // rollupsCounting are the roll-ups, on any object, that count child's
 // records.
 func rollupsCounting(schemas map[string]meta.ObjectSchema, child string) []rollupLink {
-	names := make([]string, 0, len(schemas))
-	for name := range schemas {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(schemas))
 	var links []rollupLink
 	for _, name := range names {
 		for _, field := range schemas[name].RollupFields() {

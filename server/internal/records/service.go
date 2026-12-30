@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -106,10 +107,7 @@ func (s *Service) Schemas(ctx context.Context) (map[string]meta.ObjectSchema, er
 	if err != nil {
 		return nil, err
 	}
-	s.schemas = make(map[string]meta.ObjectSchema, len(list))
-	for _, schema := range list {
-		s.schemas[schema.APIName] = schema
-	}
+	s.schemas = meta.ByName(list)
 	return s.schemas, nil
 }
 
@@ -524,11 +522,7 @@ func (s *Service) namesByID(ctx context.Context, wanted map[string]map[string]bo
 		if !ok || !s.Caller.Object(object).Read {
 			continue
 		}
-		ids := make([]string, 0, len(idSet))
-		for id := range idSet {
-			ids = append(ids, id)
-		}
-		sort.Strings(ids)
+		ids := slices.Sorted(maps.Keys(idSet))
 		rows, err := liveByIDs(ctx, s.DB.Read, s.DB.Flavor, object, ids)
 		if err != nil {
 			return nil, err

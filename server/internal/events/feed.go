@@ -201,10 +201,7 @@ func (f Feed) schemas(ctx context.Context) (map[string]meta.ObjectSchema, error)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]meta.ObjectSchema, len(list))
-	for _, schema := range list {
-		out[schema.APIName] = schema
-	}
+	out := meta.ByName(list)
 	return out, nil
 }
 

@@ -291,14 +291,20 @@ func (r RollupDef) Reads() []string {
 	return names
 }
 
+// ByName is the schemas by API name.
+func ByName(schemas []ObjectSchema) map[string]ObjectSchema {
+	byName := make(map[string]ObjectSchema, len(schemas))
+	for _, schema := range schemas {
+		byName[schema.APIName] = schema
+	}
+	return byName
+}
+
 // LinkRollups fills in, on each first or last roll-up, the picklist values
 // or lookup target of the field it takes, so the value shows as that field
 // would. Read from the field each time, they follow its changes.
 func LinkRollups(schemas []ObjectSchema) {
-	byName := map[string]ObjectSchema{}
-	for _, schema := range schemas {
-		byName[schema.APIName] = schema
-	}
+	byName := ByName(schemas)
 	// A roll-up may take another first or last roll-up, so go round until
 	// nothing changes; each round reaches one step further.
 	for range len(schemas) + 1 {

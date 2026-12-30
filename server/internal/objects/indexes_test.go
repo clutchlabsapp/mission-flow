@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -47,7 +49,7 @@ func TestWantedIndexesFollowTheFields(t *testing.T) {
 
 func values(m map[string]string) []string {
 	var out []string
-	for _, key := range sortedKeys(m) {
+	for _, key := range slices.Sorted(maps.Keys(m)) {
 		out = append(out, m[key])
 	}
 	return out

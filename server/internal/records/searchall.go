@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -73,11 +75,7 @@ func (s *Service) SearchAll(ctx context.Context, term string) (SearchResults, er
 	if err != nil {
 		return SearchResults{}, err
 	}
-	names := make([]string, 0, len(schemas))
-	for name := range schemas {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(schemas))
 	results := SearchResults{Term: term, Groups: []MatchGroup{}}
 	found := 0
 	for _, name := range names {

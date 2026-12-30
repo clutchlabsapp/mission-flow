@@ -1,7 +1,8 @@
 package formula
 
 import (
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
@@ -46,11 +47,7 @@ func SchemaRelationshipPaths(schema meta.ObjectSchema) []string {
 			}
 		}
 	}
-	paths := make([]string, 0, len(seen))
-	for path := range seen {
-		paths = append(paths, path)
-	}
-	sort.Strings(paths)
+	paths := slices.Sorted(maps.Keys(seen))
 	return paths
 }
 
@@ -103,11 +100,7 @@ func Check(source string, schema meta.ObjectSchema, schemas map[string]meta.Obje
 		delete(fields, excluding)
 	}
 	// In name order, so the same formula always reports the same problem.
-	names := make([]string, 0)
-	for name := range Identifiers(expr) {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(Identifiers(expr)))
 	for _, name := range names {
 		switch {
 		case strings.HasPrefix(name, "$"):

@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"hash/fnv"
 	"log/slog"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -138,7 +139,7 @@ func SyncIndexes(ctx context.Context, d *db.DB, schema meta.ObjectSchema, active
 	if err != nil {
 		return report, err
 	}
-	for _, name := range sortedKeys(existing) {
+	for _, name := range slices.Sorted(maps.Keys(existing)) {
 		if _, keep := wanted[name]; keep && existing[name] {
 			continue
 		}
@@ -149,7 +150,7 @@ func SyncIndexes(ctx context.Context, d *db.DB, schema meta.ObjectSchema, active
 		}
 		report.Dropped = append(report.Dropped, name)
 	}
-	for _, name := range sortedKeys(wanted) {
+	for _, name := range slices.Sorted(maps.Keys(wanted)) {
 		if existing[name] {
 			report.Unchanged = append(report.Unchanged, name)
 			continue
@@ -211,13 +212,4 @@ func existingIndexes(ctx context.Context, d *db.DB, object string) (map[string]b
 		return nil, err
 	}
 	return found, nil
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }

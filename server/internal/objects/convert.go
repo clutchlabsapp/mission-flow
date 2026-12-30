@@ -186,10 +186,7 @@ func (e Encryption) converting(object string, from, to meta.FieldDef) fieldChang
 // graphWith is every active object by name, with some replaced and some
 // taken away.
 func graphWith(all []meta.ObjectSchema, gone []string, changed ...meta.ObjectSchema) map[string]meta.ObjectSchema {
-	graph := map[string]meta.ObjectSchema{}
-	for _, s := range all {
-		graph[s.APIName] = s
-	}
+	graph := meta.ByName(all)
 	for _, name := range gone {
 		delete(graph, name)
 	}
@@ -205,10 +202,7 @@ func (a Admin) allDefinitions(ctx context.Context) (map[string]meta.ObjectSchema
 	if err != nil {
 		return nil, err
 	}
-	graph := map[string]meta.ObjectSchema{}
-	for _, schema := range all {
-		graph[schema.APIName] = schema
-	}
+	graph := meta.ByName(all)
 	return graph, nil
 }
 

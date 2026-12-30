@@ -41,10 +41,7 @@ func Validate(schema meta.ObjectSchema, previous *meta.ObjectSchema, others []me
 	default:
 		return api.BadRequest("sharingModel must be private, publicRead or publicReadWrite")
 	}
-	graph := map[string]meta.ObjectSchema{}
-	for _, other := range others {
-		graph[other.APIName] = other
-	}
+	graph := meta.ByName(others)
 	graph[schema.APIName] = schema
 	// Loops first: a roll-up working on itself would otherwise fail on its
 	// own unsettled type, which says less about what is wrong.

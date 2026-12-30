@@ -69,10 +69,7 @@ func (a *App) saveLayout(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	schemas := map[string]meta.ObjectSchema{}
-	for _, s := range all {
-		schemas[s.APIName] = s
-	}
+	schemas := meta.ByName(all)
 	if err := objects.ValidateLayout(layout, *schema, schemas); err != nil {
 		return nil, err
 	}
