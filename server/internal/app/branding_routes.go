@@ -1,7 +1,6 @@
 package app
 
 import (
-	"io"
 	"net/http"
 	"strings"
 
@@ -57,13 +56,8 @@ func (a *App) brandingLogo(w http.ResponseWriter, r *http.Request) (any, error) 
 	if b.Logo == nil || b.LogoType == nil {
 		return nil, api.Fail(http.StatusNotFound, "No logo has been uploaded")
 	}
-	headers := w.Header()
-	headers.Set("Content-Type", *b.LogoType)
-	headers.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
-	headers.Set("X-Content-Type-Options", "nosniff")
-	headers.Set("Cache-Control", "public, max-age=31536000, immutable")
-	w.Write(b.Logo)
-	return api.Written{}, nil
+	return sendFile(w, r, served{Type: *b.LogoType, Bytes: b.Logo, Cache: "public, max-age=31536000, immutable",
+		Policy: "default-src 'none'; style-src 'unsafe-inline'; sandbox"})
 }
 
 func (a *App) updateBranding(r *http.Request) (any, error) {
@@ -142,12 +136,10 @@ func (a *App) uploadLogo(r *http.Request) (any, error) {
 	if _, err := auth.RequireType(r, meta.AdminLook); err != nil {
 		return nil, err
 	}
-	part, header, err := r.FormFile("file")
-	if err != nil {
+	logo, header, err := formFile(r, "file", MaxLogoBytes)
+	if header == nil {
 		return nil, api.Fail(http.StatusBadRequest, "Send the logo as multipart form data, under 'file'")
 	}
-	defer part.Close()
-	logo, err := io.ReadAll(io.LimitReader(part, MaxLogoBytes+1))
 	if err != nil {
 		return nil, err
 	}

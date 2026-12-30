@@ -1,9 +1,7 @@
 package app
 
 import (
-	"mime"
 	"net/http"
-	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
@@ -189,19 +187,8 @@ func (a *App) helpImage(w http.ResponseWriter, r *http.Request) (any, error) {
 	if image == nil {
 		return nil, api.Fail(http.StatusNotFound, "Picture not found")
 	}
-	headers := w.Header()
-	headers.Set("Content-Type", image.ContentType)
-	headers.Set("ETag", `"`+image.ETag+`"`)
-	headers.Set("Cache-Control", "private, max-age=3600")
-	headers.Set("X-Content-Type-Options", "nosniff")
-	headers.Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	headers.Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": r.PathValue("name")}))
-	if strings.Contains(r.Header.Get("If-None-Match"), image.ETag) {
-		w.WriteHeader(http.StatusNotModified)
-		return api.Written{}, nil
-	}
-	w.Write(image.Bytes)
-	return api.Written{}, nil
+	return sendFile(w, r, served{Type: image.ContentType, Bytes: image.Bytes, ETag: image.ETag, Cache: "private, max-age=3600",
+		Policy: "default-src 'none'; sandbox", Disposition: "inline", Name: r.PathValue("name")})
 }
 
 type helpInput struct {

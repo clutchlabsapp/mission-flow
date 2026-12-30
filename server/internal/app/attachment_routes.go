@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"strings"
 
@@ -67,12 +68,10 @@ func readUpload(r *http.Request, limit int) (records.Upload, error) {
 		return records.Upload{}, api.Fail(http.StatusBadRequest, "Send the file as multipart form data, under 'file'")
 	}
 	defer r.MultipartForm.RemoveAll()
-	part, header, err := r.FormFile("file")
-	if err != nil {
+	content, header, err := formFile(r, "file", int64(limit))
+	if header == nil {
 		return records.Upload{}, api.Fail(http.StatusBadRequest, "Send the file as multipart form data, under 'file'")
 	}
-	defer part.Close()
-	content, err := io.ReadAll(io.LimitReader(part, int64(limit)+1))
 	if err != nil {
 		return records.Upload{}, err
 	}
@@ -84,6 +83,18 @@ func readUpload(r *http.Request, limit int) (records.Upload, error) {
 		return records.Upload{}, api.Fail(http.StatusBadRequest, "'role' must be attachment or inline")
 	}
 	return upload, nil
+}
+
+// formFile reads the file sent under name, up to one byte past limit, so the
+// caller can tell it was too big. The header is nil when none was sent.
+func formFile(r *http.Request, name string, limit int64) ([]byte, *multipart.FileHeader, error) {
+	part, header, err := r.FormFile(name)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer part.Close()
+	data, err := io.ReadAll(io.LimitReader(part, limit+1))
+	return data, header, err
 }
 
 func (a *App) detachAttachment(r *http.Request) (any, error) {
@@ -117,17 +128,41 @@ func (a *App) downloadFile(w http.ResponseWriter, r *http.Request) (any, error) 
 	if files.ShownInPlace(file.ContentType) {
 		disposition = "inline"
 	}
+	return sendFile(w, r, served{Type: file.ContentType, Bytes: file.Bytes, ETag: file.SHA256,
+		Cache: "private, max-age=31536000, immutable", Policy: "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+		Disposition: disposition, Name: file.Filename})
+}
+
+// served is a stored file sent as it is. Its Policy sandboxes it, so a
+// browser never runs it as one of the app's own pages.
+type served struct {
+	Type   string
+	Bytes  []byte
+	ETag   string // when set, a browser that already has it is told so
+	Cache  string
+	Policy string
+	// Disposition is inline or attachment, with the file's Name; or empty.
+	Disposition, Name string
+}
+
+func sendFile(w http.ResponseWriter, r *http.Request, f served) (any, error) {
 	headers := w.Header()
-	headers.Set("Content-Type", file.ContentType)
-	headers.Set("ETag", `"`+file.SHA256+`"`)
-	headers.Set("Cache-Control", "private, max-age=31536000, immutable")
+	headers.Set("Content-Type", f.Type)
+	if f.ETag != "" {
+		headers.Set("ETag", `"`+f.ETag+`"`)
+	}
+	headers.Set("Cache-Control", f.Cache)
 	headers.Set("X-Content-Type-Options", "nosniff")
-	headers.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
-	headers.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": file.Filename}))
-	if strings.Contains(r.Header.Get("If-None-Match"), file.SHA256) {
+	if f.Policy != "" {
+		headers.Set("Content-Security-Policy", f.Policy)
+	}
+	if f.Disposition != "" {
+		headers.Set("Content-Disposition", mime.FormatMediaType(f.Disposition, map[string]string{"filename": f.Name}))
+	}
+	if f.ETag != "" && strings.Contains(r.Header.Get("If-None-Match"), f.ETag) {
 		w.WriteHeader(http.StatusNotModified)
 		return api.Written{}, nil
 	}
-	w.Write(file.Bytes)
+	_, _ = w.Write(f.Bytes)
 	return api.Written{}, nil
 }

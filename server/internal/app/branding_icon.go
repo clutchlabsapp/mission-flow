@@ -6,7 +6,6 @@ import (
 	"errors"
 	"image"
 	"image/png"
-	"io"
 	"net/http"
 	"strings"
 
@@ -97,15 +96,10 @@ func (a *App) sendIcon(w http.ResponseWriter, r *http.Request, asPNG bool) (any,
 // uploadedIcon reads the PNG sent with an SVG logo, or nil when there is none.
 // It is redrawn, so only a real picture of the right size is ever stored.
 func uploadedIcon(r *http.Request) ([]byte, error) {
-	part, _, err := r.FormFile("icon")
+	sent, _, err := formFile(r, "icon", MaxLogoBytes)
 	if errors.Is(err, http.ErrMissingFile) {
 		return nil, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	defer part.Close()
-	sent, err := io.ReadAll(io.LimitReader(part, MaxLogoBytes+1))
 	if err != nil {
 		return nil, err
 	}

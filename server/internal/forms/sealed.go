@@ -43,15 +43,8 @@ func checkEncrypted(questions []Question) error {
 // field's as rows.field.
 func (d Definition) Encrypted() []string {
 	var names []string
-	for _, q := range d.Questions() {
-		if q.Encrypted {
-			names = append(names, q.APIName)
-		}
-		for _, column := range q.Fields {
-			if column.Encrypted {
-				names = append(names, q.APIName+"."+column.APIName)
-			}
-		}
+	for _, field := range d.EncryptedLabels() {
+		names = append(names, field.APIName)
 	}
 	return names
 }

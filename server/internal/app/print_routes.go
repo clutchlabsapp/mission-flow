@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"mime"
 	"net/http"
 	"time"
 
@@ -66,14 +65,8 @@ func entryFilename(f forms.Form, e forms.Entry) string {
 	return fmt.Sprintf("%s-%s.pdf", f.Slug, id)
 }
 
-func sendPDF(w http.ResponseWriter, name string, data []byte) (any, error) {
-	headers := w.Header()
-	headers.Set("Content-Type", "application/pdf")
-	headers.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
-	headers.Set("X-Content-Type-Options", "nosniff")
-	headers.Set("Cache-Control", "private, no-store")
-	_, _ = w.Write(data)
-	return api.Written{}, nil
+func sendPDF(w http.ResponseWriter, r *http.Request, name string, data []byte) (any, error) {
+	return sendFile(w, r, served{Type: "application/pdf", Bytes: data, Cache: "private, no-store", Disposition: "attachment", Name: name})
 }
 
 // formEntryPDF is one entry as a PDF.
@@ -86,7 +79,7 @@ func (a *App) formEntryPDF(w http.ResponseWriter, r *http.Request) (any, error) 
 	if err != nil {
 		return nil, err
 	}
-	return sendPDF(w, entryFilename(*f, *e), data)
+	return sendPDF(w, r, entryFilename(*f, *e), data)
 }
 
 // formEntriesPDF is several entries, by id and in that order, in one PDF.
@@ -127,7 +120,7 @@ func (a *App) formEntriesPDF(w http.ResponseWriter, r *http.Request) (any, error
 	if err != nil {
 		return nil, err
 	}
-	return sendPDF(w, fmt.Sprintf("%s-%d-entries.pdf", f.Slug, len(entries)), data)
+	return sendPDF(w, r, fmt.Sprintf("%s-%d-entries.pdf", f.Slug, len(entries)), data)
 }
 
 // saveEntryPDF puts an entry's PDF in the files of a record the caller
