@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -43,8 +44,7 @@ async function load() {
 }
 
 async function create() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const result = await api.post<{ token: TokenDTO; plaintext: string }>('/admin/tokens', {
       name: draft.value.name,
       userId: draft.value.userId,
@@ -55,9 +55,7 @@ async function create() {
     creating.value = false
     draft.value = { name: '', userId: '', expiresAt: '' }
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function update(token: TokenDTO, patch: Record<string, unknown>) {

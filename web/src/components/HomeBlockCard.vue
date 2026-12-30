@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 // One piece of a home page: a view's first rows, a dashboard's tiles, a form
 // to fill in, or a new record to add.
 import { computed, ref, watch } from 'vue'
@@ -19,15 +20,12 @@ const schema = ref<ObjectDetail | null>(null)
 const error = ref('')
 
 async function loadView() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const run = await api.get<ViewResult>(`/views/${props.block.ref}/run?page=1`)
     if (run.fields) schema.value = formDetail(run.fields, t('common.entries'))
     else if (props.block.object) schema.value = await api.get<ObjectDetail>(`/metadata/objects/${props.block.object}`)
     result.value = run
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 const shown = computed(() => {
   if (!result.value) return null

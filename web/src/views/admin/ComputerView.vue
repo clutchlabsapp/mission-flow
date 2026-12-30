@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 /**
  * Setup › This computer, in the desktop app: daily backups and restoring
  * one, a copy of the encryption key, and new versions.
@@ -32,14 +33,12 @@ const notice = ref('')
 const busy = ref('')
 
 async function load() {
-  try {
+  await attempt(error, async () => {
     ;[backups.value, update.value] = await Promise.all([
       api.get<Backups>('/desktop/backups'),
       api.get<Update>('/desktop/update'),
     ])
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 onMounted(load)
 

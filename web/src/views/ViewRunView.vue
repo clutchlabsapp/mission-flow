@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
@@ -27,14 +28,11 @@ function load() {
 }
 
 async function loadNow() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     view.value = await api.get<SavedView>(`/views/${route.params.id}`)
     if (!view.value.definition.form) schema.value = await api.get<ObjectDetail>(`/metadata/objects/${view.value.objectApiName}`)
     await run()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function run() {

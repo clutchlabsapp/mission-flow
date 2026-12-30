@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -114,8 +115,7 @@ function toggleProfile(id: string, checked: boolean) {
 }
 
 async function save() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const body = {
       name: name.value,
       description: description.value,
@@ -128,9 +128,7 @@ async function save() {
       : await api.patch<Dashboard>(`/dashboards/${route.params.id}`, body)
     markSaved()
     router.push(`/dashboards/${saved.id}`)
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 watch(() => route.params.id, load, { immediate: true })

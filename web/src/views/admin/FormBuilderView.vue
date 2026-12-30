@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, reactive, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
@@ -351,7 +352,7 @@ async function save() {
   saved.value = false
   // Default answers only: what is typed in the preview isn't saved.
   if (!lookupsPicked(editor.value)) return
-  try {
+  await attempt(error, async () => {
     const body = { name: name.value, slug: slug.value, isActive: isActive.value, accessRules: accessRules.value, definition: cleaned() }
     const form = isNew.value
       ? await api.post<FormSummary>('/admin/forms', body)
@@ -363,9 +364,7 @@ async function save() {
       justCreated = true
       router.replace(`/admin/forms/${form.id}`)
     }
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 // A form just created is already on screen as saved; any other is loaded.

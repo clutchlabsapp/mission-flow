@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { TYPING_PAUSE } from '../typing'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -48,7 +49,7 @@ async function loadNow() {
   // App-wide search's "see all" arrives with its term already filled in.
   search.value = typeof route.query.search === 'string' ? route.query.search : ''
   sort.value = null
-  try {
+  await attempt(error, async () => {
     detail.value = await api.get<ObjectDetail>(`/metadata/objects/${objectApiName.value}`)
     views.value = await api.get<SavedView[]>(`/views?object=${objectApiName.value}`)
     const wanted = (route.query.view as string) || remembered(objectApiName.value)
@@ -57,9 +58,7 @@ async function loadNow() {
       ?? views.value[0]
       ?? null
     await run()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 /** The view run with more of the query, such as a calendar's days. */

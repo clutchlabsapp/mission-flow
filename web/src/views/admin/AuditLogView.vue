@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, onMounted, ref, watch } from 'vue'
-import { api, type ApiError } from '../../api'
+import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import { docs } from '../../help'
 import { actionLabel, auditLabel as label, type AuditEntry } from '../../audit'
@@ -23,17 +24,14 @@ const pageCount = computed(() => Math.max(Math.ceil(total.value / pageSize), 1))
 const families = computed(() => [...new Set(actions.value.map((a) => a.split('.')[0]))].sort())
 
 async function load() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const params = new URLSearchParams({ page: String(page.value), pageSize: String(pageSize) })
     if (action.value) params.set('action', action.value)
     if (search.value) params.set('search', search.value)
     const result = await api.get<{ entries: AuditEntry[]; total: number }>(`/admin/audit?${params}`)
     entries.value = result.entries
     total.value = result.total
-  } catch (e) {
-    error.value = (e as ApiError).message
-  }
+  })
 }
 
 

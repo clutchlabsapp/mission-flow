@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -58,24 +59,20 @@ async function load() {
   error.value = ''
   const object = route.params.object as string
   const id = route.params.id as string
-  try {
+  await attempt(error, async () => {
     detail.value = await api.get<ObjectDetail>(`/metadata/objects/${object}`)
     layout.value = await api.get<LayoutDef>(`/metadata/objects/${object}/layout`)
     record.value = await api.get<RecordDTO>(`/records/${object}/${id}`)
     related.value = await api.get(`/records/${object}/${id}/related`)
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function remove() {
   if (!confirm(t('recordDetail.deleteThisRecord'))) return
-  try {
+  await attempt(error, async () => {
     await api.del(`/records/${route.params.object}/${route.params.id}`)
     router.push(`/o/${route.params.object}`)
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 watch(() => [route.params.object, route.params.id], load, { immediate: true })

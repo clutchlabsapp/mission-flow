@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { TYPING_PAUSE } from '../typing'
 import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
@@ -30,12 +31,9 @@ let searchSeq = 0
 const readableObjects = computed(() => session.objects.filter((o) => o.permission.read))
 
 async function load() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     comments.value = await api.get<RecordComment[]>(`/records/${props.object}/${props.recordId}/comments`)
-  } catch (e) {
-    error.value = (e as ApiError).message
-  }
+  })
 }
 
 function onInput() {
@@ -146,12 +144,10 @@ async function post() {
 
 async function remove(comment: RecordComment) {
   if (!confirm(t('recordComments.deleteThisComment'))) return
-  try {
+  await attempt(error, async () => {
     await api.del(`/records/${comment.objectApiName}/${comment.recordId}/comments/${comment.id}`)
     comments.value = comments.value.filter((c) => c.id !== comment.id)
-  } catch (e) {
-    error.value = (e as ApiError).message
-  }
+  })
 }
 
 type Part = { text: string } | { label: string; to: string }

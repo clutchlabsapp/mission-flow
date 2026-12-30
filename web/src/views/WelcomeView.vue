@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 /**
  * The desktop app's first screen, before anyone has an account. The person
  * who installed MissionFlow makes theirs, as its administrator, then saves a
@@ -46,13 +47,10 @@ async function createAccount() {
 }
 
 async function saveKey() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const { saved } = await api.post<{ saved: string }>('/desktop/key')
     if (saved) keySaved.value = saved
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function chooseFolder() {

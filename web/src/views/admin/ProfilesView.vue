@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
@@ -100,7 +101,7 @@ function setFieldAccess(objectApiName: string, fieldApiName: string, access: Fie
 async function save() {
   error.value = ''
   notice.value = ''
-  try {
+  await attempt(error, async () => {
     await api.put(`/admin/profiles/${selected.value!.id}`, {
       name: selected.value!.name,
       description: selected.value!.description,
@@ -117,9 +118,7 @@ async function save() {
     }
     // Their own profile may be the one that changed.
     await refreshMe()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function create() {

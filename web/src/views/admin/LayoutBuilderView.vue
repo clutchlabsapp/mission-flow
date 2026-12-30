@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
@@ -73,13 +74,11 @@ async function changeChild(list: RelatedList, childObject: string) {
 async function save() {
   error.value = ''
   notice.value = ''
-  try {
+  await attempt(error, async () => {
     layout.value = await api.put<LayoutDef>(`/admin/layouts/${route.params.object}`, layout.value)
     markSaved()
     notice.value = t('layoutBuilder.layoutSaved')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 function unplacedFields() {

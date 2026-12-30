@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import type { FormSummary } from '../types'
@@ -9,11 +10,9 @@ const forms = ref<FormSummary[] | null>(null)
 const error = ref('')
 
 onMounted(async () => {
-  try {
+  await attempt(error, async () => {
     forms.value = await api.get<FormSummary[]>('/entry-forms')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 })
 </script>
 

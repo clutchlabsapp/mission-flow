@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
@@ -14,13 +15,10 @@ async function load() {
 
 async function remove(dashboard: Dashboard) {
   if (!confirm(t('dashboardList.deleteTheDashboard', { name: dashboard.name }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/dashboards/${dashboard.id}`)
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(load)

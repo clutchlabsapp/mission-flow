@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { api, refusal } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -96,12 +97,9 @@ async function uploadLogo(event: Event) {
 }
 
 async function removeLogo() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     applyBranding(await api.del<Branding>('/admin/branding/logo'))
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(preview)

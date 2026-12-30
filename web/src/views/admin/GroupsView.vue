@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
@@ -100,7 +101,7 @@ async function save() {
   error.value = ''
   notice.value = ''
   const body = { name: group.name, description: group.description || null, users: group.users, groups: group.groups }
-  try {
+  await attempt(error, async () => {
     const saved = group.id
       ? await api.put<UserGroup>(`/admin/groups/${group.id}`, body)
       : await api.post<UserGroup>('/admin/groups', body)
@@ -108,24 +109,19 @@ async function save() {
     markSaved()
     notice.value = t('groups.groupSaved')
     groups.value = await api.get<UserGroup[]>('/admin/groups')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function remove() {
   const group = selected.value!
   if (!confirm(t('groups.deleteTheGroupPeople', { name: group.name }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/admin/groups/${group.id}`)
     selected.value = null
     markSaved()
     notice.value = t('groups.groupDeleted')
     groups.value = await api.get<UserGroup[]>('/admin/groups')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(load)

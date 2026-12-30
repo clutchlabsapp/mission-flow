@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
@@ -185,16 +186,14 @@ function deleting(): string[] {
 async function save() {
   error.value = ''
   notice.value = ''
-  try {
+  await attempt(error, async () => {
     const gone = deleting()
     const query = gone.length ? `?deleteFields=${encodeURIComponent(gone.join(','))}` : ''
     schema.value = await api.put<ObjectSchema>(`/admin/objects/${route.params.object}${query}`, schema.value)
     saved.value = JSON.parse(JSON.stringify(schema.value))
     markSaved()
     notice.value = t('objectBuilder.savedTheChangeIs')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 /** Back to the object as last saved, once they say so. */
@@ -243,13 +242,10 @@ const savedRollup = computed(() => {
 })
 async function recalculate() {
   const field = editingField.value!
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.post(`/admin/objects/${route.params.object}/fields/${field.apiName}/recount`, {})
     notice.value = t('objectBuilder.recountingForEveryRecord', { label: field.label })
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 const fieldEditor = ref<HTMLElement | null>(null)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
@@ -200,7 +201,7 @@ async function save() {
   }
   // A blank secret on a saved account keeps the one it has.
   if (d.secret || !d.id) body.secret = d.secret
-  try {
+  await attempt(error, async () => {
     const saved = d.id
       ? await api.patch<Account>(`/admin/email/accounts/${d.id}`, body)
       : await api.post<Account>('/admin/email/accounts', body)
@@ -210,20 +211,15 @@ async function save() {
       : saved.provider === 'office365' || saved.provider === 'gmail' ? t('email.signInToFinish') : ''
     notice.value = t('email.saved', { name: saved.name, next })
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function remove(account: Account) {
   if (!confirm(t('email.deleteFormsAndPeople', { name: account.name }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/admin/email/accounts/${account.id}`)
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 function newAddress() {
@@ -241,60 +237,46 @@ async function saveAddress() {
   if (!d) return
   error.value = ''
   const body = { address: d.address, name: d.name, accountId: d.accountId, allowedProfiles: d.allowedProfiles, isActive: d.isActive }
-  try {
+  await attempt(error, async () => {
     const saved = d.id
       ? await api.patch<FromAddress>(`/admin/email/addresses/${d.id}`, body)
       : await api.post<FromAddress>('/admin/email/addresses', body)
     addressDraft.value = null
     notice.value = t('email.saved', { name: saved.address, next: '' })
     addresses.value = await api.get<FromAddress[]>('/admin/email/addresses')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function removeAddress(a: FromAddress) {
   if (!confirm(t('email.deleteFromAddress', { address: a.address }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/admin/email/addresses/${a.id}`)
     addresses.value = await api.get<FromAddress[]>('/admin/email/addresses')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function signIn(account: Account) {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const { url } = await api.post<{ url: string }>(`/admin/email/accounts/${account.id}/sign-in`, {})
     window.location.assign(url)
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function sendTest(account: Account) {
   const to = prompt(t('email.sendATestEmail'), '')
   if (to === null) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const m = await api.post<Message>(`/admin/email/accounts/${account.id}/test`, { to })
     notice.value = t('email.testEmailQueuedTo', { toAddress: m.toAddress })
     await loadMessages()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function retry(m: Message) {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.post(`/admin/email/messages/${m.id}/retry`, {})
     await loadMessages()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function copyRedirect() {

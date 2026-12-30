@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import FieldValue from './FieldValue.vue'
 import { daysShown, place, rangeOf, step, today, type CalendarMode, type Placed } from '../calendar'
@@ -34,11 +35,9 @@ const title = computed(() => props.result.columns[0])
 async function load() {
   error.value = ''
   const { from, to } = rangeOf(days.value, timed.value)
-  try {
+  await attempt(error, async () => {
     shown.value = await props.fetch(new URLSearchParams({ from, to }))
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 watch(() => [days.value, props.result.definition] as const, load, { immediate: true })
 

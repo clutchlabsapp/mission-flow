@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { TYPING_PAUSE } from '../typing'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -138,12 +139,9 @@ const siblings = computed(() => pages.value.filter((p) => page.value && p.parent
 const place = computed(() => siblings.value.findIndex((p) => p.id === page.value?.id))
 
 async function act(work: () => Promise<unknown>) {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await work()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 const move = (delta: number) => act(async () => {

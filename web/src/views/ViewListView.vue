@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import HelpTip from '../components/HelpTip.vue'
@@ -47,13 +48,10 @@ function describe(view: SavedView): string {
 
 async function remove(view: SavedView) {
   if (!confirm(t('viewList.deleteTheView', { name: view.name }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/views/${view.id}`)
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(load)

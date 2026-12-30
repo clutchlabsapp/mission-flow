@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -113,11 +114,9 @@ const percent = (code: string) => {
 }
 
 onMounted(async () => {
-  try {
+  await attempt(error, async () => {
     await show(await api.get<AdminLanguages>('/admin/languages'))
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 })
 </script>
 

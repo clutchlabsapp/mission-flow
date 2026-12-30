@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { api, type ApiError } from '../api'
 import { t } from '../i18n'
@@ -56,17 +57,14 @@ function fromLabel(f: FromChoice) {
 }
 
 async function load() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const [mine, list] = await Promise.all([
       api.get<FromChoice[]>('/email/from'),
       api.get<Sent[]>(`/records/${props.object}/${props.recordId}/emails`),
     ])
     froms.value = mine
     sent.value = list
-  } catch (e) {
-    error.value = (e as ApiError).message
-  }
+  })
 }
 
 function write() {

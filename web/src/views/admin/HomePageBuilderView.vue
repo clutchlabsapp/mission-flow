@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 // Builds a home page: a layout of columns, the views, dashboards, forms and
 // new-record forms in each, and the profiles that see it.
 import { computed, onMounted, ref, watch } from 'vue'
@@ -114,13 +115,11 @@ async function save() {
 
 async function destroy() {
   if (!confirm(t('homePageBuilder.deleteTheHomePage', { name: name.value }))) return
-  try {
+  await attempt(error, async () => {
     await api.del(`/admin/home-pages/${id.value}`)
     markSaved()
     router.push('/admin/home-pages')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(load)

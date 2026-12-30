@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
@@ -282,8 +283,7 @@ watch(definition, () => {
 onBeforeUnmount(() => clearTimeout(previewTimer))
 
 async function save() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     const body = {
       name: name.value,
       description: description.value,
@@ -297,9 +297,7 @@ async function save() {
       : await api.patch<SavedView>(`/views/${route.params.id}`, body)
     markSaved()
     router.push(`/views/${saved.id}`)
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 watch(() => route.params.id, load, { immediate: true })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -25,15 +26,13 @@ const zones = computed(() => {
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 async function load() {
-  try {
+  await attempt(error, async () => {
     const result = await api.get<{ timeZone: string; jobs: ScheduledJob[] }>('/admin/jobs')
     jobs.value = result.jobs
     if (zoneChoice.value === timeZone.value) zoneChoice.value = result.timeZone
     timeZone.value = result.timeZone
     setZone(result.timeZone)
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 let timer: number | undefined
@@ -87,12 +86,10 @@ function replace(job: ScheduledJob) {
 async function act(job: ScheduledJob, run: () => Promise<ScheduledJob>, done: string) {
   error.value = ''
   notice.value = ''
-  try {
+  await attempt(error, async () => {
     replace(await run())
     notice.value = done
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 function runNow(job: ScheduledJob) {
@@ -124,14 +121,12 @@ function reset(job: ScheduledJob) {
 async function saveZone() {
   error.value = ''
   notice.value = ''
-  try {
+  await attempt(error, async () => {
     await api.put('/admin/time-zone', { timeZone: zoneChoice.value })
     timeZone.value = zoneChoice.value
     notice.value = t('jobs.datesAndSchedulesNow', { zoneChoice: zoneChoice.value })
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 </script>
 

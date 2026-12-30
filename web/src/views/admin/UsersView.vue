@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
@@ -33,8 +34,7 @@ async function load() {
 }
 
 async function create() {
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.post('/admin/users', {
       email: draft.value.email,
       name: draft.value.name,
@@ -44,9 +44,7 @@ async function create() {
     creating.value = false
     draft.value = { email: '', name: '', password: '', profileId: '' }
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function update(user: UserPublic, patch: Record<string, unknown>) {
@@ -74,13 +72,10 @@ function languageOptions(user: UserPublic) {
  *  signed out. A profile that requires it has them set it up again. */
 async function resetMfa(user: UserPublic) {
   if (!confirm(t('users.turnOffTwoStep', { email: user.email }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.post(`/admin/users/${user.id}/reset-mfa`)
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 /** Turning someone off stops them signing in, so it asks first. Cancelled,

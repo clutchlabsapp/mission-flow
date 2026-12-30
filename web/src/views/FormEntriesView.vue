@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
@@ -51,12 +52,10 @@ const refunding = ref(false)
 watch(open, async (entry) => {
   payments.value = []
   if (!entry || !form.value?.definition.payment) return
-  try {
+  await attempt(error, async () => {
     const full = await api.get<{ payments?: EntryPayment[] }>(`/entry-forms/${route.params.id}/entries/${entry.id}`)
     payments.value = full.payments ?? []
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 })
 const paymentWords: Record<EntryPayment['status'], string> = {
   created: t('formEntries.starting'), pending: t('formEntries.waitingForPayment'), completed: t('formEntries.paid'), failed: t('common.failed'), cancelled: t('formEntries.cancelled'),
@@ -119,15 +118,13 @@ function startSave() {
 const saveBox = ref<HTMLElement | null>(null)
 async function savePDF(entry: FormEntry) {
   const target = saveTo.value
-  if (!target?.recordId || !lookupsPicked(saveBox.value)) return
-  error.value = ''
-  try {
-    await api.post(`/entry-forms/${route.params.id}/entries/${entry.id}/pdf/save`, { object: target.object, recordId: target.recordId })
-    saved.value = { object: target.object, recordId: target.recordId }
+  const recordId = target?.recordId
+  if (!target || !recordId || !lookupsPicked(saveBox.value)) return
+  await attempt(error, async () => {
+    await api.post(`/entry-forms/${route.params.id}/entries/${entry.id}/pdf/save`, { object: target.object, recordId })
+    saved.value = { object: target.object, recordId }
     saveTo.value = null
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 watch(open, () => { saveTo.value = null; saved.value = null })
 
@@ -158,15 +155,13 @@ async function loadEntries() {
   error.value = ''
   const query = new URLSearchParams({ page: String(page.value), pageSize: String(pageSize) })
   if (status.value) query.set('status', status.value)
-  try {
+  await attempt(error, async () => {
     const result = await api.get<{ entries: FormEntry[]; total: number; labels: Record<string, string> }>(`/entry-forms/${id}/entries?${query}`)
     entries.value = result.entries
     labels.value = result.labels ?? {}
     total.value = result.total
     if (open.value) open.value = result.entries.find((e) => e.id === open.value!.id) ?? null
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 async function move(entry: FormEntry, next: string) {
@@ -185,14 +180,11 @@ async function move(entry: FormEntry, next: string) {
 
 async function remove(entry: FormEntry) {
   if (!confirm(t('formEntries.deleteThisEntryFor'))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/entry-forms/${route.params.id}/entries/${entry.id}`)
     open.value = null
     await loadEntries()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 function filter(next: string) {

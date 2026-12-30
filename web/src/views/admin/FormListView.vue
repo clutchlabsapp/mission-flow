@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -24,13 +25,10 @@ async function copy(form: FormSummary) {
 async function remove(form: FormSummary) {
   const lost = form.entries ? ` ${t('formList.itsEntriesGoWith', { count: form.entries })}` : ''
   if (!confirm(t('formList.deleteTheForm', { name: form.name, lost }))) return
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`/admin/forms/${form.id}`)
     await load()
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(load)

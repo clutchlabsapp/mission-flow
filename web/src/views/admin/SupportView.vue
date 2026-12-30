@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 /**
  * Setup › Support details: this copy of MissionFlow and this browser as one
  * block of text, to paste when asking for help. The block is in English
@@ -20,11 +21,9 @@ const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const spoken = navigator.language
 
 onMounted(async () => {
-  try {
+  await attempt(error, async () => {
     server.value = (await api.get<{ text: string }>('/admin/support-details')).text
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 })
 
 async function copy() {

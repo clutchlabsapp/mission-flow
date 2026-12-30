@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 // The Setup landing page: shortcuts to make things, what the system holds,
 // and what takes up the database's space.
 import { computed, onMounted, ref } from 'vue'
@@ -46,12 +47,10 @@ const data = ref<Overview | null>(null)
 const error = ref('')
 
 onMounted(async () => {
-  try {
+  await attempt(error, async () => {
     data.value = await api.get<Overview>('/admin/overview')
     fileLimit.value = data.value.fileLimitMB
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 })
 
 const resetNeeds = { key: 'adminOverview.resetNeedsKey', delivery: 'adminOverview.resetNeedsDelivery', account: 'adminOverview.resetNeedsAccount' }

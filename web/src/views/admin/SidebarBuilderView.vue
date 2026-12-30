@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../../attempt'
 // Builds a sidebar: its groups, their order, the links in each, and the
 // profiles that share it. Anything left out is hidden from those people.
 // Only what at least one of its profiles can open is offered, so an object
@@ -177,14 +178,12 @@ async function save() {
 
 async function destroy() {
   if (!confirm(t('sidebarBuilder.deleteTheSidebarIts', { name: name.value }))) return
-  try {
+  await attempt(error, async () => {
     await api.del(`/admin/sidebars/${id.value}`)
     markSaved()
     refreshNav()
     router.push('/admin/sidebars')
-  } catch (e) {
-    error.value = (e as Error).message
-  }
+  })
 }
 
 onMounted(load)

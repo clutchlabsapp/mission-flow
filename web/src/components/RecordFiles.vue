@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import HelpTip from './HelpTip.vue'
 import FileViewer from './FileViewer.vue'
@@ -83,13 +84,10 @@ async function remove(file: AttachedFile) {
     : t('recordFiles.nothingElseUsesIt')
   if (!confirm(t('recordFiles.removeFromThisRecord', { filename: file.filename, shared }))) return
   if (openId.value === file.id) openId.value = null
-  error.value = ''
-  try {
+  await attempt(error, async () => {
     await api.del(`${base()}/${file.id}`)
     await load()
-  } catch (e) {
-    error.value = (e as ApiError).message
-  }
+  })
 }
 
 const downloadUrl = (file: AttachedFile) => `/api/files/${file.fileId}`
