@@ -107,6 +107,9 @@ func Newer(a, b string) bool {
 	return okA && okB && slices.Compare(pa[:], pb[:]) > 0
 }
 
+// appExecutable is the running program.
+func appExecutable() (string, error) { return os.Executable() }
+
 // Download fetches a release's file for this computer into folder and checks
 // it against the release's checksums, returning where it is. A download that
 // doesn't match is deleted.

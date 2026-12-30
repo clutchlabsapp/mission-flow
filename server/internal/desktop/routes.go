@@ -38,15 +38,15 @@ func (r *Running) routes(site http.Handler) http.Handler {
 	router.HandleWriter("POST /api/desktop/first-run", r.firstRun)
 	router.HandleHTTP("POST /api/desktop/save", http.HandlerFunc(r.save))
 	router.Handle("POST /api/desktop/save-url", func(req *http.Request) (any, error) { return r.saveURL(req, site) })
-	router.Handle("POST /api/desktop/open", r.open)
-	router.Handle("GET /api/desktop/backups", r.backups)
-	router.Handle("POST /api/desktop/backups/folder", r.chooseBackupFolder)
-	router.Handle("POST /api/desktop/backups", r.backUpNow)
-	router.Handle("POST /api/desktop/restore", r.restore)
-	router.Handle("POST /api/desktop/key", r.saveKey)
-	router.Handle("GET /api/desktop/update", r.updateStatus)
-	router.Handle("POST /api/desktop/update/check", r.checkNow)
-	router.Handle("POST /api/desktop/update", r.update)
+	router.Handle("POST /api/desktop/open", r.only(r.window, r.open))
+	router.Handle("GET /api/desktop/backups", r.only(r.operator, r.backups))
+	router.Handle("POST /api/desktop/backups/folder", r.only(r.operator, r.chooseBackupFolder))
+	router.Handle("POST /api/desktop/backups", r.only(r.operator, r.backUpNow))
+	router.Handle("POST /api/desktop/restore", r.only(r.operator, r.restore))
+	router.Handle("POST /api/desktop/key", r.only(r.admin, r.saveKey))
+	router.Handle("GET /api/desktop/update", r.only(r.operator, r.updateStatus))
+	router.Handle("POST /api/desktop/update/check", r.only(r.operator, r.checkNow))
+	router.Handle("POST /api/desktop/update", r.only(r.operator, r.update))
 	desktop := r.app.RefuseForged(r.app.Authenticate(router))
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.URL.Path == "/api/desktop" || strings.HasPrefix(req.URL.Path, "/api/desktop/") {
@@ -56,6 +56,16 @@ func (r *Running) routes(site http.Handler) http.Handler {
 		}
 		site.ServeHTTP(w, req)
 	})
+}
+
+// only runs handle when check allows the request.
+func (r *Running) only(check func(*http.Request) error, handle func(*http.Request) (any, error)) func(*http.Request) (any, error) {
+	return func(req *http.Request) (any, error) {
+		if err := check(req); err != nil {
+			return nil, err
+		}
+		return handle(req)
+	}
 }
 
 var errNotWindow = api.Fail(http.StatusForbidden, "Only MissionFlow's own window can do that")
@@ -230,9 +240,6 @@ func cleanName(name string) string {
 
 // open opens a web address in the person's browser.
 func (r *Running) open(req *http.Request) (any, error) {
-	if err := r.window(req); err != nil {
-		return nil, err
-	}
 	var input struct {
 		URL string `json:"url"`
 	}
@@ -259,9 +266,6 @@ type backupsOut struct {
 
 // backups describes this computer's backups.
 func (r *Running) backups(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	s := r.settings.Load()
 	out := backupsOut{Folder: s.BackupFolder, LastBackupError: s.LastBackupError, Backups: []Backup{},
 		Keep: KeepBackups, DataFolder: r.paths.Data, KeyFile: r.paths.Key}
@@ -281,9 +285,6 @@ func (r *Running) backups(req *http.Request) (any, error) {
 // chooseBackupFolder asks for the folder daily backups go to, and takes the
 // first backup there.
 func (r *Running) chooseBackupFolder(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	folder, err := r.shell.ChooseFolder("Choose where MissionFlow saves its daily backups")
 	if err != nil {
 		return nil, err
@@ -304,9 +305,6 @@ func (r *Running) chooseBackupFolder(req *http.Request) (any, error) {
 
 // backUpNow takes a backup without waiting for the day's.
 func (r *Running) backUpNow(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	folder := r.settings.Load().BackupFolder
 	if folder == "" {
 		return nil, api.Fail(http.StatusBadRequest, "Choose a backup folder first")
@@ -325,9 +323,6 @@ type restoreOut struct {
 // restore asks for a backup, checks it, and restarts the app to put it in
 // place of the database.
 func (r *Running) restore(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	backup, err := r.shell.ChooseFile("Choose the backup to restore")
 	if err != nil || backup == "" {
 		return restoreOut{}, err
@@ -356,9 +351,6 @@ func (r *Running) restart() {
 
 // saveKey saves a copy of the encryption key where the person chooses.
 func (r *Running) saveKey(req *http.Request) (any, error) {
-	if err := r.admin(req); err != nil {
-		return nil, err
-	}
 	key, _, err := LoadKey(r.paths)
 	if err != nil {
 		return nil, err
@@ -392,17 +384,11 @@ func (r *Running) updateOut() updateOut {
 
 // updateStatus says whether a newer release is out.
 func (r *Running) updateStatus(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	return r.updateOut(), nil
 }
 
 // checkNow looks for a newer release now.
 func (r *Running) checkNow(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	if _, err := r.checkForUpdate(req.Context()); err != nil {
 		return nil, api.Fail(http.StatusBadGateway, "Couldn't reach GitHub to check for a new version")
 	}
@@ -412,9 +398,6 @@ func (r *Running) checkNow(req *http.Request) (any, error) {
 // update backs up, downloads the newest release, and installs it, which
 // closes the app and opens the new version.
 func (r *Running) update(req *http.Request) (any, error) {
-	if err := r.operator(req); err != nil {
-		return nil, err
-	}
 	status := r.updateOut()
 	if !status.Available {
 		return nil, api.Fail(http.StatusConflict, "There's no newer version to install")

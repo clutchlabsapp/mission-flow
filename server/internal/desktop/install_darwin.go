@@ -52,9 +52,6 @@ func appBundle() (string, error) {
 	return bundle, nil
 }
 
-// appExecutable is the running program.
-func appExecutable() (string, error) { return os.Executable() }
-
 // unzip extracts an archive, keeping file modes (the app's program must stay
 // runnable) and symbolic links (frameworks use them), and refusing any entry
 // that would land outside the folder.

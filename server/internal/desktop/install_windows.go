@@ -1,7 +1,6 @@
 package desktop
 
 import (
-	"os"
 	"os/exec"
 )
 
@@ -15,6 +14,3 @@ func install(_ Paths, installer string) error {
 	}
 	return command.Process.Release()
 }
-
-// appExecutable is the running program.
-func appExecutable() (string, error) { return os.Executable() }
