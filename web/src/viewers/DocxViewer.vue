@@ -6,48 +6,13 @@
 // @ts-expect-error — the package ships no types for this path.
 import VueOfficeDocx from '@vue-office/docx/lib/v3/vue-office-docx.mjs'
 import '@vue-office/docx/lib/v3/index.css'
-import { ref, watch } from 'vue'
+import OfficeViewer from './OfficeViewer.vue'
 import type { ViewerProps } from './registry'
 import { t } from '../i18n'
 
-const props = defineProps<ViewerProps>()
-
-const bytes = ref<ArrayBuffer | null>(null)
-const failed = ref('')
-const loading = ref(true)
-
-/// The renderer accepts a URL, but ours needs the session cookie and returns a
-/// response it should not have to interpret, so it is handed the bytes.
-async function load() {
-  loading.value = true
-  failed.value = ''
-  bytes.value = null
-  try {
-    const response = await fetch(props.src, { credentials: 'include' })
-    if (!response.ok) throw new Error(t('common.fileNotLoaded', { status: response.status }))
-    bytes.value = await response.arrayBuffer()
-  } catch (error) {
-    failed.value = (error as Error).message
-    loading.value = false
-  }
-}
-
-watch(() => props.src, load, { immediate: true })
+defineProps<ViewerProps>()
 </script>
 
 <template>
-  <div v-if="failed" class="viewer-message">
-    <p>{{ failed }}</p>
-    <p class="muted">{{ t('docxViewer.downloadItToOpen') }}</p>
-  </div>
-  <div v-else class="viewer-document">
-    <div v-if="loading" class="viewer-message">{{ t('common.loadingFilename', { filename: file.filename }) }}</div>
-    <VueOfficeDocx
-      v-if="bytes"
-      :src="bytes"
-      style="height: 100%"
-      @rendered="loading = false"
-      @error="failed = t('docxViewer.thisDocumentCouldNot'); loading = false"
-    />
-  </div>
+  <OfficeViewer :file="file" :src="src" :renderer="VueOfficeDocx" :hint="t('docxViewer.downloadItToOpen')" :unreadable="t('docxViewer.thisDocumentCouldNot')" />
 </template>
