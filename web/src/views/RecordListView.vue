@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from '../components/Pager.vue'
 import { store, stored } from '../storage'
 import { attempt } from '../attempt'
 import { TYPING_PAUSE } from '../typing'
@@ -139,11 +140,7 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
 
       <ViewBody v-if="result" :result="result" :schema="detail" sortable :sort="sort" :fetch="runWith" @sort="sortBy" />
 
-      <div v-if="result && paged && pageCount > 1 && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>
-        <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="turnPage(1)">{{ t('common.next') }}</button>
-      </div>
+      <Pager v-if="result && paged && result.definition.showRows" :page="page" :pages="pageCount" style="margin-top: 14px" @turn="turnPage" />
     </div></div>
   </template>
 </template>

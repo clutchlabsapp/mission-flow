@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from './Pager.vue'
 import { computed, ref, watch } from 'vue'
 import HelpTip from './HelpTip.vue'
 import { api, type ApiError } from '../api'
@@ -121,10 +122,6 @@ watch(page, load)
     </div>
     <div v-else-if="loaded" class="empty">{{ t('recordHistory.noChangesRecordedYet') }}</div>
 
-    <div v-if="pageCount > 1" class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('common.previous') }}</button>
-      <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('common.next') }}</button>
-    </div>
+    <Pager :page="page" :pages="pageCount" @turn="(step) => (page += step)" />
   </div></div>
 </template>

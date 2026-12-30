@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from '../components/Pager.vue'
 import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -271,11 +272,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
           </tbody>
         </table>
       </div>
-      <div v-if="pages > 1" class="btn-row pager">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turn(-1)">{{ t('common.previous') }}</button>
-        <span class="muted">{{ t('common.pageOf', { page, pages }) }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page === pages" @click="turn(1)">{{ t('common.next') }}</button>
-      </div>
+      <Pager class="pager" :page="page" :pages="pages" @turn="turn" />
     </div></div>
     <div v-else class="empty">{{ status ? t('formEntries.noEntriesWithStatus', { status }) : t('formEntries.noEntriesYet') }}</div>
 

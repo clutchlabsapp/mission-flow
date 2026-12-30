@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from '../../components/Pager.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
@@ -299,11 +300,7 @@ onMounted(async () => {
       </table>
     </div>
 
-    <div v-if="pages > 1" class="btn-row">
-      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page <= 1" @click="filter.page--">{{ t('common.previous') }}</button>
-      <span class="muted">{{ t('common.pageOf', { page: filter.page, pages }) }}</span>
-      <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="filter.page >= pages" @click="filter.page++">{{ t('common.next') }}</button>
-    </div>
+    <Pager :page="filter.page" :pages="pages" small @turn="(step) => (filter.page += step)" />
     <p class="muted mb-0">{{ t('translations.footer') }}</p>
   </fieldset></div>
   <SaveBar v-if="code" :disabled="busy" :done="notice" @save="save" />

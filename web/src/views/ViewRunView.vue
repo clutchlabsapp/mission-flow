@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from '../components/Pager.vue'
 import { attempt } from '../attempt'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -112,11 +113,7 @@ watch(() => route.params.id, () => { page.value = 1; sort.value = null; load() }
 
     <div class="card"><div class="card-body">
       <ViewBody :result="result" :schema="schema" sortable :sort="sort" :fetch="runWith" @sort="sortBy" />
-      <div v-if="paged && result.page.total > result.definition.rowLimit && result.definition.showRows" class="btn-row" style="margin-top: 14px">
-        <button class="btn btn-outline-secondary" :disabled="page === 1" @click="turnPage(-1)">{{ t('common.previous') }}</button>
-        <span class="muted">{{ t('common.pageOf', { page, pages: Math.ceil(result.page.total / result.definition.rowLimit) }) }}</span>
-        <button class="btn btn-outline-secondary" :disabled="page * result.definition.rowLimit >= result.page.total" @click="turnPage(1)">{{ t('common.next') }}</button>
-      </div>
+      <Pager v-if="paged && result.definition.showRows" :page="page" :pages="Math.ceil(result.page.total / result.definition.rowLimit)" style="margin-top: 14px" @turn="turnPage" />
     </div></div>
   </template>
 </template>

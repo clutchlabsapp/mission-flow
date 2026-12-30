@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from '../../components/Pager.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, type ApiError } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -158,10 +159,6 @@ onMounted(async () => {
     </div>
     <div v-else-if="loaded" class="empty">{{ t('recycleBin.nothingHasBeenDeleted') }}</div>
 
-    <div v-if="pageCount > 1" class="btn-row" style="margin-top: 12px">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page--">{{ t('common.previous') }}</button>
-      <span class="muted">{{ t('common.pageOf', { page, pages: pageCount }) }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page++">{{ t('common.next') }}</button>
-    </div>
+    <Pager :page="page" :pages="pageCount" style="margin-top: 12px" @turn="(step) => (page += step)" />
   </div></div>
 </template>

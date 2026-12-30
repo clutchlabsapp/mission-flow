@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Pager from '../../components/Pager.vue'
 import { attempt } from '../../attempt'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '../../api'
@@ -159,10 +160,6 @@ onMounted(async () => {
     </div>
     <div v-else class="empty">{{ t('auditLog.nothingRecordedYet') }}</div>
 
-    <div v-if="pageCount > 1" class="btn-row">
-      <button class="btn btn-outline-secondary" :disabled="page <= 1" @click="page -= 1">{{ t('common.previous') }}</button>
-      <span class="muted">{{ t('auditLog.pageOfEntries', { page, pageCount, count: total }) }}</span>
-      <button class="btn btn-outline-secondary" :disabled="page >= pageCount" @click="page += 1">{{ t('common.next') }}</button>
-    </div>
+    <Pager :page="page" :pages="pageCount" :label="t('auditLog.pageOfEntries', { page, pageCount, count: total })" @turn="(step) => (page += step)" />
   </div></div>
 </template>
