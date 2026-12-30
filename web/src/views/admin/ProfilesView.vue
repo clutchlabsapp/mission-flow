@@ -31,6 +31,10 @@ const error = ref('')
 const notice = ref('')
 
 const permissionKeys: (keyof ObjectPermission)[] = ['create', 'read', 'edit', 'delete', 'viewAll', 'modifyAll']
+const permissionWords: Record<keyof ObjectPermission, string> = {
+  create: 'common.create', read: 'common.read', edit: 'common.edit', delete: 'common.delete',
+  viewAll: 'profiles.permission.viewAll', modifyAll: 'profiles.permission.modifyAll',
+}
 
 const route = useRoute()
 // Ticked boxes are a draft until Save profile.
@@ -248,7 +252,7 @@ onMounted(load)
       <div class="toolbar">
         <label v-for="key in permissionKeys" :key="key" style="margin: 0; display: flex; gap: 5px; color: var(--text)">
           <input class="form-check-input" v-model="selected.permissions.objects[object.apiName][key]" type="checkbox" />
-          {{ key }}
+          {{ t(permissionWords[key]) }}
         </label>
       </div>
       <div class="table-wrap">

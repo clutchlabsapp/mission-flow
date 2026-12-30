@@ -104,13 +104,15 @@ function when(m: Sent) {
   return showMoment(m.sentAt ?? m.createdAt)
 }
 
+const statusWords: Record<Sent['status'], string> = {
+  queued: 'recordEmails.status.queued', sending: 'recordEmails.status.sending', sent: 'recordEmails.status.sent', failed: 'common.failedStatus',
+}
 const statusClass: Record<Sent['status'], string> = {
   queued: 'bg-body-secondary text-body-secondary',
   sending: 'bg-info-subtle text-info-emphasis',
   sent: 'bg-success-subtle text-success-emphasis',
   failed: 'bg-danger-subtle text-danger-emphasis',
 }
-const statusText: Record<Sent['status'], string> = { queued: 'waiting', sending: 'sending', sent: 'sent', failed: 'failed' }
 
 watch(() => [props.object, props.recordId], load, { immediate: true })
 </script>
@@ -165,7 +167,7 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
       <button class="email-row" type="button" :aria-expanded="opened === m.id" @click="opened = opened === m.id ? null : m.id">
         <span class="email-subject">{{ m.subject }}</span>
         <span class="muted">{{ t('recordEmails.to2', { toAddress: m.toAddress, m: when(m) }) }}</span>
-        <span class="badge rounded-pill" :class="statusClass[m.status]">{{ statusText[m.status] }}</span>
+        <span class="badge rounded-pill" :class="statusClass[m.status]">{{ t(statusWords[m.status]) }}</span>
       </button>
       <div v-if="opened === m.id" class="email-open">
         <div class="muted small email-from">{{ t('recordEmails.from2', { fromAddress: m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress }) }}</div>
