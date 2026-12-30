@@ -206,16 +206,45 @@ export async function sendForm(page: Page, slug: string, answers: Record<string,
 }
 
 /** Writes and sends an email from the record that is open, from its
- *  Emails card, and waits for it to show in the record's list. */
-export async function emailFromRecord(page: Page, subject: string, message: string, to?: string) {
+ *  Emails card, and waits for it to show in the record's list. To starts
+ *  with the record's address; `to` adds a typed one. Each of `cc` is a
+ *  person found by typing part of their name, picked by their address. */
+export async function emailFromRecord(page: Page, subject: string, message: string, more: { to?: string; cc?: { search: string; email: string }[] } = {}) {
   const emails = page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
   await emails.getByRole('button', { name: 'Write an email' }).click()
-  if (to) await emails.getByLabel('To').fill(to)
-  await expect(emails.getByLabel('To')).not.toHaveValue('')
+  const to = emails.getByRole('combobox', { name: 'To', exact: true })
+  if (more.to) {
+    await to.fill(more.to)
+    await to.press('Enter')
+  }
+  await expect(emails.locator('.recipients', { has: to }).locator('.recipient').first()).toBeVisible()
+  if (more.cc?.length) {
+    await emails.getByRole('button', { name: 'Add Cc or Bcc' }).click()
+    const cc = emails.getByRole('combobox', { name: 'Cc', exact: true })
+    for (const person of more.cc) {
+      await cc.fill(person.search)
+      await emails.getByRole('option', { name: new RegExp(escapeRegex(person.email), 'i') }).click()
+      await expect(emails.locator('.recipients', { has: cc }).locator(`.recipient[title="${person.email}" i]`)).toBeVisible()
+    }
+  }
   await emails.getByLabel('Subject').fill(subject)
   await emails.getByLabel('Message').fill(message)
+  // The preview shows the words as they will be sent.
+  await expect(emails.locator('.preview')).toContainText(message.split('\n')[0].replace(/[*_]/g, ''))
   await emails.getByRole('button', { name: 'Send' }).click()
   await landed(page, () => expect(emails.locator('.email-subject', { hasText: subject })).toBeVisible())
+}
+
+/** What an email listed on the open record says it was sent from and to,
+ *  once opened: its From line and any Cc line. */
+export async function sentEmail(page: Page, subject: string): Promise<{ from: string; cc: string }> {
+  const emails = page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
+  const row = emails.locator('.email', { has: page.locator('.email-subject', { hasText: subject }) }).first()
+  await row.locator('.email-row').click()
+  const lines = row.locator('.email-open .muted.small')
+  await expect(lines.first()).toBeVisible()
+  const text = await lines.allInnerTexts()
+  return { from: text.find((l) => l.startsWith('From ')) ?? '', cc: text.find((l) => l.startsWith('Cc ')) ?? '' }
 }
 
 /** The records listed under a related list on a record's page, such as a
