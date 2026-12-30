@@ -23,6 +23,8 @@ type fakeSMTP struct {
 	auth     string
 	data     string
 	rcptCode int
+	// rcpts is every address the client named with RCPT TO, in order.
+	rcpts []string
 	// mechanisms is the sign-ins offered; PLAIN and LOGIN unless set.
 	mechanisms string
 }
@@ -67,6 +69,9 @@ func (f *fakeSMTP) serve(conn net.Conn) {
 		case "MAIL", "NOOP", "RSET":
 			say("250 ok")
 		case "RCPT":
+			f.mu.Lock()
+			f.rcpts = append(f.rcpts, strings.TrimSpace(line))
+			f.mu.Unlock()
 			if f.rcptCode != 0 {
 				say(fmt.Sprintf("%d no such user", f.rcptCode))
 				continue

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,12 +46,21 @@ const (
 
 // Message is one email in the outbox.
 type Message struct {
-	ID            string     `json:"id"`
-	AccountID     *string    `json:"accountId,omitempty"`
-	FromAddress   string     `json:"fromAddress"`
-	ToAddress     string     `json:"toAddress"`
-	Subject       string     `json:"subject"`
-	Body          string     `json:"body"`
+	ID          string  `json:"id"`
+	AccountID   *string `json:"accountId,omitempty"`
+	FromAddress string  `json:"fromAddress"`
+	// FromName is the name beside FromAddress; blank uses the account's.
+	FromName string `json:"fromName,omitempty"`
+	// ToAddress is every To address, separated by ", ": one for most
+	// messages. Cc and Bcc are the copies and the blind copies.
+	ToAddress string   `json:"toAddress"`
+	Cc        []string `json:"cc,omitempty"`
+	Bcc       []string `json:"bcc,omitempty"`
+	Subject   string   `json:"subject"`
+	Body      string   `json:"body"`
+	// BodyFormat is Markdown for a body written in markdown, which goes out
+	// as HTML beside its words; blank is plain text.
+	BodyFormat    BodyFormat `json:"bodyFormat,omitempty"`
 	Status        Status     `json:"status"`
 	Attempts      int        `json:"attempts"`
 	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
@@ -75,6 +85,29 @@ type Message struct {
 	Attachments []Attachment `json:"attachments,omitempty"`
 }
 
+// BodyFormat is how a message's body is written.
+type BodyFormat string
+
+// Markdown is a body with **bold**, *italic*, [links](https://…) and lists.
+const Markdown BodyFormat = "markdown"
+
+// To is a message's To addresses, in order.
+func (m Message) To() []string { return SplitAddresses(m.ToAddress) }
+
+// JoinAddresses keeps a list of addresses in one column.
+func JoinAddresses(list []string) string { return strings.Join(list, ", ") }
+
+// SplitAddresses reads a list JoinAddresses kept. An address has no comma.
+func SplitAddresses(text string) []string {
+	var list []string
+	for _, part := range strings.Split(text, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			list = append(list, part)
+		}
+	}
+	return list
+}
+
 // Attachment is a file sent with a message.
 type Attachment struct {
 	Filename    string `json:"filename"`
@@ -87,17 +120,40 @@ type Attachment struct {
 // what most mail servers accept.
 const MaxAttachmentBytes = 15 << 20
 
-// Limits on what one message may hold. Plain text, one recipient.
+// Limits on what one message may hold.
 const (
 	MaxSubject = 300
 	MaxBody    = 100_000
+	// MaxRecipients is the most To, Cc and Bcc addresses together: enough
+	// for a committee, not a mailing list, which is for a mailing service.
+	MaxRecipients = 50
 )
 
-// CheckMessage is the first problem with a message about to be queued.
+// CheckMessage is the first problem with a message to one address about to
+// be queued.
 func CheckMessage(to, subject, body string) error {
+	return CheckMessageTo([]string{to}, nil, nil, subject, body)
+}
+
+// CheckMessageTo is the first problem with a message about to be queued, to
+// at least one To and any number of copies, up to MaxRecipients in all.
+func CheckMessageTo(to, cc, bcc []string, subject, body string) error {
+	all := slices.Concat(to, cc, bcc)
+	for _, list := range []struct {
+		name      string
+		addresses []string
+	}{{"To", to}, {"Cc", cc}, {"Bcc", bcc}} {
+		for _, address := range list.addresses {
+			if !IsAddress(address) {
+				return api.Fail(400, fmt.Sprintf("%q in %s is not an email address", address, list.name))
+			}
+		}
+	}
 	switch {
-	case !IsAddress(to):
+	case len(to) == 0:
 		return api.Fail(400, "The To address is not an email address")
+	case len(all) > MaxRecipients:
+		return api.Fail(400, fmt.Sprintf("An email can go to at most %d addresses", MaxRecipients))
 	case strings.TrimSpace(subject) == "":
 		return api.Fail(400, "Give the email a subject")
 	case strings.ContainsAny(subject, "\r\n"):
@@ -114,7 +170,7 @@ func CheckMessage(to, subject, body string) error {
 
 const messageColumns = `id, account_id, from_address, to_address, subject, body, status, attempts, next_attempt_at,
 	last_error, sent_at, object_api_name, record_id, form_id, entry_id, created_by, created_at, updated_at, kind,
-	reply_token, reply_plugin`
+	reply_token, reply_plugin, from_name, cc_addresses, bcc_addresses, body_format`
 
 func scanMessage(scan db.Scan) (Message, error) {
 	var (
@@ -122,12 +178,15 @@ func scanMessage(scan db.Scan) (Message, error) {
 		id, account, record, form, entry, by   db.NullID
 		next, sent, created, updated           db.NullTime
 		lastError, object, kind, token, plugin sql.NullString
+		fromName, cc, bcc, format              sql.NullString
 	)
 	err := scan(&id, &account, &m.FromAddress, &m.ToAddress, &m.Subject, &m.Body, &m.Status, &m.Attempts, &next,
-		&lastError, &sent, &object, &record, &form, &entry, &by, &created, &updated, &kind, &token, &plugin)
+		&lastError, &sent, &object, &record, &form, &entry, &by, &created, &updated, &kind, &token, &plugin,
+		&fromName, &cc, &bcc, &format)
 	if err != nil {
 		return m, err
 	}
+	m.FromName, m.Cc, m.Bcc, m.BodyFormat = fromName.String, SplitAddresses(cc.String), SplitAddresses(bcc.String), BodyFormat(format.String)
 	m.ID, m.AccountID, m.RecordID, m.FormID, m.EntryID, m.CreatedBy = id.ID, account.Ptr(), record.Ptr(), form.Ptr(), entry.Ptr(), by.Ptr()
 	m.Kind, m.ReplyToken, m.ReplyPlugin = Kind(kind.String), token.String, plugin.String
 	m.NextAttemptAt, m.SentAt, m.UpdatedAt = next.Ptr(), sent.Ptr(), updated.Ptr()
@@ -187,9 +246,10 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 		return flavor.ID(*value)
 	}
 	_, err := exec.ExecContext(ctx, `INSERT INTO email_messages (`+messageColumns+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, NULL, NULL, $9, $10, $11, $12, $13, $8, $8, $14, $15, $16)`,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, NULL, NULL, $9, $10, $11, $12, $13, $8, $8, $14, $15, $16, $17, $18, $19, $20)`,
 		flavor.ID(m.ID), id(m.AccountID), m.FromAddress, m.ToAddress, m.Subject, m.Body, string(Queued), flavor.Time(now),
-		m.ObjectAPIName, id(m.RecordID), id(m.FormID), id(m.EntryID), id(m.CreatedBy), nullable(string(m.Kind)), nullable(m.ReplyToken), nullable(m.ReplyPlugin))
+		m.ObjectAPIName, id(m.RecordID), id(m.FormID), id(m.EntryID), id(m.CreatedBy), nullable(string(m.Kind)), nullable(m.ReplyToken), nullable(m.ReplyPlugin),
+		nullable(m.FromName), nullable(JoinAddresses(m.Cc)), nullable(JoinAddresses(m.Bcc)), nullable(string(m.BodyFormat)))
 	if err != nil {
 		return err
 	}

@@ -73,11 +73,25 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 		return PermanentError{err}
 	}
 	msg := mail.NewMsg()
-	if err := msg.FromFormat(account.FromName, m.FromAddress); err != nil {
+	fromName := m.FromName
+	if fromName == "" {
+		fromName = account.FromName
+	}
+	if err := msg.FromFormat(fromName, m.FromAddress); err != nil {
 		return PermanentError{err}
 	}
-	if err := msg.To(m.ToAddress); err != nil {
+	if err := msg.To(m.To()...); err != nil {
 		return PermanentError{err}
+	}
+	if len(m.Cc) > 0 {
+		if err := msg.Cc(m.Cc...); err != nil {
+			return PermanentError{err}
+		}
+	}
+	if len(m.Bcc) > 0 {
+		if err := msg.Bcc(m.Bcc...); err != nil {
+			return PermanentError{err}
+		}
 	}
 	msg.Subject(m.Subject)
 	if m.ReplyToken != "" {
@@ -85,6 +99,9 @@ func (s SMTPSender) Send(ctx context.Context, account Account, m Message) error 
 		msg.SetMessageIDWithValue(m.ReplyToken + "@" + domain)
 	}
 	msg.SetBodyString(mail.TypeTextPlain, m.Body)
+	if m.BodyFormat == Markdown {
+		msg.AddAlternativeString(mail.TypeTextHTML, HTMLDocument(m.Subject, RenderMarkdown(m.Body)))
+	}
 	for _, a := range m.Attachments {
 		must.Do(msg.AttachReader(a.Filename, bytes.NewReader(a.Data), mail.WithFileContentType(mail.ContentType(a.ContentType))))
 	}
@@ -110,6 +127,7 @@ type LogSender struct{ Log *slog.Logger }
 
 func (s LogSender) Send(_ context.Context, account Account, m Message) error {
 	s.Log.Info("email not sent (EMAIL_DELIVERY=log)", "account", account.Name, "from", m.FromAddress,
-		"to", m.ToAddress, "subject", m.Subject, "attachments", len(m.Attachments))
+		"to", m.ToAddress, "cc", JoinAddresses(m.Cc), "bcc", JoinAddresses(m.Bcc), "subject", m.Subject,
+		"format", string(m.BodyFormat), "attachments", len(m.Attachments))
 	return nil
 }

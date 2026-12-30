@@ -2,7 +2,9 @@ package migrate
 
 import (
 	"context"
+	"database/sql"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
@@ -11,7 +13,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses}
 }
 
 func timestamps() []Column {
@@ -955,3 +957,81 @@ var sitePages = Migration{Name: "0028_site_pages", Prepare: func(ctx context.Con
 		{Name: "created_at", Type: DateTime},
 	}})
 }}
+
+// emailAddresses lets email go out from more than an account's own address.
+// An account is what signs in and sends; an address is a From people pick,
+// sent through an account that is allowed to send as it. Each account's own
+// address becomes the first address, for the same profiles, so nobody's
+// choices change. An account can also let people send as themselves.
+// Messages gain copies, blind copies, a From name of their own, and a
+// format: markdown is sent as HTML with the words beside it.
+var emailAddresses = Migration{Name: "0029_email_addresses", Prepare: func(ctx context.Context, tx *Tx) error {
+	err := tx.Create(ctx, Table{Name: "email_addresses", Unique: [][]string{{"address"}}, Columns: columns([]Column{
+		IDColumn,
+		{Name: "address", Type: Text, Required: true},
+		{Name: "name", Type: Text},
+		{Name: "account_id", Type: UUID, Required: true, References: "email_accounts", OnDelete: "CASCADE"},
+		// allowed_profiles may send from the address; administrators always may.
+		{Name: "allowed_profiles", Type: JSON, Required: true},
+		{Name: "is_active", Type: Bool, Required: true, Default: "TRUE"},
+		{Name: "created_by", Type: UUID},
+	}, timestamps())})
+	if err != nil {
+		return err
+	}
+	f := tx.DB.Flavor
+	if err := tx.Exec(ctx,
+		AddColumnSQL("email_accounts", Column{Name: "send_as_users", Type: Bool, Required: true, Default: "FALSE"}, f),
+		AddColumnSQL("email_accounts", Column{Name: "send_as_profiles", Type: JSON}, f),
+		AddColumnSQL("email_messages", Column{Name: "from_name", Type: Text}, f),
+		AddColumnSQL("email_messages", Column{Name: "cc_addresses", Type: Text}, f),
+		AddColumnSQL("email_messages", Column{Name: "bcc_addresses", Type: Text}, f),
+		AddColumnSQL("email_messages", Column{Name: "body_format", Type: Text}, f),
+		"CREATE INDEX email_addresses_account_idx ON email_addresses (account_id)"); err != nil {
+		return err
+	}
+	type account struct {
+		id, address string
+		name        *string
+		profiles    string
+		active      bool
+		createdBy   *string
+	}
+	rows, err := db.List(ctx, tx, func(scan db.Scan) (account, error) {
+		var a account
+		var id, by db.NullID
+		var name sql.NullString
+		err := scan(&id, &a.address, &name, &a.profiles, &a.active, &by)
+		a.id, a.createdBy = id.ID, by.Ptr()
+		if name.Valid {
+			a.name = &name.String
+		}
+		return a, err
+	}, `SELECT id, from_address, from_name, allowed_profiles, is_active, created_by FROM email_accounts ORDER BY created_at`)
+	if err != nil {
+		return err
+	}
+	now := f.Time(time.Now())
+	seen := map[string]bool{}
+	for _, a := range rows {
+		// Two accounts sending as one address: the older keeps it.
+		key := strings.ToLower(a.address)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		if _, err := tx.ExecContext(ctx, `INSERT INTO email_addresses (id, address, name, account_id, allowed_profiles,
+			is_active, created_by, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
+			f.ID(db.NewID()), a.address, a.name, f.ID(a.id), a.profiles, a.active, optionalID(f, a.createdBy), now); err != nil {
+			return err
+		}
+	}
+	return nil
+}}
+
+func optionalID(f db.Flavor, id *string) any {
+	if id == nil {
+		return nil
+	}
+	return f.ID(*id)
+}
