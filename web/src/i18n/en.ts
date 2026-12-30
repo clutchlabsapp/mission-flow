@@ -1706,7 +1706,7 @@ export const english: Words = {
   'recordEmails.chooseWhoItsFrom': 'Choose who it’s from',
   'recordEmails.emails': 'Emails ({count})',
   'recordEmails.from2': 'From {fromAddress}',
-  'recordEmails.meVia': 'Me: {who} (via {via})',
+  'recordEmails.viaAccount': '{who} (via {via})',
   'recordEmails.noEmailsSentAbout': 'No emails sent about this record yet.',
   'recordEmails.send': 'Send',
   'recordEmails.to2': 'to {toAddress} · {m}',

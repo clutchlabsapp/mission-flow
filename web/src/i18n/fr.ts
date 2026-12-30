@@ -2251,7 +2251,7 @@ export const words: Words = {
   'recordEmails.chooseWhoItsFrom': 'Choisissez l’expéditeur',
   'recordEmails.emails': 'E-mails ({count})',
   'recordEmails.from2': 'De {fromAddress}',
-  'recordEmails.meVia': 'Moi : {who} (par {via})',
+  'recordEmails.viaAccount': '{who} (par {via})',
   'recordEmails.noEmailsSentAbout': 'Aucun e-mail envoyé au sujet de cet enregistrement.',
   'recordEmails.send': 'Envoyer',
   'recordEmails.to2': 'à {toAddress} · {m}',

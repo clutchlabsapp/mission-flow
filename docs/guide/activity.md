@@ -75,8 +75,9 @@ Records show an **Emails** box when your administrator has given your profile
 an address to send from.
 
 1. Click **Write an email**.
-2. Pick who it's **From**: one of your organization's addresses, or you, shown
-   as **Me: your address (via the account that sends it)**.
+2. Pick who it's **From**: one of your organization's addresses, or your own.
+   When more than one account sends for you, your own address says which
+   one, as **your address (via the account)**.
 3. Check **To**: it starts with the record's email address. Type a name or an
    address to find people, then pick one with the arrow keys and Enter, or
    click it. People are found by any of their email addresses, such as their
@@ -92,7 +93,7 @@ an address to send from.
 
 MissionFlow sends the message within a few seconds and lists it in the box
 with its status: **waiting**, **sent**, or **failed**. Click one to read it
-again.
+again, formatted as it was sent.
 
 ![An email listed on a person's page, opened to show its text](../images/record-emails.png)
 

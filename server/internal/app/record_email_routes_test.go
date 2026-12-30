@@ -143,7 +143,19 @@ func TestEmailsGoFromChosenAddressesToSeveralPeople(t *testing.T) {
 		len(sent.Cc) != 1 || len(sent.Bcc) != 1 || sent.BodyFormat != email.Markdown || sent.AccountName != "Sender" {
 		t.Errorf("sent = %+v", sent)
 	}
+	// The list shows a markdown body as it was sent, and plain text as it is.
+	var listed2 []emailMessageView
+	callAs(t, a, ada, "GET", path, "", &listed2)
+	if len(listed2) != 1 || !strings.Contains(listed2[0].HTML, "<strong>Hi</strong>") {
+		t.Errorf("listed = %+v", listed2)
+	}
 	callAs(t, a, ada, "POST", path, `{"from":"address:`+support.ID+`","to":"grace@example.org","subject":"Hello","body":"Hi"}`, &sent)
+	// Each is read into a fresh list: decoding over an old one keeps fields.
+	var listed3 []emailMessageView
+	callAs(t, a, ada, "GET", path, "", &listed3)
+	if len(listed3) != 2 || listed3[0].HTML != "" && listed3[1].HTML != "" {
+		t.Errorf("plain text was rendered: %+v", listed3)
+	}
 	if sent.FromAddress != "support@example.org" || sent.FromName != "Support" {
 		t.Errorf("sent from support = %+v", sent)
 	}

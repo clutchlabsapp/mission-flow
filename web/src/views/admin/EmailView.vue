@@ -59,6 +59,8 @@ interface Message {
   bcc?: string[]
   subject: string
   body: string
+  /** A markdown body as it was sent, made safe by the server. */
+  html?: string
   status: 'queued' | 'sending' | 'sent' | 'failed'
   attempts: number
   nextAttemptAt?: string
@@ -657,7 +659,9 @@ onMounted(async () => {
                   <router-link v-else-if="m.formId" :to="`/entries/${m.formId}`">{{ t('email.formConfirmation') }}</router-link>
                   <span v-else>{{ m.kind ? t('email.passwordEmail') : t('email.test') }}</span>
                 </div>
-                <pre class="email-body">{{ m.body }}</pre>
+                <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
+                <div v-if="m.html" class="help-content email-html" v-html="m.html"></div>
+                <pre v-else class="email-body">{{ m.body }}</pre>
               </td>
             </tr>
           </template>
@@ -680,6 +684,8 @@ onMounted(async () => {
 .log-header > .btn { flex: none; white-space: nowrap; }
 .clickable { cursor: pointer; }
 .email-body { white-space: pre-wrap; font-family: inherit; margin: 8px 0 0; }
+.email-html { margin: 8px 0 0; font-size: inherit; }
+.email-html :deep(p:last-child) { margin-bottom: 0; }
 .btn-row.end { justify-content: flex-end; }
 .address-form { border-bottom: 1px solid var(--bs-border-color); padding: 12px 0 16px; margin-bottom: 12px; }
 </style>

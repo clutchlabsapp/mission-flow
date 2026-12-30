@@ -2227,7 +2227,7 @@ export const words: Words = {
   'recordEmails.chooseWhoItsFrom': '选择发件人',
   'recordEmails.emails': '邮件（{count}）',
   'recordEmails.from2': '发件人 {fromAddress}',
-  'recordEmails.meVia': '我：{who}（通过 {via}）',
+  'recordEmails.viaAccount': '{who}（通过 {via}）',
   'recordEmails.noEmailsSentAbout': '尚未发送关于此记录的邮件。',
   'recordEmails.send': '发送',
   'recordEmails.to2': '收件人 {toAddress} · {m}',

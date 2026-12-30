@@ -416,6 +416,8 @@ func (a *App) finishEmailSignIn(w http.ResponseWriter, r *http.Request) (any, er
 type emailMessageView struct {
 	email.Message
 	AccountName string `json:"accountName,omitempty"`
+	// HTML is a markdown body as it was sent, made safe, for showing it.
+	HTML string `json:"html,omitempty"`
 }
 
 func (a *App) adminEmailMessages(r *http.Request) (any, error) {
@@ -454,6 +456,9 @@ func (a *App) emailMessageViews(ctx context.Context, messages []email.Message) (
 	views := make([]emailMessageView, len(messages))
 	for i, m := range messages {
 		views[i].Message = m
+		if m.BodyFormat == email.Markdown {
+			views[i].HTML = email.RenderMarkdown(m.Body)
+		}
 		if m.AccountID != nil {
 			views[i].AccountName = names[*m.AccountID]
 		}

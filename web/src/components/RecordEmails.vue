@@ -23,6 +23,8 @@ interface Sent {
   bcc?: string[]
   subject: string
   body: string
+  /** A markdown body as it was sent, made safe by the server. */
+  html?: string
   status: 'queued' | 'sending' | 'sent' | 'failed'
   lastError?: string
   sentAt?: string
@@ -45,9 +47,12 @@ const count = computed(() => draft.value.to.length + draft.value.cc.length + dra
 const ready = computed(() => !!draft.value.from && draft.value.to.length > 0 && count.value <= MAX_RECIPIENTS &&
   !!draft.value.subject.trim() && !!draft.value.body.trim())
 
+/** The accounts behind the choices: with more than one, sending as
+ *  yourself says which. */
+const senders = computed(() => new Set(froms.value.map((f) => f.via)).size)
 function fromLabel(f: FromChoice) {
   const who = f.name ? `${f.name} <${f.address}>` : f.address
-  return f.self ? t('recordEmails.meVia', { who, via: f.via }) : who
+  return f.self && senders.value > 1 ? t('recordEmails.viaAccount', { who, via: f.via }) : who
 }
 
 async function load() {
@@ -167,7 +172,9 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         <div v-if="m.cc?.length" class="muted small">{{ t('recordEmails.ccList', { addresses: m.cc.join(', ') }) }}</div>
         <div v-if="m.bcc?.length" class="muted small">{{ t('recordEmails.bccList', { addresses: m.bcc.join(', ') }) }}</div>
         <div v-if="m.status === 'failed' && m.lastError" class="alert alert-danger small">{{ m.lastError }}</div>
-        <pre class="email-body">{{ m.body }}</pre>
+        <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
+        <div v-if="m.html" class="help-content email-html" v-html="m.html"></div>
+        <pre v-else class="email-body">{{ m.body }}</pre>
       </div>
     </div>
     <div v-if="!sent.length && !writing" class="empty">{{ t('recordEmails.noEmailsSentAbout') }}</div>
@@ -188,4 +195,6 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
 .email-row .badge { margin-left: auto; }
 .email-open { padding: 0 0 12px; }
 .email-body { white-space: pre-wrap; font-family: inherit; margin: 8px 0 0; }
+.email-html { margin: 8px 0 0; font-size: inherit; }
+.email-html :deep(p:last-child) { margin-bottom: 0; }
 </style>
