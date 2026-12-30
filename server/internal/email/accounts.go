@@ -95,8 +95,13 @@ type Account struct {
 	RefreshToken    string
 	ConnectedAs     string
 	AllowedProfiles []string
-	IsActive        bool
-	CreatedBy       *string
+	// SendAsUsers lets people whose profile is in SendAsProfiles send as
+	// themselves through the account, From their own sign-in address. The
+	// account's mailbox must be allowed to send as them by its provider.
+	SendAsUsers    bool
+	SendAsProfiles []string
+	IsActive       bool
+	CreatedBy      *string
 	CreatedAt       *time.Time
 	UpdatedAt       *time.Time
 }
@@ -108,6 +113,15 @@ func (a Account) MayUse(isAdmin bool, profileID *string) bool {
 		return true
 	}
 	return a.IsActive && profileID != nil && slices.Contains(a.AllowedProfiles, *profileID)
+}
+
+// MaySendAsUser is true when a user with this profile may send as
+// themselves through the account. Administrators may wherever it is on.
+func (a Account) MaySendAsUser(isAdmin bool, profileID *string) bool {
+	if !a.IsActive || !a.SendAsUsers {
+		return false
+	}
+	return isAdmin || profileID != nil && slices.Contains(a.SendAsProfiles, *profileID)
 }
 
 // IsReady is true when the account has what it needs to send: a sign-in
@@ -201,7 +215,7 @@ const (
 	sealObject      = "_email"
 	secretField     = "secret"
 	refreshField    = "refreshToken"
-	accountColumns  = `id, name, from_address, from_name, provider, settings, secret, refresh_token, connected_as, allowed_profiles, is_active, created_by, created_at, updated_at`
+	accountColumns  = `id, name, from_address, from_name, provider, settings, secret, refresh_token, connected_as, allowed_profiles, is_active, created_by, created_at, updated_at, send_as_users, send_as_profiles`
 	selectAccountsQ = `SELECT ` + accountColumns + ` FROM email_accounts `
 )
 
@@ -218,10 +232,11 @@ func (s Store) scan(scan db.Scan) (Account, error) {
 		fromName, connected sql.NullString
 		secret, refresh     sql.NullString
 		settings, profiles  []byte
+		sendAs              []byte
 		created, updated    db.NullTime
 	)
 	err := scan(&id, &a.Name, &a.FromAddress, &fromName, &a.Provider, &settings, &secret, &refresh, &connected,
-		&profiles, &a.IsActive, &createdBy, &created, &updated)
+		&profiles, &a.IsActive, &createdBy, &created, &updated, &a.SendAsUsers, &sendAs)
 	if err != nil {
 		return a, err
 	}
@@ -231,6 +246,12 @@ func (s Store) scan(scan db.Scan) (Account, error) {
 	a.RefreshToken = s.open(refresh.String, refreshField)
 	if err := json.Unmarshal(settings, &a.Settings); err != nil {
 		return a, err
+	}
+	a.SendAsProfiles = []string{}
+	if len(sendAs) > 0 {
+		if err := json.Unmarshal(sendAs, &a.SendAsProfiles); err != nil {
+			return a, err
+		}
 	}
 	return a, json.Unmarshal(profiles, &a.AllowedProfiles)
 }
@@ -301,19 +322,24 @@ func (s Store) Save(ctx context.Context, a *Account) error {
 		a.AllowedProfiles = []string{}
 	}
 	profiles := must.Get(json.Marshal(a.AllowedProfiles))
+	if a.SendAsProfiles == nil {
+		a.SendAsProfiles = []string{}
+	}
+	sendAs := must.Get(json.Marshal(a.SendAsProfiles))
 	now := time.Now()
 	if a.ID == "" {
 		a.ID, a.CreatedAt = db.NewID(), &now
 		_, err = s.DB.Write.ExecContext(ctx, `INSERT INTO email_accounts (`+accountColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14, $15)`,
 			s.DB.ID(a.ID), a.Name, a.FromAddress, nullable(a.FromName), string(a.Provider), string(settings), secret, refresh,
-			nullable(a.ConnectedAs), string(profiles), a.IsActive, s.DB.OptionalID(a.CreatedBy), s.DB.Time(now))
+			nullable(a.ConnectedAs), string(profiles), a.IsActive, s.DB.OptionalID(a.CreatedBy), s.DB.Time(now),
+			a.SendAsUsers, string(sendAs))
 	} else {
 		_, err = s.DB.Write.ExecContext(ctx, `UPDATE email_accounts SET name = $2, from_address = $3, from_name = $4,
 			provider = $5, settings = $6, secret = $7, refresh_token = $8, connected_as = $9, allowed_profiles = $10,
-			is_active = $11, updated_at = $12 WHERE id = $1`,
+			is_active = $11, updated_at = $12, send_as_users = $13, send_as_profiles = $14 WHERE id = $1`,
 			s.DB.ID(a.ID), a.Name, a.FromAddress, nullable(a.FromName), string(a.Provider), string(settings), secret, refresh,
-			nullable(a.ConnectedAs), string(profiles), a.IsActive, s.DB.Time(now))
+			nullable(a.ConnectedAs), string(profiles), a.IsActive, s.DB.Time(now), a.SendAsUsers, string(sendAs))
 	}
 	a.UpdatedAt = &now
 	return err

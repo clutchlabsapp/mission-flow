@@ -1477,6 +1477,13 @@
     "indexed": true
    },
    {
+    "apiName": "alternateEmail",
+    "label": "Alternate Email",
+    "type": "email",
+    "indexed": true,
+    "helpText": "Another address they use, such as a work or school one."
+   },
+   {
     "apiName": "phone",
     "label": "Phone",
     "type": "phone"

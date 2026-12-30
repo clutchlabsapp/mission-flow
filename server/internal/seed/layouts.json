@@ -158,6 +158,10 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "alternateEmail",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "phone",
       "readOnly": false
      },

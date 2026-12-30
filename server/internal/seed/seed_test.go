@@ -192,7 +192,7 @@ func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
 	}
 }
 
-func TestUpgradeAddsPreferredNamesAndBirthday(t *testing.T) {
+func TestUpgradeAddsPreferredNamesBirthdayAndAlternateEmail(t *testing.T) {
 	d := dbtest.Empty(t)
 	ctx := context.Background()
 	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
@@ -202,7 +202,7 @@ func TestUpgradeAddsPreferredNamesAndBirthday(t *testing.T) {
 	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
 		t.Fatal(err)
 	}
-	added := []string{"preferredFirstName", "preferredLastName", "birthday"}
+	added := []string{"preferredFirstName", "preferredLastName", "birthday", "alternateEmail"}
 	// Make it look like an install from before these fields.
 	schema, _ := store.Schema(ctx, d, "person")
 	schema.Fields = slices.DeleteFunc(schema.Fields, func(f meta.FieldDef) bool { return slices.Contains(added, f.APIName) })
@@ -233,7 +233,8 @@ func TestUpgradeAddsPreferredNamesAndBirthday(t *testing.T) {
 		names = append(names, f.FieldAPIName)
 	}
 	got := strings.Join(names, ",")
-	if !strings.Contains(got, "lastName,preferredFirstName,preferredLastName,pronouns") || !strings.Contains(got, "namePronunciation,birthday") {
+	if !strings.Contains(got, "lastName,preferredFirstName,preferredLastName,pronouns") || !strings.Contains(got, "namePronunciation,birthday") ||
+		!strings.Contains(got, "email,alternateEmail,phone") {
 		t.Errorf("layout = %s", got)
 	}
 }

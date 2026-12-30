@@ -4,7 +4,7 @@ import { Given, Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import { create, deleteOpenRecord, fieldsRead, idHere, idOf, openRecord } from '../../lib/records.ts'
 import { open, settled } from '../../lib/ui/basics.ts'
-import { editRecord, emailFromRecord, history, related } from '../../lib/ui/records.ts'
+import { editRecord, emailFromRecord, history, related, sentEmail } from '../../lib/ui/records.ts'
 import { search } from '../../lib/ui/search.ts'
 
 Given('I create a new {object}:', async ({ page, notes, model }, label: string, table: DataTable) => {
@@ -53,6 +53,18 @@ When('I click {string} in the list', async ({ page, notes }, name: string) => {
 
 When("I email {someone} from the open record, with the subject {string}", ({ page, notes }, name: string, subject: string) =>
   emailFromRecord(page, notes.text(subject), `Dear ${notes.person(name).first},\n\nThank you. We look forward to seeing you soon.`))
+
+When("I email {someone} from the open record, with the subject {string}, copying {someone}",
+  ({ page, notes }, name: string, subject: string, copied: string) => {
+    const cc = notes.person(copied)
+    return emailFromRecord(page, notes.text(subject), `Dear ${notes.person(name).first},\n\nThank you. We look forward to seeing you soon.`,
+      { cc: [{ search: cc.last, email: cc.email }] })
+  })
+
+Then("the email {string} on the open record was copied to {someone}", async ({ page, notes }, subject: string, copied: string) => {
+  const { cc } = await sentEmail(page, notes.text(subject))
+  expect(cc.toLowerCase()).toContain(notes.person(copied).email.toLowerCase())
+})
 
 Then('the list has {int} record(s)', async ({ page }, count: number) => {
   await expect(page.getByText(new RegExp(`^${count} records?$`))).toBeVisible()

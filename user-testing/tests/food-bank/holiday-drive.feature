@@ -35,10 +35,12 @@ Feature: A holiday food drive
       | Drive | Holiday food drive {n} |
     And the Initiative "Holiday food drive {n}" shows:
       | Pounds collected | 865 |
-    # Development writes to people who gave 200 lb or more.
+    # Development writes to people who gave 200 lb or more, copying in the
+    # neighbor who brought them to the drive, found by name.
     When I log in as the development staff
     And I open the Person "{giver}"
-    And I email {giver} from the open record, with the subject "Thank you for giving to the Holiday food drive {n}"
+    And I email {giver} from the open record, with the subject "Thank you for giving to the Holiday food drive {n}", copying {neighbor}
+    Then the email "Thank you for giving to the Holiday food drive {n}" on the open record was copied to {neighbor}
     Then search finds 1 Interaction called "Thank you for giving to the Holiday food drive {n}"
     When I log in as the executive director
     Then the Initiative "Holiday food drive {n}" shows:

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -26,6 +27,10 @@ func (a *App) emailRoutes(router *api.Router) {
 	router.Handle("POST /api/admin/email/accounts/{id}/sign-in", a.beginEmailSignIn)
 	router.HandleWriter("GET "+emailSignInPath, a.finishEmailSignIn)
 	router.Handle("PUT /api/admin/email/password-sender", a.choosePasswordSender)
+	router.Handle("GET /api/admin/email/addresses", a.adminEmailAddresses)
+	router.Handle("POST /api/admin/email/addresses", a.createEmailAddress)
+	router.Handle("PATCH /api/admin/email/addresses/{id}", a.updateEmailAddress)
+	router.Handle("DELETE /api/admin/email/addresses/{id}", a.deleteEmailAddress)
 	router.Handle("GET /api/admin/email/messages", a.adminEmailMessages)
 	router.Handle("POST /api/admin/email/messages/{id}/retry", a.together((*App).retryEmailMessage))
 }
@@ -51,6 +56,8 @@ type emailAccountView struct {
 	IsConnected     bool           `json:"isConnected"`
 	ConnectedAs     string         `json:"connectedAs,omitempty"`
 	AllowedProfiles []string       `json:"allowedProfiles"`
+	SendAsUsers     bool           `json:"sendAsUsers"`
+	SendAsProfiles  []string       `json:"sendAsProfiles"`
 	IsActive        bool           `json:"isActive"`
 	IsReady         bool           `json:"isReady"`
 	UpdatedAt       *api.Time      `json:"updatedAt,omitempty"`
@@ -60,7 +67,7 @@ func emailAccountJSON(account email.Account) emailAccountView {
 	return emailAccountView{ID: account.ID, Name: account.Name, FromAddress: account.FromAddress, FromName: account.FromName,
 		Provider: account.Provider, Settings: account.Settings, HasSecret: account.Secret != "",
 		IsConnected: account.RefreshToken != "", ConnectedAs: account.ConnectedAs, AllowedProfiles: account.AllowedProfiles,
-		IsActive: account.IsActive, IsReady: account.IsReady(), UpdatedAt: api.TimeOf(account.UpdatedAt)}
+		SendAsUsers: account.SendAsUsers, SendAsProfiles: account.SendAsProfiles, IsActive: account.IsActive, IsReady: account.IsReady(), UpdatedAt: api.TimeOf(account.UpdatedAt)}
 }
 
 // emailRedirectURL is this server's sign-in return address, as the browser
@@ -109,7 +116,7 @@ func (a *App) adminEmailAccounts(r *http.Request) (any, error) {
 		views[i] = emailAccountJSON(account)
 		if !caller.Can(meta.AdminEmail, meta.AdminOversight) {
 			views[i] = emailAccountView{ID: account.ID, Name: account.Name, FromAddress: account.FromAddress, FromName: account.FromName,
-				Provider: account.Provider, AllowedProfiles: []string{}, IsActive: account.IsActive, IsReady: account.IsReady()}
+				Provider: account.Provider, AllowedProfiles: []string{}, SendAsProfiles: []string{}, IsActive: account.IsActive, IsReady: account.IsReady()}
 		}
 	}
 	return map[string]any{
@@ -163,6 +170,8 @@ type emailAccountInput struct {
 	Settings        email.Settings `json:"settings"`
 	Secret          *string        `json:"secret"`
 	AllowedProfiles []string       `json:"allowedProfiles"`
+	SendAsUsers     bool           `json:"sendAsUsers"`
+	SendAsProfiles  []string       `json:"sendAsProfiles"`
 	IsActive        *bool          `json:"isActive"`
 }
 
@@ -183,18 +192,30 @@ func (a *App) applyEmailAccount(ctx context.Context, account *email.Account, inp
 	if input.IsActive != nil {
 		account.IsActive = *input.IsActive
 	}
-	account.AllowedProfiles = []string{}
-	for _, id := range input.AllowedProfiles {
+	var err error
+	if account.AllowedProfiles, err = a.knownProfiles(ctx, input.AllowedProfiles); err != nil {
+		return err
+	}
+	account.SendAsUsers = input.SendAsUsers
+	account.SendAsProfiles, err = a.knownProfiles(ctx, input.SendAsProfiles)
+	return err
+}
+
+// knownProfiles is the profiles named, as the database writes their ids,
+// refusing any that doesn't exist.
+func (a *App) knownProfiles(ctx context.Context, ids []string) ([]string, error) {
+	known := []string{}
+	for _, id := range ids {
 		profile, err := store.ProfileByID(ctx, a.DB, id)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if profile == nil {
-			return api.Fail(http.StatusBadRequest, "Unknown profile "+id)
+			return nil, api.Fail(http.StatusBadRequest, "Unknown profile "+id)
 		}
-		account.AllowedProfiles = append(account.AllowedProfiles, profile.ID)
+		known = append(known, profile.ID)
 	}
-	return nil
+	return known, nil
 }
 
 func (a *App) createEmailAccount(r *http.Request) (any, error) {
@@ -210,7 +231,21 @@ func (a *App) createEmailAccount(r *http.Request) (any, error) {
 	if err := a.applyEmailAccount(r.Context(), &account, input); err != nil {
 		return nil, err
 	}
-	if err := a.emailStore().Save(r.Context(), &account); err != nil {
+	err = a.DB.InTx(r.Context(), func(d *db.DB) error {
+		emails := email.Store{DB: d, Cipher: a.Cipher}
+		if err := emails.Save(r.Context(), &account); err != nil {
+			return err
+		}
+		// Its own address is the first people can send from, for the same
+		// profiles, unless another account's list has it already.
+		own := email.Address{Address: account.FromAddress, Name: account.FromName, AccountID: account.ID,
+			AllowedProfiles: account.AllowedProfiles, IsActive: true, CreatedBy: &caller.UserID}
+		if err := emails.SaveAddress(r.Context(), &own); err != nil && !errors.Is(err, email.ErrAddressTaken) {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, err
 	}
 	a.Audit(r, store.AuditEmailAccountCreated, AuditOptions{Target: "emailAccount", TargetID: account.ID,
@@ -381,6 +416,8 @@ func (a *App) finishEmailSignIn(w http.ResponseWriter, r *http.Request) (any, er
 type emailMessageView struct {
 	email.Message
 	AccountName string `json:"accountName,omitempty"`
+	// HTML is a markdown body as it was sent, made safe, for showing it.
+	HTML string `json:"html,omitempty"`
 }
 
 func (a *App) adminEmailMessages(r *http.Request) (any, error) {
@@ -419,6 +456,9 @@ func (a *App) emailMessageViews(ctx context.Context, messages []email.Message) (
 	views := make([]emailMessageView, len(messages))
 	for i, m := range messages {
 		views[i].Message = m
+		if m.BodyFormat == email.Markdown {
+			views[i].HTML = email.RenderMarkdown(m.Body)
+		}
 		if m.AccountID != nil {
 			views[i].AccountName = names[*m.AccountID]
 		}

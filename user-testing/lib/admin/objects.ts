@@ -101,7 +101,7 @@ export async function addAccessRule(page: Page, rule: AccessRuleSpec) {
     const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
     await row.getByLabel('Field').selectOption({ label: filter.field })
     await row.getByLabel('Operator').selectOption({ label: filter.op })
-    if (filter.value !== undefined) await row.getByLabel('Value').fill(filter.value)
+    if (filter.value !== undefined) await filterValue(row, filter.value)
   }
   if (rule.inactive) await tick(editor, 'Active').uncheck()
   await editor.getByRole('button', { name: 'Apply' }).click()
@@ -114,6 +114,14 @@ export async function addAccessRules(page: Page, apiName: string, rules: AccessR
   await expect(page.locator('.page-header').getByRole('button', { name: 'Save object' })).toBeVisible()
   for (const rule of rules) await addAccessRule(page, rule)
   await saveObject(page)
+}
+
+/** Gives a filter its value: picked from the list for a field with
+ *  choices, such as a picklist, and typed for any other. */
+async function filterValue(row: Locator, value: string) {
+  const box = row.getByLabel('Value')
+  if (await box.evaluate((el) => el.tagName === 'SELECT')) await box.selectOption(value)
+  else await box.fill(value)
 }
 
 /** The roll-up part of the field editor: what it counts, how, and which
@@ -129,7 +137,7 @@ export async function fillRollup(page: Page, editor: Locator, rollup: RollupSpec
     const row = editor.locator('.toolbar', { has: page.getByLabel('Operator') }).nth(i)
     await row.getByLabel('Field').selectOption({ label: filter.field })
     await row.getByLabel('Operator').selectOption({ label: filter.op })
-    if (filter.value !== undefined) await row.getByLabel('Value').fill(filter.value)
+    if (filter.value !== undefined) await filterValue(row, filter.value)
   }
 }
 

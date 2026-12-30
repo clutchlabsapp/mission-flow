@@ -393,8 +393,9 @@ func (r *Runner) matchReply(ctx context.Context, l *plugins.Loaded, caller *auth
 	if parsed, err := mail.ParseAddress(from); err == nil {
 		sender = parsed.Address
 	}
-	return matchedReply{Object: *found.ObjectAPIName, RecordID: *found.RecordID,
-		SenderKnown: strings.EqualFold(sender, strings.TrimSpace(found.ToAddress))}, nil
+	// Anyone it went to, copies included, is someone it was sent to.
+	known := slices.ContainsFunc(slices.Concat(found.To(), found.Cc, found.Bcc), func(to string) bool { return strings.EqualFold(sender, to) })
+	return matchedReply{Object: *found.ObjectAPIName, RecordID: *found.RecordID, SenderKnown: known}, nil
 }
 
 // state is a value a plugin saved, or nil.
