@@ -64,12 +64,16 @@ func (a *App) logEmailInteraction(ctx context.Context, m email.Message) error {
 	personField, hasPerson := lookupTo(interaction, personObject)
 	if hasPerson && data[personField] == nil {
 		if person, ok := schemas[personObject]; ok {
-			id, err := a.personWithAddress(ctx, person, m.ToAddress)
-			if err != nil {
-				return err
-			}
-			if id != "" {
-				data[personField] = id
+			// The first To who is a person here; copies are by the way.
+			for _, address := range m.To() {
+				id, err := a.personWithAddress(ctx, person, address)
+				if err != nil {
+					return err
+				}
+				if id != "" {
+					data[personField] = id
+					break
+				}
 			}
 		}
 	}
@@ -89,7 +93,11 @@ func (a *App) logEmailInteraction(ctx context.Context, m email.Message) error {
 	set("subject", truncate(m.Subject, 255))
 	set("type", "email")
 	set("interactionDate", sent.Local().Format(meta.DateLayout))
-	set("summary", "To "+m.ToAddress+"\n\n"+m.Body)
+	sentTo := "To " + m.ToAddress
+	if len(m.Cc) > 0 {
+		sentTo += "\nCc " + email.JoinAddresses(m.Cc)
+	}
+	set("summary", sentTo+"\n\n"+m.Body)
 	_, err = service.Create(ctx, interaction, data, nil)
 	return err
 }
