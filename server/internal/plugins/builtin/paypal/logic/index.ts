@@ -31,6 +31,9 @@ function call(method: string, path: string, body?: unknown, requestId?: string):
 }
 
 /** The order's first capture, once it has one. */
+/** Where one PayPal order is. */
+const orderPath = (id: string) => `/v2/checkout/orders/${encodeURIComponent(id)}`
+
 function captureOf(order: any): any {
   return order?.purchase_units?.[0]?.payments?.captures?.[0]
 }
@@ -72,10 +75,10 @@ export const payments = {
   },
 
   check(p: { externalId: string }) {
-    let order = call("GET", `/v2/checkout/orders/${encodeURIComponent(p.externalId)}`)
+    let order = call("GET", orderPath(p.externalId))
     if (order.status === "APPROVED") {
       // The payer approved it: take the money.
-      order = call("POST", `/v2/checkout/orders/${encodeURIComponent(p.externalId)}/capture`, {}, `capture-${p.externalId}`)
+      order = call("POST", `${orderPath(p.externalId)}/capture`, {}, `capture-${p.externalId}`)
     }
     const unit = order.purchase_units?.[0] ?? {}
     const capture = captureOf(order)
@@ -88,7 +91,7 @@ export const payments = {
   },
 
   refund(p: { externalId: string }) {
-    const capture = captureOf(call("GET", `/v2/checkout/orders/${encodeURIComponent(p.externalId)}`))
+    const capture = captureOf(call("GET", orderPath(p.externalId)))
     if (!capture) throw new Error("PayPal has no captured payment for this order")
     const refund = call("POST", `/v2/payments/captures/${encodeURIComponent(capture.id)}/refund`, {}, `refund-${capture.id}`)
     return { status: refund.status === "COMPLETED" ? "refunded" : "pending" }
