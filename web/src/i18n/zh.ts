@@ -1966,6 +1966,8 @@ export const words: Words = {
   'pluginCatalog.helpForBrowsingPlugins': '浏览插件的帮助',
   'pluginCatalog.needsMissionflow': '需要 MissionFlow {requires}',
   'pluginCatalog.noPluginsAreListed': '尚未列出任何插件。',
+  'pluginCatalog.noPluginsMatch': '没有匹配的插件。',
+  'pluginCatalog.searchPlugins': '搜索插件',
   'pluginCatalog.theCatalogCouldntBe': '无法下载目录：{problem}。{copy}',
   'pluginCatalog.theCatalogIsTurned': '此服务器已关闭目录。您仍可通过地址安装插件。',
   'pluginCatalog.thisIsTheCopy': '这是之前的副本。',

@@ -1983,6 +1983,8 @@ export const words: Words = {
   'pluginCatalog.helpForBrowsingPlugins': 'Aide pour parcourir les extensions',
   'pluginCatalog.needsMissionflow': 'Nécessite MissionFlow {requires}',
   'pluginCatalog.noPluginsAreListed': 'Aucune extension n’est encore répertoriée.',
+  'pluginCatalog.noPluginsMatch': 'Aucune extension ne correspond.',
+  'pluginCatalog.searchPlugins': 'Rechercher des extensions',
   'pluginCatalog.theCatalogCouldntBe': 'Le catalogue n’a pas pu être téléchargé : {problem}. {copy}',
   'pluginCatalog.theCatalogIsTurned': 'Le catalogue est désactivé sur ce serveur. Vous pouvez toujours installer une extension depuis son adresse.',
   'pluginCatalog.thisIsTheCopy': 'Voici la copie précédente.',
