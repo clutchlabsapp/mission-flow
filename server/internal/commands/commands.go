@@ -18,12 +18,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
-	"github.com/clutchlabsapp/mission-flow/server/internal/cipher"
-	"github.com/clutchlabsapp/mission-flow/server/internal/connections"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
-	"github.com/clutchlabsapp/mission-flow/server/internal/email"
-	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
-	"github.com/clutchlabsapp/mission-flow/server/internal/mfa"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
 	"github.com/clutchlabsapp/mission-flow/server/internal/seed"
@@ -155,20 +150,12 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 func rekeyAll(ctx context.Context, d *db.DB, p *serve.Prepared) (int, error) {
 	changed := 0
 	err := d.WriteTx(ctx, func(tx *db.Tx) error {
-		all, err := forms.List(ctx, d)
-		if err != nil {
-			return err
-		}
+		var err error
 		if changed, err = (objects.Encryption{DB: tx, Flavor: d.Flavor, Cipher: p.Cipher}).Rekey(ctx, p.Schemas); err != nil {
 			return err
 		}
-		for _, rekey := range []func(context.Context, *db.Tx, *db.DB, *cipher.Cipher) (int, error){
-			func(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-				return forms.Rekey(ctx, tx, d, c, all)
-			},
-			email.Rekey, mfa.Rekey, connections.Rekey,
-		} {
-			n, err := rekey(ctx, tx, d, p.Cipher)
+		for _, store := range serve.SealedStores {
+			n, err := store.Rekey(ctx, tx, d, p.Cipher)
 			if err != nil {
 				return err
 			}

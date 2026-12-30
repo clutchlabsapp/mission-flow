@@ -263,16 +263,28 @@ func ready(ctx context.Context, database *db.DB, fields *cipher.Cipher, log *slo
 	// Forms' encrypted fields need the key as objects' do, and so do email
 	// accounts' passwords, two-step sign-in's secrets, and plugins' keys.
 	sealed := slices.Clone(schemas)
-	for _, find := range []func(context.Context, *db.DB) ([]meta.ObjectSchema, error){
-		forms.KeySchemas, email.KeySchemas, mfa.KeySchemas, connections.KeySchemas,
-	} {
-		more, err := find(ctx, database)
+	for _, store := range SealedStores {
+		more, err := store.KeySchemas(ctx, database)
 		if err != nil {
 			return nil, err
 		}
 		sealed = append(sealed, more...)
 	}
 	return schemas, fields.Verify(ctx, database, sealed)
+}
+
+// SealedStores are the places, other than objects' records, that keep values
+// sealed with the encryption key: forms' encrypted answers, email accounts'
+// passwords, two-step sign-in secrets and plugins' keys. Starting checks the
+// key opens them, and the rekey command seals them again.
+var SealedStores = []struct {
+	KeySchemas func(context.Context, *db.DB) ([]meta.ObjectSchema, error)
+	Rekey      func(context.Context, *db.Tx, *db.DB, *cipher.Cipher) (int, error)
+}{
+	{forms.KeySchemas, forms.Rekey},
+	{email.KeySchemas, email.Rekey},
+	{mfa.KeySchemas, mfa.Rekey},
+	{connections.KeySchemas, connections.Rekey},
 }
 
 // webSite is the web app to serve in front of the API: from WEB_ROOT when it

@@ -83,7 +83,7 @@ func TestAnswersAreNeverSealedWithoutAKey(t *testing.T) {
 		if _, err := Reseal(ctx, tx, d, none, form.ID, []string{"email"}, nil); err == nil {
 			t.Errorf("%s was encrypted without a key", from)
 		}
-		if _, err := Rekey(ctx, tx, d, &cipher.Cipher{Previous: key.Current}, []Form{form}); err == nil {
+		if _, err := Rekey(ctx, tx, d, &cipher.Cipher{Previous: key.Current}); err == nil {
 			t.Errorf("%s moved to no key", from)
 		}
 		tx.Rollback()

@@ -5,6 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 )
 
 // Querier is a pool or a transaction, so the same code can run alone or as
@@ -113,4 +116,51 @@ func ScanID(scan Scan) (string, error) {
 	var id NullID
 	err := scan(&id)
 	return id.ID, err
+}
+
+// Reseal writes again each row of table whose sealed columns aren't all
+// sealed with the current key, as current tells. seal opens a column's value
+// and seals it again. It counts the rows written.
+func Reseal(ctx context.Context, tx *Tx, d *DB, table string, columns []string,
+	current func(string) bool, seal func(column, value string) (any, error)) (int, error) {
+	type row struct {
+		id     NullID
+		values []sql.NullString
+	}
+	rows, err := List(ctx, tx, func(scan Scan) (row, error) {
+		r := row{values: make([]sql.NullString, len(columns))}
+		targets := []any{&r.id}
+		for i := range r.values {
+			targets = append(targets, &r.values[i])
+		}
+		return r, scan(targets...)
+	}, `SELECT id, `+strings.Join(columns, ", ")+` FROM `+table+` WHERE `+strings.Join(columns, " IS NOT NULL OR ")+` IS NOT NULL`)
+	if err != nil {
+		return 0, err
+	}
+	sets := make([]string, len(columns))
+	for i, column := range columns {
+		sets[i] = fmt.Sprintf("%s = $%d", column, i+2)
+	}
+	changed := 0
+	for _, r := range rows {
+		if !slices.ContainsFunc(r.values, func(v sql.NullString) bool { return v.Valid && !current(v.String) }) {
+			continue
+		}
+		args := []any{d.ID(r.id.ID)}
+		for i, value := range r.values {
+			var sealed any
+			if value.Valid {
+				if sealed, err = seal(columns[i], value.String); err != nil {
+					return 0, err
+				}
+			}
+			args = append(args, sealed)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE `+table+` SET `+strings.Join(sets, ", ")+` WHERE id = $1`, args...); err != nil {
+			return 0, err
+		}
+		changed++
+	}
+	return changed, nil
 }

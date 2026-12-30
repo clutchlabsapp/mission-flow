@@ -139,7 +139,7 @@ func TestEncryptedAnswersAreStoredSealedAndFollowTheForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n, err := Rekey(ctx, tx, d, rotated, []Form{form}); err != nil || n != 2 {
+	if n, err := Rekey(ctx, tx, d, rotated); err != nil || n != 2 {
 		t.Fatalf("rekeyed %d %v", n, err)
 	}
 	if err := tx.Commit(); err != nil {

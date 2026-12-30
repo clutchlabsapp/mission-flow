@@ -222,7 +222,11 @@ func Reseal(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher, formID s
 
 // Rekey moves every answer sealed under the previous key onto the current
 // one. An answer no loaded key opens is left as it is.
-func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher, all []Form) (int, error) {
+func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
+	all, err := List(ctx, d)
+	if err != nil {
+		return 0, err
+	}
 	changed := 0
 	for _, form := range all {
 		names := form.Definition.Encrypted()

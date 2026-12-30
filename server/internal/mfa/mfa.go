@@ -14,7 +14,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
-	"database/sql"
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/hex"
@@ -289,50 +288,12 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 // Rekey seals every stored secret, in use or pending, again under the
 // current key, and reports how many rows changed.
 func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-	type stored struct {
-		id              string
-		secret, pending sql.NullString
-	}
-	users, err := db.List(ctx, tx, func(scan db.Scan) (stored, error) {
-		var row stored
-		var id db.NullID
-		err := scan(&id, &row.secret, &row.pending)
-		row.id = id.ID
-		return row, err
-	}, `SELECT id, mfa_secret, mfa_pending FROM users
-		WHERE mfa_secret IS NOT NULL OR mfa_pending IS NOT NULL`)
-	if err != nil {
-		return 0, err
-	}
-	reseal := func(value sql.NullString) (any, error) {
-		if !value.Valid {
-			return nil, nil
-		}
-		secret, ok := Open(c, value.String)
-		if !ok {
-			return nil, fmt.Errorf("a two-step sign-in secret cannot be opened with ENCRYPTION_KEY or ENCRYPTION_KEY_PREVIOUS")
-		}
-		return Seal(c, secret)
-	}
-	current := func(value sql.NullString) bool { return !value.Valid || c.IsCurrent(value.String) }
-	changed := 0
-	for _, row := range users {
-		if current(row.secret) && current(row.pending) {
-			continue
-		}
-		secret, err := reseal(row.secret)
-		if err != nil {
-			return 0, err
-		}
-		pending, err := reseal(row.pending)
-		if err != nil {
-			return 0, err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE users SET mfa_secret = $2, mfa_pending = $3 WHERE id = $1`,
-			d.ID(row.id), secret, pending); err != nil {
-			return 0, err
-		}
-		changed++
-	}
-	return changed, nil
+	return db.Reseal(ctx, tx, d, "users", []string{"mfa_secret", "mfa_pending"}, func(v string) bool { return c.IsCurrent(v) },
+		func(_, value string) (any, error) {
+			secret, ok := Open(c, value)
+			if !ok {
+				return nil, fmt.Errorf("a two-step sign-in secret cannot be opened with ENCRYPTION_KEY or ENCRYPTION_KEY_PREVIOUS")
+			}
+			return Seal(c, secret)
+		})
 }

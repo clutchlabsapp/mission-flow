@@ -102,8 +102,8 @@ type Account struct {
 	SendAsProfiles []string
 	IsActive       bool
 	CreatedBy      *string
-	CreatedAt       *time.Time
-	UpdatedAt       *time.Time
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
 }
 
 // MayUse is true when a user with this profile may send from the account.
@@ -378,47 +378,11 @@ func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
 // Rekey seals every secret again under the current key, inside the caller's
 // transaction, and counts the accounts it rewrote.
 func Rekey(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-	type sealed struct {
-		id              string
-		secret, refresh sql.NullString
-	}
-	accounts, err := db.List(ctx, tx, func(scan db.Scan) (sealed, error) {
-		var row sealed
-		var id db.NullID
-		err := scan(&id, &row.secret, &row.refresh)
-		row.id = id.ID
-		return row, err
-	}, `SELECT id, secret, refresh_token FROM email_accounts`)
-	if err != nil {
-		return 0, err
-	}
-	reseal := func(value sql.NullString, field string) (any, error) {
-		if !value.Valid {
-			return nil, nil
-		}
-		return c.Seal(c.Open(value.String, sealObject, field), sealObject, field)
-	}
-	current := func(value sql.NullString) bool { return !value.Valid || c.IsCurrent(value.String) }
-	changed := 0
-	for _, row := range accounts {
-		if current(row.secret) && current(row.refresh) {
-			continue
-		}
-		secret, err := reseal(row.secret, secretField)
-		if err != nil {
-			return 0, err
-		}
-		refresh, err := reseal(row.refresh, refreshField)
-		if err != nil {
-			return 0, err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE email_accounts SET secret = $2, refresh_token = $3 WHERE id = $1`,
-			d.ID(row.id), secret, refresh); err != nil {
-			return 0, err
-		}
-		changed++
-	}
-	return changed, nil
+	fields := map[string]string{"secret": secretField, "refresh_token": refreshField}
+	return db.Reseal(ctx, tx, d, "email_accounts", []string{"secret", "refresh_token"}, func(v string) bool { return c.IsCurrent(v) },
+		func(column, value string) (any, error) {
+			return c.Seal(c.Open(value, sealObject, fields[column]), sealObject, fields[column])
+		})
 }
 
 func orNil(id string) string {
