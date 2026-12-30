@@ -13,7 +13,7 @@ What has to be on the machine before you start.
 | Tool | Version | Check |
 | --- | --- | --- |
 | Go | 1.26 or later | `go version` |
-| Node.js | 20 or later | `node --version` |
+| Node.js | 22 or later | `node --version` |
 | Docker | any current version, only for containers or Postgres | `docker compose version` |
 | Make | any | `make --version` |
 

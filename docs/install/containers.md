@@ -64,7 +64,7 @@ reach it, [put a reverse proxy in front](#putting-a-reverse-proxy-in-front).
 | Service | Image | What it does |
 | --- | --- | --- |
 | `mission-flow` | `clutchlabsapp/mission-flow` | The API **and** the web app, in one program |
-| `db` | `postgres:16-alpine` | Only with the `postgres` profile. See [Running on Postgres](#running-on-postgres) |
+| `db` | `postgres:18-alpine` | Only with the `postgres` profile. See [Running on Postgres](#running-on-postgres) |
 
 ## One-off commands
 

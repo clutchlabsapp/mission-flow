@@ -12,7 +12,7 @@ The pieces that end up running, and the tables behind them.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| SQLite (default) or Postgres 16 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
+| SQLite (default) or Postgres 18 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
 | App | localhost:8080 | One Go program, serving the API and the built web app |
 | Reverse proxy (yours) | :443 | Not included. Caddy, nginx or Traefik handles HTTPS and passes requests on to the app. See [Putting a reverse proxy in front](containers.html#putting-a-reverse-proxy-in-front) |
 
