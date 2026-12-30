@@ -15,6 +15,13 @@ type Querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
+// Count is the number a COUNT(*) query gives.
+func Count(ctx context.Context, q Querier, query string, args ...any) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, query, args...).Scan(&n)
+	return n, err
+}
+
 // Scan puts one row's columns in the places given. The functions that turn a
 // row into a value take it, so the same one reads a list and a single row.
 type Scan = func(targets ...any) error

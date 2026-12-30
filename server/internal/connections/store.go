@@ -303,8 +303,7 @@ func newToken() string {
 // KeySchemas stands saved connections in for encrypted fields, so startup
 // demands the key once any exist.
 func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
-	var n int
-	if err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_connections`).Scan(&n); err != nil || n == 0 {
+	if n, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM plugin_connections`); err != nil || n == 0 {
 		return nil, err
 	}
 	return []meta.ObjectSchema{{APIName: sealObject, Label: "Plugin connections", Fields: []meta.FieldDef{

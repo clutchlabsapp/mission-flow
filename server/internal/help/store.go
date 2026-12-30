@@ -186,14 +186,10 @@ func insert(ctx context.Context, tx *db.Tx, d *db.DB, p Page, editor any, now ti
 }
 
 func siblingCount(ctx context.Context, tx *db.Tx, d *db.DB, parent *string) (int, error) {
-	var count int
-	var err error
 	if parent == nil {
-		err = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM help_pages WHERE parent_id IS NULL AND deleted_at IS NULL`).Scan(&count)
-	} else {
-		err = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM help_pages WHERE parent_id = $1 AND deleted_at IS NULL`, d.ID(*parent)).Scan(&count)
+		return db.Count(ctx, tx, `SELECT COUNT(*) FROM help_pages WHERE parent_id IS NULL AND deleted_at IS NULL`)
 	}
-	return count, err
+	return db.Count(ctx, tx, `SELECT COUNT(*) FROM help_pages WHERE parent_id = $1 AND deleted_at IS NULL`, d.ID(*parent))
 }
 
 // Move puts a page under parent (nil for the top), at position among the
@@ -241,9 +237,7 @@ func same(a, b *string) bool {
 // Delete removes a page with no pages under it. A shipped page is only
 // marked, so the next start does not bring it back.
 func Delete(ctx context.Context, d *db.DB, p Page) error {
-	var children int
-	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM help_pages WHERE parent_id = $1 AND deleted_at IS NULL`,
-		d.ID(p.ID)).Scan(&children)
+	children, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM help_pages WHERE parent_id = $1 AND deleted_at IS NULL`, d.ID(p.ID))
 	if err != nil {
 		return err
 	}

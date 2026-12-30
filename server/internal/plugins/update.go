@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/objects"
@@ -224,8 +225,8 @@ func (i Installer) planUpdate(ctx context.Context, plan Plan, previous Installed
 			problem(Problem{Kind: ProblemInUse, Object: name, ObjectLabel: found.Schema.LabelPlural, Uses: uses},
 				fmt.Errorf("The new release no longer has %s, which these use: %s", found.Schema.LabelPlural, listed(uses)))
 		}
-		var records int
-		if err := i.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM records WHERE object_api_name = $1`, name).Scan(&records); err != nil {
+		records, err := db.Count(ctx, i.DB.Read, `SELECT COUNT(*) FROM records WHERE object_api_name = $1`, name)
+		if err != nil {
 			return plan, err
 		}
 		plan.Changes = append(plan.Changes, Change{Kind: ChangeObjectRemoved, ObjectLabel: found.Schema.LabelPlural, Records: records})

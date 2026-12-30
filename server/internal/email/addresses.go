@@ -98,9 +98,9 @@ func (s Store) SaveAddress(ctx context.Context, a *Address) error {
 	if account == nil {
 		return api.Fail(400, "Choose the account that sends it")
 	}
-	var clash int
-	if err := s.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM email_addresses WHERE LOWER(address) = $1 AND id <> $2`,
-		strings.ToLower(a.Address), s.DB.ID(orNil(a.ID))).Scan(&clash); err != nil {
+	clash, err := db.Count(ctx, s.DB.Read, `SELECT COUNT(*) FROM email_addresses WHERE LOWER(address) = $1 AND id <> $2`,
+		strings.ToLower(a.Address), s.DB.ID(orNil(a.ID)))
+	if err != nil {
 		return err
 	}
 	if clash > 0 {

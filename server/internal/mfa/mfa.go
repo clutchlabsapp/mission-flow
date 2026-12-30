@@ -277,9 +277,7 @@ func ReadTicket(c *cipher.Cipher, text, purpose string, now time.Time) (Ticket, 
 // any are stored, so startup refuses to run without the key that sealed
 // them, as it does for encrypted fields.
 func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
-	var n int
-	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM users
-		WHERE mfa_secret IS NOT NULL OR mfa_pending IS NOT NULL`).Scan(&n)
+	n, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM users WHERE mfa_secret IS NOT NULL OR mfa_pending IS NOT NULL`)
 	if err != nil || n == 0 {
 		return nil, err
 	}

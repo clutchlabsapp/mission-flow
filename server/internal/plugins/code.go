@@ -76,9 +76,8 @@ func (i Installer) saveCode(ctx context.Context, m Manifest, code Code, update b
 				code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
 				return err
 			}
-			var places int
-			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state WHERE plugin_id = $1 AND key = $2`,
-				m.ID, EventCursorKey).Scan(&places); err != nil {
+			places, err := db.Count(ctx, tx, `SELECT COUNT(*) FROM plugin_state WHERE plugin_id = $1 AND key = $2`, m.ID, EventCursorKey)
+			if err != nil {
 				return err
 			}
 			// Events reach the plugin from the moment it is installed: not

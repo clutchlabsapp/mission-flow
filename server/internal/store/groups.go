@@ -138,8 +138,8 @@ func reaches(inside map[string][]string, start []string, target string) bool {
 
 func usersExist(ctx context.Context, d *db.DB, ids []string) error {
 	for _, id := range ids {
-		var n int
-		if err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE id = $1`, d.ID(id)).Scan(&n); err != nil {
+		n, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM users WHERE id = $1`, d.ID(id))
+		if err != nil {
 			return err
 		}
 		if n == 0 {

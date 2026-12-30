@@ -86,8 +86,8 @@ func freeImageName(ctx context.Context, tx *db.Tx, docs fs.FS, filename, ext str
 		if _, err := fs.Stat(docs, path.Join(ImagesDir, name)); err == nil {
 			continue
 		}
-		var count int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM file_links WHERE name = $1`, name).Scan(&count); err != nil {
+		count, err := db.Count(ctx, tx, `SELECT COUNT(*) FROM file_links WHERE name = $1`, name)
+		if err != nil {
 			return "", err
 		}
 		if count == 0 {

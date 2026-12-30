@@ -143,9 +143,8 @@ func DeleteView(ctx context.Context, d *db.DB, id string) error {
 // unless it already has a default. Every object opens on a view, so the
 // list screen never meets one without.
 func EnsureDefaultView(ctx context.Context, d *db.DB, schema meta.ObjectSchema) error {
-	var existing int
-	if err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM views WHERE object_api_name = $1 AND is_default = $2`,
-		schema.APIName, true).Scan(&existing); err != nil || existing > 0 {
+	if existing, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM views WHERE object_api_name = $1 AND is_default = $2`,
+		schema.APIName, true); err != nil || existing > 0 {
 		return err
 	}
 	layout, err := DefaultLayout(ctx, d, schema.APIName)

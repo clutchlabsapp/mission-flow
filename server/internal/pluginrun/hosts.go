@@ -425,9 +425,9 @@ func (r *Runner) setState(ctx context.Context, pluginID, key string, value json.
 		return nil
 	}
 	if limit > 0 {
-		var count int
-		if err := r.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state
-			WHERE plugin_id = $1 AND SUBSTR(key, 1, $2) = $3`, pluginID, len(prefix), prefix).Scan(&count); err != nil {
+		count, err := db.Count(ctx, r.DB.Read, `SELECT COUNT(*) FROM plugin_state
+			WHERE plugin_id = $1 AND SUBSTR(key, 1, $2) = $3`, pluginID, len(prefix), prefix)
+		if err != nil {
 			return err
 		}
 		if count >= limit {

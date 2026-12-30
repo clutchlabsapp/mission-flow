@@ -301,9 +301,9 @@ func (s Store) Save(ctx context.Context, a *Account) error {
 	if err := a.Check(); err != nil {
 		return err
 	}
-	var clash int
-	if err := s.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM email_accounts WHERE name = $1 AND id <> $2`,
-		a.Name, s.DB.ID(orNil(a.ID))).Scan(&clash); err != nil {
+	clash, err := db.Count(ctx, s.DB.Read, `SELECT COUNT(*) FROM email_accounts WHERE name = $1 AND id <> $2`,
+		a.Name, s.DB.ID(orNil(a.ID)))
+	if err != nil {
 		return err
 	}
 	if clash > 0 {
@@ -366,9 +366,7 @@ func (s Store) Delete(ctx context.Context, id string) error {
 // KeySchemas stands the saved secrets in for encrypted fields, so startup
 // refuses a missing or wrong key as it does for records.
 func KeySchemas(ctx context.Context, d *db.DB) ([]meta.ObjectSchema, error) {
-	var n int
-	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM email_accounts
-		WHERE secret IS NOT NULL OR refresh_token IS NOT NULL`).Scan(&n)
+	n, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM email_accounts WHERE secret IS NOT NULL OR refresh_token IS NOT NULL`)
 	if err != nil || n == 0 {
 		return nil, err
 	}

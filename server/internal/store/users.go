@@ -253,10 +253,8 @@ func UpdateUser(ctx context.Context, d *db.DB, u *User) error {
 // OtherActiveAdmins is how many people besides this one are on the Admin
 // profile and can sign in.
 func OtherActiveAdmins(ctx context.Context, d *db.DB, userID string) (int, error) {
-	var n int
-	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE kind = $1 AND is_admin = $2 AND is_active = $2 AND id <> $3`,
-		UserKindPerson, true, d.ID(userID)).Scan(&n)
-	return n, err
+	return db.Count(ctx, d.Read, `SELECT COUNT(*) FROM users WHERE kind = $1 AND is_admin = $2 AND is_active = $2 AND id <> $3`,
+		UserKindPerson, true, d.ID(userID))
 }
 
 // DeleteUserSessions signs a user out everywhere.

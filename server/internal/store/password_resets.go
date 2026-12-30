@@ -59,9 +59,8 @@ func CreatePasswordReset(ctx context.Context, d *db.DB, userID, messageID, langu
 	if _, err := d.Write.ExecContext(ctx, `UPDATE users SET updated_at = updated_at WHERE id = $1`, d.ID(userID)); err != nil {
 		return false, err
 	}
-	var made int
-	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM password_resets WHERE user_id = $1 AND created_at > $2`,
-		d.ID(userID), d.Time(since)).Scan(&made)
+	made, err := db.Count(ctx, d.Read, `SELECT COUNT(*) FROM password_resets WHERE user_id = $1 AND created_at > $2`,
+		d.ID(userID), d.Time(since))
 	if err != nil || made >= limit {
 		return false, err
 	}
