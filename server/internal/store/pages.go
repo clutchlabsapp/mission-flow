@@ -281,55 +281,53 @@ func SavePage(ctx context.Context, d *db.DB, p *Page) error {
 		layout, content = &p.Layout, p.Regions
 	}
 	raw := must.Get(json.Marshal(content))
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	now := time.Now()
-	if p.IsDefault {
-		// Two default saves at once take turns, so the second clears the
-		// first's page too, new ones included. SQLite writes one at a time.
-		if d.Flavor == db.Postgres {
-			if _, err := tx.ExecContext(ctx, `LOCK TABLE pages IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
+		var err error
+		now := time.Now()
+		if p.IsDefault {
+			// Two default saves at once take turns, so the second clears the
+			// first's page too, new ones included. SQLite writes one at a time.
+			if d.Flavor == db.Postgres {
+				if _, err := tx.ExecContext(ctx, `LOCK TABLE pages IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE pages SET is_default = $1 WHERE kind = $2`, false, string(p.Kind)); err != nil {
 				return err
 			}
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE pages SET is_default = $1 WHERE kind = $2`, false, string(p.Kind)); err != nil {
+		if p.ID == "" {
+			p.ID, p.CreatedAt = db.NewID(), &now
+			_, err = tx.ExecContext(ctx, `INSERT INTO pages (`+pageColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+				d.ID(p.ID), string(p.Kind), p.Name, p.Description, layout, string(raw), p.IsDefault, d.OptionalID(p.CreatedBy), d.Time(now))
+		} else {
+			_, err = tx.ExecContext(ctx, `UPDATE pages SET name = $1, description = $2, layout = $3, content = $4,
+				is_default = $5, updated_at = $6 WHERE id = $7 AND kind = $8`,
+				p.Name, p.Description, layout, string(raw), p.IsDefault, d.Time(now), d.ID(p.ID), string(p.Kind))
+		}
+		if err != nil {
 			return err
 		}
-	}
-	if p.ID == "" {
-		p.ID, p.CreatedAt = db.NewID(), &now
-		_, err = tx.ExecContext(ctx, `INSERT INTO pages (`+pageColumns+`) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-			d.ID(p.ID), string(p.Kind), p.Name, p.Description, layout, string(raw), p.IsDefault, d.OptionalID(p.CreatedBy), d.Time(now))
-	} else {
-		_, err = tx.ExecContext(ctx, `UPDATE pages SET name = $1, description = $2, layout = $3, content = $4,
-			is_default = $5, updated_at = $6 WHERE id = $7 AND kind = $8`,
-			p.Name, p.Description, layout, string(raw), p.IsDefault, d.Time(now), d.ID(p.ID), string(p.Kind))
-	}
-	if err != nil {
-		return err
-	}
-	column := p.Kind.profileColumn()
-	if _, err := tx.ExecContext(ctx, `UPDATE profiles SET `+column+` = NULL WHERE `+column+` = $1`, d.ID(p.ID)); err != nil {
-		return err
-	}
-	seen := map[string]bool{}
-	profiles := []string{}
-	for _, profile := range p.Profiles {
-		profile = strings.ToUpper(profile)
-		if seen[profile] || !db.ValidID(profile) {
-			continue
-		}
-		seen[profile] = true
-		profiles = append(profiles, profile)
-		if _, err := tx.ExecContext(ctx, `UPDATE profiles SET `+column+` = $1 WHERE id = $2`, d.ID(p.ID), d.ID(profile)); err != nil {
+		column := p.Kind.profileColumn()
+		if _, err := tx.ExecContext(ctx, `UPDATE profiles SET `+column+` = NULL WHERE `+column+` = $1`, d.ID(p.ID)); err != nil {
 			return err
 		}
-	}
-	p.Profiles, p.UpdatedAt = profiles, &now
-	return tx.Commit()
+		seen := map[string]bool{}
+		profiles := []string{}
+		for _, profile := range p.Profiles {
+			profile = strings.ToUpper(profile)
+			if seen[profile] || !db.ValidID(profile) {
+				continue
+			}
+			seen[profile] = true
+			profiles = append(profiles, profile)
+			if _, err := tx.ExecContext(ctx, `UPDATE profiles SET `+column+` = $1 WHERE id = $2`, d.ID(p.ID), d.ID(profile)); err != nil {
+				return err
+			}
+		}
+		p.Profiles, p.UpdatedAt = profiles, &now
+		return nil
+	})
 }
 
 // DeletePage removes a page. Its profiles get the default of its kind.

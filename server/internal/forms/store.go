@@ -112,17 +112,14 @@ func Save(ctx context.Context, d *db.DB, f *Form, also ...func(*db.Tx) error) er
 
 // Delete removes a form and every entry it collected, in one go.
 func Delete(ctx context.Context, d *db.DB, id string) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	for _, statement := range []string{`DELETE FROM form_entries WHERE form_id = $1`, `DELETE FROM forms WHERE id = $1`} {
-		if _, err := tx.ExecContext(ctx, statement, d.ID(id)); err != nil {
-			return err
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
+		for _, statement := range []string{`DELETE FROM form_entries WHERE form_id = $1`, `DELETE FROM forms WHERE id = $1`} {
+			if _, err := tx.ExecContext(ctx, statement, d.ID(id)); err != nil {
+				return err
+			}
 		}
-	}
-	return tx.Commit()
+		return nil
+	})
 }
 
 // EntryCounts is how many entries each form holds, by form id.

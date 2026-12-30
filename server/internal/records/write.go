@@ -25,15 +25,7 @@ import (
 // EVENT_LAG_SECONDS) is the operator's.
 func (s *Service) Write(ctx context.Context, what string, body func(tx *db.Tx) error) error {
 	started := time.Now()
-	tx, err := s.DB.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if err := body(tx); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
+	if err := s.DB.WriteTx(ctx, body); err != nil {
 		return err
 	}
 	if elapsed := time.Since(started); s.Lag > 0 && elapsed > s.Lag && s.Log != nil {

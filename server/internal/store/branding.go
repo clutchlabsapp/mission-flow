@@ -107,26 +107,21 @@ func SaveBranding(ctx context.Context, d *db.DB, b *Branding) error {
 // is nil for other logos. The two change together, so neither outlives the
 // logo it belongs to.
 func SaveLogo(ctx context.Context, d *db.DB, logo []byte, contentType string, icon []byte) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE name IN ($1, $2)`, "logo", "logo_icon"); err != nil {
-		return err
-	}
-	now := time.Now()
-	if logo != nil {
-		if err := SaveSetting(ctx, tx, d, "logo", logoSetting{Type: contentType}, logo, now); err != nil {
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM settings WHERE name IN ($1, $2)`, "logo", "logo_icon"); err != nil {
 			return err
 		}
-	}
-	if logo != nil && icon != nil {
-		if err := SaveSetting(ctx, tx, d, "logo_icon", logoSetting{Type: "image/png"}, icon, now); err != nil {
-			return err
+		now := time.Now()
+		if logo != nil {
+			if err := SaveSetting(ctx, tx, d, "logo", logoSetting{Type: contentType}, logo, now); err != nil {
+				return err
+			}
 		}
-	}
-	return tx.Commit()
+		if logo != nil && icon != nil {
+			return SaveSetting(ctx, tx, d, "logo_icon", logoSetting{Type: "image/png"}, icon, now)
+		}
+		return nil
+	})
 }
 
 // LogoIcon is the PNG saved with an SVG logo, or nil.

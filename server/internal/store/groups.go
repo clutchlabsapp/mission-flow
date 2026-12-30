@@ -171,30 +171,25 @@ func DeleteGroup(ctx context.Context, d *db.DB, id string) error {
 	if err != nil {
 		return err
 	}
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	for _, other := range all {
-		kept := other.Groups[:0:0]
-		for _, inner := range other.Groups {
-			if inner != id {
-				kept = append(kept, inner)
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
+		for _, other := range all {
+			kept := other.Groups[:0:0]
+			for _, inner := range other.Groups {
+				if inner != id {
+					kept = append(kept, inner)
+				}
+			}
+			if len(kept) == len(other.Groups) {
+				continue
+			}
+			raw := must.Get(json.Marshal(kept))
+			if _, err := tx.ExecContext(ctx, `UPDATE user_groups SET subgroups = $1 WHERE id = $2`, string(raw), d.ID(other.ID)); err != nil {
+				return err
 			}
 		}
-		if len(kept) == len(other.Groups) {
-			continue
-		}
-		raw := must.Get(json.Marshal(kept))
-		if _, err := tx.ExecContext(ctx, `UPDATE user_groups SET subgroups = $1 WHERE id = $2`, string(raw), d.ID(other.ID)); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM user_groups WHERE id = $1`, d.ID(id)); err != nil {
+		_, err := tx.ExecContext(ctx, `DELETE FROM user_groups WHERE id = $1`, d.ID(id))
 		return err
-	}
-	return tx.Commit()
+	})
 }
 
 // UserGroups is the ids of every group a person is in: the groups that

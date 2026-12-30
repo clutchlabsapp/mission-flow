@@ -362,22 +362,18 @@ func (i Installer) SetEnabled(ctx context.Context, pluginID string, on bool) (In
 		return Installed{}, api.Fail(http.StatusNotFound, fmt.Sprintf("No plugin '%s' is installed", pluginID))
 	}
 	now := time.Now()
-	tx, err := i.DB.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return *p, err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE plugins SET is_enabled = $1, updated_at = $2 WHERE plugin_id = $3`,
-		on, i.DB.Time(now), pluginID); err != nil {
-		return *p, err
-	}
-	// Turned on, it hears of changes from now: not those while it was off.
-	if on && !p.Enabled {
-		if err := i.startEvents(ctx, tx, pluginID); err != nil {
-			return *p, err
+	err = i.DB.WriteTx(ctx, func(tx *db.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET is_enabled = $1, updated_at = $2 WHERE plugin_id = $3`,
+			on, i.DB.Time(now), pluginID); err != nil {
+			return err
 		}
-	}
-	if err := tx.Commit(); err != nil {
+		// Turned on, it hears of changes from now: not those while it was off.
+		if on && !p.Enabled {
+			return i.startEvents(ctx, tx, pluginID)
+		}
+		return nil
+	})
+	if err != nil {
 		return *p, err
 	}
 	p.Enabled, p.UpdatedAt = on, &now

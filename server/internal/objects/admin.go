@@ -222,21 +222,18 @@ func (a Admin) update(ctx context.Context, schema meta.ObjectSchema, fromPlugin 
 		return nil, err
 	}
 	encoded := must.Get(json.Marshal(schema))
-	tx, err := a.DB.Write.BeginTx(ctx, nil)
+	var rows int
+	err = a.DB.WriteTx(ctx, func(tx *db.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE object_definitions SET schema = $1, updated_at = $2 WHERE api_name = $3`,
+			string(encoded), a.DB.Time(time.Now()), schema.APIName); err != nil {
+			return err
+		}
+		engine := Encryption{DB: tx, Flavor: a.DB.Flavor, Cipher: a.Cipher}
+		var err error
+		rows, err = engine.reshape(ctx, schema.APIName, a.changesTo(engine, previous, schema, toEncrypt, toDecrypt, fromPlugin))
+		return err
+	})
 	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE object_definitions SET schema = $1, updated_at = $2 WHERE api_name = $3`,
-		string(encoded), a.DB.Time(time.Now()), schema.APIName); err != nil {
-		return nil, err
-	}
-	engine := Encryption{DB: tx, Flavor: a.DB.Flavor, Cipher: a.Cipher}
-	rows, err := engine.reshape(ctx, schema.APIName, a.changesTo(engine, previous, schema, toEncrypt, toDecrypt, fromPlugin))
-	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	if rows > 0 {
@@ -460,24 +457,21 @@ func (a Admin) erase(ctx context.Context, apiName string) (int, error) {
 	for _, v := range views {
 		gone[strings.ToUpper(v.ID)] = true
 	}
-	tx, err := a.DB.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
-	erased, err := records.EraseObject(ctx, tx, a.DB.Flavor, apiName)
-	if err != nil {
-		return 0, err
-	}
-	for _, table := range []string{"views", "page_layouts", "record_counters"} {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE object_api_name = $1`, apiName); err != nil {
-			return 0, err
+	var erased int
+	err = a.DB.WriteTx(ctx, func(tx *db.Tx) error {
+		var err error
+		if erased, err = records.EraseObject(ctx, tx, a.DB.Flavor, apiName); err != nil {
+			return err
 		}
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM object_definitions WHERE api_name = $1`, apiName); err != nil {
-		return 0, err
-	}
-	if err := tx.Commit(); err != nil {
+		for _, table := range []string{"views", "page_layouts", "record_counters"} {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE object_api_name = $1`, apiName); err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM object_definitions WHERE api_name = $1`, apiName)
+		return err
+	})
+	if err != nil {
 		return 0, err
 	}
 	return erased, a.dropTiles(ctx, gone)

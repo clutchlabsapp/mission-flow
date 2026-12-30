@@ -94,44 +94,42 @@ func ViewByID(ctx context.Context, d *db.DB, id string) (*SavedView, error) {
 // SaveView inserts a view without an id, giving it one, or updates one
 // with. Setting a default clears the object's other default first.
 func SaveView(ctx context.Context, d *db.DB, v *SavedView) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	now := time.Now()
-	definition := must.Get(json.Marshal(v.Definition))
-	// Profile ids are kept uppercase, as ids are everywhere, so they compare.
-	profileIDs := make([]string, len(v.VisibleToProfiles))
-	for i, profile := range v.VisibleToProfiles {
-		profileIDs[i] = strings.ToUpper(profile)
-	}
-	v.VisibleToProfiles = profileIDs
-	profiles := must.Get(json.Marshal(v.VisibleToProfiles))
-	v.ObjectAPIName = v.Definition.ObjectAPIName
-	if v.IsDefault {
-		if _, err := tx.ExecContext(ctx, `UPDATE views SET is_default = $1 WHERE object_api_name = $2`,
-			false, v.ObjectAPIName); err != nil {
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
+		var err error
+		now := time.Now()
+		definition := must.Get(json.Marshal(v.Definition))
+		// Profile ids are kept uppercase, as ids are everywhere, so they compare.
+		profileIDs := make([]string, len(v.VisibleToProfiles))
+		for i, profile := range v.VisibleToProfiles {
+			profileIDs[i] = strings.ToUpper(profile)
+		}
+		v.VisibleToProfiles = profileIDs
+		profiles := must.Get(json.Marshal(v.VisibleToProfiles))
+		v.ObjectAPIName = v.Definition.ObjectAPIName
+		if v.IsDefault {
+			if _, err := tx.ExecContext(ctx, `UPDATE views SET is_default = $1 WHERE object_api_name = $2`,
+				false, v.ObjectAPIName); err != nil {
+				return err
+			}
+		}
+		if v.ID == "" {
+			v.ID, v.CreatedAt = db.NewID(), &now
+			_, err = tx.ExecContext(ctx, `INSERT INTO views (`+viewColumns+`)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
+				d.ID(v.ID), v.Name, v.Description, v.ObjectAPIName, string(definition), string(v.Visibility),
+				string(profiles), v.IsDefault, d.OptionalID(v.CreatedBy), d.Time(now))
+		} else {
+			_, err = tx.ExecContext(ctx, `UPDATE views SET name = $1, description = $2, object_api_name = $3, definition = $4,
+				visibility = $5, visible_to_profiles = $6, is_default = $7, updated_at = $8 WHERE id = $9`,
+				v.Name, v.Description, v.ObjectAPIName, string(definition), string(v.Visibility), string(profiles),
+				v.IsDefault, d.Time(now), d.ID(v.ID))
+		}
+		if err != nil {
 			return err
 		}
-	}
-	if v.ID == "" {
-		v.ID, v.CreatedAt = db.NewID(), &now
-		_, err = tx.ExecContext(ctx, `INSERT INTO views (`+viewColumns+`)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)`,
-			d.ID(v.ID), v.Name, v.Description, v.ObjectAPIName, string(definition), string(v.Visibility),
-			string(profiles), v.IsDefault, d.OptionalID(v.CreatedBy), d.Time(now))
-	} else {
-		_, err = tx.ExecContext(ctx, `UPDATE views SET name = $1, description = $2, object_api_name = $3, definition = $4,
-			visibility = $5, visible_to_profiles = $6, is_default = $7, updated_at = $8 WHERE id = $9`,
-			v.Name, v.Description, v.ObjectAPIName, string(definition), string(v.Visibility), string(profiles),
-			v.IsDefault, d.Time(now), d.ID(v.ID))
-	}
-	if err != nil {
-		return err
-	}
-	v.UpdatedAt = &now
-	return tx.Commit()
+		v.UpdatedAt = &now
+		return nil
+	})
 }
 
 // DeleteView removes a view.

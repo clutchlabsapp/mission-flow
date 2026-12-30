@@ -61,39 +61,36 @@ func pluginUser(ctx context.Context, q sqlq.Querier, d *db.DB, m Manifest) (stri
 // A plugin with no logic keeps no code. An update goes on through the changes
 // where the release before left off, so none is missed.
 func (i Installer) saveCode(ctx context.Context, m Manifest, code Code, update bool) error {
-	tx, err := i.DB.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = NULL, sources = NULL, user_id = NULL WHERE plugin_id = $1`, m.ID); err != nil {
-		return err
-	}
-	if m.Logic != nil {
-		userID, err := pluginUser(ctx, tx, i.DB, m)
-		if err != nil {
+	return i.DB.WriteTx(ctx, func(tx *db.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = NULL, sources = NULL, user_id = NULL WHERE plugin_id = $1`, m.ID); err != nil {
 			return err
 		}
-		sources := must.Get(json.Marshal(code.Sources))
-		now := i.DB.Time(time.Now())
-		if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
-			code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
-			return err
-		}
-		var places int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state WHERE plugin_id = $1 AND key = $2`,
-			m.ID, EventCursorKey).Scan(&places); err != nil {
-			return err
-		}
-		// Events reach the plugin from the moment it is installed: not
-		// every change kept before, nor those while it was hidden.
-		if !update || places == 0 {
-			if err := i.startEvents(ctx, tx, m.ID); err != nil {
+		if m.Logic != nil {
+			userID, err := pluginUser(ctx, tx, i.DB, m)
+			if err != nil {
 				return err
 			}
+			sources := must.Get(json.Marshal(code.Sources))
+			now := i.DB.Time(time.Now())
+			if _, err := tx.ExecContext(ctx, `UPDATE plugins SET logic = $1, sources = $2, user_id = $3, updated_at = $4 WHERE plugin_id = $5`,
+				code.Logic, string(sources), i.DB.ID(userID), now, m.ID); err != nil {
+				return err
+			}
+			var places int
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM plugin_state WHERE plugin_id = $1 AND key = $2`,
+				m.ID, EventCursorKey).Scan(&places); err != nil {
+				return err
+			}
+			// Events reach the plugin from the moment it is installed: not
+			// every change kept before, nor those while it was hidden.
+			if !update || places == 0 {
+				if err := i.startEvents(ctx, tx, m.ID); err != nil {
+					return err
+				}
+			}
 		}
-	}
-	return tx.Commit()
+		return nil
+	})
 }
 
 // startEvents points a plugin's events at the latest change, so it hears

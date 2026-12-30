@@ -138,45 +138,42 @@ func withoutProblems(problems []RollupProblem, drop func(RollupProblem) bool) []
 // one transaction, so the worker moving on and an admin queueing more
 // can't overwrite each other.
 func updateSettings(ctx context.Context, d *db.DB, change func(*[]PendingRecount, *[]RollupProblem)) error {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	read := func(name string, into any) error {
-		query := `SELECT value FROM settings WHERE name = $1`
-		if d.Flavor == db.Postgres {
-			query += ` FOR UPDATE`
+	return d.WriteTx(ctx, func(tx *db.Tx) error {
+		read := func(name string, into any) error {
+			query := `SELECT value FROM settings WHERE name = $1`
+			if d.Flavor == db.Postgres {
+				query += ` FOR UPDATE`
+			}
+			var raw []byte
+			err := tx.QueryRowContext(ctx, query, name).Scan(&raw)
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			return json.Unmarshal(raw, into)
 		}
-		var raw []byte
-		err := tx.QueryRowContext(ctx, query, name).Scan(&raw)
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
+		pending, problems := []PendingRecount{}, []RollupProblem{}
+		if err := read(pendingSetting, &pending); err != nil {
 			return err
 		}
-		return json.Unmarshal(raw, into)
-	}
-	pending, problems := []PendingRecount{}, []RollupProblem{}
-	if err := read(pendingSetting, &pending); err != nil {
-		return err
-	}
-	if err := read(problemsSetting, &problems); err != nil {
-		return err
-	}
-	change(&pending, &problems)
-	if len(problems) > MaxRollupProblems {
-		problems = problems[:MaxRollupProblems]
-	}
-	now := time.Now()
-	if err := store.SaveSetting(ctx, tx, d, pendingSetting, pending, nil, now); err != nil {
-		return err
-	}
-	if err := store.SaveSetting(ctx, tx, d, problemsSetting, problems, nil, now); err != nil {
-		return err
-	}
-	return tx.Commit()
+		if err := read(problemsSetting, &problems); err != nil {
+			return err
+		}
+		change(&pending, &problems)
+		if len(problems) > MaxRollupProblems {
+			problems = problems[:MaxRollupProblems]
+		}
+		now := time.Now()
+		if err := store.SaveSetting(ctx, tx, d, pendingSetting, pending, nil, now); err != nil {
+			return err
+		}
+		if err := store.SaveSetting(ctx, tx, d, problemsSetting, problems, nil, now); err != nil {
+			return err
+		}
+		return nil
+	})
 }
 
 // RollupWorker works through the queue, and queues the dated roll-ups each

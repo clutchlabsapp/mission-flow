@@ -153,32 +153,30 @@ func rekey(ctx context.Context, p *serve.Prepared, log *slog.Logger) error {
 // rekeyAll seals every stored secret again under the current key, and counts
 // the rows changed.
 func rekeyAll(ctx context.Context, d *db.DB, p *serve.Prepared) (int, error) {
-	tx, err := d.Write.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, err
-	}
-	defer tx.Rollback()
-	all, err := forms.List(ctx, d)
-	if err != nil {
-		return 0, err
-	}
-	changed, err := (objects.Encryption{DB: tx, Flavor: d.Flavor, Cipher: p.Cipher}).Rekey(ctx, p.Schemas)
-	if err != nil {
-		return 0, err
-	}
-	for _, rekey := range []func(context.Context, *db.Tx, *db.DB, *cipher.Cipher) (int, error){
-		func(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
-			return forms.Rekey(ctx, tx, d, c, all)
-		},
-		email.Rekey, mfa.Rekey, connections.Rekey,
-	} {
-		n, err := rekey(ctx, tx, d, p.Cipher)
+	changed := 0
+	err := d.WriteTx(ctx, func(tx *db.Tx) error {
+		all, err := forms.List(ctx, d)
 		if err != nil {
-			return 0, err
+			return err
 		}
-		changed += n
-	}
-	return changed, tx.Commit()
+		if changed, err = (objects.Encryption{DB: tx, Flavor: d.Flavor, Cipher: p.Cipher}).Rekey(ctx, p.Schemas); err != nil {
+			return err
+		}
+		for _, rekey := range []func(context.Context, *db.Tx, *db.DB, *cipher.Cipher) (int, error){
+			func(ctx context.Context, tx *db.Tx, d *db.DB, c *cipher.Cipher) (int, error) {
+				return forms.Rekey(ctx, tx, d, c, all)
+			},
+			email.Rekey, mfa.Rekey, connections.Rekey,
+		} {
+			n, err := rekey(ctx, tx, d, p.Cipher)
+			if err != nil {
+				return err
+			}
+			changed += n
+		}
+		return nil
+	})
+	return changed, err
 }
 
 // resetMFA turns off one person's two-step sign-in and signs them out: the
