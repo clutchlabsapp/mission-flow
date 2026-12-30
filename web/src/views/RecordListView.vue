@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { store, stored } from '../storage'
 import { attempt } from '../attempt'
 import { TYPING_PAUSE } from '../typing'
 import { computed, ref, watch } from 'vue'
@@ -32,12 +33,8 @@ const rowLimit = computed(() => result.value?.definition.rowLimit ?? 50)
 const pageCount = computed(() => Math.ceil((result.value?.page.total ?? 0) / rowLimit.value))
 
 /// Which view each object was last left on, so coming back lands where you were.
-const remembered = (object: string) => {
-  try { return localStorage.getItem(`mission-flow-view-${object}`) } catch { return null }
-}
-const remember = (object: string, id: string) => {
-  try { localStorage.setItem(`mission-flow-view-${object}`, id) } catch { /* storage may be blocked */ }
-}
+const remembered = (object: string) => stored(`mission-flow-view-${object}`)
+const remember = (object: string, id: string) => store(`mission-flow-view-${object}`, id)
 
 function load() {
   return track(loadNow)

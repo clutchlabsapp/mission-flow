@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { store, stored } from './storage'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { setupPagesFor } from './adminTypes'
@@ -28,7 +29,7 @@ const setupPages = computed(() => setupPagesFor(session.permissions?.adminTypes 
 const hiddenKey = 'mf-sidebar-hidden'
 const navHidden = ref(readHidden())
 function readHidden() {
-  try { return localStorage.getItem(hiddenKey) === '1' } catch { return false }
+  return stored(hiddenKey) === '1'
 }
 const narrow = () => window.matchMedia('(max-width: 860px)').matches
 function toggleNav() {
@@ -37,7 +38,7 @@ function toggleNav() {
     return
   }
   navHidden.value = !navHidden.value
-  try { localStorage.setItem(hiddenKey, navHidden.value ? '1' : '0') } catch { /* not remembered */ }
+  store(hiddenKey, navHidden.value ? '1' : '0')
 }
 
 // Pins: the pages this person keeps at the top of the sidebar.

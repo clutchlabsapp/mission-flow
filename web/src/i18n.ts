@@ -1,3 +1,4 @@
+import { store, stored } from './storage.ts'
 import { reactive } from 'vue'
 import { api, languageHeader, serverWords } from './api.ts'
 import { serverEnglish, shipped } from './i18n/catalogs.ts'
@@ -18,7 +19,7 @@ const wordsKey = (code: string) => `mission-flow-words-${code}`
 /** The language people read, and what they chose. `edition` moves when the
  *  words of the language in use change, so what is on screen is drawn again. */
 export const language = reactive<{ chosen: string | null; inUse: string; edition: number }>({
-  chosen: read(CHOICE_KEY),
+  chosen: stored(CHOICE_KEY),
   inUse: 'en',
   edition: 0,
 })
@@ -27,17 +28,6 @@ export const language = reactive<{ chosen: string | null; inUse: string; edition
 export const offered = reactive<{ default: string; languages: OfferedLanguage[] }>({ default: '', languages: [] })
 
 let current: Words = {}
-
-function read(key: string): string | null {
-  try { return localStorage.getItem(key) } catch { return null }
-}
-
-function keep(key: string, value: string | null) {
-  try {
-    if (value === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, value)
-  } catch { /* Storage is blocked or full: asked for again next time. */ }
-}
 
 const rules = new Map<string, Intl.PluralRules>()
 function pluralRules(code: string): Intl.PluralRules {
@@ -97,15 +87,15 @@ export function settle(asked: readonly string[] = typeof navigator === 'undefine
 async function savedWords(code: string): Promise<Words> {
   const stamp = offered.languages.find((one) => one.code === code)?.stamp ?? 0
   if (!stamp) {
-    keep(wordsKey(code), null)
+    store(wordsKey(code), null)
     return {}
   }
   let kept: { stamp?: number; words?: Words } = {}
-  try { kept = JSON.parse(read(wordsKey(code)) ?? '{}') ?? {} } catch { /* Unreadable: asked for again. */ }
+  try { kept = JSON.parse(stored(wordsKey(code)) ?? '{}') ?? {} } catch { /* Unreadable: asked for again. */ }
   if (kept.stamp === stamp && kept.words) return kept.words
   try {
     const fresh = await api.get<Words>(`/languages/${code}/words?v=${stamp}`)
-    keep(wordsKey(code), JSON.stringify({ stamp, words: fresh }))
+    store(wordsKey(code), JSON.stringify({ stamp, words: fresh }))
     return fresh
   } catch {
     return kept.words ?? {}
@@ -205,7 +195,7 @@ export async function refreshLanguages() {
  *  browser, and draws the app in it. */
 export async function setLanguage(code: string | null) {
   language.chosen = code
-  keep(CHOICE_KEY, code)
+  store(CHOICE_KEY, code)
   await applyLanguage()
 }
 

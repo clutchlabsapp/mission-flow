@@ -1,3 +1,4 @@
+import { store, stored } from './storage.ts'
 import { reactive } from 'vue'
 import { api } from './api'
 import { derive, isLight } from './colours'
@@ -56,23 +57,14 @@ function setIcon(type: string, href: string | null) {
 }
 
 function readStoredMode(): ThemeMode | null {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : null
-  } catch {
-    return null
-  }
+  const mode = stored(STORAGE_KEY)
+  return mode === 'light' || mode === 'dark' || mode === 'system' ? mode : null
 }
 
 /** Sets the theme for this browser, or clears the choice to follow the install. */
 export function setMode(mode: ThemeMode | null) {
   preference.mode = mode
-  try {
-    if (mode) localStorage.setItem(STORAGE_KEY, mode)
-    else localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // A browser with storage blocked still gets the theme for this page.
-  }
+  store(STORAGE_KEY, mode)
   applyTheme()
 }
 
