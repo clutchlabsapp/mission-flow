@@ -627,10 +627,13 @@ export interface FormPayment {
 /** An installed plugin that takes payments. */
 export interface PaymentPlugin { id: string; name: string; currencies: string[]; ready: boolean; enabled: boolean }
 
+/** Where a payment has got to. */
+export type PaymentState = 'created' | 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'mismatch' | 'refunded'
+
 /** A payment on a form entry, as staff see it. */
 export interface EntryPayment {
   id: string
-  status: 'created' | 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'mismatch' | 'refunded'
+  status: PaymentState
   amount: string
   currency: string
   externalId?: string

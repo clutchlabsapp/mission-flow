@@ -1,5 +1,5 @@
 import { sameData } from './copies.ts'
-import type { FieldDef, FieldRules, FormColumn, FormQuestion } from './types'
+import type { FieldDef, FieldRules, FormColumn, FormQuestion, PaymentState } from './types'
 import { evaluate, truthy } from './formula/formula.ts'
 import { boolValue, displayString, doubleValue, isBlank, parseDate, roundHalfAway, trimSpace, type Value } from './formula/values.ts'
 import { asMoment } from './zone.ts'
@@ -17,7 +17,7 @@ export interface PublicForm {
 
 /** How a form's payment went, for the person who paid. */
 export interface PaymentStatus {
-  status: 'created' | 'pending' | 'completed' | 'failed' | 'cancelled' | 'expired' | 'mismatch' | 'refunded'
+  status: PaymentState
   amount: string
   currency: string
   description: string
