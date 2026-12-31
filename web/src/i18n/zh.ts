@@ -1930,6 +1930,7 @@ export const words: Words = {
   'objectBuilder.renameField2': '重命名字段',
   'objectBuilder.renamedTo': '已将 {from} 重命名为 {to}。',
   'objectBuilder.renamingMovesItsValues': '每条记录中的值都会移到新名称下，MissionFlow 中使用该字段的所有内容也会随之更新。使用旧名称的集成、插件和导入文件需要手动更改。完成之前可能会锁定数据库，期间任何人都无法保存。',
+  'objectBuilder.reverse': '反向',
   'objectBuilder.saveObject': '保存对象',
   'objectBuilder.changesNotSavedYet': '更改尚未保存。请按“保存对象”保留更改。',
   'objectBuilder.discardChanges': '放弃更改',

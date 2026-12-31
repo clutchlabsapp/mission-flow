@@ -212,6 +212,18 @@
     "rowLimit": 10
    },
    {
+    "label": "Relationships",
+    "childObject": "relationship",
+    "viaField": "person",
+    "columns": [
+     "relatedPerson",
+     "type",
+     "isActive",
+     "startDate"
+    ],
+    "rowLimit": 10
+   },
+   {
     "label": "Transactions",
     "childObject": "transaction",
     "viaField": "person",
@@ -308,6 +320,59 @@
    "person",
    "group",
    "role"
+  ]
+ },
+ "relationship": {
+  "sections": [
+   {
+    "label": "Relationship",
+    "columns": 2,
+    "fields": [
+     {
+      "fieldApiName": "name",
+      "readOnly": true
+     },
+     {
+      "fieldApiName": "person",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "relatedPerson",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "type",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "startDate",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "endDate",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "isActive",
+      "readOnly": true
+     },
+     {
+      "fieldApiName": "mirror",
+      "readOnly": true
+     },
+     {
+      "fieldApiName": "notes",
+      "readOnly": false
+     }
+    ]
+   }
+  ],
+  "relatedLists": [],
+  "listViewColumns": [
+   "name",
+   "person",
+   "type",
+   "relatedPerson"
   ]
  },
  "initiative": {

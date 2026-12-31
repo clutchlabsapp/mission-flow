@@ -27,3 +27,10 @@ Feature: The admin shares out Setup, one part at a time
     And the helper sees no records
     When I clear the "Oversight" type for the helper
     Then the helper's Setup is gone
+
+  Scenario: A profile says what it is for, in the list of profiles
+    Given a new copy of MissionFlow just for this test
+    And I am logged in as the admin
+    When I create a new profile "Setup helper" that opens nothing
+    And I describe the profile "Setup helper" as "Volunteers who help with Setup {n}"
+    Then the list of profiles says "Setup helper" is for "Volunteers who help with Setup {n}"

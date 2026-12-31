@@ -1947,6 +1947,7 @@ export const words: Words = {
   'objectBuilder.renameField2': 'Cambiar nombre del campo',
   'objectBuilder.renamedTo': '{from} ahora se llama {to}.',
   'objectBuilder.renamingMovesItsValues': 'Sus valores pasan al nuevo nombre en todos los registros, y todo lo que usa el campo en MissionFlow lo sigue. Las integraciones, los complementos y los archivos de importación que usan el nombre anterior hay que cambiarlos a mano. Esto podría bloquear la base de datos hasta que termine, y mientras tanto nadie podrá guardar.',
+  'objectBuilder.reverse': 'inverso',
   'objectBuilder.saveObject': 'Guardar objeto',
   'objectBuilder.changesNotSavedYet': 'Cambios sin guardar. Pulsa Guardar objeto para conservarlos.',
   'objectBuilder.discardChanges': 'Descartar cambios',

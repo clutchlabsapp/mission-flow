@@ -73,6 +73,16 @@ func TestSummariesGroupAndTotalInSQL(t *testing.T) {
 	if len(bucketed[1].Records) != 1 || bucketed[1].Records[0].ID != "c" || len(bucketed[3].Records) != 1 || len(bucketed[0].Records) != 0 {
 		t.Errorf("bucketed = %+v", bucketed)
 	}
+
+	// Grouped by owner, each record goes under its own owner, which the
+	// record carries beside its fields.
+	ana, ben := "ANA", "BEN"
+	view.SummarizeBy = []string{"ownerId"}
+	byOwner := Bucket([]Record{{ID: "a", OwnerID: &ana}, {ID: "b", OwnerID: &ben}, {ID: "c", OwnerID: &ana}},
+		[]Group{{Keys: []*string{&ana}}, {Keys: []*string{&ben}}}, view, deals)
+	if len(byOwner[0].Records) != 2 || len(byOwner[1].Records) != 1 || byOwner[1].Records[0].ID != "b" {
+		t.Errorf("by owner = %+v", byOwner)
+	}
 }
 
 func TestSummariesRefuseWhatCannotBeGrouped(t *testing.T) {

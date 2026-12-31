@@ -8,7 +8,7 @@ import { Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import type { Notes } from '../../lib/notes.ts'
 import { saveObject } from '../../lib/admin/objects.ts'
-import { box, card, escapeRegex, landed, open, settled } from '../../lib/ui/basics.ts'
+import { box, card, escapeRegex, fieldBlock, landed, open, settled } from '../../lib/ui/basics.ts'
 import { openView } from '../../lib/ui/views.ts'
 import { says } from '../../lib/language.ts'
 
@@ -145,6 +145,13 @@ Then('a new {object} offers these {string} choices, in order:', async ({ page, m
   expect(shown.indexOf(table.raw()[0][0]), 'the first choice comes before every other').toBeLessThanOrEqual(1)
 })
 
+/** A pick-several field's tick boxes, by their labels, in order. */
+Then('a new {object} offers these {string} ticks, in order:', async ({ page, model }, label: string, field: string, table: DataTable) => {
+  await newForm(page, model.object(label).apiName)
+  const ticks = fieldBlock(page.locator('form.record-form'), field, true).locator('label:has(input[type=checkbox])')
+  expect((await ticks.allInnerTexts()).map((text) => text.trim())).toEqual(table.raw().map(([want]) => want))
+})
+
 async function openLayout(page: Page, apiName: string) {
   await open(page, `/admin/objects/${apiName}/layout`)
   await expect(page.locator('.page-header').getByRole('button', { name: 'Save layout' })).toBeVisible()
@@ -241,4 +248,17 @@ When('I import the changed rows as {string}, with {string} mapped to the record\
     hasText: 'Rows with a record ID update that record. Rows with a blank ID add new records, or update the record they match below.',
   })).toBeVisible()
   await page.getByRole('button', { name: 'Import', exact: true }).click()
+})
+
+/** Setup › Objects: one more choice at the end of a picklist, saved. */
+When('I add the choice {string} to the {string} field on the {string} object', async ({ page, notes, model }, choice: string, field: string, label: string) => {
+  await open(page, `/admin/objects/${model.object(label).apiName}`)
+  await page.locator('tbody tr', { has: page.getByRole('cell', { name: field, exact: true }) }).getByRole('button', { name: 'Edit' }).click()
+  const editor = page.locator('#field-editor')
+  await editor.getByRole('button', { name: 'Add value' }).click()
+  const row = editor.locator('.toolbar', { has: page.getByPlaceholder('value', { exact: true }) }).last()
+  await row.getByPlaceholder('value', { exact: true }).fill(notes.text(choice))
+  await row.getByPlaceholder('Label', { exact: true }).fill(notes.text(choice))
+  await editor.getByRole('button', { name: 'Apply' }).click()
+  await saveObject(page)
 })

@@ -75,3 +75,12 @@ Feature: A mentor's application file
     Then the record shows:
       | Stage         | Approved    |
       | Cleared until | in 365 days |
+
+  Scenario: A pronoun an administrator adds on Person can be chosen on My account
+    Given a new copy of MissionFlow just for this test
+    And I am logged in as the admin
+    When I add the choice "ze/zir" to the "Pronouns" field on the "Person" object
+    And I log in as the recruitment coordinator
+    And I choose "ze/zir" as my pronouns, and enter how to say my name
+    And I log in as the admin
+    Then the Users page shows "(ze/zir)" for the recruitment coordinator

@@ -734,6 +734,8 @@ watch(() => route.params.object, load, { immediate: true })
         <div v-for="(option, index) in editingField.picklistValues ?? []" :key="index" class="toolbar">
           <input class="form-control" v-model="option.value" :placeholder="t('objectBuilder.value')" style="max-width: 180px" />
           <input class="form-control" v-model="option.label" :placeholder="t('common.label')" style="max-width: 220px" />
+          <!-- A relationship type names the value the other side takes. -->
+          <input v-if="editingField.valueList === 'relationships'" class="form-control" v-model="option.reverse" :placeholder="t('objectBuilder.reverse')" style="max-width: 180px" />
           <label style="margin: 0"><input class="form-check-input" v-model="option.active" type="checkbox" /> {{ t('objectBuilder.active') }}</label>
           <!-- The order here is the order people choose from. -->
           <button class="btn btn-outline-secondary" type="button" :disabled="index === 0" :title="t('common.moveUp')" :aria-label="t('objectBuilder.moveValueUp', { name: option.label || option.value })" @click="movePicklistValue(index, -1)">↑</button>

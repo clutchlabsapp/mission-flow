@@ -195,7 +195,7 @@ export const artsCenter: ModelSpec = {
     {
       name: 'Front Desk',
       objects: {
-        People: 'cre', Groups: 'cre', Memberships: 'cre', Transactions: 'cre', Interactions: 'cre', Tasks: 'cre',
+        People: 'cre', Relationships: 'cre', Groups: 'cre', Memberships: 'cre', Transactions: 'cre', Interactions: 'cre', Tasks: 'cre',
         'Membership Plans': 'r', Members: 'cre', Courses: 'r', Enrollments: 'cre',
         'Shop Items': 'r', 'Stock Deliveries': 'cre', 'Shop Orders': 'cre',
         // Reading the season records is what an access rule shares, so the front
@@ -207,14 +207,14 @@ export const artsCenter: ModelSpec = {
     {
       name: 'Education',
       objects: {
-        People: 'cre', Initiatives: 'cre', Interactions: 'cre', Tasks: 'cre',
+        People: 'cre', Relationships: 'cre', Initiatives: 'cre', Interactions: 'cre', Tasks: 'cre',
         'Membership Plans': 'r', Members: 'r', Courses: 'cred', Enrollments: 'creVM', Exhibitions: 'cre',
       },
     },
     {
       name: 'Development',
       objects: {
-        People: 'creV', Groups: 'creV', Initiatives: 'cre', Transactions: 'creV', Interactions: 'cre', Tasks: 'cre',
+        People: 'creV', Relationships: 'cre', Groups: 'creV', Initiatives: 'cre', Transactions: 'creV', Interactions: 'cre', Tasks: 'cre',
         'Membership Plans': 'r', Members: 'rV', Grants: 'cred', Exhibitions: 'r',
       },
     },

@@ -55,11 +55,13 @@ func (t *FieldType) UnmarshalJSON(data []byte) error {
 }
 
 // PicklistValue is one choice: what is stored, what is shown, and whether it
-// can still be picked.
+// can still be picked. Reverse, on a list of relationships, is the value the
+// other person's side takes: child for parent, spouse for spouse.
 type PicklistValue struct {
-	Value  string `json:"value"`
-	Label  string `json:"label"`
-	Active bool   `json:"active"`
+	Value   string `json:"value"`
+	Label   string `json:"label"`
+	Active  bool   `json:"active"`
+	Reverse string `json:"reverse,omitempty"`
 }
 
 func (p *PicklistValue) UnmarshalJSON(data []byte) error {
@@ -82,10 +84,11 @@ const (
 	ValueListPronouns      ValueList = "pronouns"
 	ValueListGenders       ValueList = "genders"
 	ValueListRaceEthnicity ValueList = "raceEthnicity"
+	ValueListRelationships ValueList = "relationships"
 )
 
 func (v *ValueList) UnmarshalJSON(data []byte) error {
-	return decodeEnum(data, v, ValueListCountries, ValueListSubdivisions, ValueListPronouns, ValueListGenders, ValueListRaceEthnicity)
+	return decodeEnum(data, v, ValueListCountries, ValueListSubdivisions, ValueListPronouns, ValueListGenders, ValueListRaceEthnicity, ValueListRelationships)
 }
 
 // DeleteConstraint is what happens to child records when the parent a lookup
@@ -143,7 +146,10 @@ type FieldDef struct {
 	// states or provinces of the record's country, where the app knows them;
 	// ValueListPronouns marks the picklist of pronouns that people who sign
 	// in choose theirs from; ValueListGenders and ValueListRaceEthnicity mark
-	// the standard demographic picklists, whose choices admins can change.
+	// the standard demographic picklists, whose choices admins can change;
+	// ValueListRelationships marks the type of a relationship between two
+	// records of one object, each choice naming its reverse, and the server
+	// keeps a mirror record for the other side (see RelationshipFields).
 	ValueList *ValueList `json:"valueList,omitempty"`
 	// reference
 	ReferenceTo      *string           `json:"referenceTo,omitempty"`
@@ -528,4 +534,36 @@ func (o ObjectSchema) fieldsWhere(keep func(FieldDef) bool) []FieldDef {
 		}
 	}
 	return kept
+}
+
+// The fields an object with a list of relationships links its two sides
+// and their pair through: Person and Related Person are lookups to the same
+// object, and Mirror, a lookup to the object itself, is the other side's
+// record, which the server keeps in step.
+const (
+	RelationshipPerson  = "person"
+	RelationshipRelated = "relatedPerson"
+	RelationshipMirror  = "mirror"
+)
+
+// RelationshipType is the picklist of an object's list of relationships,
+// if it has one.
+func (o ObjectSchema) RelationshipType() (FieldDef, bool) {
+	for _, f := range o.Fields {
+		if f.Type == TypePicklist && f.ValueList != nil && *f.ValueList == ValueListRelationships {
+			return f, true
+		}
+	}
+	return FieldDef{}, false
+}
+
+// Reverse is the value a relationship type takes on the other side, or ""
+// when the list doesn't name one.
+func (f FieldDef) Reverse(value string) string {
+	for _, p := range f.PicklistValues {
+		if p.Value == value {
+			return p.Reverse
+		}
+	}
+	return ""
 }

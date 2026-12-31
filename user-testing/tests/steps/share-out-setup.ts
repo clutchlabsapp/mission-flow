@@ -7,6 +7,7 @@ import { Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import { ADMIN } from '../../lib/server.ts'
 import { card, landed, open, settled, signIn } from '../../lib/ui/basics.ts'
+import { checkA11y } from '../../lib/ui/accessibility.ts'
 
 const HELPER = { role: 'Helper', name: '', email: 'helper@arts.example.org', profile: '' }
 
@@ -117,4 +118,20 @@ Then("the helper's Setup is gone", async ({ otherDesk: helper }) => {
   expect(await menuOf(helper)).toEqual([])
   await helper.goto('/admin/users')
   await expect.poll(() => at(helper)).toBe('/')
+})
+
+/** A profile's description, written in its editor, shows in the list. */
+When('I describe the profile {string} as {string}', async ({ page, notes }, profile: string, words: string) => {
+  await open(page, '/admin/profiles')
+  await page.locator('tr', { has: page.getByRole('cell', { name: profile, exact: true }) }).getByRole('button', { name: 'Edit permissions' }).click()
+  await expect(page.locator('#profile-editor h1')).toHaveText(profile)
+  await page.getByLabel('Description').fill(notes.text(words))
+  await page.locator('#profile-editor').getByRole('button', { name: 'Save profile' }).first().click()
+  await landed(page, () => expect(page.getByText('Profile saved.').first()).toBeVisible())
+})
+
+Then('the list of profiles says {string} is for {string}', async ({ page, notes }, profile: string, words: string) => {
+  await open(page, '/admin/profiles')
+  await expect(page.locator('tr', { has: page.getByRole('cell', { name: profile, exact: true }) })).toContainText(notes.text(words))
+  await checkA11y(page)
 })

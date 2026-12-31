@@ -39,6 +39,10 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
   - [Staff read the dashboards shared with them](#staff-read-the-dashboards-shared-with-them)
     - [The front desk sees its own two dashboards, and development sees the money](#the-front-desk-sees-its-own-two-dashboards-and-development-sees-the-money)
     - [An enrolled student isn't counted as waiting](#an-enrolled-student-isnt-counted-as-waiting)
+  - [Staff email several people at once, from the right address](#staff-email-several-people-at-once-from-the-right-address)
+    - [The development director thanks a donor from the giving address, copying the board](#the-development-director-thanks-a-donor-from-the-giving-address-copying-the-board)
+    - [The education director sends as herself once the account allows it](#the-education-director-sends-as-herself-once-the-account-allows-it)
+    - [A person's second address is offered, and an email to it is kept on their record](#a-persons-second-address-is-offered-and-an-email-to-it-is-kept-on-their-record)
   - [The app reads well in English and in a second language](#the-app-reads-well-in-english-and-in-a-second-language)
     - [All the app's screens open in both languages, with no English left over](#all-the-apps-screens-open-in-both-languages-with-no-english-left-over)
   - [A course keeps its first and last enrollment](#a-course-keeps-its-first-and-last-enrollment)
@@ -64,6 +68,13 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [A family joins online, then enrolls two children at the member price](#a-family-joins-online-then-enrolls-two-children-at-the-member-price)
     - [An adult joins at the desk on the <plan> plan and takes a class (↻ for each plan in 'Individual', 'Patron'; dues in '60', '250'; method in 'Cash', 'Card'; discount in '10', '20'; paid in '198', '176')](#an-adult-joins-at-the-desk-on-the-plan-plan-and-takes-a-class--for-each-plan-in-individual-patron-dues-in-60-250-method-in-cash-card-discount-in-10-20-paid-in-198-176)
     - [A member waits for a place in a full course, and pays nothing yet](#a-member-waits-for-a-place-in-a-full-course-and-pays-nothing-yet)
+  - [Staff reset a forgotten password with a code from their email](#staff-reset-a-forgotten-password-with-a-code-from-their-email)
+    - [Rosa forgets her password, and resets it with the emailed code](#rosa-forgets-her-password-and-resets-it-with-the-emailed-code)
+    - [Setup's front page says password reset is on once email can be sent](#setups-front-page-says-password-reset-is-on-once-email-can-be-sent)
+  - [The front desk records how a person likes to be known](#the-front-desk-records-how-a-person-likes-to-be-known)
+    - [Everything a person tells the front desk about themselves is kept](#everything-a-person-tells-the-front-desk-about-themselves-is-kept)
+    - [The demographic choices are the standard ones, in their order](#the-demographic-choices-are-the-standard-ones-in-their-order)
+    - [A birthday in the future is refused, and today is not](#a-birthday-in-the-future-is-refused-and-today-is-not)
   - [An administrator rebrands the center](#an-administrator-rebrands-the-center)
     - [The new look shows to everyone, and can be put back](#the-new-look-shows-to-everyone-and-can-be-put-back)
   - [A ticket is refunded](#a-ticket-is-refunded)
@@ -72,10 +83,14 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [A tile follows its view when the view is filtered](#a-tile-follows-its-view-when-the-view-is-filtered)
   - [The exhibition team reads the season records](#the-exhibition-team-reads-the-season-records)
     - [A rule shares the big exhibition, and a second one shares the rest](#a-rule-shares-the-big-exhibition-and-a-second-one-shares-the-rest)
+  - [Setup's front page, and the details to send when asking for help](#setups-front-page-and-the-details-to-send-when-asking-for-help)
+    - [The front page counts what the arts center holds, and says why password reset is off](#the-front-page-counts-what-the-arts-center-holds-and-says-why-password-reset-is-off)
+    - [The support details name nobody](#the-support-details-name-nobody)
   - [Setting up the arts center](#setting-up-the-arts-center)
     - [An administrator builds the arts center, and staff enter its first day](#an-administrator-builds-the-arts-center-and-staff-enter-its-first-day)
   - [The admin shares out Setup, one part at a time](#the-admin-shares-out-setup-one-part-at-a-time)
     - [Each admin permission opens its own pages and no others](#each-admin-permission-opens-its-own-pages-and-no-others)
+    - [A profile says what it is for, in the list of profiles](#a-profile-says-what-it-is-for-in-the-list-of-profiles)
   - [Records that update each other can't go round for ever](#records-that-update-each-other-cant-go-round-for-ever)
     - [Crews and stages that keep the one changed last from each other settle, and saving goes on](#crews-and-stages-that-keep-the-one-changed-last-from-each-other-settle-and-saving-goes-on)
     - [Totals that add each other up are refused in Setup](#totals-that-add-each-other-up-are-refused-in-setup)
@@ -91,6 +106,9 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [A thank-you note with bold, italic, a link and a list, sent as it looks](#a-thank-you-note-with-bold-italic-a-link-and-a-list-sent-as-it-looks)
   - [A month at the food bank](#a-month-at-the-food-bank)
     - [The reports add up to everything people entered](#the-reports-add-up-to-everything-people-entered-1)
+  - [A partner's address is entered with its country's own regions](#a-partners-address-is-entered-with-its-countrys-own-regions)
+    - [The warehouse lead enters a donor company in Illinois, then a supplier in Ontario](#the-warehouse-lead-enters-a-donor-company-in-illinois-then-a-supplier-in-ontario)
+    - [A country with no list of regions keeps a box to type in](#a-country-with-no-list-of-regions-keeps-a-box-to-type-in)
   - [User groups share the heavy loads](#user-groups-share-the-heavy-loads)
     - [The helpers read heavy loads only while the rule is on](#the-helpers-read-heavy-loads-only-while-the-rule-is-on)
   - [A holiday food drive](#a-holiday-food-drive)
@@ -130,6 +148,9 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [Three shifts fill up, one volunteer signs up twice, and one doesn't come](#three-shifts-fill-up-one-volunteer-signs-up-twice-and-one-doesnt-come)
   - [An administrator tidies the warehouse's sidebar](#an-administrator-tidies-the-warehouses-sidebar)
     - [A link to a guide is added for the warehouse, then taken off](#a-link-to-a-guide-is-added-for-the-warehouse-then-taken-off)
+  - [Views filter on choices picked from a list, and group by owner](#views-filter-on-choices-picked-from-a-list-and-group-by-owner)
+    - [A view of women who can be contacted, filtered on lists](#a-view-of-women-who-can-be-contacted-filtered-on-lists)
+    - [Tasks summarized by who owns them](#tasks-summarized-by-who-owns-them)
   - [Views as boards, calendars and grids](#views-as-boards-calendars-and-grids)
     - [Moving a task's card to another column changes its status](#moving-a-tasks-card-to-another-column-changes-its-status)
     - [Someone who can only read the records can't move their cards](#someone-who-can-only-read-the-records-cant-move-their-cards)
@@ -145,6 +166,7 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [A token acts as the program manager, and stops when it is paused or revoked](#a-token-acts-as-the-program-manager-and-stops-when-it-is-paused-or-revoked)
   - [A mentor's application file](#a-mentors-application-file)
     - [A check fails, is run again, and the mentor is cleared until the first one expires](#a-check-fails-is-run-again-and-the-mentor-is-cleared-until-the-first-one-expires)
+    - [A pronoun an administrator adds on Person can be chosen on My account](#a-pronoun-an-administrator-adds-on-person-can-be-chosen-on-my-account)
   - [An administrator installs a plugin from the catalog](#an-administrator-installs-a-plugin-from-the-catalog)
     - [A plugin is checked, installed and taken away again](#a-plugin-is-checked-installed-and-taken-away-again)
   - [An administrator changes the referral form](#an-administrator-changes-the-referral-form)
@@ -188,6 +210,15 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
   - [An administrator turns on a plugin, and staff use its screen](#an-administrator-turns-on-a-plugin-and-staff-use-its-screen)
     - [Program staff use the plugin's screen, and it goes when the plugin does](#program-staff-use-the-plugins-screen-and-it-goes-when-the-plugin-does)
     - [A plugin's screen shows its grants as a board, a calendar and a grid](#a-plugins-screen-shows-its-grants-as-a-board-a-calendar-and-a-grid)
+  - [Staff record who a young person's family and contacts are](#staff-record-who-a-young-persons-family-and-contacts-are)
+    - [A guardian added on a young person's page shows on both pages](#a-guardian-added-on-a-young-persons-page-shows-on-both-pages)
+    - [Ending or changing a relationship on one side changes the other](#ending-or-changing-a-relationship-on-one-side-changes-the-other)
+    - [Deleting either side, or a person, removes both sides](#deleting-either-side-or-a-person-removes-both-sides)
+    - [A person can't be related to themselves, or have the same relationship twice](#a-person-cant-be-related-to-themselves-or-have-the-same-relationship-twice)
+    - [Match support can read relationships but not add them](#match-support-can-read-relationships-but-not-add-them)
+    - [A roll-up counts a person's guardians while they last](#a-roll-up-counts-a-persons-guardians-while-they-last)
+    - [An administrator adds a relationship type, which needs its reverse](#an-administrator-adds-a-relationship-type-which-needs-its-reverse)
+    - [An import with both halves of a pair makes one pair](#an-import-with-both-halves-of-a-pair-makes-one-pair)
   - [Setting up the mentoring program](#setting-up-the-mentoring-program)
     - [An administrator builds the mentoring program, and staff enter its first day](#an-administrator-builds-the-mentoring-program-and-staff-enter-its-first-day)
   - [A password someone else gives you is only for a while](#a-password-someone-else-gives-you-is-only-for-a-while)
@@ -662,6 +693,241 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Staff email several people at once, from the right address
+
+### The development director thanks a donor from the giving address, copying the board
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow that keeps the email it sends")]:::setup
+T_1[("And a new person with a surname no one else has, {donor}")]:::setup
+T_2[("And a new person with a surname no one else has, {spouse}")]:::setup
+T_3[("And a new person with a surname no one else has, {board}")]:::setup
+T_4{{"And I am logged in as the admin"}}:::login
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I add the From address #quot;giving@arts.example.org#quot;, named #quot;Riverside Giving#quot;, sent through #quot;Arts center#quot;, for the #quot;Development#quot; profile"]:::clicks
+T_6[("And I create a new Supporter, {donor}")]:::setup
+T_7[("And I create a new Supporter, {spouse}")]:::setup
+T_8[("And I create a new Supporter, {board}")]:::setup
+T_9{{"And I log in as the front desk"}}:::login
+T_10>"And I open the Person #quot;{donor}#quot;"]:::go
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["And I start an email from the open record"]:::clicks
+T_12(["Then I can send it from:<br>Riverside Arts Center <hello@arts.example.org>"]):::chk
+T_13{{"When I log in as the development director"}}:::login
+T_14>"And I open the Person #quot;{donor}#quot;"]:::go
+T_15["And I start an email from the open record"]:::clicks
+T_16(["Then I can send it from:<br>Riverside Arts Center <hello@arts.example.org><br>Riverside Giving <giving@arts.example.org>"]):::chk
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17["When I send it from #quot;giving@arts.example.org#quot;"]:::clicks
+T_18["And I add {spouse} to To, found by their surname"]:::clicks
+T_19["And I type #quot;family-{n}@example.net#quot; in To"]:::clicks
+T_20[["And I take #quot;family-{n}@example.net#quot; out of To"]]:::save
+T_21["And I add {board} to Cc, found by their surname"]:::clicks
+T_22["And I type #quot;treasurer-{n}@example.org#quot; in Bcc"]:::clicks
+T_turn3(("↴")):::turn
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_22
+T_22 --> T_turn3
+end
+subgraph T_r4[" "]
+direction LR
+T_23["And I write the subject #quot;Thank you, {donor.first} {n}#quot; and a short message"]:::clicks
+T_24["And I send it"]:::clicks
+T_25(["Then the open record's email #quot;Thank you, {donor.first} {n}#quot; shows:<br>From: giving@arts.example.org<br>To: {donor.email}, {spouse.email}<br>Cc: {board.email}<br>Bcc: treasurer-{n}@example.org"]):::chk
+T_26(["And the email #quot;Thank you, {donor.first} {n}#quot; went out as:<br>From: giving@arts.example.org<br>To: {donor.email}, {spouse.email}<br>Cc: {board.email}<br>Bcc: treasurer-{n}@example.org"]):::chk
+T_e((Pass)):::ends
+T_23 --> T_24
+T_24 --> T_25
+T_25 --> T_26
+T_26 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3 ~~~ T_r4
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T_r4 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### The education director sends as herself once the account allows it
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow that keeps the email it sends")]:::setup
+T_1[("And a new person, {parent}")]:::setup
+T_2{{"And I am logged in as the admin"}}:::login
+T_3["When I let the #quot;Education#quot; profile send as themselves through #quot;Arts center#quot;"]:::clicks
+T_4[("And I create a new Supporter, {parent}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5{{"And I log in as the education director"}}:::login
+T_6>"And I open the Person #quot;{parent}#quot;"]:::go
+T_7["And I start an email from the open record"]:::clicks
+T_8(["Then I can send it from:<br>Riverside Arts Center <hello@arts.example.org><br>Priya Nair <priya@arts.example.org>"]):::chk
+T_9["When I send it from #quot;priya@arts.example.org#quot;"]:::clicks
+T_10["And I write the subject #quot;About the spring class {n}#quot; and a short message"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11["And I send it"]:::clicks
+T_12(["Then the email #quot;About the spring class {n}#quot; went out as:<br>From: priya@arts.example.org<br>To: {parent.email}"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A person's second address is offered, and an email to it is kept on their record
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow that keeps the email it sends")]:::setup
+T_1[("And a new person with a surname no one else has, {member}")]:::setup
+T_2{{"And I am logged in as the front desk"}}:::login
+T_3[("When I create a new Person:<br>First Name: {member.first}<br>Last Name: {member.last}<br>Email: {member.email}<br>Alternate Email: work-{n}@example.org<br>Type: Supporter")]:::setup
+T_4["And I start an email from the open record"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then typing #quot;{member.last}#quot; in To offers #quot;work-{n}@example.org#quot;, as their #quot;Alternate Email#quot;"]):::chk
+T_6[["When I take #quot;{member.email}#quot; out of To"]]:::save
+T_7(["Then Send is off, as To has nobody in it"]):::chk
+T_8["When I add #quot;work-{n}@example.org#quot; to To, found by typing #quot;work-{n}#quot;"]:::clicks
+T_9["And I write the subject #quot;Your membership card {n}#quot; and a short message"]:::clicks
+T_10["And I send it"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then the email #quot;Your membership card {n}#quot; went out as:<br>From: hello@arts.example.org<br>To: work-{n}@example.org"]):::chk
+T_12(["And search finds 1 Interaction called #quot;Your membership card {n}#quot;"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## The app reads well in English and in a second language
 
 ### All the app's screens open in both languages, with no English left over
@@ -685,9 +951,9 @@ direction LR
 T_s((Start)):::ends
 T_0[("Given a new copy of MissionFlow just for this test")]:::setup
 T_1[("And a new person, {someone}")]:::setup
-T_2{{"And I am logged in as the admin"}}:::login
-T_3>"When I open the languages and let people choose the run's second language"]:::go
-T_4[("And I create a new Supporter, {someone}")]:::setup
+T_2[("And a new person, {relative}")]:::setup
+T_3{{"And I am logged in as the admin"}}:::login
+T_4>"When I open the languages and let people choose the run's second language"]:::go
 T_turn0(("↴")):::turn
 T_s --> T_0
 T_0 --> T_1
@@ -698,28 +964,39 @@ T_4 --> T_turn0
 end
 subgraph T_r1[" "]
 direction LR
-subgraph T_5["↻ for every screen"]
+T_5[("And I create a new Supporter, {someone}")]:::setup
+T_6[("And I create a new Supporter, {relative}")]:::setup
+T_7["And I add {relative} as {someone}'s #quot;Sibling#quot;"]:::clicks
+subgraph T_8["↻ for every screen"]
 direction LR
-T_5_0(["Then every screen opens in English with no errors"]):::chk
-T_5_0 -->|"next"| T_5_0
+T_8_0(["Then every screen opens in English with no errors, its tab naming it"]):::chk
+T_8_0 -->|"next"| T_8_0
 end
-T_6[/"When I choose the second language on my account"/]:::form
-subgraph T_7["↻ for every screen"]
+T_9[/"When I choose the second language on my account"/]:::form
+subgraph T_10["↻ for every screen"]
 direction LR
-T_7_0(["Then every screen opens in the second language with none of the app's words in English"]):::chk
-T_7_0 -->|"next"| T_7_0
+T_10_0(["Then every screen opens in the second language with none of the app's words in English"]):::chk
+T_10_0 -->|"next"| T_10_0
 end
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8_0
+T_8_0 --> T_9
+T_9 --> T_10_0
+T_10_0 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
 T_e((Pass)):::ends
-T_5_0 --> T_6
-T_6 --> T_7_0
-T_7_0 --> T_e
 end
-T_r0 ~~~ T_r1
+T_r0 ~~~ T_r1 ~~~ T_r2
 end
-style T_5 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
-style T_7 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_8 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_10 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -1778,6 +2055,208 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Staff reset a forgotten password with a code from their email
+
+### Rosa forgets her password, and resets it with the emailed code
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow that keeps the email it sends")]:::setup
+T_1["When Rosa Delgado asks for a code to reset their password"]:::clicks
+T_2(["Then the reset email to Rosa Delgado has a 6-digit code, and no password"]):::chk
+T_3["When I type a wrong code"]:::clicks
+T_4(["Then the reset page says #quot;That code isn't right, or no longer works#quot;"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I type the code from the email, and choose a new password"]:::clicks
+T_6(["Then Rosa Delgado signs in with the new password, and not the old one"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Setup's front page says password reset is on once email can be sent
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow that keeps the email it sends")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2(["Then Setup's front page says forgotten passwords can be reset by email"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## The front desk records how a person likes to be known
+
+### Everything a person tells the front desk about themselves is kept
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {member}")]:::setup
+T_1{{"And I am logged in as the front desk"}}:::login
+T_2[("When I create a new Person:<br>First Name: {member.first}<br>Last Name: {member.last}<br>Preferred First Name: Sunny<br>Pronouns: she/they<br>Name Pronunciation: SUN-ee<br>Birthday: 9000 days ago<br>Gender: Non-binary<br>Race / Ethnicity: Asian, White<br>Email: {member.email}<br>Alternate Email: sunny-{n}@example.net<br>Type: Supporter")]:::setup
+T_3(["Then the record shows:<br>Preferred First Name: Sunny<br>Pronouns: she/they<br>Name Pronunciation: SUN-ee<br>Birthday: 9000 days ago<br>Gender: Non-binary<br>Race / Ethnicity: Asian, White<br>Alternate Email: sunny-{n}@example.net"]):::chk
+T_4["When I edit the Person #quot;{member}#quot;:<br>Gender: Prefer not to say<br>Race / Ethnicity: Prefer not to say"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then the record shows:<br>Gender: Prefer not to say<br>Race / Ethnicity: Asian, White, Prefer not to say"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### The demographic choices are the standard ones, in their order
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the front desk"}}:::login
+T_1(["Then a new Person offers these #quot;Gender#quot; choices, in order:<br>Woman<br>Man<br>Non-binary<br>Another gender<br>Prefer not to say"]):::chk
+T_2(["And a new Person offers these #quot;Race / Ethnicity#quot; ticks, in order:<br>American Indian or Alaska Native<br>Asian<br>Black or African American<br>Hispanic or Latino<br>Middle Eastern or North African<br>Native Hawaiian or Pacific Islander<br>White<br>Prefer not to say"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A birthday in the future is refused, and today is not
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {member}")]:::setup
+T_1{{"And I am logged in as the front desk"}}:::login
+T_2(["Then MissionFlow refuses a new Person, saying #quot;Birthday cannot be in the future#quot;:<br>First Name: {member.first}<br>Last Name: {member.last}<br>Email: {member.email}<br>Birthday: in 3 days"]):::chk
+T_3[("When I create a new Person:<br>First Name: {member.first}<br>Last Name: {member.last}<br>Email: {member.email}<br>Birthday: today")]:::setup
+T_4(["Then the record shows:<br>Birthday: today"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## An administrator rebrands the center
 
 ### The new look shows to everyone, and can be put back
@@ -2149,6 +2628,95 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Setup's front page, and the details to send when asking for help
+
+### The front page counts what the arts center holds, and says why password reset is off
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1[("And a new person, {member}")]:::setup
+T_2{{"And I am logged in as the admin"}}:::login
+T_3["When I note how many records Setup's front page counts"]:::clicks
+T_4[("And I create a new Supporter, {member}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then Setup's front page counts 1 more record"]):::chk
+subgraph T_6["↻ for every user"]
+direction LR
+T_6_0(["And Setup's front page counts every user, and its tiles lead to their pages"]):::chk
+T_6_0 -->|"next"| T_6_0
+end
+T_7(["And Setup's front page says forgotten passwords can't be reset by email, because #quot;Email is only written to the log on this server#quot;"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6_0
+T_6_0 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_6 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### The support details name nobody
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {member}")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2[("When I create a new Supporter, {member}")]:::setup
+T_3(["Then Setup › Support's details give the version and counts, and no one's name or address"]):::chk
+T_e((Pass)):::ends
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_e
+end
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## Setting up the arts center
 
 ### An administrator builds the arts center, and staff enter its first day
@@ -2355,6 +2923,50 @@ style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A profile says what it is for, in the list of profiles
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2[("When I create a new profile #quot;Setup helper#quot; that opens nothing")]:::setup
+T_3["And I describe the profile #quot;Setup helper#quot; as #quot;Volunteers who help with Setup {n}#quot;"]:::clicks
+T_4(["Then the list of profiles says #quot;Setup helper#quot; is for #quot;Volunteers who help with Setup {n}#quot;"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -3004,6 +3616,119 @@ end
 style T_0 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_2 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
 style T_3 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## A partner's address is entered with its country's own regions
+
+### The warehouse lead enters a donor company in Illinois, then a supplier in Ontario
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the warehouse lead"}}:::login
+T_1["When I start a new Group #quot;Prairie Foods {n}#quot;, a #quot;Company#quot;, in the country #quot;US#quot;"]:::clicks
+T_2(["Then the countries are listed in the order of their names"]):::chk
+T_3(["And State / Region is a list that offers #quot;Illinois#quot; and not #quot;Ontario#quot;"]):::chk
+T_4[/"When I fill in the address:<br>Street: 400 W Lake St<br>Ci…"/]:::form
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5[["And I save the group"]]:::save
+T_6(["Then the group shows the country #quot;US#quot;, and:<br>State / Region: Illinois<br>City: Chicago"]):::chk
+T_7["When I start a new Group #quot;Maple Grains {n}#quot;, a #quot;Company#quot;, in the country #quot;US#quot;"]:::clicks
+T_8["And I change the country to #quot;CA#quot;"]:::clicks
+T_9(["Then State / Region is a list that offers #quot;Ontario#quot; and not #quot;Illinois#quot;"]):::chk
+T_10[/"When I fill in the address:<br>City: Toronto<br>State / Re…"/]:::form
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11[["And I save the group"]]:::save
+T_12(["Then the group shows the country #quot;CA#quot;, and:<br>State / Region: Ontario"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A country with no list of regions keeps a box to type in
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the warehouse lead"}}:::login
+T_1["When I start a new Group #quot;Les Halles {n}#quot;, a #quot;Company#quot;, in the country #quot;FR#quot;"]:::clicks
+T_2(["Then State / Region is a box to type in"]):::chk
+T_3[/"When I fill in the address:<br>City: Paris<br>State / Regi…"/]:::form
+T_4[["And I save the group"]]:::save
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then the group shows the country #quot;FR#quot;, and:<br>State / Region: Île-de-France"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_e
+end
+T_r0 ~~~ T_r1
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
@@ -4788,6 +5513,129 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Views filter on choices picked from a list, and group by owner
+
+### A view of women who can be contacted, filtered on lists
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person with a surname no one else has, {ana}")]:::setup
+T_1[("And a new relative of {ana}'s, {ben}")]:::setup
+T_2[("And a new relative of {ana}'s, {cleo}")]:::setup
+T_3{{"And I am logged in as the admin"}}:::login
+subgraph T_4["↻ for every one of these"]
+direction LR
+T_4_0[("When I create a new Person for every one of these:<br>First Name: Last Name: Email: Gender: Type<br>{ana.first}: {ana.last}: {ana.email}: Woman: Supporter<br>{ben.first}: {ben.last}: {ben.email}: Man: Supporter<br>{cleo.first}: {cleo.last}: {cleo.email}: Woman: Volunteer")]:::setup
+T_4_0 -->|"next"| T_4_0
+end
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4_0
+T_4_0 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then a filter on the Person field #quot;Gender#quot; that #quot;equals#quot; offers:<br>Woman<br>Man<br>Non-binary<br>Another gender<br>Prefer not to say"]):::chk
+T_6(["And a filter on the Person field #quot;Do Not Contact#quot; that #quot;equals#quot; offers:<br>Yes<br>No"]):::chk
+T_7["When I make a view of Person called #quot;Women to call {n}#quot;, showing #quot;Full Name, Email, Gender, Type#quot;, where:<br>Field: Operator: Value<br>Last Name: contains: {ana.last}<br>Gender: equals: Woman<br>Do Not Contact: equals: No"]:::clicks
+T_8>"And I open the #quot;Women to call {n}#quot; view"]:::go
+subgraph T_9["↻ for every one of these"]
+direction LR
+T_9_0(["Then the view lists every one of these:<br>{ana.email}<br>{cleo.email}"]):::chk
+T_9_0 -->|"next"| T_9_0
+end
+T_10(["And the view lists none of these:<br>{ben.email}"]):::chk
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9_0
+T_9_0 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_9 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Tasks summarized by who owns them
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the intake coordinator"}}:::login
+T_1[("When I create a new Task:<br>Subject: Call the church {n}<br>Status: Open")]:::setup
+T_2{{"And I log in as the admin"}}:::login
+T_3[("And I create a new Task:<br>Subject: Order the boxes {n}<br>Status: Open")]:::setup
+T_4["And I make a view of Task called #quot;Tasks by owner {n}#quot;, showing #quot;Subject, Status#quot;, grouped by #quot;Owner#quot;, where:<br>Field: Operator: Value<br>Subject: contains: {n}"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5>"And I open the #quot;Tasks by owner {n}#quot; view"]:::go
+T_6(["Then the view lists #quot;Call the church {n}#quot; under #quot;Grace Kim#quot;"]):::chk
+T_7(["And the view lists #quot;Order the boxes {n}#quot; under #quot;Administrator#quot;"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## Views as boards, calendars and grids
 
 ### Moving a task's card to another column changes its status
@@ -5411,6 +6259,54 @@ style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
 style T_r3 fill:none,stroke:none
 style T_r4 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A pronoun an administrator adds on Person can be chosen on My account
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1{{"And I am logged in as the admin"}}:::login
+T_2["When I add the choice #quot;ze/zir#quot; to the #quot;Pronouns#quot; field on the #quot;Person#quot; object"]:::clicks
+T_3{{"And I log in as the recruitment coordinator"}}:::login
+T_4[/"And I choose #quot;ze/zir#quot; as my pronouns, and enter ho…"/]:::form
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5{{"And I log in as the admin"}}:::login
+T_6(["Then the Users page shows #quot;(ze/zir)#quot; for the recruitment coordinator"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
@@ -7577,6 +8473,473 @@ end
 T_r0 ~~~ T_r1 ~~~ T_r2
 end
 style T_4 fill:#FFF8E6,stroke:#BA7517,stroke-dasharray:5 4,color:#633806
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## Staff record who a young person's family and contacts are
+
+### A guardian added on a young person's page shows on both pages
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1[("And a new relative of {youth}'s, {guardian}")]:::setup
+T_2{{"And I am logged in as the program manager"}}:::login
+T_3[("When I create a new Program Participant, {youth}")]:::setup
+T_4[("And I create a new Supporter, {guardian}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I add {guardian} as {youth}'s #quot;Guardian#quot;:<br>Start Date: 300 days ago<br>Notes: Signs the consent forms"]:::clicks
+T_6(["Then {youth}'s relationships read:<br>Related Person: Relationship: Active: Start Date<br>{guardian}: Guardian: Yes: 300 days ago"]):::chk
+T_7(["And {guardian}'s relationships read:<br>Related Person: Relationship: Active: Start Date<br>{youth}: Ward: Yes: 300 days ago"]):::chk
+T_8(["And {guardian}'s relationship to {youth} leads to its other side, which can't be changed by hand"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Ending or changing a relationship on one side changes the other
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1[("And a new relative of {youth}'s, {aunt}")]:::setup
+T_2{{"And I am logged in as the program manager"}}:::login
+T_3[("When I create a new Program Participant, {youth}")]:::setup
+T_4[("And I create a new Supporter, {aunt}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I add {aunt} as {youth}'s #quot;Emergency contact#quot;"]:::clicks
+T_6["And I add {aunt} as {youth}'s #quot;Parent's sibling#quot;"]:::clicks
+T_7(["Then {aunt}'s relationships read:<br>Related Person: Relationship: Active<br>{youth}: Emergency contact for: Yes<br>{youth}: Sibling's child: Yes"]):::chk
+T_8["When I edit {aunt}'s #quot;Emergency contact for#quot; relationship to {youth}:<br>Relationship: Authorized pickup for<br>End Date: today"]:::clicks
+T_9(["Then {youth}'s relationships read:<br>Related Person: Relationship: Active<br>{aunt}: Authorized pickup: No<br>{aunt}: Parent's sibling: Yes"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Deleting either side, or a person, removes both sides
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1[("And a new person, {mentor}")]:::setup
+T_2[("And a new person, {coach}")]:::setup
+T_3{{"And I am logged in as the program manager"}}:::login
+T_4[("When I create a new Program Participant, {youth}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5[("And I create a new Volunteer, {mentor}")]:::setup
+T_6[("And I create a new Volunteer, {coach}")]:::setup
+T_7["And I add {mentor} as {youth}'s #quot;Mentor#quot;"]:::clicks
+T_8["And I add {coach} as {youth}'s #quot;Caregiver#quot;"]:::clicks
+T_9["And I delete {mentor}'s relationship to {youth}"]:::clicks
+T_10(["Then {mentor} has no relationships"]):::chk
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["And {youth}'s relationships read:<br>Related Person: Relationship<br>{coach}: Caregiver"]):::chk
+T_12{{"When I log in as the admin"}}:::login
+T_13[["And I remove the Person #quot;{coach}#quot;"]]:::save
+T_14(["Then {youth} has no relationships"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A person can't be related to themselves, or have the same relationship twice
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1[("And a new relative of {youth}'s, {sister}")]:::setup
+T_2{{"And I am logged in as the program manager"}}:::login
+T_3[("When I create a new Program Participant, {youth}")]:::setup
+T_4[("And I create a new Program Participant, {sister}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["Then MissionFlow refuses {youth} as {youth}'s #quot;Sibling#quot;, saying #quot;A person cannot be related to themselves#quot;"]):::chk
+T_6["When I add {sister} as {youth}'s #quot;Sibling#quot;"]:::clicks
+T_7(["Then MissionFlow refuses {sister} as {youth}'s #quot;Sibling#quot;, saying #quot;These two people already have this relationship#quot;"]):::chk
+T_8(["And MissionFlow refuses {youth} as {sister}'s #quot;Sibling#quot;, saying #quot;These two people already have this relationship#quot;"]):::chk
+T_9(["And MissionFlow refuses {sister} as {youth}'s #quot;Friend#quot;, saying #quot;End date cannot be before the start date#quot;:<br>Start Date: today<br>End Date: 3 days ago"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### Match support can read relationships but not add them
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {youth}")]:::setup
+T_1[("And a new relative of {youth}'s, {guardian}")]:::setup
+T_2{{"And I am logged in as the program manager"}}:::login
+T_3[("When I create a new Program Participant, {youth}")]:::setup
+T_4[("And I create a new Supporter, {guardian}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I add {guardian} as {youth}'s #quot;Guardian#quot;"]:::clicks
+T_6{{"And I log in as Jamal Reed"}}:::login
+T_7(["Then {youth}'s relationships read:<br>Related Person: Relationship<br>{guardian}: Guardian"]):::chk
+T_8(["And I can't start a relationship from {youth}'s page"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A roll-up counts a person's guardians while they last
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1[("And a new person, {youth}")]:::setup
+T_2[("And a new relative of {youth}'s, {mother}")]:::setup
+T_3[("And a new relative of {youth}'s, {father}")]:::setup
+T_4{{"And I am logged in as the admin"}}:::login
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I add a roll-up #quot;Guardians#quot; to Person, counting their active #quot;guardian#quot; relationships"]:::clicks
+T_6[("And I create a new Program Participant, {youth}")]:::setup
+T_7[("And I create a new Supporter, {mother}")]:::setup
+T_8[("And I create a new Supporter, {father}")]:::setup
+T_9["And I add {mother} as {youth}'s #quot;Guardian#quot;"]:::clicks
+T_10["And I add {father} as {youth}'s #quot;Guardian#quot;"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then the Person #quot;{youth}#quot; shows:<br>Guardians: 2"]):::chk
+T_12(["And the Person #quot;{mother}#quot; shows:<br>Guardians: 0"]):::chk
+T_13["When I edit {youth}'s relationship to {father}:<br>End Date: today"]:::clicks
+T_14(["Then the Person #quot;{youth}#quot; shows:<br>Guardians: 1"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### An administrator adds a relationship type, which needs its reverse
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1[("And a new person, {youth}")]:::setup
+T_2[("And a new person, {sponsor}")]:::setup
+T_3{{"And I am logged in as the admin"}}:::login
+T_4(["Then MissionFlow refuses the relationship #quot;Pen Pal {n}#quot; with no reverse, saying #quot;needs a reverse#quot;"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I add the relationship #quot;Godparent {n}#quot;, whose reverse is #quot;Godchild {n}#quot;, and save"]:::clicks
+T_6[("And I create a new Program Participant, {youth}")]:::setup
+T_7[("And I create a new Supporter, {sponsor}")]:::setup
+T_8["And I add {sponsor} as {youth}'s #quot;Godparent {n}#quot;"]:::clicks
+T_9(["Then {sponsor}'s relationships read:<br>Related Person: Relationship<br>{youth}: Godchild {n}"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### An import with both halves of a pair makes one pair
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new copy of MissionFlow just for this test")]:::setup
+T_1[("And a new person with a surname no one else has, {youth}")]:::setup
+T_2[("And a new person with a surname no one else has, {guardian}")]:::setup
+T_3{{"And I am logged in as the admin"}}:::login
+T_4[("When I create a new Program Participant, {youth}")]:::setup
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5[("And I create a new Supporter, {guardian}")]:::setup
+T_6[/"And I choose the file #quot;relationships-{n}.csv#quot; to i…"/]:::form
+T_7["And I click #quot;Import#quot;"]:::clicks
+T_8(["Then the import says #quot;1 created#quot; and #quot;1 updated#quot;"]):::chk
+T_9(["And {youth}'s relationships read:<br>Related Person: Relationship: Start Date<br>{guardian}: Guardian: 300 days ago"]):::chk
+T_10(["And {guardian}'s relationships read:<br>Related Person: Relationship: Start Date<br>{youth}: Ward: 300 days ago"]):::chk
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_e((Pass)):::ends
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none

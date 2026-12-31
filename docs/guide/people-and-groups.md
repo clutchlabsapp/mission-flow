@@ -71,6 +71,24 @@ keeping.
 
 *Starting from Mei Chen's page fills her in; you only pick the group and the role.*
 
+## Connect two people
+
+Use this for family ties, such as a parent and child, and for roles like an
+emergency contact. A **Relationship** links the two people.
+
+1. Open one of the people.
+2. Scroll to the **Relationships** related list.
+3. Click **New**.
+4. The person is already filled in. Pick the **Related Person**.
+5. Choose the **Relationship**: what the related person is to this person. To
+   say Ben is Ana's child, start from Ana and choose Child.
+6. Add a **Start Date** if you know it.
+7. Click **Save**.
+
+MissionFlow saves the other side for you, so Ana shows on Ben's page as Ben's
+Parent. Changing either side changes both. When a relationship ends, set an
+**End Date** on either side rather than deleting it.
+
 ## What a person's page shows
 
 ![A person detail page with fields at the top, then five related lists, comments, files and history](../images/person-detail.png)
