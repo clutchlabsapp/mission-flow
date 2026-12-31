@@ -44,3 +44,28 @@ Feature: Views as boards, calendars and grids
     Then {second}'s row is highlighted as not saved
     And {first}'s row is saved
     And {first} is saved with the status "Done"
+
+  Scenario: New at the top of a grid adds an empty row there, which saves as a new task
+    Given I am logged in as the admin
+    And there is an open task {first}
+    When I make an editable grid of this run's tasks
+    And I open that grid
+    Then the grid has New beside Save all at the top only
+    And New looks different from Save all
+    When I click New at the top of the grid
+    Then the grid's first row is new and empty
+    When in the new row I set "Subject" to a task {added} and "Status" to "Open"
+    And I save all the changes
+    Then the new row is saved as {added}
+    And {added} is saved with the status "Open"
+
+  Scenario: On a long grid, New at the bottom adds the row at the bottom
+    Given I am logged in as the admin
+    And there are 9 open tasks
+    When I make an editable grid of this run's tasks
+    And I open that grid
+    Then the grid has New beside Save all at the top and the bottom
+    When I click New at the bottom of the grid
+    Then the grid's last row is new and empty
+    When I click New at the top of the grid
+    Then the grid's first row is new and empty

@@ -66,6 +66,12 @@ card shows for tables alone. A view of form entries is always a table.
   changes** saves every changed row. Rows that pass are saved even when
   another fails; a failing row is highlighted with its error and stays changed.
   Leaving with unsaved rows asks first.
+  If you may create the object's records, **New** beside **Save all changes**
+  adds an empty row. New at the top adds it at the top. A grid of more than 8
+  rows repeats both buttons at the bottom, and New there adds the row at the
+  bottom. A new row becomes a record when you save it, so fill in every
+  required field the grid shows. A required field the grid doesn't show stops
+  the save, and the row says why.
 
 ## Filters
 
