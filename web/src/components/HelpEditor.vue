@@ -4,6 +4,7 @@ import { api, refusal } from '../api'
 import { useUnsavedGuard } from '../unsaved'
 import type { HelpEntry, HelpPage } from '../types'
 import { t } from '../i18n'
+import MarkdownToolbar from './MarkdownToolbar.vue'
 
 // Writes a help page: a new one under parentId, or page. The words are
 // markdown, shown beside them as the page will look; pictures are uploaded
@@ -160,6 +161,7 @@ function cancel() {
           <button type="button" class="btn btn-outline-secondary btn-sm" :disabled="busy" @click="picker?.click()">{{ t('helpEditor.addPicture') }}</button>
           <input ref="picker" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden @change="addPicture" />
         </div>
+        <MarkdownToolbar for="help-body" @change="body = $event" />
         <textarea id="help-body" ref="textarea" v-model="body" class="form-control mono" spellcheck="true"></textarea>
         <div class="help">
           {{ t('helpEditor.boldItalicCodeHeadings') }}

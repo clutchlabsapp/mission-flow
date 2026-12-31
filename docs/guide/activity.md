@@ -88,7 +88,10 @@ an address to send from.
    in all.
 5. Write a **Subject** and **Message**. The message is in markdown: `**bold**`,
    `*italic*`, `[a link](https://example.org)` and lines starting `- ` for a
-   list. The box beside it shows how it will look.
+   list. The box beside it shows how it will look. The buttons above the
+   message add these for you: select words and click **B** for bold, **I** for
+   italic, or the link button to make them a link, then type its address. Click
+   a button again to take it off.
 6. Click **Send**.
 
 MissionFlow sends the message within a few seconds and lists it in the box

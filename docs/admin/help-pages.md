@@ -41,6 +41,11 @@ shows how the page will look beside it: `**bold**`, `*italic*`, `## headings`,
 `[Forms](/help/admin/forms)`. MissionFlow leaves out anything that could run in
 the browser, such as a script.
 
+The buttons above the box add the marks for you. Select words and click **B**,
+**I** or the link button to wrap them, or click **H**, **•** or **1.** to turn
+the lines you've selected into a heading or a list. Click a button again to
+take it off.
+
 **Add picture** uploads a PNG, JPEG, GIF, or WebP picture, up to 10 MB, and puts
 it where the cursor is. MissionFlow stores pictures in the database, like files
 on a record.
