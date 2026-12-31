@@ -130,7 +130,8 @@ Amount column.
 To turn that list into a subtotal for each stage:
 
 1. Edit the view and find **Summarize**.
-2. Click **Add grouping** and choose the field to summarize by, such as Stage.
+2. Click **Add grouping** and choose the field to summarize by, such as Stage,
+   or **Owner** to see each person's records.
 3. Click **Add total** and choose what to work out, such as Sum of Amount.
 4. Leave **Keep the records on screen under each group** selected to see the
    records beneath their headings, or deselect it for one row per stage.
