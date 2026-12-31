@@ -1,6 +1,9 @@
 import type { Words } from '../types.ts'
 
 export const words: Words = {
+  'common.create': 'Créer',
+  'common.failedStatus': 'échec',
+  'common.read': 'Lire',
   'server.aCalendarNeedsADateField': 'Un calendrier a besoin d’un champ de date où placer chaque fiche',
   'server.aCalendarShowsRecordsSoIt': 'Un calendrier montre des fiches, il ne peut donc pas résumer',
   'server.aCommentNeedsSomeText': 'Un commentaire doit contenir du texte',
@@ -617,7 +620,6 @@ export const words: Words = {
   'account.setupKeeps': 'Votre application actuelle continue de fonctionner jusqu’à ce que la nouvelle soit confirmée.',
   'account.tooShort': 'Un nom doit comporter au moins deux lettres.',
   'account.turnOffBlocked': 'Votre profil exige la connexion en deux étapes',
-  'adminHome.create': 'Créer',
   'adminHome.grant': 'grant',
   'adminHome.grant2': 'Subvention',
   'adminHome.grants': 'Subventions',
@@ -1673,7 +1675,6 @@ export const words: Words = {
   'jobs.eachAt': '{each} à {at}',
   'jobs.eachFrom': '{each}, à partir de {at}',
   'jobs.every': 'Chaque',
-  'jobs.failed': 'échec',
   'jobs.friday': 'Vendredi',
   'jobs.helpForScheduledJobs': 'Aide pour les tâches planifiées',
   'jobs.helpForTheTime': 'Aide pour le fuseau horaire',
@@ -1978,7 +1979,6 @@ export const words: Words = {
   'pluginAccess.deleteWarning': 'Elle peut supprimer des enregistrements dans les objets sélectionnés, sans vous demander d’abord. Les enregistrements liés à un enregistrement supprimé peuvent disparaître avec lui, même dans des objets que vous n’avez pas sélectionnés. Les enregistrements supprimés vont dans la corbeille.',
   'pluginAccess.hearsWhatYouGive': 'Cette extension est prévenue quand des enregistrements changent dans chaque objet qu’elle peut lire, donc lui donner Lire sur un objet la prévient aussi des changements de cet objet.',
   'pluginAccess.intro': 'Permettez à cette extension de lire, modifier ou supprimer des enregistrements dans n’importe quel objet, même ceux qu’elle ne demande pas. Modifier inclut lire, et supprimer inclut les deux. Son code peut voir ce qu’elle a. Une case que vous ne pouvez pas changer est une que l’extension demande elle-même.',
-  'pluginAccess.read': 'Lire',
   'pluginAccess.saved': 'Ce que {name} peut utiliser est enregistré.',
   'pluginAccess.write': 'Modifier',
   'pluginCatalog.aListOfPlugins': 'Une liste d’extensions examinées par les créateurs de MissionFlow, téléchargée de nouveau chaque jour. [À propos du catalogue]({plugins}#browsing-plugins)',

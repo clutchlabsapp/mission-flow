@@ -1,6 +1,9 @@
 import type { Words } from '../types.ts'
 
 export const words: Words = {
+  'common.create': '创建',
+  'common.failedStatus': '失败',
+  'common.read': '读取',
   'server.aCalendarNeedsADateField': '日历需要一个日期字段来放置每条记录',
   'server.aCalendarShowsRecordsSoIt': '日历显示记录，因此不能汇总',
   'server.aCommentNeedsSomeText': '评论需要包含文字',
@@ -616,7 +619,6 @@ export const words: Words = {
   'account.setupKeeps': '在确认新应用之前，您当前的应用仍可继续使用。',
   'account.tooShort': '姓名至少需要两个字母。',
   'account.turnOffBlocked': '您的配置文件要求两步登录',
-  'adminHome.create': '创建',
   'adminHome.grant': 'grant',
   'adminHome.grant2': '资助',
   'adminHome.grants': '资助',
@@ -1656,7 +1658,6 @@ export const words: Words = {
   'jobs.eachAt': '{each}，{at}',
   'jobs.eachFrom': '{each}，从 {at} 开始',
   'jobs.every': '每',
-  'jobs.failed': '失败',
   'jobs.friday': '星期五',
   'jobs.helpForScheduledJobs': '计划任务的帮助',
   'jobs.helpForTheTime': '时区的帮助',
@@ -1961,7 +1962,6 @@ export const words: Words = {
   'pluginAccess.deleteWarning': '它可以删除所选对象中的记录，且不会事先询问您。与被删除记录关联的记录可能会一并删除，即使它们所在的对象未被选择。已删除的记录会进入回收站。',
   'pluginAccess.hearsWhatYouGive': '此插件会在它可以读取的每个对象中，记录更改时收到通知，因此在某个对象上授予它“读取”权限，也会让它收到该对象的更改通知。',
   'pluginAccess.intro': '允许此插件读取、更改或删除任何对象中的记录，即使是它没有请求的对象。更改包括读取，删除包括两者。它的代码可以看到自己拥有的权限。无法更改的复选框是插件自己请求的。',
-  'pluginAccess.read': '读取',
   'pluginAccess.saved': '已保存 {name} 可以使用的内容。',
   'pluginAccess.write': '更改',
   'pluginCatalog.aListOfPlugins': '经 MissionFlow 开发者查看过的插件列表，每天重新下载。[关于目录]({plugins}#browsing-plugins)',

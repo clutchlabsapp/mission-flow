@@ -230,7 +230,7 @@ watch(id, (now, before) => { if (before && now !== before) load() })
         <label class="form-check-label" :for="`sidebar-profile-${p.id}`">
           {{ p.name }}
           <span v-if="holder(p.id)" class="muted">
-            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? t('common.movesHereFrom') : 'uses' }} {{ holder(p.id)!.name }})
+            ({{ chosenProfiles.includes(p.id.toUpperCase()) ? t('common.movesHereFrom') : t('sidebarBuilder.uses') }} {{ holder(p.id)!.name }})
           </span>
         </label>
       </div>

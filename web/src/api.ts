@@ -25,6 +25,10 @@ function headersFor(body: unknown): Record<string, string> {
   return headers
 }
 
+/** The headers a form-data upload carries: the language, when there is one.
+ *  The browser sets the body's type itself. */
+export const languageHeaders = () => headersFor(undefined)
+
 /** Puts what the server says into the language being read, once one that
  *  isn't English is in use. */
 export const serverWords: { say: (text: string) => string } = { say: (text) => text }
