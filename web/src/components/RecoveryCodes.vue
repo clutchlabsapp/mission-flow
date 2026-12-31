@@ -31,7 +31,7 @@ function download() {
   link.href = url
   link.download = 'recovery-codes.txt'
   link.click()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 </script>
 

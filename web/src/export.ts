@@ -75,5 +75,5 @@ export function downloadSpec(name: string, spec: Record<string, unknown>) {
   link.href = URL.createObjectURL(new Blob([JSON.stringify(spec, null, 2)], { type: 'application/json' }))
   link.download = `${identifier(name)}.vl.json`
   link.click()
-  URL.revokeObjectURL(link.href)
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
