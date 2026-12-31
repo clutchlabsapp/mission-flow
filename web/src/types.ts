@@ -15,6 +15,9 @@ export interface PicklistValue {
   value: string
   label: string
   active: boolean
+  /** On a list of relationships, the value the other person's side takes:
+   *  child for parent. */
+  reverse?: string
 }
 
 /** Only text-like fields can be encrypted: their values are for reading,
@@ -44,10 +47,10 @@ export interface FieldDef {
   maxValue?: number
   picklistValues?: PicklistValue[]
   restrictedPicklist?: boolean
-  /** A built-in list the screen offers: country codes, pronouns or genders
-   *  on a picklist, races and ethnicities on a multi-select, or a country's
-   *  states on a text field. */
-  valueList?: 'countries' | 'subdivisions' | 'pronouns' | 'genders' | 'raceEthnicity'
+  /** A built-in list the screen offers: country codes, pronouns, genders or
+   *  relationships (each naming its reverse) on a picklist, races and
+   *  ethnicities on a multi-select, or a country's states on a text field. */
+  valueList?: 'countries' | 'subdivisions' | 'pronouns' | 'genders' | 'raceEthnicity' | 'relationships'
   referenceTo?: string
   relationshipName?: string
   deleteConstraint?: 'cascade' | 'restrict' | 'setNull'

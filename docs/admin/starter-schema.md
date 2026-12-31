@@ -4,7 +4,7 @@
 
 What a new install ships with, and why it's shaped this way.
 
-A new install ships with 8 objects. They're a starting point, and you can
+A new install ships with 9 objects. They're a starting point, and you can
 change them. Rename their labels, add fields, or ignore the ones you don't need.
 
 | Object | API name | Holds | Sharing |
@@ -12,6 +12,7 @@ change them. Rename their labels, add fields, or ignore the ones you don't need.
 | Person | `person` | An individual | Public read/write |
 | Group | `group` | Families, households, companies, foundations, and agencies | Public read/write |
 | Membership | `membership` | Person ↔ Group: role, dates, and primary flag | Public read/write |
+| Relationship | `relationship` | Person ↔ Person: parent and child, spouses, emergency contact | Public read/write |
 | Initiative | `initiative` | An appeal, event, drive, or grant cycle | Public read |
 | Participation | `participation` | Person ↔ Initiative: invited, attended, or declined | Public read/write |
 | Transaction | `transaction` | Money in or out, from pledge to received | Public read |
@@ -59,6 +60,29 @@ Pronouns, so change their choices in Object Manager to match what your funders
 ask for. Installs from before these fields get them once, at the next start,
 after Birthday. Existing people are left blank. A field you delete stays
 deleted.
+
+**Relationship.** Links two people, such as a parent and child. Each one is
+saved as a pair of records, one from each person's side: saving "Ben is Ana's
+Child" on Ana also saves "Ana is Ben's Parent" on Ben. Editing either side
+changes both, and deleting either side, or either person, deletes both. That
+keeps a person's Relationships list, list views, filters and roll-ups simple:
+each sees only the records from that person's side.
+
+The Relationship picklist uses the list of relationships: each choice names
+its **reverse**, the choice the other side takes, such as Child for Parent or
+Spouse for Spouse. Choices with no single reverse are worded so they have one,
+such as Parent's sibling and Sibling's child. Roles are pairs too, such as
+Emergency contact and Emergency contact for. When you add a choice in Object
+Manager, give its reverse, and add the reverse choice too if it is new. The
+list stays limited to its choices, so every relationship has a reverse.
+
+A person can't be related to themselves, and two people can't have the same
+relationship twice, though they can have several different ones. Set an End
+Date rather than deleting a relationship that ended; Active is checked while
+there is no End Date. If imported data already holds both halves of a pair,
+the second half is matched with the first instead of getting a new record.
+Installs from before Relationship get it once, at the next start, with a
+Relationships list on Person's page.
 
 **Person's `alternateEmail`.** A second address for someone, such as a work or
 school one. When you write an email from a record, the To, Cc and Bcc boxes

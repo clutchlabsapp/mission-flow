@@ -1402,6 +1402,7 @@ export const english: Words = {
   'objectBuilder.renameField2': 'Rename field',
   'objectBuilder.renamedTo': 'Renamed {from} to {to}.',
   'objectBuilder.renamingMovesItsValues': 'Its values move to the new name in every record, and everything in MissionFlow that uses the field follows. Integrations, plugins and import files that use the old name need changing by hand. This could lock the database until it finishes, so nobody can save meanwhile.',
+  'objectBuilder.reverse': 'reverse',
   'objectBuilder.saveObject': 'Save object',
   'objectBuilder.changesNotSavedYet': 'Changes not saved yet. Click Save object to keep them.',
   'objectBuilder.discardChanges': 'Discard changes',
