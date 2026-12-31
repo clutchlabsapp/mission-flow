@@ -6,6 +6,7 @@ import { expect } from '../../lib/fixtures.ts'
 import { createView } from '../../lib/admin/reports.ts'
 import { open } from '../../lib/ui/basics.ts'
 import { checkA11y } from '../../lib/ui/accessibility.ts'
+import { says } from '../../lib/language.ts'
 
 /** The value list beside a new filter, in the view builder. */
 Then('a filter on the {object} field {string} that {string} offers:', async ({ page, model }, label: string, field: string, op: string, table: DataTable) => {
@@ -20,7 +21,10 @@ Then('a filter on the {object} field {string} that {string} offers:', async ({ p
   const value = row.getByRole('combobox', { name: 'Value' })
   await expect(value, 'the value is picked from a list').toBeVisible()
   const offered = (await value.locator('option').allInnerTexts()).map((one) => one.trim()).filter((one) => one !== '—')
-  expect(offered).toEqual(table.raw().map(([one]) => one))
+  // Yes and No are the app's words, read in either language.
+  const want = table.raw().map(([one]) => one)
+  expect(offered.length, `${offered.join(', ')} for ${want.join(', ')}`).toBe(want.length)
+  want.forEach((one, i) => expect(says(offered[i], one) || offered[i] === one, `${offered[i]} is ${one}`).toBe(true))
   await checkA11y(page)
 })
 

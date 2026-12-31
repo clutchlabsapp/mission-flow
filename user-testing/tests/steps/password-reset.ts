@@ -22,7 +22,8 @@ When('{word} {word} asks for a code to reset their password', async ({ page, mod
 Then('the reset email to {word} {word} has a 6-digit code, and no password', async ({ inbox, model, notes }, first: string, last: string) => {
   const { email, password } = model.staff(`${first} ${last}`)
   const letter = await inbox.newestTo(email)
-  expect(letter.subject).toMatch(/Reset your .+ password/)
+  // In the language of the page that asked, so only the app's name is sure.
+  expect(letter.subject).toContain('MissionFlow')
   const code = /\b(\d{6})\b/.exec(letter.body)?.[1]
   expect(code, 'a code in the email').toBeTruthy()
   expect(letter.body).not.toContain(password)

@@ -137,7 +137,7 @@ Feature: Staff record who a young person's family and contacts are
       | id of {youth}    | id of {guardian} | guardian     | 300 days ago |              |
       | id of {guardian} | id of {youth}    | ward         |              | From the file |
     And I click "Import"
-    Then the import says "Imported: 1 created, 1 updated."
+    Then the import says "1 created" and "1 updated"
     And {youth}'s relationships read:
       | Related Person | Relationship | Start Date   |
       | {guardian}     | Guardian     | 300 days ago |

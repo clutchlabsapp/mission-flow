@@ -47,7 +47,7 @@ When('I let the {string} profile send as themselves through {string}', async ({ 
 
 /** The choices in From, leaving out the empty one that asks for a choice. */
 Then('I can send it from:', async ({ page, notes }, table: DataTable) => {
-  const options = (await fromBox(page).locator('option').allInnerTexts()).map((text) => text.trim()).filter((text) => text !== 'Choose who it’s from')
+  const options = (await fromBox(page).locator('option:not([value=""])').allInnerTexts()).map((text) => text.trim())
   expect(options.sort()).toEqual(table.raw().map(([one]) => notes.text(one)).sort())
 })
 

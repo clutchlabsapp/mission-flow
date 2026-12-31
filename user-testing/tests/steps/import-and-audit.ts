@@ -7,6 +7,7 @@ import type { Notes } from '../../lib/notes.ts'
 import { idHere } from '../../lib/records.ts'
 import { ADMIN } from '../../lib/server.ts'
 import { landed, open, settled } from '../../lib/ui/basics.ts'
+import { said } from '../../lib/language.ts'
 
 const csv = (rows: string[][]) =>
   Buffer.from(rows.map((r) => r.map((v) => `"${v.replaceAll('"', '""')}"`).join(',')).join('\r\n'))
@@ -24,6 +25,13 @@ When('I choose the file {string} to import as {string}:', async ({ page, notes }
 
 Then('the import says {string}', async ({ page }, words: string) => {
   await expect(page.locator('.alert').filter({ hasText: words })).toBeVisible()
+  await settled(page)
+})
+
+/** Each part of what an import did, such as "1 created", in its result. */
+Then('the import says {string} and {string}', async ({ page }, one: string, other: string) => {
+  const result = page.locator('.alert').filter({ hasText: said(one) })
+  await expect(result).toContainText(said(other))
   await settled(page)
 })
 
