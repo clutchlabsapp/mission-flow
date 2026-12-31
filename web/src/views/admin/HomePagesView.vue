@@ -51,9 +51,9 @@ function audience(p: HomePageDef) {
         <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('common.layout') }}</th><th>{{ t('common.whoSeesIt') }}</th><th>{{ t('common.actions') }}</th></tr></thead>
         <tbody>
           <tr v-for="p in pages" :key="p.id">
-            <td data-l="Name"><router-link :to="`/admin/home-pages/${p.id}`">{{ p.name }}</router-link></td>
-            <td data-l="Layout">{{ layoutLabel(p.layout) }}</td>
-            <td data-l="Who sees it">{{ audience(p) }}</td>
+            <td :data-label="t('common.name')"><router-link :to="`/admin/home-pages/${p.id}`">{{ p.name }}</router-link></td>
+            <td :data-label="t('common.layout')">{{ layoutLabel(p.layout) }}</td>
+            <td :data-label="t('common.whoSeesIt')">{{ audience(p) }}</td>
             <td class="right"><router-link class="btn btn-sm btn-outline-secondary" :to="`/?page=${p.id}`">{{ t('common.preview') }}</router-link></td>
           </tr>
         </tbody>

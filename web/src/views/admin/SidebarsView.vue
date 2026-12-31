@@ -50,9 +50,9 @@ const links = (s: SidebarDef) => s.groups.reduce((n, g) => n + g.items.length, 0
         <thead><tr><th>{{ t('common.name') }}</th><th>{{ t('sidebars.links') }}</th><th>{{ t('common.whoSeesIt') }}</th></tr></thead>
         <tbody>
           <tr v-for="s in sidebars" :key="s.id">
-            <td data-l="Name"><router-link :to="`/admin/sidebars/${s.id}`">{{ s.name }}</router-link></td>
-            <td data-l="Links">{{ t('sidebars.inGroups', { count: s.groups.length, links: links(s) }) }}</td>
-            <td data-l="Who sees it">{{ audience(s) }}</td>
+            <td :data-label="t('common.name')"><router-link :to="`/admin/sidebars/${s.id}`">{{ s.name }}</router-link></td>
+            <td :data-label="t('sidebars.links')">{{ t('sidebars.inGroups', { count: s.groups.length, links: links(s) }) }}</td>
+            <td :data-label="t('common.whoSeesIt')">{{ audience(s) }}</td>
           </tr>
         </tbody>
       </table>
