@@ -14,6 +14,7 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- On a list, **Edit view** and **New view** now sit right beside the view picker, so the controls for views are together.
 - Plugins can offer public web pages, drawn in your organization's look or the plugin's own, each at an address an administrator turns on. One can be the front page that signed-out visitors see.
 - Plugin screens can show a kanban board, a calendar and an editable grid, drawn like a view's. Moving a card or saving rows calls the screen's handler.
 - Views can now show records as a **kanban board**, a **calendar** or an

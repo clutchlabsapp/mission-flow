@@ -134,11 +134,10 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
             :text="t('recordList.aViewDecidesWhich')"
             :label="t('recordList.helpForViews')"
           />
+          <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">{{ t('recordList.editView') }}</router-link>
+          <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
         </div>
         <input class="form-control" v-model="search" type="search" :placeholder="t('common.search')" @input="onSearch" />
-        <span class="spacer"></span>
-        <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">{{ t('recordList.editView') }}</router-link>
-        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
       </div>
 
       <ViewBody v-if="result" :result="result" :schema="detail" sortable :sort="sort" :fetch="runWith" @sort="sortBy" />

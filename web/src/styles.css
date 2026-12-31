@@ -587,7 +587,7 @@ label .req { color: var(--danger); }
 .view-foot tr + tr td { border-top: 0; }
 .foot-fn { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-right: 4px; }
 
-.view-picker { display: flex; align-items: center; gap: 8px; }
+.view-picker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .view-picker select { max-width: 260px; }
 tfoot td { border-top: 2px solid var(--border); }
 
