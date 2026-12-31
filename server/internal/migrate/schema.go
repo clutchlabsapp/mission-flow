@@ -13,7 +13,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews}
 }
 
 func timestamps() []Column {
@@ -1035,3 +1035,10 @@ func optionalID(f db.Flavor, id *string) any {
 	}
 	return f.ID(*id)
 }
+
+// pinnedViews keeps the view each person pinned on each object's list, so
+// the list opens on it on any device. It maps an object's API name to a
+// view's id; a view deleted since is passed over.
+var pinnedViews = Migration{Name: "0030_pinned_views", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx, AddColumnSQL("users", Column{Name: "pinned_views", Type: JSON}, tx.DB.Flavor))
+}}

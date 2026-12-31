@@ -394,6 +394,7 @@ export const server: Words = {
   'server.picklistHasDuplicateValue': 'Picklist \'{label}\' has duplicate value \'{value}\'',
   'server.picklistNeedsAtLeastOneValue': 'Picklist \'{label}\' needs at least one value',
   'server.pictureNotFound': 'Picture not found',
+  'server.pinnedViewsBelongToPeopleNot': 'Pinned views belong to people, not API tokens',
   'server.pinsBelongToPeopleNotApi': 'Pins belong to people, not API tokens',
   'server.pluginNotFound': 'Plugin not found',
   'server.pluginsMayOnlyFetchHttpsAddresses': 'plugins may only fetch https addresses',

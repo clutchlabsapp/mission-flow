@@ -14,6 +14,7 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Pin a view on any list with the pin beside the view picker, and that list opens on it every time, on any device you sign in on. See [Finding and summarizing](docs/guide/finding-and-summarizing.md).
 - On a list, **Edit view** and **New view** now sit right beside the view picker, so the controls for views are together.
 - Plugins can offer public web pages, drawn in your organization's look or the plugin's own, each at an address an administrator turns on. One can be the front page that signed-out visitors see.
 - Plugin screens can show a kanban board, a calendar and an editable grid, drawn like a view's. Moving a card or saving rows calls the screen's handler.

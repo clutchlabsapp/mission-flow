@@ -280,6 +280,8 @@ export interface SavedView {
   isDefault: boolean
   createdBy?: string | null
   canEdit: boolean
+  /** True for the view the caller's list of this object opens on. */
+  pinned?: boolean
   updatedAt?: string
 }
 
