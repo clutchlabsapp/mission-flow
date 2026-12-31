@@ -5555,14 +5555,14 @@ subgraph T_r1[" "]
 direction LR
 T_5(["Then a filter on the Person field #quot;Gender#quot; that #quot;equals#quot; offers:<br>Woman<br>Man<br>Non-binary<br>Another gender<br>Prefer not to say"]):::chk
 T_6(["And a filter on the Person field #quot;Do Not Contact#quot; that #quot;equals#quot; offers:<br>Yes<br>No"]):::chk
-T_7["When I make a view of Person called #quot;Women to call {n}#quot;, showing #quot;Full Name, Gender, Type#quot;, where:<br>Field: Operator: Value<br>Last Name: contains: {ana.last}<br>Gender: equals: Woman<br>Do Not Contact: equals: No"]:::clicks
+T_7["When I make a view of Person called #quot;Women to call {n}#quot;, showing #quot;Full Name, Email, Gender, Type#quot;, where:<br>Field: Operator: Value<br>Last Name: contains: {ana.last}<br>Gender: equals: Woman<br>Do Not Contact: equals: No"]:::clicks
 T_8>"And I open the #quot;Women to call {n}#quot; view"]:::go
 subgraph T_9["↻ for every one of these"]
 direction LR
-T_9_0(["Then the view lists every one of these:<br>{ana}<br>{cleo}"]):::chk
+T_9_0(["Then the view lists every one of these:<br>{ana.email}<br>{cleo.email}"]):::chk
 T_9_0 -->|"next"| T_9_0
 end
-T_10(["And the view lists none of these:<br>{ben}"]):::chk
+T_10(["And the view lists none of these:<br>{ben.email}"]):::chk
 T_turn1(("↴")):::turn
 T_5 --> T_6
 T_6 --> T_7
@@ -8923,7 +8923,7 @@ direction LR
 T_5[("And I create a new Supporter, {guardian}")]:::setup
 T_6[/"And I choose the file #quot;relationships-{n}.csv#quot; to i…"/]:::form
 T_7["And I click #quot;Import#quot;"]:::clicks
-T_8(["Then the import says #quot;Imported: 1 created, 1 updated.#quot;"]):::chk
+T_8(["Then the import says #quot;1 created#quot; and #quot;1 updated#quot;"]):::chk
 T_9(["And {youth}'s relationships read:<br>Related Person: Relationship: Start Date<br>{guardian}: Guardian: 300 days ago"]):::chk
 T_10(["And {guardian}'s relationships read:<br>Related Person: Relationship: Start Date<br>{youth}: Ward: 300 days ago"]):::chk
 T_turn1(("↴")):::turn

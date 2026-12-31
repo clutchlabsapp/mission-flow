@@ -22,17 +22,18 @@ Feature: Views filter on choices picked from a list, and group by owner
     And a filter on the Person field "Do Not Contact" that "equals" offers:
       | Yes |
       | No  |
-    When I make a view of Person called "Women to call {n}", showing "Full Name, Gender, Type", where:
+    When I make a view of Person called "Women to call {n}", showing "Full Name, Email, Gender, Type", where:
       | Field          | Operator | Value      |
       | Last Name      | contains | {ana.last} |
       | Gender         | equals   | Woman      |
       | Do Not Contact | equals   | No         |
     And I open the "Women to call {n}" view
+    # By email: two made-up people can share a name.
     Then the view lists every one of these:
-      | {ana}  |
-      | {cleo} |
+      | {ana.email}  |
+      | {cleo.email} |
     And the view lists none of these:
-      | {ben} |
+      | {ben.email} |
 
   # Each task is listed under its owner, not only counted.
   Scenario: Tasks summarized by who owns them
