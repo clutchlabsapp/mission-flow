@@ -1427,6 +1427,7 @@
     "apiName": "pronouns",
     "label": "Pronouns",
     "type": "picklist",
+    "valueList": "pronouns",
     "defaultValue": "they/them",
     "helpText": "The pronouns to use for them. Add more choices here; people who sign in choose from the same list for themselves.",
     "picklistValues": [

@@ -236,6 +236,7 @@ func TestValidateKeepsValueListsOnTheirTypes(t *testing.T) {
 		"countries on text":        {[]meta.FieldDef{{APIName: "country", Label: "Country", Type: meta.TypeText, ValueList: countries}}, "only as a picklist"},
 		"states on a picklist":     {[]meta.FieldDef{country, {APIName: "state", Label: "State", Type: meta.TypePicklist, ValueList: states, PicklistValues: country.PicklistValues}}, "only as a text field"},
 		"states without a country": {[]meta.FieldDef{state}, "needs a country picklist"},
+		"pronouns on text":         {[]meta.FieldDef{{APIName: "pronouns", Label: "Pronouns", Type: meta.TypeText, ValueList: ptr(meta.ValueListPronouns)}}, "list of pronouns only as a picklist"},
 	} {
 		s := account()
 		s.Fields = append(s.Fields, c.fields...)
