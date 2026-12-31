@@ -12,8 +12,6 @@ There are two ways to run MissionFlow:
 
 Both have the same objects, views, dashboards, languages, and email. Most plugins work on both. Ones that need other services to reach them work only on a server.
 
-**MissionFlow is in prerelease.** This site describes the newest prerelease. The steps below say where to get it.
-
 ## The desktop app
 
 It runs on Windows 10 and 11, and on Macs with macOS 13 Ventura or later. The [desktop app guide](/docs/install/desktop.html) has everything on this page in full, plus moving to a new computer and restoring a backup.
@@ -71,7 +69,7 @@ On a server, MissionFlow is one program that runs in Docker. Docker downloads th
    curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
    ```
 
-   This file installs `latest`, an older build than this site describes. It's for Intel and AMD computers only. For the prerelease, which also runs on a Raspberry Pi or a Mac with an M-series chip, open `docker-compose.yml` and change `clutchlabsapp/mission-flow:latest` to `clutchlabsapp/mission-flow:prerelease`.
+   This file installs `latest`, the newest full release, which this site describes. It runs on Intel and AMD computers, a Raspberry Pi, and a Mac with an M-series chip.
 
 2. Make an encryption key. MissionFlow uses it for two-step sign-in and for any fields you choose to encrypt:
 

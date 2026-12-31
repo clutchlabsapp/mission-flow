@@ -214,7 +214,6 @@ For one office on one computer, install the desktop app on Windows or a Mac inst
 curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/mission-flow/main/docs/docker-compose.example.yml
 docker compose up -d
 # Then open http://localhost:8080 on that machine.
-# For the prerelease, first see Get started.
 ```
 
 ## Integrate with your world
