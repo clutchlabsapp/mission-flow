@@ -181,3 +181,23 @@ func idText(value any) string {
 	}
 	return text
 }
+
+// SameRelationship is the id of the live record already saying what values
+// say, the same two people and type, or "" when there is none or schema
+// keeps no pairs. An import uses it to merge a file's second half of a pair
+// into the other side its first half made.
+func (s *Service) SameRelationship(ctx context.Context, q sqlq.Querier, schema meta.ObjectSchema, values meta.Data) (string, error) {
+	kind, ok := isRelationship(schema)
+	if !ok {
+		return "", nil
+	}
+	person, related := idText(values[meta.RelationshipPerson]), idText(values[meta.RelationshipRelated])
+	if person == "" || related == "" {
+		return "", nil
+	}
+	rows, err := s.relationships(ctx, q, schema, kind, person, related, idText(values[kind.APIName]))
+	if err != nil || len(rows) == 0 {
+		return "", err
+	}
+	return rows[0].ID, nil
+}

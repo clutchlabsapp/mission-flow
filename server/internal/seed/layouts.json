@@ -357,6 +357,10 @@
       "readOnly": true
      },
      {
+      "fieldApiName": "mirror",
+      "readOnly": true
+     },
+     {
       "fieldApiName": "notes",
       "readOnly": false
      }

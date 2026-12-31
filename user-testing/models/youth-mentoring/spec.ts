@@ -173,14 +173,14 @@ export const youthMentoring: ModelSpec = {
     {
       name: 'Program Staff',
       objects: {
-        People: 'creVM', Groups: 'rV', Tasks: 'cre', Interactions: 'cre', 'Youth Profiles': 'credVM', 'Mentor Applications': 'rV',
+        People: 'creVM', Relationships: 'cred', Groups: 'rV', Tasks: 'cre', Interactions: 'cre', 'Youth Profiles': 'credVM', 'Mentor Applications': 'rV',
         'Background Checks': 'rV', Matches: 'credVM', 'Match Check-ins': 'reVM', 'Outcome Surveys': 'rV',
       },
     },
     {
       name: 'Match Support',
       objects: {
-        People: 'rV', Groups: 'r', Tasks: 'cre', Interactions: 'cre', 'Youth Profiles': 'rV', 'Mentor Applications': 'r',
+        People: 'rV', Relationships: 'r', Groups: 'r', Tasks: 'cre', Interactions: 'cre', 'Youth Profiles': 'rV', 'Mentor Applications': 'r',
         Matches: 're', 'Match Check-ins': 'cre', 'Outcome Surveys': 'cre',
       },
     },
@@ -188,7 +188,7 @@ export const youthMentoring: ModelSpec = {
       name: 'Recruitment',
       // Matches: 're' lets the profile open and edit a match at all; the access
       // rule then decides which private ones its checkers may see.
-      objects: { People: 'creV', Tasks: 'cre', Interactions: 'cre', 'Mentor Applications': 'creVM', 'Background Checks': 'creVM', Matches: 're' },
+      objects: { People: 'creV', Relationships: 'cre', Tasks: 'cre', Interactions: 'cre', 'Mentor Applications': 'creVM', 'Background Checks': 'creVM', Matches: 're' },
     },
   ],
 

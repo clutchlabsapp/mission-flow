@@ -325,6 +325,27 @@ func (im Importer) row(ctx context.Context, q sqlq.Querier, row []string, mappin
 			return nil
 		}
 	}
+	// A file can hold both halves of a relationship: the first half's save
+	// made the second as its other side, so the second line fills that in
+	// rather than being refused as the same relationship twice. Its blank
+	// cells leave what the first line gave.
+	same, err := im.Service.SameRelationship(ctx, q, im.Schema, input)
+	if err != nil {
+		return err
+	}
+	if same != "" {
+		given := meta.Data{}
+		for key, value := range input {
+			if value != nil {
+				given[key] = value
+			}
+		}
+		if err := im.Service.UpdateIn(ctx, q, im.Schema, same, given, nil); err != nil {
+			return err
+		}
+		result.Updated++
+		return nil
+	}
 	if _, err := im.Service.CreateIn(ctx, q, im.Schema, input, nil); err != nil {
 		return err
 	}

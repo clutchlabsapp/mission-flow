@@ -10,6 +10,7 @@ import type { ModelSpec } from './spec.ts'
 const STANDARD = [
   { apiName: 'person', label: 'Person', plural: 'People' },
   { apiName: 'group', label: 'Group', plural: 'Groups' },
+  { apiName: 'relationship', label: 'Relationship', plural: 'Relationships' },
   { apiName: 'initiative', label: 'Initiative', plural: 'Initiatives' },
   { apiName: 'transaction', label: 'Transaction', plural: 'Transactions' },
   { apiName: 'interaction', label: 'Interaction', plural: 'Interactions' },

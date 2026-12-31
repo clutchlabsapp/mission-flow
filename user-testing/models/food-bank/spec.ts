@@ -176,15 +176,15 @@ export const foodBank: ModelSpec = {
   profiles: [
     {
       name: 'Pantry Staff',
-      objects: { People: 'creV', Groups: 'rV', Sites: 'r', Households: 'creV', Distributions: 'creV', Interactions: 'cre', Tasks: 'cre', 'Food Donations': 'r' },
+      objects: { People: 'creV', Relationships: 'cre', Groups: 'rV', Sites: 'r', Households: 'creV', Distributions: 'creV', Interactions: 'cre', Tasks: 'cre', 'Food Donations': 'r' },
     },
     {
       name: 'Volunteer',
-      objects: { People: 'rV', Sites: 'r', Households: 'rV', Distributions: 'cr', 'Food Donations': 'r' },
+      objects: { People: 'rV', Relationships: 'r', Sites: 'r', Households: 'rV', Distributions: 'cr', 'Food Donations': 'r' },
     },
     {
       name: 'Volunteer Manager',
-      objects: { People: 'creV', Sites: 'r', Shifts: 'credV', 'Shift Signups': 'creVM', Interactions: 'cre', Tasks: 'cre', 'Food Donations': 'r' },
+      objects: { People: 'creV', Relationships: 'cre', Sites: 'r', Shifts: 'credV', 'Shift Signups': 'creVM', Interactions: 'cre', Tasks: 'cre', 'Food Donations': 'r' },
     },
     {
       name: 'Warehouse',
@@ -193,7 +193,7 @@ export const foodBank: ModelSpec = {
     {
       name: 'Leadership',
       objects: {
-        People: 'creV', Groups: 'creV', Initiatives: 'creV', Interactions: 'cre', Tasks: 'cre', Sites: 'r',
+        People: 'creV', Relationships: 'r', Groups: 'creV', Initiatives: 'creV', Interactions: 'cre', Tasks: 'cre', Sites: 'r',
         Households: 'rV', 'Food Donations': 'reVM', Distributions: 'rV', Shifts: 'rV', 'Shift Signups': 'rV',
       },
     },

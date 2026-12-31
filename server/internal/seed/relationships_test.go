@@ -13,6 +13,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/importer"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 	"github.com/clutchlabsapp/mission-flow/server/internal/records"
@@ -201,6 +202,39 @@ func TestBothHalvesOfAPairAreMatched(t *testing.T) {
 	}
 	if mirror, _ := second.Data["mirror"].(string); !strings.EqualFold(mirror, id) {
 		t.Errorf("mirror = %v, want the imported half %s", second.Data["mirror"], id)
+	}
+}
+
+// A file holding both halves of a pair makes one pair: the second line
+// fills in the other side the first one's save made, and its blank cells
+// leave what the first line gave. A dry run says the same.
+func TestAnImportedPairIsOnePair(t *testing.T) {
+	f := newRelationshipFixture(t)
+	ctx := context.Background()
+	rows := [][]string{
+		{"Person", "Related", "Type", "Start", "Notes"},
+		{f.ana, f.ben, "child", "2020-01-01", ""},
+		{f.ben, f.ana, "parent", "", "Lives with Ana"},
+	}
+	mapping := importer.Mapping{HasHeader: true, Columns: map[int]string{0: "person", 1: "relatedPerson", 2: "type", 3: "startDate", 4: "notes"}}
+	im := importer.Importer{Service: f.service, Schema: f.schema}
+	for _, dry := range []bool{true, false} {
+		result, err := im.Run(ctx, rows, mapping, dry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Created != 1 || result.Updated != 1 || result.Failed != 0 {
+			t.Fatalf("dry run %v: %+v", dry, result)
+		}
+	}
+	if got := strings.Join(f.sides(t), ", "); got != "Ana>Ben:child, Ben>Ana:parent" {
+		t.Fatalf("sides = %s", got)
+	}
+	page, _ := f.service.List(ctx, f.schema, records.ListQuery{PageSize: 10})
+	for _, r := range page.Records {
+		if r.Data["notes"] != "Lives with Ana" || r.Data["startDate"] != "2020-01-01" {
+			t.Errorf("%v: notes %v, start %v", r.Data["type"], r.Data["notes"], r.Data["startDate"])
+		}
 	}
 }
 
