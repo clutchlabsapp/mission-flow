@@ -29,6 +29,22 @@ func TestWebRequestsReachOnlyTheirHosts(t *testing.T) {
 	}
 }
 
+func TestWebRequestsReachWildcardSubdomains(t *testing.T) {
+	hosts := webHosts(plugins.Manifest{Permissions: []string{"http:*.Example.com"}})
+	for raw, want := range map[string]string{
+		"https://api.example.com/":     "",
+		"https://a.b.EXAMPLE.com/":     "",
+		"https://example.com/":         "may not reach example.com",
+		"https://badexample.com/":      "may not reach badexample.com",
+		"https://example.com.evil.io/": "may not reach",
+	} {
+		_, err := allowedURL(raw, hosts)
+		if (want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: %v", raw, err)
+		}
+	}
+}
+
 func TestWebRequestsNeverReachInside(t *testing.T) {
 	r := &Runner{}
 	// localhost resolves inside, so even a host the plugin may use is refused.
