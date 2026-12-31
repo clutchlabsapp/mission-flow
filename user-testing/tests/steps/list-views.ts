@@ -8,6 +8,7 @@ import { createView } from '../../lib/admin/reports.ts'
 import { logInAs } from '../../lib/session.ts'
 import { escapeRegex, landed, open } from '../../lib/ui/basics.ts'
 import { checkA11y } from '../../lib/ui/accessibility.ts'
+import { said } from '../../lib/language.ts'
 
 const picker = (page: Page) => page.locator('.view-picker')
 const pin = (page: Page) => picker(page).locator('.view-pin')
@@ -58,7 +59,7 @@ When(/^I (pin|unpin) the view$/, async ({ page }, which: string) => {
 Then(/^the list shows the view \{(\w+)\}, (pinned|not pinned)$/, async ({ page, notes }, name: string, state: string) => {
   await expect(picker(page).locator('select option:checked')).toHaveText(notes.text(`{${name}}`))
   await expect(pin(page)).toHaveAttribute('aria-pressed', state === 'pinned' ? 'true' : 'false')
-  await expect(pin(page)).toHaveAccessibleName(state === 'pinned' ? 'Unpin this view' : /^Pin this view/)
+  await expect(pin(page)).toHaveAccessibleName(said(state === 'pinned' ? 'Unpin this view' : 'Pin this view, so this list opens on it', true))
 })
 
 When('I sign in again on a new browser as {word} {word}', async ({ page, notes, model }, the: string, who: string) => {

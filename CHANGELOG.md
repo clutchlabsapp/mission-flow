@@ -14,6 +14,7 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Fixed: in the view builder, a long preview that scrolls can now be reached and scrolled with the keyboard.
 - The email message box and the help page editor have buttons for bold, italic, links, headings and lists. Selected words are wrapped and stay selected, and a link puts the cursor where its address goes.
 - An editable grid has a **New** button beside **Save all changes**. New at the top adds an empty row at the top, and on a long grid New at the bottom adds one at the bottom. Fill it in and save it like any other row to create the record.
 - In a layout, move a related list up or down with its ↑ ↓ buttons, the same way you move a section, to choose the order they show on the detail page.
