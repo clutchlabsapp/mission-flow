@@ -122,11 +122,13 @@ const relationshipOf = (notes: Notes) =>
   notes.idOf('Relationship', `${notes.person('relative').full} as ${notes.person('someone').full}'s Sibling`)!
 
 /** The browser tab names the page: a record by its name, a Setup page by
- *  its own, and any other by the app's name alone, so tabs can be told
- *  apart. */
+ *  its own, a public form by its title, and any other by the app's name
+ *  alone, so tabs can be told apart. */
 async function tabNamesThePage(page: Page, route: string, app: string) {
   const heading = (await page.locator('h1').first().innerText()).trim()
   if (/^\/o\/:object\/:id( \(relationship\))?$/.test(route)) await expect(page, `${route}'s tab`).toHaveTitle(`${heading} · ${app}`)
+  // A public form is the organization's own page, named by its title alone.
+  else if (route.startsWith('/f/')) await expect(page, `${route}'s tab`).toHaveTitle(heading)
   else if (route.startsWith('/admin')) await expect(page, `${route}'s tab`).toHaveTitle(new RegExp(`^.+ · ${escapeRegex(app)}$`))
   else await expect(page, `${route}'s tab`).toHaveTitle(new RegExp(`^(.+ · )?${escapeRegex(app)}$`))
 }

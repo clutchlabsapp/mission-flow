@@ -34,6 +34,7 @@ Feature: Views filter on choices picked from a list, and group by owner
     And the view lists none of these:
       | {ben} |
 
+  # Each task is listed under its owner, not only counted.
   Scenario: Tasks summarized by who owns them
     Given I am logged in as the intake coordinator
     When I create a new Task:
@@ -48,4 +49,4 @@ Feature: Views filter on choices picked from a list, and group by owner
       | Subject | contains | {n}   |
     And I open the "Tasks by owner {n}" view
     Then the view lists "Call the church {n}" under "Grace Kim"
-    And the view lists "Order the boxes {n}" under "Admin"
+    And the view lists "Order the boxes {n}" under "Administrator"

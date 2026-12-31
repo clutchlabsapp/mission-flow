@@ -229,6 +229,10 @@ func Bucket(records []Record, groups []Group, definition meta.ViewDef, schema me
 		keys := make([]*string, len(definition.SummarizeBy))
 		for i, name := range definition.SummarizeBy {
 			value := record.Data[name]
+			// The owner is the record's own, not one of its fields.
+			if name == "ownerId" && record.OwnerID != nil {
+				value = *record.OwnerID
+			}
 			if field, ok := schema.Field(name); ok && field.Type == meta.TypeCheckbox && value == nil {
 				value = false
 			}
