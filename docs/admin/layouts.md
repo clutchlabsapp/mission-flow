@@ -22,7 +22,7 @@ object has one.
 | Read only | Shown but not editable, even to users who could edit it |
 | Required | Required on this layout even if the field itself is optional |
 | List columns | Not here. The columns of a list screen belong to its [view](views.html) |
-| Related lists | Child records shown at the bottom of the detail page |
+| Related lists | Child records shown at the bottom of the detail page. Move one up or down with its ↑ ↓ |
 
 A related list needs three things: the child object, the lookup field on that
 child pointing back here, and the columns to show. Person's layout uses

@@ -17,6 +17,11 @@ When you click an object in the left nav, you're looking at a **view**: a
 saved set of choices about which records show, which columns, and in what order.
 The picker at the top left of the list switches between the views you can see.
 
+The list opens on the view you used last. To make it always open on one view,
+choose it and click the pin (📌) beside the picker. The pin follows you to any
+computer or phone you sign in on. Click it again to unpin the view. A link that
+names a view still opens that view.
+
 Anything you'd want a report for, such as filters, subtotals, and totals, is a
 view with more switched on. There's no second place to go.
 
