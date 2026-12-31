@@ -237,6 +237,9 @@ func TestValidateKeepsValueListsOnTheirTypes(t *testing.T) {
 		"states on a picklist":     {[]meta.FieldDef{country, {APIName: "state", Label: "State", Type: meta.TypePicklist, ValueList: states, PicklistValues: country.PicklistValues}}, "only as a text field"},
 		"states without a country": {[]meta.FieldDef{state}, "needs a country picklist"},
 		"pronouns on text":         {[]meta.FieldDef{{APIName: "pronouns", Label: "Pronouns", Type: meta.TypeText, ValueList: ptr(meta.ValueListPronouns)}}, "list of pronouns only as a picklist"},
+		"genders on text":          {[]meta.FieldDef{{APIName: "gender", Label: "Gender", Type: meta.TypeText, ValueList: ptr(meta.ValueListGenders)}}, "list of genders only as a picklist"},
+		"races on a picklist": {[]meta.FieldDef{{APIName: "race", Label: "Race", Type: meta.TypePicklist, ValueList: ptr(meta.ValueListRaceEthnicity),
+			PicklistValues: []meta.PicklistValue{{Value: "asian", Label: "Asian", Active: true}}}}, "only as a multi-select picklist"},
 	} {
 		s := account()
 		s.Fields = append(s.Fields, c.fields...)

@@ -192,7 +192,7 @@ func TestUpgradeAddsNewStarterFieldsOnce(t *testing.T) {
 	}
 }
 
-func TestUpgradeAddsPreferredNamesBirthdayAndAlternateEmail(t *testing.T) {
+func TestUpgradeAddsPreferredNamesBirthdayDemographicsAndAlternateEmail(t *testing.T) {
 	d := dbtest.Empty(t)
 	ctx := context.Background()
 	if _, err := migrate.Run(ctx, d, migrate.All()); err != nil {
@@ -202,7 +202,7 @@ func TestUpgradeAddsPreferredNamesBirthdayAndAlternateEmail(t *testing.T) {
 	if _, err := s.Run(ctx, Admin{Email: "boss@example.org", Password: "a long password"}, true); err != nil {
 		t.Fatal(err)
 	}
-	added := []string{"preferredFirstName", "preferredLastName", "birthday", "alternateEmail"}
+	added := []string{"preferredFirstName", "preferredLastName", "birthday", "gender", "raceEthnicity", "alternateEmail"}
 	// Make it look like an install from before these fields.
 	schema, _ := store.Schema(ctx, d, "person")
 	schema.Fields = slices.DeleteFunc(schema.Fields, func(f meta.FieldDef) bool { return slices.Contains(added, f.APIName) })
@@ -227,13 +227,19 @@ func TestUpgradeAddsPreferredNamesBirthdayAndAlternateEmail(t *testing.T) {
 	if birthday, _ := schema.Field("birthday"); birthday.Type != "date" {
 		t.Errorf("birthday type = %q, want date", birthday.Type)
 	}
+	if gender, _ := schema.Field("gender"); gender.ValueList == nil || *gender.ValueList != meta.ValueListGenders {
+		t.Errorf("gender = %+v", gender)
+	}
+	if race, _ := schema.Field("raceEthnicity"); race.Type != meta.TypeMultipicklist || race.ValueList == nil || *race.ValueList != meta.ValueListRaceEthnicity {
+		t.Errorf("race / ethnicity = %+v", race)
+	}
 	layout, _ = store.DefaultLayout(ctx, d, "person")
 	var names []string
 	for _, f := range layout.Sections[0].Fields {
 		names = append(names, f.FieldAPIName)
 	}
 	got := strings.Join(names, ",")
-	if !strings.Contains(got, "lastName,preferredFirstName,preferredLastName,pronouns") || !strings.Contains(got, "namePronunciation,birthday") ||
+	if !strings.Contains(got, "lastName,preferredFirstName,preferredLastName,pronouns") || !strings.Contains(got, "namePronunciation,birthday,gender,raceEthnicity") ||
 		!strings.Contains(got, "email,alternateEmail,phone") {
 		t.Errorf("layout = %s", got)
 	}

@@ -51,6 +51,15 @@ Birthday is a date. Installs from before these fields get them once, at the
 next start: the preferred names after Last Name and Birthday after Name
 Pronunciation. Existing people are left blank. A field you delete stays deleted.
 
+**Person's `gender` and `raceEthnicity`.** Gender is a picklist: Woman, Man,
+Non-binary, Another gender and Prefer not to say. Race / Ethnicity is a
+multi-select, so someone can choose every one that applies; it starts with the
+U.S. federal categories and Prefer not to say. Both are standard lists, like
+Pronouns, so change their choices in Object Manager to match what your funders
+ask for. Installs from before these fields get them once, at the next start,
+after Birthday. Existing people are left blank. A field you delete stays
+deleted.
+
 **Person's `alternateEmail`.** A second address for someone, such as a work or
 school one. When you write an email from a record, the To, Cc and Bcc boxes
 find people by either address. Installs from before this field get it once, at

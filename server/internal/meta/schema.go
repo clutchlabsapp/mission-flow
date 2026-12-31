@@ -77,13 +77,15 @@ func (p *PicklistValue) UnmarshalJSON(data []byte) error {
 type ValueList string
 
 const (
-	ValueListCountries    ValueList = "countries"
-	ValueListSubdivisions ValueList = "subdivisions"
-	ValueListPronouns     ValueList = "pronouns"
+	ValueListCountries     ValueList = "countries"
+	ValueListSubdivisions  ValueList = "subdivisions"
+	ValueListPronouns      ValueList = "pronouns"
+	ValueListGenders       ValueList = "genders"
+	ValueListRaceEthnicity ValueList = "raceEthnicity"
 )
 
 func (v *ValueList) UnmarshalJSON(data []byte) error {
-	return decodeEnum(data, v, ValueListCountries, ValueListSubdivisions, ValueListPronouns)
+	return decodeEnum(data, v, ValueListCountries, ValueListSubdivisions, ValueListPronouns, ValueListGenders, ValueListRaceEthnicity)
 }
 
 // DeleteConstraint is what happens to child records when the parent a lookup
@@ -140,7 +142,8 @@ type FieldDef struct {
 	// reader's language; ValueListSubdivisions on a text field offers the
 	// states or provinces of the record's country, where the app knows them;
 	// ValueListPronouns marks the picklist of pronouns that people who sign
-	// in choose theirs from.
+	// in choose theirs from; ValueListGenders and ValueListRaceEthnicity mark
+	// the standard demographic picklists, whose choices admins can change.
 	ValueList *ValueList `json:"valueList,omitempty"`
 	// reference
 	ReferenceTo      *string           `json:"referenceTo,omitempty"`

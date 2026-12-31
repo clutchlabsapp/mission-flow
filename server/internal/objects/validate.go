@@ -352,7 +352,8 @@ func checkColumn(column string, schema meta.ObjectSchema, schemas map[string]met
 }
 
 // checkValueList keeps a built-in list on the type it is for: country codes
-// and pronouns on a picklist, states on a text field beside a country.
+// pronouns and gender on a picklist, race / ethnicity on a multi-select
+// picklist, states on a text field beside a country.
 func checkValueList(field meta.FieldDef, schema meta.ObjectSchema) error {
 	if field.ValueList == nil {
 		return nil
@@ -365,6 +366,14 @@ func checkValueList(field meta.FieldDef, schema meta.ObjectSchema) error {
 	case meta.ValueListPronouns:
 		if field.Type != meta.TypePicklist {
 			return api.BadRequest("'%s' can use the list of pronouns only as a picklist", field.Label)
+		}
+	case meta.ValueListGenders:
+		if field.Type != meta.TypePicklist {
+			return api.BadRequest("'%s' can use the list of genders only as a picklist", field.Label)
+		}
+	case meta.ValueListRaceEthnicity:
+		if field.Type != meta.TypeMultipicklist {
+			return api.BadRequest("'%s' can use the list of races and ethnicities only as a multi-select picklist", field.Label)
 		}
 	case meta.ValueListSubdivisions:
 		if field.Type != meta.TypeText {
