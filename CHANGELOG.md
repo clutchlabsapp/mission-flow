@@ -3,7 +3,7 @@
 What changed in MissionFlow, newest first. Each heading says how far a change
 has got:
 
-- **Release:** finished, and what `latest` installs. The newest is v2026.12.30.
+- **Release:** finished, and what `latest` installs. The newest is v2027.1.1.
 - **Pre-release:** out for testing, with `-rc` and a number in its version. You
   get one only by choosing it, so try it on a copy of your data first.
 - **Unreleased:** in the code, but not in any version you can download yet.
@@ -12,6 +12,10 @@ A version is its date, such as v2026.12.21. The date doesn't say how much
 changed, so read the notes before you upgrade.
 
 ## Unreleased
+
+Nothing yet.
+
+## v2027.1.1
 
 - People can be linked to each other with the new **Relationship** object, such as a parent and child or an emergency contact. Saving one side saves the other, so Ana shows as Ben's Parent once Ben is saved as Ana's Child. See [The starter schema](docs/admin/starter-schema.md).
 - A person's **Birthday** can't be in the future. Installs get this rule once, at the next start, and an admin can turn it off in Object Manager.
@@ -23,6 +27,12 @@ changed, so read the notes before you upgrade.
 - In a layout, move a related list up or down with its ↑ ↓ buttons, the same way you move a section, to choose the order they show on the detail page.
 - Pin a view on any list with the pin beside the view picker, and that list opens on it every time, on any device you sign in on. See [Finding and summarizing](docs/guide/finding-and-summarizing.md).
 - On a list, **Edit view** and **New view** now sit right beside the view picker, so the controls for views are together.
+- The pronouns people choose on My account come from Person's Pronouns field even if an admin renames it.
+- Plugins can name every subdomain of a site, such as `*.example.com`, in their web request permissions and connection hosts. See [Plugins](docs/admin/plugins.md).
+- More words are translated: email send states, the lookup checklist, the sidebar builder's note, profile permission names, and Yes and No in the audit log.
+- Fixed: errors from uploading a file, a picture or an import now come in your language.
+- Fixed: on a phone, the Home pages and Sidebars tables in Setup now label each cell.
+- Fixed: a chart's spec or your recovery codes could fail to download in some browsers.
 
 ## v2026.12.30
 
