@@ -45,7 +45,7 @@ terminals, so Vite reloads the page on :5173 as you edit.
 ## Running the tests
 
 ```bash
-make test   # go vet, the Go tests, then the web app's tests
+make test   # the server's words, go vet, the Go tests, then the web app's tests
 ```
 
 That runs on SQLite. To run the same tests against Postgres, point

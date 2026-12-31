@@ -53,7 +53,10 @@ serve-all: build-web build-docs
 
 # SQLite always; Postgres too when TEST_DATABASE_URL is set. Then the
 # browser's formula evaluator, against the same cases as the server's.
+# It first rewrites the server's words for the browser, so a new or reworded
+# message doesn't fail TestServerWords; GitHub still checks they match.
 test:
+	cd server && UPDATE_WORDS=1 go test ./internal/app -run TestServerWords
 	cd server && go vet ./... && go test ./...
 	cd web && npm test
 
