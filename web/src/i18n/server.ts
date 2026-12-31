@@ -615,6 +615,7 @@ export const server: Words = {
   'server.thePaymentsLimit': 'The payment\'s limit: {err}',
   'server.thePaymentsMinimumIsMoreThan': 'The payment\'s minimum is more than its maximum',
   'server.thePaymentsWillBeCheckedAgain': 'the payments will be checked again',
+  'server.thePermissionMayUseOnlyAs': 'The permission \'{p}\' may use * only as http:*.example.com, for every subdomain of a host',
   'server.thePermissionNamesNoObjectIt': 'The permission {action} names no object: it covers files on every record the plugin may use. Ask for {action2} alone',
   'server.thePermissionNeedsWhatItIs': 'The permission \'{p}\' needs what it is for, such as {action}:person or http:api.example.com',
   'server.thePermissionRecordsDeleteNamesNo': 'The permission records.delete names no object: the administrator selects them. Ask for records.delete alone',
