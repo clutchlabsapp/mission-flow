@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import HelpTip from './HelpTip.vue'
 import FileViewer from './FileViewer.vue'
-import { api, type ApiError, refusal } from '../api'
+import { api, type ApiError, refusal, languageHeaders } from '../api'
 import { fileKind, fileSize } from '../files'
 import { canView } from '../viewers/registry'
 import type { AttachedFile } from '../types'
@@ -53,7 +53,7 @@ async function upload(list: FileList | null) {
       }
       const body = new FormData()
       body.append('file', file)
-      const res = await fetch(`/api${base()}`, { method: 'POST', credentials: 'include', body })
+      const res = await fetch(`/api${base()}`, { method: 'POST', credentials: 'include', headers: languageHeaders(), body })
       if (!res.ok) {
         const payload = await res.json().catch(() => null)
         throw new Error(`${file.name}: ${refusal(payload, res.statusText).message}`)
