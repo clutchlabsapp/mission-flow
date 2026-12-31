@@ -3,8 +3,7 @@
 What changed in MissionFlow, newest first. Each heading says how far a change
 has got:
 
-- **Release:** finished, and what `latest` installs. There isn't one yet, so
-  `latest` still installs 0.8.0, an older build for Intel and AMD computers only.
+- **Release:** finished, and what `latest` installs. The newest is v2026.12.30.
 - **Pre-release:** out for testing, with `-rc` and a number in its version. You
   get one only by choosing it, so try it on a copy of your data first.
 - **Unreleased:** in the code, but not in any version you can download yet.
@@ -20,6 +19,45 @@ changed, so read the notes before you upgrade.
 - In a layout, move a related list up or down with its ↑ ↓ buttons, the same way you move a section, to choose the order they show on the detail page.
 - Pin a view on any list with the pin beside the view picker, and that list opens on it every time, on any device you sign in on. See [Finding and summarizing](docs/guide/finding-and-summarizing.md).
 - On a list, **Edit view** and **New view** now sit right beside the view picker, so the controls for views are together.
+Nothing yet.
+
+## v2026.12.30
+
+- Email from a record can go to several people at once, with **To**, **Cc**
+  and **Bcc** boxes. Type a name or any email address and pick the person. You
+  can choose which address it's sent **From**, and write it in markdown, with a
+  preview. Sent emails show formatted on the record and in the send log.
+- Setup › Email: administrators list the **From** addresses people may pick,
+  each sent through an account and allowed for chosen profiles. An account can
+  also let people send as themselves. Existing accounts' addresses are added
+  for you. See [Email](docs/admin/email.md).
+- People have new fields: **Birthday**, **Preferred First Name**, **Preferred
+  Last Name** and **Alternate Email**. Existing installs get them at the next
+  start. Email search finds people by either address.
+- On groups, **Country** is now a list of countries, named in your language,
+  and **State / Region** offers the states or provinces of the US, Canada,
+  Mexico, the UK and Australia. Existing installs move over at the next start:
+  countries typed as words, such as USA or Canada, become list choices. A value
+  it doesn't recognize is kept, and a field you've changed yourself is left
+  alone.
+- A view filter on a picklist, multi-select or checkbox picks its value from a
+  list of the field's choices, or Yes and No, instead of a box you type in.
+- Views can group records by **Owner**. Each group is headed with the owner's
+  name, in tables and charts.
+- Setup › Profiles: a profile can have a description, shown in the list of
+  profiles.
+- The browser tab names the record or Setup page you're on, so several tabs are
+  easier to tell apart.
+- Setup › Plugins: the catalog has a search box and lists only plugins you
+  haven't installed. When an installed plugin has a new release, a banner names
+  it, with its old and new versions and an **Update** button.
+- The example compose file and the guides now use Postgres 18. **If you run
+  Postgres in Docker, don't just change the image to `postgres:18`**: version 18
+  keeps its data in a different folder, `/var/lib/postgresql`. Move your data
+  across with a dump and restore first, as for any major Postgres upgrade.
+
+## v2026.12.28
+
 - Plugins can offer public web pages, drawn in your organization's look or the plugin's own, each at an address an administrator turns on. One can be the front page that signed-out visitors see.
 - Plugin screens can show a kanban board, a calendar and an editable grid, drawn like a view's. Moving a card or saving rows calls the screen's handler.
 - Views can now show records as a **kanban board**, a **calendar** or an
@@ -91,6 +129,9 @@ changed, so read the notes before you upgrade.
   Those are now refused.
 - The secret in each plugin's webhook address is now stored encrypted. The
   addresses stay the same.
+
+## v2026.12.25
+
 - Fixed: on a small server such as a Raspberry Pi, the first plugin to run after
   a restart could be stopped for taking too long. Getting the plugin engine ready
   no longer counts toward a plugin's time limit.

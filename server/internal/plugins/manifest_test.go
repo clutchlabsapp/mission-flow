@@ -16,6 +16,9 @@ func TestManifestsAreChecked(t *testing.T) {
 	if err != nil || m.Prefix() != "dupes__" {
 		t.Fatalf("%+v %v", m, err)
 	}
+	if _, err := ParseManifest([]byte(strings.Replace(goodManifest, `"email.send"`, `"http:*.example.com"`, 1))); err != nil {
+		t.Errorf("wildcard http: %v", err)
+	}
 	cases := map[string]struct{ from, to, want string }{
 		"format":         {`"format":1`, `"format":2`, "format 2"},
 		"id":             {`"id":"dupes"`, `"id":"Dupes"`, "lowercase"},
@@ -25,6 +28,9 @@ func TestManifestsAreChecked(t *testing.T) {
 		"named delete":   {`"email.send"`, `"records.delete:person"`, "names no object"},
 		"bare http":      {`"email.send"`, `"http"`, "needs what it is for"},
 		"bare read":      {`"email.send"`, `"records.read"`, "needs what it is for"},
+		"http star":      {`"email.send"`, `"http:*"`, "only as http:*.example.com"},
+		"http star tld":  {`"email.send"`, `"http:*.com"`, "only as http:*.example.com"},
+		"read star":      {`"email.send"`, `"records.read:*"`, "only as http:*.example.com"},
 		"escape":         {`setup/match.json`, `../match.json`, "inside the plugin"},
 		"absolute":       {`setup/match.json`, `/etc/match.json`, "inside the plugin"},
 		"not json":       {`setup/match.json`, `setup/match.js`, "inside the plugin"},
@@ -126,9 +132,16 @@ func TestConnectionsAreChecked(t *testing.T) {
 	if err != nil || m.FindConnection("paypal") == nil || !m.FindConnection("paypal").HasHost("API-M.paypal.com") {
 		t.Fatalf("%+v %v", m, err)
 	}
+	wild, err := ParseManifest([]byte(strings.Replace(payManifest, `"api-m.sandbox.paypal.com"`, `"*.sandbox.paypal.com"`, 1)))
+	if err != nil || !wild.FindConnection("paypal").HasHost("API-M.sandbox.paypal.com") || wild.FindConnection("paypal").HasHost("sandbox.paypal.com") {
+		t.Fatalf("wildcard host: %v", err)
+	}
 	cases := map[string]struct{ from, to, want string }{
 		"no logic":     {`"logic":{"entry":"logic/index.ts"},`, `"setup":{"objects":["a.json"]},`, "used by its logic"},
 		"host":         {`"api-m.paypal.com",`, `"https://api-m.paypal.com",`, "not a host name"},
+		"bare star":    {`"api-m.paypal.com",`, `"*",`, "not a host name"},
+		"star tld":     {`"api-m.paypal.com",`, `"*.com",`, "not a host name"},
+		"star inside":  {`"api-m.paypal.com",`, `"api.*.paypal.com",`, "not a host name"},
 		"token host":   {`https://api-m.paypal.com/v1`, `https://evil.example.com/v1`, "tokenUrl"},
 		"open secret":  {`"secret":true}`, `"secret":false}`, "secret field"},
 		"unknown user": {`"username":"clientId"`, `"username":"who"`, "client id"},
