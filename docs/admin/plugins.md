@@ -403,7 +403,7 @@ A plugin's code runs inside MissionFlow, in a locked box:
 | `files.read` | Open files on the records it can read |
 | `files.write` | Add files to the records it can change |
 | `email.send` | Send email from your [email accounts](email.html) |
-| `http:api.example.com` | Make web requests to that one address, over https. It can never reach addresses inside your own network |
+| `http:api.example.com` | Make web requests to that one address, over https. `http:*.example.com` allows every subdomain of `example.com`, but not `example.com` itself. It can never reach addresses inside your own network |
 | `site.scripts` | Run its own scripts on its [public pages](#turning-on-a-plugins-pages). They can call only the plugin's endpoints and the addresses above |
 
 A plugin that checks records before they're saved can stop a save. If its code
@@ -718,7 +718,7 @@ keys: MissionFlow keeps them encrypted and adds them to each request itself.
 | Key | What it is |
 | --- | --- |
 | `id`, `label` | The connection's name in code, and on the screen |
-| `hosts` | The only hosts requests with these keys may go to |
+| `hosts` | The only hosts requests with these keys may go to. `*.example.com` stands for every subdomain of `example.com`, but not `example.com` itself |
 | `fields` | What an administrator fills in. `secret` fields are encrypted and never shown again. `options` makes a field a list to pick from. `optional` lets a field that isn't secret be left blank |
 | `auth` | How MissionFlow adds the keys, below |
 | `webhooks` | Gives the connection a webhook address to paste into the service's settings. See [Receiving webhooks](#receiving-webhooks) |
