@@ -69,7 +69,7 @@ func allowedURL(raw string, hosts []string) (*url.URL, error) {
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 		return nil, errors.New("plugins may only fetch https addresses")
 	}
-	if !slices.Contains(hosts, strings.ToLower(u.Hostname())) {
+	if !plugins.MatchHost(hosts, u.Hostname()) {
 		return nil, fmt.Errorf("this plugin may not reach %s", u.Hostname())
 	}
 	return u, nil
