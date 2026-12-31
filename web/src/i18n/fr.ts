@@ -1746,6 +1746,8 @@ export const words: Words = {
   'layoutBuilder.addSection': 'Ajouter une section',
   'layoutBuilder.moveSectionUp': 'Monter la section {label}',
   'layoutBuilder.moveSectionDown': 'Descendre la section {label}',
+  'layoutBuilder.moveRelatedListUp': 'Monter la liste associée {label}',
+  'layoutBuilder.moveRelatedListDown': 'Descendre la liste associée {label}',
   'layoutBuilder.alreadyListed': '(déjà dans la liste)',
   'layoutBuilder.backToObject': 'Retour à l’objet',
   'layoutBuilder.childObject': 'Objet enfant',

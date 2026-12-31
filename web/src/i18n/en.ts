@@ -1200,6 +1200,8 @@ export const english: Words = {
   'layoutBuilder.addSection': 'Add section',
   'layoutBuilder.moveSectionUp': 'Move the {label} section up',
   'layoutBuilder.moveSectionDown': 'Move the {label} section down',
+  'layoutBuilder.moveRelatedListUp': 'Move the {label} related list up',
+  'layoutBuilder.moveRelatedListDown': 'Move the {label} related list down',
   'layoutBuilder.alreadyListed': '(already listed)',
   'layoutBuilder.backToObject': 'Back to object',
   'layoutBuilder.childObject': 'Child object',

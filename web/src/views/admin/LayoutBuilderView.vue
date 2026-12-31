@@ -109,6 +109,16 @@ function moveSection(sectionIndex: number, by: number) {
   layout.value!.sections = moved(layout.value!.sections, sectionIndex, sectionIndex + by)
 }
 
+/** Moves a related list up or down the bottom of the detail page. */
+function moveRelatedList(index: number, by: number) {
+  layout.value!.relatedLists = moved(layout.value!.relatedLists, index, index + by)
+}
+
+/** What a related list is called in its buttons' names, before it has a label. */
+function listName(list: RelatedList) {
+  return list.label || setupObjects.value.find((o) => o.apiName === list.childObject)?.labelPlural || ''
+}
+
 function addRelatedList() {
   layout.value!.relatedLists.push({ label: '', childObject: '', viaField: '', columns: [], rowLimit: 10 })
 }
@@ -222,6 +232,8 @@ watch(() => route.params.object, load, { immediate: true })
             </option>
           </select>
           <div class="spacer"></div>
+          <button class="btn btn-outline-secondary" type="button" :disabled="index === 0" :title="t('common.moveUp')" :aria-label="t('layoutBuilder.moveRelatedListUp', { label: listName(list) })" @click="moveRelatedList(index, -1)">↑</button>
+          <button class="btn btn-outline-secondary" type="button" :disabled="index === layout.relatedLists.length - 1" :title="t('common.moveDown')" :aria-label="t('layoutBuilder.moveRelatedListDown', { label: listName(list) })" @click="moveRelatedList(index, 1)">↓</button>
           <button class="btn btn-outline-danger" @click="layout.relatedLists.splice(index, 1)">{{ t('common.remove') }}</button>
         </div>
         <div v-if="list.childObject && !backLookups(list.childObject).length" class="help" style="color: var(--danger)">

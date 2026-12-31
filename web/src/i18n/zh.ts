@@ -1729,6 +1729,8 @@ export const words: Words = {
   'layoutBuilder.addSection': '添加分区',
   'layoutBuilder.moveSectionUp': '上移分区 {label}',
   'layoutBuilder.moveSectionDown': '下移分区 {label}',
+  'layoutBuilder.moveRelatedListUp': '上移相关列表 {label}',
+  'layoutBuilder.moveRelatedListDown': '下移相关列表 {label}',
   'layoutBuilder.alreadyListed': '（已列出）',
   'layoutBuilder.backToObject': '返回对象',
   'layoutBuilder.childObject': '子对象',
