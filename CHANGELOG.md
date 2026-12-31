@@ -14,6 +14,7 @@ changed, so read the notes before you upgrade.
 ## Unreleased
 
 - People can be linked to each other with the new **Relationship** object, such as a parent and child or an emergency contact. Saving one side saves the other, so Ana shows as Ben's Parent once Ben is saved as Ana's Child. See [The starter schema](docs/admin/starter-schema.md).
+- A person's **Birthday** can't be in the future. Installs get this rule once, at the next start, and an admin can turn it off in Object Manager.
 - People have **Gender** and **Race / Ethnicity** fields. Change their choices in Object Manager to match what your funders ask for.
 - Fixed: in the view builder, a long preview that scrolls can now be reached and scrolled with the keyboard.
 - The email message box and the help page editor have buttons for bold, italic, links, headings and lists. Selected words are wrapped and stay selected, and a link puts the cursor where its address goes.

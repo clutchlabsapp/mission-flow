@@ -1640,6 +1640,14 @@
     "errorMessage": "Add an email or phone number, or mark this person Do Not Contact",
     "errorField": "email",
     "active": true
+   },
+   {
+    "apiName": "birthdayNotFuture",
+    "label": "Birthday is not in the future",
+    "condition": "NOT(ISBLANK(birthday)) AND birthday > TODAY()",
+    "errorMessage": "Birthday cannot be in the future",
+    "errorField": "birthday",
+    "active": true
    }
   ]
  },

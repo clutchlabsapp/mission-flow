@@ -33,6 +33,7 @@ var upgrades = []upgrade{
 	{setting: "starter.pronounsList", run: Seeder.pronounsList},
 	{setting: "starter.demographics", object: "person", fields: []string{"gender", "raceEthnicity"}, after: "birthday"},
 	{setting: "starter.relationships", run: Seeder.relationships},
+	{setting: "starter.birthdayRule", run: Seeder.birthdayRule},
 }
 
 // Upgrade adds to existing installs the starter fields they don't have yet.
@@ -115,4 +116,28 @@ func (s Seeder) addFields(ctx context.Context, u upgrade) error {
 	fields := layout.Sections[section].Fields
 	layout.Sections[section].Fields = slices.Insert(fields, at, refs...)
 	return store.SaveLayout(ctx, s.DB, u.object, u.object+" Layout", *layout)
+}
+
+// birthdayRule adds the starter rule that refuses a birthday in the future,
+// when Person still has its Birthday field and no rule of that name.
+func (s Seeder) birthdayRule(ctx context.Context) error {
+	schema, err := store.Schema(ctx, s.DB, "person")
+	if err != nil || schema == nil {
+		return err
+	}
+	if _, ok := schema.Field("birthday"); !ok || slices.ContainsFunc(schema.ValidationRules, func(r meta.ValidationRule) bool { return r.APIName == "birthdayNotFuture" }) {
+		return nil
+	}
+	for _, o := range Objects() {
+		if o.APIName != "person" {
+			continue
+		}
+		for _, rule := range o.ValidationRules {
+			if rule.APIName == "birthdayNotFuture" {
+				schema.ValidationRules = append(schema.ValidationRules, rule)
+			}
+		}
+	}
+	_, err = (objects.Admin{DB: s.DB, Cipher: s.Cipher, Log: s.Log}).Update(ctx, *schema)
+	return err
 }

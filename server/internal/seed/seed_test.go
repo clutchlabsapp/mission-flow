@@ -206,6 +206,7 @@ func TestUpgradeAddsPreferredNamesBirthdayDemographicsAndAlternateEmail(t *testi
 	// Make it look like an install from before these fields.
 	schema, _ := store.Schema(ctx, d, "person")
 	schema.Fields = slices.DeleteFunc(schema.Fields, func(f meta.FieldDef) bool { return slices.Contains(added, f.APIName) })
+	schema.ValidationRules = slices.DeleteFunc(schema.ValidationRules, func(r meta.ValidationRule) bool { return r.APIName == "birthdayNotFuture" })
 	if _, err := (objects.Admin{DB: d, Log: s.Log}).Update(ctx, *schema); err != nil {
 		t.Fatal(err)
 	}
@@ -223,6 +224,9 @@ func TestUpgradeAddsPreferredNamesBirthdayDemographicsAndAlternateEmail(t *testi
 		if _, has := schema.Field(name); !has {
 			t.Errorf("%s was not added", name)
 		}
+	}
+	if !slices.ContainsFunc(schema.ValidationRules, func(r meta.ValidationRule) bool { return r.APIName == "birthdayNotFuture" }) {
+		t.Error("the birthday rule was not added with the field")
 	}
 	if birthday, _ := schema.Field("birthday"); birthday.Type != "date" {
 		t.Errorf("birthday type = %q, want date", birthday.Type)
