@@ -6,7 +6,7 @@ import { landed } from '../../lib/ui/basics.ts'
 import { checkA11y } from '../../lib/ui/accessibility.ts'
 
 const emails = (page: Page) => page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
-const message = (page: Page) => emails(page).getByLabel('Message', { exact: true })
+const message = (page: Page) => emails(page).getByRole('textbox', { name: /^Message\b/ })
 const toolbar = (page: Page) => emails(page).getByRole('toolbar', { name: 'Formatting' })
 /** Written in a feature, \n is a new line. */
 const lines = (said: string) => said.replace(/\\n/g, '\n')

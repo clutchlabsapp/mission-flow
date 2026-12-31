@@ -48,7 +48,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <div class="field">
       <div class="pane-head"><span class="label">{{ t('helpEditor.howItWillLook') }}</span></div>
       <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
-      <div class="help-content preview" :aria-label="t('helpEditor.howItWillLook')" v-html="html"></div>
+      <div class="help-content preview" role="region" :aria-label="t('helpEditor.howItWillLook')" v-html="html"></div>
     </div>
   </div>
 </template>

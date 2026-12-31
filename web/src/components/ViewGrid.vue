@@ -148,7 +148,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
       <span v-if="failed" class="alert alert-danger" role="alert">{{ t('viewGrid.rowsRefused', { count: failed }) }}</span>
       <span v-else-if="savedCount && !changedCount" class="alert alert-success" role="status">{{ t('viewGrid.rowsSaved', { count: savedCount }) }}</span>
       <span v-else-if="changedCount" class="muted">{{ t('viewGrid.rowsChanged', { count: changedCount }) }}</span>
-      <button v-if="canAdd" class="btn btn-outline-primary" type="button" :aria-label="t('viewGrid.addRowAtTop')" @click="addRow('top')">{{ t('common.new') }}</button>
+      <button v-if="canAdd" class="btn btn-outline-secondary" type="button" :aria-label="t('viewGrid.addRowAtTop')" @click="addRow('top')">{{ t('common.new') }}</button>
       <button class="btn btn-primary" type="button" :disabled="!changedCount || busy" @click="save()">
         {{ busy ? t('common.saving') : t('viewGrid.saveAll') }}
       </button>
@@ -196,7 +196,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
       </table>
     </div>
     <SaveBar v-if="editable && records.length > 8" :label="t('viewGrid.saveAll')" :disabled="!changedCount" :busy="busy" @save="save()">
-      <button v-if="canAdd" class="btn btn-outline-primary" type="button" :aria-label="t('viewGrid.addRowAtBottom')" @click="addRow('bottom')">{{ t('common.new') }}</button>
+      <button v-if="canAdd" class="btn btn-outline-secondary" type="button" :aria-label="t('viewGrid.addRowAtBottom')" @click="addRow('bottom')">{{ t('common.new') }}</button>
     </SaveBar>
   </div>
 </template>

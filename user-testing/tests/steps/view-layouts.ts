@@ -251,7 +251,7 @@ Then(/^the grid's (first|last) row is new and empty$/, async ({ page }, which: s
 When('in the new row I set {string} to a task {someone} and {string} to {string}', async ({ page, notes }, field: string, name: string, other: string, value: string) => {
   notes.keep(name, `Count the cans ${notes.text('{n}')}-${notes.rand.int(1000, 9999)}`)
   const row = page.locator('.view-grid-table tr.grid-row-new').first()
-  const at = async (label: string) => (await page.locator('.view-grid-table thead th').allInnerTexts()).findIndex((h) => h.trim() === label)
+  const at = async (label: string) => (await page.locator('.view-grid-table thead th').allInnerTexts()).findIndex((h) => h.trim().toLowerCase() === label.toLowerCase())
   await row.locator('td').nth(await at(field)).locator('input').fill(notes.text(`{${name}}`))
   await row.locator('td').nth(await at(other)).locator('select').selectOption({ label: value })
   await expect(row).toHaveClass(/grid-row-changed/)
@@ -259,9 +259,10 @@ When('in the new row I set {string} to a task {someone} and {string} to {string}
 
 Then('the new row is saved as {someone}', async ({ page, notes }, name: string) => {
   const subject = notes.text(`{${name}}`)
-  const row = gridRows(page).filter({ has: page.locator(`input[value="${subject}"]`) })
-    .or(gridRows(page).filter({ hasText: subject }))
-  await expect(row.locator('.grid-saved')).toBeVisible()
+  // The row that says Saved, holding the words typed into it.
+  const row = gridRows(page).filter({ has: page.locator('.grid-saved') })
+  await expect(row).toHaveCount(1)
+  await expect(row.locator('input').first()).toHaveValue(subject)
   await expect(row).not.toHaveClass(/grid-row-new|grid-row-changed|grid-row-failed/)
   const id = await row.getAttribute('data-record')
   expect(id).toMatch(/^[0-9A-F-]{36}$/i)
