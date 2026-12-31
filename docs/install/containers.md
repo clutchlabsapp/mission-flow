@@ -271,14 +271,14 @@ From the folder holding the compose file:
 
 ## Choosing a version
 
-Each version is numbered by its date, such as `v2026.12.30`. A pre-release adds
+Each version is numbered by its date, such as `v2027.1.1`. A pre-release adds
 `-rc` and a number, such as `v2026.12.24-rc10`. The image has these tags:
 
 | Tag | What you get |
 | --- | --- |
 | `latest` | The newest full release. Pre-releases never change it |
 | `prerelease` | The newest pre-release. Until there's one newer than `latest`, this is older |
-| A version, such as `v2026.12.30` | That version, and nothing newer |
+| A version, such as `v2027.1.1` | That version, and nothing newer |
 
 The running
 release shows at the bottom of the navigation, and in the answer at `/health`
@@ -289,7 +289,7 @@ upgrade. To upgrade only when you choose, put a
 version in the compose file instead of `latest`:
 
 ```yaml
-    image: clutchlabsapp/mission-flow:v2026.12.30
+    image: clutchlabsapp/mission-flow:v2027.1.1
 ```
 
 Then read what changed in the
