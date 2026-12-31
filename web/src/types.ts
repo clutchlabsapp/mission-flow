@@ -44,9 +44,10 @@ export interface FieldDef {
   maxValue?: number
   picklistValues?: PicklistValue[]
   restrictedPicklist?: boolean
-  /** A built-in list the screen offers: country codes on a picklist, or a
-   *  country's states on a text field. */
-  valueList?: 'countries' | 'subdivisions'
+  /** A built-in list the screen offers: country codes, pronouns or genders
+   *  on a picklist, races and ethnicities on a multi-select, or a country's
+   *  states on a text field. */
+  valueList?: 'countries' | 'subdivisions' | 'pronouns' | 'genders' | 'raceEthnicity'
   referenceTo?: string
   relationshipName?: string
   deleteConstraint?: 'cascade' | 'restrict' | 'setNull'

@@ -25,10 +25,8 @@ curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/missi
 docker compose up -d
 ```
 
-This installs `latest`. Until the first full release, that's 0.8.0, an older
-build for Intel and AMD computers only. For the newest version, or on a
-Raspberry Pi or a Mac with an M-series chip, change `:latest` to `:prerelease`
-in `docker-compose.yml` before the last command.
+This installs `latest`, the newest full release. It runs on Intel and AMD
+computers, a Raspberry Pi, and a Mac with an M-series chip.
 
 On its first start the app sets up its own database in `./data`: tables, the
 starter schema, and the admin user. Later starts only apply new database changes (migrations).

@@ -303,7 +303,28 @@ func (m Manifest) FindConnection(id string) *Connection {
 
 // HasHost is whether the connection's keys may go to the host.
 func (c Connection) HasHost(host string) bool {
-	return slices.Contains(c.Hosts, strings.ToLower(host))
+	return MatchHost(c.Hosts, host)
+}
+
+// ValidHost is whether host is a host name in lowercase, or *. and one,
+// which stands for every subdomain of it but not the host itself.
+func ValidHost(host string) bool {
+	return hostPattern.MatchString(strings.TrimPrefix(host, "*."))
+}
+
+// MatchHost is whether host is one of hosts, or a subdomain of one of
+// them that starts with *.
+func MatchHost(hosts []string, host string) bool {
+	host = strings.ToLower(host)
+	for _, h := range hosts {
+		if h == host {
+			return true
+		}
+		if base, ok := strings.CutPrefix(h, "*."); ok && strings.HasSuffix(host, "."+base) {
+			return true
+		}
+	}
+	return false
 }
 
 // Screen is one page a plugin draws. Its code is screens.<id> in the
@@ -470,7 +491,7 @@ var (
 	namePattern    = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,39}$`)
 	versionPattern = regexp.MustCompile(`^v?\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 	// A permission is an action, and for most a target: records.read:person.
-	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|files\.(read|write)|email\.send|site\.scripts|http)(:[A-Za-z0-9_.-]+)?$`)
+	permissionPattern = regexp.MustCompile(`^(records\.(read|write|delete)|files\.(read|write)|email\.send|site\.scripts|http)(:[A-Za-z0-9_.*-]+)?$`)
 )
 
 // The permissions for files on records: opening those on records the plugin
@@ -520,7 +541,10 @@ func (m Manifest) Check() error {
 		if !permissionPattern.MatchString(p) {
 			return api.BadRequest("Unknown permission '%s'", p)
 		}
-		action, _, named := strings.Cut(p, ":")
+		action, name, named := strings.Cut(p, ":")
+		if strings.Contains(name, "*") && (action != "http" || !ValidHost(strings.ToLower(name))) {
+			return api.BadRequest("The permission '%s' may use * only as http:*.example.com, for every subdomain of a host", p)
+		}
 		if action == DeletePermission {
 			if named {
 				return api.BadRequest("The permission records.delete names no object: the administrator selects them. Ask for records.delete alone")
@@ -611,7 +635,7 @@ func (m Manifest) checkConnections() error {
 		}
 		seen[c.ID] = true
 		for _, host := range c.Hosts {
-			if !hostPattern.MatchString(host) {
+			if !ValidHost(host) {
 				return api.BadRequest("The connection '%s' lists '%s', which is not a host name in lowercase", c.ID, host)
 			}
 		}

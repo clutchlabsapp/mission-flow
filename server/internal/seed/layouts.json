@@ -154,6 +154,14 @@
       "readOnly": false
      },
      {
+      "fieldApiName": "gender",
+      "readOnly": false
+     },
+     {
+      "fieldApiName": "raceEthnicity",
+      "readOnly": false
+     },
+     {
       "fieldApiName": "email",
       "readOnly": false
      },

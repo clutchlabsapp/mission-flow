@@ -1427,6 +1427,7 @@
     "apiName": "pronouns",
     "label": "Pronouns",
     "type": "picklist",
+    "valueList": "pronouns",
     "defaultValue": "they/them",
     "helpText": "The pronouns to use for them. Add more choices here; people who sign in choose from the same list for themselves.",
     "picklistValues": [
@@ -1468,6 +1469,89 @@
     "apiName": "birthday",
     "label": "Birthday",
     "type": "date"
+   },
+   {
+    "apiName": "gender",
+    "label": "Gender",
+    "type": "picklist",
+    "valueList": "genders",
+    "helpText": "How they describe their gender, if they choose to say. Add or rename choices here to match what your funders ask for.",
+    "picklistValues": [
+     {
+      "value": "woman",
+      "label": "Woman",
+      "active": true
+     },
+     {
+      "value": "man",
+      "label": "Man",
+      "active": true
+     },
+     {
+      "value": "nonBinary",
+      "label": "Non-binary",
+      "active": true
+     },
+     {
+      "value": "anotherGender",
+      "label": "Another gender",
+      "active": true
+     },
+     {
+      "value": "preferNotToSay",
+      "label": "Prefer not to say",
+      "active": true
+     }
+    ]
+   },
+   {
+    "apiName": "raceEthnicity",
+    "label": "Race / Ethnicity",
+    "type": "multipicklist",
+    "valueList": "raceEthnicity",
+    "helpText": "Every one that applies, if they choose to say. The starting choices are the U.S. federal categories; add or rename them here to match what your funders ask for.",
+    "picklistValues": [
+     {
+      "value": "americanIndianAlaskaNative",
+      "label": "American Indian or Alaska Native",
+      "active": true
+     },
+     {
+      "value": "asian",
+      "label": "Asian",
+      "active": true
+     },
+     {
+      "value": "blackAfricanAmerican",
+      "label": "Black or African American",
+      "active": true
+     },
+     {
+      "value": "hispanicLatino",
+      "label": "Hispanic or Latino",
+      "active": true
+     },
+     {
+      "value": "middleEasternNorthAfrican",
+      "label": "Middle Eastern or North African",
+      "active": true
+     },
+     {
+      "value": "nativeHawaiianPacificIslander",
+      "label": "Native Hawaiian or Pacific Islander",
+      "active": true
+     },
+     {
+      "value": "white",
+      "label": "White",
+      "active": true
+     },
+     {
+      "value": "preferNotToSay",
+      "label": "Prefer not to say",
+      "active": true
+     }
+    ]
    },
    {
     "apiName": "email",
