@@ -14,6 +14,7 @@ import { PluginReleases, TEST_PLUGIN } from './plugin-releases.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
 import { type Desktop, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
 import { type SquareStandIn, startSquare } from './square-stand-in.ts'
+import { Inbox } from './inbox.ts'
 import { visitor } from './ui/visitor.ts'
 
 export interface ModelMeta {
@@ -118,7 +119,7 @@ export const test = base.extend<Fixtures, { org: Running }>({
   },
 })
 
-type Options = { plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string }
+type Options = { plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string; mail?: string }
 
 /** A server for one scenario, from the model's snapshot. `name` tells its
  *  database from the others'. */
@@ -170,6 +171,14 @@ export const squareTest = test.extend<{ square: SquareStandIn; own: Running }>({
     await square.stop()
   },
   own: async ({ square }, use, info) => ownServer('square', info, use, { standIn: square.url }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own that keeps each email it sends, whole, in an
+ *  inbox the test reads, in place of sending it. */
+export const mailTest = test.extend<{ inbox: Inbox; own: Running }>({
+  inbox: async ({}, use, info) => use(new Inbox(join(RUNS, `mail-${info.project.name.replace(/\W+/g, '-')}-${info.workerIndex}`, 'inbox'))),
+  own: async ({ inbox }, use, info) => ownServer('mail', info, use, { mail: inbox.folder }),
   baseURL: async ({ own }, use) => use(own.baseURL),
 })
 

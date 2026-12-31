@@ -22,9 +22,12 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/serve"
 )
 
-// The app reaches only public addresses, directly, which leaves three things
-// a test can't do with it. This server is the app with those changed:
+// The app reaches only public addresses, directly, and sends real email,
+// which leaves things a test can't do with it. This server is the app with
+// those changed:
 //
+//   - MAIL_CATCHER is a folder each email is written to, whole, in place of
+//     being sent (mail.go), so a test can read a password reset's code.
 //   - WEB_STAND_IN is the address of a pretend service on this machine.
 //     Every web request a plugin makes goes there instead, whatever host it
 //     asked for, so nothing a payment test does reaches the real service.
@@ -51,6 +54,10 @@ func runServer(ctx context.Context, port string, log *slog.Logger) error {
 			return err
 		}
 		handler.Plugins.HTTP = &http.Client{Transport: sentTo{to}}
+	}
+
+	if folder := os.Getenv("MAIL_CATCHER"); folder != "" {
+		handler.Email.Sender = caught{folder}
 	}
 
 	if folder := os.Getenv("PLUGIN_RELEASES"); folder != "" {

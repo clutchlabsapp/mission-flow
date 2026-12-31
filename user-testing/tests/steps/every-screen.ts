@@ -10,8 +10,9 @@ import { english } from '../../../web/src/i18n/en.ts'
 import { Then, When } from '../../lib/bdd.ts'
 import { expect } from '../../lib/fixtures.ts'
 import { SECOND, wordsOf } from '../../lib/language.ts'
+import type { Notes } from '../../lib/notes.ts'
 import { ROOT } from '../../lib/server.ts'
-import { open } from '../../lib/ui/basics.ts'
+import { escapeRegex, open } from '../../lib/ui/basics.ts'
 
 /** Screens this server has no way to show, and the test that opens each. */
 const ELSEWHERE: Record<string, string> = {
@@ -49,8 +50,9 @@ const pieces = (page: Page) => page.evaluate(() => {
 const NAMED = new Set(['name', 'label', 'title'])
 
 /** An address for each screen, using the first of each thing there is and
- *  `person` for a record. */
-async function everyAddress(page: Page, person: string): Promise<Record<string, string>> {
+ *  `person` for a record. The record screens are opened a second time for a
+ *  relationship, whose pages hold the read-only Other Side. */
+async function everyAddress(page: Page, person: string, relationship: string): Promise<Record<string, string>> {
   const addresses: Record<string, string> = {}
   const ids: Record<string, string> = {
     '/o/:object/:id': person, '/o/:object/:id/edit': person,
@@ -67,6 +69,9 @@ async function everyAddress(page: Page, person: string): Promise<Record<string, 
     addresses[route] = route.replace(':object', 'person').replace(':code', SECOND).replace('/:slug(.*)?', '').replace(':slug', slug)
       .replace(':id', () => { expect(ids, `an address for ${route}`).toHaveProperty([route]); return ids[route] })
     expect(addresses[route], `an address for ${route}`).not.toContain(':')
+    if (route.startsWith('/o/:object')) {
+      addresses[`${route} (relationship)`] = route.replace(':object', 'relationship').replace(':id', relationship)
+    }
   }
   return addresses
 }
@@ -112,9 +117,28 @@ async function visitAll(page: Page, addresses: Record<string, string>, check: (r
   }
 }
 
-Then('every screen opens in English with no errors', async ({ page, notes }) => {
+/** The relationship the screens open: {relative} as {someone}'s sibling. */
+const relationshipOf = (notes: Notes) =>
+  notes.idOf('Relationship', `${notes.person('relative').full} as ${notes.person('someone').full}'s Sibling`)!
+
+/** The browser tab names the page: a record by its name, a Setup page by
+ *  its own, and any other by the app's name alone, so tabs can be told
+ *  apart. */
+async function tabNamesThePage(page: Page, route: string, app: string) {
+  const heading = (await page.locator('h1').first().innerText()).trim()
+  if (/^\/o\/:object\/:id( \(relationship\))?$/.test(route)) await expect(page, `${route}'s tab`).toHaveTitle(`${heading} · ${app}`)
+  else if (route.startsWith('/admin')) await expect(page, `${route}'s tab`).toHaveTitle(new RegExp(`^.+ · ${escapeRegex(app)}$`))
+  else await expect(page, `${route}'s tab`).toHaveTitle(new RegExp(`^(.+ · )?${escapeRegex(app)}$`))
+}
+
+Then('every screen opens in English with no errors, its tab naming it', async ({ page, notes }) => {
   const person = notes.idOf('Person', notes.person('someone').full)!
-  await visitAll(page, await everyAddress(page, person), () => expect(page.locator('html')).toHaveAttribute('lang', 'en'))
+  // The models keep the app's own name.
+  const app = 'MissionFlow'
+  await visitAll(page, await everyAddress(page, person, relationshipOf(notes)), async (route) => {
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await tabNamesThePage(page, route, app)
+  })
 })
 
 When('I choose the second language on my account', async ({ page }) => {
@@ -126,7 +150,7 @@ When('I choose the second language on my account', async ({ page }) => {
 
 Then("every screen opens in the second language with none of the app's words in English", async ({ page, notes }) => {
   const person = notes.idOf('Person', notes.person('someone').full)!
-  const addresses = await everyAddress(page, person)
+  const addresses = await everyAddress(page, person, relationshipOf(notes))
   const own = await ownWords(page)
   const words = await wordsOf(SECOND)
   // English phrases that read differently in this language.

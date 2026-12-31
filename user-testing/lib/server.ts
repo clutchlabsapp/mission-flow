@@ -97,8 +97,10 @@ export interface Running {
  *  with a plugin's releases, which every plugin address then leads to. `language` is what the
  *  install reads in unless someone chooses otherwise. The stand-ins run the tests' own
  *  server (server/cmd/usertesting/serve.go) in place of the app. */
-export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, releases, language }: {
+export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, releases, language, mail }: {
   dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string; language?: { code: string; label: string }
+  /** A folder each email is written to, whole, instead of the log. */
+  mail?: string
 }): Promise<Running> {
   checkBuilt()
   mkdirSync(dirname(dbFile), { recursive: true })
@@ -124,8 +126,9 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
     ADMIN_EMAIL: ADMIN.email,
     ADMIN_PASSWORD: ADMIN.password,
     EVENT_LAG_SECONDS: '0',
-    // Email is logged and marked sent, never delivered.
-    EMAIL_DELIVERY: 'log',
+    // Email is logged and marked sent, never delivered; or, with a mail
+    // catcher, kept whole in its folder, so password resets are offered.
+    EMAIL_DELIVERY: mail ? '' : 'log',
     ENCRYPTION_KEY: 'user-testing-key-never-used-for-real-data',
     // Visitors send X-Forwarded-For with an address of their own (see
     // lib/ui/visitor.ts), so each counts against form limits like a phone.
@@ -133,8 +136,9 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
     ...(throughProxy ? {} : { PLUGIN_CATALOG_URL: 'off' }),
     ...(releases ? { PLUGIN_RELEASES: releases } : {}),
     ...(standIn ? { WEB_STAND_IN: standIn } : {}),
+    ...(mail ? { MAIL_CATCHER: mail } : {}),
   }
-  const ownServer = !!standIn || !!releases || (!!throughProxy && !!(process.env.HTTPS_PROXY || process.env.https_proxy))
+  const ownServer = !!standIn || !!releases || !!mail || (!!throughProxy && !!(process.env.HTTPS_PROXY || process.env.https_proxy))
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
   if (plugin) execFileSync(TESTING, ['install-plugin', plugin], { env, cwd, stdio: ['ignore', 'ignore', 'pipe'] })
