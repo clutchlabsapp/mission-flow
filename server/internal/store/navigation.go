@@ -151,7 +151,7 @@ func UserPins(ctx context.Context, d *db.DB, userID string) ([]NavItem, error) {
 		return pins, nil
 	}
 	var raw []byte
-	err := d.Read.QueryRowContext(ctx, `SELECT pins FROM users WHERE id = $1`, d.ID(userID)).Scan(&raw)
+	err := d.Read.QueryRowContext(ctx, `SELECT pinned_sidebar FROM users WHERE id = $1`, d.ID(userID)).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && raw == nil) {
 		return pins, nil
 	}
@@ -167,6 +167,6 @@ func SaveUserPins(ctx context.Context, d *db.DB, userID string, pins []NavItem) 
 		pins = []NavItem{}
 	}
 	raw := must.Get(json.Marshal(pins))
-	_, err := d.Write.ExecContext(ctx, `UPDATE users SET pins = $1 WHERE id = $2`, string(raw), d.ID(userID))
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET pinned_sidebar = $1 WHERE id = $2`, string(raw), d.ID(userID))
 	return err
 }

@@ -538,7 +538,8 @@ watch(() => route.params.id, load, { immediate: true })
   <SaveBar :disabled="!name || !definition.columns.length" @save="save" />
   </div>
 
-  <aside class="builder-preview card"><div class="card-body">
+  <!-- Reachable by keyboard, since a long preview scrolls on its own. -->
+  <aside class="builder-preview card" tabindex="0" :aria-label="t('common.preview')"><div class="card-body">
     <div class="section-title">
       {{ t('common.preview') }}<template v-if="preview"> {{ t('viewBuilder.recordS', { count: preview.page.total }) }}</template>
       <span v-if="previewing" class="muted" style="margin-left: 6px">{{ t('viewBuilder.updating') }}</span>

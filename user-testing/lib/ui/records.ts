@@ -244,10 +244,11 @@ export async function sentEmail(page: Page, subject: string): Promise<{ from: st
   const emails = page.locator('.card', { has: page.locator('.section-title', { hasText: /^Emails/ }) })
   const row = emails.locator('.email', { has: page.locator('.email-subject', { hasText: subject }) }).first()
   await row.locator('.email-row').click()
-  const lines = row.locator('.email-open .muted.small')
-  await expect(lines.first()).toBeVisible()
-  const text = await lines.allInnerTexts()
-  return { from: text.find((l) => l.startsWith('From ')) ?? '', cc: text.find((l) => l.startsWith('Cc ')) ?? '' }
+  // Found by what they are, not their words, which are in the app's language.
+  const from = row.locator('.email-open .email-from')
+  await expect(from).toBeVisible()
+  const cc = row.locator('.email-open .email-cc')
+  return { from: await from.innerText(), cc: await cc.count() ? await cc.innerText() : '' }
 }
 
 /** The records listed under a related list on a record's page, such as a

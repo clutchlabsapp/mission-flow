@@ -1,6 +1,8 @@
 # The browser tests: people's work in three sample organizations, clicked
 # through on a desktop, a phone and in a second language (user-testing/). Each
-# organization gets its own machine, so they run side by side.
+# organization gets three machines, one each for the desktop, the phone and the
+# second language, so all nine run side by side. Each builds the app and the
+# organization's setup for itself; the desktop one also runs its generator.
 #
 # release.yml runs them before it builds anything. To run them any other time:
 # Actions → Browser tests → Run workflow.
@@ -22,13 +24,23 @@ permissions:
 
 jobs:
   browser:
-    name: ${{ matrix.model }}
+    name: ${{ matrix.model }} (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         model: [arts-center, food-bank, youth-mentoring]
+        part: [desktop, phone, language]
+        # The Playwright projects each part runs, with @ for the model. Each
+        # needs the model's setup, which Playwright runs first.
+        include:
+          - part: desktop
+            projects: '@ @:generate'
+          - part: phone
+            projects: '@:phone'
+          - part: language
+            projects: '@:language'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -52,10 +64,14 @@ jobs:
         run: npm ci && npx playwright install --with-deps chromium
         working-directory: user-testing
       - name: Run the tests
-        run: npm test -- --project "$MODEL" --project "$MODEL:*"
+        run: |
+          args=()
+          for project in $PROJECTS; do args+=(--project "${project//@/$MODEL}"); done
+          npm test -- "${args[@]}"
         working-directory: user-testing
         env:
           MODEL: ${{ matrix.model }}
+          PROJECTS: ${{ matrix.projects }}
           SQUARE_SANDBOX_TOKEN: ${{ secrets.SQUARE_SANDBOX_TOKEN }}
       # A picture and a recording of each failure. Anyone can download these from
       # a public repository, so not the gift shop's: it types in the Square token.
@@ -64,7 +80,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: failures-${{ matrix.model }}
+          name: failures-${{ matrix.model }}-${{ matrix.part }}
           path: |
             user-testing/test-results/
             !user-testing/test-results/*gift-sho*

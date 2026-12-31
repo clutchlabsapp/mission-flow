@@ -9,8 +9,9 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/testdb"
 )
 
-// Pronoun choices are the Person pronouns field's: the ones an admin added
-// count, inactive ones don't, and new users start on its default.
+// Pronoun choices are those of the Person picklist that uses the list of
+// pronouns: the ones an admin added count, inactive ones don't, and new
+// users start on its default. A picklist that only shares the name doesn't.
 func TestPronounsComeFromThePersonObject(t *testing.T) {
 	d := testdb.Migrated(t)
 	ctx := context.Background()
@@ -20,6 +21,7 @@ func TestPronounsComeFromThePersonObject(t *testing.T) {
 	}
 	exec(t, d, `INSERT INTO object_definitions (id, api_name, schema, is_active) VALUES ($1, 'person', $2, $3)`,
 		d.ID(db.NewID()), `{"apiName":"person","label":"Person","labelPlural":"People","nameField":"pronouns","fields":[{"apiName":"pronouns","label":"Pronouns","type":"picklist",
+		"picklistValues":[{"value":"no","label":"no","active":true}]},{"apiName":"theirPronouns","label":"Pronouns","type":"picklist","valueList":"pronouns",
 		"defaultValue":"she/her","picklistValues":[{"value":"she/her","label":"she/her","active":true},
 		{"value":"he/him","label":"he/him","active":false},{"value":"xe/xem","label":"xe/xem","active":true}]}]}`, true)
 	choices, initial, err = Pronouns(ctx, d)

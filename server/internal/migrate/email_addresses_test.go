@@ -15,9 +15,14 @@ func TestEmailAccountsKeepTheirAddress(t *testing.T) {
 	ctx := context.Background()
 	d := dbtest.Empty(t)
 	all := All()
-	before := all[:len(all)-1]
-	if before[len(before)-1].Name != "0028_site_pages" {
-		t.Fatalf("the last migration is %s, not 0029's", all[len(all)-1].Name)
+	var before []Migration
+	for i, m := range all {
+		if m.Name == "0029_email_addresses" {
+			before, all = all[:i], all[:i+1]
+		}
+	}
+	if before == nil {
+		t.Fatal("there is no 0029_email_addresses migration")
 	}
 	if _, err := Run(ctx, d, before); err != nil {
 		t.Fatal(err)

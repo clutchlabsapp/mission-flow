@@ -19,6 +19,8 @@ defineEmits<{ save: [] }>()
 <template>
   <div class="save-bar">
     <span v-if="props.done" class="save-bar-done">{{ props.done }}</span>
+    <!-- Buttons that belong beside Save, such as a grid's New. -->
+    <slot />
     <button class="btn btn-primary" type="button" :disabled="props.disabled || props.busy" @click="$emit('save')">
       {{ props.busy ? t('common.saving') : (props.label ?? t('common.save')) }}
     </button>

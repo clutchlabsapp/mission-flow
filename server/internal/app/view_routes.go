@@ -25,6 +25,8 @@ func (a *App) viewRoutes(router *api.Router) {
 	router.Handle("DELETE /api/views/{id}", a.deleteView)
 	router.Handle("GET /api/views/{id}/run", a.runView)
 	router.Handle("POST /api/views/{id}/exported", a.viewExported)
+	router.Handle("PUT /api/views/{id}/pin", a.pinView)
+	router.Handle("DELETE /api/views/{id}/pin", a.unpinView)
 }
 
 type viewSummary struct {
@@ -38,7 +40,9 @@ type viewSummary struct {
 	IsDefault         bool                 `json:"isDefault"`
 	CreatedBy         *string              `json:"createdBy,omitempty"`
 	CanEdit           bool                 `json:"canEdit"`
-	UpdatedAt         *api.Time            `json:"updatedAt,omitempty"`
+	// Pinned is true for the view the caller's list of its object opens on.
+	Pinned    bool      `json:"pinned"`
+	UpdatedAt *api.Time `json:"updatedAt,omitempty"`
 }
 
 func summarizeView(v store.SavedView, caller *auth.Context) viewSummary {
@@ -93,15 +97,59 @@ func (a *App) listViews(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	pinned, err := store.PinnedViews(r.Context(), a.DB, caller.UserID)
+	if err != nil {
+		return nil, err
+	}
 	out := []viewSummary{}
 	for _, v := range views {
 		if open, err := a.canOpenView(r.Context(), &v, caller); err != nil {
 			return nil, err
 		} else if open {
-			out = append(out, summarizeView(v, caller))
+			summary := summarizeView(v, caller)
+			summary.Pinned = strings.EqualFold(pinned[v.ObjectAPIName], v.ID)
+			out = append(out, summary)
 		}
 	}
 	return out, nil
+}
+
+// pinView makes a view the one the caller's list of its object opens on,
+// in place of any other they pinned there.
+func (a *App) pinView(r *http.Request) (any, error) {
+	return a.setPin(r, true)
+}
+
+// unpinView takes the caller's pin off a view. The list then opens on the
+// view they used last, or the object's default.
+func (a *App) unpinView(r *http.Request) (any, error) {
+	return a.setPin(r, false)
+}
+
+func (a *App) setPin(r *http.Request, on bool) (any, error) {
+	v, caller, err := a.findView(r)
+	if err != nil {
+		return nil, err
+	}
+	if caller.IsToken() {
+		return nil, api.Fail(http.StatusForbidden, "Pinned views belong to people, not API tokens")
+	}
+	pinned, err := store.PinnedViews(r.Context(), a.DB, caller.UserID)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case on:
+		err = store.PinView(r.Context(), a.DB, caller.UserID, v.ObjectAPIName, v.ID)
+	case strings.EqualFold(pinned[v.ObjectAPIName], v.ID):
+		err = store.PinView(r.Context(), a.DB, caller.UserID, v.ObjectAPIName, "")
+	}
+	if err != nil {
+		return nil, err
+	}
+	summary := summarizeView(*v, caller)
+	summary.Pinned = on
+	return summary, nil
 }
 
 // findView is a view the caller may open, or a 404 that does not say

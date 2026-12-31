@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { api } from '../api'
 import { t } from '../i18n'
+import MarkdownToolbar from './MarkdownToolbar.vue'
 
 /** Words written in markdown, shown beside them as they will look, the way
  *  the help editor shows a page. The server draws the preview, so what is
@@ -32,6 +33,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       <div class="pane-head">
         <label :for="id">{{ label }} <span class="req">*</span></label>
       </div>
+      <MarkdownToolbar :for="id" :disabled="disabled" @change="emit('update:modelValue', $event)" />
       <textarea
         :id="id"
         class="form-control"
@@ -46,7 +48,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <div class="field">
       <div class="pane-head"><span class="label">{{ t('helpEditor.howItWillLook') }}</span></div>
       <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
-      <div class="help-content preview" :aria-label="t('helpEditor.howItWillLook')" v-html="html"></div>
+      <div class="help-content preview" role="region" :aria-label="t('helpEditor.howItWillLook')" v-html="html"></div>
     </div>
   </div>
 </template>

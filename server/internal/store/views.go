@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -130,6 +132,41 @@ func SaveView(ctx context.Context, d *db.DB, v *SavedView) error {
 		v.UpdatedAt = &now
 		return nil
 	})
+}
+
+// PinnedViews is the view each person pinned on each object's list, by the
+// object's API name.
+func PinnedViews(ctx context.Context, d *db.DB, userID string) (map[string]string, error) {
+	pinned := map[string]string{}
+	if !db.ValidID(userID) {
+		return pinned, nil
+	}
+	var raw []byte
+	err := d.Read.QueryRowContext(ctx, `SELECT pinned_views FROM users WHERE id = $1`, d.ID(userID)).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && raw == nil) {
+		return pinned, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return pinned, json.Unmarshal(raw, &pinned)
+}
+
+// PinView makes a view the one a person's list of its object opens on.
+// An empty viewID takes the pin off that object.
+func PinView(ctx context.Context, d *db.DB, userID, object, viewID string) error {
+	pinned, err := PinnedViews(ctx, d, userID)
+	if err != nil {
+		return err
+	}
+	if viewID == "" {
+		delete(pinned, object)
+	} else {
+		pinned[object] = strings.ToUpper(viewID)
+	}
+	raw := must.Get(json.Marshal(pinned))
+	_, err = d.Write.ExecContext(ctx, `UPDATE users SET pinned_views = $1 WHERE id = $2`, string(raw), d.ID(userID))
+	return err
 }
 
 // DeleteView removes a view.

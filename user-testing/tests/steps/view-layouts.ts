@@ -149,10 +149,11 @@ When('in the grid I set {someone}\'s {string} to {string}', async ({ page, notes
 })
 
 When('I save all the changes', async ({ page }) => {
-  const done = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/api/records/'))
+  // A changed row saves with PATCH; a row added with New is created with POST.
+  const done = page.waitForResponse((r) => ['PATCH', 'POST'].includes(r.request().method()) && r.url().includes('/api/records/'))
   await page.locator('.view-grid-bar').getByRole('button', { name: 'Save all changes' }).click()
   await done
-  await expect(page.locator('.view-grid-bar button')).not.toHaveText(/Saving/)
+  await expect(page.locator('.view-grid-bar').getByRole('button', { name: /Saving/ })).toHaveCount(0)
 })
 
 Then('{someone}\'s row is highlighted as not saved', async ({ page, notes }, name: string) => {
@@ -198,4 +199,72 @@ Then('the grid row {string} is highlighted with {string}', async ({ page }, name
 Then('the grid row {string} is saved', async ({ page }, name: string) => {
   await expect(namedRow(page, name).locator('.grid-saved')).toBeVisible()
   await expect(namedRow(page, name)).not.toHaveClass(/grid-row-failed|grid-row-changed/)
+})
+
+// New rows in an editable grid
+
+Given('there are {int} open tasks', async ({ page, notes, model }, count: number) => {
+  for (let i = 1; i <= count; i++) {
+    await create({ page, notes, model }, 'Task', { Subject: `Restock the shelves ${notes.text('{n}')}-${i}`, Status: 'Open' })
+  }
+})
+
+/** The bar of buttons above the grid, and the one below it on a long grid. */
+const topBar = (page: Page) => page.locator('.view-grid-bar')
+const bottomBar = (page: Page) => page.locator('.view-grid .save-bar')
+const newButton = (bar: Locator) => bar.getByRole('button', { name: /^New\b/ })
+
+Then(/^the grid has New beside Save all at the top( only| and the bottom)$/, async ({ page }, where: string) => {
+  for (const bar of where === ' only' ? [topBar(page)] : [topBar(page), bottomBar(page)]) {
+    await expect(newButton(bar)).toBeVisible()
+    await expect(bar.getByRole('button', { name: 'Save all changes' })).toBeVisible()
+    const add = (await newButton(bar).boundingBox())!
+    const save = (await bar.getByRole('button', { name: 'Save all changes' }).boundingBox())!
+    // Side by side: on the same line, and close together.
+    expect(Math.abs(add.y - save.y)).toBeLessThan(save.height / 2)
+    expect(save.x - (add.x + add.width)).toBeLessThan(40)
+  }
+  if (where === ' only') await expect(bottomBar(page)).toHaveCount(0)
+})
+
+Then('New looks different from Save all', async ({ page }) => {
+  const look = (button: Locator) => button.evaluate((el) => {
+    const style = getComputedStyle(el)
+    return `${style.backgroundColor} ${style.color}`
+  })
+  expect(await look(newButton(topBar(page)))).not.toBe(await look(topBar(page).getByRole('button', { name: 'Save all changes' })))
+})
+
+When(/^I click New at the (top|bottom) of the grid$/, async ({ page }, where: string) => {
+  await newButton(where === 'top' ? topBar(page) : bottomBar(page)).click()
+})
+
+const gridRows = (page: Page) => page.locator('.view-grid-table tbody tr[data-record]')
+
+Then(/^the grid's (first|last) row is new and empty$/, async ({ page }, which: string) => {
+  const row = which === 'first' ? gridRows(page).first() : gridRows(page).last()
+  await expect(row).toHaveClass(/grid-row-new/)
+  await expect(row.locator('input').first()).toHaveValue('')
+  await expect(row.getByRole('button', { name: 'Save the new row' })).toBeDisabled()
+})
+
+When('in the new row I set {string} to a task {someone} and {string} to {string}', async ({ page, notes }, field: string, name: string, other: string, value: string) => {
+  notes.keep(name, `Count the cans ${notes.text('{n}')}-${notes.rand.int(1000, 9999)}`)
+  const row = page.locator('.view-grid-table tr.grid-row-new').first()
+  const at = async (label: string) => (await page.locator('.view-grid-table thead th').allInnerTexts()).findIndex((h) => h.trim().toLowerCase() === label.toLowerCase())
+  await row.locator('td').nth(await at(field)).locator('input').fill(notes.text(`{${name}}`))
+  await row.locator('td').nth(await at(other)).locator('select').selectOption({ label: value })
+  await expect(row).toHaveClass(/grid-row-changed/)
+})
+
+Then('the new row is saved as {someone}', async ({ page, notes }, name: string) => {
+  const subject = notes.text(`{${name}}`)
+  // The row that says Saved, holding the words typed into it.
+  const row = gridRows(page).filter({ has: page.locator('.grid-saved') })
+  await expect(row).toHaveCount(1)
+  await expect(row.locator('input').first()).toHaveValue(subject)
+  await expect(row).not.toHaveClass(/grid-row-new|grid-row-changed|grid-row-failed/)
+  const id = await row.getAttribute('data-record')
+  expect(id).toMatch(/^[0-9A-F-]{36}$/i)
+  notes.remember('Task', subject, id!)
 })

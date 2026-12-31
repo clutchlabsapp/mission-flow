@@ -168,9 +168,9 @@ watch(() => [props.object, props.recordId], load, { immediate: true })
         <span class="badge rounded-pill" :class="statusClass[m.status]">{{ t(statusWords[m.status]) }}</span>
       </button>
       <div v-if="opened === m.id" class="email-open">
-        <div class="muted small">{{ t('recordEmails.from2', { fromAddress: m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress }) }}</div>
-        <div v-if="m.cc?.length" class="muted small">{{ t('recordEmails.ccList', { addresses: m.cc.join(', ') }) }}</div>
-        <div v-if="m.bcc?.length" class="muted small">{{ t('recordEmails.bccList', { addresses: m.bcc.join(', ') }) }}</div>
+        <div class="muted small email-from">{{ t('recordEmails.from2', { fromAddress: m.fromName ? `${m.fromName} <${m.fromAddress}>` : m.fromAddress }) }}</div>
+        <div v-if="m.cc?.length" class="muted small email-cc">{{ t('recordEmails.ccList', { addresses: m.cc.join(', ') }) }}</div>
+        <div v-if="m.bcc?.length" class="muted small email-bcc">{{ t('recordEmails.bccList', { addresses: m.bcc.join(', ') }) }}</div>
         <div v-if="m.status === 'failed' && m.lastError" class="alert alert-danger small">{{ m.lastError }}</div>
         <!-- eslint-disable-next-line vue/no-v-html -- made safe by the server -->
         <div v-if="m.html" class="help-content email-html" v-html="m.html"></div>
