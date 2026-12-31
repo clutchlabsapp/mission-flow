@@ -1761,6 +1761,228 @@
   ]
  },
  {
+  "apiName": "relationship",
+  "label": "Relationship",
+  "labelPlural": "Relationships",
+  "description": "How one person is connected to another",
+  "nameField": "name",
+  "sharingModel": "publicReadWrite",
+  "showInNavigation": false,
+  "displayOrder": 75,
+  "fields": [
+   {
+    "apiName": "name",
+    "label": "Relationship Number",
+    "type": "autoNumber",
+    "defaultValue": "REL-{0}"
+   },
+   {
+    "apiName": "person",
+    "label": "Person",
+    "type": "reference",
+    "referenceTo": "person",
+    "relationshipName": "relationships",
+    "deleteConstraint": "cascade",
+    "required": true
+   },
+   {
+    "apiName": "relatedPerson",
+    "label": "Related Person",
+    "type": "reference",
+    "referenceTo": "person",
+    "relationshipName": "relatedRelationships",
+    "deleteConstraint": "cascade",
+    "required": true
+   },
+   {
+    "apiName": "type",
+    "label": "Relationship",
+    "type": "picklist",
+    "valueList": "relationships",
+    "restrictedPicklist": true,
+    "required": true,
+    "helpText": "What the related person is to this person: Ben is Ana's Child. The other side is saved for you, so Ana shows as Ben's Parent. Each choice names its reverse.",
+    "picklistValues": [
+     {
+      "value": "parent",
+      "label": "Parent",
+      "active": true,
+      "reverse": "child"
+     },
+     {
+      "value": "child",
+      "label": "Child",
+      "active": true,
+      "reverse": "parent"
+     },
+     {
+      "value": "guardian",
+      "label": "Guardian",
+      "active": true,
+      "reverse": "ward"
+     },
+     {
+      "value": "ward",
+      "label": "Ward",
+      "active": true,
+      "reverse": "guardian"
+     },
+     {
+      "value": "spouse",
+      "label": "Spouse",
+      "active": true,
+      "reverse": "spouse"
+     },
+     {
+      "value": "partner",
+      "label": "Partner",
+      "active": true,
+      "reverse": "partner"
+     },
+     {
+      "value": "sibling",
+      "label": "Sibling",
+      "active": true,
+      "reverse": "sibling"
+     },
+     {
+      "value": "grandparent",
+      "label": "Grandparent",
+      "active": true,
+      "reverse": "grandchild"
+     },
+     {
+      "value": "grandchild",
+      "label": "Grandchild",
+      "active": true,
+      "reverse": "grandparent"
+     },
+     {
+      "value": "parentsSibling",
+      "label": "Parent's sibling",
+      "active": true,
+      "reverse": "siblingsChild"
+     },
+     {
+      "value": "siblingsChild",
+      "label": "Sibling's child",
+      "active": true,
+      "reverse": "parentsSibling"
+     },
+     {
+      "value": "cousin",
+      "label": "Cousin",
+      "active": true,
+      "reverse": "cousin"
+     },
+     {
+      "value": "caregiver",
+      "label": "Caregiver",
+      "active": true,
+      "reverse": "caredFor"
+     },
+     {
+      "value": "caredFor",
+      "label": "Cared for by them",
+      "active": true,
+      "reverse": "caregiver"
+     },
+     {
+      "value": "mentor",
+      "label": "Mentor",
+      "active": true,
+      "reverse": "mentee"
+     },
+     {
+      "value": "mentee",
+      "label": "Mentee",
+      "active": true,
+      "reverse": "mentor"
+     },
+     {
+      "value": "friend",
+      "label": "Friend",
+      "active": true,
+      "reverse": "friend"
+     },
+     {
+      "value": "emergencyContact",
+      "label": "Emergency contact",
+      "active": true,
+      "reverse": "emergencyContactFor"
+     },
+     {
+      "value": "emergencyContactFor",
+      "label": "Emergency contact for",
+      "active": true,
+      "reverse": "emergencyContact"
+     },
+     {
+      "value": "authorizedPickup",
+      "label": "Authorized pickup",
+      "active": true,
+      "reverse": "authorizedPickupFor"
+     },
+     {
+      "value": "authorizedPickupFor",
+      "label": "Authorized pickup for",
+      "active": true,
+      "reverse": "authorizedPickup"
+     },
+     {
+      "value": "other",
+      "label": "Other",
+      "active": true,
+      "reverse": "other"
+     }
+    ]
+   },
+   {
+    "apiName": "mirror",
+    "label": "Other Side",
+    "type": "reference",
+    "referenceTo": "relationship",
+    "relationshipName": "otherSides",
+    "deleteConstraint": "cascade",
+    "helpText": "The same relationship saved from the related person's side. Set by the app; deleting either side deletes both."
+   },
+   {
+    "apiName": "startDate",
+    "label": "Start Date",
+    "type": "date"
+   },
+   {
+    "apiName": "endDate",
+    "label": "End Date",
+    "type": "date",
+    "helpText": "Set an End Date rather than deleting a relationship that ended, such as a former guardian. Both sides end together."
+   },
+   {
+    "apiName": "isActive",
+    "label": "Active",
+    "type": "formula",
+    "formula": "ISBLANK(endDate)",
+    "formulaReturnType": "checkbox",
+    "helpText": "Checked while there is no End Date."
+   },
+   {
+    "apiName": "notes",
+    "label": "Notes",
+    "type": "textarea"
+   }
+  ],
+  "validationRules": [
+   {
+    "apiName": "endAfterStart",
+    "label": "End date must follow start date",
+    "condition": "NOT(ISBLANK(startDate)) AND NOT(ISBLANK(endDate)) AND endDate < startDate",
+    "errorMessage": "End date cannot be before the start date",
+    "errorField": "endDate",
+    "active": true
+   }
+  ]
+ },
+ {
   "apiName": "initiative",
   "label": "Initiative",
   "labelPlural": "Initiatives",

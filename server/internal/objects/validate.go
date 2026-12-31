@@ -375,6 +375,8 @@ func checkValueList(field meta.FieldDef, schema meta.ObjectSchema) error {
 		if field.Type != meta.TypeMultipicklist {
 			return api.BadRequest("'%s' can use the list of races and ethnicities only as a multi-select picklist", field.Label)
 		}
+	case meta.ValueListRelationships:
+		return checkRelationships(field, schema)
 	case meta.ValueListSubdivisions:
 		if field.Type != meta.TypeText {
 			return api.BadRequest("'%s' can use the list of states only as a text field", field.Label)
@@ -383,6 +385,48 @@ func checkValueList(field meta.FieldDef, schema meta.ObjectSchema) error {
 			return f.ValueList != nil && *f.ValueList == meta.ValueListCountries
 		}) {
 			return api.BadRequest("'%s' offers the states of a country, so the object needs a country picklist", field.Label)
+		}
+	}
+	return nil
+}
+
+// checkRelationships keeps a list of relationships workable: one per object,
+// beside the lookups its pairs are kept through, and every choice naming a
+// reverse in the same list, so the other side's record can always be made.
+func checkRelationships(field meta.FieldDef, schema meta.ObjectSchema) error {
+	if field.Type != meta.TypePicklist {
+		return api.BadRequest("'%s' can use the list of relationships only as a picklist", field.Label)
+	}
+	if field.RestrictedPicklist != nil && !*field.RestrictedPicklist {
+		return api.BadRequest("'%s' must be limited to its list, so every relationship has a reverse", field.Label)
+	}
+	if t, _ := schema.RelationshipType(); t.APIName != field.APIName {
+		return api.BadRequest("An object can have only one list of relationships")
+	}
+	lookup := func(name string) *string {
+		f, ok := schema.Field(name)
+		if !ok || f.Type != meta.TypeReference || f.ReferenceTo == nil {
+			return nil
+		}
+		return f.ReferenceTo
+	}
+	person, related, mirror := lookup(meta.RelationshipPerson), lookup(meta.RelationshipRelated), lookup(meta.RelationshipMirror)
+	if person == nil || related == nil || *person != *related {
+		return api.BadRequest("'%s' needs lookups named person and relatedPerson to the same object", field.Label)
+	}
+	if mirror == nil || *mirror != schema.APIName {
+		return api.BadRequest("'%s' needs a lookup named mirror to %s itself", field.Label, schema.Label)
+	}
+	values := map[string]bool{}
+	for _, v := range field.PicklistValues {
+		values[v.Value] = true
+	}
+	for _, v := range field.PicklistValues {
+		if v.Reverse == "" {
+			return api.BadRequest("'%s' needs a reverse, such as child for parent", v.Label)
+		}
+		if !values[v.Reverse] {
+			return api.BadRequest("The reverse of '%s' is '%s', which is not in the list", v.Label, v.Reverse)
 		}
 	}
 	return nil

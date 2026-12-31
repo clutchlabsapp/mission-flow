@@ -32,6 +32,7 @@ var upgrades = []upgrade{
 	{setting: "starter.alternateEmail", object: "person", fields: []string{"alternateEmail"}, after: "email"},
 	{setting: "starter.pronounsList", run: Seeder.pronounsList},
 	{setting: "starter.demographics", object: "person", fields: []string{"gender", "raceEthnicity"}, after: "birthday"},
+	{setting: "starter.relationships", run: Seeder.relationships},
 }
 
 // Upgrade adds to existing installs the starter fields they don't have yet.

@@ -60,7 +60,7 @@ func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
 	layouts, _ := store.Layouts(ctx, d)
 	profiles, _ := store.Profiles(ctx, d)
 	users, _ := store.Users(ctx, d)
-	if len(schemas) != 8 || len(layouts) != 8 || len(profiles) != 3 || len(users) != 1 {
+	if len(schemas) != 9 || len(layouts) != 9 || len(profiles) != 3 || len(users) != 1 {
 		t.Fatalf("%d objects, %d layouts, %d profiles, %d users", len(schemas), len(layouts), len(profiles), len(users))
 	}
 	boss := users[0]
@@ -80,7 +80,7 @@ func TestSeedRunsOnceAndAddsWhatIsMissing(t *testing.T) {
 	}
 	schemas, _ = store.Schemas(ctx, d)
 	users, _ = store.Users(ctx, d)
-	if len(schemas) != 8 || len(users) != 1 {
+	if len(schemas) != 9 || len(users) != 1 {
 		t.Errorf("%d objects, %d users", len(schemas), len(users))
 	}
 }
@@ -260,7 +260,7 @@ func TestUnclaimedLoadsTheSchemaWithoutAnAdministrator(t *testing.T) {
 	schemas, _ := store.Schemas(ctx, d)
 	profiles, _ := store.Profiles(ctx, d)
 	users, _ := store.Users(ctx, d)
-	if len(schemas) != 8 || len(profiles) != 3 || len(users) != 0 {
+	if len(schemas) != 9 || len(profiles) != 3 || len(users) != 0 {
 		t.Fatalf("%d objects, %d profiles, %d users", len(schemas), len(profiles), len(users))
 	}
 	for _, p := range profiles {

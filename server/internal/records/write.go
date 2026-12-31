@@ -45,11 +45,17 @@ func (s *Service) Write(ctx context.Context, what string, body func(tx *db.Tx) e
 }
 
 // writable is the part of the input the caller may edit; the rest is
-// ignored, as a form would never have offered it.
-func (s *Service) writable(schema meta.ObjectSchema, input meta.Data) meta.Data {
+// ignored, as a form would never have offered it. A relationship's Mirror
+// is the server's to set, which it does whatever the caller may edit.
+func (s *Service) writable(ctx context.Context, schema meta.ObjectSchema, input meta.Data) meta.Data {
+	_, relationship := isRelationship(schema)
 	kept := meta.Data{}
 	for key, value := range input {
-		if s.Caller.FieldAccess(schema.APIName, key) == meta.FieldEdit {
+		if relationship && key == meta.RelationshipMirror {
+			if mirroring(ctx) {
+				kept[key] = value
+			}
+		} else if s.Caller.FieldAccess(schema.APIName, key) == meta.FieldEdit {
 			kept[key] = value
 		}
 	}
@@ -108,11 +114,14 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return "", err
 	}
-	values, err := validator.Validate(ctx, s.writable(schema, input), nil, "", s.user())
+	values, err := validator.Validate(ctx, s.writable(ctx, schema, input), nil, "", s.user())
 	if err != nil {
 		return "", err
 	}
 	if values, err = s.beforeSave(ctx, validator, schema, "", nil, values); err != nil {
+		return "", err
+	}
+	if err := s.checkRelationship(ctx, tx, schema, "", values); err != nil {
 		return "", err
 	}
 	if err := ApplyAutoNumbers(ctx, tx, schema, values); err != nil {
@@ -139,7 +148,10 @@ func (s *Service) CreateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 		Actor: s.Caller.Actor(), OwnerID: &owner, Data: values}); err != nil {
 		return "", err
 	}
-	return id, s.childChanged(ctx, tx, schema, nil, values)
+	if err := s.childChanged(ctx, tx, schema, nil, values); err != nil {
+		return "", err
+	}
+	return id, s.mirrorSaved(ctx, tx, schema, id, values, nil)
 }
 
 // Update changes the fields given and leaves the rest. An administrator or
@@ -170,11 +182,14 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err != nil {
 		return err
 	}
-	after, err := validator.Validate(ctx, s.writable(schema, input), before, row.ID, s.user())
+	after, err := validator.Validate(ctx, s.writable(ctx, schema, input), before, row.ID, s.user())
 	if err != nil {
 		return err
 	}
 	if after, err = s.beforeSave(ctx, validator, schema, row.ID, before, after); err != nil {
+		return err
+	}
+	if err := s.checkRelationship(ctx, tx, schema, row.ID, after); err != nil {
 		return err
 	}
 	owner := row.OwnerID
@@ -206,7 +221,10 @@ func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.Obj
 	if err := s.log(tx, schema).Record(ctx, change); err != nil {
 		return err
 	}
-	return s.childChanged(ctx, tx, schema, before, after)
+	if err := s.childChanged(ctx, tx, schema, before, after); err != nil {
+		return err
+	}
+	return s.mirrorSaved(ctx, tx, schema, row.ID, after, ChangedKeys(before, after))
 }
 
 // BeforeSave sees a record about to be saved: its values before (nil when

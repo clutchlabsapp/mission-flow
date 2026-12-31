@@ -1,6 +1,7 @@
 package objects
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -240,6 +241,42 @@ func TestValidateKeepsValueListsOnTheirTypes(t *testing.T) {
 		"genders on text":          {[]meta.FieldDef{{APIName: "gender", Label: "Gender", Type: meta.TypeText, ValueList: ptr(meta.ValueListGenders)}}, "list of genders only as a picklist"},
 		"races on a picklist": {[]meta.FieldDef{{APIName: "race", Label: "Race", Type: meta.TypePicklist, ValueList: ptr(meta.ValueListRaceEthnicity),
 			PicklistValues: []meta.PicklistValue{{Value: "asian", Label: "Asian", Active: true}}}}, "only as a multi-select picklist"},
+	} {
+		s := account()
+		s.Fields = append(s.Fields, c.fields...)
+		if err := Validate(s, nil, nil); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", name, err, c.want)
+		}
+	}
+}
+
+func TestValidateKeepsRelationshipsWorkable(t *testing.T) {
+	kind := func(values ...meta.PicklistValue) meta.FieldDef {
+		return meta.FieldDef{APIName: "type", Label: "Type", Type: meta.TypePicklist, ValueList: ptr(meta.ValueListRelationships), PicklistValues: values}
+	}
+	lookup := func(name string) meta.FieldDef {
+		return meta.FieldDef{APIName: name, Label: name, Type: meta.TypeReference, ReferenceTo: ptr("account"), RelationshipName: ptr(name + "s")}
+	}
+	parent := meta.PicklistValue{Value: "parent", Label: "Parent", Active: true, Reverse: "child"}
+	child := meta.PicklistValue{Value: "child", Label: "Child", Active: true, Reverse: "parent"}
+	sides := []meta.FieldDef{lookup("person"), lookup("relatedPerson"), lookup("mirror")}
+
+	good := account()
+	good.Fields = append(append(good.Fields, sides...), kind(parent, child))
+	if err := Validate(good, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	unlimited := kind(parent, child)
+	unlimited.RestrictedPicklist = ptr(false)
+	for name, c := range map[string]struct {
+		fields []meta.FieldDef
+		want   string
+	}{
+		"no reverse":       {append(slices.Clone(sides), kind(parent, meta.PicklistValue{Value: "child", Label: "Child", Active: true})), "'Child' needs a reverse"},
+		"unknown reverse":  {append(slices.Clone(sides), kind(parent)), "which is not in the list"},
+		"not limited":      {append(slices.Clone(sides), unlimited), "must be limited to its list"},
+		"without a mirror": {[]meta.FieldDef{lookup("person"), lookup("relatedPerson"), kind(parent, child)}, "needs a lookup named mirror"},
+		"without sides":    {[]meta.FieldDef{lookup("mirror"), kind(parent, child)}, "needs lookups named person and relatedPerson"},
 	} {
 		s := account()
 		s.Fields = append(s.Fields, c.fields...)
