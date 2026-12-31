@@ -122,8 +122,9 @@ first time, install the browser it drives: `cd web && npx playwright install
 chromium`. To change what an image shows, edit
 [`web/scripts/docs-screenshots.mjs`](https://github.com/clutchlabsapp/mission-flow/blob/main/web/scripts/docs-screenshots.mjs).
 
-Screenshots show the eight objects a new install ships with: Person, Group,
-Membership, Initiative, Participation, Transaction, Interaction and Task. If
+Screenshots show the nine objects a new install ships with: Person, Group,
+Membership, Relationship, Initiative, Participation, Transaction, Interaction
+and Task. If
 your administrator has renamed or added objects, your screens show different
 labels, but the steps are the same.
 

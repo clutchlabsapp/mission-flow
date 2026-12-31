@@ -182,7 +182,7 @@ progress bars. See [Dashboards](dashboards.html).
 **Setup** appears only if you're an administrator, or your profile lets you run
 part of it. You see just the parts you can use.
 
-You won't find Memberships or Participations in the nav. They connect two
+You won't find Memberships, Relationships or Participations in the nav. They connect two
 records together, so you create them from the record they belong to. See
 [Connect a person to a group](people-and-groups.html#connect-a-person-to-a-group).
 

@@ -66,8 +66,8 @@ level=INFO msg=migrated migration=0026_reset_language
 make seed
 ```
 
-This creates the 8 starter objects (Person, Group, Membership, Initiative,
-Participation, Transaction, Interaction, and Task), their page layouts, 2
+This creates the 9 starter objects (Person, Group, Membership, Relationship,
+Initiative, Participation, Transaction, Interaction, and Task), their page layouts, 2
 profiles (Standard User and Read Only), and 1 administrator.
 
 **Check:** you see 11 `seeded ...` lines, ending with:
