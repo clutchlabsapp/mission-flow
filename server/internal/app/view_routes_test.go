@@ -203,3 +203,51 @@ func TestAViewGroupedByOwnerNamesTheOwner(t *testing.T) {
 		t.Errorf("owner label = %q, labels = %v", got, result.Labels)
 	}
 }
+
+// A person pins one view on each object's list, and it follows them. Pinning
+// another moves the pin; unpinning a view that isn't pinned changes nothing.
+func TestAPersonPinsOneViewPerObject(t *testing.T) {
+	a := testApp(t, config.Config{})
+	seedAda(t, a, "x")
+	seedObjects(t, a)
+	admin := &auth.Context{UserID: adaID, Name: "Ada", IsAdmin: true}
+	var first, second viewSummary
+	callAs(t, a, admin, "POST", "/api/views", `{"name":"First","visibility":"private","definition":{"objectApiName":"person","columns":["name"]}}`, &first)
+	callAs(t, a, admin, "POST", "/api/views", `{"name":"Second","visibility":"private","definition":{"objectApiName":"person","columns":["name"]}}`, &second)
+
+	pinnedName := func() string {
+		var views []viewSummary
+		callAs(t, a, admin, "GET", "/api/views?object=person", "", &views)
+		var names []string
+		for _, v := range views {
+			if v.Pinned {
+				names = append(names, v.Name)
+			}
+		}
+		return strings.Join(names, ",")
+	}
+	if got := pinnedName(); got != "" {
+		t.Fatalf("pinned before any pin = %q", got)
+	}
+	var pinned viewSummary
+	if w := callAs(t, a, admin, "PUT", "/api/views/"+first.ID+"/pin", "", &pinned); w.Code != http.StatusOK || !pinned.Pinned {
+		t.Fatalf("pin = %d %s", w.Code, w.Body)
+	}
+	if got := pinnedName(); got != "First" {
+		t.Errorf("after pinning First = %q", got)
+	}
+	callAs(t, a, admin, "PUT", "/api/views/"+second.ID+"/pin", "", nil)
+	if got := pinnedName(); got != "Second" {
+		t.Errorf("after pinning Second = %q", got)
+	}
+	callAs(t, a, admin, "DELETE", "/api/views/"+first.ID+"/pin", "", nil)
+	if got := pinnedName(); got != "Second" {
+		t.Errorf("unpinning a view that isn't pinned moved the pin: %q", got)
+	}
+	if w := callAs(t, a, admin, "DELETE", "/api/views/"+second.ID+"/pin", "", nil); w.Code != http.StatusOK {
+		t.Errorf("unpin = %d %s", w.Code, w.Body)
+	}
+	if got := pinnedName(); got != "" {
+		t.Errorf("after unpinning = %q", got)
+	}
+}

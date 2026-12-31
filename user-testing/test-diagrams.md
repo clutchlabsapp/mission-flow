@@ -87,6 +87,8 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [A family registers before they come](#a-family-registers-before-they-come)
     - [Someone already in MissionFlow walks in, and isn't added again](#someone-already-in-missionflow-walks-in-and-isnt-added-again)
     - [A couple with no phone or email walks in](#a-couple-with-no-phone-or-email-walks-in)
+  - [Formatting an email with the editor's buttons](#formatting-an-email-with-the-editors-buttons)
+    - [A thank-you note with bold, italic, a link and a list, sent as it looks](#a-thank-you-note-with-bold-italic-a-link-and-a-list-sent-as-it-looks)
   - [A month at the food bank](#a-month-at-the-food-bank)
     - [The reports add up to everything people entered](#the-reports-add-up-to-everything-people-entered-1)
   - [User groups share the heavy loads](#user-groups-share-the-heavy-loads)
@@ -110,6 +112,8 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [An exported view is corrected in a spreadsheet and imported back onto the same records](#an-exported-view-is-corrected-in-a-spreadsheet-and-imported-back-onto-the-same-records)
   - [A deleted food load comes back from the recycle bin](#a-deleted-food-load-comes-back-from-the-recycle-bin)
     - [One of two deleted loads is restored, and the other is deleted for good](#one-of-two-deleted-loads-is-restored-and-the-other-is-deleted-for-good)
+  - [Putting a record's related lists in order](#putting-a-records-related-lists-in-order)
+    - [Moving Distributions above Shifts on a site's page](#moving-distributions-above-shifts-on-a-sites-page)
   - [Rough edges smoothed over](#rough-edges-smoothed-over)
     - [A help bubble closes when you tap away from it](#a-help-bubble-closes-when-you-tap-away-from-it)
     - [Copy works on a page served without https](#copy-works-on-a-page-served-without-https)
@@ -131,6 +135,11 @@ style K_if fill:#FFFFFF,stroke:#888780,stroke-dasharray:5 4,color:#333333
     - [Someone who can only read the records can't move their cards](#someone-who-can-only-read-the-records-cant-move-their-cards)
     - [A calendar of shifts shows each on its day](#a-calendar-of-shifts-shows-each-on-its-day)
     - [Saving every changed row of a grid keeps the good ones when one is refused](#saving-every-changed-row-of-a-grid-keeps-the-good-ones-when-one-is-refused)
+    - [New at the top of a grid adds an empty row there, which saves as a new task](#new-at-the-top-of-a-grid-adds-an-empty-row-there-which-saves-as-a-new-task)
+    - [On a long grid, New at the bottom adds the row at the bottom](#on-a-long-grid-new-at-the-bottom-adds-the-row-at-the-bottom)
+  - [Choosing the view a list opens on](#choosing-the-view-a-list-opens-on)
+    - [A pinned view is the one the list opens on, until it is unpinned](#a-pinned-view-is-the-one-the-list-opens-on-until-it-is-unpinned)
+    - [A pinned view follows me to a new browser](#a-pinned-view-follows-me-to-a-new-browser)
 - [tests/youth-mentoring](#testsyouth-mentoring)
   - [Another tool gets an API token](#another-tool-gets-an-api-token)
     - [A token acts as the program manager, and stops when it is paused or revoked](#a-token-acts-as-the-program-manager-and-stops-when-it-is-paused-or-revoked)
@@ -2850,6 +2859,96 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Formatting an email with the editor's buttons
+
+### A thank-you note with bold, italic, a link and a list, sent as it looks
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0[("Given a new person, {giver}")]:::setup
+T_1{{"And I am logged in as the development staff"}}:::login
+T_2[("And I create a new Supporter, {giver}")]:::setup
+T_3>"And I open the Person #quot;{giver}#quot;"]:::go
+T_4["When I start an email from the open record"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I type #quot;Thank you for your gift#quot; in the message"]:::clicks
+T_6["And I select #quot;your gift#quot; in the message and click #quot;Bold#quot;"]:::clicks
+T_7(["Then the message reads #quot;Thank you for **your gift**#quot;, with #quot;your gift#quot; selected"]):::chk
+T_8["When I click #quot;Italic#quot; above the message"]:::clicks
+T_9(["Then the message reads #quot;Thank you for ***your gift***#quot;, with #quot;your gift#quot; selected"]):::chk
+T_10["When I click #quot;Italic#quot; above the message"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then the message reads #quot;Thank you for **your gift**#quot;, with #quot;your gift#quot; selected"]):::chk
+T_12["When I type #quot; Read our news#quot; at the end of the message"]:::clicks
+T_13["And I select #quot;our news#quot; in the message and click #quot;Link#quot;"]:::clicks
+T_14(["Then the message reads #quot;Thank you for **your gift** Read [our news]()#quot;, with the cursor where the address goes"]):::chk
+T_15["When I type #quot;https://example.org/news#quot; where the cursor is"]:::clicks
+T_16["And I type #quot;\nCans\nRice#quot; at the end of the message"]:::clicks
+T_turn2(("↴")):::turn
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_14
+T_14 --> T_15
+T_15 --> T_16
+T_16 --> T_turn2
+end
+subgraph T_r3[" "]
+direction LR
+T_17["And I select #quot;Cans\nRice#quot; in the message and click #quot;Bulleted list#quot;"]:::clicks
+T_18(["Then the message reads #quot;Thank you for **your gift** Read [our news](https://example.org/news)\n- Cans\n- Rice#quot;, with #quot;- Cans\n- Rice#quot; selected"]):::chk
+T_19(["And the preview shows #quot;your gift#quot; in bold, #quot;our news#quot; linking to #quot;https://example.org/news#quot;, and a list of #quot;Cans#quot; and #quot;Rice#quot;"]):::chk
+T_20["When I send the email with the subject #quot;Thank you {n}#quot;"]:::clicks
+T_21(["Then the email #quot;Thank you {n}#quot; is listed on the open record"]):::chk
+T_e((Pass)):::ends
+T_17 --> T_18
+T_18 --> T_19
+T_19 --> T_20
+T_20 --> T_21
+T_21 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2 ~~~ T_r3
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T_r3 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## A month at the food bank
 
 ### The reports add up to everything people entered
@@ -3971,6 +4070,71 @@ style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```
 
+## Putting a record's related lists in order
+
+### Moving Distributions above Shifts on a site's page
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1>"When I open the layout of Site"]:::go
+T_2(["Then the first related list can't move up, and the last can't move down"]):::chk
+T_3["When I move the #quot;Distributions#quot; related list above #quot;Shifts#quot;"]:::clicks
+T_4[["And I save the layout"]]:::save
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5>"And I open the Site #quot;Main pantry#quot;"]:::go
+T_6(["Then its related lists show #quot;Distributions#quot; before #quot;Shifts#quot;"]):::chk
+T_7>"When I open the layout of Site"]:::go
+T_8["And I move the #quot;Shifts#quot; related list above #quot;Distributions#quot;"]:::clicks
+T_9[["And I save the layout"]]:::save
+T_10>"And I open the Site #quot;Main pantry#quot;"]:::go
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["Then its related lists show #quot;Shifts#quot; before #quot;Distributions#quot;"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
 ## Rough edges smoothed over
 
 ### A help bubble closes when you tap away from it
@@ -4829,6 +4993,240 @@ end
 style T_r0 fill:none,stroke:none
 style T_r1 fill:none,stroke:none
 style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### New at the top of a grid adds an empty row there, which saves as a new task
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["And there is an open task {first}"]:::clicks
+T_2["When I make an editable grid of this run's tasks"]:::clicks
+T_3["And I open that grid"]:::clicks
+T_4(["Then the grid has New beside Save all at the top only"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5(["And New looks different from Save all"]):::chk
+T_6["When I click New at the top of the grid"]:::clicks
+T_7(["Then the grid's first row is new and empty"]):::chk
+T_8["When in the new row I set #quot;Subject#quot; to a task {added} and #quot;Status#quot; to #quot;Open#quot;"]:::clicks
+T_9[["And I save all the changes"]]:::save
+T_10(["Then the new row is saved as {added}"]):::chk
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11(["And {added} is saved with the status #quot;Open#quot;"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### On a long grid, New at the bottom adds the row at the bottom
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["And there are 9 open tasks"]:::clicks
+T_2["When I make an editable grid of this run's tasks"]:::clicks
+T_3["And I open that grid"]:::clicks
+T_4(["Then the grid has New beside Save all at the top and the bottom"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["When I click New at the bottom of the grid"]:::clicks
+T_6(["Then the grid's last row is new and empty"]):::chk
+T_7["When I click New at the top of the grid"]:::clicks
+T_8(["Then the grid's first row is new and empty"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+## Choosing the view a list opens on
+
+### A pinned view is the one the list opens on, until it is unpinned
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I make a table view of Task called {early}"]:::clicks
+T_2["And I make a table view of Task called {late}"]:::clicks
+T_3>"And I open the Task list"]:::go
+T_4(["Then Edit view and New view sit beside the view picker"]):::chk
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5[/"When I choose the view {early}"/]:::form
+T_6["And I pin the view"]:::clicks
+T_7[/"And I choose the view {late}"/]:::form
+T_8>"And I open the Task list again"]:::go
+T_9(["Then the list shows the view {early}, pinned"]):::chk
+T_10["When I unpin the view"]:::clicks
+T_turn1(("↴")):::turn
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_8
+T_8 --> T_9
+T_9 --> T_10
+T_10 --> T_turn1
+end
+subgraph T_r2[" "]
+direction LR
+T_11[/"And I choose the view {late}"/]:::form
+T_12>"And I open the Task list again"]:::go
+T_13(["Then the list shows the view {late}, not pinned"]):::chk
+T_e((Pass)):::ends
+T_11 --> T_12
+T_12 --> T_13
+T_13 --> T_e
+end
+T_r0 ~~~ T_r1 ~~~ T_r2
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
+style T_r2 fill:none,stroke:none
+style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
+linkStyle default stroke:#555555,color:#333333
+```
+
+### A pinned view follows me to a new browser
+
+```mermaid
+%%{init: {"theme": "default"}}%%
+flowchart TB
+classDef login fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef setup fill:#FAEEDA,stroke:#854F0B,color:#633806
+classDef go fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef clicks fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+classDef form fill:#FBEAF0,stroke:#993556,color:#72243E
+classDef save fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+classDef chk fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef ends fill:#FFFFFF,stroke:#534AB7,color:#333333
+classDef turn fill:#FFFFFF,stroke:#C8C8C8,font-size:30px,font-weight:bold,color:#333333,-webkit-text-stroke:1.5px #333333
+subgraph T[" "]
+direction TB
+subgraph T_r0[" "]
+direction LR
+T_s((Start)):::ends
+T_0{{"Given I am logged in as the admin"}}:::login
+T_1["When I make a table view of Task called {mine}"]:::clicks
+T_2>"And I open the Task list"]:::go
+T_3[/"And I choose the view {mine}"/]:::form
+T_4["And I pin the view"]:::clicks
+T_turn0(("↴")):::turn
+T_s --> T_0
+T_0 --> T_1
+T_1 --> T_2
+T_2 --> T_3
+T_3 --> T_4
+T_4 --> T_turn0
+end
+subgraph T_r1[" "]
+direction LR
+T_5["And I sign in again on a new browser as the admin"]:::clicks
+T_6>"And I open the Task list"]:::go
+T_7(["Then the list shows the view {mine}, pinned"]):::chk
+T_e((Pass)):::ends
+T_5 --> T_6
+T_6 --> T_7
+T_7 --> T_e
+end
+T_r0 ~~~ T_r1
+end
+style T_r0 fill:none,stroke:none
+style T_r1 fill:none,stroke:none
 style T fill:#F1F1EF,stroke:#C8C8C8,color:#333333
 linkStyle default stroke:#555555,color:#333333
 ```

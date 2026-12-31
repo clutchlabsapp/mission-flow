@@ -13,6 +13,8 @@ import { t } from '../i18n'
 /// change. A row saves on its own, or every changed row with Save all
 /// changes; a row that is refused stays highlighted with why, and the rest
 /// are saved. Changes are kept while paging, and asked about before leaving.
+/// New adds an empty row where it was clicked, at the top or the bottom,
+/// which is created when it is saved.
 const props = withDefaults(defineProps<{
   result: ViewResult
   schema: ObjectDetail | null
@@ -28,7 +30,27 @@ const props = withDefaults(defineProps<{
 const definition = computed(() => props.result.definition)
 const fields = computed<FieldDef[]>(() => props.result.columns.map((c) => props.schema?.schema.fields.find((f) => f.apiName === c.apiName) ?? c))
 const records = ref<RecordDTO[]>([])
-watch(() => props.result, () => { records.value = props.result.page.records.map((r) => ({ ...r, data: { ...r.data } })) }, { immediate: true })
+/** Rows added with New and not saved yet, by where they were added. They
+ *  stay put while paging, as changes to other rows do. */
+const added = reactive({ top: [] as RecordDTO[], bottom: [] as RecordDTO[] })
+watch(() => props.result, () => {
+  records.value = [...added.top, ...props.result.page.records.map((r) => ({ ...r, data: { ...r.data } })), ...added.bottom]
+}, { immediate: true })
+
+/** A row added with New has an id of its own until it is saved. */
+const NEW = 'new-'
+const isNew = (record: RecordDTO) => record.id.startsWith(NEW)
+let addedCount = 0
+/** New is offered where rows are saved one record at a time, to someone
+ *  who may create the object's records. */
+const canAdd = computed(() => props.editable && !props.saver && !!props.schema?.permission.create)
+
+function addRow(where: 'top' | 'bottom') {
+  const row = { id: `${NEW}${++addedCount}`, data: {}, references: {}, canEdit: true } as unknown as RecordDTO
+  added[where].push(row)
+  if (where === 'top') records.value.unshift(row)
+  else records.value.push(row)
+}
 
 const CALCULATED = new Set(['formula', 'rollup', 'autoNumber'])
 const canChange = (record: RecordDTO, field: FieldDef) =>
@@ -54,8 +76,29 @@ const changedCount = computed(() => [...drafts.values()].filter(isChanged).lengt
 const guard = useUnsavedGuard(() => changedCount.value)
 guard.markSaved()
 
-const store = (id: string, data: Record<string, unknown>) =>
-  api.patch<RecordDTO>(`/records/${definition.value.objectApiName}/${id}`, { data }).then((saved) => saved.data)
+/** The records rows added with New became, by the row's own id. */
+const created = new Map<string, RecordDTO>()
+const store = async (id: string, data: Record<string, unknown>) => {
+  const object = definition.value.objectApiName
+  if (!id.startsWith(NEW)) return (await api.patch<RecordDTO>(`/records/${object}/${id}`, { data })).data
+  const record = await api.post<RecordDTO>(`/records/${object}`, { data })
+  created.set(id, record)
+  return record.data
+}
+
+/** A saved new row takes on its record's id, so it saves as any row from then on. */
+function settleNewRow(id: string) {
+  const record = created.get(id)
+  if (!record) return
+  created.delete(id)
+  added.top = added.top.filter((r) => r.id !== id)
+  added.bottom = added.bottom.filter((r) => r.id !== id)
+  const at = records.value.findIndex((r) => r.id === id)
+  if (at >= 0) records.value[at] = { ...record, data: { ...record.data } }
+  const outcome = outcomes.get(id)
+  outcomes.delete(id)
+  if (outcome) outcomes.set(record.id, outcome)
+}
 
 async function save(only?: RecordDTO) {
   busy.value = true
@@ -78,6 +121,7 @@ async function save(only?: RecordDTO) {
     drafts.delete(id)
     const row = records.value.find((r) => r.id === id)
     if (row) row.data = { ...row.data, ...outcome.data }
+    if (id.startsWith(NEW)) settleNewRow(id)
   }
   for (const [id, draft] of which) if (!isChanged(draft)) drafts.delete(id)
   if (!changedCount.value) guard.markSaved()
@@ -95,7 +139,7 @@ const rowError = (record: RecordDTO) => {
   return outcome && !outcome.ok ? outcome.message : ''
 }
 const link = (record: RecordDTO) => `/o/${definition.value.objectApiName}/${record.id}`
-const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName] ?? '') || record.id
+const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName] ?? '') || (isNew(record) ? t('viewGrid.theNewRow') : record.id)
 </script>
 
 <template>
@@ -104,6 +148,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
       <span v-if="failed" class="alert alert-danger" role="alert">{{ t('viewGrid.rowsRefused', { count: failed }) }}</span>
       <span v-else-if="savedCount && !changedCount" class="alert alert-success" role="status">{{ t('viewGrid.rowsSaved', { count: savedCount }) }}</span>
       <span v-else-if="changedCount" class="muted">{{ t('viewGrid.rowsChanged', { count: changedCount }) }}</span>
+      <button v-if="canAdd" class="btn btn-outline-secondary" type="button" :aria-label="t('viewGrid.addRowAtTop')" @click="addRow('top')">{{ t('common.new') }}</button>
       <button class="btn btn-primary" type="button" :disabled="!changedCount || busy" @click="save()">
         {{ busy ? t('common.saving') : t('viewGrid.saveAll') }}
       </button>
@@ -119,7 +164,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
         <tbody>
           <tr v-if="!records.length"><td :colspan="fields.length + 1" class="muted">{{ t('viewTable.noRecordsMatched') }}</td></tr>
           <template v-for="record in records" :key="record.id">
-            <tr :class="{ 'grid-row-changed': changed(record), 'grid-row-failed': !!rowError(record) }" :data-record="record.id">
+            <tr :class="{ 'grid-row-changed': changed(record), 'grid-row-failed': !!rowError(record), 'grid-row-new': isNew(record) }" :data-record="record.id">
               <td v-for="(f, i) in fields" :key="f.apiName" class="grid-cell">
                 <FieldInput
                   v-if="canChange(record, f)"
@@ -129,7 +174,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
                   @update:model-value="change(record, f.apiName, $event)"
                 />
                 <template v-else>
-                  <router-link v-if="i === 0 && linkRecords" :to="link(record)">
+                  <router-link v-if="i === 0 && linkRecords && !isNew(record)" :to="link(record)">
                     <FieldValue :field="f" :value="record.data[f.apiName]" :reference="record.references[f.apiName]" />
                   </router-link>
                   <FieldValue v-else :field="f" :value="record.data[f.apiName]" :reference="record.references[f.apiName]" />
@@ -139,7 +184,7 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
                 <button class="btn btn-sm btn-outline-primary" type="button" :disabled="!changed(record) || busy" :aria-label="t('viewGrid.saveRow', { name: name(record) })" @click="save(record)">
                   {{ t('common.save') }}
                 </button>
-                <router-link v-if="linkRecords && canChange(record, fields[0])" :to="link(record)" class="btn btn-sm btn-link" :aria-label="t('common.openName', { name: name(record) })">↗</router-link>
+                <router-link v-if="linkRecords && !isNew(record) && canChange(record, fields[0])" :to="link(record)" class="btn btn-sm btn-link" :aria-label="t('common.openName', { name: name(record) })">↗</router-link>
                 <span v-if="outcomes.get(record.id)?.ok" class="grid-saved" role="status">{{ t('common.saved') }}</span>
               </td>
             </tr>
@@ -150,6 +195,8 @@ const name = (record: RecordDTO) => String(record.data[fields.value[0]?.apiName]
         </tbody>
       </table>
     </div>
-    <SaveBar v-if="editable && records.length > 8" :label="t('viewGrid.saveAll')" :disabled="!changedCount" :busy="busy" @save="save()" />
+    <SaveBar v-if="editable && records.length > 8" :label="t('viewGrid.saveAll')" :disabled="!changedCount" :busy="busy" @save="save()">
+      <button v-if="canAdd" class="btn btn-outline-secondary" type="button" :aria-label="t('viewGrid.addRowAtBottom')" @click="addRow('bottom')">{{ t('common.new') }}</button>
+    </SaveBar>
   </div>
 </template>

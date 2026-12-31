@@ -51,7 +51,9 @@ async function loadNow() {
   try {
     detail.value = await api.get<ObjectDetail>(`/metadata/objects/${objectApiName.value}`)
     views.value = await api.get<SavedView[]>(`/views?object=${objectApiName.value}`)
-    const wanted = (route.query.view as string) || remembered(objectApiName.value)
+    // A link naming a view wins, then the view this person pinned, then the
+    // one they left the list on, then the object's default.
+    const wanted = (route.query.view as string) || views.value.find((v) => v.pinned)?.id || remembered(objectApiName.value)
     current.value = views.value.find((v) => v.id === wanted)
       ?? views.value.find((v) => v.isDefault)
       ?? views.value[0]
@@ -87,6 +89,27 @@ function chooseView(id: string) {
   sort.value = null
   router.replace({ query: { ...route.query, view: id } })
   run()
+}
+
+/// Pinning a view makes the list open on it, on any device, until another
+/// is pinned or this one is unpinned.
+const pinError = ref('')
+const pinBusy = ref(false)
+async function togglePin() {
+  const view = current.value
+  if (!view || pinBusy.value) return
+  pinBusy.value = true
+  pinError.value = ''
+  try {
+    const on = !view.pinned
+    if (on) await api.put(`/views/${view.id}/pin`, {})
+    else await api.del(`/views/${view.id}/pin`)
+    for (const v of views.value) v.pinned = on && v.id === view.id
+  } catch (e) {
+    pinError.value = e instanceof Error ? e.message : t('recordList.couldNotPin')
+  } finally {
+    pinBusy.value = false
+  }
 }
 
 function sortBy(field: string) {
@@ -130,15 +153,20 @@ watch(() => [route.params.object, route.query.search], load, { immediate: true }
             <option v-for="view in views" :key="view.id" :value="view.id">{{ view.name }}</option>
           </select>
           <strong v-else-if="current">{{ current.name }}</strong>
+          <button
+            v-if="current && views.length > 1" type="button" class="btn btn-outline-secondary icon-button pin-toggle view-pin" :class="{ on: current.pinned }"
+            :aria-pressed="!!current.pinned" :disabled="pinBusy"
+            :title="pinError || (current.pinned ? t('recordList.unpinView') : t('recordList.pinView'))"
+            :aria-label="current.pinned ? t('recordList.unpinView') : t('recordList.pinView')" @click="togglePin"
+          >📌</button>
           <HelpTip
             :text="t('recordList.aViewDecidesWhich')"
             :label="t('recordList.helpForViews')"
           />
+          <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">{{ t('recordList.editView') }}</router-link>
+          <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
         </div>
         <input class="form-control" v-model="search" type="search" :placeholder="t('common.search')" @input="onSearch" />
-        <span class="spacer"></span>
-        <router-link v-if="current?.canEdit" class="btn btn-outline-secondary" :to="`/views/${current.id}/edit`">{{ t('recordList.editView') }}</router-link>
-        <router-link class="btn btn-outline-secondary" :to="`/views/new?object=${objectApiName}`">{{ t('common.newView') }}</router-link>
       </div>
 
       <ViewBody v-if="result" :result="result" :schema="detail" sortable :sort="sort" :fetch="runWith" @sort="sortBy" />
