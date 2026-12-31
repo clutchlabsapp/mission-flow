@@ -16,11 +16,9 @@ curl -o docker-compose.yml https://raw.githubusercontent.com/clutchlabsapp/missi
 docker compose up -d
 ```
 
-This installs `latest`. Until the first full release, that's 0.8.0, an older
-build for Intel and AMD computers only. For the version these guides describe,
-or on a Raspberry Pi or a Mac with an M-series chip, change `:latest` to
-`:prerelease` in `docker-compose.yml` before the last command. See
-[Choosing a version](#choosing-a-version).
+This installs `latest`, the newest full release, which these guides describe.
+It runs on Intel and AMD computers, a Raspberry Pi, and a Mac with an M-series
+chip. See [Choosing a version](#choosing-a-version).
 
 The last command pulls the app and starts it. On its first start the app sets
 up a SQLite database in the `data` folder beside the compose file: the tables,
@@ -273,14 +271,14 @@ From the folder holding the compose file:
 
 ## Choosing a version
 
-Each version is numbered by its date, such as `v2026.12.24`. A pre-release adds
+Each version is numbered by its date, such as `v2026.12.30`. A pre-release adds
 `-rc` and a number, such as `v2026.12.24-rc10`. The image has these tags:
 
 | Tag | What you get |
 | --- | --- |
 | `latest` | The newest full release. Pre-releases never change it |
-| `prerelease` | The newest pre-release |
-| A version, such as `v2026.12.24-rc10` | That version, and nothing newer |
+| `prerelease` | The newest pre-release. Until there's one newer than `latest`, this is older |
+| A version, such as `v2026.12.30` | That version, and nothing newer |
 
 The running
 release shows at the bottom of the navigation, and in the answer at `/health`
@@ -291,7 +289,7 @@ upgrade. To upgrade only when you choose, put a
 version in the compose file instead of `latest`:
 
 ```yaml
-    image: clutchlabsapp/mission-flow:v2026.12.24-rc10
+    image: clutchlabsapp/mission-flow:v2026.12.30
 ```
 
 Then read what changed in the
