@@ -727,7 +727,9 @@ those fields must be `secret`:
 | `bearer` | `Authorization: Bearer <token>` |
 | `header` | The `token` field in the header named by `header` |
 | `basic` | The `username` and `password` fields as Basic sign-in |
-| `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts. `scope` is what to ask for, if the service wants one |
+| `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts. `scope` is what to ask for, if the service wants one. `extra` names more values to send with the sign-in, each a name and the field that holds it, such as Box's `{"box_subject_id": "enterpriseId"}` |
+| `jwt` | Signs a short claim with the private key in the `key` field (RS256) and trades it at `tokenUrl` for a token, sent as Bearer. `issuer` names the field saying who is asking, such as a Google service account's email. `subject` and `audience` are optional fields for services that want them. `scope` is what to ask for |
+| `sigv4` | Signs each request with AWS Signature V4: `username` is the access key ID, `password` the secret access key, `region` the field with the region, and `service` what the requests are for, such as `s3` or `ses`. It works with every S3-compatible store |
 | `signin` | Nothing. The keys are only for [Sign-in](#sign-in) |
 
 Some services put the customer's own ID in the address. Put the name of a field
@@ -771,6 +773,12 @@ export const verify = {
 - An email account set up to send, because everyone who holds the Plugins
   and payments type, administrators included, is emailed when keys are saved
   or removed.
+
+A `jwt` key can be pasted as it comes, on one line or many. MissionFlow
+checks it's a private key when it's saved.
+
+An `oauth2` or `jwt` token that the service refuses before it should run out
+is traded for a new one, and the request is sent once more.
 
 If the new keys belong to a different account than before, MissionFlow says
 so and asks again before saving. This stops someone quietly swapping in keys
@@ -824,6 +832,42 @@ checking on a schedule, publish that version as a plugin of its own.
 
 The connection used for [payments](#payments) works differently: its webhook can
 only read records and name payments to check.
+
+### Storage
+
+A plugin can keep records' files in a store outside the database, through one
+of its connections. An administrator picks it under
+[Setup › Overview](overview.md#where-files-are-kept).
+
+```json
+"storage": {"connection": "drive"}
+```
+
+Its code exports these. Each gets a `key`, such as `files/<fingerprint>`, and
+decides where that goes in the store. Each runs with the connection's keys,
+may read records, and reaches the web only through that connection, for up
+to 60 seconds:
+
+```ts
+export const storage = {
+  put({ key, contentType, file }) {
+    http.fetch(`https://store.example.com/${key}`, { connection: "drive", method: "PUT", file: file.handle })
+    return {}
+  },
+  get({ key }) {
+    const r = http.fetch(`https://store.example.com/${key}`, { connection: "drive", download: true })
+    return r.status === 404 ? { missing: true } : { file: r.file }
+  },
+  delete({ key }) {
+    http.fetch(`https://store.example.com/${key}`, { connection: "drive", method: "DELETE" })
+    return {}
+  },
+}
+```
+
+`get` returns `{ missing: true }` for a file the store doesn't have, and
+`delete` may too. Throw for anything else that goes wrong: the message is
+shown to people and administrators, with the plugin's name.
 
 ### Payments
 

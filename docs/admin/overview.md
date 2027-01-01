@@ -48,6 +48,29 @@ make the database and its backups bigger. If you run a server behind a reverse
 proxy, check that it
 [lets them through](../install/containers.md#putting-a-reverse-proxy-in-front).
 
+### Where files are kept
+
+Records' files are kept in the database until you install a plugin that
+stores files, such as one for SharePoint, Google Drive or an S3 bucket. Then
+**Keep records' files in** lets you pick it. The plugin must be turned on with
+its keys saved under [Setup › Plugins](plugins.md#connections) first.
+
+- **Encrypt files before they leave** scrambles each file with your
+  `ENCRYPTION_KEY` before it's sent, so the store only ever holds files it
+  can't read. It shows only when `ENCRYPTION_KEY` is set. If the key is lost,
+  so are the files.
+- Files already saved move to the new place a few at a time, through the
+  **Move files** [scheduled job](scheduled-jobs.md). The count under the
+  setting says how many are left. Picking **Database** again moves them back.
+- Help page pictures and email attachments stay in the database.
+- Every file that comes back from a store is checked against its fingerprint,
+  so a changed file is never given out.
+
+If the store stops working, new files can't be added until it works again.
+A warning shows here, and everyone who can manage plugins gets one email. A
+plugin that holds files can't be turned off or removed until its files are
+moved somewhere else.
+
 ## Roll-ups
 
 This card appears only while there's something to show. It lists
