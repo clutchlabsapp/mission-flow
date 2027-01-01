@@ -145,8 +145,11 @@ func TestConnectionsAreChecked(t *testing.T) {
 		"token host":   {`https://api-m.paypal.com/v1`, `https://evil.example.com/v1`, "tokenUrl"},
 		"open secret":  {`"secret":true}`, `"secret":false}`, "secret field"},
 		"unknown user": {`"username":"clientId"`, `"username":"who"`, "client id"},
-		"kind":         {`"kind":"oauth2"`, `"kind":"cookie"`, "bearer, header, basic, oauth2 or signin"},
-		"scope":        {`"kind":"oauth2",`, `"kind":"basic","scope":"x",`, "only auth of kind oauth2"},
+		"kind":         {`"kind":"oauth2"`, `"kind":"cookie"`, "bearer, header, basic, oauth2, jwt, sigv4 or signin"},
+		"scope":        {`"kind":"oauth2",`, `"kind":"basic","scope":"x",`, "only auth of kind oauth2 or jwt"},
+		"extra kind":   {`"kind":"oauth2",`, `"kind":"basic","extra":{"a":"clientId"},`, "only auth of kind oauth2 sends"},
+		"extra name":   {`"kind":"oauth2",`, `"kind":"oauth2","extra":{"grant_type":"clientId"},`, "can't send 'grant_type'"},
+		"extra field":  {`"kind":"oauth2",`, `"kind":"oauth2","extra":{"box_subject_id":"who"},`, "value for box_subject_id"},
 		"call id":      {`"webhooks":true`, `"webhookId":"X-Id"`, "webhookId"},
 		"choice":       {`"secret":true}`, `"secret":true,"options":["a"]}`, "both secret and a choice"},
 		"optional":     {`"secret":true}`, `"secret":true,"optional":true}`, "can't be optional"},
@@ -157,6 +160,43 @@ func TestConnectionsAreChecked(t *testing.T) {
 	for name, c := range cases {
 		changed := strings.Replace(payManifest, c.from, c.to, 1)
 		if changed == payManifest {
+			t.Fatalf("%s: nothing replaced", name)
+		}
+		if _, err := ParseManifest([]byte(changed)); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestSigningConnectionsAreChecked(t *testing.T) {
+	const jwt = `{"format":1,"id":"drive","name":"Drive","version":"1.0.0","logic":{"entry":"logic/index.ts"},
+	"connections":[{"id":"drive","label":"Google Drive","hosts":["oauth2.googleapis.com","www.googleapis.com"],
+		"auth":{"kind":"jwt","key":"privateKey","issuer":"email","tokenUrl":"https://oauth2.googleapis.com/token",
+			"scope":"https://www.googleapis.com/auth/drive"},
+		"fields":[{"key":"email","label":"Client email"},{"key":"privateKey","label":"Private key","secret":true}]}]}`
+	const sigv4 = `{"format":1,"id":"s3","name":"S3","version":"1.0.0","logic":{"entry":"logic/index.ts"},
+	"connections":[{"id":"s3","label":"S3","hosts":["*.r2.cloudflarestorage.com"],
+		"auth":{"kind":"sigv4","username":"accessKey","password":"secretKey","region":"region","service":"s3"},
+		"fields":[{"key":"accessKey","label":"Access key ID"},{"key":"secretKey","label":"Secret access key","secret":true},
+			{"key":"region","label":"Region"}]}]}`
+	for _, m := range []string{jwt, sigv4} {
+		if _, err := ParseManifest([]byte(m)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cases := map[string]struct{ manifest, from, to, want string }{
+		"open key":       {jwt, `"secret":true}`, `"secret":false}`, "private key in a secret field"},
+		"no issuer":      {jwt, `"issuer":"email"`, `"issuer":"who"`, "issuer"},
+		"no subject":     {jwt, `"issuer":"email"`, `"issuer":"email","subject":"who"`, "subject or audience"},
+		"token host":     {jwt, `https://oauth2.googleapis.com/token`, `https://evil.example.com/token`, "tokenUrl"},
+		"open secret":    {sigv4, `"secret":true}`, `"secret":false}`, "secret access key in a secret field"},
+		"no region":      {sigv4, `"region":"region",`, ``, "region"},
+		"no service":     {sigv4, `"service":"s3"`, `"service":"S 3"`, "the service its requests are signed for"},
+		"sigv4 no scope": {sigv4, `"service":"s3"`, `"service":"s3","scope":"x"`, "only auth of kind oauth2 or jwt"},
+	}
+	for name, c := range cases {
+		changed := strings.Replace(c.manifest, c.from, c.to, 1)
+		if changed == c.manifest {
 			t.Fatalf("%s: nothing replaced", name)
 		}
 		if _, err := ParseManifest([]byte(changed)); err == nil || !strings.Contains(err.Error(), c.want) {

@@ -199,8 +199,11 @@ type Connection struct {
 // their key.
 type ConnectionAuth struct {
 	// Kind is bearer (Authorization: Bearer <token>), header (<header>:
-	// <token>), basic (a user name and password) or oauth2 (a client id and
-	// secret traded at tokenUrl for a token, which is then sent as bearer).
+	// <token>), basic (a user name and password), oauth2 (a client id and
+	// secret traded at tokenUrl for a token, which is then sent as bearer),
+	// jwt (a claim signed with a private key, traded at tokenUrl the same
+	// way) or sigv4 (each request signed with an access key, as AWS and
+	// every S3-compatible store want).
 	Kind     string `json:"kind"`
 	Token    string `json:"token,omitempty"`
 	Header   string `json:"header,omitempty"`
@@ -209,9 +212,35 @@ type ConnectionAuth struct {
 	// TokenURL may hold blanks in its path, such as {tenantId}, filled in
 	// from the connection's fields.
 	TokenURL string `json:"tokenUrl,omitempty"`
-	// Scope is what an oauth2 connection asks its token for.
+	// Scope is what an oauth2 or jwt connection asks its token for.
 	Scope string `json:"scope,omitempty"`
+	// Extra are more values an oauth2 connection sends with its token
+	// request, such as Box's box_subject_id: each a name in the request and
+	// the field that holds its value.
+	Extra map[string]string `json:"extra,omitempty"`
+	// Key, Issuer, Subject and Audience name the fields a jwt connection
+	// signs its sign-in with: the private key, who is asking, the user it
+	// acts as (optional) and who the claim is for (optional; the token
+	// address when left out or blank).
+	Key      string `json:"key,omitempty"`
+	Issuer   string `json:"issuer,omitempty"`
+	Subject  string `json:"subject,omitempty"`
+	Audience string `json:"audience,omitempty"`
+	// Region names the field with a sigv4 connection's region, and Service
+	// is the service its requests are signed for, such as s3.
+	Region  string `json:"region,omitempty"`
+	Service string `json:"service,omitempty"`
 }
+
+// extraName is a name an oauth2 token request may carry; reservedExtra are
+// the ones MissionFlow sends itself.
+var extraName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+
+var reservedExtra = map[string]bool{"grant_type": true, "scope": true, "client_id": true, "client_secret": true,
+	"assertion": true, "client_assertion": true, "client_assertion_type": true}
+
+// servicePattern is an AWS service's signing name, such as s3 or ses.
+var servicePattern = regexp.MustCompile(`^[a-z][a-z0-9-]{0,39}$`)
 
 var blankPattern = regexp.MustCompile(`\{([A-Za-z][A-Za-z0-9_]*)\}`)
 
@@ -278,6 +307,8 @@ const (
 	AuthHeader = "header"
 	AuthBasic  = "basic"
 	AuthOAuth2 = "oauth2"
+	AuthJWT    = "jwt"
+	AuthSigV4  = "sigv4"
 	// AuthSignIn is a client id and secret MissionFlow uses to sign people
 	// in. The plugin's code can't make requests with it.
 	AuthSignIn = "signin"
@@ -630,8 +661,10 @@ func (m Manifest) checkConnections() error {
 			return api.BadRequest("The connection '%s' needs 1 to 10 fields", c.ID)
 		case c.WebhookID != "" && (!c.Webhooks || !headerPattern.MatchString(c.WebhookID)):
 			return api.BadRequest("The connection '%s' has a webhookId that isn't a header's name, or no webhooks", c.ID)
-		case c.Auth.Scope != "" && c.Auth.Kind != AuthOAuth2:
-			return api.BadRequest("The connection '%s' has a scope, which only auth of kind oauth2 uses", c.ID)
+		case c.Auth.Scope != "" && c.Auth.Kind != AuthOAuth2 && c.Auth.Kind != AuthJWT:
+			return api.BadRequest("The connection '%s' has a scope, which only auth of kind oauth2 or jwt uses", c.ID)
+		case len(c.Auth.Extra) > 0 && c.Auth.Kind != AuthOAuth2:
+			return api.BadRequest("The connection '%s' has extra sign-in values, which only auth of kind oauth2 sends", c.ID)
 		}
 		seen[c.ID] = true
 		for _, host := range c.Hosts {
@@ -682,8 +715,40 @@ func (m Manifest) checkConnections() error {
 			if err == nil && a.Kind == AuthOAuth2 {
 				err = c.checkAddress("tokenUrl", a.TokenURL)
 			}
+			for name, key := range a.Extra {
+				switch {
+				case err != nil:
+				case !extraName.MatchString(name) || reservedExtra[name]:
+					err = api.BadRequest("The connection '%s' can't send '%s' with its token request", c.ID, name)
+				default:
+					err = named(key, "value for "+name)
+				}
+			}
+		case AuthJWT:
+			err = secret(a.Key, "private key")
+			if err == nil {
+				err = named(a.Issuer, "issuer")
+			}
+			for _, key := range []string{a.Subject, a.Audience} {
+				if err == nil && key != "" {
+					err = named(key, "subject or audience")
+				}
+			}
+			if err == nil {
+				err = c.checkAddress("tokenUrl", a.TokenURL)
+			}
+		case AuthSigV4:
+			if err = named(a.Username, "access key id"); err == nil {
+				err = secret(a.Password, "secret access key")
+			}
+			if err == nil {
+				err = named(a.Region, "region")
+			}
+			if err == nil && !servicePattern.MatchString(a.Service) {
+				err = api.BadRequest("The connection '%s' needs the service its requests are signed for, such as s3", c.ID)
+			}
 		default:
-			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic, oauth2 or signin", c.ID)
+			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic, oauth2, jwt, sigv4 or signin", c.ID)
 		}
 		if err != nil {
 			return err
