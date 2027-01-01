@@ -80,7 +80,13 @@ guard.markSaved()
 const created = new Map<string, RecordDTO>()
 const store = async (id: string, data: Record<string, unknown>) => {
   const object = definition.value.objectApiName
-  if (!id.startsWith(NEW)) return (await api.patch<RecordDTO>(`/records/${object}/${id}`, { data })).data
+  if (!id.startsWith(NEW)) {
+    // A row saves from the version it was shown, and then shows the new one.
+    const row = records.value.find((r) => r.id === id)
+    const saved = await api.patch<RecordDTO>(`/records/${object}/${id}`, { data, updatedAt: row?.updatedAt })
+    if (row) row.updatedAt = saved.updatedAt
+    return saved.data
+  }
   const record = await api.post<RecordDTO>(`/records/${object}`, { data })
   created.set(id, record)
   return record.data

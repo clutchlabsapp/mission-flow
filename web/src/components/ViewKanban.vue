@@ -51,7 +51,7 @@ async function move(record: RecordDTO, to: string | null) {
   try {
     const saved = props.mover
       ? await props.mover(record, field.value.apiName, to)
-      : await api.patch<RecordDTO>(`/records/${definition.value.objectApiName}/${record.id}`, { data: { [field.value.apiName]: to } })
+      : await api.patch<RecordDTO>(`/records/${definition.value.objectApiName}/${record.id}`, { data: { [field.value.apiName]: to }, updatedAt: record.updatedAt })
     if (saved) columns.value = columns.value.map((c) => ({ ...c, records: c.records.map((r) => (r.id === saved.id ? { ...r, ...saved, data: { ...r.data, ...saved.data } } : r)) }))
   } catch (e) {
     columns.value = before
