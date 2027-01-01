@@ -1,4 +1,4 @@
-.PHONY: db server web dev migrate seed test build-web build-docs build serve-all docs-screenshots image push
+.PHONY: db server web dev migrate seed test build-web build-docs build serve-all demo docs-screenshots image push
 
 # Only for Postgres; SQLite is the default and needs no database server.
 # Then export DATABASE_URL=postgres://missionflow:missionflow@localhost:5433/missionflow
@@ -81,3 +81,13 @@ image:
 push: image
 	docker push $(APP_IMAGE)
 	docker push $(firstword $(subst :, ,$(APP_IMAGE))):$(APP_VERSION)
+
+# The browser demo in demo/dist: the web app and the server compiled to
+# WebAssembly, for any static host. Its database lives in the visitor's tab.
+# The help pages ship without their pictures, which would double the download.
+# DEMO_BASE=/demo/ builds it for the website, at getmissionflow.org/demo/.
+demo:
+	find server/internal/help/shipped -mindepth 1 ! -name .placeholder -exec rm -rf {} +
+	cp -R docs/. server/internal/help/shipped/
+	rm -rf server/internal/help/shipped/images
+	cd demo && npm ci && node build.mjs

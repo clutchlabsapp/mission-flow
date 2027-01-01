@@ -5,7 +5,6 @@ package webapp
 
 import (
 	"crypto/sha256"
-	"embed"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -20,9 +19,6 @@ import (
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 )
-
-//go:embed all:site
-var embedded embed.FS
 
 // Built is the web app embedded in the binary, or nil when the binary was
 // built without one.
