@@ -143,7 +143,7 @@ func TestATokenThatRunsOutEarlyIsReplacedOnce(t *testing.T) {
 	manifest := plugins.Manifest{Format: 1, ID: "bucket", Name: "Bucket", Version: "1.0.0",
 		Logic: &plugins.Logic{Entry: "logic/index.ts"},
 		Connections: []plugins.Connection{{ID: "store", Label: "Store", Hosts: []string{"example.com"},
-			Auth: plugins.ConnectionAuth{Kind: plugins.AuthOAuth2, Username: "id", Password: "secret", TokenURL: "https://example.com/token"},
+			Auth:   plugins.ConnectionAuth{Kind: plugins.AuthOAuth2, Username: "id", Password: "secret", TokenURL: "https://example.com/token"},
 			Fields: []plugins.ConnectionField{{Key: "id", Label: "Client id"}, {Key: "secret", Label: "Secret", Secret: true}}}},
 		Storage: &plugins.Storage{Connection: "store"}}
 	f := setupWith(t, manifest, storageLogic)

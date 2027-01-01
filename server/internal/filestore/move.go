@@ -132,4 +132,3 @@ func storeName(id string) string {
 }
 
 func nullable(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
-
