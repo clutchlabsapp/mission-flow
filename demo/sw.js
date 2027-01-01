@@ -1,4 +1,5 @@
-// The demo's service worker. It answers nothing itself: each /api request,
+// The demo's service worker. It answers nothing itself: each request for the
+// server (/api and /health, as webapp.ReservedPrefixes lists them),
 // whether from fetch, an <img> or a download link, is passed to the page that
 // made it, whose Web Worker runs the server (demo/worker.js). The browser may
 // stop this worker whenever it is idle, which loses nothing: it keeps no state.
@@ -6,13 +7,16 @@
 // It also sends every page address back to index.html, as the real server
 // does, so a reload of /records/... opens the app.
 
+const serverPaths = ['/api', '/health'];
+const forServer = (path) => serverPaths.some((p) => path === p || path.startsWith(`${p}/`));
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/api/')) {
+  if (forServer(url.pathname)) {
     event.respondWith(relay(event));
   } else if (event.request.mode === 'navigate' && !url.pathname.includes('.')) {
     event.respondWith(fetch('/index.html'));
