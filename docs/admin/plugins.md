@@ -2,8 +2,8 @@
 
 # Plugins
 
-A plugin is something someone else has built and published, such as Funders and
-Grants for tracking grant money. You pick one from a
+A plugin is something someone else has built and published, such as Grant
+Tracking, which adds Funders and Grants for tracking grant money. You pick one from a
 [list in the app](#browsing-plugins), or paste the address of its git
 repository. Anyone can publish a plugin on GitHub, GitLab, Codeberg, or their
 own git server, and you choose whose to trust.
@@ -58,8 +58,9 @@ would add and do. Then click **Install**, as in step 5 below.
 
 The list names one release of each plugin and its exact commit. If the
 release's code has changed since it was listed, MissionFlow refuses it. A
-plugin already installed shows **Installed**, or **See the update** when the
-list has a newer release.
+plugin you've installed isn't on this list. It's in the list of installed
+plugins above it, which also shows any update. A plugin that needs a newer
+MissionFlow says **Needs MissionFlow** and the release it needs.
 
 A plugin's `id` is its namespace: `grants` starts the name of everything Grant
 Tracking adds, such as `grants__grant`. No two plugins on the list share one.
@@ -68,7 +69,8 @@ says so before you try.
 
 MissionFlow downloads the list from
 [GitHub](https://github.com/clutchlabsapp/mission-flow-plugins) once a day, in
-the background, and shows the copy it kept. **Download again** gets it now. To use another list, or none, set
+the background, and shows the copy it kept. **Download again** gets it now. To
+use another list, or none, set
 [`PLUGIN_CATALOG_URL`](../install/configuration.md).
 
 A plugin on the list still runs its own code, so read what it asks to do. To
@@ -220,8 +222,8 @@ Some plugins check records before they're saved, or are told when they change,
 in every object they can use. Their row's **Code** list says so, and so does a
 note above the table. For those, **Change** on an object also has the plugin
 check each save there, and a check that fails stops the save. **Read** also
-tells the plugin about each change there. The
-change takes effect right away. If you run several copies of the MissionFlow
+tells the plugin about each change there. The change takes effect right
+away. If you run several copies of the MissionFlow
 server, the others follow within 10 seconds. The plugin's code can see what it
 has, with `schema.access()`.
 
@@ -412,8 +414,8 @@ plugin keeps its last 500 lines.
 
 Installing, turning on and off, removing, and deleting plugins takes the
 **Plugins and payments** [admin permission type](users-and-profiles.md#admin-permission-types).
-**Oversight** can read their code, logs, and connection status. The [audit log](audit-log.md) records each one, with the repository
-and commit.
+**Oversight** can read their code, logs, and connection status. The
+[audit log](audit-log.md) records each one, with the repository and commit.
 
 ## Writing a plugin
 
