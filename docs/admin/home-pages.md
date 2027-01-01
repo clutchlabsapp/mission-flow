@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator guide](README.md) › Home pages
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Home pages
 

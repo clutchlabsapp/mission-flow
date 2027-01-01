@@ -98,3 +98,7 @@ in [field history](field-history.md), field by field. Match with care.
 You can't import spreadsheet files (`.xlsx`) directly. Export them as CSV
 first. There's also no scheduled import or import through the API. An import is
 a person, a file, and a screen.
+
+---
+
+Next: [Recycle bin](recycle-bin.md)

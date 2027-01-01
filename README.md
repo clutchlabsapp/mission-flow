@@ -69,21 +69,23 @@ the app's address.
 
 ## What's installed by default
 
-8 objects, meant to be extended rather than replaced:
+9 objects, meant to be extended rather than replaced:
 
 | Object | What it holds |
 | --- | --- |
 | **Person** | An individual |
 | **Group** | Families, households, companies, foundations, and agencies: anything people belong to |
 | **Membership** | How a person is connected to a group: role, dates, and whether it's their main group |
+| **Relationship** | How two people are connected, such as parent and child. Saving one side saves the other |
 | **Initiative** | An effort with a start and end that you credit results to: an appeal, event, drive, or grant cycle |
 | **Participation** | A person's part in an initiative: invited, registered, attended, or declined |
 | **Transaction** | Money in or out, moving from pledged through committed to received |
 | **Interaction** | Something that already happened: a call, email, meeting, or note |
 | **Task** | Something that still needs doing. The record owner is the person it's assigned to |
 
-Membership and Participation connect two records. They exist because a role or
-an attendance status is a fact about a *pair* of records, not about either one.
+Membership, Relationship, and Participation connect two records. They exist
+because a role, a family tie, or an attendance status is a fact about a *pair*
+of records, not about either one.
 They're hidden from the nav bar, and people reach them through related lists.
 
 ## What comes with it
@@ -91,25 +93,26 @@ They're hidden from the nav bar, and people reach them through related lists.
 **For the people you serve:** forms anyone can fill in with no account, such as
 volunteer sign-ups, event registrations, and applications. A form can sit on
 its own page or on another website, such as your own or a partner's. It can
-take a payment, such as for a ticket, through PayPal or Square. Each person who fills one in can get a confirmation email. There are no newsletters
-or bulk email.
+take a payment, such as for a ticket, through PayPal or Square. Each person
+who fills one in can get a confirmation email. There are no newsletters or bulk
+email.
 
-**For staff:** lists with search, sort, and pages; record pages with related
-lists; create and edit forms laid out by your admin; saved views with filters,
-filter logic, Summarize by, totals, and CSV export; date filters that count
-from today, such as "in the next 60 days", so a view keeps up by itself;
-dashboards; and emails written from a record, each saved as an Interaction so
-the next person sees what was said. Each person sets their own name, pronouns,
+**For staff:** lists with search, sort, and pages, and record pages with
+related lists. Create and edit forms are laid out by your admin. Saved views
+have filters, filter logic, Summarize by, totals, and CSV export. Date filters
+count from today, such as "in the next 60 days", so a view keeps up by itself.
+There are dashboards, and emails written from a record, each saved as an
+Interaction so the next person sees what was said. Each person sets their own name, pronouns,
 and how to say their name on **My account**, and can turn on two-step sign-in
 with an authenticator app.
 
 **For admins:** an object manager for creating objects, fields, and validation
-rules. There are 18 field types, including lookups, picklists, formulas and roll-ups,
-and any text field can be encrypted in the database. Also a page layout
-builder; profiles with permissions for each object, each field, and each
-record's owner, and the choice to require two-step sign-in for a profile;
-user management; and a permanent audit log of schema changes, permission
-changes, sign-ins, and CSV exports. Administrators are the people on the
+rules. There are 18 field types, including lookups, picklists, formulas, and
+roll-ups, and any text field can be encrypted in the database. There's a page
+layout builder, and user management. Profiles set permissions for each object,
+each field, and each record's owner, and can require two-step sign-in. A
+permanent audit log records schema changes, permission changes, sign-ins, and
+CSV exports. Administrators are the people on the
 built-in Admin profile, which requires two-step sign-in once the server has
 an `ENCRYPTION_KEY`. Admin permission types share parts of Setup, such as
 Forms, with someone who isn't an administrator. The app comes in English,
@@ -157,7 +160,7 @@ as the record itself. Integrations read it with a cursor:
 
 ```bash
 curl -H "Authorization: Bearer mf_..." \
-  "http://localhost:8080/api/events?after=0&object=Transaction"
+  "http://localhost:8080/api/events?after=0&object=transaction"
 ```
 
 Store the `cursor` that comes back, and pass it as `after` next time. Windmill,

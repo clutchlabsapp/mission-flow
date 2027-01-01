@@ -622,7 +622,9 @@ shot('views', async () => {
     const row = card(page, 'Filters').locator('.toolbar').last()
     await row.locator('select').nth(0).selectOption(field)
     await row.locator('select').nth(1).selectOption(op)
-    await row.locator('input').fill(value)
+    // A choice field offers its values in a list; other fields take typed text.
+    if (await row.locator('select').count() > 2) await row.locator('select').nth(2).selectOption(value)
+    else await row.locator('input').fill(value)
   }
   await page.getByRole('button', { name: 'Add sort' }).click()
   const sort = card(page, 'Sort').locator('.toolbar').first()

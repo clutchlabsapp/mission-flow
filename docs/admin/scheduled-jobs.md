@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Administrator guide](README.md)
+
 # Scheduled jobs
 
 MissionFlow does some work in the background, on a schedule: sending email,
@@ -91,11 +93,16 @@ Pausing has side effects, so take care:
   the event retention).
 
 A job that was due while the server was off runs once when it starts again,
-however many runs it missed. The desktop app is the same: jobs run only while it's
-open.
+however many runs it missed. The desktop app is the same: jobs run only while
+it's open.
+
 If a job fails, the page shows **failed** and the error, and the job tries
 again at its next time. Pausing, rescheduling, running a job and changing the
 time zone are each recorded in the [audit log](audit-log.md).
 
 If more than one copy of MissionFlow runs against the same database, each
 copy runs every job. Run one copy.
+
+---
+
+Next: [Support details](support-details.md)

@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Administrator guide](README.md)
+
 # Taking payments
 
 A form can ask each person who fills it in to pay, such as for a ticket, a
@@ -61,8 +63,8 @@ sends can mark it paid.
 - **MissionFlow sets the amount.** It works the amount out from the form,
   and the page never sends one.
 - **It checks the amount and currency.** If the service reports a different
-  amount or currency, the payment is held as **Needs a look**, and every
-  administrator is emailed.
+  amount or currency, the payment is held as **Needs a look**, and everyone
+  who can manage plugins is emailed.
 - **It checks the account.** Each payment remembers the account the keys
   belonged to when it started. If the keys now point at a different
   account, the payment is held as **Needs a look**.
@@ -82,10 +84,11 @@ expires.
 
 Saving a payment plugin's keys needs:
 
-- [Two-step sign-in](users-and-profiles.md#require-two-step-sign-in) turned on for you, and your
-  password and a code from your app each time.
-- An [email account](email.md) set up to send, because every administrator
-  is emailed when keys are saved or removed.
+- [Two-step sign-in](users-and-profiles.md#require-two-step-sign-in) turned on
+  for you, and your password and a code from your app each time.
+- An [email account](email.md) set up to send, because everyone who holds the
+  **Plugins and payments** type, administrators included, is emailed when keys
+  are saved or removed.
 
 MissionFlow checks the keys with the service before saving them, and shows
 the account they belong to. If new keys belong to a different account, it
@@ -125,8 +128,8 @@ service said.
 
 **Refund** gives a paid payment back in full, through the payment service.
 Administrators can refund. So can people on a profile with **Refund
-payments** selected under **Setup › Profiles**, for entries they can see. API tokens can't refund. Each refund is recorded in the
-[audit log](audit-log.md).
+payments** selected under **Setup › Profiles**, for entries they can see. API
+tokens can't refund. Each refund is recorded in the [audit log](audit-log.md).
 
 A refund made in the service's own dashboard shows here too, once the
 service tells MissionFlow or the scheduled check asks.

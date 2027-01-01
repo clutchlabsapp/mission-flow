@@ -23,8 +23,8 @@ your phone after your password.
 
 ## Reset a forgotten password
 
-1. On the sign-in page, select **Forgot your password?**
-2. Type the email you sign in with, and select **Send a code**.
+1. On the sign-in page, click **Forgot your password?**
+2. Type the email you sign in with, and click **Send a code**.
 3. Type the 6-digit code from the email. Or open the link in it, if it has one.
 4. Choose a new password, and sign in with it.
 
@@ -43,8 +43,8 @@ ask an administrator from the start.
 
 ## Change your password
 
-1. Select your name at the top right to open **My account**.
-2. Under **Password**, select **Change password**.
+1. Click your name at the top right to open **My account**.
+2. Under **Password**, click **Change password**.
 3. Type your current password, then the new one twice.
 
 It needs at least 10 characters. A few words in a row is easy to remember.
@@ -60,7 +60,7 @@ have, such as Google or Microsoft. Connect it once first:
 2. Under **Sign in with another account**, click **Connect**.
 3. Type your MissionFlow password, click **Continue**, and pick the account.
 
-From then on, click **Sign in with** on the sign-in page. Your password still
+From then on, click **Sign in with** and the account's name on the sign-in page. Your password still
 works too. If you use two-step sign-in, you still need the code from your phone.
 
 If your administrator has turned on automatic accounts and you're new, there's
@@ -144,8 +144,8 @@ Each asks for your password first.
 ## Get help inside the app
 
 A **?** beside a field or a setting opens a short explanation. Hover over it,
-tab to it, or tap it on a touchscreen. Some of them link back into these guides for the
-longer version.
+tab to it, or tap it on a touchscreen. Some of them link back into these
+guides for the longer version.
 
 Your administrator can add help to any field, so the ones you see may be
 specific to your organization.

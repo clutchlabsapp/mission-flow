@@ -1,3 +1,5 @@
+[Documentation](../README.md) › Development
+
 # Architecture
 
 ## What runs where
@@ -719,3 +721,7 @@ fails if the two differ. Publishing a GitHub release builds the
 image and installers with the number in its tag. Add each release to
 `CHANGELOG.md`. Raise `Number` and `web/package.json` together when a plugin
 needs something newer, because builds without a tag report that number.
+
+---
+
+Next: [Reading the code](reading-the-code.md)

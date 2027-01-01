@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator guide](README.md) › Support details
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Support details
 
@@ -37,4 +37,4 @@ If MissionFlow won't start, see
 
 ---
 
-Back to the [Administrator guide](README.md)
+Next: [Taking payments](payments.md)

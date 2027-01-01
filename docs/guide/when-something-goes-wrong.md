@@ -15,7 +15,8 @@ and it highlights the field the message is about.
 | *Amount must be greater than zero* | Transactions can't be zero or negative. For money going out, use Direction: Outgoing |
 | *Link this transaction to a person or a group* | Every transaction needs a person or group on the other side. Starting from their record fills this in |
 | *End date cannot be before the start date* | Check the two dates |
-| *Email must be unique* | Someone already has that address. Search for them first |
+| *Birthday cannot be in the future* | Check the year. A birthday is a date that has already happened |
+| *Email must be unique; '…' is already used* | Someone already has that address. Search for them first |
 | *[Field] is required* | A required field is empty |
 | *Cannot delete: N Transactions still reference this record* | MissionFlow protects financial history. Delete or reassign those transactions first |
 

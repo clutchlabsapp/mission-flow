@@ -46,7 +46,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Validation rules](admin/validation-rules.md) | Blocking bad saves |
 | [Page layouts](admin/layouts.md) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.md) | Object, field and record-level access |
-| [Groups and access rules](admin/access-rules.md) | Sharing private records with groups of people |
+| [User groups and access rules](admin/access-rules.md) | Sharing private records with sets of users |
 | [Field history](admin/field-history.md) | What changed, who changed it, and what is tracked |
 | [Audit log](admin/audit-log.md) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.md) | Who can sign in, and what they can do |
