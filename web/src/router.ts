@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteLocationGeneric, RouteRecordRaw } from 'vue-router'
+import { base } from './base.ts'
 import { opensSetup, setupPagesFor } from './adminTypes'
 import { loadSession, session } from './session'
 import { desktop } from './desktop'
@@ -67,7 +68,7 @@ const routes: RouteRecordRaw[] = [
 ]
 
 export const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(base),
   routes,
   // A link to a part of a page (#history, #validation-rules) scrolls to it.
   // Pages draw after their data arrives, so wait up to a few seconds for it.

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { base } from '../../base'
 import { computed, reactive, ref, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api'
@@ -381,7 +382,7 @@ watch(() => route.params.id, () => {
     <div>
       <h1>{{ isNew ? t('common.newFormTitle') : name || t('formBuilder.editForm') }}</h1>
       <div v-if="!isNew" class="sub btn-row">
-        <a :href="`/f/${slug}`" target="_blank" rel="noopener">{{ t('common.openTheForm') }}</a>
+        <a :href="`${base}f/${slug}`" target="_blank" rel="noopener">{{ t('common.openTheForm') }}</a>
         <router-link :to="`/entries/${route.params.id}`">{{ t('common.entryCount', { count: entries }) }}</router-link>
       </div>
     </div>

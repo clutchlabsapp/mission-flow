@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { base } from '../base'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../api'
@@ -219,7 +220,7 @@ watch(() => route.params.id, loadForm, { immediate: true })
         <div class="sub">{{ status ? t('formEntries.countWithStatus', { count: total, status }) : t('common.entryCount', { count: total }) }}</div>
       </div>
       <div class="btn-row">
-        <a class="btn btn-outline-secondary" :href="`/f/${form.slug}`" target="_blank" rel="noopener">{{ t('common.openTheForm') }}</a>
+        <a class="btn btn-outline-secondary" :href="`${base}f/${form.slug}`" target="_blank" rel="noopener">{{ t('common.openTheForm') }}</a>
         <router-link v-if="can('forms')" class="btn btn-outline-secondary" :to="`/admin/forms/${form.id}`">{{ t('formEntries.editForm') }}</router-link>
         <router-link class="btn btn-outline-secondary" :to="`/views/new?form=${form.id}`">{{ t('formEntries.reportOnEntries') }}</router-link>
       </div>
