@@ -71,17 +71,17 @@ def cell(text):
 
 def listing(entries):
     lines = ["## Plugins you can install", ""]
+    br = "<br>"
     if entries:
-        lines.append("| Plugin | What it does | Category | Author | Version | Needs MissionFlow |")
-        lines.append("| --- | --- | --- | --- | --- | --- |")
+        lines.append("| Plugin | What it does | Category | Version |")
+        lines.append("| --- | --- | --- | --- |")
         for entry in entries:
-            name = f"[{entry['name']}]({entry['url']})"
             version = f"[{entry['version']}]({entry['url']}/commit/{entry['commit']})"
             needs = entry["requires"] or "Any version"
             category = (entry["category"] or "other").capitalize()
+            name = f"[{entry['name']}]({entry['url']})" + br + entry["author"]
             lines.append("| " + " | ".join((
-                cell(name), cell(entry["summary"]), cell(category), cell(entry["author"]),
-                cell(version), cell(needs),
+                cell(name), cell(entry["summary"]), cell(category),cell(version), 
             )) + " |")
         count = len(entries)
         lines += ["", f"The catalog lists {count} {'plugin' if count == 1 else 'plugins'}, "
