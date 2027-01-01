@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator guide](README.md) › Email
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Email
 

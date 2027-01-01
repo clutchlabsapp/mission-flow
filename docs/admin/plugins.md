@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator guide](README.md) › Plugins
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Plugins
 
