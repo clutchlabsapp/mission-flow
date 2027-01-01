@@ -1,11 +1,13 @@
 // The demo's service worker. It answers nothing itself: each request for the
 // server (/api and /health, as webapp.ReservedPrefixes lists them),
 // whether from fetch, an <img> or a download link, is passed to the page that
-// made it, whose Web Worker runs the server (demo/worker.js). The browser may
+// made it, whose Web Worker runs the server (runtime/worker.js). The browser may
 // stop this worker whenever it is idle, which loses nothing: it keeps no state.
 //
-// It also sends every page address back to index.html, as the real server
-// does, so a reload of /records/... opens the app.
+// It also sends every page address under its scope back to index.html, as
+// the real server does, so a reload of a deep link opens the app. The scope
+// is where the demo is served: "/" on its own host, "/demo/" on the website.
+// /api and /health stay at the top of the site, where the app asks for them.
 
 const serverPaths = ['/api', '/health'];
 const forServer = (path) => serverPaths.some((p) => path === p || path.startsWith(`${p}/`));
@@ -19,7 +21,7 @@ self.addEventListener('fetch', (event) => {
   if (forServer(url.pathname)) {
     event.respondWith(relay(event));
   } else if (event.request.mode === 'navigate' && !url.pathname.includes('.')) {
-    event.respondWith(fetch('/index.html'));
+    event.respondWith(fetch(new URL('index.html', self.registration.scope)));
   }
 });
 

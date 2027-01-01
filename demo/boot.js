@@ -4,6 +4,10 @@
 // demo build points index.html here and names the app's script in data-app.
 
 const appScript = document.querySelector('script[data-app]').dataset.app;
+// The demo's scripts are in runtime/ under the address the app is served at
+// ("/" on its own host, "/demo/" on the website).
+const here = new URL('.', import.meta.url);
+const base = new URL('..', here).pathname;
 
 const screen = document.createElement('div');
 screen.id = 'demo-loading';
@@ -38,7 +42,7 @@ function failed(message) {
 async function start() {
   if (!('serviceWorker' in navigator)) throw new Error('This browser cannot run the demo (no service workers).');
 
-  const worker = new Worker('/demo/worker.js', { type: 'module' });
+  const worker = new Worker(new URL('worker.js', here), { type: 'module' });
   const waiting = new Map();
   let next = 0;
   const ready = new Promise((resolve, reject) => {
@@ -69,7 +73,7 @@ async function start() {
   });
   navigator.serviceWorker.startMessages();
 
-  await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  await navigator.serviceWorker.register(`${base}sw.js`, { scope: base });
   if (!navigator.serviceWorker.controller) {
     await new Promise((resolve) => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
   }

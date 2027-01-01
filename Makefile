@@ -85,7 +85,8 @@ push: image
 # The browser demo in demo/dist: the web app and the server compiled to
 # WebAssembly, for any static host. Its database lives in the visitor's tab.
 # The help pages ship without their pictures, which would double the download.
-demo: build-web
+# DEMO_BASE=/demo/ builds it for the website, at getmissionflow.org/demo/.
+demo:
 	find server/internal/help/shipped -mindepth 1 ! -name .placeholder -exec rm -rf {} +
 	cp -R docs/. server/internal/help/shipped/
 	rm -rf server/internal/help/shipped/images

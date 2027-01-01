@@ -2,7 +2,7 @@
 // WebAssembly. It lives as long as the tab does, and so does its database.
 //
 // Messages in:  {id, method, url, headers, body}   a request to answer
-// Messages out: {type: 'progress', loaded, total}  while server.wasm downloads
+// Messages out: {type: 'progress', loaded, total}  while server.wasm.gz downloads
 //               {type: 'step', text}               what it is doing now
 //               {type: 'ready'}                    signed in and answering
 //               {type: 'failed', message}
@@ -13,21 +13,22 @@ import { installSQLiteBridge } from './sqlite-bridge.js';
 import { loadSampleData } from './sample-data.js';
 import './wasm_exec.js';
 
+// download fetches the server, reporting progress, and unzips it. It is
+// stored gzipped (about 8 MB rather than 35) so any static host serves it
+// small, whether or not it compresses files itself.
 async function download(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`could not download ${url}: ${response.status}`);
   const total = Number(response.headers.get('Content-Length')) || 0;
-  const reader = response.body.getReader();
-  const parts = [];
   let loaded = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    parts.push(value);
-    loaded += value.length;
-    postMessage({ type: 'progress', loaded, total });
-  }
-  return new Blob(parts).arrayBuffer();
+  const counted = response.body.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      loaded += chunk.length;
+      postMessage({ type: 'progress', loaded, total });
+      controller.enqueue(chunk);
+    },
+  }));
+  return new Response(counted.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
 
 async function start() {
@@ -37,7 +38,7 @@ async function start() {
     globalThis.missionFlowFailed = (message) => reject(new Error(message));
   });
   const go = new Go();
-  const { instance } = await WebAssembly.instantiate(await download('./server.wasm'), go.importObject);
+  const { instance } = await WebAssembly.instantiate(await download('./server.wasm.gz'), go.importObject);
   go.run(instance);
   const demo = await started;
   // Sign in as the demo's administrator, so the visitor starts in the app.

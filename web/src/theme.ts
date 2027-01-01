@@ -28,7 +28,7 @@ export const preference = reactive<{ mode: ThemeMode | null; resolved: 'light' |
 export function logoUrl(on: 'sidebar' | 'page'): string {
   if (branding.hasLogo) return `/api/branding/logo?v=${branding.logoVersion}`
   const dark = on === 'page' ? preference.resolved === 'dark' : !isLight(branding[preference.resolved].sidebar)
-  return dark ? '/logo-dark.svg' : '/logo.svg'
+  return dark ? `${base}logo-dark.svg` : `${base}logo.svg`
 }
 
 /** The browser tab's icon: the logo fitted into a square. */
