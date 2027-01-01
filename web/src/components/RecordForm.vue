@@ -151,7 +151,7 @@ const theirChanges = computed(() => {
     .map((f) => ({
       label: f.label,
       theirs: shown(theirs.value!.data[f.apiName]),
-      yours: shown(values.value[f.apiName]),
+      yours: same(values.value[f.apiName], opened.value!.data[f.apiName]) ? t('recordForm.notChanged') : shown(values.value[f.apiName]),
     }))
 })
 

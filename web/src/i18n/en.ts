@@ -1749,6 +1749,7 @@ export const english: Words = {
   'recordForm.helpForOwner': 'Help for Owner',
   'recordForm.keepMine': 'Save mine over theirs',
   'recordForm.me': 'Me',
+  'recordForm.notChanged': 'Not changed',
   'recordForm.ownership': 'Ownership',
   'recordForm.someoneElseSaved': 'Someone else saved this record after you opened it, so your changes weren’t saved. Here is what they changed.',
   'recordForm.theOwnerCanAlways': 'The owner can always edit and delete this record, whatever the object\'s sharing model says. On a Task, the owner is the person the task is assigned to. Only administrators can change it. [Permissions](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)',

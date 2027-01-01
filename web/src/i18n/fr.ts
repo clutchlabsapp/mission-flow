@@ -2290,6 +2290,7 @@ export const words: Words = {
   'recordForm.helpForOwner': 'Aide pour Propriétaire',
   'recordForm.keepMine': 'Enregistrer les miennes par-dessus',
   'recordForm.me': 'Moi',
+  'recordForm.notChanged': 'Pas modifié',
   'recordForm.ownership': 'Appartenance',
   'recordForm.someoneElseSaved': 'Quelqu’un d’autre a enregistré cet enregistrement après que vous l’avez ouvert : vos modifications n’ont pas été enregistrées. Voici ce qui a changé.',
   'recordForm.theOwnerCanAlways': 'Le propriétaire peut toujours modifier et supprimer cet enregistrement, quel que soit le modèle de partage de l’objet. Pour une Tâche, c’est la personne à qui elle est attribuée. Seuls les administrateurs peuvent le changer. [Autorisations](https://github.com/clutchlabsapp/mission-flow/blob/main/docs/admin/permissions.md)',
