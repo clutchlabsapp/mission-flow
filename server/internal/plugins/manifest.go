@@ -68,6 +68,15 @@ type Manifest struct {
 	// SignIn says people can sign in to MissionFlow with accounts from the
 	// provider behind one of its connections.
 	SignIn *SignIn `json:"signIn,omitempty"`
+	// Storage says the plugin can keep records' files in an outside store,
+	// through one of its connections. The code exports storage.put,
+	// storage.get and storage.delete.
+	Storage *Storage `json:"storage,omitempty"`
+}
+
+// Storage is a plugin's file store.
+type Storage struct {
+	Connection string `json:"connection"`
 }
 
 // SignIn describes a provider people sign in with, such as Google. It is
@@ -752,6 +761,14 @@ func (m Manifest) checkConnections() error {
 		}
 		if err != nil {
 			return err
+		}
+	}
+	if st := m.Storage; st != nil {
+		switch {
+		case m.Logic == nil:
+			return api.BadRequest("A plugin keeps files with its logic: add logic with an entry file")
+		case m.FindConnection(st.Connection) == nil || m.FindConnection(st.Connection).Auth.Kind == AuthSignIn:
+			return api.BadRequest("storage.connection must name one of the plugin's connections")
 		}
 	}
 	if p := m.Payments; p != nil {

@@ -207,7 +207,7 @@ func (a *App) pluginSources(r *http.Request) (any, error) {
 }
 
 func (a *App) pluginInstaller() plugins.Installer {
-	return plugins.Installer{DB: a.DB, Objects: objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log}}
+	return plugins.Installer{DB: a.DB, Objects: objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log, Files: a.Files}}
 }
 
 // pluginRequest names a repository and, past the first step, a release.

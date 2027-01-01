@@ -102,8 +102,8 @@ type Account struct {
 	SendAsProfiles []string
 	IsActive       bool
 	CreatedBy      *string
-	CreatedAt       *time.Time
-	UpdatedAt       *time.Time
+	CreatedAt      *time.Time
+	UpdatedAt      *time.Time
 }
 
 // MayUse is true when a user with this profile may send from the account.

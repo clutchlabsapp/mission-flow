@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"io/fs"
 	"log/slog"
 	"time"
@@ -81,6 +82,9 @@ type App struct {
 	// Jobs runs background work on schedules admins can change; nil until
 	// the server starts it.
 	Jobs *jobs.Scheduler
+	// Files keeps files' bytes in the database or the store an
+	// administrator chose.
+	Files *filestore.Files
 }
 
 // Form submissions allowed per address per window.
@@ -134,8 +138,11 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		PluginSource:         plugins.Git{},
 		FetchCatalog:         plugins.FetchCatalog,
 	}
+	a.Files = &filestore.Files{DB: database, Cipher: fields, Alert: a.fileStoreAlert}
 	a.Plugins = &pluginrun.Runner{DB: database, Cipher: fields, Log: log,
-		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction}
+		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction,
+		Files: a.Files}
+	a.Files.Remotes = a.Plugins.Remote
 	a.OIDC = &oidc.Client{HTTP: a.Plugins.HTTPClient}
 	return a
 }

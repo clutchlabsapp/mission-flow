@@ -25,7 +25,7 @@ import (
 func TestSigV4MatchesAWSsExamples(t *testing.T) {
 	cases := []struct {
 		name, method, url, body, access, secret, region, service, at, want string
-		headers                                                           map[string]string
+		headers                                                            map[string]string
 	}{
 		{name: "the test suite's get-vanilla", method: "GET", url: "https://example.amazonaws.com/",
 			access: "AKIDEXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", region: "us-east-1",

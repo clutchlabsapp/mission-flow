@@ -12,6 +12,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/files"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/must"
 	"github.com/clutchlabsapp/mission-flow/server/internal/sqlq"
@@ -56,6 +57,9 @@ type StoredFile struct {
 	Size        int64
 	// Filename is the name it was first uploaded under.
 	Filename string
+	// Store holds the bytes: the database, or a store outside it.
+	Store  string
+	Sealed bool
 }
 
 // Upload is a file arriving for a record.
@@ -80,8 +84,32 @@ type Attached struct {
 // and its link are one transaction: a file with no attachment would be an
 // orphan nobody can read or delete. The same file twice on one record is
 // one attachment.
+//
+// The bytes go to the file store first, outside the transaction, since a
+// store outside the database can take a while.
 func (s *Service) Attach(ctx context.Context, schema meta.ObjectSchema, recordID string, upload Upload) (Attached, error) {
-	return together(ctx, s, func(s *Service) (Attached, error) { return s.attach(ctx, schema, recordID, upload) })
+	if len(upload.Bytes) == 0 {
+		return Attached{}, api.Fail(http.StatusBadRequest, "The file is empty")
+	}
+	limit, err := store.FileLimit(ctx, s.DB)
+	if err != nil {
+		return Attached{}, err
+	}
+	if len(upload.Bytes) > limit {
+		return Attached{}, FileTooBig(limit)
+	}
+	if _, err := s.editable(ctx, s.DB.Read, schema, recordID); err != nil {
+		return Attached{}, err
+	}
+	placed, err := s.placeFile(ctx, upload)
+	if err != nil {
+		return Attached{}, err
+	}
+	attached, err := together(ctx, s, func(s *Service) (Attached, error) { return s.attach(ctx, schema, recordID, upload, placed) })
+	if err != nil {
+		s.unplace(ctx, placed, files.Digest(upload.Bytes))
+	}
+	return attached, err
 }
 
 // FileTooBig refuses a file over the largest allowed, in bytes.
@@ -105,28 +133,18 @@ func (s *Service) NoteSkippedFile(ctx context.Context, schema meta.ObjectSchema,
 	return err
 }
 
-func (s *Service) attach(ctx context.Context, schema meta.ObjectSchema, recordID string, upload Upload) (Attached, error) {
-	if len(upload.Bytes) == 0 {
-		return Attached{}, api.Fail(http.StatusBadRequest, "The file is empty")
-	}
-	limit, err := store.FileLimit(ctx, s.DB)
-	if err != nil {
-		return Attached{}, err
-	}
-	if len(upload.Bytes) > limit {
-		return Attached{}, FileTooBig(limit)
-	}
+func (s *Service) attach(ctx context.Context, schema meta.ObjectSchema, recordID string, upload Upload, placed filestore.Placed) (Attached, error) {
 	if upload.Role == "" {
 		upload.Role = RoleAttachment
 	}
 	var result Attached
 	var fileID string
-	err = s.Write(ctx, "file upload", func(tx *db.Tx) error {
+	err := s.Write(ctx, "file upload", func(tx *db.Tx) error {
 		row, err := s.editable(ctx, tx, schema, recordID)
 		if err != nil {
 			return err
 		}
-		file, fresh, err := s.storeFile(ctx, tx, upload)
+		file, fresh, err := s.storeFile(ctx, tx, upload, placed)
 		if err != nil {
 			return err
 		}
@@ -180,7 +198,7 @@ func (s *Service) Detach(ctx context.Context, schema meta.ObjectSchema, recordID
 		if _, err := tx.ExecContext(ctx, `DELETE FROM file_links WHERE id = $1`, s.DB.Flavor.ID(attachmentID)); err != nil {
 			return err
 		}
-		if err := deleteUnusedFiles(ctx, tx, s.DB.Flavor, []string{fileID.ID}); err != nil {
+		if err := deleteUnusedFiles(ctx, tx, s.DB.Flavor, s.Files, []string{fileID.ID}); err != nil {
 			return err
 		}
 		return s.fileEvent(ctx, tx, "fileDetached", schema, row, file)
@@ -245,7 +263,12 @@ func (s *Service) File(ctx context.Context, fileID string) (StoredFile, error) {
 			return StoredFile{}, errFileNotFound
 		}
 	}
-	return s.fileByID(ctx, s.DB.Read, fileID, true)
+	file, err := s.fileByID(ctx, s.DB.Read, fileID, true)
+	if err != nil {
+		return StoredFile{}, err
+	}
+	file.Bytes, err = s.Files.Read(ctx, filestore.Row{SHA256: file.SHA256, Store: file.Store, Sealed: file.Sealed, Bytes: file.Bytes})
+	return file, err
 }
 
 func (s *Service) fileReadable(ctx context.Context, fileID string) (bool, error) {
@@ -274,13 +297,14 @@ func (s *Service) fileReadable(ctx context.Context, fileID string) (bool, error)
 }
 
 func (s *Service) fileByID(ctx context.Context, q sqlq.Querier, id string, withBytes bool) (StoredFile, error) {
-	columns := "id, sha256, content_type, size, filename"
+	columns := "id, sha256, content_type, size, filename, store, sealed"
 	if withBytes {
 		columns += ", bytes"
 	}
 	var file StoredFile
 	var fileID db.NullID
-	targets := []any{&fileID, &file.SHA256, &file.ContentType, &file.Size, &file.Filename}
+	var where sql.NullString
+	targets := []any{&fileID, &file.SHA256, &file.ContentType, &file.Size, &file.Filename, &where, &file.Sealed}
 	if withBytes {
 		targets = append(targets, &file.Bytes)
 	}
@@ -288,7 +312,7 @@ func (s *Service) fileByID(ctx context.Context, q sqlq.Querier, id string, withB
 	if errors.Is(err, sql.ErrNoRows) {
 		return StoredFile{}, errFileNotFound
 	}
-	file.ID = fileID.ID
+	file.ID, file.Store = fileID.ID, where.String
 	return file, err
 }
 
@@ -307,15 +331,37 @@ func (s *Service) editable(ctx context.Context, q sqlq.Querier, schema meta.Obje
 	return row, nil
 }
 
+// placeFile puts new bytes in the chosen file store before their row is
+// written, unless the same bytes are kept already.
+func (s *Service) placeFile(ctx context.Context, upload Upload) (filestore.Placed, error) {
+	digest := files.Digest(upload.Bytes)
+	var count int
+	if err := s.DB.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM files WHERE sha256 = $1`, digest).Scan(&count); err != nil {
+		return filestore.Placed{}, err
+	}
+	return s.Files.Place(ctx, digest, files.ContentType(upload.Bytes, upload.Filename, upload.DeclaredType), upload.Bytes, count > 0)
+}
+
+// unplace takes back bytes placed in a store for a row that was never
+// written.
+func (s *Service) unplace(ctx context.Context, placed filestore.Placed, digest string) {
+	if placed.Store == filestore.Database {
+		return
+	}
+	// Bytes another row kept in the meantime stay.
+	_ = s.Files.RemoveUnlisted(ctx, s.DB, placed, digest)
+}
+
 // storeFile keeps the bytes, or finds them already kept. Two uploads of the
 // same bytes at once both land on the one row.
-func (s *Service) storeFile(ctx context.Context, tx *db.Tx, upload Upload) (StoredFile, bool, error) {
+func (s *Service) storeFile(ctx context.Context, tx *db.Tx, upload Upload, placed filestore.Placed) (StoredFile, bool, error) {
 	digest := files.Digest(upload.Bytes)
-	result, err := tx.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (sha256) DO NOTHING`,
-		s.DB.Flavor.ID(db.NewID()), digest, upload.Bytes,
+	result, err := tx.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at, store, sealed)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (sha256) DO NOTHING`,
+		s.DB.Flavor.ID(db.NewID()), digest, placed.Bytes,
 		files.ContentType(upload.Bytes, upload.Filename, upload.DeclaredType),
-		len(upload.Bytes), files.SafeName(upload.Filename), s.DB.Flavor.ID(s.Caller.UserID), s.DB.Flavor.Time(time.Now()))
+		len(upload.Bytes), files.SafeName(upload.Filename), s.DB.Flavor.ID(s.Caller.UserID), s.DB.Flavor.Time(time.Now()),
+		nullable(placed.Store), placed.Sealed)
 	if err != nil {
 		return StoredFile{}, false, err
 	}
@@ -363,8 +409,10 @@ func (s *Service) fileEvent(ctx context.Context, tx *db.Tx, kind string, schema 
 	return err
 }
 
-// deleteUnusedFiles removes those of the files no attachment points at.
-func deleteUnusedFiles(ctx context.Context, q sqlq.Querier, flavor db.Flavor, ids []string) error {
+// deleteUnusedFiles removes those of the files no attachment points at,
+// and their bytes from the store that holds them. A store that can't
+// delete them stops it all, so the caller's transaction keeps the file.
+func deleteUnusedFiles(ctx context.Context, q sqlq.Querier, flavor db.Flavor, stores *filestore.Files, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -372,7 +420,28 @@ func deleteUnusedFiles(ctx context.Context, q sqlq.Querier, flavor db.Flavor, id
 	for i, id := range ids {
 		args[i] = sqlq.Arg(flavor.ID(id))
 	}
-	_, err := sqlq.Q("DELETE FROM files WHERE id IN (", sqlq.Join(", ", args),
-		") AND NOT EXISTS (SELECT 1 FROM file_links WHERE file_links.file_id = files.id)").Exec(ctx, q)
-	return err
+	unused := sqlq.Q("id IN (", sqlq.Join(", ", args),
+		") AND NOT EXISTS (SELECT 1 FROM file_links WHERE file_links.file_id = files.id)")
+	elsewhere, err := sqlq.List(ctx, q, func(scan db.Scan) (filestore.Row, error) {
+		var row filestore.Row
+		var where sql.NullString
+		err := scan(&row.SHA256, &where)
+		row.Store = where.String
+		return row, err
+	}, sqlq.Q("SELECT sha256, store FROM files WHERE store IS NOT NULL AND ", unused))
+	if err != nil {
+		return err
+	}
+	if _, err := sqlq.Q("DELETE FROM files WHERE ", unused).Exec(ctx, q); err != nil {
+		return err
+	}
+	return stores.Remove(ctx, elsewhere)
+}
+
+// nullable is NULL for an empty string.
+func nullable(value string) any {
+	if value == "" {
+		return nil
+	}
+	return value
 }

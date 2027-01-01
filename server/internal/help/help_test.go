@@ -236,12 +236,12 @@ func TestImagesAreStoredOnceAndServedByName(t *testing.T) {
 		t.Error("an SVG was taken")
 	}
 	for _, name := range []string{"gift.png", "gift-2.png"} {
-		if image, err := ImageByName(ctx, d, shipped, name); err != nil || image == nil || image.ContentType != "image/png" {
+		if image, err := ImageByName(ctx, d, nil, shipped, name); err != nil || image == nil || image.ContentType != "image/png" {
 			t.Errorf("%s: %+v %v", name, image, err)
 		}
 	}
 	for _, name := range []string{"nope.png", "../README.md", "compose.yml"} {
-		if image, _ := ImageByName(ctx, d, shipped, name); image != nil {
+		if image, _ := ImageByName(ctx, d, nil, shipped, name); image != nil {
 			t.Errorf("served %s", name)
 		}
 	}

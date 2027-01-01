@@ -41,7 +41,7 @@ const emailSignInPath = "/api/admin/email/sign-in/callback"
 
 func (a *App) emailStore() email.Store { return email.Store{DB: a.DB, Cipher: a.Cipher} }
 
-func (a *App) outbox() email.Outbox { return email.Outbox{DB: a.DB} }
+func (a *App) outbox() email.Outbox { return email.Outbox{DB: a.DB, Files: a.Files} }
 
 // emailAccountView is an account as the admin screen shows it: whether it
 // has a secret, never the secret.

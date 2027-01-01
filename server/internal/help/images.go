@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -98,11 +99,21 @@ func freeImageName(ctx context.Context, tx *db.Tx, docs fs.FS, filename, ext str
 
 // ImageByName is an uploaded picture, else one the documentation shipped
 // with; nil when there is neither.
-func ImageByName(ctx context.Context, d *db.DB, docs fs.FS, name string) (*Image, error) {
+//
+// Pictures are saved in the database, whatever store holds records' files,
+// so a help page never waits on one. A picture whose bytes a record's file
+// shares is read from wherever that file is.
+func ImageByName(ctx context.Context, d *db.DB, stores *filestore.Files, docs fs.FS, name string) (*Image, error) {
 	var image Image
-	err := d.Read.QueryRowContext(ctx, `SELECT f.bytes, f.content_type, f.sha256 FROM file_links h
-		JOIN files f ON f.id = h.file_id WHERE h.name = $1 AND h.role = 'help'`, name).Scan(&image.Bytes, &image.ContentType, &image.ETag)
+	var where sql.NullString
+	var sealed bool
+	err := d.Read.QueryRowContext(ctx, `SELECT f.bytes, f.content_type, f.sha256, f.store, f.sealed FROM file_links h
+		JOIN files f ON f.id = h.file_id WHERE h.name = $1 AND h.role = 'help'`, name).Scan(&image.Bytes, &image.ContentType, &image.ETag, &where, &sealed)
 	if err == nil {
+		image.Bytes, err = stores.Read(ctx, filestore.Row{SHA256: image.ETag, Store: where.String, Sealed: sealed, Bytes: image.Bytes})
+		if err != nil {
+			return nil, err
+		}
 		return &image, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {

@@ -3,6 +3,7 @@ package records
 import (
 	"context"
 	"fmt"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"log/slog"
 	"net/http"
 	"sort"
@@ -93,6 +94,9 @@ type Service struct {
 	// how a form, reading as the system, offers a signed-in person only the
 	// private records they own or an access rule shares with them.
 	ShareAs *auth.Context
+	// Files reads and keeps files' bytes, in the database or the store an
+	// administrator chose. Nil keeps them in the database.
+	Files *filestore.Files
 
 	schemas map[string]meta.ObjectSchema
 }

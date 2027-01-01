@@ -55,7 +55,8 @@ func (a *App) newRecordService(caller *auth.Context) *records.Service {
 	}
 	return &records.Service{
 		DB: a.DB, Cipher: a.Cipher, Caller: caller, Log: a.Log,
-		Lag: time.Duration(a.Config.EventLagSeconds * float64(time.Second)),
+		Lag:   time.Duration(a.Config.EventLagSeconds * float64(time.Second)),
+		Files: a.Files,
 	}
 }
 

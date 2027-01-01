@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"slices"
 	"strings"
 	"time"
@@ -271,21 +272,43 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 }
 
 // Attachments are a message's files, with their bytes, in order.
+// They are saved in the database, whatever store holds records' files; one
+// whose bytes a record's file shares is read from wherever that file is.
 func (o Outbox) Attachments(ctx context.Context, messageID string) ([]Attachment, error) {
-	return db.List(ctx, o.DB.Read, scanAttachment, `SELECT f.filename, f.content_type, f.bytes FROM file_links l
+	type stored struct {
+		Attachment
+		row filestore.Row
+	}
+	list, err := db.List(ctx, o.DB.Read, func(scan db.Scan) (stored, error) {
+		var s stored
+		var where sql.NullString
+		err := scan(&s.Filename, &s.ContentType, &s.row.Bytes, &s.row.SHA256, &where, &s.row.Sealed)
+		s.row.Store = where.String
+		return s, err
+	}, `SELECT f.filename, f.content_type, f.bytes, f.sha256, f.store, f.sealed FROM file_links l
 		JOIN files f ON f.id = l.file_id WHERE l.email_message_id = $1 AND l.role = 'email' ORDER BY l.position`,
 		o.DB.ID(messageID))
-}
-
-func scanAttachment(scan db.Scan) (Attachment, error) {
-	var a Attachment
-	err := scan(&a.Filename, &a.ContentType, &a.Data)
-	a.Size = len(a.Data)
-	return a, err
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Attachment, len(list))
+	for i, s := range list {
+		if s.Data, err = o.Files.Read(ctx, s.row); err != nil {
+			return nil, err
+		}
+		s.Size = len(s.Data)
+		out[i] = s.Attachment
+	}
+	return out, nil
 }
 
 // Outbox reads the messages and moves them through their statuses.
-type Outbox struct{ DB *db.DB }
+type Outbox struct {
+	DB *db.DB
+	// Files reads attachments kept outside the database; nil reads the
+	// database alone.
+	Files *filestore.Files
+}
 
 func (o Outbox) list(ctx context.Context, where string, args ...any) ([]Message, error) {
 	return db.List(ctx, o.DB.Read, scanMessage, `SELECT `+messageColumns+` FROM email_messages `+where, args...)
