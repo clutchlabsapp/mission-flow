@@ -1,0 +1,56 @@
+# Rebuilds the plugin page on the website branch from the catalog MissionFlow
+# reads, so https://getmissionflow.org/plugins/ lists the same plugins as the
+# app does under Setup › Plugins › Browse plugins.
+#
+# The catalog is plugins.yaml in clutchlabsapp/mission-flow-plugins, the same
+# file the app downloads once a day. This runs once a day too, and whenever
+# you start it by hand. The writing is done by _tools/build_plugins.py on the
+# website branch. See that branch's README.md.
+
+name: Refresh the plugin page
+
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website-plugins
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the website branch
+        uses: actions/checkout@v7
+        with:
+          ref: website
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - run: pip install pyyaml
+
+      # Downloads the catalog and rewrites the listing in plugins.md. If the
+      # catalog can't be read, this fails and the page on the site stays as it
+      # was.
+      - name: Write the listing
+        run: python3 _tools/build_plugins.py .
+
+      - name: Commit and push, if anything changed
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The website already lists these plugins."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh the plugin page"
+          git push
