@@ -39,7 +39,7 @@ const typed = (type: string | undefined) => !type || type === 'text' || type ===
 
   <div v-else-if="node.type === 'alert'" :class="['alert', `alert-${alertTones[node.tone ?? ''] ?? 'info'}`]">
     <strong v-if="node.title">{{ node.title }}</strong>
-    <p>{{ node.text }}</p>
+    <p class="mb-0">{{ node.text }}</p>
   </div>
 
   <div v-else-if="node.type === 'stats'" class="screen-stats">
