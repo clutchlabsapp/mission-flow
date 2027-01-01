@@ -137,3 +137,50 @@ func TestAStoragePluginKeepsFilesThroughItsConnection(t *testing.T) {
 		t.Error("a store no plugin gives was found")
 	}
 }
+
+func TestATokenThatRunsOutEarlyIsReplacedOnce(t *testing.T) {
+	ctx := context.Background()
+	manifest := plugins.Manifest{Format: 1, ID: "bucket", Name: "Bucket", Version: "1.0.0",
+		Logic: &plugins.Logic{Entry: "logic/index.ts"},
+		Connections: []plugins.Connection{{ID: "store", Label: "Store", Hosts: []string{"example.com"},
+			Auth: plugins.ConnectionAuth{Kind: plugins.AuthOAuth2, Username: "id", Password: "secret", TokenURL: "https://example.com/token"},
+			Fields: []plugins.ConnectionField{{Key: "id", Label: "Client id"}, {Key: "secret", Label: "Secret", Secret: true}}}},
+		Storage: &plugins.Storage{Connection: "store"}}
+	f := setupWith(t, manifest, storageLogic)
+	service := &bucket{objects: map[string][]byte{}}
+	var mu sync.Mutex
+	issued, sent := 0, 0
+	f.runner.HTTP = fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		if r.URL.Path == "/token" {
+			issued++
+			w.Header().Set("Content-Type", "application/json")
+			w.Write([]byte(`{"access_token":"t` + string(rune('0'+issued)) + `","expires_in":3600}`))
+			mu.Unlock()
+			return
+		}
+		sent++
+		// The first token stops working after one request.
+		if r.Header.Get("Authorization") == "Bearer t1" && sent > 1 {
+			w.WriteHeader(http.StatusUnauthorized)
+			mu.Unlock()
+			return
+		}
+		mu.Unlock()
+		r.Header.Set("Authorization", "Bearer s-1")
+		service.serve(w, r)
+	})
+	candidate, _ := connections.Candidate(manifest.Connections[0], "bucket", nil, map[string]string{"id": "app", "secret": "shh"})
+	if err := f.runner.Connections().Save(ctx, candidate, adminID); err != nil {
+		t.Fatal(err)
+	}
+	remote, _ := f.runner.Remote(ctx, "plugin:bucket")
+	for _, key := range []string{"files/a", "files/b"} {
+		if err := remote.Put(ctx, key, "text/plain", []byte(key)); err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+	}
+	if issued != 2 || len(service.objects) != 2 || string(service.objects["files/b"]) != "files/b" {
+		t.Errorf("tokens issued %d, kept %v", issued, service.objects)
+	}
+}

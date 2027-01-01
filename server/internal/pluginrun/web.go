@@ -168,6 +168,23 @@ func (r *Runner) fetchConnected(ctx context.Context, def plugins.Connection, c *
 	}
 	if resp.StatusCode == http.StatusUnauthorized {
 		tokens.Forget(def, c)
+		// A token that ran out early is traded for a new one, and the
+		// request sent once more.
+		if def.Auth.Kind == plugins.AuthOAuth2 || def.Auth.Kind == plugins.AuthJWT {
+			resp.Body.Close()
+			if req, err = request(ctx, def.Hosts, raw, options); err != nil {
+				return nil, err
+			}
+			if err := tokens.Authorize(ctx, def, c, req); err != nil {
+				return nil, err
+			}
+			if resp, err = direct.Do(req); err != nil {
+				return nil, err
+			}
+			if resp.StatusCode == http.StatusUnauthorized {
+				tokens.Forget(def, c)
+			}
+		}
 	}
 	return read(ctx, resp, options)
 }
