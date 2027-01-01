@@ -6,7 +6,7 @@ The pieces that end up running, and the tables behind them.
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| SQLite (default) or Postgres 18 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433, volume `pgdata` | Chosen by `DATABASE_URL` |
+| SQLite (default) or Postgres 18 | SQLite: `server/mission-flow.sqlite`, or the `data` folder beside the compose file in containers. Postgres: localhost:5433 with `make db` (volume `mission-flow-pgdata`), or the `pgdata` volume in containers | Chosen by `DATABASE_URL` |
 | App | localhost:8080 | One Go program, serving the API and the built web app |
 | Reverse proxy (yours) | :443 | Not included. Caddy, nginx or Traefik handles HTTPS and passes requests on to the app. See [Putting a reverse proxy in front](containers.md#putting-a-reverse-proxy-in-front) |
 
@@ -14,7 +14,7 @@ While you work on the web app, the Vite development server runs on
 localhost:5173 instead, passing `/api` requests on to port 8080. See the
 [Quickstart](quickstart.md).
 
-MissionFlow creates 36 tables, and adding fields and objects later never adds
+MissionFlow creates 38 tables, and adding fields and objects later never adds
 more.
 
 | Table | Holds |
@@ -30,10 +30,11 @@ more.
 | `pages` | [Home pages](../admin/home-pages.md) and [sidebars](../admin/sidebars.md). Each profile points at its own |
 | `settings` | App-wide settings by name: the branding (name and colors), the logo, a PNG copy of an SVG logo for the browser tab, and one value encrypted with `ENCRYPTION_KEY` so startup can tell the right key from a wrong one. See [Encrypted fields](../admin/fields.md#encrypted-fields) |
 | `help_pages` | The in-app [help pages](../admin/help-pages.md) |
-| `email_accounts`, `email_messages` | [Email](../admin/email.md) sending accounts, and the outbox and send log |
+| `email_accounts`, `email_addresses`, `email_messages` | [Email](../admin/email.md) sending accounts, the From addresses people pick, and the outbox and send log |
 | `plugins`, `plugin_state`, `plugin_logs` | Installed [plugins](../admin/plugins.md) and their code, the data they keep, and their logs |
 | `plugin_connections` | The accounts plugins connect to, such as your PayPal, with their keys encrypted |
 | `plugin_actions` | Payments plugins have started, and how far each one got |
+| `site_pages` | The [plugin pages](../admin/plugins.md#turning-on-a-plugins-pages) an administrator turned on, and the address each one is at |
 | `webhook_calls` | Recent [webhook](../admin/plugins.md#receiving-webhooks) calls, so one sent twice runs once |
 | `scheduled_jobs` | When each background job last ran and runs next, and any schedule you changed |
 | `translations` | The words administrators write for each [language](../admin/languages.md) |

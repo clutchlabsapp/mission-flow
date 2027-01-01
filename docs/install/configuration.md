@@ -4,9 +4,10 @@
 
 Environment variables, ports, using your own database, and running the tests.
 
-The server reads these environment variables. Copy `.env.example` if you want a
-file to keep them in. Nothing loads it automatically, so export them in your
-shell or set them wherever you start the server.
+The server reads these environment variables. Copy `.env.example` to `.env` if
+you want a file to keep them in. Docker Compose reads `.env` by itself, but the
+server doesn't, so outside Compose export them in your shell or set them
+wherever you start the server.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
