@@ -1,0 +1,65 @@
+// The demo's server, in a Web Worker: SQLite, then the Go server compiled to
+// WebAssembly. It lives as long as the tab does, and so does its database.
+//
+// Messages in:  {id, method, url, headers, body}   a request to answer
+// Messages out: {type: 'progress', loaded, total}  while server.wasm downloads
+//               {type: 'ready'}                    signed in and answering
+//               {type: 'failed', message}
+//               {id, status, headers, body}        an answer
+
+import sqlite3InitModule from './sqlite/index.mjs';
+import { installSQLiteBridge } from './sqlite-bridge.js';
+import './wasm_exec.js';
+
+async function download(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`could not download ${url}: ${response.status}`);
+  const total = Number(response.headers.get('Content-Length')) || 0;
+  const reader = response.body.getReader();
+  const parts = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    loaded += value.length;
+    postMessage({ type: 'progress', loaded, total });
+  }
+  return new Blob(parts).arrayBuffer();
+}
+
+async function start() {
+  installSQLiteBridge(await sqlite3InitModule());
+  const started = new Promise((resolve, reject) => {
+    globalThis.missionFlowReady = resolve;
+    globalThis.missionFlowFailed = (message) => reject(new Error(message));
+  });
+  const go = new Go();
+  const { instance } = await WebAssembly.instantiate(await download('./server.wasm'), go.importObject);
+  go.run(instance);
+  const demo = await started;
+  // Sign in as the demo's administrator, so the visitor starts in the app.
+  const login = await globalThis.missionFlowServe('POST', `${location.origin}/api/auth/login`,
+    [['Content-Type', 'application/json']],
+    new TextEncoder().encode(JSON.stringify({ email: demo.email, password: demo.password })));
+  if (login.status !== 200) throw new Error(`the demo could not sign in (${login.status})`);
+}
+
+const starting = start();
+starting.then(
+  () => postMessage({ type: 'ready' }),
+  (error) => postMessage({ type: 'failed', message: String(error?.message ?? error) }),
+);
+
+onmessage = async ({ data }) => {
+  const { id, method, url, headers, body } = data;
+  try {
+    await starting;
+    const answer = await globalThis.missionFlowServe(method, url, headers, body ? new Uint8Array(body) : null);
+    const bytes = answer.body.buffer;
+    postMessage({ id, status: answer.status, headers: answer.headers, body: bytes }, [bytes]);
+  } catch (error) {
+    const bytes = new TextEncoder().encode(JSON.stringify({ error: true, reason: String(error?.message ?? error) })).buffer;
+    postMessage({ id, status: 500, headers: [['Content-Type', 'application/json']], body: bytes }, [bytes]);
+  }
+};
