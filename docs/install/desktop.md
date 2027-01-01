@@ -16,7 +16,7 @@ server instead: see [Running in containers](containers.md).
 | --- | --- | --- |
 | Who can use it | People signed in on that one computer | Anyone who can reach the server |
 | Database | SQLite, in the computer's app data folder | SQLite or Postgres |
-| Forms | Filled in by signed-in people only. Public links and [embedded forms](../admin/forms.md) don't work | Open to the public |
+| Forms | Filled in by signed-in people only. Public links and [embedded forms](../admin/forms.md) don't work | Open to anyone with the link |
 | Plugins | Most work. Ones that need [sign-in with another service or webhooks](../admin/plugins.md#plugins-on-the-desktop-app) can't be installed | All work |
 | Scheduled jobs | Run while the app is open. One missed while it was closed runs once when you open it | Run day and night |
 | Encryption key | Made at the first start and kept in a hidden file | You set `ENCRYPTION_KEY` |
