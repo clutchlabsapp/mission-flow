@@ -765,6 +765,7 @@ export const server: Words = {
   'server.thisPluginHasNoSuchConnection': 'This plugin has no such connection',
   'server.thisPluginIsWrittenForManifest': 'This plugin is written for manifest format {format}; this MissionFlow reads format {format2}',
   'server.thisPluginIsntSupportedOnDesktop': 'This plugin isn\'t supported on desktop. It needs MissionFlow running on a server',
+  'server.thisPluginKeepsFilesSoIt': 'This plugin keeps files, so it can\'t be {change}: {why}',
   'server.thisPluginMayNotReach': 'this plugin may not reach {hostname}',
   'server.thisPluginMayNotUse': 'This plugin may not use {object}',
   'server.thisPluginMayOnlyMakeWeb': 'this plugin may only make web requests through its connections',

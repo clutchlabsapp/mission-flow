@@ -278,3 +278,21 @@ func TestWhatNeedsAServer(t *testing.T) {
 		t.Errorf("signing in needs %q", got)
 	}
 }
+
+func TestStorageNeedsLogicAndAConnection(t *testing.T) {
+	const good = `{"format":1,"id":"bucket","name":"Bucket","version":"1.0.0","logic":{"entry":"logic/index.ts"},
+	"connections":[{"id":"store","label":"Store","hosts":["example.com"],"auth":{"kind":"bearer","token":"key"},
+		"fields":[{"key":"key","label":"Key","secret":true}]}],
+	"storage":{"connection":"store"}}`
+	if _, err := ParseManifest([]byte(good)); err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct{ from, to, want string }{
+		"other connection": {`"storage":{"connection":"store"}`, `"storage":{"connection":"nope"}`, "storage.connection"},
+	} {
+		_, err := ParseManifest([]byte(strings.Replace(good, c.from, c.to, 1)))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}

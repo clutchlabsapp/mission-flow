@@ -301,3 +301,23 @@ func message(err error) string {
 	}
 	return strings.TrimSuffix(strings.TrimSpace(text), ".")
 }
+
+// InUse is why a store can't be taken away: it is where new files go, or
+// it holds files. It is "" when nothing needs it.
+func InUse(ctx context.Context, d *db.DB, id string) (string, error) {
+	choice, err := Saved(ctx, d)
+	if err != nil {
+		return "", err
+	}
+	if choice.Store == id {
+		return "new files go there: choose another file store under Setup › Overview first", nil
+	}
+	var held int
+	if err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM files WHERE store = $1`, id).Scan(&held); err != nil {
+		return "", err
+	}
+	if held > 0 {
+		return fmt.Sprintf("it holds %d files: move them to another store under Setup › Overview first", held), nil
+	}
+	return "", nil
+}

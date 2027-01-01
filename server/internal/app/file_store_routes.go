@@ -3,7 +3,12 @@ package app
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"time"
+
+	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
+	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 )
 
 // fileStoreAlert emails everyone who can manage plugins that the file store
@@ -30,4 +35,13 @@ func (a *App) fileStoreName(ctx context.Context, id string) string {
 		return "the database"
 	}
 	return a.Plugins.StorageName(ctx, id)
+}
+
+// storeNeeded refuses taking away a plugin that keeps files.
+func (a *App) storeNeeded(r *http.Request, pluginID, change string) error {
+	why, err := filestore.InUse(r.Context(), a.DB, pluginrun.StoragePrefix+pluginID)
+	if err != nil || why == "" {
+		return err
+	}
+	return api.Fail(http.StatusConflict, fmt.Sprintf("This plugin keeps files, so it can't be %s: %s", change, why))
 }
