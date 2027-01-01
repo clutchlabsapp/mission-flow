@@ -4,6 +4,8 @@ title: "Why MissionFlow is built this way"
 source: "docs/development/history.md"
 ---
 
+[Documentation](../) › Development
+
 # Why MissionFlow is built this way
 
 This page explains the main design choices, using the reasons in the commit
@@ -140,3 +142,7 @@ organizations. They also check accessibility and run in a second language.
 | "Today" used UTC | It uses the organization's time zone ([5e7f81c](https://github.com/clutchlabsapp/mission-flow/commit/5e7f81c)) | "Today" could be the wrong date |
 | Removing a field left its values in the database | The values are deleted ([88c3949](https://github.com/clutchlabsapp/mission-flow/commit/88c3949)) | Nobody could see that they were still there |
 | Each language's changed words were saved together | Each word is saved on its own ([a93a9c1](https://github.com/clutchlabsapp/mission-flow/commit/a93a9c1)) | Two people can save at the same time |
+
+---
+
+Back to the [Documentation](../)

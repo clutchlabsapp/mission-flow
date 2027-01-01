@@ -63,3 +63,7 @@ Files attached to a deleted record stay in the database until the record is
 deleted for good. Nobody can open them in the meantime, because a file opens
 through the records it's attached to, and nobody can open a deleted record.
 That's why a restored record still has its attachments.
+
+---
+
+Next: [Help pages](help-pages.html)

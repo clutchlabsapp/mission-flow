@@ -51,7 +51,7 @@ An audit rarely asks "who edited this donation?" That's what
 | File attached to or taken off a record | The record and the file's name |
 | User created or changed | What changed: profile, administrator, active, or password reset |
 | Profile created, changed, or deleted | The full set of permissions after the change |
-| Group created, changed, or deleted | The group's name, and the people and groups in it after the change |
+| User group created, changed, or deleted | The user group's name, and the people and user groups in it after the change |
 | API token issued, changed, or revoked | The token's name and the user it acts as |
 | Form created, changed, or deleted | The form's name and link, and how many entries were deleted with it |
 | Form entry deleted | The form and the entry's ID |
@@ -81,7 +81,7 @@ A [view](views.html) runs every object's list screen, so views run all the time.
 Opening People runs one, and so does each page of it. Logging those would bury
 the entries that matter under ordinary browsing.
 
-So the log records the **export**: someone pressing Export CSV, with the view,
+So the log records the **export**: someone clicking **Export CSV**, with the view,
 its object, and the number of rows that went into the file.
 
 The browser builds the file from rows the view already returned, so the browser
@@ -113,3 +113,7 @@ Writing an audit entry never makes the action it describes fail. In practice
 both go to the same database, so a failure to record means the action failed
 too. Either way, MissionFlow writes a warning to the server log, because a
 silently missing entry would be worse than a noisy log.
+
+---
+
+Next: [Forms](forms.html)

@@ -4,7 +4,7 @@ title: "Home pages"
 source: "docs/admin/home-pages.md"
 ---
 
-[Documentation](../) › [Administrator guide](./) › Home pages
+[Documentation](../) › [Administrator guide](./)
 
 # Home pages
 

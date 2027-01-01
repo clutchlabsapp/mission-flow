@@ -4,6 +4,8 @@ title: "Reading the code"
 source: "docs/development/reading-the-code.md"
 ---
 
+[Documentation](../) › Development
+
 # Reading the code
 
 This page is for developers new to the code. It says which files to read first,
@@ -114,3 +116,7 @@ each. `nav_reader.go` decides which sidebar links someone can open.
 
 `make test` runs the server and web tests. The browser tests are in
 [`user-testing`](https://github.com/clutchlabsapp/mission-flow/blob/main/user-testing/README.md).
+
+---
+
+Next: [Why MissionFlow is built this way](history.html)

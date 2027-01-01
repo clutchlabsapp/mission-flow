@@ -4,7 +4,7 @@ title: "Setup overview"
 source: "docs/admin/overview.md"
 ---
 
-[Documentation](../) › [Administrator guide](./) › Setup overview
+[Documentation](../) › [Administrator guide](./)
 
 # Setup overview
 

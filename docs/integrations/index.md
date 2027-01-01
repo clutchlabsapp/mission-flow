@@ -4,6 +4,8 @@ title: "Integrations"
 source: "docs/integrations/README.md"
 ---
 
+[Documentation](../) › Integrations
+
 # Integrations
 
 MissionFlow doesn't send a webhook (a message to another system's web
@@ -19,7 +21,7 @@ here.
 | | |
 | --- | --- |
 | [The event feed](events.html) | Checking for changes by cursor, filters, and what each event holds |
-| [API tokens](api-tokens.html) | Issuing and revoking passwords for integrations |
+| [API tokens](api-tokens.html) | Issuing and revoking the credentials integrations sign in with |
 | [Plugin endpoints](../admin/plugins.html#turning-on-a-plugins-endpoints) | Web addresses a plugin adds for other systems to call |
 
 ## Why a log and not webhooks
@@ -43,3 +45,7 @@ Permanent history is separate, kept in its own tables so how long it's kept,
 how it's indexed, and who can see it can differ. See
 [Field history](../admin/field-history.html) and the
 [Audit log](../admin/audit-log.html).
+
+---
+
+Next: [The event feed](events.html)

@@ -4,7 +4,7 @@ title: "Sidebars"
 source: "docs/admin/sidebars.md"
 ---
 
-[Documentation](../) › [Administrator guide](./) › Sidebars
+[Documentation](../) › [Administrator guide](./)
 
 # Sidebars
 
@@ -64,4 +64,4 @@ Everyone can also pin pages to the top of their own sidebar. See
 
 ---
 
-Next: [Changing a live schema](changing-a-live-schema.html)
+Next: [Field history](field-history.html)

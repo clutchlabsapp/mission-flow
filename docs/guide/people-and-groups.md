@@ -97,9 +97,9 @@ Parent. Changing either side changes both. When a relationship ends, set an
 
 ## What a person's page shows
 
-![A person detail page with fields at the top, then five related lists, comments, files and history](../images/person-detail.png)
+![A person detail page with fields at the top, then related lists, comments, emails, files and history](../images/person-detail.png)
 
-*Fields first, then everything connected to this person: groups, transactions, initiatives, interactions, and tasks.*
+*Fields first, then everything connected to this person: group memberships, relationships, transactions, initiatives, interactions, and tasks. Below those come comments, emails, files, and the record's history.*
 
 ## Edit or delete a record
 
@@ -115,7 +115,7 @@ Transactions still reference this record"*. If you really want to delete them,
 delete or reassign those transactions first.
 
 Other deletes take related records with them: deleting a person also deletes
-their memberships, participations, and interactions, because those records mean
+their memberships, relationships, participations, and interactions, because those records mean
 nothing on their own. Their tasks stay, with **Person** left blank.
 
 ---

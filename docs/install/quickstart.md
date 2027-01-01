@@ -57,7 +57,7 @@ Postgres), then one line for each migration, ending with the second:
 
 ```
 level=INFO msg="database open" engine=sqlite
-level=INFO msg=migrated migration=0026_reset_language
+level=INFO msg=migrated migration=0031_pinned_sidebar
 ```
 
 ## 4. Load the starter schema
@@ -70,11 +70,11 @@ This creates the 9 starter objects (Person, Group, Membership, Relationship,
 Initiative, Participation, Transaction, Interaction, and Task), their page layouts, 2
 profiles (Standard User and Read Only), and 1 administrator.
 
-**Check:** you see 11 `seeded ...` lines, ending with:
+**Check:** you see 12 `seeded ...` lines, with an `indexes synced` line before each object, ending with:
 
 ```
 level=INFO msg="seeded administrator" email=admin@missionflow.local
-level=WARN msg="ADMIN_PASSWORD was not set, so the administrator was given this password. It is shown only now: sign in and change it" email=admin@missionflow.local password=...
+level=WARN msg="ADMIN_PASSWORD was not set, so the administrator was given this password. It is shown only now, and works for 48 hours: sign in and change it" email=admin@missionflow.local password=...
 ```
 
 Copy that password: it isn't shown again.

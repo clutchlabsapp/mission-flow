@@ -73,3 +73,7 @@ They look similar, and we kept them separate on purpose.
 Turning tracking off for a field does **not** hide it from the event feed. The
 feed is how integrations stay in step with MissionFlow, so it needs every
 change. Tracking decides what the audit trail keeps.
+
+---
+
+Next: [Audit log](audit-log.html)

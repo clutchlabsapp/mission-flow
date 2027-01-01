@@ -10,7 +10,7 @@ source: "docs/admin/users-and-profiles.md"
 
 Creating people who can sign in, and the permission bundles they carry.
 
-### Profiles
+## Choosing what each profile can do
 
 **Setup › Profiles.** A profile is a named set of
 [permissions](permissions.html) that you give to users. Three come with a new
@@ -19,8 +19,8 @@ install:
 | Profile | Grants |
 | --- | --- |
 | Admin | Everything, including Setup. Built in |
-| Standard User | Create, Read, Edit, and Delete on all 8 objects |
-| Read Only | Read and View All, with no changes allowed |
+| Standard User | Create, Read, Edit, and Delete on all 9 starter objects |
+| Read Only | Read and View All on the 9 starter objects, with no changes allowed |
 
 A profile can also allow **Refund payments**, for giving back payments made
 on forms. See [Taking payments](payments.html#refunds).
@@ -30,6 +30,10 @@ A profile can also open parts of Setup. See
 
 Editing a profile takes effect the next time each of its users loads a page.
 You can't delete a profile that users have. Move them to another profile first.
+
+MissionFlow doesn't add new objects to existing profiles by itself. After
+creating an object, open each profile that should see it and grant access.
+Otherwise nobody but administrators knows it exists.
 
 ### The Admin profile
 
@@ -64,7 +68,7 @@ To let someone run part of Setup without making them an administrator, select
 | Email | High | The accounts email is sent from, and the send log |
 | Forms | Medium | Forms, their confirmations and payments, and who sees their entries |
 | Operations | Medium | The Setup overview, scheduled jobs, the time zone, support details, and the desktop app's backups and updates |
-| Look and navigation | Low | Home pages, sidebars, and branding |
+| Look and navigation | Low | Home pages, sidebars, branding, and the languages people read the app in |
 | Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
 
 ![The admin permission types on a profile, with Forms and Look and navigation selected](../images/admin-permission-types.png)
@@ -116,12 +120,7 @@ sign-in needs the server's `ENCRYPTION_KEY`, so the box can't be selected until
 it's [set](../install/configuration.html).
 
 The setting is per profile, except that profiles holding an
-[admin permission type](#admin-permission-types) follow the Admin profile. An administrator with no profile can't be required
-to use it, but can still turn it on for themselves.
-
-MissionFlow doesn't add new objects to existing profiles by itself. After
-creating an object, open each profile that should see it and grant access.
-Otherwise nobody but administrators knows it exists.
+[admin permission type](#admin-permission-types) follow the Admin profile.
 
 ### Pronouns
 
@@ -139,7 +138,7 @@ change it.
 Each profile can have its own arrangement of the sidebar, which several
 profiles can share. See [Sidebars](sidebars.html).
 
-### Users
+## Adding and managing users
 
 **Setup › Users.**
 
@@ -147,7 +146,7 @@ profiles can share. See [Sidebars](sidebars.html).
 | --- | --- |
 | New User | Email, name, a [temporary password](#temporary-passwords) (10 to 72 characters), and profile. Choose **Admin** to make them an administrator |
 | Change profile | Takes effect right away. Moving someone onto a profile that requires two-step sign-in signs them out if they haven't set it up |
-| Active | Unchecking signs the user out and blocks sign-in |
+| Active | Deselecting it signs the user out and blocks sign-in |
 | Reset password | Sets a new [temporary one](#temporary-passwords) and signs the user out of every session |
 | Two-step | **On**, **Off**, or **Not set up** (their profile requires it, and they haven't set it up yet) |
 | Reset two-step | Turns their two-step sign-in off and signs them out. For a lost phone. If their profile requires it, they set it up again at their next sign-in |
@@ -249,4 +248,4 @@ and profile changes.
 
 ---
 
-Next: [Views](views.html)
+Next: [User groups and access rules](access-rules.html)

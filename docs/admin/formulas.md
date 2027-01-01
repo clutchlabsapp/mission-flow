@@ -42,8 +42,8 @@ validation rule, or a hidden-when rule), a value reads as *no* when it's
 *yes*.
 
 **When a formula fails**, for example by dividing by zero, doing sums with
-text, or giving a number too large to store, a formula field or form calculation is left blank. A validation rule
-blocks the save with a message saying it couldn't be worked out.
+text, or giving a number too large to store, a formula field or form
+calculation is left blank. A validation rule blocks the save with a message saying it couldn't be worked out.
 
 ## Operators
 
@@ -539,6 +539,7 @@ lookup were empty.
 
 So two people can rightly see different values in the same formula field, and
 nobody can use a formula to get around permissions.
+
 Write formulas so a blank reads sensibly: `BLANKVALUE(group.name, "—")` rather
 than `"Given by " & group.name`.
 

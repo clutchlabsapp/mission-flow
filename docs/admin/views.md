@@ -4,7 +4,7 @@ title: "Views"
 source: "docs/admin/views.md"
 ---
 
-[Documentation](../) › [Administrator guide](./) › Views
+[Documentation](../) › [Administrator guide](./)
 
 # Views
 
@@ -201,9 +201,9 @@ heading after its record. Calculated answers are plain columns here. Filter,
 summarize, and total them like any other.
 
 Only administrators and the
-[groups the form shares entries with](forms.html#who-sees-entries) can open a
-view over form entries, whoever it's shared with. Each person sees only the
-entries shared with them, and it can't be an object's
+[user groups the form shares entries with](forms.html#who-sees-entries) can open
+a view over form entries, whoever it's shared with. Each person sees only the
+entries shared with them. A view over form entries can't be an object's
 default. A form with more than 50,000 entries is too big to report on.
 
 ## Who can see a view

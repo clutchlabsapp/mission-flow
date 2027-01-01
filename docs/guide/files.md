@@ -33,7 +33,7 @@ Click the name. An image opens in place, over the record:
 ![An image open in the file viewer](../images/file-viewer.png)
 
 The arrows on screen, or the left and right arrow keys, move between the images
-on the record. **Esc** closes the viewer. Selecting the picture swaps between
+on the record. **Esc** closes the viewer. Clicking the picture swaps between
 fitting the window and full size, which is what a scan of a receipt usually
 needs. **Download** saves a copy.
 

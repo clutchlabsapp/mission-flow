@@ -11,6 +11,8 @@ source: "docs/admin/changing-a-live-schema.md"
 What you can change on an object that already holds records, what MissionFlow
 refuses, and why.
 
+## What MissionFlow refuses
+
 MissionFlow refuses these changes, with a message saying why. Each one
 protects data that already exists.
 
@@ -29,6 +31,8 @@ protects data that already exists.
 | Encrypting a field a view filters, sorts, summarizes by, or totals on | The database can't compare encrypted values, so the view would break | Change those views first. The message names them |
 | Encrypting a field that is unique, indexed, the name field, or not text-like | Those need values the database can compare | Deselect that setting, or encrypt a different field. See [Encrypted fields](fields.html#encrypted-fields) |
 | Encrypting any field while the server has no `ENCRYPTION_KEY` | There's no key to encrypt with | Set the key and restart |
+
+## What MissionFlow allows, with a side effect
 
 MissionFlow allows these changes, but each has a side effect worth knowing.
 
@@ -54,4 +58,4 @@ the object has, the longer the save takes.
 
 ---
 
-Next: [Naming rules](naming.html)
+Next: [Branding](branding.html)

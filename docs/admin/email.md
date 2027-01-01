@@ -4,7 +4,7 @@ title: "Email"
 source: "docs/admin/email.md"
 ---
 
-[Documentation](../) › [Administrator guide](./) › Email
+[Documentation](../) › [Administrator guide](./)
 
 # Email
 
@@ -18,7 +18,7 @@ sends three kinds of email today:
   [forgot their password](users-and-profiles.html#forgotten-passwords), and a note
   once it has changed. You choose
   [which account sends them](#choosing-who-sends-password-emails). They're
-  in [the person's language](languages.html#emails).
+  in [the person's language](languages.html#sending-email-in-each-language).
 
 An email written from a record can go to several people, with copies (Cc) and
 blind copies (Bcc), up to 50 addresses in all. Its words can have **bold**,
@@ -299,4 +299,4 @@ it.
 
 ---
 
-Next: [Plugins](plugins.html)
+Next: [Scheduled jobs](scheduled-jobs.html)

@@ -4,7 +4,7 @@ title: "Support details"
 source: "docs/admin/support-details.md"
 ---
 
-[Documentation](../) › [Administrator guide](./) › Support details
+[Documentation](../) › [Administrator guide](./)
 
 # Support details
 
@@ -43,4 +43,4 @@ If MissionFlow won't start, see
 
 ---
 
-Back to the [Administrator guide](./)
+Next: [Taking payments](payments.html)

@@ -20,7 +20,7 @@ saving it is all it takes.
 | Page | What's in it |
 | --- | --- |
 | [Setup overview](overview.html) | The first page of Setup: shortcuts, counts, and what takes up the database's space |
-| [The starter schema](starter-schema.html) | The eight objects a new install ships with, and the reasoning behind them |
+| [The starter schema](starter-schema.html) | The nine objects a new install ships with, and the reasoning behind them |
 | [Objects](objects.html) | Creating objects: labels, name field, sharing model, and navigation |
 | [Fields](fields.html) | All 18 types, with what each accepts and enforces, roll-ups, and encrypting a field |
 | [Relationships](relationships.html) | Lookups, and what a delete does to the records below it |
@@ -29,7 +29,7 @@ saving it is all it takes.
 | [Page layouts](layouts.html) | Sections, field placement, list columns, and related lists |
 | [Permissions](permissions.html) | Object, field, and record-ownership access |
 | [Users and profiles](users-and-profiles.html) | Accounts, profiles, admin permission types, and ownership |
-| [Groups and access rules](access-rules.html) | Groups of people, and sharing a private object's records with them |
+| [User groups and access rules](access-rules.html) | Sets of users, and sharing a private object's records with them |
 | [Views](views.html) | List screens and reports in one: filters, totals, summaries, form entries, and who sees them |
 | [Home pages](home-pages.html) | The first screen after signing in: layouts, what goes on them, and a page for each profile |
 | [Sidebars](sidebars.html) | The links down the left: sections, order, and what's hidden, shared by several profiles |

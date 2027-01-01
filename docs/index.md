@@ -52,7 +52,7 @@ Shaping the system: objects, fields, rules, layouts and access.
 | [Validation rules](admin/validation-rules.html) | Blocking bad saves |
 | [Page layouts](admin/layouts.html) | Arranging detail pages and list views |
 | [Permissions](admin/permissions.html) | Object, field and record-level access |
-| [Groups and access rules](admin/access-rules.html) | Sharing private records with groups of people |
+| [User groups and access rules](admin/access-rules.html) | Sharing private records with sets of users |
 | [Field history](admin/field-history.html) | What changed, who changed it, and what is tracked |
 | [Audit log](admin/audit-log.html) | Schema, permission, sign-in and export events |
 | [Users and profiles](admin/users-and-profiles.html) | Who can sign in, and what they can do |
