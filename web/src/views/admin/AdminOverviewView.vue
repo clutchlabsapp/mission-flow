@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import { api } from '../../api'
 import { auditLabel, auditSubject, type AuditEntry } from '../../audit'
 import HelpTip from '../../components/HelpTip.vue'
+import FileStoreSettings from '../../components/admin/FileStoreSettings.vue'
 import { fileSize } from '../../files'
 import { can, session } from '../../session'
 import T from '../../components/T.vue'
@@ -204,6 +205,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
       </form>
       <div v-if="limitError" class="error" role="alert">{{ limitError }}</div>
       <p class="muted mt-2 mb-0">{{ t('adminOverview.fileLimitWhy') }}</p>
+      <FileStoreSettings />
     </div></section>
 
     <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">
