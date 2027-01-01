@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Administrator guide](README.md) › Support details
+[Documentation](../README.md) › [Administrator guide](README.md)
 
 # Support details
 
