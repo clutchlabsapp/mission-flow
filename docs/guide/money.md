@@ -13,7 +13,7 @@ up in your forecast, then update it when the money arrives.
 2. In the **Transactions** related list, click **New**.
 3. Leave **Direction** as *Incoming*.
 4. Enter the **Amount**.
-5. Set **Stage** to **Pledged**.
+5. Leave **Stage** as *Pledged*.
 6. Set the **Date** to the date of the promise.
 7. Under Attribution, set the **Initiative** if this came from an appeal or
    event.

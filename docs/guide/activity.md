@@ -33,8 +33,7 @@ If it hasn't happened yet, it's a [task](#create-a-task), not an interaction.
 5. Set the **Priority** and a **Due Date**.
 6. Click **Save**.
 
-The task belongs to whoever created it, and the owner is the person it's
-assigned to. To hand a task to a colleague, ask an administrator. They see an
+Whoever creates a task owns it, and the owner is the person it's assigned to. To hand a task to a colleague, ask an administrator. They see an
 **Owner** picker at the top of the edit form.
 
 As work moves on, edit the task and move **Status** to *In Progress*,
@@ -53,7 +52,7 @@ Status *equals* Open.
 
 ![The Tasks list sorted by due date, showing status, priority and related people](../images/tasks-list.png)
 
-*Selecting a column header sorts by it. Selecting it again reverses the order.*
+*Clicking a column header sorts by it. Clicking it again reverses the order.*
 
 ## Comment on a record
 
@@ -86,7 +85,7 @@ an address to send from.
 4. To send copies, click **Add Cc or Bcc**. People in **Bcc** get the email
    without anyone else seeing their address. An email can go to 50 addresses
    in all.
-5. Write a **Subject** and **Message**. The message is in markdown: `**bold**`,
+5. Write a **Subject** and **Message**. The message is in Markdown, a way of marking up plain text: `**bold**`,
    `*italic*`, `[a link](https://example.org)` and lines starting `- ` for a
    list. The box beside it shows how it will look. The buttons above the
    message add these for you: select words and click **B** for bold, **I** for
