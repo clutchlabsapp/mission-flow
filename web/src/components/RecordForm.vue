@@ -7,6 +7,7 @@ import FieldInput from './FieldInput.vue'
 import HelpTip from './HelpTip.vue'
 import { focusFirst } from '../focusFirst'
 import { lookupsPicked } from '../lookups'
+import { SaveConflict, same, saveChanges } from '../saveRecord'
 import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
 import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
@@ -34,6 +35,8 @@ const busy = ref(false)
 // save was refused for that.
 const opened = ref<RecordDTO | null>(null)
 const theirs = ref<RecordDTO | null>(null)
+/** The fields both this form and someone else changed. */
+const clashing = ref<string[]>([])
 const root = ref<HTMLFormElement | null>(null)
 // Ownership decides who may edit a record, and on Tasks it is the assignee.
 // Only administrators can hand a record to someone else.
@@ -117,17 +120,20 @@ async function save(): Promise<RecordDTO | null> {
     const body = { data: payload, ownerId: choosesOwner.value ? ownerId.value : undefined }
     const saved = isNew.value
       ? await api.post<RecordDTO>(`/records/${props.object}`, body)
-      : await api.patch<RecordDTO>(`/records/${props.object}/${props.recordId}`, { ...body, updatedAt: opened.value?.updatedAt })
+      : await saveChanges(api, `/records/${props.object}/${props.recordId}`, opened.value!, payload, { ownerId: body.ownerId })
     if (!isNew.value) opened.value = saved
     theirs.value = null
+    clashing.value = []
     markSaved()
     emit('saved', saved)
     return saved
   } catch (e) {
-    const apiError = e as ApiError
-    if (apiError.status === 409 && !isNew.value) {
-      theirs.value = await api.get<RecordDTO>(`/records/${props.object}/${props.recordId}`)
+    if (e instanceof SaveConflict) {
+      theirs.value = e.theirs
+      clashing.value = e.fields
+      return null
     }
+    const apiError = e as ApiError
     error.value = apiError.message
     for (const item of apiError.fieldErrors ?? []) {
       if (item.field) fieldErrors.value[item.field] = item.message
@@ -138,21 +144,12 @@ async function save(): Promise<RecordDTO | null> {
   }
 }
 
-/** Whether two field values are the same, empty counting as empty. */
-function same(a: unknown, b: unknown) {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-}
-
-/** The fields someone else changed since this form opened the record. */
+/** The fields both this form and someone else changed, theirs beside yours. */
 const theirChanges = computed(() => {
-  if (!theirs.value || !opened.value || !detail.value) return []
+  if (!theirs.value || !detail.value) return []
   return detail.value.schema.fields
-    .filter((f) => !same(theirs.value!.data[f.apiName], opened.value!.data[f.apiName]))
-    .map((f) => ({
-      label: f.label,
-      theirs: shown(theirs.value!.data[f.apiName]),
-      yours: same(values.value[f.apiName], opened.value!.data[f.apiName]) ? t('recordForm.notChanged') : shown(values.value[f.apiName]),
-    }))
+    .filter((f) => clashing.value.includes(f.apiName))
+    .map((f) => ({ label: f.label, theirs: shown(theirs.value!.data[f.apiName]), yours: shown(values.value[f.apiName]) }))
 })
 
 function shown(value: unknown) {
@@ -165,9 +162,16 @@ async function takeTheirs() {
   await load()
 }
 
-/** Saves the changes made here over the other person's. */
+/** Saves the changes made here over the other person's: the save is made
+ *  as of their version, so the fields that clashed count as changed here. */
 async function keepMine() {
-  opened.value = { ...theirs.value!, data: opened.value!.data }
+  const before = opened.value!.data
+  const now = theirs.value!
+  // Fields left alone here take their value, so only changes made here are sent.
+  for (const field of detail.value!.schema.fields) {
+    if (same(values.value[field.apiName], before[field.apiName])) values.value[field.apiName] = now.data[field.apiName]
+  }
+  opened.value = now
   await save()
 }
 

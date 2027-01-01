@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api } from '../api'
+import { saveChanges } from '../saveRecord'
 import FieldValue from './FieldValue.vue'
 import { kanbanColumns, moveCard, type KanbanColumn } from '../kanban'
 import type { FieldDef, ObjectDetail, RecordDTO, ViewResult } from '../types'
@@ -51,7 +52,7 @@ async function move(record: RecordDTO, to: string | null) {
   try {
     const saved = props.mover
       ? await props.mover(record, field.value.apiName, to)
-      : await api.patch<RecordDTO>(`/records/${definition.value.objectApiName}/${record.id}`, { data: { [field.value.apiName]: to }, updatedAt: record.updatedAt })
+      : await saveChanges(api, `/records/${definition.value.objectApiName}/${record.id}`, record, { [field.value.apiName]: to })
     if (saved) columns.value = columns.value.map((c) => ({ ...c, records: c.records.map((r) => (r.id === saved.id ? { ...r, ...saved, data: { ...r.data, ...saved.data } } : r)) }))
   } catch (e) {
     columns.value = before

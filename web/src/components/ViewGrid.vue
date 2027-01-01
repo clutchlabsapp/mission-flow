@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { api } from '../api'
+import { saveChanges } from '../saveRecord'
 import FieldInput from './FieldInput.vue'
 import FieldValue from './FieldValue.vue'
 import SaveBar from './SaveBar.vue'
@@ -82,9 +83,9 @@ const store = async (id: string, data: Record<string, unknown>) => {
   const object = definition.value.objectApiName
   if (!id.startsWith(NEW)) {
     // A row saves from the version it was shown, and then shows the new one.
-    const row = records.value.find((r) => r.id === id)
-    const saved = await api.patch<RecordDTO>(`/records/${object}/${id}`, { data, updatedAt: row?.updatedAt })
-    if (row) row.updatedAt = saved.updatedAt
+    const row = records.value.find((r) => r.id === id)!
+    const saved = await saveChanges(api, `/records/${object}/${id}`, row, data)
+    row.updatedAt = saved.updatedAt
     return saved.data
   }
   const record = await api.post<RecordDTO>(`/records/${object}`, { data })
