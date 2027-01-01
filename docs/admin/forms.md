@@ -8,7 +8,7 @@ account. Each filled-in form is an **entry**, kept with its form and moved
 through the form's own statuses, such as *New*, *In review*, and *Done*.
 
 Entries aren't records of an object. Only administrators see them, unless a
-form's [access rules](#who-sees-entries) share them with groups. A form reaches records
+form's [access rules](#who-sees-entries) share them with user groups. A form reaches records
 in one place only: a [record lookup](#record-lookups) question, which saves the
 ID of the record picked.
 
@@ -165,8 +165,8 @@ a typed one. Don't use one to grant anything.
 
 ### Encrypted answers
 
-You can select **Store encrypted** on text-like questions and row fields, just as an
-object's fields can be [encrypted](fields.md#encrypted-fields). Text-like means
+You can select **Store encrypted** on text-like questions and row fields, just
+as an object's fields can be [encrypted](fields.md#encrypted-fields). Text-like means
 short answers, paragraphs, emails, phone numbers, and web addresses. Their
 answers are stored encrypted in the entry and in the event feed. Administrators
 reading entries, and the event feed, see them as usual. Rules, calculations,
@@ -228,7 +228,7 @@ A lookup on a **private** object, one whose
 owner see it, offers records only to people who are signed in:
 
 - Someone signed in is offered the records they own, and the ones an
-  [access rule](access-rules.md) shares with one of their groups. Their
+  [access rule](access-rules.md) shares with one of their user groups. Their
   profile needs Read on the object.
 - A visitor who isn't signed in is offered none, and a record sent in anyway
   is refused.
@@ -333,8 +333,8 @@ to the person who fills it in**, then choose:
 | **Attach a PDF of their answers** | Adds a [PDF of the entry](#pdfs-of-entries) to the email |
 
 Everyone gets the same message, because the form doesn't put answers into it.
-To send people a copy of what they filled in, attach the PDF. A person who leaves the email question blank gets nothing. The confirmation
-appears in the [send log](email.md#the-send-log), linked to the form's entries.
+To send people a copy of what they filled in, attach the PDF. A person who
+leaves the email question blank gets nothing. The confirmation appears in the [send log](email.md#the-send-log), linked to the form's entries.
 The entry is saved even if the email later fails. On a form that
 [takes payments](payments.md), the confirmation waits until the person has
 paid.
@@ -411,7 +411,7 @@ builder and save. Each rule shares entries with one or more
 | Setting | What it does |
 | --- | --- |
 | Label | Says what the rule is for, such as *Intake team sees new entries* |
-| Share with these groups | One or more groups. Someone in any of them gets the access |
+| Share with these groups | One or more user groups. Someone in any of them gets the access |
 | They can | **Read only**, or **Read and edit**, which also lets them change an entry's status |
 | Only entries where | Filters on the entry's status, when it was sent, or its answers. An entry must match all of them. With none, the rule shares every entry |
 | Active | Turn a rule off without deleting it |
@@ -425,14 +425,14 @@ People a rule shares entries with:
 - build and run [views](views.md#views-over-form-entries) over them. Views,
   counts and totals only include the entries they can see.
 
-Rules add up: someone sees an entry if any rule for any of their groups
+Rules add up: someone sees an entry if any rule for any of their user groups
 shares it, and can change it if one of those rules gives Read and edit.
 An entry that a status change takes out of their rules drops out of their
 list. They can't edit the form or delete entries. They see every answer of
 the entries shared with them, including
 [encrypted answers](#encrypted-answers), and filters can use encrypted
-answers too, so only share with groups you trust. Removing someone from a
-group, or a rule from the form, takes their access away at once.
+answers too, so only share with user groups you trust. Removing someone from
+a user group, or a rule from the form, takes their access away at once.
 
 ## What people filling in a form can do
 
