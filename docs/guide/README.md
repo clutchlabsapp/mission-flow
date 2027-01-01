@@ -7,8 +7,8 @@ that matches what you're doing.
 
 | Page | Tasks |
 | --- | --- |
-| [Getting started](getting-started.md) | Sign in · what's in the left nav |
-| [People and groups](people-and-groups.md) | Add a person · add a group · connect a person to a group · edit or delete a record |
+| [Getting started](getting-started.md) | Sign in · reset or change your password · two-step sign-in · get help · what's in the left nav · use a phone |
+| [People and groups](people-and-groups.md) | Add a person · add a group · connect a person to a group · connect two people · edit or delete a record |
 | [Money](money.md) | Record a pledge · mark it received · record money going out |
 | [Activity](activity.md) | Log a call, email or meeting · create a task · see what's due · comment on a record · email someone from a record |
 | [Initiatives](initiatives.md) | Set up an initiative · track who's coming |

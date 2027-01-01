@@ -117,7 +117,7 @@ back. Never make a new one for an existing database.
 
 ## If you forget your password
 
-If you've set up [email](../admin/email.md), select **Forgot your password?**
+If you've set up [email](../admin/email.md), click **Forgot your password?**
 on the sign-in page and type the code it sends you. The email has no link,
 because the desktop app has no web address to open.
 
