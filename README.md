@@ -93,25 +93,26 @@ They're hidden from the nav bar, and people reach them through related lists.
 **For the people you serve:** forms anyone can fill in with no account, such as
 volunteer sign-ups, event registrations, and applications. A form can sit on
 its own page or on another website, such as your own or a partner's. It can
-take a payment, such as for a ticket, through PayPal or Square. Each person who fills one in can get a confirmation email. There are no newsletters
-or bulk email.
+take a payment, such as for a ticket, through PayPal or Square. Each person
+who fills one in can get a confirmation email. There are no newsletters or bulk
+email.
 
-**For staff:** lists with search, sort, and pages; record pages with related
-lists; create and edit forms laid out by your admin; saved views with filters,
-filter logic, Summarize by, totals, and CSV export; date filters that count
-from today, such as "in the next 60 days", so a view keeps up by itself;
-dashboards; and emails written from a record, each saved as an Interaction so
-the next person sees what was said. Each person sets their own name, pronouns,
+**For staff:** lists with search, sort, and pages, and record pages with
+related lists. Create and edit forms are laid out by your admin. Saved views
+have filters, filter logic, Summarize by, totals, and CSV export. Date filters
+count from today, such as "in the next 60 days", so a view keeps up by itself.
+There are dashboards, and emails written from a record, each saved as an
+Interaction so the next person sees what was said. Each person sets their own name, pronouns,
 and how to say their name on **My account**, and can turn on two-step sign-in
 with an authenticator app.
 
 **For admins:** an object manager for creating objects, fields, and validation
-rules. There are 18 field types, including lookups, picklists, formulas and roll-ups,
-and any text field can be encrypted in the database. Also a page layout
-builder; profiles with permissions for each object, each field, and each
-record's owner, and the choice to require two-step sign-in for a profile;
-user management; and a permanent audit log of schema changes, permission
-changes, sign-ins, and CSV exports. Administrators are the people on the
+rules. There are 18 field types, including lookups, picklists, formulas, and
+roll-ups, and any text field can be encrypted in the database. There's a page
+layout builder, and user management. Profiles set permissions for each object,
+each field, and each record's owner, and can require two-step sign-in. A
+permanent audit log records schema changes, permission changes, sign-ins, and
+CSV exports. Administrators are the people on the
 built-in Admin profile, which requires two-step sign-in once the server has
 an `ENCRYPTION_KEY`. Admin permission types share parts of Setup, such as
 Forms, with someone who isn't an administrator. The app comes in English,
@@ -159,7 +160,7 @@ as the record itself. Integrations read it with a cursor:
 
 ```bash
 curl -H "Authorization: Bearer mf_..." \
-  "http://localhost:8080/api/events?after=0&object=Transaction"
+  "http://localhost:8080/api/events?after=0&object=transaction"
 ```
 
 Store the `cursor` that comes back, and pass it as `after` next time. Windmill,

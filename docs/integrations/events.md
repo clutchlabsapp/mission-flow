@@ -16,7 +16,7 @@ Authorization: Bearer mf_...
     {
       "id": 4127,
       "occurredAt": "2026-03-04T10:15:22Z",
-      "object": "Transaction",
+      "object": "transaction",
       "type": "updated",
       "recordId": "0f3c...",
       "actorKind": "user",
@@ -88,7 +88,7 @@ on a sign-up the moment it arrives. Ask for only these with `object=formEntry`.
 | `prior` | On a status move, the old status |
 
 Only a token belonging to an administrator gets these events, even though
-[groups a form shares entries with](../admin/forms.md#who-sees-entries) can see them
+[user groups a form shares entries with](../admin/forms.md#who-sees-entries) can see them
 in the app.
 
 ## Filtering the feed
@@ -97,7 +97,7 @@ in the app.
 | --- | --- |
 | `after` | Return events after this ID. Leave it out, or use `0`, to start from the oldest event still kept. |
 | `limit` | 1 to 1000, default 100 |
-| `object` | Comma-separated API names: `object=Transaction,Person`, or `formEntry` |
+| `object` | Comma-separated API names: `object=transaction,person`, or `formEntry` |
 | `type` | Comma-separated: `type=created,updated` |
 
 `GET /api/events/cursor` returns the newest ID you can read, for an integration
