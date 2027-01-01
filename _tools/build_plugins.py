@@ -70,7 +70,7 @@ def cell(text):
 
 
 def listing(entries):
-    lines = ["## What's offered", ""]
+    lines = ["## Plugins you can install", ""]
     if entries:
         lines.append("| Plugin | What it does | Category | Author | Version | Needs MissionFlow |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
@@ -78,7 +78,7 @@ def listing(entries):
             name = f"[{entry['name']}]({entry['url']})"
             version = f"[{entry['version']}]({entry['url']}/commit/{entry['commit']})"
             needs = entry["requires"] or "Any version"
-            category = entry["category"] or "other"
+            category = (entry["category"] or "other").capitalize()
             lines.append("| " + " | ".join((
                 cell(name), cell(entry["summary"]), cell(category), cell(entry["author"]),
                 cell(version), cell(needs),
@@ -89,8 +89,8 @@ def listing(entries):
     else:
         lines.append("The catalog lists no plugins right now.")
     lines += ["", "To add your own, follow the steps in [the catalog's README]"
-              f"({PLUGINS_REPO}/blob/main/README.md) and open a pull request. Someone reads "
-              "the plugin's code before the entry is merged.", ""]
+              f"({PLUGINS_REPO}/blob/main/README.md) and open a pull request. We read "
+              "each plugin's code before adding it to the catalog.", ""]
     return "\n".join(lines)
 
 
