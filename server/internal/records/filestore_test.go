@@ -3,6 +3,8 @@ package records
 import (
 	"context"
 	"errors"
+	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -164,5 +166,54 @@ func TestFilesAlreadyInTheDatabaseStayReadable(t *testing.T) {
 	// The same bytes again reuse the row in the database.
 	if again, err := s.Attach(ctx, f.schemas["account"], f.mine, pdf("old")); err != nil || !again.Deduplicated || len(remote.objects) != 0 {
 		t.Errorf("again = %+v, %v, store %v", again, err, remote.objects)
+	}
+}
+
+func TestTheMoveJobTakesFilesToTheChosenStoreAndBack(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	s := f.as(meID, nil)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	var ids []string
+	for _, name := range []string{"one", "two", "three"} {
+		attached, err := s.Attach(ctx, f.schemas["account"], f.mine, pdf(name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, attached.Attachment.FileID)
+	}
+	remote, _ := withStore(t, f, s, true)
+	if waiting, err := filestore.Waiting(ctx, s.Files); err != nil || waiting[""] != 3 {
+		t.Fatalf("waiting = %v, %v", waiting, err)
+	}
+
+	remote.fail = errors.New("down")
+	if err := s.Files.Move(ctx, log); err == nil {
+		t.Error("a move to a store that's down said nothing")
+	}
+	remote.fail = nil
+	if err := s.Files.Move(ctx, log); err != nil {
+		t.Fatal(err)
+	}
+	if len(remote.objects) != 3 || countRows(t, f, `SELECT COUNT(*) FROM files WHERE store IS NULL`) != 0 {
+		t.Errorf("after the move: store %d, still in the database %d", len(remote.objects), countRows(t, f, `SELECT COUNT(*) FROM files WHERE store IS NULL`))
+	}
+	for i, id := range ids {
+		if file, err := s.File(ctx, id); err != nil || !strings.HasSuffix(string(file.Bytes), []string{"one", "two", "three"}[i]) {
+			t.Errorf("file %d after the move: %q, %v", i, file.Bytes, err)
+		}
+	}
+
+	if err := s.Files.Save(ctx, filestore.Choice{Store: filestore.Database}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Files.Move(ctx, log); err != nil {
+		t.Fatal(err)
+	}
+	if len(remote.objects) != 0 || countRows(t, f, `SELECT COUNT(*) FROM files WHERE store IS NULL AND sealed = FALSE AND LENGTH(bytes) > 0`) != 3 {
+		t.Errorf("back in the database: store %v", remote.objects)
+	}
+	if why, err := filestore.InUse(ctx, f.d, "plugin:memory"); why != "" || err != nil {
+		t.Errorf("an empty store is still in use: %q, %v", why, err)
 	}
 }

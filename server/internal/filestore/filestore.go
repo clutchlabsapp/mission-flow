@@ -149,6 +149,15 @@ func (f *Files) Place(ctx context.Context, digest, contentType string, data []by
 	if choice.Store == Database || exists {
 		return Placed{Bytes: data}, nil
 	}
+	placed, err := f.put(ctx, choice, digest, contentType, data)
+	if err != nil {
+		return Placed{}, errStoreDown(err)
+	}
+	return placed, nil
+}
+
+// put sends bytes to a store outside the database, sealed if chosen.
+func (f *Files) put(ctx context.Context, choice Choice, digest, contentType string, data []byte) (Placed, error) {
 	remote, err := f.remote(ctx, choice.Store)
 	if err == nil {
 		sending := data
@@ -161,7 +170,7 @@ func (f *Files) Place(ctx context.Context, digest, contentType string, data []by
 	}
 	if err != nil {
 		f.failed(ctx, choice.Store, err)
-		return Placed{}, errStoreDown(err)
+		return Placed{}, err
 	}
 	f.working(choice.Store)
 	return Placed{Store: choice.Store, Sealed: choice.Encrypt, Bytes: []byte{}}, nil

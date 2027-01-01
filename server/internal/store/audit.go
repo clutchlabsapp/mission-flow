@@ -62,6 +62,9 @@ const (
 	AuditSignInSettings     = "signIn.settings"
 	// AuditFileLimitChanged is a new largest size for files.
 	AuditFileLimitChanged = "fileLimit.changed"
+	// AuditFileStoreChanged is a new place for records' files, or the
+	// choice to encrypt them there.
+	AuditFileStoreChanged = "fileStore.changed"
 	// AuditPaymentRefunded is a payment given back from a form entry.
 	AuditPaymentRefunded = "payment.refunded"
 	AuditJobUpdated      = "job.updated"

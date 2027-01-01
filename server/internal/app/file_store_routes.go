@@ -4,11 +4,15 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
+	"github.com/clutchlabsapp/mission-flow/server/internal/auth"
 	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
+	"github.com/clutchlabsapp/mission-flow/server/internal/meta"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
+	"github.com/clutchlabsapp/mission-flow/server/internal/store"
 )
 
 // fileStoreAlert emails everyone who can manage plugins that the file store
@@ -44,4 +48,96 @@ func (a *App) storeNeeded(r *http.Request, pluginID, change string) error {
 		return err
 	}
 	return api.Fail(http.StatusConflict, fmt.Sprintf("This plugin keeps files, so it can't be %s: %s", change, why))
+}
+
+// MoveFilesJob takes records' files to the store an administrator chose.
+const MoveFilesJob = "files.move"
+
+// fileStoreOption is a place Setup offers for files.
+type fileStoreOption struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Ready is a store that can take files now: a plugin turned on with its
+	// keys saved.
+	Ready bool `json:"ready"`
+}
+
+type fileStoreOut struct {
+	filestore.Choice
+	Options []fileStoreOption `json:"options"`
+	// CanEncrypt is ENCRYPTION_KEY set, which encrypting files needs.
+	CanEncrypt bool `json:"canEncrypt"`
+	// Outage is the store failing, or nil.
+	Outage *filestore.Outage `json:"outage"`
+	// Waiting is how many files the move job has yet to take, by the store
+	// they are in now.
+	Waiting map[string]int `json:"waiting"`
+}
+
+func (a *App) fileStore(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+		return nil, err
+	}
+	ctx := r.Context()
+	choice, err := filestore.Saved(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	out := fileStoreOut{Choice: choice, Options: []fileStoreOption{{ID: filestore.Database, Name: "Database", Ready: true}},
+		CanEncrypt: a.Cipher.IsConfigured(), Outage: a.Files.CurrentOutage()}
+	plugged, err := a.Plugins.StoragePlugins(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range plugged {
+		out.Options = append(out.Options, fileStoreOption{ID: p.ID, Name: p.Name, Ready: p.Ready})
+	}
+	if out.Waiting, err = filestore.Waiting(ctx, a.Files); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (a *App) updateFileStore(r *http.Request) (any, error) {
+	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+		return nil, err
+	}
+	ctx := r.Context()
+	var input filestore.Choice
+	if err := api.DecodeRequired(r, &input, "store"); err != nil {
+		return nil, err
+	}
+	if input.Store != filestore.Database {
+		plugged, err := a.Plugins.StoragePlugins(ctx)
+		if err != nil {
+			return nil, err
+		}
+		i := slices.IndexFunc(plugged, func(p pluginrun.StoragePlugin) bool { return p.ID == input.Store })
+		switch {
+		case i < 0:
+			return nil, api.Fail(http.StatusBadRequest, "No installed plugin keeps files under that name")
+		case !plugged[i].Ready:
+			return nil, api.Fail(http.StatusBadRequest, fmt.Sprintf("The %s plugin can't keep files yet: turn it on and save its %s keys under Setup › Plugins",
+				plugged[i].Name, plugged[i].Connection))
+		}
+	}
+	before, err := filestore.Saved(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.Files.Save(ctx, input); err != nil {
+		return nil, err
+	}
+	after, err := filestore.Saved(ctx, a.DB)
+	if err != nil {
+		return nil, err
+	}
+	if after != before {
+		a.Audit(r, store.AuditFileStoreChanged, AuditOptions{Target: "settings", Detail: map[string]any{
+			"from": a.fileStoreName(ctx, before.Store), "to": a.fileStoreName(ctx, after.Store), "encrypt": after.Encrypt}})
+	}
+	if a.Jobs != nil {
+		a.Jobs.Soon(MoveFilesJob)
+	}
+	return a.fileStore(r)
 }
