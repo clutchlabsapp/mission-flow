@@ -2,8 +2,10 @@
 // visitor has people, groups and gifts to look at. Each record goes through
 // the API, as if typed in, so validation rules and formulas apply as usual.
 //
-// In sample-data.json a value "@key" is the id of the record with that key,
-// and {"$days": n} is the date n days from today, so the data stays recent.
+// Each entry is a record, {object, key, data}, or anything else the API
+// makes, {post, key, body}, such as a view, a dashboard or a home page. A
+// value "@key" anywhere in it is the id of what was made with that key, and
+// {"$days": n} is the date n days from today, so the data stays recent.
 
 function isoDate(daysFromToday) {
   const d = new Date();
@@ -15,23 +17,28 @@ export async function loadSampleData(serve, origin, rows) {
   const ids = new Map();
   const resolve = (value) => {
     if (typeof value === 'string' && value.startsWith('@')) return ids.get(value.slice(1)) ?? null;
-    if (value && typeof value === 'object' && '$days' in value) return isoDate(value.$days);
+    if (Array.isArray(value)) return value.map(resolve);
+    if (value && typeof value === 'object') {
+      if ('$days' in value) return isoDate(value.$days);
+      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolve(v)]));
+    }
     return value;
   };
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   let failed = 0;
   for (const row of rows) {
-    const data = Object.fromEntries(Object.entries(row.data).map(([k, v]) => [k, resolve(v)]));
-    const answer = await serve('POST', `${origin}/api/records/${row.object}`,
-      [['Content-Type', 'application/json']], encoder.encode(JSON.stringify({ data })));
-    const body = decoder.decode(answer.body);
+    const address = row.post ?? `/api/records/${row.object}`;
+    const body = row.post ? resolve(row.body) : { data: resolve(row.data) };
+    const answer = await serve('POST', `${origin}${address}`,
+      [['Content-Type', 'application/json']], encoder.encode(JSON.stringify(body)));
+    const reply = decoder.decode(answer.body);
     if (answer.status !== 200) {
       failed++;
-      console.warn(`sample ${row.object} ${row.key ?? ''} was refused (${answer.status}): ${body.slice(0, 200)}`);
+      console.warn(`sample ${address} ${row.key ?? ''} was refused (${answer.status}): ${reply.slice(0, 200)}`);
       continue;
     }
-    if (row.key) ids.set(row.key, JSON.parse(body).id);
+    if (row.key) ids.set(row.key, JSON.parse(reply).id);
   }
   return failed;
 }

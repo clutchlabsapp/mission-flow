@@ -76,7 +76,7 @@ subjects = [("Thank-you call", "call"), ("Coffee to talk about the gala", "meeti
             ("Met at the cleanup", "event"), ("Asked about volunteering", "note")]
 for i in range(18):
     s, t = subjects[i % len(subjects)]
-    add("interaction", None, {"subject": s, "type": t, "interactionDate": days(-random.randint(1, 120)),
+    add("interaction", None, {"subject": s, "type": t, "interactionDate": days(-random.randint(1, 45)),
         "person": "@"+people[(i * 3) % len(people)], "summary": "A short note about how it went."})
 
 tasks = [("Send gala invitations", "open", "high", 7), ("Call new volunteers", "inProgress", "normal", 3),
@@ -90,5 +90,36 @@ add("relationship", None, {"person": "@"+people[1], "relatedPerson": "@"+people[
 
 for r in out:
     r["data"] = {k: v for k, v in r["data"].items() if v is not None}
+
+# Shared views, a dashboard drawn from them, and a home page that shows it to
+# everyone. These go to their own API addresses rather than /api/records.
+def post(path, key, body): out.append({"post": path, "key": key, "body": body})
+def view(key, name, obj, columns, filters=(), by=(), aggregates=({"function": "count"},)):
+    post("/api/views", key, {"name": name, "visibility": "shared", "definition": {
+        "objectApiName": obj, "columns": list(columns), "filters": list(filters),
+        "summarizeBy": list(by), "aggregates": list(aggregates), "sorts": [], "rowLimit": 0, "showRows": False}})
+total = {"function": "sum", "field": "amount"}
+received = {"field": "stage", "op": "eq", "value": "received"}
+view("v-received", "Gifts received", "transaction", ["name", "amount", "transactionDate"], [received], [], [total, {"function": "count"}])
+view("v-method", "Gifts by method", "transaction", ["name", "amount"], [received], ["method"], [total])
+view("v-stage", "Money by stage", "transaction", ["name", "amount"], [], ["stage"], [total])
+view("v-spring", "Spring Appeal so far", "transaction", ["name", "amount"],
+     [{"field": "initiative", "op": "eq", "value": "@spring"}], [], [total])
+view("v-people", "People by type", "person", ["fullName"], [], ["personType"])
+view("v-recent", "Interactions in the last 30 days", "interaction", ["subject", "interactionDate"],
+     [{"field": "interactionDate", "op": "lastDays", "value": 30}])
+view("v-tasks", "Open tasks", "task", ["subject", "status", "priority", "dueDate"],
+     [{"field": "status", "op": "ne", "value": "done"}, {"field": "status", "op": "ne", "value": "cancelled"}])
+post("/api/dashboards", "board", {"name": "Fundraising at a glance", "visibility": "shared",
+    "description": "Sample figures from the demo's made-up records.", "tiles": [
+    {"viewId": "@v-received", "kind": "metric", "measure": "sum:amount", "width": 1},
+    {"viewId": "@v-spring", "kind": "gauge", "measure": "sum:amount", "target": 25000, "width": 1},
+    {"viewId": "@v-recent", "kind": "metric", "measure": "count", "width": 1},
+    {"viewId": "@v-people", "kind": "pie", "measure": "count", "width": 1},
+    {"viewId": "@v-stage", "kind": "column", "measure": "sum:amount", "width": 2},
+    {"viewId": "@v-method", "kind": "donut", "measure": "sum:amount", "width": 2},
+    {"viewId": "@v-tasks", "kind": "table", "measure": "count", "width": 4}]})
+post("/api/admin/home-pages", None, {"name": "Demo home", "layout": "100", "isDefault": True,
+    "regions": [[{"type": "dashboard", "ref": "@board"}]]})
 json.dump(out, open(__import__("os").path.join(__import__("os").path.dirname(__file__), "sample-data.json"), "w"), indent=1)
 print(len(out))
