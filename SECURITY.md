@@ -27,8 +27,8 @@ public write-up is a working recipe while your users' records are still exposed.
 
 **Email:** security@getmissionflow.org
 
-If you prefer, GitHub's private "Report a vulnerability"
-form on the Security tab works too. Either way, we answer the same.
+If you prefer, GitHub's private "Report a vulnerability" form on the Security
+tab works too. Either way, we answer the same.
 
 Tell us:
 
@@ -82,7 +82,7 @@ later in an advisory.
   Futures Foundation, and the Spring Gala. Everyone recognizes it as made up.
 - Don't paste a value from a production database, a screenshot with real names,
   or an export. Redact it before you write.
-- Don't paste `ENCRYPTION_KEY`, an API token from Setup › API tokens, a session
+- Don't paste `ENCRYPTION_KEY`, an API token from **Setup › API Tokens**, a session
   cookie, or a recovery code. A key you paste opens every encrypted value in
   your database, so treat it like a password. The app runs without a key and
   asks for one when a field, a two-step sign-in secret, or an email credential
@@ -93,8 +93,8 @@ later in an advisory.
 
 ## What we do with a report
 
-Please bear in mind this project has very few contributors so please be patient as
-we try to follow these procedures.
+The project has very few contributors, so please be patient while we work
+through these steps.
 
 1. We try to reply within 72 hours, so you know we're on it.
 2. We reproduce it and judge how bad it is.
@@ -103,8 +103,8 @@ we try to follow these procedures.
    Fixed, in words a staff member can act on.
 5. We publish a GitHub Security Advisory, crediting you if you're okay with it.
 
-We aim to ship a patch within 14 days of replying for something high or critical,
-and 60 days for something medium. Please hold off on publishing your findings
+We aim to ship a patch within 14 days of replying for something high or
+critical, and within 60 days for something medium. Please hold off on publishing your findings
 until then. The whole point of reporting privately is to give organizations
 time to upgrade before the recipe is public.
 
