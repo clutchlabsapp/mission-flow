@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Administrator guide](README.md)
+
 # Languages
 
 People can read MissionFlow in different languages. It comes with English,
@@ -57,3 +59,7 @@ rest. A form's confirmation email is sent as you wrote it.
 With English alone, the app never downloads another language. Otherwise a
 browser downloads only the language its reader uses, keeps the words you wrote
 until they sign out, and asks again only when you change them.
+
+---
+
+Next: [Naming rules](naming.md)

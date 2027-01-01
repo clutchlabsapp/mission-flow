@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Integrations](README.md)
+
 # The event feed
 
 Every record change (create, update, or delete) adds one row to the end of an
@@ -163,3 +165,7 @@ HTTP request.
 
 Check every minute or two. There's no limit on how often, but there's nothing
 to gain from checking more often than the delay.
+
+---
+
+Next: [API tokens](api-tokens.md)

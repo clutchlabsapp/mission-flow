@@ -48,4 +48,4 @@ the object has, the longer the save takes.
 
 ---
 
-Next: [Naming rules](naming.md)
+Next: [Branding](branding.md)

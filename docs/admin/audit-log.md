@@ -107,3 +107,7 @@ Writing an audit entry never makes the action it describes fail. In practice
 both go to the same database, so a failure to record means the action failed
 too. Either way, MissionFlow writes a warning to the server log, because a
 silently missing entry would be worse than a noisy log.
+
+---
+
+Next: [Forms](forms.md)

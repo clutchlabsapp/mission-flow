@@ -134,7 +134,7 @@ encrypted field:
 place. Selecting it encrypts every stored value of that field, and deselecting it
 decrypts them. You must first change any view that filters, sorts, summarizes
 by, or totals on the field. Saving tells you which ones. The conversion doesn't
-count as an edit, so records keep their *Last modified* time.
+count as an edit, so records keep their *Last changed* time.
 
 ### The key
 

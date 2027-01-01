@@ -293,4 +293,4 @@ it.
 
 ---
 
-Next: [Plugins](plugins.md)
+Next: [Scheduled jobs](scheduled-jobs.md)

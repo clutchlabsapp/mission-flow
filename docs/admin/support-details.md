@@ -37,4 +37,4 @@ If MissionFlow won't start, see
 
 ---
 
-Back to the [Administrator guide](README.md)
+Next: [Taking payments](payments.md)

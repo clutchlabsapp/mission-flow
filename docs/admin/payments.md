@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Administrator guide](README.md)
+
 # Taking payments
 
 A form can ask each person who fills it in to pay, such as for a ticket, a

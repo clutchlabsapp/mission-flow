@@ -58,4 +58,4 @@ Everyone can also pin pages to the top of their own sidebar. See
 
 ---
 
-Next: [Changing a live schema](changing-a-live-schema.md)
+Next: [Field history](field-history.md)

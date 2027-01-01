@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Integrations](README.md)
+
 # API tokens
 
 An integration proves who it is with a bearer token, a long secret sent with
@@ -53,3 +55,7 @@ Deactivating the token's user, or deleting it, also stops the token.
 A token can call the whole API, not just the event feed, within its user's
 profile. That's what lets an integration read the feed and then write back,
 such as updating a record or creating a task, with one token.
+
+---
+
+Back to [Integrations](README.md)

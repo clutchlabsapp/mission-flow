@@ -114,4 +114,4 @@ The accent and navigation colors are the exception. They stay under
 
 ---
 
-Next: [Users and profiles](users-and-profiles.md)
+Next: [Languages](languages.md)

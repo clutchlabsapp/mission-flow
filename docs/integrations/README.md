@@ -1,3 +1,5 @@
+[Documentation](../README.md) › Integrations
+
 # Integrations
 
 MissionFlow doesn't send a webhook (a message to another system's web
@@ -37,3 +39,7 @@ Permanent history is separate, kept in its own tables so how long it's kept,
 how it's indexed, and who can see it can differ. See
 [Field history](../admin/field-history.md) and the
 [Audit log](../admin/audit-log.md).
+
+---
+
+Next: [The event feed](events.md)
