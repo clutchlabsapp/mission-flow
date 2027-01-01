@@ -81,6 +81,18 @@ async function start() {
   fill.style.width = '100%';
   await import(appScript);
   screen.remove();
+  showBanner();
+}
+
+// showBanner puts one line above the app, in Bootstrap's warning style, so
+// no visitor is surprised when a reload throws their changes away.
+function showBanner() {
+  const banner = document.createElement('div');
+  banner.className = 'alert alert-warning rounded-0 border-0 border-bottom m-0 py-1 px-3 text-center small';
+  banner.setAttribute('role', 'status');
+  banner.innerHTML = '<strong>This is a demo.</strong> It runs in your browser with made-up data, '
+    + 'and nothing is saved: reloading or closing this tab starts over.';
+  document.body.prepend(banner);
 }
 
 start().catch((error) => failed(String(error?.message ?? error)));
