@@ -11,15 +11,14 @@ Authorization: Bearer mf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ## Issuing a token
 
-**Setup › API Tokens › New Token.** A token needs a name and a **user to act
-as**.
+**Setup › API Tokens › New Token.** A token needs a name and a user it **Acts as**.
 
 ![The API tokens screen listing two tokens, both acting as an Integration Service user](../images/admin-api-tokens.png)
 
 *The list shows only the start of each token. The full value appears once, when
 the token is issued.*
 
-The user to act as is all there is to a token's permissions. A token takes on
+The user it acts as is all there is to a token's permissions. A token takes on
 its user's profile, and every check in the system applies to it unchanged. So
 there's no separate set of integration permissions to keep in step with the
 real ones.
@@ -43,12 +42,12 @@ one and revoke the old.
 
 | | |
 | --- | --- |
-| **Deactivate** | Stops the token working, and keeps it in the list for the record |
+| **Active** | Deselecting it stops the token working, and keeps it in the list for the record |
 | **Revoke** | Deletes it |
 | **Expires** | Optional date after which the token stops working |
 | **Last used** | Updated at most every 5 minutes, which is enough to spot a token nobody uses |
 
-Deactivating the token's user, or deleting it, also stops the token.
+Deactivating or deleting the token's user also stops the token.
 
 ## What a token can reach
 
