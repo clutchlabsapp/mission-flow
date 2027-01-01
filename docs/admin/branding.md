@@ -14,8 +14,8 @@ See [Theming, for developers](#theming-for-developers) below.
 **App name** appears in the browser tab, on the sign-in screen, and in the
 navigation bar beside the MissionFlow logo. It can be up to 60 characters.
 
-**Logo** replaces the name and the MissionFlow logo in the navigation bar. It can be a PNG, JPEG, GIF,
-WebP, or SVG image, up to 512 KB (kilobytes). It sits on the navigation color,
+**Logo** replaces the name and the MissionFlow logo in the navigation bar. It
+can be a PNG, JPEG, GIF, WebP, or SVG image, up to 512 KB (kilobytes). It sits on the navigation color,
 so a wide image with a see-through background usually works best. MissionFlow
 shrinks it to fit 40 pixels tall. The same image appears above the sign-in
 form, on the page background, so check it in both places before you settle on
@@ -92,7 +92,8 @@ Once saved, everyone picks the new look up the next time they load the app.
 The web app is built on [Bootstrap 5.3](https://getbootstrap.com/docs/5.3/),
 so its buttons, form fields, tables, cards, alerts, and badges are Bootstrap's
 own. One file, `web/src/theme.css`, sets the look as Bootstrap's CSS variables,
-once for the light theme and once for the dark:
+once for the light theme and once for the dark. A few of the light theme's
+values, with the font changed to Inter as an example:
 
 ```css
 :root, [data-bs-theme="light"] {
