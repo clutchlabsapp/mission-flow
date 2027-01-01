@@ -490,6 +490,7 @@ export const server: Words = {
   'server.signinScopeMustIncludeOpenid': 'signIn.scope must include openid',
   'server.signingInTo': 'signing in to {label}: {err}',
   'server.someoneAskedToResetYourPassword': 'Someone asked to reset your {app} password. If it was you, type this code on the page where you asked:',
+  'server.someoneElseChangedThisRecordSince': 'Someone else changed this record since you opened it',
   'server.sortBy': 'sort by',
   'server.sortdirectionMustBeAscOrDesc': '\'sortDirection\' must be asc or desc',
   'server.startSettingUpTwoStepSign': 'Start setting up two-step sign-in again',

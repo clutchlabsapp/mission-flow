@@ -18,7 +18,7 @@ func TestTheFeedAndHistoryAreServed(t *testing.T) {
 	var ada records.Record
 	callAs(t, a, admin, "POST", "/api/records/person", `{"data":{"name":"Ada"}}`, &ada)
 	callAs(t, a, admin, "POST", "/api/records/group", `{"data":{"name":"Team"}}`, nil)
-	callAs(t, a, admin, "PATCH", "/api/records/person/"+ada.ID, `{"data":{"name":"Ada L"}}`, nil)
+	callAs(t, a, admin, "PATCH", "/api/records/person/"+ada.ID, `{"data":{"name":"Ada L"},`+loadedAt(ada)+`}`, nil)
 
 	var page events.Page
 	callAs(t, a, admin, "GET", "/api/events?object=person,%20group&type=created&limit=1", "", &page)
