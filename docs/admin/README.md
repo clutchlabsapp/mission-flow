@@ -14,7 +14,7 @@ saving it is all it takes.
 | Page | What's in it |
 | --- | --- |
 | [Setup overview](overview.md) | The first page of Setup: shortcuts, counts, and what takes up the database's space |
-| [The starter schema](starter-schema.md) | The eight objects a new install ships with, and the reasoning behind them |
+| [The starter schema](starter-schema.md) | The nine objects a new install ships with, and the reasoning behind them |
 | [Objects](objects.md) | Creating objects: labels, name field, sharing model, and navigation |
 | [Fields](fields.md) | All 18 types, with what each accepts and enforces, roll-ups, and encrypting a field |
 | [Relationships](relationships.md) | Lookups, and what a delete does to the records below it |

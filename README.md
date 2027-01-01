@@ -69,21 +69,23 @@ the app's address.
 
 ## What's installed by default
 
-8 objects, meant to be extended rather than replaced:
+9 objects, meant to be extended rather than replaced:
 
 | Object | What it holds |
 | --- | --- |
 | **Person** | An individual |
 | **Group** | Families, households, companies, foundations, and agencies: anything people belong to |
 | **Membership** | How a person is connected to a group: role, dates, and whether it's their main group |
+| **Relationship** | How two people are connected, such as parent and child. Saving one side saves the other |
 | **Initiative** | An effort with a start and end that you credit results to: an appeal, event, drive, or grant cycle |
 | **Participation** | A person's part in an initiative: invited, registered, attended, or declined |
 | **Transaction** | Money in or out, moving from pledged through committed to received |
 | **Interaction** | Something that already happened: a call, email, meeting, or note |
 | **Task** | Something that still needs doing. The record owner is the person it's assigned to |
 
-Membership and Participation connect two records. They exist because a role or
-an attendance status is a fact about a *pair* of records, not about either one.
+Membership, Relationship, and Participation connect two records. They exist
+because a role, a family tie, or an attendance status is a fact about a *pair*
+of records, not about either one.
 They're hidden from the nav bar, and people reach them through related lists.
 
 ## What comes with it

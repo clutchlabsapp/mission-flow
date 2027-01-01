@@ -4,14 +4,14 @@
 
 Creating objects, and the properties that control how each one behaves.
 
-![The Object Manager listing eight objects with their field and record counts](../images/admin-object-manager.png)
+![The Object Manager listing each object with its field and record counts](../images/admin-object-manager.png)
 
 *Setup › Object Manager. Field and record counts tell you what's actually in use.*
 
 **Setup › Object Manager** lists every object with its field count and record
 count.
 
-### Creating an object
+## Creating an object
 
 **New Object** asks for three things:
 
@@ -24,7 +24,7 @@ count.
 The new object starts with a single required `name` text field. Add the rest on
 the object's page.
 
-### Object properties
+## Setting an object's properties
 
 | Property | What it does |
 | --- | --- |
@@ -35,21 +35,21 @@ the object's page.
 | Navigation order | Lower sorts first; blank sorts last, alphabetically |
 | Description | Internal note for other admins |
 
-### Saving an object
+## Saving an object
 
 The object page is a draft until you click **Save object**. Adding a field with
 **Apply** changes only the draft. If you leave the page first, nothing is saved.
 While the draft has changes, a yellow bar stays at the top of the screen saying
 they aren't saved yet, with **Save object** and **Discard changes**.
 
-### Deleting an object
+## Deleting an object
 
 Deleting turns an object off rather than removing it. Its records stay in the
 database, and the object disappears from the app. If another object has a
 lookup (a field that points to another record) pointing at it, MissionFlow
 refuses the delete until you remove that lookup.
 
-## Help where it's needed
+## Getting help where it's needed
 
 Setup screens carry **?** icons next to the settings that most often trip people
 up: sharing model, name field, field type, delete behavior, validation
@@ -58,9 +58,9 @@ and, where there's more to say, a link into these guides.
 
 ![The object properties panel with the sharing model tooltip open](../images/help-tooltip-admin.png)
 
-## The object page
+## Reading the object page
 
-![The Transaction object page showing properties, 14 fields and two validation rules](../images/admin-object-builder.png)
+![The Transaction object page showing its properties, fields and two validation rules](../images/admin-object-builder.png)
 
 *An object page: properties at the top, then fields, then validation rules.*
 
