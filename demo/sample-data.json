@@ -1,0 +1,1610 @@
+[
+ {
+  "object": "group",
+  "key": "riverside",
+  "data": {
+   "name": "Riverside Community Foundation",
+   "type": "foundation",
+   "city": "Portland",
+   "state": "OR",
+   "country": "US",
+   "website": "https://riverside.example.org",
+   "email": "hello@riverside.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "northwind",
+  "data": {
+   "name": "Northwind Builders",
+   "type": "company",
+   "city": "Seattle",
+   "state": "WA",
+   "country": "US",
+   "website": "https://northwind.example.org",
+   "email": "hello@northwind.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "hope",
+  "data": {
+   "name": "Hope Street Church",
+   "type": "congregation",
+   "city": "Tacoma",
+   "state": "WA",
+   "country": "US",
+   "website": "https://hope.example.org",
+   "email": "hello@hope.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "lincoln",
+  "data": {
+   "name": "Lincoln Middle School",
+   "type": "school",
+   "city": "Portland",
+   "state": "OR",
+   "country": "US",
+   "website": "https://lincoln.example.org",
+   "email": "hello@lincoln.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "okafor",
+  "data": {
+   "name": "Okafor Household",
+   "type": "household",
+   "city": "Portland",
+   "state": "OR",
+   "country": "US",
+   "website": "https://okafor.example.org",
+   "email": "hello@okafor.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "nguyen",
+  "data": {
+   "name": "Nguyen Family",
+   "type": "family",
+   "city": "Vancouver",
+   "state": "WA",
+   "country": "US",
+   "website": "https://nguyen.example.org",
+   "email": "hello@nguyen.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "greenways",
+  "data": {
+   "name": "Greenways Coalition",
+   "type": "coalition",
+   "city": "Salem",
+   "state": "OR",
+   "country": "US",
+   "website": "https://greenways.example.org",
+   "email": "hello@greenways.example.org"
+  }
+ },
+ {
+  "object": "group",
+  "key": "county",
+  "data": {
+   "name": "Multnomah County Parks",
+   "type": "government",
+   "city": "Portland",
+   "state": "OR",
+   "country": "US",
+   "website": "https://county.example.org",
+   "email": "hello@county.example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "amara-okafor",
+  "data": {
+   "firstName": "Amara",
+   "lastName": "Okafor",
+   "personType": "supporter",
+   "pronouns": "she/her",
+   "email": "amara.okafor@example.org",
+   "phone": "(503) 555-0100",
+   "primaryGroup": "@okafor"
+  }
+ },
+ {
+  "object": "person",
+  "key": "ben-nguyen",
+  "data": {
+   "firstName": "Ben",
+   "lastName": "Nguyen",
+   "personType": "volunteer",
+   "pronouns": "he/him",
+   "email": "ben.nguyen@example.org",
+   "primaryGroup": "@nguyen"
+  }
+ },
+ {
+  "object": "person",
+  "key": "carmen-alvarez",
+  "data": {
+   "firstName": "Carmen",
+   "lastName": "Alvarez",
+   "personType": "supporter",
+   "pronouns": "they/them",
+   "email": "carmen.alvarez@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "dev-patel",
+  "data": {
+   "firstName": "Dev",
+   "lastName": "Patel",
+   "personType": "participant",
+   "pronouns": "she/her",
+   "email": "dev.patel@example.org",
+   "phone": "(503) 555-0103"
+  }
+ },
+ {
+  "object": "person",
+  "key": "elena-rossi",
+  "data": {
+   "firstName": "Elena",
+   "lastName": "Rossi",
+   "personType": "board",
+   "pronouns": "he/him",
+   "email": "elena.rossi@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "femi-adeyemi",
+  "data": {
+   "firstName": "Femi",
+   "lastName": "Adeyemi",
+   "personType": "supporter",
+   "pronouns": "she/they",
+   "email": "femi.adeyemi@example.org",
+   "primaryGroup": "@hope"
+  }
+ },
+ {
+  "object": "person",
+  "key": "grace-kim",
+  "data": {
+   "firstName": "Grace",
+   "lastName": "Kim",
+   "personType": "volunteer",
+   "pronouns": "he/him",
+   "doNotContact": true
+  }
+ },
+ {
+  "object": "person",
+  "key": "hiro-tanaka",
+  "data": {
+   "firstName": "Hiro",
+   "lastName": "Tanaka",
+   "personType": "staff",
+   "pronouns": "she/her",
+   "email": "hiro.tanaka@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "isabel-garcia",
+  "data": {
+   "firstName": "Isabel",
+   "lastName": "Garcia",
+   "personType": "supporter",
+   "pronouns": "she/her",
+   "email": "isabel.garcia@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "jamal-nguyen",
+  "data": {
+   "firstName": "Jamal",
+   "lastName": "Nguyen",
+   "personType": "volunteer",
+   "pronouns": "he/him",
+   "email": "jamal.nguyen@example.org",
+   "phone": "(503) 555-0109",
+   "primaryGroup": "@nguyen"
+  }
+ },
+ {
+  "object": "person",
+  "key": "kai-silva",
+  "data": {
+   "firstName": "Kai",
+   "lastName": "Silva",
+   "personType": "supporter",
+   "pronouns": "they/them",
+   "email": "kai.silva@example.org",
+   "primaryGroup": "@northwind"
+  }
+ },
+ {
+  "object": "person",
+  "key": "lena-novak",
+  "data": {
+   "firstName": "Lena",
+   "lastName": "Novak",
+   "personType": "participant",
+   "pronouns": "she/her",
+   "email": "lena.novak@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "marcus-reed",
+  "data": {
+   "firstName": "Marcus",
+   "lastName": "Reed",
+   "personType": "board",
+   "pronouns": "he/him",
+   "email": "marcus.reed@example.org",
+   "phone": "(503) 555-0112"
+  }
+ },
+ {
+  "object": "person",
+  "key": "nia-mensah",
+  "data": {
+   "firstName": "Nia",
+   "lastName": "Mensah",
+   "personType": "supporter",
+   "pronouns": "she/they",
+   "doNotContact": true
+  }
+ },
+ {
+  "object": "person",
+  "key": "omar-okafor",
+  "data": {
+   "firstName": "Omar",
+   "lastName": "Okafor",
+   "personType": "volunteer",
+   "pronouns": "he/him",
+   "email": "omar.okafor@example.org",
+   "primaryGroup": "@okafor"
+  }
+ },
+ {
+  "object": "person",
+  "key": "priya-shah",
+  "data": {
+   "firstName": "Priya",
+   "lastName": "Shah",
+   "personType": "staff",
+   "pronouns": "she/her",
+   "email": "priya.shah@example.org",
+   "phone": "(503) 555-0115",
+   "primaryGroup": "@hope"
+  }
+ },
+ {
+  "object": "person",
+  "key": "quinn-ellis",
+  "data": {
+   "firstName": "Quinn",
+   "lastName": "Ellis",
+   "personType": "supporter",
+   "pronouns": "she/her",
+   "email": "quinn.ellis@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "rosa-moreno",
+  "data": {
+   "firstName": "Rosa",
+   "lastName": "Moreno",
+   "personType": "volunteer",
+   "pronouns": "he/him",
+   "email": "rosa.moreno@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "sam-lee",
+  "data": {
+   "firstName": "Sam",
+   "lastName": "Lee",
+   "personType": "supporter",
+   "pronouns": "they/them",
+   "email": "sam.lee@example.org",
+   "phone": "(503) 555-0118"
+  }
+ },
+ {
+  "object": "person",
+  "key": "tariq-aziz",
+  "data": {
+   "firstName": "Tariq",
+   "lastName": "Aziz",
+   "personType": "participant",
+   "pronouns": "she/her",
+   "email": "tariq.aziz@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "uma-iyer",
+  "data": {
+   "firstName": "Uma",
+   "lastName": "Iyer",
+   "personType": "board",
+   "pronouns": "he/him",
+   "doNotContact": true,
+   "primaryGroup": "@lincoln"
+  }
+ },
+ {
+  "object": "person",
+  "key": "victor-castro",
+  "data": {
+   "firstName": "Victor",
+   "lastName": "Castro",
+   "personType": "supporter",
+   "pronouns": "she/they",
+   "email": "victor.castro@example.org",
+   "phone": "(503) 555-0121"
+  }
+ },
+ {
+  "object": "person",
+  "key": "wren-hayes",
+  "data": {
+   "firstName": "Wren",
+   "lastName": "Hayes",
+   "personType": "volunteer",
+   "pronouns": "he/him",
+   "email": "wren.hayes@example.org"
+  }
+ },
+ {
+  "object": "person",
+  "key": "yusuf-demir",
+  "data": {
+   "firstName": "Yusuf",
+   "lastName": "Demir",
+   "personType": "staff",
+   "pronouns": "she/her",
+   "email": "yusuf.demir@example.org"
+  }
+ },
+ {
+  "object": "membership",
+  "key": null,
+  "data": {
+   "person": "@elena-rossi",
+   "group": "@greenways",
+   "role": "boardMember",
+   "startDate": {
+    "$days": -400
+   }
+  }
+ },
+ {
+  "object": "membership",
+  "key": null,
+  "data": {
+   "person": "@hiro-tanaka",
+   "group": "@northwind",
+   "role": "employee",
+   "startDate": {
+    "$days": -900
+   }
+  }
+ },
+ {
+  "object": "initiative",
+  "key": "spring",
+  "data": {
+   "name": "Spring Appeal",
+   "type": "appeal",
+   "status": "active",
+   "startDate": {
+    "$days": -45
+   },
+   "endDate": {
+    "$days": 45
+   },
+   "goalAmount": 25000,
+   "description": "Our yearly appeal for the after-school program."
+  }
+ },
+ {
+  "object": "initiative",
+  "key": "gala",
+  "data": {
+   "name": "Riverside Gala",
+   "type": "event",
+   "status": "planned",
+   "startDate": {
+    "$days": 30
+   },
+   "endDate": {
+    "$days": 30
+   },
+   "goalAmount": 40000
+  }
+ },
+ {
+  "object": "initiative",
+  "key": "cleanup",
+  "data": {
+   "name": "Park Cleanup Day",
+   "type": "volunteerDrive",
+   "status": "completed",
+   "startDate": {
+    "$days": -60
+   },
+   "endDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@amara-okafor",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@ben-nguyen",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@carmen-alvarez",
+   "initiative": "@cleanup",
+   "status": "registered",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@dev-patel",
+   "initiative": "@cleanup",
+   "status": "noShow",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@elena-rossi",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@femi-adeyemi",
+   "initiative": "@cleanup",
+   "status": "declined",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@grace-kim",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@hiro-tanaka",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@isabel-garcia",
+   "initiative": "@cleanup",
+   "status": "registered",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@jamal-nguyen",
+   "initiative": "@cleanup",
+   "status": "noShow",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@kai-silva",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@lena-novak",
+   "initiative": "@cleanup",
+   "status": "declined",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@marcus-reed",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@nia-mensah",
+   "initiative": "@cleanup",
+   "status": "attended",
+   "participationDate": {
+    "$days": -60
+   }
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@kai-silva",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@lena-novak",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@marcus-reed",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@nia-mensah",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@omar-okafor",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@priya-shah",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@quinn-ellis",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "participation",
+  "key": null,
+  "data": {
+   "person": "@rosa-moreno",
+   "initiative": "@gala",
+   "status": "registered"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 25,
+   "stage": "pledged",
+   "transactionDate": {
+    "$days": -38
+   },
+   "method": "card",
+   "person": "@amara-okafor",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -188
+   },
+   "method": "check",
+   "person": "@femi-adeyemi",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 25,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -260
+   },
+   "method": "bankTransfer",
+   "person": "@kai-silva",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -20
+   },
+   "method": "cash",
+   "person": "@priya-shah",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -223
+   },
+   "method": "card",
+   "person": "@uma-iyer",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 500,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -36
+   },
+   "method": "check",
+   "person": "@ben-nguyen",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "pledged",
+   "transactionDate": {
+    "$days": -47
+   },
+   "method": "bankTransfer",
+   "person": "@grace-kim",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 500,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -31
+   },
+   "method": "cash",
+   "person": "@lena-novak",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -115
+   },
+   "method": "card",
+   "person": "@quinn-ellis",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 25,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -296
+   },
+   "method": "check",
+   "person": "@victor-castro",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 500,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -26
+   },
+   "method": "bankTransfer",
+   "person": "@carmen-alvarez",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -24
+   },
+   "method": "cash",
+   "person": "@hiro-tanaka",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "pledged",
+   "transactionDate": {
+    "$days": -149
+   },
+   "method": "card",
+   "person": "@marcus-reed",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 500,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -74
+   },
+   "method": "check",
+   "person": "@rosa-moreno",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -293
+   },
+   "method": "bankTransfer",
+   "person": "@wren-hayes",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -287
+   },
+   "method": "cash",
+   "person": "@dev-patel",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -53
+   },
+   "method": "card",
+   "person": "@isabel-garcia",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -191
+   },
+   "method": "check",
+   "person": "@nia-mensah",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "pledged",
+   "transactionDate": {
+    "$days": -281
+   },
+   "method": "bankTransfer",
+   "person": "@sam-lee",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -289
+   },
+   "method": "cash",
+   "person": "@yusuf-demir",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 25,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -317
+   },
+   "method": "card",
+   "person": "@elena-rossi",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -255
+   },
+   "method": "check",
+   "person": "@jamal-nguyen",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 500,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -161
+   },
+   "method": "bankTransfer",
+   "person": "@omar-okafor",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 1000,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -300
+   },
+   "method": "cash",
+   "person": "@tariq-aziz",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 1000,
+   "stage": "pledged",
+   "transactionDate": {
+    "$days": -186
+   },
+   "method": "card",
+   "person": "@amara-okafor",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -128
+   },
+   "method": "check",
+   "person": "@femi-adeyemi",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -125
+   },
+   "method": "bankTransfer",
+   "person": "@kai-silva",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -295
+   },
+   "method": "cash",
+   "person": "@priya-shah",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 100,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -269
+   },
+   "method": "card",
+   "person": "@uma-iyer",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 1000,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -176
+   },
+   "method": "check",
+   "person": "@ben-nguyen",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 1000,
+   "stage": "pledged",
+   "transactionDate": {
+    "$days": -148
+   },
+   "method": "bankTransfer",
+   "person": "@grace-kim",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 50,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -61
+   },
+   "method": "cash",
+   "person": "@lena-novak",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 500,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -85
+   },
+   "method": "card",
+   "person": "@quinn-ellis",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 250,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -78
+   },
+   "method": "check",
+   "person": "@victor-castro",
+   "initiative": "@spring",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 1000,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -216
+   },
+   "method": "bankTransfer",
+   "person": "@carmen-alvarez",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 25,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -40
+   },
+   "method": "cash",
+   "person": "@hiro-tanaka",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 15000,
+   "stage": "committed",
+   "transactionDate": {
+    "$days": -20
+   },
+   "method": "bankTransfer",
+   "group": "@riverside",
+   "initiative": "@spring",
+   "restriction": "programRestricted"
+  }
+ },
+ {
+  "object": "transaction",
+  "key": null,
+  "data": {
+   "direction": "incoming",
+   "amount": 5000,
+   "stage": "received",
+   "transactionDate": {
+    "$days": -75
+   },
+   "method": "check",
+   "group": "@northwind",
+   "restriction": "unrestricted"
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Thank-you call",
+   "type": "call",
+   "interactionDate": {
+    "$days": -98
+   },
+   "person": "@amara-okafor",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Coffee to talk about the gala",
+   "type": "meeting",
+   "interactionDate": {
+    "$days": -72
+   },
+   "person": "@dev-patel",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Sent the appeal letter",
+   "type": "email",
+   "interactionDate": {
+    "$days": -74
+   },
+   "person": "@grace-kim",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Met at the cleanup",
+   "type": "event",
+   "interactionDate": {
+    "$days": -102
+   },
+   "person": "@jamal-nguyen",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Asked about volunteering",
+   "type": "note",
+   "interactionDate": {
+    "$days": -113
+   },
+   "person": "@marcus-reed",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Thank-you call",
+   "type": "call",
+   "interactionDate": {
+    "$days": -105
+   },
+   "person": "@priya-shah",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Coffee to talk about the gala",
+   "type": "meeting",
+   "interactionDate": {
+    "$days": -41
+   },
+   "person": "@sam-lee",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Sent the appeal letter",
+   "type": "email",
+   "interactionDate": {
+    "$days": -44
+   },
+   "person": "@victor-castro",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Met at the cleanup",
+   "type": "event",
+   "interactionDate": {
+    "$days": -89
+   },
+   "person": "@amara-okafor",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Asked about volunteering",
+   "type": "note",
+   "interactionDate": {
+    "$days": -45
+   },
+   "person": "@dev-patel",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Thank-you call",
+   "type": "call",
+   "interactionDate": {
+    "$days": -77
+   },
+   "person": "@grace-kim",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Coffee to talk about the gala",
+   "type": "meeting",
+   "interactionDate": {
+    "$days": -64
+   },
+   "person": "@jamal-nguyen",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Sent the appeal letter",
+   "type": "email",
+   "interactionDate": {
+    "$days": -75
+   },
+   "person": "@marcus-reed",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Met at the cleanup",
+   "type": "event",
+   "interactionDate": {
+    "$days": -103
+   },
+   "person": "@priya-shah",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Asked about volunteering",
+   "type": "note",
+   "interactionDate": {
+    "$days": -59
+   },
+   "person": "@sam-lee",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Thank-you call",
+   "type": "call",
+   "interactionDate": {
+    "$days": -9
+   },
+   "person": "@victor-castro",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Coffee to talk about the gala",
+   "type": "meeting",
+   "interactionDate": {
+    "$days": -108
+   },
+   "person": "@amara-okafor",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "interaction",
+  "key": null,
+  "data": {
+   "subject": "Sent the appeal letter",
+   "type": "email",
+   "interactionDate": {
+    "$days": -12
+   },
+   "person": "@dev-patel",
+   "summary": "A short note about how it went."
+  }
+ },
+ {
+  "object": "task",
+  "key": null,
+  "data": {
+   "subject": "Send gala invitations",
+   "status": "open",
+   "priority": "high",
+   "dueDate": {
+    "$days": 7
+   },
+   "person": "@amara-okafor"
+  }
+ },
+ {
+  "object": "task",
+  "key": null,
+  "data": {
+   "subject": "Call new volunteers",
+   "status": "inProgress",
+   "priority": "normal",
+   "dueDate": {
+    "$days": 3
+   },
+   "person": "@carmen-alvarez"
+  }
+ },
+ {
+  "object": "task",
+  "key": null,
+  "data": {
+   "subject": "Write the grant report for Riverside",
+   "status": "open",
+   "priority": "high",
+   "dueDate": {
+    "$days": 14
+   },
+   "person": "@elena-rossi"
+  }
+ },
+ {
+  "object": "task",
+  "key": null,
+  "data": {
+   "subject": "Update the board list",
+   "status": "waiting",
+   "priority": "low",
+   "dueDate": {
+    "$days": 21
+   },
+   "person": "@grace-kim"
+  }
+ },
+ {
+  "object": "task",
+  "key": null,
+  "data": {
+   "subject": "Order T-shirts for the cleanup",
+   "status": "done",
+   "priority": "normal",
+   "dueDate": {
+    "$days": -65
+   },
+   "person": "@isabel-garcia"
+  }
+ },
+ {
+  "object": "task",
+  "key": null,
+  "data": {
+   "subject": "Thank Northwind for their gift",
+   "status": "done",
+   "priority": "normal",
+   "dueDate": {
+    "$days": -70
+   },
+   "person": "@kai-silva"
+  }
+ },
+ {
+  "object": "relationship",
+  "key": null,
+  "data": {
+   "person": "@amara-okafor",
+   "relatedPerson": "@omar-okafor",
+   "type": "spouse"
+  }
+ },
+ {
+  "object": "relationship",
+  "key": null,
+  "data": {
+   "person": "@ben-nguyen",
+   "relatedPerson": "@jamal-nguyen",
+   "type": "sibling"
+  }
+ }
+]

@@ -44,7 +44,7 @@ fs.writeFileSync(path.join(dist, '404.html'), index);
 
 const out = path.join(dist, 'demo');
 fs.mkdirSync(out, { recursive: true });
-for (const file of ['boot.js', 'worker.js', 'sqlite-bridge.js']) {
+for (const file of ['boot.js', 'worker.js', 'sqlite-bridge.js', 'sample-data.js', 'sample-data.json']) {
   fs.copyFileSync(path.join(here, file), path.join(out, file));
 }
 fs.copyFileSync(path.join(here, 'sw.js'), path.join(dist, 'sw.js'));

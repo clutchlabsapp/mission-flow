@@ -46,6 +46,8 @@ async function start() {
       if (data.type === 'progress') {
         if (data.total) fill.style.width = `${Math.round((data.loaded / data.total) * 90)}%`;
         if (data.total && data.loaded >= data.total) step.textContent = 'Setting up your demo database…';
+      } else if (data.type === 'step') {
+        step.textContent = data.text;
       } else if (data.type === 'ready') {
         resolve();
       } else if (data.type === 'failed') {

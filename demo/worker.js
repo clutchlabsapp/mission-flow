@@ -3,12 +3,14 @@
 //
 // Messages in:  {id, method, url, headers, body}   a request to answer
 // Messages out: {type: 'progress', loaded, total}  while server.wasm downloads
+//               {type: 'step', text}               what it is doing now
 //               {type: 'ready'}                    signed in and answering
 //               {type: 'failed', message}
 //               {id, status, headers, body}        an answer
 
 import sqlite3InitModule from './sqlite/index.mjs';
 import { installSQLiteBridge } from './sqlite-bridge.js';
+import { loadSampleData } from './sample-data.js';
 import './wasm_exec.js';
 
 async function download(url) {
@@ -43,6 +45,9 @@ async function start() {
     [['Content-Type', 'application/json']],
     new TextEncoder().encode(JSON.stringify({ email: demo.email, password: demo.password })));
   if (login.status !== 200) throw new Error(`the demo could not sign in (${login.status})`);
+  postMessage({ type: 'step', text: 'Adding sample records…' });
+  const rows = await (await fetch('./sample-data.json')).json();
+  await loadSampleData(globalThis.missionFlowServe, location.origin, rows);
 }
 
 const starting = start();
