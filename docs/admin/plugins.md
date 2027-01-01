@@ -50,8 +50,8 @@ Built-in plugins can be turned off, but not removed.
 
 ## Browsing plugins
 
-**Browse plugins** under **Setup › Plugins** lists plugins MissionFlow's makers
-have looked at. Click **Check what it adds** on one to see everything it
+**Browse plugins** under **Setup › Plugins** lists plugins whose code we've
+read. Click **Check what it adds** on one to see everything it
 would add and do. Then click **Install**, as in step 5 below.
 
 ![Browse plugins, listing three plugins with a button to check what each adds](../images/plugin-catalog.png)
