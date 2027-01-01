@@ -33,6 +33,7 @@
       <a href="{{ '/#tour' | relative_url }}">Tour</a>
       <a href="{{ '/compare/' | relative_url }}"{% if page.url == '/compare/' %} aria-current="page"{% endif %}>Compare</a>
       <a href="{{ '/docs/' | relative_url }}"{% if page.url contains '/docs/' %} aria-current="page"{% endif %}>Documentation</a>
+      <a href="{{ '/plugins/' | relative_url }}"{% if page.url == '/plugins/' %} aria-current="page"{% endif %}>Plugins</a>
       <a href="{{ '/ai-use/' | relative_url }}"{% if page.url == '/ai-use/' %} aria-current="page"{% endif %}>AI?</a>
     </div>
     <button class="theme-toggle" type="button" aria-label="Switch between light and dark">Dark</button>
@@ -52,6 +53,7 @@
       <a href="{{ '/docs/' | relative_url }}">Documentation</a>
       <a href="{{ '/compare/' | relative_url }}">Compare</a>
       <a href="{{ '/changelog/' | relative_url }}">Changelog</a>
+      <a href="{{ '/plugins/' | relative_url }}">Plugins</a>
       <a href="{{ '/license/' | relative_url }}">License</a>
       <a href="{{ site.repo_url }}/blob/main/CONTRIBUTING.md">Contributing</a>
       <a href="{{ site.repo_url }}/blob/main/SECURITY.md">Report a security problem</a>
