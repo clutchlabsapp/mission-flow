@@ -62,7 +62,7 @@ To let someone run part of Setup without making them an administrator, select
 | Email | High | The accounts email is sent from, and the send log |
 | Forms | Medium | Forms, their confirmations and payments, and who sees their entries |
 | Operations | Medium | The Setup overview, scheduled jobs, the time zone, support details, and the desktop app's backups and updates |
-| Look and navigation | Low | Home pages, sidebars, and branding |
+| Look and navigation | Low | Home pages, sidebars, branding, and the languages people read the app in |
 | Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
 
 ![The admin permission types on a profile, with Forms and Look and navigation selected](../images/admin-permission-types.png)

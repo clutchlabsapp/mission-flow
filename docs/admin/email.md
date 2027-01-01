@@ -12,7 +12,7 @@ sends three kinds of email today:
   [forgot their password](users-and-profiles.md#forgotten-passwords), and a note
   once it has changed. You choose
   [which account sends them](#choosing-who-sends-password-emails). They're
-  in [the person's language](languages.md#emails).
+  in [the person's language](languages.md#sending-email-in-each-language).
 
 An email written from a record can go to several people, with copies (Cc) and
 blind copies (Bcc), up to 50 addresses in all. Its words can have **bold**,
