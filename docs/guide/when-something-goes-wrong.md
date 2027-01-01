@@ -18,6 +18,7 @@ and it highlights the field the message is about.
 | *Birthday cannot be in the future* | Check the year. A birthday is a date that has already happened |
 | *Email must be unique; '…' is already used* | Someone already has that address. Search for them first |
 | *[Field] is required* | A required field is empty |
+| *Someone else changed this record since you opened it* | Another person saved it while you were editing, so nothing of yours was saved. The form shows what they changed next to what you typed: drop yours to see their version, or save yours over theirs |
 | *Cannot delete: N Transactions still reference this record* | MissionFlow protects financial history. Delete or reassign those transactions first |
 
 Your organization's administrator can add rules of their own, so you may see
