@@ -47,8 +47,8 @@ only the tiles that don't need one:
 A **progress to a target** tile asks for the target to measure against, such as
 this year's goal, and shows the figure as a percentage of it.
 
-Pie and donut charts show at most 8 slices. Anything past that goes into a
-single **Other** slice, because nobody can reliably tell a ninth color from the
+Pie and donut charts show at most 8 slices: the 7 largest, then one **Other**
+slice for the rest, because nobody can reliably tell a ninth color from the
 others.
 
 ## Share a dashboard
