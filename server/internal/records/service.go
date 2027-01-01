@@ -37,7 +37,7 @@ type Record struct {
 	OwnerID       *string        `json:"ownerId,omitempty"`
 	OwnerName     *string        `json:"ownerName,omitempty"`
 	CreatedAt     *api.Time      `json:"createdAt,omitempty"`
-	UpdatedAt     *api.Time      `json:"updatedAt,omitempty"`
+	UpdatedAt     *api.Stamp     `json:"updatedAt,omitempty"`
 	CanEdit       bool           `json:"canEdit"`
 	CanDelete     bool           `json:"canDelete"`
 }
@@ -401,7 +401,7 @@ func (s *Service) present(ctx context.Context, schema meta.ObjectSchema, rows []
 			References:    map[string]Ref{},
 			OwnerID:       row.OwnerID,
 			CreatedAt:     api.TimeOf(row.CreatedAt),
-			UpdatedAt:     api.TimeOf(row.UpdatedAt),
+			UpdatedAt:     api.StampOf(row.UpdatedAt),
 			CanEdit:       CanEdit(s.Caller, schema, row),
 			CanDelete:     CanDelete(s.Caller, schema, row.OwnerID),
 		}

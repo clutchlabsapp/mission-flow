@@ -168,6 +168,41 @@ func (s *Service) Update(ctx context.Context, schema meta.ObjectSchema, id strin
 	})
 }
 
+// errChanged refuses a save made from a copy of a record that someone has
+// saved since.
+var errChanged = api.Fail(http.StatusConflict, "Someone else changed this record since you opened it")
+
+// UpdateSince is Update for a caller that opened the record when it was last
+// saved at loaded: if it has been saved since, nothing is written.
+func (s *Service) UpdateSince(ctx context.Context, schema meta.ObjectSchema, id string, loaded time.Time, input meta.Data, ownerID *string) (Record, error) {
+	return together(ctx, s, func(s *Service) (Record, error) {
+		err := s.Write(ctx, "save on "+schema.APIName, func(tx *db.Tx) error {
+			// On Postgres the row is locked first, so a second save waits
+			// for this one and then sees it; SQLite writes one at a time.
+			if s.DB.Flavor == db.Postgres && validID(id) {
+				if _, err := tx.ExecContext(ctx, `SELECT 1 FROM records WHERE id = $1 FOR UPDATE`, s.DB.Flavor.ID(id)); err != nil {
+					return err
+				}
+			}
+			row, err := s.load(ctx, tx, schema, id)
+			if err != nil {
+				return err
+			}
+			if !CanEdit(s.Caller, schema, row) {
+				return api.Fail(http.StatusForbidden, "You cannot edit this record")
+			}
+			if row.UpdatedAt == nil || !row.UpdatedAt.Equal(loaded) {
+				return errChanged
+			}
+			return s.UpdateIn(ctx, tx, schema, id, input, ownerID)
+		})
+		if err != nil {
+			return Record{}, err
+		}
+		return s.Get(ctx, schema, id)
+	})
+}
+
 // UpdateIn is Update inside a transaction the caller runs.
 func (s *Service) UpdateIn(ctx context.Context, tx sqlq.Querier, schema meta.ObjectSchema, id string, input meta.Data, ownerID *string) error {
 	row, err := s.load(ctx, tx, schema, id)

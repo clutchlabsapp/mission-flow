@@ -137,11 +137,16 @@ func (a *App) updateRecord(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var input recordInput
-	if err := api.DecodeRequired(r, &input, "data"); err != nil {
+	// updatedAt is when the record was last saved as the caller saw it, so a
+	// save from a copy someone has changed since is refused, not merged.
+	var input struct {
+		recordInput
+		UpdatedAt api.Stamp `json:"updatedAt"`
+	}
+	if err := api.DecodeRequired(r, &input, "data", "updatedAt"); err != nil {
 		return nil, err
 	}
-	return service.Update(r.Context(), schema, r.PathValue("id"), input.Data, input.OwnerID)
+	return service.UpdateSince(r.Context(), schema, r.PathValue("id"), input.UpdatedAt.Time, input.Data, input.OwnerID)
 }
 
 func (a *App) deleteRecord(r *http.Request) (any, error) {

@@ -860,6 +860,13 @@ h4.screen-heading { font-size: 1rem; }
 .screen-row { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: flex-end; }
 .screen-row > .screen-control { flex: 1 1 180px; }
 .screen-row > .form-check { flex: 0 0 auto; margin-bottom: 14px; }
+.screen-row > .card { flex: 1 1 0; min-width: min(320px, 100%); align-self: flex-start; }
+/* Beside a card, boxes sit at its top rather than level with its foot. */
+.screen-row:has(> .card) { align-items: flex-start; }
+/* Buttons beside a card sit at its middle; the card's margin is matched so
+   the two are centred alike. */
+.screen-row:has(> .card) > .btn { align-self: center; margin-bottom: 20px; }
+@media (max-width: 700px) { .screen-row:has(> .card) > .btn { margin-bottom: 14px; } }
 .screen-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .screen-stats > .card { margin-bottom: 0; }
 .plugin-screen > .btn { margin-bottom: 14px; }

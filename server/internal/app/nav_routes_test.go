@@ -140,7 +140,7 @@ func TestSidebarFollowsProfileAndAccess(t *testing.T) {
 	if w := callAs(t, a, admin, "PUT", "/api/nav/pins", pins, &saved); w.Code != http.StatusOK || len(saved) != 2 {
 		t.Fatalf("pins = %d %s", w.Code, w.Body)
 	}
-	callAs(t, a, admin, "PATCH", "/api/records/person/"+ada.ID, `{"data":{"name":"Ada Lovelace"}}`, nil)
+	callAs(t, a, admin, "PATCH", "/api/records/person/"+ada.ID, `{"data":{"name":"Ada Lovelace"},`+loadedAt(ada)+`}`, nil)
 	callAs(t, a, admin, "GET", "/api/nav", "", &mine)
 	if len(mine.Pins) != 2 || mine.Pins[0].Title != "Ada Lovelace" || mine.Pins[0].To != "/o/person/"+ada.ID || mine.Pins[1].Title != "Dashboards" {
 		t.Errorf("pins = %+v", mine.Pins)

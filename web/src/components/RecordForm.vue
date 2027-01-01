@@ -7,6 +7,7 @@ import FieldInput from './FieldInput.vue'
 import HelpTip from './HelpTip.vue'
 import { focusFirst } from '../focusFirst'
 import { lookupsPicked } from '../lookups'
+import { SaveConflict, same, saveChanges } from '../saveRecord'
 import { session } from '../session'
 import { useUnsavedGuard } from '../unsaved'
 import type { LayoutDef, ObjectDetail, RecordDTO, UserPublic } from '../types'
@@ -30,6 +31,12 @@ const values = ref<Record<string, unknown>>({})
 const fieldErrors = ref<Record<string, string>>({})
 const error = ref('')
 const busy = ref(false)
+// The record as it was opened, and as someone else saved it since when a
+// save was refused for that.
+const opened = ref<RecordDTO | null>(null)
+const theirs = ref<RecordDTO | null>(null)
+/** The fields both this form and someone else changed. */
+const clashing = ref<string[]>([])
 const root = ref<HTMLFormElement | null>(null)
 // Ownership decides who may edit a record, and on Tasks it is the assignee.
 // Only administrators can hand a record to someone else.
@@ -81,6 +88,8 @@ async function load() {
     values.value = startValues()
   } else {
     const record = await api.get<RecordDTO>(`/records/${props.object}/${props.recordId}`)
+    opened.value = record
+    theirs.value = null
     values.value = { ...record.data }
     ownerId.value = record.ownerId ?? null
   }
@@ -99,19 +108,31 @@ async function save(): Promise<RecordDTO | null> {
   busy.value = true
   error.value = ''
   fieldErrors.value = {}
+  // An existing record sends only what was changed here, so a save never
+  // puts back a field someone else changed.
   const payload: Record<string, unknown> = {}
   for (const field of detail.value!.schema.fields) {
-    if (editable(field.apiName)) payload[field.apiName] = values.value[field.apiName] ?? null
+    if (!editable(field.apiName)) continue
+    const value = values.value[field.apiName] ?? null
+    if (isNew.value || !same(value, opened.value?.data[field.apiName])) payload[field.apiName] = value
   }
   try {
     const body = { data: payload, ownerId: choosesOwner.value ? ownerId.value : undefined }
     const saved = isNew.value
       ? await api.post<RecordDTO>(`/records/${props.object}`, body)
-      : await api.patch<RecordDTO>(`/records/${props.object}/${props.recordId}`, body)
+      : await saveChanges(api, `/records/${props.object}/${props.recordId}`, opened.value!, payload, { ownerId: body.ownerId })
+    if (!isNew.value) opened.value = saved
+    theirs.value = null
+    clashing.value = []
     markSaved()
     emit('saved', saved)
     return saved
   } catch (e) {
+    if (e instanceof SaveConflict) {
+      theirs.value = e.theirs
+      clashing.value = e.fields
+      return null
+    }
     const apiError = e as ApiError
     error.value = apiError.message
     for (const item of apiError.fieldErrors ?? []) {
@@ -121,6 +142,37 @@ async function save(): Promise<RecordDTO | null> {
   } finally {
     busy.value = false
   }
+}
+
+/** The fields both this form and someone else changed, theirs beside yours. */
+const theirChanges = computed(() => {
+  if (!theirs.value || !detail.value) return []
+  return detail.value.schema.fields
+    .filter((f) => clashing.value.includes(f.apiName))
+    .map((f) => ({ label: f.label, theirs: shown(theirs.value!.data[f.apiName]), yours: shown(values.value[f.apiName]) }))
+})
+
+function shown(value: unknown) {
+  if (value === null || value === undefined || value === '') return '—'
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
+
+/** Drops the changes made here and shows the record as it is now. */
+async function takeTheirs() {
+  await load()
+}
+
+/** Saves the changes made here over the other person's: the save is made
+ *  as of their version, so the fields that clashed count as changed here. */
+async function keepMine() {
+  const before = opened.value!.data
+  const now = theirs.value!
+  // Fields left alone here take their value, so only changes made here are sent.
+  for (const field of detail.value!.schema.fields) {
+    if (same(values.value[field.apiName], before[field.apiName])) values.value[field.apiName] = now.data[field.apiName]
+  }
+  opened.value = now
+  await save()
 }
 
 /** Starts a new record again, after one was saved. */
@@ -137,7 +189,28 @@ defineExpose({ save, reset, busy, detail })
 </script>
 
 <template>
-  <div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
+  <div v-if="theirs" class="alert alert-warning" role="alert">
+    <p>{{ t('recordForm.someoneElseSaved') }}</p>
+    <table v-if="theirChanges.length" class="table table-sm">
+      <thead>
+        <tr>
+          <th>{{ t('common.field') }}</th>
+          <th>{{ t('recordForm.theirs') }}</th>
+          <th>{{ t('recordForm.yours') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="change in theirChanges" :key="change.label">
+          <td>{{ change.label }}</td>
+          <td>{{ change.theirs }}</td>
+          <td>{{ change.yours }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <button type="button" class="btn btn-sm btn-outline-secondary me-2" :disabled="busy" @click="takeTheirs">{{ t('recordForm.useTheirs') }}</button>
+    <button type="button" class="btn btn-sm btn-warning" :disabled="busy" @click="keepMine">{{ t('recordForm.keepMine') }}</button>
+  </div>
+  <div v-else-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
   <form v-if="detail && layout" ref="root" class="record-form" @submit.prevent="save">
     <div v-for="section in layout.sections" :key="section.label" style="margin-bottom: 22px">
       <div class="section-title">{{ section.label }}</div>
