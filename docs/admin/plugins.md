@@ -602,11 +602,11 @@ read records but not create, change, delete, email, or reach the web. Do that in
 `updated`, or `deleted`), `recordId`, `data`, and `prior` for the old values of
 what changed. A plugin isn't told about the changes its own code made.
 
-**`schedules`** functions take nothing. One that runs every
-minute or hour first runs that long after the plugin is installed. A daily one
+**`schedules`** functions take nothing. One that runs every minute or hour
+first runs that long after the plugin is installed. A daily one
 runs at 02:00 in the organization's time zone. A schedule never overlaps
-itself: if a run takes longer than a minute, the next one waits. Each schedule is listed in
-[Setup › Scheduled jobs](scheduled-jobs.md), where an admin can pause it,
+itself: if a run takes longer than a minute, the next one waits. Each schedule
+is listed in [Setup › Scheduled jobs](scheduled-jobs.md), where an admin can pause it,
 change when it runs, or run it now.
 
 The kit gives the code these, each one only if its permissions allow:
@@ -763,13 +763,14 @@ export const verify = {
 }
 ```
 
-**Saving keys.** Someone with the Plugins and payments type opens the plugin's **Connections** under
-Setup › Plugins. Saving keys needs:
+**Saving keys.** Someone with the Plugins and payments type opens the plugin's
+**Connections** under **Setup › Plugins**. Saving keys needs:
 
 - Two-step sign-in turned on, and that person's password and a code
   from their app each time.
 - An email account set up to send, because everyone who holds the Plugins
-  and payments type, administrators included, is emailed when keys are saved or removed.
+  and payments type, administrators included, is emailed when keys are saved
+  or removed.
 
 If the new keys belong to a different account than before, MissionFlow says
 so and asks again before saving. This stops someone quietly swapping in keys
