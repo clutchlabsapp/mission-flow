@@ -48,6 +48,19 @@ export function installSQLiteBridge(sqlite3) {
     }
   }
 
+  // binding is how args attach to sql. The server writes Postgres-style $1,
+  // $2, which SQLite reads as names and numbers in the order they first
+  // appear, so $7 before $5 would take the wrong value by position: those
+  // are bound by name instead. Plain ? is bound by position.
+  function binding(sql, args) {
+    if (!args.length) return undefined;
+    const numbered = sql.match(/\$\d+/g);
+    if (!numbered) return args;
+    const byName = {};
+    for (const name of numbered) byName[name] = args[Number(name.slice(1)) - 1];
+    return byName;
+  }
+
   function run(handle, sql, argsJSON) {
     const db = handles[handle];
     const args = JSON.parse(argsJSON).map(toSQL);
@@ -55,7 +68,7 @@ export function installSQLiteBridge(sqlite3) {
     const rows = [];
     db.exec({
       sql,
-      bind: args.length ? args : undefined,
+      bind: binding(sql, args),
       rowMode: 'stmt',
       columnNames: columns,
       callback(stmt) {
