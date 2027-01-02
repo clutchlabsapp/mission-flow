@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import { login, signedIn, verifyCode } from '../session'
+import { ssoAddress, ssoError, type SsoChoice } from '../sso'
 import { branding, logoUrl } from '../theme'
 import type { MfaChallenge, MfaConfirmed } from '../types'
 import { t } from '../i18n'
@@ -21,6 +22,22 @@ const router = useRouter()
 /** Whether a forgotten password can be reset by email here; null until the
  *  server says. */
 const byEmail = ref<boolean | null>(null)
+/** Single sign-on providers, offered beside the password. */
+const choices = ref<SsoChoice[]>([])
+onMounted(async () => {
+  // Someone back from single sign-on with two-step sign-in still to do.
+  // The ticket is taken out of the address at once.
+  const back = new URLSearchParams(window.location.hash.slice(1))
+  const [mfa, ticket] = [back.get('mfa'), back.get('ticket')]
+  if (ticket && (mfa === 'code' || mfa === 'enroll')) challenge.value = { mfa, ticket }
+  const reason = route.query.ssoError
+  error.value = ssoError(reason)
+  if (ticket || reason) {
+    const { ssoError: _, ...query } = route.query
+    router.replace({ query, hash: '' })
+  }
+  choices.value = await api.get<SsoChoice[]>('/auth/sso/providers').catch(() => [])
+})
 onMounted(async () => {
   byEmail.value = (await api.get<{ byEmail: boolean }>('/auth/password-reset').catch(() => null))?.byEmail ?? null
 })
@@ -112,6 +129,10 @@ function startOver() {
       <button class="btn btn-primary" style="width: 100%" :disabled="busy">
         {{ busy ? t('login.signingIn') : t('common.signIn') }}
       </button>
+      <template v-if="choices.length">
+        <div class="or muted">{{ t('login.or') }}</div>
+        <a v-for="one in choices" :key="one.slug" class="btn btn-outline-secondary w-100 mb-2" :href="ssoAddress(one.slug, next())">{{ t('login.signInWith', { name: one.name }) }}</a>
+      </template>
       <router-link v-if="byEmail" class="btn btn-link w-100" to="/reset-password">{{ t('login.forgot') }}</router-link>
       <details v-else-if="byEmail === false" class="muted mt-3">
         <summary>{{ t('login.forgot') }}</summary>
@@ -121,3 +142,6 @@ function startOver() {
   </div>
 </template>
 
+<style scoped>
+.or { text-align: center; margin: 10px 0; }
+</style>

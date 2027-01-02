@@ -44,6 +44,8 @@ const LABELS: Record<string, string> = {
   get 'payment.refunded'() { return t('audit.paymentRefunded') },
   get 'connection.deleted'() { return t('audit.connectionKeysRemoved') },
   get 'connection.addressReplaced'() { return t('audit.webhookAddressReplaced') },
+  get 'sso.saved'() { return t('audit.ssoSaved') },
+  get 'sso.deleted'() { return t('audit.ssoDeleted') },
   get 'fileLimit.changed'() { return t('audit.fileLimitChanged') },
   get 'fileStore.changed'() { return t('audit.fileStoreChanged') },
   get 'job.updated'() { return t('audit.scheduledJobChanged') },

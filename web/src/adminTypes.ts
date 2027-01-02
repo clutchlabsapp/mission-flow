@@ -39,6 +39,7 @@ export const SETUP_PAGES: SetupPage[] = [
   { path: '/admin/users', get label() { return t('nav.admin.users') }, key: 'nav.admin.users', types: ['users', 'profiles'] },
   { path: '/admin/profiles', get label() { return t('nav.admin.profiles') }, key: 'nav.admin.profiles', types: ['profiles'] },
   { path: '/admin/groups', get label() { return t('nav.admin.groups') }, key: 'nav.admin.groups', types: ['users'] },
+  { path: '/admin/single-sign-on', get label() { return t('nav.admin.singleSignOn') }, key: 'nav.admin.singleSignOn', types: ['users', 'oversight'] },
   { path: '/admin/home-pages', get label() { return t('nav.admin.homePages') }, key: 'nav.admin.homePages', types: ['look'] },
   { path: '/admin/sidebars', get label() { return t('nav.admin.sidebars') }, key: 'nav.admin.sidebars', types: ['look'] },
   { path: '/admin/branding', get label() { return t('nav.admin.branding') }, key: 'nav.admin.branding', types: ['look'] },

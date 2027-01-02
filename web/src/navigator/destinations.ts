@@ -79,7 +79,7 @@ export const COVERED_ROUTES = [
   'entries', 'form-entries', 'plugin-screen', 'help', 'account',
   'admin', 'admin-objects', 'admin-object', 'admin-layout',
   'admin-home-pages', 'admin-home-page-new', 'admin-home-page',
-  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-jobs', 'admin-branding', 'admin-languages', 'admin-translations', 'admin-translations-language',
+  'admin-sidebars', 'admin-sidebar-new', 'admin-sidebar', 'admin-users', 'admin-profiles', 'admin-groups', 'admin-single-sign-on', 'admin-jobs', 'admin-branding', 'admin-languages', 'admin-translations', 'admin-translations-language',
   'admin-plugins', 'admin-email', 'admin-tokens', 'admin-forms', 'admin-form-new',
   'admin-form', 'admin-import', 'admin-recycle-bin', 'admin-audit', 'admin-computer', 'admin-support',
 ]
@@ -112,6 +112,7 @@ const PAGES: Page[] = [
   { path: '/admin/sidebars/new', get label() { return t('common.newSidebar') }, get keywords() { return [t('destinations.createSidebar'), t('destinations.addSidebar'), t('destinations.newMenu')] }, admin: true, action: true },
   { path: '/admin/users', get label() { return t('nav.admin.users') }, keywords: [...SETUP, 'people', 'accounts', 'logins', 'staff'], admin: true },
   { path: '/admin/groups', get label() { return t('nav.admin.groups') }, get keywords() { return [...SETUP, 'groups', 'teams', 'sharing', t('destinations.accessRules')] }, admin: true },
+  { path: '/admin/single-sign-on', get label() { return t('nav.admin.singleSignOn') }, keywords: [...SETUP, 'sso', 'oidc', 'openid', 'identity provider', 'idp', 'okta', 'entra', 'google'], admin: true },
   { path: '/admin/jobs', get label() { return t('nav.admin.jobs') }, get keywords() { return [...SETUP, 'jobs', 'schedule', 'background', t('destinations.timeZone'), 'timezone', 'cron'] }, admin: true },
   { path: '/admin/profiles', get label() { return t('nav.admin.profiles') }, keywords: [...SETUP, 'permissions', 'roles', 'access', 'security'], admin: true },
   { path: '/admin/branding', get label() { return t('nav.admin.branding') }, keywords: [...SETUP, 'logo', 'colors', 'theme', 'name'], admin: true },

@@ -41,6 +41,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/admin/objects/:object/layout', name: 'admin-layout', component: () => import('./views/admin/LayoutBuilderView.vue') },
   { path: '/admin/users', name: 'admin-users', component: () => import('./views/admin/UsersView.vue') },
   { path: '/admin/groups', name: 'admin-groups', component: () => import('./views/admin/GroupsView.vue') },
+  { path: '/admin/single-sign-on', name: 'admin-single-sign-on', component: () => import('./views/admin/SingleSignOnView.vue') },
   { path: '/admin/jobs', name: 'admin-jobs', component: () => import('./views/admin/JobsView.vue') },
   { path: '/admin/profiles', name: 'admin-profiles', component: () => import('./views/admin/ProfilesView.vue') },
   { path: '/admin/sidebars', name: 'admin-sidebars', component: () => import('./views/admin/SidebarsView.vue') },
