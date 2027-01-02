@@ -10,7 +10,8 @@ source: "docs/admin/overview.md"
 
 **Setup › Overview** is the first page of Setup. It shows what the system
 holds, what takes up the database's space, and the last few changes to how
-it's set up.
+it's set up. Every admin can open it. Changing what it shows, such as the
+largest file size, still needs the admin type for that part.
 
 ![The Setup overview with shortcuts, counts, space by table and by record type, and recent changes](../images/admin-overview.png)
 
@@ -53,6 +54,32 @@ Files already saved stay, even if they're bigger than a new limit. Bigger files
 make the database and its backups bigger. If you run a server behind a reverse
 proxy, check that it
 [lets them through](../install/containers.html#putting-a-reverse-proxy-in-front).
+
+### Where files are kept
+
+Files are kept in the database until you install a plugin that
+stores files, such as one for SharePoint, Google Drive or an S3 bucket. Then
+**Keep files in** lets you pick it, here or at the top of **Setup › Plugins**. Changing it takes the Plugins and payments [admin type](users-and-profiles.html#admin-permission-types), since it hands every file to a plugin; others see it without being able to change it. The plugin must be turned on with
+its keys saved under [Setup › Plugins](plugins.html#connections) first.
+
+- **Encrypt files before they leave** scrambles each file with your
+  `ENCRYPTION_KEY` before it's sent, so the store only ever holds files it
+  can't read. It shows only when `ENCRYPTION_KEY` is set. If the key is lost,
+  so are the files.
+- Files already saved move to the new place a few at a time, through the
+  **Move files** [scheduled job](scheduled-jobs.html). The count under the
+  setting says how many are left. Picking **Database** again moves them back.
+- Everything is kept in one place: records' files, help page pictures and
+  email attachments.
+- Turning **Encrypt files before they leave** on or off saves every file
+  already in the store again, the same way, through the same job.
+- Every file that comes back from a store is checked against its fingerprint,
+  so a changed file is never given out.
+
+If the store stops working, new files can't be added until it works again.
+A warning shows here, and everyone who can manage plugins gets one email. A
+plugin that holds files can't be turned off or removed until its files are
+moved somewhere else.
 
 ## Roll-ups
 
