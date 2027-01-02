@@ -14,6 +14,8 @@ import { PluginReleases, TEST_PLUGIN } from './plugin-releases.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
 import { type Desktop, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
 import { type SquareStandIn, startSquare } from './square-stand-in.ts'
+import { type StorageStandIn, startStorage } from './storage-stand-in.ts'
+import { writeStoragePlugins } from './storage-plugins.ts'
 import { Inbox } from './inbox.ts'
 import { visitor } from './ui/visitor.ts'
 
@@ -119,7 +121,7 @@ export const test = base.extend<Fixtures, { org: Running }>({
   },
 })
 
-type Options = { plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string; mail?: string }
+type Options = { plugin?: string | string[]; standIn?: string; throughProxy?: boolean; releases?: string; mail?: string; storageSeconds?: number }
 
 /** A server for one scenario, from the model's snapshot. `name` tells its
  *  database from the others'. */
@@ -171,6 +173,22 @@ export const squareTest = test.extend<{ square: SquareStandIn; own: Running }>({
     await square.stop()
   },
   own: async ({ square }, use, info) => ownServer('square', info, use, { standIn: square.url }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own with a fake storage plugin for each kind of
+ *  connection, all reaching a pretend storage service on this machine. A
+ *  storage call may run 3 seconds, so a slow store is found quickly. */
+export const storageTest = test.extend<{ storage: StorageStandIn; own: Running }>({
+  storage: async ({}, use) => {
+    const storage = await startStorage()
+    await use(storage)
+    await storage.stop()
+  },
+  own: async ({ storage }, use, info) => {
+    const plugins = writeStoragePlugins(join(RUNS, `storage-plugins-${info.workerIndex}`))
+    await ownServer('storage', info, use, { plugin: plugins, standIn: storage.url, storageSeconds: 3 })
+  },
   baseURL: async ({ own }, use) => use(own.baseURL),
 })
 

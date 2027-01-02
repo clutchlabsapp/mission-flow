@@ -21,6 +21,11 @@ own, `server/cmd/usertesting`, which is never shipped:
   Square on the same machine (`lib/square-stand-in.ts`), so it needs no token.
   The app itself won't reach a private address. Our Square plugin is the real
   one.
+- **The file stores** run the server with a fake storage plugin for each
+  kind of connection installed (`lib/storage-plugins.ts`), and plugins' web
+  requests sent to a pretend storage service on the same machine
+  (`lib/storage-stand-in.ts`). It checks keys as a real service would, and a
+  test can make it fail in each way a store can.
 - **The password reset and the emails to several people** run the server
   with a mail catcher (`server/cmd/usertesting/mail.go`): each email is
   written whole to a folder the test reads (`lib/inbox.ts`), in place of
