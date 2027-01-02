@@ -121,3 +121,15 @@ Feature: Records' files are kept in a store outside the database
     Then "moved-{n}.txt" is listed in the files
     When I try to turn off the bearer file store's plugin
     Then Setup said "This plugin keeps files"
+
+  Scenario: A server clock that is wrong is named plainly
+    Given a new copy of MissionFlow with pretend file stores
+    And a new person with a surname no one else has, {volunteer}
+    And I am logged in as the admin
+    When I connect the sigv4 file store
+    And I keep files in the sigv4 file store
+    And the pretend file store starts to clock
+    And I create a new Volunteer, {volunteer}
+    And I try to attach "late-{n}.txt", saying "Late {n}"
+    Then I see "this server's clock is wrong"
+    And the Setup overview warns the file store isn't working, saying "this server's clock is wrong"

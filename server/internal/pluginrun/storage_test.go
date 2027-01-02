@@ -184,3 +184,28 @@ func TestATokenThatRunsOutEarlyIsReplacedOnce(t *testing.T) {
 		t.Errorf("tokens issued %d, kept %v", issued, service.objects)
 	}
 }
+
+func TestAWrongClockIsNamedPlainly(t *testing.T) {
+	ctx := context.Background()
+	manifest := plugins.Manifest{Format: 1, ID: "bucket", Name: "Bucket", Version: "1.0.0",
+		Logic: &plugins.Logic{Entry: "logic/index.ts"},
+		Connections: []plugins.Connection{{ID: "store", Label: "Store", Hosts: []string{"example.com"},
+			Auth: plugins.ConnectionAuth{Kind: plugins.AuthSigV4, Username: "access", Password: "secret", Region: "region", Service: "s3"},
+			Fields: []plugins.ConnectionField{{Key: "access", Label: "Access key"}, {Key: "secret", Label: "Secret", Secret: true},
+				{Key: "region", Label: "Region"}}}},
+		Storage: &plugins.Storage{Connection: "store"}}
+	f := setupWith(t, manifest, storageLogic)
+	f.runner.HTTP = fakeServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		w.Write([]byte(`<Error><Code>RequestTimeTooSkewed</Code></Error>`))
+	})
+	candidate, _ := connections.Candidate(manifest.Connections[0], "bucket", nil, map[string]string{"access": "AK", "secret": "shh", "region": "auto"})
+	if err := f.runner.Connections().Save(ctx, candidate, adminID); err != nil {
+		t.Fatal(err)
+	}
+	remote, _ := f.runner.Remote(ctx, "plugin:bucket")
+	err := remote.Put(ctx, "files/a", "text/plain", []byte("a"))
+	if err == nil || !strings.Contains(err.Error(), "this server's clock is wrong") {
+		t.Errorf("a wrong clock: %v", err)
+	}
+}

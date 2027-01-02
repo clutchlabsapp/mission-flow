@@ -133,3 +133,8 @@ Then('the {word} file store can\'t be picked yet', async ({ page }, said: string
   await open(page, '/admin')
   await expect(page.locator('#file-store option', { hasText: pluginName(kindOf(said)) })).toBeDisabled()
 })
+
+Then('the Setup overview warns the file store isn\'t working, saying {string}', async ({ page }, words: string) => {
+  await open(page, '/admin')
+  await expect(page.locator('.file-store .alert-danger')).toContainText(words)
+})
