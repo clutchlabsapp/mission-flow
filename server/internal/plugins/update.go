@@ -70,8 +70,6 @@ const (
 	ChangePermission = "permission"
 	// ChangeKeys is a connection whose keys have to be entered.
 	ChangeKeys = "keys"
-	// ChangeSignIn is a new or different provider people sign in with.
-	ChangeSignIn = "signIn"
 )
 
 // Change is one thing an update does.
@@ -395,9 +393,6 @@ func (i Installer) planAccess(plan *Plan, previous Installed) {
 		if n < 0 || !reflect.DeepEqual(previous.Manifest.Connections[n].Fields, c.Fields) {
 			plan.Changes = append(plan.Changes, Change{Kind: ChangeKeys, Label: c.Label})
 		}
-	}
-	if s := plan.Release.Manifest.SignIn; s != nil && !reflect.DeepEqual(previous.Manifest.SignIn, s) {
-		plan.Changes = append(plan.Changes, Change{Kind: ChangeSignIn, Label: s.Label})
 	}
 }
 

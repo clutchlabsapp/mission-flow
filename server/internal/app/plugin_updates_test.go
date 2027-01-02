@@ -265,7 +265,7 @@ type serverPlugins struct{ releasedPlugins }
 func (f *serverPlugins) Fetch(ctx context.Context, repoURL, tag, token string) (plugins.Release, error) {
 	release, err := f.releasedPlugins.Fetch(ctx, repoURL, tag, token)
 	if tag == "v2.0.0" {
-		release.Manifest.SignIn = &plugins.SignIn{Label: "Example"}
+		release.Manifest.Connections = append(release.Manifest.Connections, plugins.Connection{ID: "hook", Label: "Hook", Webhooks: true})
 	}
 	return release, err
 }
@@ -290,7 +290,7 @@ func TestTheDesktopAppRefusesPluginsThatNeedAServer(t *testing.T) {
 	}
 
 	a.Config.Desktop = true
-	if got := preview("v2.0.0").NoDesktop; len(got) != 1 || got[0] != plugins.NeedsSignIn {
+	if got := preview("v2.0.0").NoDesktop; len(got) != 1 || got[0] != plugins.NeedsWebhooks {
 		t.Errorf("needs %v", got)
 	}
 	if w := callAs(t, a, admin, "POST", "/api/admin/plugins/install", body("v2.0.0"), nil); w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), "desktop") {

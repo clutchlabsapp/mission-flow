@@ -65,9 +65,6 @@ type Manifest struct {
 	// Payments says the plugin takes payments on forms through one of its
 	// connections.
 	Payments *Payments `json:"payments,omitempty"`
-	// SignIn says people can sign in to MissionFlow with accounts from the
-	// provider behind one of its connections.
-	SignIn *SignIn `json:"signIn,omitempty"`
 	// Storage says the plugin can keep records' files in an outside store,
 	// through one of its connections. The code exports storage.put,
 	// storage.get and storage.delete.
@@ -79,104 +76,22 @@ type Storage struct {
 	Connection string `json:"connection"`
 }
 
-// SignIn describes a provider people sign in with, such as Google. It is
-// only a description: MissionFlow talks to the provider itself, and none of
-// the plugin's code has a part in letting anyone in.
-type SignIn struct {
-	// Connection holds the client id and secret, with auth of kind signin.
-	Connection string `json:"connection"`
-	// Label names the provider: Sign in with <label>.
-	Label string `json:"label"`
-	// Issuer is the provider's OpenID Connect address. Like a tokenUrl, it
-	// may have blanks.
-	Issuer string `json:"issuer"`
-	// Scope is what to ask for; DefaultScope when empty.
-	Scope string `json:"scope,omitempty"`
-	// Organization is whose accounts may sign in. A provider vouches for
-	// everyone with an account there, so there is always one.
-	Organization SignInOrganization `json:"organization"`
-}
-
-// SignInOrganization is how a provider's answer names an organization.
-type SignInOrganization struct {
-	// Claim is ClaimGoogle or ClaimEntra. It also says which permanent id
-	// the provider's people have.
-	Claim string `json:"claim"`
-	// Field is the connection's field holding the value it must have.
-	Field string `json:"field"`
-}
-
-const (
-	// ClaimGoogle is a Google Workspace domain. People are known by sub.
-	ClaimGoogle = "hd"
-	// ClaimEntra is a Microsoft Entra tenant. People are known by oid.
-	ClaimEntra = "tid"
-	// DefaultScope is enough to know who someone is.
-	DefaultScope = "openid email profile"
-)
-
-// Scopes is what to ask the provider for.
-func (s SignIn) Scopes() string {
-	if s.Scope == "" {
-		return DefaultScope
-	}
-	return s.Scope
-}
-
 // Parts of a plugin that only work where others can reach MissionFlow.
 const (
-	NeedsSignIn   = "signIn"
 	NeedsWebhooks = "webhooks"
 )
 
 // NeedsServer is what the plugin does that the desktop app can't, since
-// nothing outside the computer can reach it: signing people in, and
-// webhooks. Payments are asked about too, so their webhook can be missed.
+// nothing outside the computer can reach it: webhooks. Payments are asked about too, so their webhook can be missed.
 // Endpoints work for programs on the same computer.
 func (m Manifest) NeedsServer() []string {
 	needs := []string{}
-	if m.SignIn != nil {
-		needs = append(needs, NeedsSignIn)
-	}
 	if slices.ContainsFunc(m.Connections, func(c Connection) bool {
 		return c.Webhooks && (m.Payments == nil || m.Payments.Connection != c.ID)
 	}) {
 		needs = append(needs, NeedsWebhooks)
 	}
 	return needs
-}
-
-// checkSignIn: the sign-in uses a connection made for it, at an address and
-// for an organization its fields fill in.
-func (m Manifest) checkSignIn() error {
-	used := ""
-	if s := m.SignIn; s != nil {
-		used = s.Connection
-		c := m.FindConnection(s.Connection)
-		switch {
-		case c == nil || c.Auth.Kind != AuthSignIn:
-			return api.BadRequest("signIn.connection must name one of the plugin's connections, with auth of kind signin")
-		case strings.TrimSpace(s.Label) == "" || len(s.Label) > 40:
-			return api.BadRequest("signIn needs a label of up to 40 characters, such as Google")
-		case !slices.Contains(strings.Fields(s.Scopes()), "openid"):
-			return api.BadRequest("signIn.scope must include openid")
-		case s.Organization.Claim != ClaimGoogle && s.Organization.Claim != ClaimEntra:
-			return api.BadRequest("signIn.organization.claim must be hd, for Google, or tid, for Microsoft Entra")
-		case !slices.ContainsFunc(c.Fields, func(f ConnectionField) bool {
-			return f.Key == s.Organization.Field && !f.Secret && !f.Optional
-		}):
-			return api.BadRequest("signIn.organization.field must be one of the connection's fields that isn't secret or optional")
-		}
-		if err := c.checkAddress("signIn.issuer", s.Issuer); err != nil {
-			return err
-		}
-	}
-	for _, c := range m.Connections {
-		if c.Auth.Kind == AuthSignIn && (c.ID != used || c.Webhooks) {
-			return api.BadRequest("The connection '%s' has auth of kind signin, which is only for signIn", c.ID)
-		}
-	}
-	return nil
 }
 
 // Connection is an outside service, such as a payment processor, that a
@@ -318,9 +233,6 @@ const (
 	AuthOAuth2 = "oauth2"
 	AuthJWT    = "jwt"
 	AuthSigV4  = "sigv4"
-	// AuthSignIn is a client id and secret MissionFlow uses to sign people
-	// in. The plugin's code can't make requests with it.
-	AuthSignIn = "signin"
 )
 
 // Payments says which connection a plugin takes payments through, and in
@@ -574,7 +486,7 @@ func (m Manifest) Check() error {
 		return api.BadRequest("This plugin needs MissionFlow %s or later; this is %s", m.MinMissionFlowVersion, version.Number)
 	case len(m.Screens) > 0 && m.Logic == nil:
 		return api.BadRequest("A plugin's screens are drawn by its logic: add logic with an entry file")
-	case len(m.Setup.Objects) == 0 && m.Logic == nil && m.SignIn == nil:
+	case len(m.Setup.Objects) == 0 && m.Logic == nil:
 		return api.BadRequest("The plugin adds nothing: list its objects under setup, or its logic")
 	}
 	for _, p := range m.Permissions {
@@ -634,9 +546,6 @@ func (m Manifest) Check() error {
 	if err := m.checkConnections(); err != nil {
 		return err
 	}
-	if err := m.checkSignIn(); err != nil {
-		return err
-	}
 	if m.Logic != nil {
 		return m.checkLogic()
 	}
@@ -652,7 +561,7 @@ var (
 // checkConnections: each connection names real hosts and fields, and its
 // auth uses fields that are secret.
 func (m Manifest) checkConnections() error {
-	if m.Logic == nil && slices.ContainsFunc(m.Connections, func(c Connection) bool { return c.Auth.Kind != AuthSignIn }) {
+	if m.Logic == nil && len(m.Connections) > 0 {
 		return api.BadRequest("A plugin's connections are used by its logic: add logic with an entry file")
 	}
 	seen := map[string]bool{}
@@ -717,7 +626,7 @@ func (m Manifest) checkConnections() error {
 			if err = secret(a.Token, "token"); err == nil && !headerPattern.MatchString(a.Header) {
 				err = api.BadRequest("The connection '%s' needs the header its token goes in", c.ID)
 			}
-		case AuthBasic, AuthOAuth2, AuthSignIn:
+		case AuthBasic, AuthOAuth2:
 			if err = named(a.Username, "user name or client id"); err == nil {
 				err = secret(a.Password, "password or client secret")
 			}
@@ -757,7 +666,7 @@ func (m Manifest) checkConnections() error {
 				err = api.BadRequest("The connection '%s' needs the service its requests are signed for, such as s3", c.ID)
 			}
 		default:
-			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic, oauth2, jwt, sigv4 or signin", c.ID)
+			err = api.BadRequest("The connection '%s' needs auth of kind bearer, header, basic, oauth2, jwt or sigv4", c.ID)
 		}
 		if err != nil {
 			return err
@@ -767,7 +676,7 @@ func (m Manifest) checkConnections() error {
 		switch {
 		case m.Logic == nil:
 			return api.BadRequest("A plugin keeps files with its logic: add logic with an entry file")
-		case m.FindConnection(st.Connection) == nil || m.FindConnection(st.Connection).Auth.Kind == AuthSignIn:
+		case m.FindConnection(st.Connection) == nil:
 			return api.BadRequest("storage.connection must name one of the plugin's connections")
 		}
 	}
@@ -775,7 +684,7 @@ func (m Manifest) checkConnections() error {
 		switch {
 		case m.Logic == nil:
 			return api.BadRequest("A plugin takes payments with its logic: add logic with an entry file")
-		case m.FindConnection(p.Connection) == nil || m.FindConnection(p.Connection).Auth.Kind == AuthSignIn:
+		case m.FindConnection(p.Connection) == nil:
 			return api.BadRequest("payments.connection must name one of the plugin's connections")
 		case len(p.Currencies) == 0:
 			return api.BadRequest("payments.currencies must list the currencies it takes, such as USD")
