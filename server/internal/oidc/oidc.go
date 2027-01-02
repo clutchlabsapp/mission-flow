@@ -1,6 +1,5 @@
-// Package oidc checks who someone is with an outside sign-in provider, such
-// as Google or Microsoft Entra, using OpenID Connect's authorization code
-// flow. It never trusts what the browser brings back: the one-time code is
+// Package oidc checks who someone is with an outside sign-in provider, an
+// OpenID Connect identity provider, using its authorization code flow. It never trusts what the browser brings back: the one-time code is
 // traded with the provider directly, and the answer's signature, issuer,
 // audience, times and nonce are all checked.
 package oidc
@@ -40,10 +39,20 @@ const (
 type Config struct {
 	// Issuer is the provider's address, which its answers name exactly.
 	Issuer string
-	// Hosts are the only ones any of its addresses may be on.
+	// Hosts, when given, are the only ones any of its addresses may be on.
+	// Without them any host will do, on https.
 	Hosts                  []string
 	ClientID, ClientSecret string
 	Scope                  string
+	// AuthorizationURL, TokenURL and KeysURL, when given, are used instead
+	// of what the provider's discovery document says. With all three, it
+	// isn't read at all, for providers that have none.
+	AuthorizationURL, TokenURL, KeysURL string
+}
+
+// overridden is whether all three addresses are given.
+func (c Config) overridden() bool {
+	return c.AuthorizationURL != "" && c.TokenURL != "" && c.KeysURL != ""
 }
 
 // Client talks to providers, and remembers their addresses and keys.
@@ -109,11 +118,12 @@ func (c *Client) get(ctx context.Context, address string, into any) error {
 	return c.do(req, into)
 }
 
-// allowed is an address on https at one of the hosts.
+// allowed is an address on https, at one of the hosts when there are any.
 func allowed(address string, hosts []string) error {
 	u, err := url.Parse(address)
-	if err != nil || u.Scheme != "https" || u.User != nil || !slices.Contains(hosts, strings.ToLower(u.Hostname())) {
-		return fmt.Errorf("the provider uses an address the plugin's connection doesn't list: %s", address)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Hostname() == "" ||
+		(len(hosts) > 0 && !slices.Contains(hosts, strings.ToLower(u.Hostname()))) {
+		return fmt.Errorf("the provider uses an address that isn't allowed: %s (it must be on https)", address)
 	}
 	return nil
 }
@@ -121,7 +131,7 @@ func allowed(address string, hosts []string) error {
 // discover is the provider's addresses and keys, read again when they are
 // old, or when wanted is a key they don't hold.
 func (c *Client) discover(ctx context.Context, config Config, wanted string) (*provider, error) {
-	key := config.Issuer + "\x00" + strings.Join(config.Hosts, ",")
+	key := strings.Join([]string{config.Issuer, strings.Join(config.Hosts, ","), config.AuthorizationURL, config.TokenURL, config.KeysURL}, "\x00")
 	c.mu.Lock()
 	known := c.known[key]
 	c.mu.Unlock()
@@ -135,11 +145,18 @@ func (c *Client) discover(ctx context.Context, config Config, wanted string) (*p
 		return nil, err
 	}
 	p := &provider{readAt: c.now(), keys: map[string]*rsa.PublicKey{}}
-	if err := c.get(ctx, strings.TrimSuffix(config.Issuer, "/")+"/.well-known/openid-configuration", p); err != nil {
-		return nil, err
+	if !config.overridden() {
+		if err := c.get(ctx, strings.TrimSuffix(config.Issuer, "/")+"/.well-known/openid-configuration", p); err != nil {
+			return nil, err
+		}
+		if p.Issuer != config.Issuer {
+			return nil, fmt.Errorf("the provider calls itself %q, not %q", p.Issuer, config.Issuer)
+		}
 	}
-	if p.Issuer != config.Issuer {
-		return nil, fmt.Errorf("the provider calls itself %q, not %q", p.Issuer, config.Issuer)
+	for to, from := range map[*string]string{&p.Authorization: config.AuthorizationURL, &p.Token: config.TokenURL, &p.Keys: config.KeysURL} {
+		if from != "" {
+			*to = from
+		}
 	}
 	for _, address := range []string{p.Authorization, p.Token, p.Keys} {
 		if err := allowed(address, config.Hosts); err != nil {
@@ -238,6 +255,30 @@ type Claims map[string]any
 func (c Claims) Text(name string) string {
 	text, _ := c[name].(string)
 	return text
+}
+
+// List is a claim that is a list of text, or one text alone, as some
+// providers send a single group. Anything else in it is left out.
+func (c Claims) List(name string) []string {
+	switch value := c[name].(type) {
+	case string:
+		return []string{value}
+	case []any:
+		list := []string{}
+		for _, one := range value {
+			if text, ok := one.(string); ok {
+				list = append(list, text)
+			}
+		}
+		return list
+	}
+	return nil
+}
+
+// Has is whether the provider sent the claim at all.
+func (c Claims) Has(name string) bool {
+	_, ok := c[name]
+	return ok
 }
 
 // True is a claim that is true, which some providers write as text.
