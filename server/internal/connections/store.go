@@ -146,6 +146,11 @@ func (s Store) SealWebhooks(ctx context.Context) error {
 	})
 }
 
+// SystemPlugin is the plugin id MissionFlow's own connections are kept
+// under: its single sign-on providers. No plugin can have it, since plugin
+// ids start with a letter, and no plugin's code or webhook can use them.
+const SystemPlugin = "_sso"
+
 // Find is a plugin's saved connection, or nil.
 func (s Store) Find(ctx context.Context, pluginID, connectionID string) (*Connection, error) {
 	return db.One(ctx, s.DB.Read, s.scan, `SELECT `+columns+` FROM plugin_connections
@@ -287,6 +292,9 @@ func (s Store) Delete(ctx context.Context, pluginID, connectionID string) error 
 // ByWebhook is the connection a webhook address names, or nil when the
 // token is wrong.
 func (s Store) ByWebhook(ctx context.Context, pluginID, connectionID, token string) (*Connection, error) {
+	if pluginID == SystemPlugin {
+		return nil, nil
+	}
 	c, err := s.Find(ctx, pluginID, connectionID)
 	if err != nil || c == nil {
 		return nil, err

@@ -42,3 +42,31 @@ func TestConnectionsMissionFlowCannotUseAreRefused(t *testing.T) {
 		t.Errorf("an unknown kind: %v", err)
 	}
 }
+
+// MissionFlow's own sign-on keys go on no plugin request and answer no
+// webhook, even with the right token.
+func TestSingleSignOnKeysAreKeptFromPlugins(t *testing.T) {
+	ctx := context.Background()
+	s := Store{DB: testDB(t), Cipher: testKey("k")}
+	def := plugins.Connection{ID: "idp", Label: "IdP", Hosts: []string{"example.com"},
+		Auth:   plugins.ConnectionAuth{Kind: plugins.AuthBearer, Token: "secret"},
+		Fields: []plugins.ConnectionField{{Key: "secret", Label: "Secret", Secret: true}}}
+	c, err := Candidate(def, SystemPlugin, nil, map[string]string{"secret": "s3cret"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(ctx, c, adminID); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := s.Find(ctx, SystemPlugin, "idp")
+	if err != nil || saved == nil {
+		t.Fatal(saved, err)
+	}
+	req, _ := http.NewRequest("GET", "https://example.com", nil)
+	if err := (&Tokens{}).Authorize(ctx, def, saved, req); err == nil || req.Header.Get("Authorization") != "" {
+		t.Errorf("added to a request: %v %q", err, req.Header.Get("Authorization"))
+	}
+	if hooked, err := s.ByWebhook(ctx, SystemPlugin, "idp", saved.WebhookToken()); err != nil || hooked != nil {
+		t.Errorf("answered a webhook: %v %v", hooked, err)
+	}
+}

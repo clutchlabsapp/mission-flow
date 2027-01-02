@@ -13,7 +13,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews, pinnedSidebar, fileStores, noPluginSignIn}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews, pinnedSidebar, fileStores, noPluginSignIn, userSSO}
 }
 
 func timestamps() []Column {
@@ -1068,4 +1068,13 @@ var noPluginSignIn = Migration{Name: "0033_no_plugin_sign_in", Prepare: func(ctx
 	return tx.Exec(ctx,
 		`DROP TABLE user_sign_ins`,
 		`DELETE FROM settings WHERE name LIKE 'signIn.%'`)
+}}
+
+// userSSO is the single sign-on provider each person signs in with, if any,
+// and that provider's permanent id for them. Empty for password-only people.
+var userSSO = Migration{Name: "0034_user_sso", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx,
+		AddColumnSQL("users", Column{Name: "sso_connection_id", Type: Text}, tx.DB.Flavor),
+		AddColumnSQL("users", Column{Name: "sso_subject", Type: Text}, tx.DB.Flavor),
+		"CREATE UNIQUE INDEX users_sso_idx ON users (sso_connection_id, sso_subject)")
 }}

@@ -43,6 +43,10 @@ type User struct {
 	// Language is which language this person asked the interface to be in.
 	// Empty is not choosing, which leaves it to their browser.
 	Language string
+	// SSOConnectionID and SSOSubject are the single sign-on provider this
+	// person signs in with and its permanent id for them; empty for none.
+	SSOConnectionID string
+	SSOSubject      string
 }
 
 // PublicUser is a user as the API shows one: never the password hash.
@@ -77,7 +81,8 @@ func (u *User) Public() PublicUser {
 }
 
 const userQuery = `SELECT u.id, u.email, u.password_hash, u.name, u.is_admin, u.is_active, u.kind, u.profile_id, p.name, p.permissions,
-	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), ` + adminRequiresMFA + `, COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, ''), COALESCE(u.language, ''), u.password_expires_at
+	u.mfa_enabled_at IS NOT NULL, COALESCE(p.require_mfa, FALSE), ` + adminRequiresMFA + `, COALESCE(u.pronouns, ''), COALESCE(u.name_pronunciation, ''), COALESCE(u.language, ''), u.password_expires_at,
+	COALESCE(u.sso_connection_id, ''), COALESCE(u.sso_subject, '')
 	FROM users u LEFT JOIN profiles p ON p.id = u.profile_id `
 
 // UserByEmail finds a user by email, which is stored lowercase. Nil if none.
@@ -101,7 +106,8 @@ func scanUser(scan db.Scan) (User, error) {
 	var adminMFA bool
 	var passwordExpires db.NullTime
 	err := scan(&id, &u.Email, &u.PasswordHash, &u.Name, &u.IsAdmin, &u.IsActive, &u.Kind, &profileID, &profileName, &permissions,
-		&u.MFAEnabled, &u.MFARequired, &adminMFA, &u.Pronouns, &u.NamePronunciation, &u.Language, &passwordExpires)
+		&u.MFAEnabled, &u.MFARequired, &adminMFA, &u.Pronouns, &u.NamePronunciation, &u.Language, &passwordExpires,
+		&u.SSOConnectionID, &u.SSOSubject)
 	if err != nil {
 		return u, err
 	}
@@ -277,4 +283,42 @@ func nullIfEmpty(s string) any {
 		return nil
 	}
 	return s
+}
+
+// UserBySSO is the person a single sign-on provider's id names, or nil.
+func UserBySSO(ctx context.Context, d *db.DB, connectionID, subject string) (*User, error) {
+	if connectionID == "" || subject == "" {
+		return nil, nil
+	}
+	return db.One(ctx, d.Read, scanUser, userQuery+`WHERE u.sso_connection_id = $1 AND u.sso_subject = $2`, connectionID, subject)
+}
+
+// LinkSSO makes a person sign in with a single sign-on provider's id.
+func LinkSSO(ctx context.Context, d *db.DB, userID, connectionID, subject string) error {
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET sso_connection_id = $1, sso_subject = $2, updated_at = $3 WHERE id = $4`,
+		connectionID, subject, d.Time(time.Now()), d.ID(userID))
+	return err
+}
+
+// UnlinkSSO forgets every link to a provider, when it is removed or moved
+// to another issuer, whose ids for people mean nothing here.
+func UnlinkSSO(ctx context.Context, d *db.DB, connectionID string) error {
+	_, err := d.Write.ExecContext(ctx, `UPDATE users SET sso_connection_id = NULL, sso_subject = NULL WHERE sso_connection_id = $1`,
+		connectionID)
+	return err
+}
+
+// SetUserEmail changes someone's email, lowercased. ErrEmailTaken when
+// another person has it.
+func SetUserEmail(ctx context.Context, d *db.DB, userID, email string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	existing, err := UserByEmail(ctx, d, email)
+	if err != nil {
+		return err
+	}
+	if existing != nil && existing.ID != userID {
+		return ErrEmailTaken
+	}
+	_, err = d.Write.ExecContext(ctx, `UPDATE users SET email = $1, updated_at = $2 WHERE id = $3`, email, d.Time(time.Now()), d.ID(userID))
+	return err
 }

@@ -67,6 +67,9 @@ func Strip(def plugins.Connection, header http.Header) {
 
 // Authorize adds the connection's keys to a request to one of its hosts.
 func (t *Tokens) Authorize(ctx context.Context, def plugins.Connection, c *Connection, req *http.Request) error {
+	if c.PluginID == SystemPlugin {
+		return errors.New("MissionFlow's single sign-on keys are never added to a request")
+	}
 	if !def.HasHost(req.URL.Hostname()) || req.URL.Scheme != "https" {
 		return fmt.Errorf("the %s keys only go to %s over https", def.Label, strings.Join(def.Hosts, ", "))
 	}
