@@ -17,6 +17,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/forms"
 	"github.com/clutchlabsapp/mission-flow/server/internal/help"
 	"github.com/clutchlabsapp/mission-flow/server/internal/jobs"
+	"github.com/clutchlabsapp/mission-flow/server/internal/oidc"
 	"github.com/clutchlabsapp/mission-flow/server/internal/pluginrun"
 	"github.com/clutchlabsapp/mission-flow/server/internal/plugins"
 	"github.com/clutchlabsapp/mission-flow/server/internal/ratelimit"
@@ -49,6 +50,8 @@ type App struct {
 	ResetAddressLimiter *ratelimit.Limiter
 	ResetEmailLimiter   *ratelimit.Limiter
 	ResetCodeLimiter    *ratelimit.Limiter
+	// OIDC checks who people are with single sign-on providers.
+	OIDC *oidc.Client
 	// Later runs work after a request is answered, so how long the answer
 	// took says nothing about the work.
 	Later func(work func())
@@ -135,5 +138,6 @@ func New(cfg config.Config, database *db.DB, fields *cipher.Cipher, log *slog.Lo
 		Lag: time.Duration(cfg.EventLagSeconds * float64(time.Second)), QueueEmail: a.queueEmail, OnAction: a.onAction,
 		Files: a.Files}
 	a.Files.Remotes = a.Plugins.Remote
+	a.OIDC = &oidc.Client{HTTP: a.Plugins.HTTPClient}
 	return a
 }

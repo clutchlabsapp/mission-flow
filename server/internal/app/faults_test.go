@@ -53,6 +53,8 @@ var mayCarryOn = map[string][]string{
 	// Emailing administrators comes after the change it reports.
 	"DELETE /api/admin/plugins/{id}/connections/{connection}": {"FROM email_accounts", "FROM users", "INTO email_messages"},
 	"PUT /api/admin/plugins/{id}/connections/{connection}":    {"FROM users", "INTO email_messages"},
+	"PUT /api/admin/plugins/_sso/connections/{connection}":    {"FROM users", "INTO email_messages"},
+	"DELETE /api/admin/plugins/_sso/connections/{connection}": {"FROM email_accounts", "FROM users", "INTO email_messages"},
 	// So does the email about a payment, which is looked up by its form. The
 	// keys: the replays share a payment service that has already refunded, and
 	// asking it settles a refund that seemed to fail.
@@ -83,6 +85,10 @@ var mayKeep = map[string][]string{
 	"POST /api/admin/plugins/check-updates": {"plugin_state"},
 	// The two-step code is used up.
 	"PUT /api/admin/plugins/{id}/connections/{connection}": {"users"},
+	"PUT /api/admin/plugins/_sso/connections/{connection}": {"users"},
+	// The account a single sign-on made or brought up to date stays when the
+	// session can't start: signing in again finds it as it is.
+	"GET /api/auth/sso/{provider}/callback": {"users", "audit_log"},
 	// The money has gone back, whatever happens next.
 	"POST /api/entry-forms/{id}/entries/{entry}/payments/{action}/refund": {"plugin_actions", "audit_log"},
 }

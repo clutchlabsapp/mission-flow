@@ -82,6 +82,7 @@ func (a *App) router() *api.Router {
 	a.groupRoutes(router)
 	a.jobRoutes(router)
 	a.connectionRoutes(router)
+	a.ssoRoutes(router)
 	a.paymentRoutes(router)
 	a.tokenRoutes(router)
 	a.auditRoutes(router)

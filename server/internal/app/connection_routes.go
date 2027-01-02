@@ -287,8 +287,9 @@ func describeAccount(id, name string) string {
 
 // reconfirmingUser is the administrator saving keys, who must be a person
 // with two-step sign-in on: their password and a code are asked for again.
+// The caller has been checked for the admin type the keys need.
 func (a *App) reconfirmingUser(r *http.Request) (*store.User, error) {
-	caller := must.Get(auth.RequireType(r, meta.AdminPlugins)) // installedPlugin has checked
+	caller := must.Get(auth.Require(r))
 	if caller.TokenID != nil {
 		return nil, api.Fail(http.StatusForbidden, "Connection keys are saved by a person, in the app, not with an API token")
 	}

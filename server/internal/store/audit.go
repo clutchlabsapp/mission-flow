@@ -52,6 +52,10 @@ const (
 
 	AuditConnectionSaved   = "connection.saved"
 	AuditConnectionDeleted = "connection.deleted"
+	// AuditSSOSaved and AuditSSODeleted are a single sign-on provider set up,
+	// changed or removed.
+	AuditSSOSaved   = "sso.saved"
+	AuditSSODeleted = "sso.deleted"
 	// AuditWebhookReplaced is a new address for a connection's webhook.
 	AuditWebhookReplaced = "connection.addressReplaced"
 	// AuditFileLimitChanged is a new largest size for files.
