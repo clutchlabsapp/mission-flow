@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { can } from '../../session'
 import T from '../../components/T.vue'
@@ -40,8 +40,6 @@ interface AccountChange { message: string; accountFrom: string; accountTo: strin
 const props = defineProps<{ pluginId: string }>()
 
 const list = ref<ConnectionView[]>([])
-/** Those whose keys do something here: signing in needs a server. */
-const usable = computed(() => list.value.filter((c) => !(c.desktop && c.auth.kind === 'signin')))
 const values = ref<Record<string, Record<string, string>>>({})
 const password = ref('')
 const code = ref('')
@@ -124,7 +122,7 @@ onMounted(() => step(load))
     <div v-if="error" class="alert alert-danger">{{ error }}</div>
     <div v-if="notice" class="alert alert-success">{{ notice }}</div>
 
-    <div v-for="c in usable" :key="c.id" class="connection">
+    <div v-for="c in list" :key="c.id" class="connection">
       <div class="section-title">{{ c.label }}</div>
       <p class="small">
         <template v-if="c.saved">
@@ -184,7 +182,7 @@ onMounted(() => step(load))
       </div>
     </div>
 
-    <div v-if="usable.length && can('plugins')" class="confirm">
+    <div v-if="list.length && can('plugins')" class="confirm">
       <p class="muted small">
         {{ t('pluginConnections.savingKeysNeedsYour') }}
       </p>

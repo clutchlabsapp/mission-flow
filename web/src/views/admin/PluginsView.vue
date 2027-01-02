@@ -9,7 +9,6 @@ import PluginAccess from './PluginAccess.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
 import PluginPages from './PluginPages.vue'
 import PluginPreview from './PluginPreview.vue'
-import PluginSignIn from './PluginSignIn.vue'
 import PluginProblems from './PluginProblems.vue'
 import { moments, type Manifest, type Preview, type Screen, type Update } from './plugins'
 import { docs } from '../../help'
@@ -357,7 +356,6 @@ onMounted(load)
               </div>
               <div v-else-if="opened.kind === 'connections'" class="opened">
                 <PluginConnections :plugin-id="p.pluginId" />
-                <PluginSignIn v-if="p.manifest.signIn" class="mt-3" :plugin-id="p.pluginId" />
               </div>
               <div v-else-if="opened.kind === 'endpoints'" class="opened">
                 <PluginEndpoints :plugin-id="p.pluginId" />

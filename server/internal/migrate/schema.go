@@ -13,7 +13,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews, pinnedSidebar, fileStores}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews, pinnedSidebar, fileStores, noPluginSignIn}
 }
 
 func timestamps() []Column {
@@ -1059,4 +1059,13 @@ var fileStores = Migration{Name: "0032_file_stores", Prepare: func(ctx context.C
 		AddColumnSQL("files", Column{Name: "store", Type: Text}, tx.DB.Flavor),
 		AddColumnSQL("files", Column{Name: "sealed", Type: Bool, Required: true, Default: "FALSE"}, tx.DB.Flavor),
 		"CREATE INDEX files_store_idx ON files (store)")
+}}
+
+// noPluginSignIn takes away signing in through a plugin: the outside
+// accounts people were linked to, and what administrators chose for each
+// plugin's sign-in. Plugins and their connections stay.
+var noPluginSignIn = Migration{Name: "0033_no_plugin_sign_in", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx,
+		`DROP TABLE user_sign_ins`,
+		`DELETE FROM settings WHERE name LIKE 'signIn.%'`)
 }}

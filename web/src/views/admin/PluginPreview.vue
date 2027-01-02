@@ -80,8 +80,8 @@ const label = (url: string) => url.replace(/^https:\/\//, '')
       </table>
     </div>
   </template>
-  <template v-if="(preview.manifest.logic || preview.manifest.signIn) && !preview.update">
-    <div class="section-title">{{ preview.manifest.logic ? t('plugins.itRunsCode') : t('plugins.whatItDoes') }}</div>
+  <template v-if="preview.manifest.logic && !preview.update">
+    <div class="section-title">{{ t('plugins.itRunsCode') }}</div>
     <ul class="plain-list">
       <li v-for="m in moments(preview.manifest)" :key="m">{{ m }}</li>
     </ul>

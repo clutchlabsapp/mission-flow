@@ -167,12 +167,7 @@ func (a *App) savePluginConnection(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var account pluginrun.Account
-	if def.Auth.Kind == plugins.AuthSignIn {
-		account.ID, err = a.checkSignInKeys(ctx, p, candidate)
-	} else {
-		account, err = a.Plugins.VerifyConnection(ctx, p.PluginID, candidate)
-	}
+	account, err := a.Plugins.VerifyConnection(ctx, p.PluginID, candidate)
 	if err != nil {
 		return nil, err
 	}

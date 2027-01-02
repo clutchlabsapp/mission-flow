@@ -54,12 +54,6 @@ const (
 	AuditConnectionDeleted = "connection.deleted"
 	// AuditWebhookReplaced is a new address for a connection's webhook.
 	AuditWebhookReplaced = "connection.addressReplaced"
-	// AuditSignInConnected and AuditSignInDisconnected are someone adding or
-	// dropping an outside account to sign in with, and AuditSignInSettings
-	// whether signing in with one makes an account.
-	AuditSignInConnected    = "signIn.connected"
-	AuditSignInDisconnected = "signIn.disconnected"
-	AuditSignInSettings     = "signIn.settings"
 	// AuditFileLimitChanged is a new largest size for files.
 	AuditFileLimitChanged = "fileLimit.changed"
 	// AuditFileStoreChanged is a new place for records' files, or the

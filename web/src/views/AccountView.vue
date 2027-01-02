@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import MfaSetup from '../components/MfaSetup.vue'
 import NewPassword from '../components/NewPassword.vue'
-import OtherSignIns from '../components/OtherSignIns.vue'
 import RecoveryCodes from '../components/RecoveryCodes.vue'
 import { refreshMe, session, refreshObjects } from '../session'
 import { offered, setLanguage, t } from '../i18n'
@@ -329,7 +328,6 @@ async function setupDone() {
     </template>
   </div></div>
 
-  <OtherSignIns />
 </template>
 
 <style scoped>
