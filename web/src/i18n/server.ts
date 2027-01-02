@@ -514,7 +514,7 @@ export const server: Words = {
   'server.storageConnectionMustNameOneOf': 'storage.connection must name one of the plugin\'s connections',
   'server.summarizeBy': 'summarize by',
   'server.syntaxError': 'Syntax error: {format}',
-  'server.takesRecordsFilesAFewAt': 'Takes records\' files, a few at a time, to the file store chosen under Setup › Overview.',
+  'server.takesFilesAFewAtA': 'Takes files, a few at a time, to the file store chosen under Setup › Overview, and saves them again when encryption is turned on or off.',
   'server.thatChoiceForIsNotAvailable': 'That choice for {what} is not available; please choose again',
   'server.thatCodeIsNotRightCheck': 'That code is not right. Check the time on your phone and try the newest code',
   'server.thatCodeIsNotRightCheck2': 'That code is not right. Check the time on your phone, or use a recovery code',
