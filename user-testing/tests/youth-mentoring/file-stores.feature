@@ -110,7 +110,7 @@ Feature: Records' files are kept in a store outside the database
     And I try to attach "two-{n}.txt", saying "Two {n}"
     Then I see "Files can't be saved right now"
 
-  Scenario: The plugin that holds files can't be turned off, and files move back to the database
+  Scenario: The plugin that holds files can't be turned off
     Given a new copy of MissionFlow with pretend file stores
     And a new person with a surname no one else has, {volunteer}
     And I am logged in as the admin
