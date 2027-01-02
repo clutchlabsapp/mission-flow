@@ -1,0 +1,74 @@
+# Builds the browser demo and copies it to the website branch, so
+# https://getmissionflow.org/demo/ runs the latest release in the visitor's
+# browser. See demo/README.md.
+#
+# It runs when a release is published, and whenever you start it by hand.
+# Each run adds about 10 MB to the website branch's history, which is why it
+# doesn't run on every push to main.
+
+name: Copy the demo to the website
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website-demo
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          path: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            main/web/package-lock.json
+            main/demo/package-lock.json
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: main/server/go.mod
+          cache-dependency-path: main/server/go.sum
+
+      - name: Build the demo for /demo/
+        working-directory: main
+        run: |
+          (cd web && npm ci)
+          DEMO_BASE=/demo/ make demo
+
+      - name: Check out the website branch
+        uses: actions/checkout@v7
+        with:
+          ref: website
+          path: website
+
+      - name: Copy the demo
+        run: |
+          rm -rf website/demo
+          cp -R main/demo/dist website/demo
+
+      - name: Commit and push, if anything changed
+        working-directory: website
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The website already has this demo."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Copy the demo from main at ${GITHUB_SHA::7}"
+          git push

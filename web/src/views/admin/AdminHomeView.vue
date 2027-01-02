@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { base } from '../../base'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../../api'
@@ -55,7 +56,7 @@ async function create() {
     })
     // A full load rather than a router push: the nav, lookups and every
     // object picker read the object list once at startup.
-    window.location.assign(`/admin/objects/${draft.value.apiName}`)
+    window.location.assign(`${base}admin/objects/${draft.value.apiName}`)
   } catch (e) {
     error.value = (e as Error).message
   }

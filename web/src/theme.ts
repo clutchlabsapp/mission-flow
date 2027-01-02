@@ -3,6 +3,7 @@ import { api } from './api'
 import { derive, isLight } from './colours'
 import type { Branding, Palette, ThemeMode } from './types'
 import { setZone } from './zone'
+import { base } from './base.ts'
 
 const STORAGE_KEY = 'mission-flow-theme'
 
@@ -27,16 +28,16 @@ export const preference = reactive<{ mode: ThemeMode | null; resolved: 'light' |
 export function logoUrl(on: 'sidebar' | 'page'): string {
   if (branding.hasLogo) return `/api/branding/logo?v=${branding.logoVersion}`
   const dark = on === 'page' ? preference.resolved === 'dark' : !isLight(branding[preference.resolved].sidebar)
-  return dark ? '/logo-dark.svg' : '/logo.svg'
+  return dark ? `${base}logo-dark.svg` : `${base}logo.svg`
 }
 
 /** The browser tab's icon: the logo fitted into a square. */
-export const iconUrl = () => (branding.hasLogo ? `/api/branding/icon?v=${branding.logoVersion}` : '/logo.svg')
+export const iconUrl = () => (branding.hasLogo ? `/api/branding/icon?v=${branding.logoVersion}` : `${base}logo.svg`)
 
 /** Every browser can show the PNG. An SVG logo is offered beside it, for the
  *  browsers that can show one, since it is sharper. */
 function applyIcon() {
-  const png = branding.hasLogo ? `/api/branding/icon.png?v=${branding.logoVersion}` : '/logo.png'
+  const png = branding.hasLogo ? `/api/branding/icon.png?v=${branding.logoVersion}` : `${base}logo.png`
   setIcon('image/png', png)
   setIcon('image/svg+xml', !branding.hasLogo || branding.logoIsSvg ? iconUrl() : null)
 }

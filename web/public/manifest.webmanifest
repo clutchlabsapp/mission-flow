@@ -1,0 +1,9 @@
+{
+  "name": "MissionFlow",
+  "short_name": "MissionFlow",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/api/branding/icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}

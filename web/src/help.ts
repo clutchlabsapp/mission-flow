@@ -1,5 +1,7 @@
+import { base } from './base.ts'
+
 /** Where the documentation lives in the app, for "learn more" links in help text. */
-const DOCS = '/help'
+const DOCS = `${base}help`
 
 export const docs = {
   fields: `${DOCS}/admin/fields`,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { base } from '../../base'
 import { onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
@@ -63,7 +64,7 @@ onMounted(load)
           <tr v-for="form in forms" :key="form.id">
             <td><router-link :to="`/admin/forms/${form.id}`">{{ form.name }}</router-link></td>
             <td :data-label="t('common.entries')"><router-link :to="`/entries/${form.id}`">{{ form.entries }}</router-link></td>
-            <td :data-label="t('common.link')"><a :href="`/f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
+            <td :data-label="t('common.link')"><a :href="`${base}f/${form.slug}`" target="_blank" rel="noopener">/f/{{ form.slug }}</a></td>
             <td :data-label="t('common.status')">
               <span class="badge rounded-pill" :class="form.isActive ? 'text-bg-success' : 'bg-body-secondary text-body-secondary'">
                 {{ form.isActive ? t('common.isOpen') : t('common.closed') }}

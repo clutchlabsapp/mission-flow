@@ -416,6 +416,8 @@ export const server: Words = {
   'server.pinnedViewsBelongToPeopleNot': 'Pinned views belong to people, not API tokens',
   'server.pinsBelongToPeopleNotApi': 'Pins belong to people, not API tokens',
   'server.pluginNotFound': 'Plugin not found',
+  'server.pluginsCantBeBuiltInThe': 'Plugins can\'t be built in the browser demo',
+  'server.pluginsCantBeInstalledInThe': 'Plugins can\'t be installed in the browser demo',
   'server.pluginsMayOnlyFetchHttpsAddresses': 'plugins may only fetch https addresses',
   'server.pointsToARecordThatDoes': '{label} points to a record that does not exist',
   'server.printAtMostEntriesAtA': 'Print at most {maxPrintedEntries} entries at a time',
