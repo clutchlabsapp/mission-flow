@@ -53,7 +53,7 @@ proxy, check that it
 
 Files are kept in the database until you install a plugin that
 stores files, such as one for SharePoint, Google Drive or an S3 bucket. Then
-**Keep files in** lets you pick it, here or at the top of **Setup › Plugins**. Changing it takes the Plugins and payments [admin type](permissions.md), since it hands every file to a plugin; others see it without being able to change it. The plugin must be turned on with
+**Keep files in** lets you pick it, here or at the top of **Setup › Plugins**. Changing it takes the Plugins and payments [admin type](users-and-profiles.md#admin-permission-types), since it hands every file to a plugin; others see it without being able to change it. The plugin must be turned on with
 its keys saved under [Setup › Plugins](plugins.md#connections) first.
 
 - **Encrypt files before they leave** scrambles each file with your

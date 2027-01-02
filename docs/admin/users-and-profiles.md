@@ -56,14 +56,16 @@ To let someone run part of Setup without making them an administrator, select
 | Type | Risk | What it opens |
 | --- | --- | --- |
 | Profiles | Full admin | Create and edit profiles, these types included, and give people any profile |
-| Plugins and payments | Full admin | Install plugins, turn them on and off, and save connection keys |
+| Plugins and payments | Full admin | Install plugins, turn them on and off, save connection keys, and choose where files are kept |
 | Users and access | High | Add people, turn them off, reset passwords and two-step sign-in, and manage user groups and API tokens |
 | Data model | High | Objects, fields, page layouts, access rules on objects, importing, and the recycle bin |
 | Email | High | The accounts email is sent from, and the send log |
 | Forms | Medium | Forms, their confirmations and payments, and who sees their entries |
-| Operations | Medium | The Setup overview, scheduled jobs, the time zone, support details, and the desktop app's backups and updates |
+| Operations | Medium | The largest file size on the Setup overview, scheduled jobs, the time zone, support details, and the desktop app's backups and updates |
 | Look and navigation | Low | Home pages, sidebars, branding, and the languages people read the app in |
 | Oversight | Low | Read the audit log, the email send log, and plugins' logs, code, and connection status. It changes nothing and never shows a key |
+
+Every type opens the Setup overview, which is where Setup starts.
 
 ![The admin permission types on a profile, with Forms and Look and navigation selected](../images/admin-permission-types.png)
 
