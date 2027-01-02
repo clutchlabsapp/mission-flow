@@ -372,7 +372,10 @@ onMounted(() => step(async () => {
 <style scoped>
 .page { display: grid; gap: 16px; }
 .card { padding: 16px; display: grid; gap: 12px; }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 16px; }
+/* A grid item is as wide as its content unless told it may shrink, which
+   on a phone pushed the form past the screen's edge. */
+.card > * { min-width: 0; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px 16px; }
 .field { display: grid; gap: 4px; }
 .rule { display: grid; grid-template-columns: auto auto 1fr minmax(160px, 220px) auto auto auto; gap: 8px; align-items: center; }
 .handle { cursor: grab; }
@@ -380,4 +383,10 @@ onMounted(() => step(async () => {
 .groups input { width: auto; flex: 1; min-width: 120px; }
 .tag { display: inline-flex; gap: 4px; align-items: center; }
 .tested pre { max-height: 300px; overflow: auto; }
+/* On a narrow screen a rule's groups and profile each take a whole line,
+   and the buttons that move and remove it wrap under them. */
+@media (max-width: 720px) {
+  .rule { display: flex; flex-wrap: wrap; }
+  .rule .groups, .rule select { flex: 1 1 100%; }
+}
 </style>
