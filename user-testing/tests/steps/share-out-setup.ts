@@ -70,8 +70,7 @@ Then('every admin permission type opens only its own pages for the helper:', asy
     for (const path of everything.filter((p) => !pages.includes(p))) {
       await helper.goto(path)
       await expect.poll(() => at(helper), { message: `${path} is not theirs with ${type}` }).not.toBe(path)
-      // Setup's own address goes to the first page they do have.
-      expect(path === '/admin' ? pages : ['/']).toContain(at(helper))
+      expect(at(helper)).toBe('/')
     }
   }
 })
