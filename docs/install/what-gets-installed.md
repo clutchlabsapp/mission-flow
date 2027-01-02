@@ -27,7 +27,6 @@ more.
 | --- | --- |
 | `users`, `user_sessions`, `profiles` | Accounts, sign-ins, permission sets |
 | `user_groups` | Groups of users, and of other groups |
-| `user_sign_ins` | Which outside account, such as Google or Microsoft, each person [signs in with](../admin/plugins.html#signing-in-through-a-plugin) |
 | `password_resets` | Requests to reset a forgotten password. The codes themselves are never stored, only a scrambled form (a hash) to check them against |
 | `api_tokens` | Bearer credentials for [integrations](../integrations/api-tokens.html) |
 | `object_definitions`, `page_layouts` | The metadata that defines every object and screen |
