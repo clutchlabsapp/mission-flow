@@ -10,7 +10,10 @@ import { REUSE, staleBecause } from './lib/reuse.ts'
 const MODELS = ['arts-center', 'food-bank', 'youth-mentoring']
 
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } }
-const MINUTE = 60_000
+/** A coverage run (npm run coverage) counts every function each page runs,
+ *  which makes everything slower, so it gets three times as long. */
+const SLOW = process.env.JS_COVERAGE ? 3 : 1
+const MINUTE = 60_000 * SLOW
 
 /** A project that runs the features in tests/<model> whose tags match. */
 const features = (name: string, model: string, tags: string) =>
@@ -40,14 +43,14 @@ export default defineConfig({
   outputDir: './test-results',
   // A process acts out a whole piece of work, so give it room.
   timeout: 10 * MINUTE,
-  expect: { timeout: 10_000 },
+  expect: { timeout: 10_000 * SLOW },
   fullyParallel: false,
   workers: process.env.CI ? 2 : 4,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    actionTimeout: 15_000,
+    actionTimeout: 15_000 * SLOW,
   },
   projects: [...MODELS.flatMap((model) => [
     {
