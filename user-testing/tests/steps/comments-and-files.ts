@@ -85,6 +85,15 @@ When('I add a photo, {string}, and a note, {string}, to the files', async ({ pag
   ])
 })
 
+When('I attach {string}, saying {string}', async ({ page, notes }, name: string, text: string) => {
+  await files(page).getByLabel('Choose a file to attach').setInputFiles({ name: notes.text(name), mimeType: 'text/plain', buffer: Buffer.from(notes.text(text)) })
+})
+
+Then('{string} is listed in the files', async ({ page, notes }, name: string) => {
+  await expect(file(page, notes.text(name))).toBeVisible()
+  await settled(page)
+})
+
 Then('the files list {string} and {string}, by {string}', async ({ page, notes }, one: string, other: string, by: string) => {
   for (const name of [one, other]) {
     await expect(file(page, notes.text(name)).locator(`td${worded('data-label', 'By')}`)).toHaveText(by)

@@ -55,15 +55,6 @@ When('I keep files in the database', ({ page }) => keepFilesIn(page, 'Database')
 When('the pretend file store starts to {word}', ({ storage }, failure: string) => storage.fail(failure as Failure))
 When('the pretend file store works again', ({ storage }) => storage.fail(null))
 
-When('I attach {string}, saying {string}', async ({ page, notes }, name: string, text: string) => {
-  await files(page).getByLabel('Choose a file to attach').setInputFiles({ name: notes.text(name), mimeType: 'text/plain', buffer: Buffer.from(notes.text(text)) })
-})
-
-Then('{string} is listed in the files', async ({ page, notes }, name: string) => {
-  await expect(file(page, notes.text(name))).toBeVisible()
-  await settled(page)
-})
-
 /** The file's own link, fetched with this person's sign-in. */
 async function download(page: Page, name: string) {
   const href = await file(page, name).getByRole('link').first().getAttribute('href')

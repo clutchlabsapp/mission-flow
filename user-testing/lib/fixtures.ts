@@ -6,6 +6,7 @@
 import { type Page, expect } from '@playwright/test'
 import { test as base } from 'playwright-bdd'
 import { join } from 'node:path'
+import { startDemoSite } from './demo-site.ts'
 import { NAMES, SECOND, readIn } from './language.ts'
 import { MODELS, type Model } from './models.ts'
 import { Notes } from './notes.ts'
@@ -208,6 +209,15 @@ export const desktopTest = test.extend<{ desktop: Desktop }>({
     await app.stop()
   },
   baseURL: async ({ desktop }, use) => use(new URL('/', desktop.enter).href),
+})
+
+/** On the browser demo, in place of any server. */
+export const demoTest = test.extend<object, { org: Running }>({
+  org: [async ({}, use) => {
+    const site = await startDemoSite()
+    await use(site)
+    await site.stop()
+  }, { scope: 'worker' }],
 })
 
 export { expect }

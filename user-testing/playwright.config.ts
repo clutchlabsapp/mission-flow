@@ -49,7 +49,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     actionTimeout: 15_000,
   },
-  projects: MODELS.flatMap((model) => [
+  projects: [...MODELS.flatMap((model) => [
     {
       ...features(`${model}:setup`, model, '@setup'),
       metadata: { model, fresh: true } satisfies ModelMeta,
@@ -84,4 +84,10 @@ export default defineConfig({
       use: desktop,
     },
   ]),
+  // The browser demo (demo/), which has no model and needs no setup.
+  {
+    ...features('demo', 'demo', PROCESSES),
+    metadata: { model: 'demo' } satisfies ModelMeta,
+    use: desktop,
+  }],
 })
