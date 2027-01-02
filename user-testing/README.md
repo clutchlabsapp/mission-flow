@@ -21,6 +21,10 @@ own, `server/cmd/usertesting`, which is never shipped:
   Square on the same machine (`lib/square-stand-in.ts`), so it needs no token.
   The app itself won't reach a private address. Our Square plugin is the real
   one.
+- **Single sign-on** runs the server with its web requests sent to a
+  pretend identity provider on the same machine (`lib/idp-stand-in.ts`). It
+  signs its answers and checks the PKCE verifier and client secret as a real
+  one would, and shows the browser a sign-in page with one button.
 - **The file stores** run the server with a fake storage plugin for each
   kind of connection installed (`lib/storage-plugins.ts`), and plugins' web
   requests sent to a pretend storage service on the same machine

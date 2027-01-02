@@ -14,6 +14,7 @@ import { type PartnerSite, startPartnerSite } from './partner-site.ts'
 import { PluginReleases, TEST_PLUGIN } from './plugin-releases.ts'
 import { RUN_SEED, Rand, hash } from './random.ts'
 import { type Desktop, RUNS, SNAPSHOTS, type Running, startDesktop, startMissionFlow } from './server.ts'
+import { type IdPStandIn, startIdP } from './idp-stand-in.ts'
 import { type SquareStandIn, startSquare } from './square-stand-in.ts'
 import { type StorageStandIn, startStorage } from './storage-stand-in.ts'
 import { writeStoragePlugins } from './storage-plugins.ts'
@@ -174,6 +175,18 @@ export const squareTest = test.extend<{ square: SquareStandIn; own: Running }>({
     await square.stop()
   },
   own: async ({ square }, use, info) => ownServer('square', info, use, { standIn: square.url }),
+  baseURL: async ({ own }, use) => use(own.baseURL),
+})
+
+/** On a server of its own whose single sign-on provider is a stand-in on
+ *  this machine. */
+export const ssoTest = test.extend<{ idp: IdPStandIn; own: Running }>({
+  idp: async ({}, use) => {
+    const idp = await startIdP()
+    await use(idp)
+    await idp.stop()
+  },
+  own: async ({ idp }, use, info) => ownServer('sso', info, use, { standIn: idp.url }),
   baseURL: async ({ own }, use) => use(own.baseURL),
 })
 
