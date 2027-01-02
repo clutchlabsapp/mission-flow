@@ -18,8 +18,8 @@ Feature: The admin shares out Setup, one part at a time
       | Data model           | /admin, /admin/objects, /admin/import, /admin/recycle-bin                                          |
       | Email                | /admin, /admin/email                                                                               |
       | Forms                | /admin, /admin/forms                                                                               |
-      | Users and access     | /admin, /admin/users, /admin/groups, /admin/tokens                                                 |
-      | Oversight            | /admin, /admin/email, /admin/plugins, /admin/audit                                                 |
+      | Users and access     | /admin, /admin/users, /admin/groups, /admin/single-sign-on, /admin/tokens                          |
+      | Oversight            | /admin, /admin/single-sign-on, /admin/email, /admin/plugins, /admin/audit                          |
     When I choose only the "Users and access" type for the helper
     Then the helper can't change an administrator, or give out a profile that opens Setup
     When I choose only the "Oversight" type for the helper
