@@ -19,7 +19,6 @@ export interface Manifest {
   pages?: { id: string; title: string; address: string }[]
   connections?: { id: string; label: string; hosts: string[]; webhooks?: boolean }[]
   payments?: { connection: string; currencies: string[] }
-  signIn?: { connection: string; label: string }
 }
 
 export interface Screen { id: string; title: string; audience?: 'admins' | 'everyone'; fetch?: boolean }
@@ -69,7 +68,7 @@ export interface Preview {
   /** The objects to select from when it newly asks to delete records. */
   deletable: DeletableObject[] | null
   /** What it needs that the desktop app can't do, when this is one. */
-  noDesktop?: ('signIn' | 'webhooks')[]
+  noDesktop?: 'webhooks'[]
   limits: { publicAddressesOnly: boolean; downloadMB: number; webResponseMB: number }
 }
 
@@ -107,7 +106,6 @@ export function moments(m: Manifest): string[] {
     ...(m.pages ?? []).map((p) => t('plugins.showsAPublicPage', { title: p.title, address: p.address })),
     ...(m.connections ?? []).map((c) => t('plugins.connectsToAtWith', { label: c.label, hosts: c.hosts.join(', ') })),
     ...(m.connections ?? []).filter((c) => c.webhooks).map((c) => t('plugins.takesCalls', { label: c.label })),
-    ...(m.signIn ? [t('plugins.signsPeopleIn', { label: m.signIn.label })] : []),
     ...(m.payments ? [t('plugins.takesPaymentsOnForms', { currencies: m.payments.currencies.join(', ') })] : []),
   ]
 }
