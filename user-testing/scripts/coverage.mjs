@@ -60,6 +60,8 @@ const report = new CoverageReport({
   outputDir: join(out, 'js-report'),
   reports: ['json-summary', 'html', 'console-summary'],
   sourceFilter: (path) => path.includes('src/') && !path.includes('node_modules'),
+  // Files no page loaded count too, as not run at all.
+  all: { dir: [join(root, 'web', 'src')], filter: (path) => /\.(ts|vue)$/.test(path) && !/\.(test|d)\.ts$/.test(path) },
   logging: 'error',
 })
 for (const file of existsSync(jsCounts) ? readdirSync(jsCounts) : []) {
@@ -68,5 +70,6 @@ for (const file of existsSync(jsCounts) ? readdirSync(jsCounts) : []) {
 const js = await report.generate()
 
 console.log(`\nGo server, statements run by the user tests: ${goTotal}`)
-console.log(`Web app, statements run by the user tests: ${js?.summary?.statements?.pct ?? '?'}%`)
+// Lines, not statements: only lines count the files no page loaded.
+console.log(`Web app, lines run by the user tests: ${js?.summary?.lines?.pct ?? '?'}%`)
 console.log(`Details: ${join(out, 'go.out')} (go tool cover -html), ${join(out, 'js-report', 'index.html')}`)
