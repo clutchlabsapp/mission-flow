@@ -217,3 +217,42 @@ func TestTheMoveJobTakesFilesToTheChosenStoreAndBack(t *testing.T) {
 		t.Errorf("an empty store is still in use: %q, %v", why, err)
 	}
 }
+
+func TestChangingEncryptionReSavesFilesAlreadyInTheStore(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	s := f.as(meID, nil)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	remote, _ := withStore(t, f, s, false)
+	attached, err := s.Attach(ctx, f.schemas["account"], f.mine, pdf("minutes"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := filestore.Key(attached.SHA256)
+	if !strings.Contains(string(remote.objects[key]), "minutes") {
+		t.Fatalf("saved before encrypting: %q", remote.objects[key])
+	}
+	for _, encrypt := range []bool{true, false} {
+		if err := s.Files.Save(ctx, filestore.Choice{Store: "plugin:memory", Encrypt: encrypt}); err != nil {
+			t.Fatal(err)
+		}
+		if waiting, _ := filestore.Waiting(ctx, s.Files); waiting["plugin:memory"] != 1 {
+			t.Errorf("encrypt %v: waiting = %v", encrypt, waiting)
+		}
+		if err := s.Files.Move(ctx, log); err != nil {
+			t.Fatal(err)
+		}
+		if readable := strings.Contains(string(remote.objects[key]), "minutes"); readable == encrypt || len(remote.objects) != 1 {
+			t.Errorf("encrypt %v: the store holds %q", encrypt, remote.objects)
+		}
+		if n := countRows(t, f, `SELECT COUNT(*) FROM files WHERE sealed = $1`, encrypt); n != 1 {
+			t.Errorf("encrypt %v: rows sealed so = %d", encrypt, n)
+		}
+		if file, err := s.File(ctx, attached.Attachment.FileID); err != nil || string(file.Bytes) != "%PDF-minutes" {
+			t.Errorf("encrypt %v: read back %q, %v", encrypt, file.Bytes, err)
+		}
+		if waiting, _ := filestore.Waiting(ctx, s.Files); len(waiting) != 0 {
+			t.Errorf("encrypt %v: still waiting %v", encrypt, waiting)
+		}
+	}
+}

@@ -809,7 +809,7 @@ export const english: Words = {
   'fileStore.moving.other': '{count} files are still being moved here.',
   'fileStore.notReady': '{name} (turn it on and save its keys first)',
   'fileStore.outage': 'The file store, {store}, has not been working since {since}. New files can’t be added until it works again.',
-  'fileStore.where': 'Keep records’ files in',
+  'fileStore.where': 'Keep files in',
   'fileViewer.nextFile': 'Next file',
   'fileViewer.of': '· {index} of {count}',
   'fileViewer.previousFile': 'Previous file',

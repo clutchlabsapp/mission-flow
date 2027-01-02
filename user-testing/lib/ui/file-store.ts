@@ -35,7 +35,7 @@ export async function turnOnStorage(page: Page, kind: Kind) {
 /** Picks where records' files go under Setup › Overview. */
 export async function keepFilesIn(page: Page, store: string, encrypt = false) {
   await open(page, '/admin')
-  await page.getByLabel('Keep records’ files in').selectOption({ label: store })
+  await page.getByLabel('Keep files in').selectOption({ label: store })
   const sealing = page.getByLabel('Encrypt files before they leave')
   if (await sealing.isVisible()) await sealing.setChecked(encrypt)
   await page.locator('form:has(#file-store)').getByRole('button', { name: 'Save' }).click()

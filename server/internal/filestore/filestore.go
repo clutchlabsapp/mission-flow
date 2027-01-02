@@ -81,8 +81,8 @@ func Saved(ctx context.Context, d *db.DB) (Choice, error) {
 	return choice, err
 }
 
-// Save changes where new files go. Files already kept stay where they are
-// until the move job takes them.
+// Save changes where new files go, and whether they are encrypted. Files
+// already kept stay as they are until the move job takes them.
 func (f *Files) Save(ctx context.Context, choice Choice) error {
 	if choice.Encrypt && (choice.Store == Database || !f.Cipher.IsConfigured()) {
 		if choice.Store == Database {
@@ -121,6 +121,14 @@ type Placed struct {
 	// Bytes go in the row's bytes column: the file itself in the database,
 	// empty when another store holds it.
 	Bytes []byte
+}
+
+// Exists is whether a row already keeps these bytes, so placing them again
+// needs no second copy.
+func Exists(ctx context.Context, d *db.DB, digest string) (bool, error) {
+	var n int
+	err := d.Read.QueryRowContext(ctx, `SELECT COUNT(*) FROM files WHERE sha256 = $1`, digest).Scan(&n)
+	return n > 0, err
 }
 
 // Key is the name a file's bytes have in a store: its fingerprint, so the

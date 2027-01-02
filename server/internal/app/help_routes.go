@@ -361,7 +361,7 @@ func (a *App) uploadHelpImage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	name, err := help.SaveImage(r.Context(), a.DB, a.HelpDocs, upload.Filename, upload.Bytes, upload.DeclaredType, &caller.UserID)
+	name, err := help.SaveImage(r.Context(), a.DB, a.Files, a.HelpDocs, upload.Filename, upload.Bytes, upload.DeclaredType, &caller.UserID)
 	if err != nil {
 		return nil, err
 	}

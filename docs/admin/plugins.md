@@ -835,7 +835,7 @@ only read records and name payments to check.
 
 ### Storage
 
-A plugin can keep records' files in a store outside the database, through one
+A plugin can keep MissionFlow's files in a store outside the database, through one
 of its connections. An administrator picks it under
 [Setup › Overview](overview.md#where-files-are-kept).
 

@@ -35,20 +35,19 @@ func Waiting(ctx context.Context, f *Files) (map[string]int, error) {
 	return counts, rows.Err()
 }
 
-// movable picks the files the move job takes. To the database, it takes
-// every file kept elsewhere. To another store, only records' files: help
-// pictures and email attachments stay in the database.
+// movable picks the files the move job takes: every file kept anywhere
+// but the chosen store, and those in it sealed otherwise than chosen, so a
+// change to encrypting re-saves them all.
 func movable(choice Choice) (string, []any) {
 	if choice.Store == Database {
 		return `store IS NOT NULL`, nil
 	}
-	return `COALESCE(store, '') <> $1
-		AND EXISTS (SELECT 1 FROM file_links l WHERE l.file_id = files.id AND l.role NOT IN ('help', 'email'))
-		AND NOT EXISTS (SELECT 1 FROM file_links l WHERE l.file_id = files.id AND l.role IN ('help', 'email'))`, []any{choice.Store}
+	return `(COALESCE(store, '') <> $1 OR sealed <> $2)`, []any{choice.Store, choice.Encrypt}
 }
 
 // Move takes a batch of files to the chosen store, for the move job. Each
-// file is copied, its row changed, then the old copy deleted. A store that
+// file is copied, its row changed, then the old copy deleted. A file
+// already in the chosen store but sealed otherwise is saved over itself. A store that
 // fails stops the run; the next run starts again where this one stopped.
 func (f *Files) Move(ctx context.Context, log *slog.Logger) error {
 	if f == nil || f.DB == nil {
@@ -98,7 +97,7 @@ func (f *Files) Move(ctx context.Context, log *slog.Logger) error {
 			}
 		}
 		result, err := f.DB.Write.ExecContext(ctx, `UPDATE files SET store = $1, sealed = $2, bytes = $3
-			WHERE id = $4 AND COALESCE(store, '') = $5`, nullable(placed.Store), placed.Sealed, placed.Bytes, one.id, one.row.Store)
+			WHERE id = $4 AND COALESCE(store, '') = $5 AND sealed = $6`, nullable(placed.Store), placed.Sealed, placed.Bytes, one.id, one.row.Store, one.row.Sealed)
 		if err != nil {
 			return err
 		}
@@ -107,7 +106,7 @@ func (f *Files) Move(ctx context.Context, log *slog.Logger) error {
 			_ = f.RemoveUnlisted(ctx, f.DB, placed, one.row.SHA256)
 			continue
 		}
-		if one.row.Store != Database {
+		if one.row.Store != Database && one.row.Store != placed.Store {
 			old, err := f.remote(ctx, one.row.Store)
 			if err == nil {
 				err = old.Delete(ctx, Key(one.row.SHA256))
@@ -131,4 +130,8 @@ func storeName(id string) string {
 	return id
 }
 
-func nullable(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
+// StoreValue is a store's id for a row's store column: NULL for the
+// database.
+func StoreValue(s string) sql.NullString { return sql.NullString{String: s, Valid: s != ""} }
+
+func nullable(s string) sql.NullString { return StoreValue(s) }

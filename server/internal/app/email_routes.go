@@ -306,7 +306,11 @@ func (a *App) deleteEmailAccount(r *http.Request) (any, error) {
 
 // queueEmail puts a message in the outbox and wakes the sender.
 func (a *App) queueEmail(ctx context.Context, m *email.Message) error {
+	if err := email.Place(ctx, a.DB, a.Files, m); err != nil {
+		return err
+	}
 	if err := email.Queue(ctx, a.DB.Write, a.DB.Flavor, m); err != nil {
+		email.Unplace(ctx, a.DB, a.Files, m)
 		return err
 	}
 	// Once it is saved, or the worker wakes to find nothing.

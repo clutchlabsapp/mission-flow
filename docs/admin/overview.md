@@ -50,9 +50,9 @@ proxy, check that it
 
 ### Where files are kept
 
-Records' files are kept in the database until you install a plugin that
+Files are kept in the database until you install a plugin that
 stores files, such as one for SharePoint, Google Drive or an S3 bucket. Then
-**Keep records' files in** lets you pick it. The plugin must be turned on with
+**Keep files in** lets you pick it. The plugin must be turned on with
 its keys saved under [Setup › Plugins](plugins.md#connections) first.
 
 - **Encrypt files before they leave** scrambles each file with your
@@ -62,7 +62,10 @@ its keys saved under [Setup › Plugins](plugins.md#connections) first.
 - Files already saved move to the new place a few at a time, through the
   **Move files** [scheduled job](scheduled-jobs.md). The count under the
   setting says how many are left. Picking **Database** again moves them back.
-- Help page pictures and email attachments stay in the database.
+- Everything is kept in one place: records' files, help page pictures and
+  email attachments.
+- Turning **Encrypt files before they leave** on or off saves every file
+  already in the store again, the same way, through the same job.
 - Every file that comes back from a store is checked against its fingerprint,
   so a changed file is never given out.
 

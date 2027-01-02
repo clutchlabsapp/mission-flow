@@ -115,6 +115,38 @@ type Attachment struct {
 	ContentType string `json:"contentType"`
 	Size        int    `json:"size"`
 	Data        []byte `json:"-"`
+	// Placed is where Place put the bytes; nil keeps them in the database.
+	Placed *filestore.Placed `json:"-"`
+}
+
+// Place sends a message's attachments to the chosen file store, before the
+// message is queued, since a store can take a while. Remove takes back
+// what it placed, when the message wasn't queued after all.
+func Place(ctx context.Context, d *db.DB, stores *filestore.Files, m *Message) error {
+	for i := range m.Attachments {
+		a := &m.Attachments[i]
+		digest := files.Digest(a.Data)
+		exists, err := filestore.Exists(ctx, d, digest)
+		if err != nil {
+			return err
+		}
+		placed, err := stores.Place(ctx, digest, a.ContentType, a.Data, exists)
+		if err != nil {
+			Unplace(ctx, d, stores, m)
+			return err
+		}
+		a.Placed = &placed
+	}
+	return nil
+}
+
+// Unplace deletes placed attachments no row names.
+func Unplace(ctx context.Context, d *db.DB, stores *filestore.Files, m *Message) {
+	for _, a := range m.Attachments {
+		if a.Placed != nil {
+			_ = stores.RemoveUnlisted(context.WithoutCancel(ctx), d, *a.Placed, files.Digest(a.Data))
+		}
+	}
 }
 
 // MaxAttachmentBytes is how much one message's files may come to, under
@@ -256,10 +288,14 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 	}
 	for i, a := range m.Attachments {
 		digest := files.Digest(a.Data)
-		if _, err := exec.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (sha256) DO NOTHING`,
-			flavor.ID(db.NewID()), digest, a.Data, a.ContentType, len(a.Data), files.SafeName(a.Filename),
-			id(m.CreatedBy), flavor.Time(now)); err != nil {
+		placed := filestore.Placed{Bytes: a.Data}
+		if a.Placed != nil {
+			placed = *a.Placed
+		}
+		if _, err := exec.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at, store, sealed)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (sha256) DO NOTHING`,
+			flavor.ID(db.NewID()), digest, placed.Bytes, a.ContentType, len(a.Data), files.SafeName(a.Filename),
+			id(m.CreatedBy), flavor.Time(now), filestore.StoreValue(placed.Store), placed.Sealed); err != nil {
 			return err
 		}
 		if _, err := exec.ExecContext(ctx, `INSERT INTO file_links (id, file_id, role, email_message_id, name, position, created_by, created_at)
@@ -272,8 +308,7 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 }
 
 // Attachments are a message's files, with their bytes, in order.
-// They are saved in the database, whatever store holds records' files; one
-// whose bytes a record's file shares is read from wherever that file is.
+// They are read from wherever the file store keeps them.
 func (o Outbox) Attachments(ctx context.Context, messageID string) ([]Attachment, error) {
 	type stored struct {
 		Attachment

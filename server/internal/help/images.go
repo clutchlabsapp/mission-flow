@@ -32,9 +32,10 @@ type Image struct {
 
 // SaveImage stores an uploaded picture under a name made from its file
 // name, kept clear of the shipped pictures' and of earlier uploads', and
-// returns the name. Its bytes go in the files table, once however often
-// they are uploaded, as record attachments' do, and a file link names it.
-func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, content []byte, declared string, by *string) (string, error) {
+// returns the name. Its bytes go to the chosen file store, once however
+// often they are uploaded, as record attachments' do, and a file link
+// names it.
+func SaveImage(ctx context.Context, d *db.DB, stores *filestore.Files, docs fs.FS, filename string, content []byte, declared string, by *string) (string, error) {
 	if len(content) == 0 {
 		return "", api.Fail(http.StatusBadRequest, "The file is empty")
 	}
@@ -47,17 +48,26 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 		return "", api.Fail(http.StatusBadRequest, "Pages can show PNG, JPEG, GIF and WebP pictures")
 	}
 	editor := d.OptionalID(by)
+	digest := files.Digest(content)
+	exists, err := filestore.Exists(ctx, d, digest)
+	if err != nil {
+		return "", err
+	}
+	placed, err := stores.Place(ctx, digest, contentType, content, exists)
+	if err != nil {
+		return "", err
+	}
 	var name string
-	err := d.WriteTx(ctx, func(tx *db.Tx) error {
+	err = d.WriteTx(ctx, func(tx *db.Tx) error {
 		var err error
 		if name, err = freeImageName(ctx, tx, docs, filename, ext); err != nil {
 			return err
 		}
 		now := d.Time(time.Now())
-		digest := files.Digest(content)
-		if _, err := tx.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (sha256) DO NOTHING`,
-			d.ID(db.NewID()), digest, content, contentType, len(content), files.SafeName(filename), editor, now); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at, store, sealed)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (sha256) DO NOTHING`,
+			d.ID(db.NewID()), digest, placed.Bytes, contentType, len(content), files.SafeName(filename), editor, now,
+			filestore.StoreValue(placed.Store), placed.Sealed); err != nil {
 			return err
 		}
 		var fileID db.NullID
@@ -68,6 +78,9 @@ func SaveImage(ctx context.Context, d *db.DB, docs fs.FS, filename string, conte
 			d.ID(db.NewID()), name, d.ID(fileID.ID), editor, now)
 		return err
 	})
+	if err != nil {
+		_ = stores.RemoveUnlisted(context.WithoutCancel(ctx), d, placed, digest)
+	}
 	return name, err
 }
 
@@ -100,9 +113,7 @@ func freeImageName(ctx context.Context, tx *db.Tx, docs fs.FS, filename, ext str
 // ImageByName is an uploaded picture, else one the documentation shipped
 // with; nil when there is neither.
 //
-// Pictures are saved in the database, whatever store holds records' files,
-// so a help page never waits on one. A picture whose bytes a record's file
-// shares is read from wherever that file is.
+// Pictures are read from wherever the file store keeps them.
 func ImageByName(ctx context.Context, d *db.DB, stores *filestore.Files, docs fs.FS, name string) (*Image, error) {
 	var image Image
 	var where sql.NullString

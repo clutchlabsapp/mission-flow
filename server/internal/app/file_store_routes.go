@@ -50,7 +50,7 @@ func (a *App) storeNeeded(r *http.Request, pluginID, change string) error {
 	return api.Fail(http.StatusConflict, fmt.Sprintf("This plugin keeps files, so it can't be %s: %s", change, why))
 }
 
-// MoveFilesJob takes records' files to the store an administrator chose.
+// MoveFilesJob takes files to the store an administrator chose.
 const MoveFilesJob = "files.move"
 
 // fileStoreOption is a place Setup offers for files.

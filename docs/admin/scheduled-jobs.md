@@ -47,7 +47,7 @@ so changing the zone later doesn't change a stored time, only how it reads:
 | Check payments | Every minute | Asks the payment service about [payments](payments.md) still waiting, and expires those not finished within a day |
 | Check for plugin updates | Daily | Downloads the list of [plugins](plugins.md#updating-a-plugin) to browse, and looks for new releases of the installed ones. It never installs one |
 | Send changes to plugins | Every 5 seconds | Hands [plugins](plugins.md) the record changes they listen for |
-| Move files | Every minute, and as soon as the file store is changed | Takes records' files, a few at a time, to the [file store](overview.md#where-files-are-kept) chosen under Setup › Overview |
+| Move files | Every minute, and as soon as the file store is changed | Takes files, a few at a time, to the [file store](overview.md#where-files-are-kept) chosen under Setup › Overview |
 
 A plugin's schedules are listed after these, with the plugin's name beside
 each one. One can run every minute, every hour, or daily. A daily one runs at 02:00.
