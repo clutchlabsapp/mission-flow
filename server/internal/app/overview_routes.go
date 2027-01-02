@@ -79,8 +79,10 @@ type overviewOut struct {
 	PasswordReset resetStatus `json:"passwordReset"`
 }
 
+// overview is open to anyone with an admin permission type: it is where
+// Setup starts. Changing what it shows still takes the type for each.
 func (a *App) overview(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminTypes()...); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()

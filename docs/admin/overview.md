@@ -4,7 +4,8 @@
 
 **Setup › Overview** is the first page of Setup. It shows what the system
 holds, what takes up the database's space, and the last few changes to how
-it's set up.
+it's set up. Every admin can open it. Changing what it shows, such as the
+largest file size, still needs the admin type for that part.
 
 ![The Setup overview with shortcuts, counts, space by table and by record type, and recent changes](../images/admin-overview.png)
 

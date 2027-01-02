@@ -78,7 +78,7 @@ type fileStoreOut struct {
 // Plugins page. Choosing it takes the Plugins and payments type, since it
 // hands every file to a plugin.
 func (a *App) fileStore(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminOperations, meta.AdminPlugins, meta.AdminOversight); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminTypes()...); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()

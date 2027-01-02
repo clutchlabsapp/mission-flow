@@ -33,7 +33,8 @@ export interface SetupPage { path: string; label: string; key: string; types: Ad
 
 /** Setup's pages in menu order, and the types that open each. */
 export const SETUP_PAGES: SetupPage[] = [
-  { path: '/admin', get label() { return t('nav.admin.overview') }, key: 'nav.admin.overview', types: ['operations'] },
+  // Where Setup starts, so every type opens it.
+  { path: '/admin', get label() { return t('nav.admin.overview') }, key: 'nav.admin.overview', get types() { return ADMIN_TYPES.map((a) => a.id) } },
   { path: '/admin/objects', get label() { return t('nav.admin.objects') }, key: 'nav.admin.objects', types: ['data'] },
   { path: '/admin/users', get label() { return t('nav.admin.users') }, key: 'nav.admin.users', types: ['users', 'profiles'] },
   { path: '/admin/profiles', get label() { return t('nav.admin.profiles') }, key: 'nav.admin.profiles', types: ['profiles'] },

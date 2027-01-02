@@ -86,6 +86,7 @@ export const english: Words = {
   'adminOverview.data': 'Data',
   'adminOverview.databaseSize': 'Database size',
   'adminOverview.fileLimit': 'Largest file, in MB',
+  'adminOverview.fileLimitIs': 'The largest file is {mb} MB.',
   'adminOverview.fileLimitWhy': 'From 1 to 25 MB. It covers files people add to records, and files plugins download, receive or save. Files already saved stay.',
   'adminOverview.forgottenPasswords': 'Forgotten passwords',
   'adminOverview.helpForRollUps': 'Help for roll-ups',

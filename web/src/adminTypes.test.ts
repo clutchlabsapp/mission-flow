@@ -20,9 +20,9 @@ test('every Setup route belongs to a page', () => {
 })
 
 test('each type opens its own pages and no others', () => {
-  assert.deepEqual(setupPagesFor(['look']).map((p) => p.label), ['Home pages', 'Sidebars', 'Branding', 'Languages', 'Translations'])
-  assert.deepEqual(setupPagesFor(['profiles']).map((p) => p.label), ['Users', 'Profiles'])
-  assert.deepEqual(setupPagesFor(['oversight']).map((p) => p.label), ['Email', 'Plugins', 'Audit Log'])
+  assert.deepEqual(setupPagesFor(['look']).map((p) => p.label), ['Overview', 'Home pages', 'Sidebars', 'Branding', 'Languages', 'Translations'])
+  assert.deepEqual(setupPagesFor(['profiles']).map((p) => p.label), ['Overview', 'Users', 'Profiles'])
+  assert.deepEqual(setupPagesFor(['oversight']).map((p) => p.label), ['Overview', 'Email', 'Plugins', 'Audit Log'])
   assert.deepEqual(setupPagesFor([]), [])
   assert.equal(setupPagesFor(all, true).length, SETUP_PAGES.length)
   assert.ok(!setupPagesFor(all).some((p) => p.desktop))
@@ -32,7 +32,7 @@ test('addresses under a page follow it', () => {
   assert.ok(opensSetup(['forms'], '/admin/forms/new'))
   assert.ok(opensSetup(['data'], '/admin/objects/person/layout?x=1'))
   assert.ok(!opensSetup(['forms'], '/admin/objects/person'))
-  assert.ok(!opensSetup(['forms'], '/admin'))
+  assert.ok(opensSetup(['forms'], '/admin'))
   // Neither a page that doesn't exist nor one that only starts the same.
   assert.ok(!opensSetup(all, '/admin/nothing'))
   assert.ok(!opensSetup(all, '/admin/formsx'))
