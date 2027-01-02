@@ -6,6 +6,7 @@
 import { type Page, expect } from '@playwright/test'
 import { test as base } from 'playwright-bdd'
 import { join } from 'node:path'
+import { JS_COVERAGE, watchBrowser, watchContext, writeAll } from './coverage.ts'
 import { startDemoSite } from './demo-site.ts'
 import { NAMES, SECOND, readIn } from './language.ts'
 import { MODELS, type Model } from './models.ts'
@@ -46,6 +47,7 @@ interface Fixtures {
   partner: PartnerSite
   freshSignIns: void
   browserErrors: void
+  jsCoverage: void
 }
 
 /** Servers that a test has already run on. */
@@ -61,6 +63,16 @@ export const test = base.extend<Fixtures, { org: Running }>({
   }, { scope: 'worker' }],
 
   baseURL: async ({ org }, use) => use(org.baseURL),
+
+  // With JS_COVERAGE set, counts which of the web app's code every page
+  // runs (lib/coverage.ts).
+  jsCoverage: [async ({ browser, context }, use) => {
+    if (!JS_COVERAGE) return use()
+    watchBrowser(browser)
+    watchContext(context)
+    await use()
+    await writeAll(context)
+  }, { auto: true }],
 
   // The app allows 10 sign-ins to one account in 10 minutes. Scenarios share
   // the staff's accounts, so between them they would use that up. The count
