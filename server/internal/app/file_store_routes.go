@@ -74,8 +74,11 @@ type fileStoreOut struct {
 	Waiting map[string]int `json:"waiting"`
 }
 
+// fileStore is where files go, shown on the Setup overview and the
+// Plugins page. Choosing it takes the Plugins and payments type, since it
+// hands every file to a plugin.
 func (a *App) fileStore(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminOperations, meta.AdminPlugins, meta.AdminOversight); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()
@@ -99,7 +102,7 @@ func (a *App) fileStore(r *http.Request) (any, error) {
 }
 
 func (a *App) updateFileStore(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminPlugins); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()

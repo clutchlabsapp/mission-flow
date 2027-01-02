@@ -5,6 +5,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import { t } from '../../i18n'
+import { can } from '../../session'
 import { showMoment } from '../../zone'
 
 interface Option { id: string; name: string; ready: boolean }
@@ -17,6 +18,9 @@ interface FileStore {
   waiting: Record<string, number>
 }
 
+// Choosing the store hands every file to a plugin, so it takes the Plugins
+// and payments type. Others who run the server only see it.
+const editable = computed(() => can('plugins'))
 const data = ref<FileStore | null>(null)
 const chosen = ref('')
 const encrypt = ref(false)
@@ -67,18 +71,19 @@ async function save() {
     <form v-else @submit.prevent="save">
       <div class="field">
         <label for="file-store">{{ t('fileStore.where') }}</label>
-        <select id="file-store" v-model="chosen" class="form-select" @change="saved = false">
+        <select id="file-store" v-model="chosen" class="form-select" :disabled="!editable" @change="saved = false">
           <option v-for="o in data.options" :key="o.id" :value="o.id" :disabled="!o.ready && o.id !== data.store">
             {{ o.id === '' ? t('fileStore.database') : o.ready ? o.name : t('fileStore.notReady', { name: o.name }) }}
           </option>
         </select>
       </div>
       <div v-if="chosen !== '' && data.canEncrypt" class="form-check mt-2">
-        <input id="file-store-encrypt" v-model="encrypt" class="form-check-input" type="checkbox" @change="saved = false" />
+        <input id="file-store-encrypt" v-model="encrypt" class="form-check-input" type="checkbox" :disabled="!editable" @change="saved = false" />
         <label class="form-check-label" for="file-store-encrypt">{{ t('fileStore.encrypt') }}</label>
       </div>
       <p v-if="chosen !== '' && data.canEncrypt" class="muted small mb-0">{{ t('fileStore.encryptWhy') }}</p>
-      <div class="mt-2 d-flex align-items-center gap-2">
+      <p v-if="!editable" class="muted small mt-2 mb-0">{{ t('fileStore.onlyPlugins') }}</p>
+      <div v-else class="mt-2 d-flex align-items-center gap-2">
         <button class="btn btn-outline-secondary" :disabled="!changed || saving">{{ t('common.save') }}</button>
         <span v-if="saved" class="muted" role="status">{{ t('common.saved') }}</span>
       </div>

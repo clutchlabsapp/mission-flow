@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../../api'
 import HelpTip from '../../components/HelpTip.vue'
 import PluginConnections from './PluginConnections.vue'
+import FileStoreSettings from '../../components/admin/FileStoreSettings.vue'
 import PluginCatalog, { type CatalogEntry } from './PluginCatalog.vue'
 import PluginAccess from './PluginAccess.vue'
 import PluginEndpoints from './PluginEndpoints.vue'
@@ -251,6 +252,11 @@ onMounted(load)
 
   <div v-if="error" class="alert alert-danger">{{ error }}</div>
   <div v-if="notice" class="alert alert-success">{{ notice }}</div>
+
+  <div class="card"><div class="card-body">
+    <div class="section-title">{{ t('fileStore.heading') }}</div>
+    <FileStoreSettings />
+  </div></div>
 
   <div class="card"><div class="card-body">
     <div class="section-title">{{ t('plugins.installed') }}</div>

@@ -436,6 +436,7 @@ export const server: Words = {
   'server.recordsCanOnlyBeGivenBy': '{label}: {label2} records can only be given by id',
   'server.recountRollUps': 'Recount roll-ups',
   'server.refusedTheKeysStatus': '{label} refused the keys (status {statusCode})',
+  'server.refusedTheRequestBecauseThisServers': '{label} refused the request because this server\'s clock is wrong. Set the server\'s clock to the right time, such as by turning on network time',
   'server.relatedListColumn': 'Related list \'{label}\', column \'{column}\': {err}',
   'server.relatedListIsOnThePage': 'Related list \'{first}\' is on the page twice; remove one',
   'server.relatedListMustShow1200': 'Related list \'{label}\' must show 1-200 rows',
