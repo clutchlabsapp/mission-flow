@@ -17,9 +17,6 @@ A plugin can add five things:
 - **Screens**: pages of its own, listed under **Plugins** in the side menu.
 - **Endpoints**: web addresses other systems can call, such as your website or
   an AI assistant. Each stays off until you turn it on.
-- **A way to sign in** to MissionFlow, with an account people already have, such
-  as Google or Microsoft. See
-  [Signing in through a plugin](#signing-in-through-a-plugin).
 
 Its code runs on the server in a locked box and can only do what you approved
 when installing it. None of it runs in anyone's browser.
@@ -86,7 +83,6 @@ nothing on the internet can reach it. Most plugins don't mind. These parts do:
 
 | What a plugin does | On the desktop app |
 | --- | --- |
-| Lets people [sign in with another service](#signing-in-through-a-plugin) | **Not supported.** The service has no web address to send people back to |
 | [Receives webhooks](#receiving-webhooks) from other services | **Not supported.** Services can't call this computer |
 | Takes [payments](payments.md) | Works for someone signed in at that computer, since [forms aren't public there](payments.md#on-the-desktop-app). There's no webhook address, so MissionFlow asks the service about each payment instead |
 | Answers calls at [endpoints](#turning-on-a-plugins-endpoints) | Only for programs on the same computer, while MissionFlow is open |
@@ -317,45 +313,6 @@ without a page turns that page off. Removing the plugin turns them all off.
 The [audit log](audit-log.md) records who turned each page on or off, moved it,
 or made it the front page.
 
-## Signing in through a plugin
-
-Some plugins let people sign in to MissionFlow with an account from another
-service, such as Google Workspace or Microsoft Entra. The plugin only says which
-service to ask. MissionFlow checks the answer and signs the person in itself,
-so the plugin's code can't let anyone in.
-
-To set one up, open **Connections** on the plugin's row in
-**Setup › Plugins**:
-
-1. In the other service, make an app for MissionFlow. Paste in the **Return
-   address** shown under **Signing in with**.
-2. Copy the keys that service gives you into the connection, and click
-   **Save keys**.
-
-The sign-in page now has a **Sign in with** button. Only accounts from your own
-organization are let in.
-
-Each person then connects their account once, under **My account**. See
-[Sign in with another account](../guide/getting-started.md#sign-in-with-another-account).
-MissionFlow never matches people by email address, because an address can pass
-from one person to another.
-
-**Creating accounts automatically.** To let people in who have no account yet,
-select **Create an account for anyone new who signs in**, select a profile for
-them, and click **Save**. This needs the **Users and access**
-[admin permission type](users-and-profiles.md#admin-permission-types) as well.
-The profile can't be one that opens any part of Setup. If you change the
-organization in the connection, this stops until you save it again.
-
-Worth knowing:
-
-- Passwords keep working, and so do your
-  [two-step sign-in](users-and-profiles.md#require-two-step-sign-in) rules.
-- When someone leaves, turn off their account in MissionFlow too. Closing their
-  Google or Microsoft account doesn't sign them out of MissionFlow.
-- The desktop app doesn't support this. See
-  [Plugins on the desktop app](#plugins-on-the-desktop-app).
-
 ## Removing a plugin
 
 **Remove** asks how:
@@ -451,7 +408,6 @@ top level:
 | `endpoints` | Optional: web addresses its code answers. See [Endpoints](#endpoints) |
 | `connections` | Optional: services it reaches with keys, or that call it. See [Connections](#connections) |
 | `payments` | Optional: takes payments on forms. See [Payments](#payments) |
-| `signIn` | Optional: a way to sign in. See [Sign-in](#sign-in) |
 
 Each object file is an object definition, the same shape as the Object Manager
 saves:
@@ -730,7 +686,6 @@ those fields must be `secret`:
 | `oauth2` | Trades `username` and `password` at `tokenUrl` for a token, keeps it until it runs out, and sends it as Bearer. `tokenUrl` must be on one of the hosts. `scope` is what to ask for, if the service wants one. `extra` names more values to send with the sign-in, each a name and the field that holds it, such as Box's `{"box_subject_id": "enterpriseId"}` |
 | `jwt` | Signs a short claim with the private key in the `key` field (RS256) and trades it at `tokenUrl` for a token, sent as Bearer. `issuer` names the field saying who is asking, such as a Google service account's email. `subject` and `audience` are optional fields for services that want them. `scope` is what to ask for |
 | `sigv4` | Signs each request with AWS Signature V4: `username` is the access key ID, `password` the secret access key, `region` the field with the region, and `service` what the requests are for, such as `s3` or `ses`. It works with every S3-compatible store |
-| `signin` | Nothing. The keys are only for [Sign-in](#sign-in) |
 
 Some services put the customer's own ID in the address. Put the name of a field
 in braces, and MissionFlow fills in what the administrator typed:
@@ -917,52 +872,6 @@ saved with, is held for an administrator, and a `start` that sends
 the payer anywhere but the connection's hosts fails. Webhook headers arrive
 with lowercase names. See [Taking payments](payments.md) for how this looks
 to administrators.
-
-### Sign-in
-
-A plugin can add a way to sign in with Google Workspace or Microsoft Entra. It
-needs no code:
-
-```json
-"connections": [{
-  "id": "entra",
-  "label": "Microsoft Entra",
-  "hosts": ["login.microsoftonline.com", "graph.microsoft.com"],
-  "auth": {"kind": "signin", "username": "clientId", "password": "secret"},
-  "fields": [
-    {"key": "tenantId", "label": "Tenant ID"},
-    {"key": "clientId", "label": "Client ID"},
-    {"key": "secret", "label": "Client secret", "secret": true}
-  ]
-}],
-"signIn": {
-  "connection": "entra",
-  "label": "Microsoft",
-  "issuer": "https://login.microsoftonline.com/{tenantId}/v2.0",
-  "organization": {"claim": "tid", "field": "tenantId"}
-}
-```
-
-| Key | What it is |
-| --- | --- |
-| `connection` | A connection with `auth` of kind `signin` |
-| `label` | What the button says after "Sign in with", up to 40 characters |
-| `issuer` | The provider's address. MissionFlow finds the rest from it. A field's name in braces is filled in |
-| `scope` | Optional: what to ask for. It must include `openid`. Without it, `openid email profile` |
-| `organization.claim` | How the provider names the person's organization: `hd` for Google, or `tid` for Microsoft Entra |
-| `organization.field` | The field where the administrator types that organization. Accounts from any other are refused |
-
-For Google, `issuer` is `https://accounts.google.com`, the claim is `hd`, and
-the field holds the organization's domain, such as `example.org`. `hosts` must
-list every host the provider's own settings name. For Google, those are
-`accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`, and
-`openidconnect.googleapis.com`.
-
-The desktop app won't install a plugin with `signIn`.
-
-MissionFlow asks for a code and trades it for a signed answer, using PKCE, a
-state, and a nonce. It takes only answers signed with RS256. It knows people by
-the provider's permanent ID for them.
 
 ### Screens
 
