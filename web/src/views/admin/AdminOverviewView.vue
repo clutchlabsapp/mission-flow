@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import { api } from '../../api'
 import { auditLabel, auditSubject, type AuditEntry } from '../../audit'
 import HelpTip from '../../components/HelpTip.vue'
+import FileStoreSettings from '../../components/admin/FileStoreSettings.vue'
 import { fileSize } from '../../files'
 import { can, session } from '../../session'
 import T from '../../components/T.vue'
@@ -194,7 +195,7 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
 
     <section class="card"><div class="card-body">
       <h2 class="overview-heading">{{ t('common.files') }}</h2>
-      <form class="file-limit" @submit.prevent="saveLimit">
+      <form v-if="can('operations')" class="file-limit" @submit.prevent="saveLimit">
         <div class="field">
           <label for="file-limit">{{ t('adminOverview.fileLimit') }}</label>
           <input id="file-limit" v-model.number="fileLimit" class="form-control" type="number" min="1" max="25" step="1" required @input="limitSaved = false" />
@@ -202,8 +203,10 @@ const objectLabel = (apiName: string) => session.objects.find((o) => o.apiName =
         <button class="btn btn-outline-secondary" :disabled="fileLimit === data.fileLimitMB">{{ t('common.save') }}</button>
         <span v-if="limitSaved" class="muted" role="status">{{ t('common.saved') }}</span>
       </form>
+      <p v-else class="mb-0">{{ t('adminOverview.fileLimitIs', { mb: data.fileLimitMB }) }}</p>
       <div v-if="limitError" class="error" role="alert">{{ limitError }}</div>
       <p class="muted mt-2 mb-0">{{ t('adminOverview.fileLimitWhy') }}</p>
+      <FileStoreSettings />
     </div></section>
 
     <section v-if="data.rollups.pending.length || data.rollups.problems.length" class="card"><div class="card-body">

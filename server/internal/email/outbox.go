@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"slices"
 	"strings"
 	"time"
@@ -114,6 +115,38 @@ type Attachment struct {
 	ContentType string `json:"contentType"`
 	Size        int    `json:"size"`
 	Data        []byte `json:"-"`
+	// Placed is where Place put the bytes; nil keeps them in the database.
+	Placed *filestore.Placed `json:"-"`
+}
+
+// Place sends a message's attachments to the chosen file store, before the
+// message is queued, since a store can take a while. Remove takes back
+// what it placed, when the message wasn't queued after all.
+func Place(ctx context.Context, d *db.DB, stores *filestore.Files, m *Message) error {
+	for i := range m.Attachments {
+		a := &m.Attachments[i]
+		digest := files.Digest(a.Data)
+		exists, err := filestore.Exists(ctx, d, digest)
+		if err != nil {
+			return err
+		}
+		placed, err := stores.Place(ctx, digest, a.ContentType, a.Data, exists)
+		if err != nil {
+			Unplace(ctx, d, stores, m)
+			return err
+		}
+		a.Placed = &placed
+	}
+	return nil
+}
+
+// Unplace deletes placed attachments no row names.
+func Unplace(ctx context.Context, d *db.DB, stores *filestore.Files, m *Message) {
+	for _, a := range m.Attachments {
+		if a.Placed != nil {
+			_ = stores.RemoveUnlisted(context.WithoutCancel(ctx), d, *a.Placed, files.Digest(a.Data))
+		}
+	}
 }
 
 // MaxAttachmentBytes is how much one message's files may come to, under
@@ -255,10 +288,14 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 	}
 	for i, a := range m.Attachments {
 		digest := files.Digest(a.Data)
-		if _, err := exec.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (sha256) DO NOTHING`,
-			flavor.ID(db.NewID()), digest, a.Data, a.ContentType, len(a.Data), files.SafeName(a.Filename),
-			id(m.CreatedBy), flavor.Time(now)); err != nil {
+		placed := filestore.Placed{Bytes: a.Data}
+		if a.Placed != nil {
+			placed = *a.Placed
+		}
+		if _, err := exec.ExecContext(ctx, `INSERT INTO files (id, sha256, bytes, content_type, size, filename, uploaded_by, created_at, store, sealed)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (sha256) DO NOTHING`,
+			flavor.ID(db.NewID()), digest, placed.Bytes, a.ContentType, len(a.Data), files.SafeName(a.Filename),
+			id(m.CreatedBy), flavor.Time(now), filestore.StoreValue(placed.Store), placed.Sealed); err != nil {
 			return err
 		}
 		if _, err := exec.ExecContext(ctx, `INSERT INTO file_links (id, file_id, role, email_message_id, name, position, created_by, created_at)
@@ -271,21 +308,42 @@ func insertMessage(ctx context.Context, exec Executor, flavor db.Flavor, m *Mess
 }
 
 // Attachments are a message's files, with their bytes, in order.
+// They are read from wherever the file store keeps them.
 func (o Outbox) Attachments(ctx context.Context, messageID string) ([]Attachment, error) {
-	return db.List(ctx, o.DB.Read, scanAttachment, `SELECT f.filename, f.content_type, f.bytes FROM file_links l
+	type stored struct {
+		Attachment
+		row filestore.Row
+	}
+	list, err := db.List(ctx, o.DB.Read, func(scan db.Scan) (stored, error) {
+		var s stored
+		var where sql.NullString
+		err := scan(&s.Filename, &s.ContentType, &s.row.Bytes, &s.row.SHA256, &where, &s.row.Sealed)
+		s.row.Store = where.String
+		return s, err
+	}, `SELECT f.filename, f.content_type, f.bytes, f.sha256, f.store, f.sealed FROM file_links l
 		JOIN files f ON f.id = l.file_id WHERE l.email_message_id = $1 AND l.role = 'email' ORDER BY l.position`,
 		o.DB.ID(messageID))
-}
-
-func scanAttachment(scan db.Scan) (Attachment, error) {
-	var a Attachment
-	err := scan(&a.Filename, &a.ContentType, &a.Data)
-	a.Size = len(a.Data)
-	return a, err
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Attachment, len(list))
+	for i, s := range list {
+		if s.Data, err = o.Files.Read(ctx, s.row); err != nil {
+			return nil, err
+		}
+		s.Size = len(s.Data)
+		out[i] = s.Attachment
+	}
+	return out, nil
 }
 
 // Outbox reads the messages and moves them through their statuses.
-type Outbox struct{ DB *db.DB }
+type Outbox struct {
+	DB *db.DB
+	// Files reads attachments kept outside the database; nil reads the
+	// database alone.
+	Files *filestore.Files
+}
 
 func (o Outbox) list(ctx context.Context, where string, args ...any) ([]Message, error) {
 	return db.List(ctx, o.DB.Read, scanMessage, `SELECT `+messageColumns+` FROM email_messages `+where, args...)

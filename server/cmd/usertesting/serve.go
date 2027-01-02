@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,6 +32,8 @@ import (
 //   - WEB_STAND_IN is the address of a pretend service on this machine.
 //     Every web request a plugin makes goes there instead, whatever host it
 //     asked for, so nothing a payment test does reaches the real service.
+//   - STORAGE_TIME_SECONDS is how long a storage plugin's call may run, so
+//     a test of a slow store needn't wait the full minute.
 //   - PLUGIN_RELEASES is a folder with a plugin's releases, each in a folder
 //     named by its tag. Every plugin address leads to them, so a test can
 //     publish a newer one.
@@ -54,6 +57,14 @@ func runServer(ctx context.Context, port string, log *slog.Logger) error {
 			return err
 		}
 		handler.Plugins.HTTP = &http.Client{Transport: sentTo{to}}
+	}
+
+	if seconds := os.Getenv("STORAGE_TIME_SECONDS"); seconds != "" {
+		n, err := strconv.Atoi(seconds)
+		if err != nil {
+			return err
+		}
+		handler.Plugins.StorageTime = time.Duration(n) * time.Second
 	}
 
 	if folder := os.Getenv("MAIL_CATCHER"); folder != "" {

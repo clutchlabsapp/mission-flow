@@ -3,6 +3,7 @@ package records
 import (
 	"context"
 	"encoding/json"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"net/http"
 	"strings"
 
@@ -231,7 +232,7 @@ func (s *Service) Purge(ctx context.Context, batch string) (int, error) {
 		if _, err := sqlq.Q("DELETE FROM file_links WHERE record_id IN ", in).Exec(ctx, tx); err != nil {
 			return err
 		}
-		if err := deleteUnusedFiles(ctx, tx, s.DB.Flavor, files); err != nil {
+		if err := deleteUnusedFiles(ctx, tx, s.DB.Flavor, s.Files, files); err != nil {
 			return err
 		}
 		if err := removeComments(ctx, tx, sqlq.Q("record_id IN ", in)); err != nil {
@@ -269,7 +270,7 @@ func (s *Service) attachedFiles(ctx context.Context, q sqlq.Querier, in sqlq.Fra
 // with what hangs off them: attachments (and files nothing else uses),
 // comments, mentions, field history, events and search entries. For an
 // object that is itself being erased; nothing can bring the records back.
-func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, objectAPIName string) (int, error) {
+func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, stores *filestore.Files, objectAPIName string) (int, error) {
 	object := sqlq.Arg(objectAPIName)
 	files, err := sqlq.List(ctx, q, db.ScanID, sqlq.Q("SELECT DISTINCT file_id FROM file_links WHERE object_api_name = ", object))
 	if err != nil {
@@ -286,7 +287,7 @@ func EraseObject(ctx context.Context, q sqlq.Querier, flavor db.Flavor, objectAP
 			return 0, err
 		}
 	}
-	if err := deleteUnusedFiles(ctx, q, flavor, files); err != nil {
+	if err := deleteUnusedFiles(ctx, q, flavor, stores, files); err != nil {
 		return 0, err
 	}
 	if err := removeComments(ctx, q, sqlq.Q("object_api_name = ", object)); err != nil {

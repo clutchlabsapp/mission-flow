@@ -18,7 +18,7 @@ func TestPagesAndPicturesThatCannotBeSaved(t *testing.T) {
 		}
 	}
 	for size, text := range map[int]string{0: "is empty", files.MaximumBytes + 1: "must be under"} {
-		_, err := SaveImage(ctx, d, docs(), "a.png", make([]byte, size), "image/png", nil)
+		_, err := SaveImage(ctx, d, nil, docs(), "a.png", make([]byte, size), "image/png", nil)
 		want(err, text)
 	}
 	gone := "00000000-0000-0000-0000-0000000000FF"

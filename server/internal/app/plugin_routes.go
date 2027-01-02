@@ -207,7 +207,7 @@ func (a *App) pluginSources(r *http.Request) (any, error) {
 }
 
 func (a *App) pluginInstaller() plugins.Installer {
-	return plugins.Installer{DB: a.DB, Objects: objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log}}
+	return plugins.Installer{DB: a.DB, Objects: objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log, Files: a.Files}}
 }
 
 // pluginRequest names a repository and, past the first step, a release.
@@ -421,6 +421,11 @@ func (a *App) enablePlugin(r *http.Request) (any, error) {
 	if err := api.Decode(r, &input); err != nil {
 		return nil, err
 	}
+	if !input.Enabled {
+		if err := a.storeNeeded(r, r.PathValue("id"), "turned off"); err != nil {
+			return nil, err
+		}
+	}
 	p, err := a.pluginInstaller().SetEnabled(r.Context(), r.PathValue("id"), input.Enabled)
 	a.Plugins.Reset()
 	if err != nil {
@@ -441,6 +446,9 @@ func (a *App) removePlugin(r *http.Request) (any, error) {
 	// ?erase=true deletes the plugin's objects and their records for good;
 	// otherwise they are hidden, to come back if it is installed again.
 	erase := r.URL.Query().Get("erase") == "true"
+	if err := a.storeNeeded(r, r.PathValue("id"), "removed"); err != nil {
+		return nil, err
+	}
 	removed, erased, err := a.pluginInstaller().Remove(r.Context(), r.PathValue("id"), erase)
 	a.Plugins.Reset()
 	if erased > 0 || (err == nil && erase) {

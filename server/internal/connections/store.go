@@ -208,6 +208,9 @@ func Candidate(def plugins.Connection, pluginID string, saved *Connection, input
 	if _, err := plugins.FillBlanks(def.Auth.TokenURL, c.Settings); err != nil {
 		return nil, err
 	}
+	if err := CheckKeys(def, c); err != nil {
+		return nil, api.Fail(http.StatusBadRequest, err.Error())
+	}
 	return c, nil
 }
 

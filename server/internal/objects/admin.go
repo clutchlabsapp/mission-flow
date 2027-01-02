@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"log/slog"
 	"net/http"
 	"reflect"
@@ -30,6 +31,8 @@ type Admin struct {
 	DB     *db.DB
 	Cipher *cipher.Cipher
 	Log    *slog.Logger
+	// Files deletes the bytes of erased records' files from their store.
+	Files *filestore.Files
 }
 
 // Summary is one object on the admin list.
@@ -465,7 +468,7 @@ func (a Admin) erase(ctx context.Context, apiName string) (int, error) {
 		return 0, err
 	}
 	defer tx.Rollback()
-	erased, err := records.EraseObject(ctx, tx, a.DB.Flavor, apiName)
+	erased, err := records.EraseObject(ctx, tx, a.DB.Flavor, a.Files, apiName)
 	if err != nil {
 		return 0, err
 	}

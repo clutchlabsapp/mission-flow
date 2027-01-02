@@ -10,6 +10,7 @@ import (
 	"github.com/clutchlabsapp/mission-flow/server/internal/api"
 	"github.com/clutchlabsapp/mission-flow/server/internal/db"
 	"github.com/clutchlabsapp/mission-flow/server/internal/dbtest"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore/filestoretest"
 	"github.com/clutchlabsapp/mission-flow/server/internal/migrate"
 )
 
@@ -219,11 +220,11 @@ func TestImagesAreStoredOnceAndServedByName(t *testing.T) {
 	ctx := context.Background()
 	d := migrated(t)
 	shipped := docs()
-	name, err := SaveImage(ctx, d, shipped, "Gift.PNG", png, "image/png", nil)
+	name, err := SaveImage(ctx, d, nil, shipped, "Gift.PNG", png, "image/png", nil)
 	if err != nil || name != "gift-2.png" {
 		t.Fatalf("a shipped picture's name: %q %v", name, err)
 	}
-	again, _ := SaveImage(ctx, d, shipped, "My photo!.png", png, "", nil)
+	again, _ := SaveImage(ctx, d, nil, shipped, "My photo!.png", png, "", nil)
 	if again != "my-photo.png" {
 		t.Errorf("tidied %q", again)
 	}
@@ -232,16 +233,16 @@ func TestImagesAreStoredOnceAndServedByName(t *testing.T) {
 	if files != 1 {
 		t.Errorf("%d copies of one picture", files)
 	}
-	if _, err := SaveImage(ctx, d, shipped, "x.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), "image/svg+xml", nil); err == nil {
+	if _, err := SaveImage(ctx, d, nil, shipped, "x.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), "image/svg+xml", nil); err == nil {
 		t.Error("an SVG was taken")
 	}
 	for _, name := range []string{"gift.png", "gift-2.png"} {
-		if image, err := ImageByName(ctx, d, shipped, name); err != nil || image == nil || image.ContentType != "image/png" {
+		if image, err := ImageByName(ctx, d, nil, shipped, name); err != nil || image == nil || image.ContentType != "image/png" {
 			t.Errorf("%s: %+v %v", name, image, err)
 		}
 	}
 	for _, name := range []string{"nope.png", "../README.md", "compose.yml"} {
-		if image, _ := ImageByName(ctx, d, shipped, name); image != nil {
+		if image, _ := ImageByName(ctx, d, nil, shipped, name); image != nil {
 			t.Errorf("served %s", name)
 		}
 	}
@@ -253,4 +254,25 @@ func errorReason(err error) string {
 		return abort.Reason
 	}
 	return ""
+}
+
+func TestPicturesGoToTheChosenStore(t *testing.T) {
+	ctx := context.Background()
+	d := migrated(t)
+	stores, remote, err := filestoretest.Chosen(ctx, d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name, err := SaveImage(ctx, d, stores, docs(), "logo.png", png, "image/png", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var held int
+	d.Read.QueryRow(`SELECT COUNT(*) FROM files WHERE store = 'plugin:memory' AND LENGTH(bytes) = 0`).Scan(&held)
+	if held != 1 || len(remote.Objects) != 1 {
+		t.Errorf("rows naming the store %d, store holds %d", held, len(remote.Objects))
+	}
+	if image, err := ImageByName(ctx, d, stores, docs(), name); err != nil || image == nil || string(image.Bytes) != string(png) {
+		t.Errorf("read back %+v, %v", image, err)
+	}
 }

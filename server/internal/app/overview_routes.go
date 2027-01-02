@@ -18,12 +18,14 @@ import (
 func (a *App) overviewRoutes(router *api.Router) {
 	router.Handle("GET /api/admin/overview", a.overview)
 	router.Handle("PUT /api/admin/file-limit", a.updateFileLimit)
+	router.Handle("GET /api/admin/file-store", a.fileStore)
+	router.Handle("PUT /api/admin/file-store", a.updateFileStore)
 }
 
 // setupFamilies are the audit actions that change how the app is set up,
 // as against signing in or working with records.
 var setupFamilies = []string{"object", "layout", "user", "profile", "form", "homePage", "sidebar", "help",
-	"token", "emailAccount", "plugin", "fileLimit"}
+	"token", "emailAccount", "plugin", "fileLimit", "fileStore"}
 
 // updateFileLimit changes the largest file a record takes.
 func (a *App) updateFileLimit(r *http.Request) (any, error) {
@@ -77,8 +79,10 @@ type overviewOut struct {
 	PasswordReset resetStatus `json:"passwordReset"`
 }
 
+// overview is open to anyone with an admin permission type: it is where
+// Setup starts. Changing what it shows still takes the type for each.
 func (a *App) overview(r *http.Request) (any, error) {
-	if _, err := auth.RequireType(r, meta.AdminOperations); err != nil {
+	if _, err := auth.RequireType(r, meta.AdminTypes()...); err != nil {
 		return nil, err
 	}
 	ctx := r.Context()

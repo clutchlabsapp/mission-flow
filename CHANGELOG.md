@@ -13,7 +13,10 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
-Nothing yet.
+- Files can be kept outside the database, in a store a plugin reaches, such as SharePoint, Google Drive or an S3 bucket. Records' files, help page pictures and email attachments all go there. Pick it under **Setup › Overview** or **Setup › Plugins**, with the Plugins and payments admin type, and optionally encrypt files before they leave. Files already saved move there a few at a time, and are saved again when encryption is turned on or off. See [Setup overview](docs/admin/overview.md#where-files-are-kept).
+- Plugins can use two new kinds of connection: `jwt`, for Google service accounts and others that sign in with a private key, and `sigv4`, for AWS and every S3-compatible store. `oauth2` connections can send extra values with their sign-in, as Box wants. See [Plugins](docs/admin/plugins.md#connections).
+- A plugin's token that runs out early is replaced, and the request is sent again, instead of failing.
+- Every admin can open the Setup overview, whatever their admin permission type. Changing the largest file size still needs Operations.
 
 ## v2027.1.1
 

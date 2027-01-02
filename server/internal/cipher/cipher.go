@@ -25,6 +25,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -232,3 +233,49 @@ func copyData(data map[string]any) map[string]any {
 	}
 	return result
 }
+
+// filesMagic starts every file sealed with SealBytes, then the key id.
+const filesMagic = "mfenc1:"
+
+// SealBytes encrypts a file's bytes before they leave for a store outside
+// the database. bound ties them to one file, so bytes copied onto another
+// won't open there.
+func (c *Cipher) SealBytes(plain []byte, bound string) ([]byte, error) {
+	if !c.IsConfigured() {
+		return nil, ErrNoFileKey
+	}
+	nonce := make([]byte, c.Current.aead.NonceSize())
+	rand.Read(nonce)
+	out := append([]byte(filesMagic+c.Current.ID+":"), nonce...)
+	return c.Current.aead.Seal(out, nonce, plain, []byte("file."+bound)), nil
+}
+
+// OpenBytes decrypts what SealBytes made, under the current key or the
+// previous one during a rotation.
+func (c *Cipher) OpenBytes(sealed []byte, bound string) ([]byte, error) {
+	rest, ok := strings.CutPrefix(string(sealed[:min(len(sealed), 64)]), filesMagic)
+	id, _, found := strings.Cut(rest, ":")
+	if !ok || !found || c == nil {
+		return nil, ErrSealedFile
+	}
+	key := c.key(id)
+	if key == nil {
+		return nil, ErrSealedFile
+	}
+	body := sealed[len(filesMagic)+len(id)+1:]
+	if len(body) < key.aead.NonceSize() {
+		return nil, ErrSealedFile
+	}
+	plain, err := key.aead.Open(nil, body[:key.aead.NonceSize()], body[key.aead.NonceSize():], []byte("file."+bound))
+	if err != nil {
+		return nil, ErrSealedFile
+	}
+	return plain, nil
+}
+
+// ErrNoFileKey is encrypting files on a server with no key.
+var ErrNoFileKey = api.Fail(http.StatusServiceUnavailable, "Files can't be encrypted: ENCRYPTION_KEY is not set on the server")
+
+// ErrSealedFile is a file that won't open: its key isn't set, or it was
+// changed.
+var ErrSealedFile = errors.New("the file won't open: it was encrypted with a key the server doesn't have, or it was changed")

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -57,6 +58,11 @@ func Strip(def plugins.Connection, header http.Header) {
 	if def.Auth.Header != "" {
 		header.Del(def.Auth.Header)
 	}
+	if def.Auth.Kind == plugins.AuthSigV4 {
+		for _, name := range []string{"X-Amz-Date", "X-Amz-Content-Sha256", "X-Amz-Security-Token"} {
+			header.Del(name)
+		}
+	}
 }
 
 // Authorize adds the connection's keys to a request to one of its hosts.
@@ -73,12 +79,14 @@ func (t *Tokens) Authorize(ctx context.Context, def plugins.Connection, c *Conne
 		req.Header.Set(a.Header, c.Value(a.Token))
 	case plugins.AuthBasic:
 		req.SetBasicAuth(c.Value(a.Username), c.Value(a.Password))
-	case plugins.AuthOAuth2:
+	case plugins.AuthOAuth2, plugins.AuthJWT:
 		value, err := t.oauth(ctx, def, c)
 		if err != nil {
 			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+value)
+	case plugins.AuthSigV4:
+		return signV4(req, c.Value(a.Username), c.Value(a.Password), c.Value(a.Region), a.Service, t.now())
 	default:
 		return fmt.Errorf("unknown auth %q", a.Kind)
 	}
@@ -96,14 +104,19 @@ func (t *Tokens) Forget(def plugins.Connection, c *Connection) {
 // never use an old token.
 func cacheKey(def plugins.Connection, c *Connection) string {
 	address, _ := plugins.FillBlanks(def.Auth.TokenURL, c.Settings) // oauth refuses one that can't be filled
-	sum := sha256.Sum256([]byte(c.PluginID + "\x00" + c.ConnectionID + "\x00" + c.Value(def.Auth.Username) + "\x00" +
-		c.Value(def.Auth.Password) + "\x00" + def.Auth.Scope + "\x00" + address))
+	a := def.Auth
+	parts := []string{c.PluginID, c.ConnectionID, a.Kind, c.Value(a.Username), c.Value(a.Password), a.Scope, address,
+		c.Value(a.Key), c.Value(a.Issuer), c.Value(a.Subject), c.Value(a.Audience)}
+	for _, name := range sortedKeys(a.Extra) {
+		parts = append(parts, name, c.Value(a.Extra[name]))
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])
 }
 
 // oauth trades the client id and secret for a token at the token address,
-// with the client credentials grant, and keeps it until a minute before it
-// expires.
+// with the client credentials grant, or a jwt connection's signed claim,
+// with the JWT bearer grant, and keeps it until a minute before it expires.
 func (t *Tokens) oauth(ctx context.Context, def plugins.Connection, c *Connection) (string, error) {
 	key := cacheKey(def, c)
 	t.mu.Lock()
@@ -112,19 +125,33 @@ func (t *Tokens) oauth(ctx context.Context, def plugins.Connection, c *Connectio
 	if ok && t.now().Before(cached.expires) {
 		return cached.value, nil
 	}
-	form := url.Values{"grant_type": {"client_credentials"}}
-	if def.Auth.Scope != "" {
-		form.Set("scope", def.Auth.Scope)
-	}
 	address, err := plugins.FillBlanks(def.Auth.TokenURL, c.Settings)
 	if err != nil {
 		return "", err
+	}
+	form := url.Values{"grant_type": {"client_credentials"}}
+	if def.Auth.Kind == plugins.AuthJWT {
+		assertion, err := signClaim(def.Auth, c, address, t.now())
+		if err != nil {
+			return "", err
+		}
+		form = url.Values{"grant_type": {jwtGrant}, "assertion": {assertion}}
+	}
+	if def.Auth.Scope != "" && def.Auth.Kind == plugins.AuthOAuth2 {
+		form.Set("scope", def.Auth.Scope)
+	}
+	for name, key := range def.Auth.Extra {
+		if value := c.Value(key); value != "" {
+			form.Set(name, value)
+		}
 	}
 	// The manifest's check has seen that the address is one.
 	req := must.Get(http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(form.Encode())))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	req.SetBasicAuth(c.Value(def.Auth.Username), c.Value(def.Auth.Password))
+	if def.Auth.Kind == plugins.AuthOAuth2 {
+		req.SetBasicAuth(c.Value(def.Auth.Username), c.Value(def.Auth.Password))
+	}
 	client := t.Client
 	if client == nil {
 		client = http.DefaultClient
@@ -158,4 +185,13 @@ func (t *Tokens) oauth(ctx context.Context, def plugins.Connection, c *Connectio
 	t.cache[key] = token{value: answer.AccessToken, expires: t.now().Add(life)}
 	t.mu.Unlock()
 	return answer.AccessToken, nil
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for key := range m {
+		keys = append(keys, key)
+	}
+	slices.Sort(keys)
+	return keys
 }

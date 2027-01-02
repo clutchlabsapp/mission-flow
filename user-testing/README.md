@@ -21,6 +21,11 @@ own, `server/cmd/usertesting`, which is never shipped:
   Square on the same machine (`lib/square-stand-in.ts`), so it needs no token.
   The app itself won't reach a private address. Our Square plugin is the real
   one.
+- **The file stores** run the server with a fake storage plugin for each
+  kind of connection installed (`lib/storage-plugins.ts`), and plugins' web
+  requests sent to a pretend storage service on the same machine
+  (`lib/storage-stand-in.ts`). It checks keys as a real service would, and a
+  test can make it fail in each way a store can.
 - **The password reset and the emails to several people** run the server
   with a mail catcher (`server/cmd/usertesting/mail.go`): each email is
   written whole to a folder the test reads (`lib/inbox.ts`), in place of
@@ -40,6 +45,7 @@ npm ci
 
 npm test                  # every model: setup, processes, the small generator
 npx bddgen && npx playwright test --project arts-center      # one model's processes
+make -C .. demo && npx playwright test --project demo   # the browser demo
 npx playwright test --project '*:language'     # every model's processes in the second language
 SEED=12345 npm test       # repeat a run exactly
 SECOND_LANGUAGE=fr npm test   # choose the second language
@@ -158,6 +164,11 @@ For each model, in order:
 | Food bank | `models/food-bank/` | A new household's first visit; a volunteer shift from signup to hours; a holiday food drive; a household's year of visits; a deleted food load comes back from the recycle bin; a household keeps its first site and last pounds; user groups share the heavy loads; last year's households are imported; an admin tidies the warehouse's sidebar; an admin checks the nightly jobs; “today” follows the organization’s time zone; a partner's address uses its country's regions; views filter on choices picked from a list, and summarize by owner |
 | Youth mentoring | `models/youth-mentoring/` | A mentor from application to approved; making a match; a month of check-ins with a safety flag; a match's numbers keep themselves; a mentor's application file; a match keeps its own history; the recruitment checkers read the match file; an admin changes the referral form; an integration gets an API token; an admin turns on a plugin and staff use its screen; first sign-in on a fresh install; a password that is too long is refused; staff comment on a person and attach files; an admin installs a plugin from the catalog; an administrator adds a language of their own; an admin updates a plugin whose new release clashes with their field; text typed in a lookup box isn't mistaken for a record; staff record who a young person's family and contacts are |
 
+The browser demo (`demo/`) has one feature of its own, in `tests/demo/`: a
+visitor attaches a file and gets it back, and Setup offers only the database
+for files. It needs no setup, but `npm test` runs it too, so run `make demo`
+from the top of the repository first.
+
 ## The generator
 
 `models/<model>/play.ts` plays out the organization's weeks. Each
@@ -260,6 +271,7 @@ changing the test.
 | `tests/steps/` | The steps behind their sentences |
 | `scripts/diagrams.cjs` | Draws the features as flowcharts |
 | `lib/server.ts` | Starts the built app on its own database |
+| `lib/demo-site.ts` | Serves the built browser demo |
 | `lib/random.ts` | The seeded random source and fake-data library |
 | `lib/fixtures.ts` | The running app and random stream each test gets |
 | `lib/inbox.ts` | The email a server with a mail catcher kept, whole, for a test to read |

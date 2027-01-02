@@ -45,7 +45,7 @@ func (a *App) objectAdminFor(r *http.Request, types ...meta.AdminType) (objects.
 	if _, err := auth.RequireType(r, types...); err != nil {
 		return objects.Admin{}, err
 	}
-	return objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log}, nil
+	return objects.Admin{DB: a.DB, Cipher: a.Cipher, Log: a.Log, Files: a.Files}, nil
 }
 
 func (a *App) adminObjects(r *http.Request) (any, error) {

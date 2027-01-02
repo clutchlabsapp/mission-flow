@@ -3,6 +3,7 @@
 # organization gets three machines, one each for the desktop, the phone and the
 # second language, so all nine run side by side. Each builds the app and the
 # organization's setup for itself; the desktop one also runs its generator.
+# One more machine builds the browser demo and tests that.
 #
 # release.yml runs them before it builds anything. To run them any other time:
 # Actions → Browser tests → Run workflow.
@@ -85,5 +86,45 @@ jobs:
             user-testing/test-results/
             !user-testing/test-results/*gift-sho*
             !user-testing/test-results/*gift-sho*/**
+          retention-days: 14
+          if-no-files-found: ignore
+
+  demo:
+    name: browser demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            demo/package-lock.json
+            user-testing/package-lock.json
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: Build the app
+        run: npm run build:app
+        working-directory: user-testing
+      - name: Build the demo
+        run: make demo
+      - name: Install the tests and their browser
+        run: npm ci && npx playwright install --with-deps chromium
+        working-directory: user-testing
+      - name: Run the test
+        run: npm test -- --project demo
+        working-directory: user-testing
+      - name: Keep what a failed test saw
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failures-demo
+          path: user-testing/test-results/
           retention-days: 14
           if-no-files-found: ignore

@@ -168,8 +168,47 @@ func (r *Runner) fetchConnected(ctx context.Context, def plugins.Connection, c *
 	}
 	if resp.StatusCode == http.StatusUnauthorized {
 		tokens.Forget(def, c)
+		// A token that ran out early is traded for a new one, and the
+		// request sent once more.
+		if def.Auth.Kind == plugins.AuthOAuth2 || def.Auth.Kind == plugins.AuthJWT {
+			resp.Body.Close()
+			if req, err = request(ctx, def.Hosts, raw, options); err != nil {
+				return nil, err
+			}
+			if err := tokens.Authorize(ctx, def, c, req); err != nil {
+				return nil, err
+			}
+			if resp, err = direct.Do(req); err != nil {
+				return nil, err
+			}
+			if resp.StatusCode == http.StatusUnauthorized {
+				tokens.Forget(def, c)
+			}
+		}
+	}
+	if def.Auth.Kind == plugins.AuthSigV4 && (resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusBadRequest) {
+		if err := clockOff(resp, def.Label); err != nil {
+			return nil, err
+		}
 	}
 	return read(ctx, resp, options)
+}
+
+// clockOff is an error when a SigV4 service refused a request because this
+// server's clock is wrong, which no key can fix. The body it read is put
+// back for the plugin.
+func clockOff(resp *http.Response, label string) error {
+	peeked, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<10))
+	resp.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(bytes.NewReader(peeked), resp.Body), resp.Body}
+	text := string(peeked)
+	if strings.Contains(text, "RequestTimeTooSkewed") || strings.Contains(text, "Signature expired") {
+		return fmt.Errorf("%s refused the request because this server's clock is wrong. "+
+			"Set the server's clock to the right time, such as by turning on network time", label)
+	}
+	return nil
 }
 
 // connectionTokens adds connections' keys, keeping OAuth tokens.

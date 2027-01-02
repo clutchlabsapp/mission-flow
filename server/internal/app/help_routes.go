@@ -182,7 +182,7 @@ func (a *App) helpImage(w http.ResponseWriter, r *http.Request) (any, error) {
 	if _, err := auth.Require(r); err != nil {
 		return nil, err
 	}
-	image, err := help.ImageByName(r.Context(), a.DB, a.HelpDocs, r.PathValue("name"))
+	image, err := help.ImageByName(r.Context(), a.DB, a.Files, a.HelpDocs, r.PathValue("name"))
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +361,7 @@ func (a *App) uploadHelpImage(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	name, err := help.SaveImage(r.Context(), a.DB, a.HelpDocs, upload.Filename, upload.Bytes, upload.DeclaredType, &caller.UserID)
+	name, err := help.SaveImage(r.Context(), a.DB, a.Files, a.HelpDocs, upload.Filename, upload.Bytes, upload.DeclaredType, &caller.UserID)
 	if err != nil {
 		return nil, err
 	}

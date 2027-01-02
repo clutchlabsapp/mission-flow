@@ -135,7 +135,7 @@ func TestActionsOnRecordsAreAllOrNothing(t *testing.T) {
 		"deleting a parent":               func(d *db.DB) error { return admin(d).Delete(ctx, r.shift, shift) },
 		"erasing an object": func(d *db.DB) error {
 			return d.InTx(ctx, func(d *db.DB) error {
-				_, err := EraseObject(ctx, d.Write, d.Flavor, "account")
+				_, err := EraseObject(ctx, d.Write, d.Flavor, nil, "account")
 				return err
 			})
 		},

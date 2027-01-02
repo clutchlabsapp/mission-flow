@@ -28,7 +28,7 @@ const serverWordsFile = "../../../web/src/i18n/server.ts"
 // message or as one. Elsewhere an error is for the log.
 var spokenPackages = map[string]bool{
 	"meta": true, "formula": true, "forms": true, "jobs": true, "connections": true, "records": true,
-	"objects": true, "importer": true, "email": true, "auth": true, "plugins": true, "pluginrun": true,
+	"objects": true, "importer": true, "filestore": true, "email": true, "auth": true, "plugins": true, "pluginrun": true,
 }
 
 func TestServerWords(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/clutchlabsapp/mission-flow/server/internal/filestore"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -56,6 +57,10 @@ type Runner struct {
 	// OnAction hears of each action that changes status, such as a payment
 	// completing.
 	OnAction func(ctx context.Context, a actions.Action)
+	// Files keeps records' files' bytes where an administrator chose.
+	Files *filestore.Files
+	// StorageTime is how long a storage call may run; 0 is StorageTime.
+	StorageTime time.Duration
 
 	mu       sync.Mutex
 	active   []*plugins.Loaded
@@ -166,7 +171,8 @@ func Caller(l *plugins.Loaded) *auth.Context {
 // Service is the record service acting as someone, with plugins' checks
 // before each save.
 func (r *Runner) Service(caller *auth.Context) *records.Service {
-	return &records.Service{DB: r.DB, Cipher: r.Cipher, Caller: caller, Log: r.Log, Lag: r.Lag, BeforeSave: r.BeforeSave}
+	return &records.Service{DB: r.DB, Cipher: r.Cipher, Caller: caller, Log: r.Log, Lag: r.Lag, BeforeSave: r.BeforeSave,
+		Files: r.Files}
 }
 
 // run makes one call into a plugin and keeps what it logged, and its

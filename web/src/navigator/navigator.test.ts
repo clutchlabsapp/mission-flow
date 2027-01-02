@@ -57,8 +57,8 @@ test('the obvious result comes first', () => {
 test('an admin permission type opens only its own part of Setup', () => {
   const builder: Inputs = { ...user, adminTypes: ['forms'], navigation: { ...navigation, users: [], profiles: [], fields: [], forms: [{ id: 'f1', name: 'Volunteer sign up', canEdit: true, noEntries: true }] } }
   const labels = destinations(builder).map((d) => d.label)
-  for (const shown of ['Forms', 'New form', 'Volunteer sign up']) assert.ok(labels.includes(shown), shown)
-  for (const hidden of ['Object Manager', 'Setup overview', 'Users', 'Person fields', 'Volunteer sign up entries', 'Form entries']) {
+  for (const shown of ['Forms', 'New form', 'Volunteer sign up', 'Setup overview']) assert.ok(labels.includes(shown), shown)
+  for (const hidden of ['Object Manager', 'Users', 'Person fields', 'Volunteer sign up entries', 'Form entries']) {
     assert.ok(!labels.includes(hidden), hidden)
   }
   const onRecord = { name: 'record-detail', params: { object: 'person', id: 'r1' } }

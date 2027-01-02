@@ -13,7 +13,7 @@ import (
 // All is every migration, in order. Add new ones to the end; never edit one
 // that has shipped.
 func All() []Migration {
-	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews, pinnedSidebar}
+	return []Migration{initialSchema, formsSchema, helpSchema, emailSchema, pluginsSchema, pluginCodeSchema, hashedSessions, userKinds, viaPlugin, pagesSchema, fewerTables, entryProfiles, mfaSchema, adminProfile, userPronouns, emailFiles, userGroups, scheduledJobs, pluginConnections, formAccessRules, userLanguage, translations, pluginShipped, passwordResets, pluginServices, resetLanguage, temporaryPasswords, sitePages, emailAddresses, pinnedViews, pinnedSidebar, fileStores}
 }
 
 func timestamps() []Column {
@@ -1047,4 +1047,16 @@ var pinnedViews = Migration{Name: "0030_pinned_views", Prepare: func(ctx context
 // sidebar, to say which pins they are, now that people pin views as well.
 var pinnedSidebar = Migration{Name: "0031_pinned_sidebar", Prepare: func(ctx context.Context, tx *Tx) error {
 	return tx.Exec(ctx, "ALTER TABLE users RENAME COLUMN pins TO pinned_sidebar")
+}}
+
+// fileStores lets a file's bytes live outside the database, in a store a
+// storage plugin reaches. store names it; NULL is the database, where every
+// file was before this. A file kept elsewhere has empty bytes here: the
+// column stays required, which spares SQLite rebuilding the table. sealed
+// says the store holds the bytes encrypted.
+var fileStores = Migration{Name: "0032_file_stores", Prepare: func(ctx context.Context, tx *Tx) error {
+	return tx.Exec(ctx,
+		AddColumnSQL("files", Column{Name: "store", Type: Text}, tx.DB.Flavor),
+		AddColumnSQL("files", Column{Name: "sealed", Type: Bool, Required: true, Default: "FALSE"}, tx.DB.Flavor),
+		"CREATE INDEX files_store_idx ON files (store)")
 }}

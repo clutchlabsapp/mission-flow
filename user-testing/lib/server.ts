@@ -97,8 +97,10 @@ export interface Running {
  *  with a plugin's releases, which every plugin address then leads to. `language` is what the
  *  install reads in unless someone chooses otherwise. The stand-ins run the tests' own
  *  server (server/cmd/usertesting/serve.go) in place of the app. */
-export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, releases, language, mail }: {
-  dbFile: string; from?: string; plugin?: string; standIn?: string; throughProxy?: boolean; releases?: string; language?: { code: string; label: string }
+export async function startMissionFlow({ dbFile, from, plugin, standIn, throughProxy, releases, language, mail, storageSeconds }: {
+  dbFile: string; from?: string; plugin?: string | string[]; standIn?: string; throughProxy?: boolean; releases?: string; language?: { code: string; label: string }
+  /** How long a storage plugin's call may run, when not the usual minute. */
+  storageSeconds?: number
   /** A folder each email is written to, whole, instead of the log. */
   mail?: string
 }): Promise<Running> {
@@ -137,11 +139,12 @@ export async function startMissionFlow({ dbFile, from, plugin, standIn, throughP
     ...(releases ? { PLUGIN_RELEASES: releases } : {}),
     ...(standIn ? { WEB_STAND_IN: standIn } : {}),
     ...(mail ? { MAIL_CATCHER: mail } : {}),
+    ...(storageSeconds ? { STORAGE_TIME_SECONDS: String(storageSeconds) } : {}),
   }
   const ownServer = !!standIn || !!releases || !!mail || (!!throughProxy && !!(process.env.HTTPS_PROXY || process.env.https_proxy))
   const cwd = dirname(dbFile)
   if (!from) execFileSync(APP, ['migrate'], { env, cwd, stdio: 'ignore' })
-  if (plugin) execFileSync(TESTING, ['install-plugin', plugin], { env, cwd, stdio: ['ignore', 'ignore', 'pipe'] })
+  for (const folder of [plugin ?? []].flat()) execFileSync(TESTING, ['install-plugin', folder], { env, cwd, stdio: ['ignore', 'ignore', 'pipe'] })
   const baseURL = `http://127.0.0.1:${port}`
   phoneFile(baseURL, `${dbFile}.phone.json`)
 
