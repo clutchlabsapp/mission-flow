@@ -10,6 +10,10 @@ Signing in, and what everything in the left nav is for.
 2. Enter your email and password.
 3. Click **Sign in**.
 
+If your organization has set up [single sign-on](../admin/single-sign-on.md),
+you can click **Sign in with** and your organization's name instead, and sign
+in there. Your password, if you have one, keeps working too.
+
 You stay signed in for two weeks unless you sign out. **Sign out** is at the top
 right. In the desktop app, closing the app signs you out too.
 

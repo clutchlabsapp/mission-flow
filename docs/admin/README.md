@@ -24,6 +24,7 @@ saving it is all it takes.
 | [Permissions](permissions.md) | Object, field, and record-ownership access |
 | [Users and profiles](users-and-profiles.md) | Accounts, profiles, admin permission types, and ownership |
 | [User groups and access rules](access-rules.md) | Sets of users, and sharing a private object's records with them |
+| [Single sign-on](single-sign-on.md) | Signing in with your organization's identity provider, and profiles from its groups |
 | [Views](views.md) | List screens and reports in one: filters, totals, summaries, form entries, and who sees them |
 | [Home pages](home-pages.md) | The first screen after signing in: layouts, what goes on them, and a page for each profile |
 | [Sidebars](sidebars.md) | The links down the left: sections, order, and what's hidden, shared by several profiles |

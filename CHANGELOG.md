@@ -13,6 +13,7 @@ changed, so read the notes before you upgrade.
 
 ## Unreleased
 
+- Single sign-on: people can sign in with your organization's OpenID Connect identity provider, such as Microsoft Entra ID, Okta or Google Workspace, beside their password. Ordered rules give each person a profile from their groups at every sign-in, and new people get an account the first time. Set it up under **Setup › Single sign-on**, with the Users and access admin type. See [Single sign-on](docs/admin/single-sign-on.md).
 - Removed: plugins can no longer add a way to sign in. Plugins with a `signIn` key or a `signin` connection no longer install. Updating removes the outside accounts people had connected, and the sign-in settings. Passwords and two-step sign-in are unchanged.
 - Files can be kept outside the database, in a store a plugin reaches, such as SharePoint, Google Drive or an S3 bucket. Records' files, help page pictures and email attachments all go there. Pick it under **Setup › Overview** or **Setup › Plugins**, with the Plugins and payments admin type, and optionally encrypt files before they leave. Files already saved move there a few at a time, and are saved again when encryption is turned on or off. See [Setup overview](docs/admin/overview.md#where-files-are-kept).
 - Plugins can use two new kinds of connection: `jwt`, for Google service accounts and others that sign in with a private key, and `sigv4`, for AWS and every S3-compatible store. `oauth2` connections can send extra values with their sign-in, as Box wants. See [Plugins](docs/admin/plugins.md#connections).
